@@ -25,6 +25,9 @@ import materia.assembly.AssemblyFrames;
  * than a fillet. Tooth counts whose selected profile shift still requires undercut are rejected.
  */
 class SpurGear extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
   public static inline var STANDARD_PRESSURE_ANGLE:Float = 0.3490658503988659; // 20 degrees
   /** Accepted pressure-angle range, 14.5 to 25 degrees: the standard involute systems. */
   public static inline var MIN_PRESSURE_ANGLE:Float = 0.25307274153917777; // 14.5 degrees

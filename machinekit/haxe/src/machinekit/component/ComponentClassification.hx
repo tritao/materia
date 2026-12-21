@@ -78,8 +78,15 @@ class ComponentClassification {
     file(registry, "machinekit.milling.spindle-drive-study-part", "Spindle", ComponentKind.Reference);
     file(registry, "machinekit.milling.spindle-drive-study-guard", "Spindle", ComponentKind.Reference);
     file(registry, "machinekit.milling.power-drawbar-study-part", "Spindle", ComponentKind.Reference);
+    file(registry, "machinekit.milling.direct-spindle-part", "Spindle", ComponentKind.Reference);
+    file(registry, "machinekit.milling.spindle-servo-study", "Spindle", ComponentKind.Reference);
     file(registry, "machinekit.milling.ball-nut-bracket", "Drives and mounts", ComponentKind.MachinePart);
     file(registry, "machinekit.milling.belt-motor-plate", "Drives and mounts", ComponentKind.MachinePart);
+    file(registry, "machinekit.milling.x-drive-bracket", "Drives and mounts", ComponentKind.MachinePart);
+    file(registry, "machinekit.milling.z-motor-chair", "Drives and mounts", ComponentKind.MachinePart);
+    file(registry, "machinekit.milling.z-counterbalance", "Drives and mounts", ComponentKind.Reference);
+    file(registry, "machinekit.milling.indexer-part", "Rotary table", ComponentKind.Reference);
+    file(registry, "machinekit.milling.turret-part", "Tool changers", ComponentKind.MachinePart);
     file(registry, "machinekit.milling.hzmotion-y-drive-seat", "Drives and mounts", ComponentKind.MachinePart);
     file(registry, "machinekit.milling.screw-pedestal", "Drives and mounts", ComponentKind.MachinePart);
     file(registry, "machinekit.milling.servo-mount", "Drives and mounts", ComponentKind.MachinePart);
@@ -106,6 +113,8 @@ class ComponentClassification {
     file(registry, "machinekit.motion.screw-support-unit", "Screws and nuts", ComponentKind.Supplier);
     file(registry, "machinekit.motion.ballscrew-retainer", "Screws and nuts", ComponentKind.Generic);
     file(registry, "machinekit.motion.dsg-nut-housing", "Screws and nuts", ComponentKind.Supplier);
+    file(registry, "machinekit.motion.sfs-drawing-screw", "Screws and nuts", ComponentKind.Supplier);
+    file(registry, "machinekit.motion.sfs-nut", "Screws and nuts", ComponentKind.Supplier);
     file(registry, "machinekit.motion.sfu-drawing-screw", "Screws and nuts", ComponentKind.Reference);
     file(registry, "machinekit.motion.nut-block", "Screws and nuts", ComponentKind.MachinePart);
     file(registry, "machinekit.motion.hzmotion-bk12-screw-end-study", "Screws and nuts", ComponentKind.Reference);
@@ -140,6 +149,7 @@ class ComponentClassification {
     file(registry, "machinekit.motion.routed-cable-chain", "Cable management", ComponentKind.Generic);
     // pneumatic
     file(registry, "machinekit.pneumatic.air-supply", "Air supply and valves", ComponentKind.Generic);
+    file(registry, "machinekit.pneumatic.pressure-regulator", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.solenoid-valve", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.manifold", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.vacuum-control-valve", "Air supply and valves", ComponentKind.Generic);

@@ -188,7 +188,7 @@ class SupportedSfu20AxisChecks {
           "16 mm race root",
           "M15x1 SW22 retaining-nut height 6 mm; retention/preload not qualified"
         ],
-        supportHashes: [Vallder15SupportSeats.BK_HASH, Vallder15SupportSeats.BF_HASH]
+        supportHashes: [VallderSupportSeats.auditedHash("BK15"), VallderSupportSeats.auditedHash("BF15")]
       },
       null,
       "  ")).unwrap();

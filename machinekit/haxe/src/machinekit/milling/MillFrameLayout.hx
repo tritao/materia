@@ -28,6 +28,8 @@ typedef MillFrameOptions = {
   ?seatWidth:Float;
   ?insertThickness:Float;
   ?columnJointGapMm:Float;
+  /** A Y screw trough down the base's centre, open at its front face, ending at `rearY`; no trough when absent. */
+  ?yDriveTrough:{width:Float, depth:Float, rearY:Float};
 }
 
 /** Mill-specific layout, independent of a particular example and of enclosure size.
@@ -64,6 +66,7 @@ class MillFrameLayout {
   public final baseCentreY:Float;
   public final columnCentreY:Float;
   public final railPlane:Float;
+  public final yDriveTrough:Null<{width:Float, depth:Float, rearY:Float}>;
 
   public function new(interfaces:MillFrameInterfaces, ?options:MillFrameOptions) {
     if (interfaces == null) throw "Mill frame needs axis interfaces";
@@ -142,5 +145,11 @@ class MillFrameLayout {
     columnCentreY = columnFront + columnDepth / 2;
     railPlane = baseHeight;
     columnMountPlane = railPlane + columnJointGapMm;
+    yDriveTrough = options.yDriveTrough;
+    var trough = yDriveTrough;
+    if (trough != null && (!(trough.width > 0) || !(trough.depth > 0) || trough.depth >= baseHeight - roof
+      || trough.rearY <= front + wall || trough.rearY >= columnFront
+      || trough.width + 2 * wall >= yRailSpacing - seatWidth))
+      throw "Y drive trough must leave the base's floor, rail beams and column web";
   }
 }

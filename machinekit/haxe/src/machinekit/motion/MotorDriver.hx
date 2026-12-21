@@ -43,6 +43,9 @@ typedef MotorDriverRating = {
  * not verified product specifications. A stated voltage is used only without a wired supply.
  */
 class MotorDriver extends MachineComponent {
+  /** Leadshine EL7 servo drive catalogue: ratings and dimensions by model. */
+  public static inline final LEADSHINE_EL7 =
+    "https://www.leadshine.com/upfiles/downloads/9093d684c62d8b411035dfe209cdbb9d_1733988353259.pdf";
   static final table = new machinekit.cache.Once<Catalog<MotorDriverRating>>();
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public final rating:MotorDriverRating;
@@ -157,6 +160,23 @@ class MotorDriver extends MachineComponent {
         width: 120.0,
         height: 70.0,
         depth: 45.0
+      },
+      // Leadshine's EtherCAT servo drive for 200–240 VAC mains: the bus is the rectified line's peak, 283–339 V.
+      // Maximum current is the peak output; efficiency and the position loop rate are not published (assumed).
+      {
+        designation: "LEADSHINE-EL7-EC1500N",
+        family: Servo,
+        control: Bus,
+        minimumVoltage: 200 * Math.sqrt(2),
+        maximumVoltage: 240 * Math.sqrt(2),
+        maximumCurrent: 31.1,
+        efficiency: 0.95,
+        maximumMicrosteps: 1,
+        maximumStepRate: 0.0,
+        positionLoopRate: 4000.0,
+        width: 80.0,
+        height: 175.0,
+        depth: 179.0
       }],
       row -> row.designation == ErobActuatorData.INTEGRATED_AMPLIFIER ? ({
         source: ErobActuatorData.SOURCE + "; the loop rate and efficiency are assumed",
@@ -164,6 +184,13 @@ class MotorDriver extends MachineComponent {
         standardEdition: null,
         dimensionKind: Nominal,
         conformance: NominalEnvelope
+      }) : StringTools.startsWith(row.designation, "LEADSHINE-") ? ({
+        source: LEADSHINE_EL7,
+        standard: null,
+        standardEdition: null,
+        dimensionKind: Nominal,
+        conformance: NominalEnvelope,
+        verifiedFields: ["minimumVoltage", "maximumVoltage", "maximumCurrent", "width", "height", "depth"]
       }) : ({
         source: "Assumed generic driver class; ratings and envelope are unverified",
         standard: null,

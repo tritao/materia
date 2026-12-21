@@ -95,7 +95,8 @@ class MillZAxisIntegrity {
         "Central nut shelf does not retain its specified casting clearance over full travel");
       fixed.close();
     }
-    for (id in ["fixedMount", "floatingMount", "motorMount", "floatingBearing", "motor", "railLeft", "railRight"]) {
+    var barrels = [for (m in axis.components()) if (StringTools.startsWith(m.id, "counterbalanceBarrel")) m.id];
+    for (id in l.drive.stationary().concat(["railLeft", "railRight"]).concat(barrels)) {
       var part = axis.components().filter(m -> m.id == id)[0].component.geometry();
       owned.push(part);
       var fixed = PosedParts.moved(part, poses.get(id));

@@ -7,7 +7,9 @@ import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef LevelMember = {
@@ -116,6 +118,65 @@ class MechanicalAssembly {
       || !joints.exists(coupling.target)) result.error("assembly.missing-coupling-joint",
       coupling.id,
       'Assembly coupling "${coupling.id}" refers to a missing joint');
+    var cyclic = false;
+    for (_ in cycles) cyclic = true;
+    if (!cyclic) checkSpinAxes(flat, result);
+  }
+
+  /**
+    A part with a spin axis (`MachineComponent.spinAxis`: a shaft, screw, coupling, pulley or gear) turns about it. The
+    joint that spins it, the nearest movable joint above it through fixed joints, must run along that axis and through
+    it; otherwise the part whirls about another line as it turns. The joint counts when it is continuous, or, for a lead
+    screw, revolute too (a limited arm swing carries a pulley about the arm's pivot, not its own). Worked in that joint's
+    child frame from connector frames alone: at zero the child's connector meets the parent's, so the joint's axis and
+    origin are the child connector's.
+  **/
+  static function checkSpinAxes(flat:FlatAssembly, result:Diagnostics):Void {
+    var byChild:Map<String, KinematicJoint> = [];
+    for (joint in flat.definition.joints) if (joint.role == AssemblyJointRole.Tree) byChild.set(joint.child, joint);
+    function connector(member:String, name:String):Null<AssemblyFrame> {
+      for (c in flat.requireDefinition(member).connectors) if (c.name == name) return c.frame;
+      return null;
+    }
+    for (member in flat.members) {
+      var spin = member.component.spinAxis();
+      if (spin == null) continue;
+      var screw = Std.isOfType(member.component, machinekit.motion.LeadScrew);
+      // The spin axis's frame in the frame of each member above it, up to the joint that moves it.
+      var spinIn:AssemblyFrame = spin, current = member.id, spinning:Null<KinematicJoint> = null;
+      for (_ in 0...flat.definition.joints.length) {
+        var joint = byChild.get(current);
+        if (joint == null) break;
+        if (joint.type != AssemblyJointType.Fixed) {
+          spinning = joint;
+          break;
+        }
+        var up = connector(joint.parent, joint.parentConnector), down = connector(current, joint.childConnector);
+        if (up == null || down == null) break;
+        spinIn = AssemblyFrames.compose(AssemblyFrames.compose(up, AssemblyFrames.inverse(down)), spinIn);
+        current = joint.parent;
+      }
+      var joint = spinning;
+      if (joint == null || !(joint.type == AssemblyJointType.Continuous || (screw
+        && joint.type == AssemblyJointType.Revolute))) continue;
+      var seat = connector(joint.child, joint.childConnector);
+      if (seat == null) continue;
+      // Joint axis and origin, and the part's spin axis and origin, all in the joint child's frame.
+      var axis = AssemblyFrames.transformVector(seat, joint.axis.x, joint.axis.y, joint.axis.z);
+      var length = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+      if (!(length > 0)) continue;
+      var ax = axis.x / length, ay = axis.y / length, az = axis.z / length;
+      var along = AssemblyFrames.transformVector(spinIn, 0, 0, 1),
+        origin = AssemblyFrames.transformPoint(spinIn, 0, 0,
+          0);
+      var cx = ay * along.z - az * along.y, cy = az * along.x - ax * along.z, cz = ax * along.y - ay * along.x;
+      var tilt = Math.asin(Math.min(1, Math.sqrt(cx * cx + cy * cy + cz * cz))) * 180 / Math.PI;
+      var dx = origin.x - seat.x, dy = origin.y - seat.y, dz = origin.z - seat.z, t = dx * ax + dy * ay + dz * az;
+      var off = Math.sqrt(Math.pow(dx - t * ax, 2) + Math.pow(dy - t * ay, 2) + Math.pow(dz - t * az, 2));
+      if (tilt > 1e-4 || off > 1e-3)
+        result.error("assembly.spin-axis", member.id, '"${member.id}" turns on joint "${joint.id}" about a line '
+          + '${Math.round(tilt * 1000) / 1000}° off its own axis and ${Math.round(off * 1000) / 1000} mm from it');
+    }
   }
 
   public static function copyJoint(joint:KinematicJoint, map:String->String):KinematicJoint {
@@ -152,6 +213,7 @@ class MechanicalAssembly {
       timeConstantSec: joint.stop.timeConstantSec,
       dampingRatio: joint.stop.dampingRatio
     };
+    if (joint.biasForce != null) copy.biasForce = joint.biasForce;
     return copy;
   }
 

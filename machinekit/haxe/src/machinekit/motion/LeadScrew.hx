@@ -17,6 +17,9 @@ import machinekit.component.MachineComponent;
  * the flank profile, reliefs and machined ends are not generated.
  */
 class LeadScrew extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
   /** A screw lies along its axis (+Z), whatever its length. */
   override public function presentationView():Null<machinekit.component.ComponentView> return machinekit.component
     .ComponentView.lengthAlongZ();

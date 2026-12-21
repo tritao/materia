@@ -12,7 +12,10 @@ typedef MillSpindleXYEnvelope = {
   final member:String->Bool;
   final table:String->Bool;
   final fixed:String->Bool;
-  final cuttingTarget:Null<String>;
+  /** Payload members (spindle-local ids) whose clearance to `work` belongs to the toolpath, not the structure. */
+  final tooling:Array<String>;
+  /** Workholding and workpiece members on the table. */
+  final work:String->Bool;
 }
 
 private typedef SpindleAuditSolid = {id:String, part:Part, bounds:PartBox};
@@ -34,8 +37,9 @@ class MillSpindleIntegrity {
     return result;
   }
 
-  /** Motor withdrawal after removing its belt, pulley, fasteners and guard. */
-  public static function checkMotorRemoval(assembly:MachineAssembly):Diagnostics {
+  /** Motor withdrawal along its axis after taking off `removed` (spindle-local ids, trailing `*` for a prefix):
+   * the installed package's `motorRemoval()`. */
+  public static function checkMotorRemoval(assembly:MachineAssembly, removed:Array<String>):Diagnostics {
     var out = new Diagnostics(), cache = new PosedParts(), poses = assembly.solvedPoses();
     var motor = cast(assembly.components().filter(m -> m.id == "spindle/motor")[0].component,
       machinekit.motion.ServoMotor);
@@ -46,11 +50,7 @@ class MillSpindleIntegrity {
     try {
       for (member in assembly.components()) {
         var id = member.id;
-        if (StringTools.startsWith(id, "spindle/motorNut")) continue;
-        if (id == "spindle/motor" || id == "spindle/motorShaft" || id == "spindle/motorPulley" || id == "spindle/belt"
-          || id == "spindle/beltGuard" || id == "spindle/tensionScrew" || StringTools.startsWith(id,
-          "spindle/motorBolt") || StringTools.startsWith(id,
-          "spindle/guardBolt")) continue;
+        if (StringTools.startsWith(id, "spindle/") && removedMember(id.substr(8), removed)) continue;
         var part = cache.posed(member.component, poses.get(id));
         try noOverlap(out,
           sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id') catch (e:Dynamic) {
@@ -83,7 +83,8 @@ class MillSpindleIntegrity {
         member: id -> StringTools.startsWith(id, "xyStage/"),
         table: id -> MillXYStageIntegrity.tableMember(id.substr(8)),
         fixed: id -> MillXYStageIntegrity.yFixed(id.substr(8)),
-        cuttingTarget: null
+        tooling: [],
+        work: id -> false
       };
     }
     var payload:Array<SpindleAuditSolid> = [],
@@ -141,7 +142,7 @@ class MillSpindleIntegrity {
         b.minZ + l.lower));
       var sweep = keep(member.id, swept);
       for (other in fixed) noOverlap(out, sweep, other, 'spindle sweep ${member.id}/${other.id}');
-      for (other in xy) if (member.id != "tool" || other.id != xyEnvelope.cuttingTarget) noOverlap(out,
+      for (other in xy) if (xyEnvelope.tooling.indexOf(member.id) < 0 || !xyEnvelope.work(other.id)) noOverlap(out,
         sweep,
         other,
         'XYZ payload sweep ${member.id}/${other.id}');
@@ -149,12 +150,20 @@ class MillSpindleIntegrity {
     return out;
   }
 
+  static function removedMember(id:String, removed:Array<String>):Bool {
+    for (entry in removed) if (StringTools.endsWith(entry, "*")
+      ? StringTools.startsWith(id, entry.substr(0, entry.length - 1)) : id == entry) return true;
+    return false;
+  }
+
   static function engagement(a:String,
       b:String):Bool return (a == "belt" && (b == "spindlePulley" || b == "motorPulley")) || (StringTools.startsWith(a,
     "motorBolt") && b == "motor") || (a == "tensionScrew" && b == "motorCarrier") || (StringTools.startsWith(a,
     "guardBolt") && b == "motorCarrier") || (StringTools.startsWith(a,
     "reactionBolt") && b == "spindle") || (StringTools.startsWith(a,
-    "cylinderBolt") && b == "cylinder");
+    "cylinderBolt") && b == "cylinder") || (StringTools.startsWith(a,
+    "adapterBolt") && b == "spindle") || (StringTools.startsWith(a,
+    "motorBolt") && b == "adapter");
 
   static function noOverlap(out:Diagnostics, a:SpindleAuditSolid, b:SpindleAuditSolid, label:String):Void {
     var x = a.bounds, y = b.bounds;

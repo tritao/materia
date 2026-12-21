@@ -163,6 +163,16 @@ class MachineComponent {
   /** Typed pressure data when this component supplies a fluid service. */
   public function pressureSource():Null<machinekit.fluid.PressureSource> return null;
 
+  /** The counterbalance this part is, when it carries an axis's weight at regulated pressure. */
+  public function counterbalanceSpec():Null<machinekit.fluid.CounterbalanceSpec> return null;
+
+  /**
+    The axis this part spins about when it turns (a shaft, screw, coupling, pulley or gear), as a frame in the part's
+    own frame whose +Z is the axis; null for a part with no axis of its own. The assembly's structure check holds the
+    joint that turns the part to that axis (`MechanicalAssembly.checkSpinAxes`).
+  **/
+  public function spinAxis():Null<AssemblyFrame> return null;
+
   function addFacet(facet:ComponentFacet):Void {
     if (facet == null) throw 'Null facet on "$designation"';
     facet.check(this);

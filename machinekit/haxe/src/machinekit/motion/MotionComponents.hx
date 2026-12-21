@@ -23,6 +23,8 @@ class MotionComponents {
     registry.register(LinearRailBlock.recipeType());
     registry.register(SfuNut.familyRecipeType());
     registry.register(SfuDrawingScrew.drawingRecipeType());
+    registry.register(SfsNut.familyRecipeType());
+    registry.register(SfsDrawingScrew.drawingRecipeType());
     registry.register(DsgNutHousing.familyRecipeType());
     registry.register(NemaStepper.namedRecipeType());
     registry.register(NemaStepper.genericRecipeType());

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source": {
+    "title": "Anaheim Automation Motion Ballscrews SFS Series, L010973",
+    "url": "https://anaheimautomation.com/media/anaheim/literature/manuals/linearcomponents/L010973 - SFS Ball Screw Spec Sheet.pdf",
+    "sha256": "f4173915c2ca175fae102a91539e7ef6c8a424a43ad539f305f0d58a8b09a658",
+    "retrieved": "2026-10-22",
+    "notes": "TBI-style SFS flange nuts. C7 rolled is standard; ground (G) and C5 are ordering options on the same nut. Loads in kgf, stiffness in kgf/um, lengths in mm, as published."
+  },
+  "columns": ["model", "d", "lead", "ball", "D", "A", "B", "L", "W", "H", "X", "Q", "circuits", "Ca", "Coa", "K"],
+  "rows": [
+    ["BSC-AAM-SFSR-016-16", 15, 16, 2.778, 28, 48, 10, 61, 38, 40, 5.5, "M6", "2.8x1", 808, 1769, 22],
+    ["BSC-AAM-SFSR-016-20", 15, 20, 2.778, 28, 48, 10, 57, 38, 40, 5.5, "M6", "1.8x1", 554, 1170, 14],
+    ["BSC-AAM-SFSR-025-10", 25, 10, 3.175, 40, 62, 12, 62, 51, 48, 6.6, "M6", "3.8x1", 1638, 4633, 45],
+    ["BSC-AAM-SFSR-025-25", 25, 25, 3.175, 40, 62, 12, 70, 51, 48, 6.6, "M6", "1.8x1", 843, 2199, 22],
+    ["BSC-AAM-SFSR-032-10", 31, 10, 3.969, 50, 80, 13, 62, 65, 62, 9, "M6", "3.8x1", 2460, 7255, 55],
+    ["BSC-AAM-SFSR-032-32", 31, 32, 3.969, 50, 80, 13, 84, 65, 62, 9, "M6", "1.8x1", 1257, 3462, 27]
+  ]
+}

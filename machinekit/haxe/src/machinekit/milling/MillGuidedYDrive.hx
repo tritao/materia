@@ -1,0 +1,108 @@
+package machinekit.milling;
+
+import machinekit.assembly.AxisBuilder;
+import machinekit.component.ComponentValues;
+import machinekit.motion.*;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+
+/** Where the guided cross-slide's Y drive sits (stage frame, mm), derived from the drive, the rails and the travel. */
+typedef MillGuidedYPlace = {
+  var axisZ:Float;
+  /** Fixed (BK25) and floating (BF25) support origins, along Y. */
+  var fixedY:Float;
+  var floatingY:Float;
+  /** Screw top (coupling end) and motor face, along Y. */
+  var topY:Float;
+  var faceY:Float;
+  var screwLength:Float;
+  /** The base trough the supports stand in. */
+  var trough:{width:Float, depth:Float, rearY:Float};
+}
+
+/** The guided cross-slide's Y drive (DRILL_TAP_PLAN.md DT3b): a supported screw drive (`MillSupportedScrewDrive`'s screw,
+ * BK25/BF25, servo and coupling) in a trough down the base's centre, the servo outside the base's front face on a
+ * bracket, and the nut on a bracket under the saddle's centre. The screw axis lies the nut flange's radius plus
+ * `CLEARANCE` below the saddle; the supports stand in the trough so it does.
+ */
+class MillGuidedYDrive {
+  public static inline var CLEARANCE:Float = 10;
+  public static inline var BRACKET:Float = 20;
+  /** BK25 body behind the base's front face, and trough beyond the BF25. */
+  public static inline var FRONT_WALL:Float = 15;
+  public static inline var TROUGH_MARGIN:Float = 12;
+
+  public static function place(drive:MillSupportedScrewDrive, block:LinearRailBlock, railPlane:Float, baseTop:Float,
+      centreY:Float,
+      halfTravel:Float, overtravel:Float, frontY:Float):MillGuidedYPlace {
+    var nut = new SfsNut(drive.screwModel),
+      reference = new SfsDrawingScrew(drive.screwModel),
+      fixed = drive.fixed,
+      floating = drive.floating;
+    var axisZ = railPlane + block.spec.blockHeight - nut.flangeDiameter / 2 - CLEARANCE;
+    var fixedY = frontY + FRONT_WALL + fixed.spec.length / 2;
+    // The BK25's retaining-nut side faces the servo (-Y); the screw runs +Y from its coupling end.
+    var topY = fixedY - VallderSupportSeats.datum("BK25", "raceShoulder") - reference.fixedEnd,
+      faceY = topY - drive.screwTop;
+    var floatingY = centreY + halfTravel + overtravel + nut.overallLength + CLEARANCE + floating.spec.length / 2;
+    var nutFront = centreY - halfTravel - overtravel - BRACKET;
+    if (fixedY + fixed.spec.length / 2 + CLEARANCE > nutFront) throw "Y nut bracket reaches the BK25 at its front stop";
+    return {
+      axisZ: axisZ,
+      fixedY: fixedY,
+      floatingY: floatingY,
+      topY: topY,
+      faceY: faceY,
+      screwLength: floatingY - topY + reference.floatingBearing,
+      trough: {
+        width: fixed.spec.width + 2 * TROUGH_MARGIN,
+        depth: baseTop - (axisZ - fixed.spec.shaftHeight),
+        rearY: floatingY + floating.spec.length / 2 + CLEARANCE
+      }
+    };
+  }
+
+  public static function install(stage:MillGuidedXYStage, drive:MillSupportedScrewDrive, frontY:Float,
+      baseTop:Float):Void {
+    var l = stage.guidedLayout, mounting = drive.motor.mounting();
+    if (mounting == null) throw "Y servo needs catalogue mounting data";
+    var p = place(drive, l.block, l.yRailPlane, baseTop, l.centreY, l.yHalfTravel, l.yOvertravel, frontY);
+    var saddleBottom = l.yRailPlane + l.block.spec.blockHeight, nut = new SfsNut(drive.screwModel);
+    var screw = new SfsDrawingScrew(drive.screwModel, p.screwLength);
+    function along(y:Float, sign:Float):AssemblyFrame return AxisBuilder.orient(0, y, p.axisZ, [0, 0, 1], [0, sign, 0]);
+    // Brackets keep their own +X towards the servo, here -Y.
+    function toward(y:Float):AssemblyFrame return AxisBuilder.axes(0, y, p.axisZ, [0, -1, 0], [0, 0, 1]);
+    stage.attach("fixedBearingY", drive.fixed, along(p.fixedY, -1), "railYLeft");
+    stage.attach("floatingBearingY", drive.floating, along(p.floatingY, -1), "railYLeft");
+    stage.attach("motorBracketY",
+      new MillXDriveBracket(new ComponentValues().setToken("role", "motor").setNumber("thickness", BRACKET)
+      .setNumber("width", mounting.face + 30).setNumber("rise", mounting.face / 2 + 2).setNumber("drop",
+      mounting.face / 2 + 10)
+      .setNumber("reach", frontY - p.faceY).setNumber("pilot", mounting.pilotDiameter).setNumber("pitch",
+      Math.abs(mounting.holes[0].x) * 2)),
+      toward(p.faceY), "railYLeft");
+    stage.attach("motorY", drive.motor, along(p.faceY, 1), "motorBracketY");
+    stage.place("screwY", screw, along(p.topY, 1));
+    stage.connect("fixedBearingY", "screwY");
+    // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: +Y.
+    stage.addMateOnAxis("screwY-turn", "continuous", "fixedBearingY", "to-screwY", "screwY", "attach-screwY", {
+      x: 0,
+      y: 1,
+      z: 0
+    });
+    stage.attach("motorShaftY", drive.motor.shaft(), along(p.faceY, 1), "screwY");
+    stage.attach("couplingY", drive.coupling, along(p.faceY + drive.couplingTop, 1), "screwY");
+    stage.attach("nutBracketY",
+      new MillXDriveBracket(new ComponentValues().setToken("role", "nut").setNumber("thickness", BRACKET)
+      .setNumber("width", nut.flangeDiameter + 20).setNumber("rise", saddleBottom - p.axisZ).setNumber("drop",
+      nut.flangeDiameter / 2 + 5)
+      .setNumber("bore", nut.thread.screwDiameter + 4).setNumber("pitch", nut.boltCircleDiameter).setNumber("hole", 9)),
+      toward(l.centreY), "saddle");
+    stage.attach("nutY", nut, along(l.centreY, 1), "nutBracketY");
+    // Positive Y moves the saddle, and the nut, along -Y: up the screw towards its coupling end, against the screw's +Y.
+    // As `LeadScrew.relation`, 2π × alignment / signed lead; a plain coupling as for X.
+    stage.addCoupling("y-lead", "y", "screwY-turn", -2 * Math.PI / screw.thread.signedLead());
+  }
+
+  /** Stage members that run on the Y screw and down the base trough with the saddle. */
+  public static function riders():Array<String> return ["nutY", "nutBracketY"];
+}

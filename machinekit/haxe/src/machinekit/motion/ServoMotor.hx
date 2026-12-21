@@ -39,7 +39,7 @@ typedef ServoRating = {
  * under 20 bits' worth of encoder). They are assumptions, not a vendor's datasheet.
  * CAD frame: mounting face at z=0, body toward -Z, shaft along +Z. Connectors: `mountFace`, `shaftAxis`.
  */
-class ServoMotor extends MachineComponent implements MotorDrive {
+class ServoMotor extends MachineComponent implements MotorDrive implements EncoderPart {
   /** Assumed DC bus for the low-voltage servo winding family. */
   public static final LOW_VOLTAGE_BUS:machinekit.power.DcVoltage = new machinekit.power.DcVoltage(48);
   /** Assumed 48 V winding: back EMF uses at most eighty percent of the bus
@@ -268,6 +268,11 @@ class ServoMotor extends MachineComponent implements MotorDrive {
 
   override public function motorDrive():Null<MotorDrive> return this;
   public function electricalRating():Null<ServoElectricalRating> return rating.electrical;
+
+  /** A servo reads its own shaft: the built-in encoder at the rating's counts, taken as incremental (needs homing)
+   * unless a catalogue says otherwise. */
+  public function encoder(id:String, joint:String):materia.assembly.AssemblyDefinition.AssemblyEncoder
+    return {id: id, joint: joint, kind: "incremental", counts: rating.encoderCounts};
   public function ratedPhaseCurrent():Float return rating.ratedTorque / rating.electrical.torqueConstant;
 
   /** The actuator: a servo drive with its peak torque and maximum speed as the limits a planner may rely on. */

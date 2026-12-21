@@ -29,6 +29,9 @@ typedef ShaftCouplingSetScrew = {
  * +Y along +Z.
  */
 class ShaftCoupling extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
   override public function fastensByForm():Bool return true;
 
   public final boreA:Float;

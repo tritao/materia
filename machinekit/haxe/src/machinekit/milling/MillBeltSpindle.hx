@@ -24,6 +24,20 @@ class MillBeltSpindle implements MillSpindlePackage {
 
   public function maximumRpm():Float return MAXIMUM_RPM;
 
+  /** Belt, pulley, guard, tension screw and fasteners come off; the motor lifts off its carrier. */
+  public function motorRemoval():Array<String>
+    return [
+      "motor",
+      "motorShaft",
+      "motorPulley",
+      "belt",
+      "beltGuard",
+      "tensionScrew",
+      "motorBolt*",
+      "guardBolt*",
+      "motorNut*"
+    ];
+
   public function assembly(l:MillZAxisLayout):MachineAssembly return new MillSpindleHead(l,
     motorAdjustment,
     drive == null ? MillSpindleDrivePart.installed(l.headHeight) : drive);

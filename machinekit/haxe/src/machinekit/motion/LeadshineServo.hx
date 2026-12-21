@@ -18,6 +18,35 @@ class LeadshineServo extends ServoMotor {
   public static inline final SOURCE =
     "https://www.leadshine.com/upfiles/downloads/006a40c553d0c6fc60a1221d6a764222_1675822261873.pdf";
   public static inline final MS1AE_SOURCE = "https://www.leadshine.com/product-detail/ELM2L-1500LA100FT-H%20MS1AE.html";
+  /**
+    Winding data from Leadshine's product pages (Technical Data), for the motors whose pages state it: torque constant
+    N m/A, back-EMF V/krpm, line resistance Ω (±10 %) and inductance mH (±20 %). The pages do not say whether the back
+    EMF is RMS or peak; it is read as line-to-line RMS, as `ServoElectricalRating` states it.
+  **/
+  static final WINDINGS:Map<String, {kt:Float, keVPerKrpm:Float, lineOhms:Float, lineMh:Float,
+    page:String}> = ["ELM2H-0850LD130E-HD" => {
+      kt:0.84,
+        keVPerKrpm:64,
+        lineOhms:1.1,
+        lineMh:5.2,
+        page:"https://www.leadshine.com/product-detail/ELM2H-0850LD130E-HD.html"
+    },
+      "ELM2H-0850LD130F-HD" => {
+    kt:0.84,
+      keVPerKrpm:64,
+      lineOhms:1.1,
+      lineMh:5.2,
+      page:"https://www.leadshine.com/product-detail/ELM2H-0850LD130F-HD.html"
+  },
+    "ELM2H-1300LD130F-HD" => {
+    kt:0.88,
+      keVPerKrpm:62.5,
+      lineOhms:0.56,
+      lineMh:3.4,
+      page:"https://www.leadshine.com/product-detail/ELM2H-1300LD130F-HD.html"
+  }];
+  /** Bearing and seal losses outside the copper loss: not published, assumed as for the generic servos. */
+  public static inline var ASSUMED_MECHANICAL_EFFICIENCY:Float = 0.95;
   static final table = new machinekit.cache.Once<Catalog<LeadshineServoSpec>>();
   public final spec:LeadshineServoSpec;
   /** Whether the winding constants are an assumed high-voltage estimate, so a driver and a supply can be wired to it. */
@@ -174,9 +203,25 @@ class LeadshineServo extends ServoMotor {
     return super.massProperties();
   }
 
-  /** No verified winding constants: prevent simulation from treating estimates as vendor data. */
-  override public function electricalRating():Null<ServoElectricalRating> return assumedWinding
-    ? rating.electrical : null;
+  /** The winding from the motor's product page (`WINDINGS`), or the assumed winding when requested; none where
+   * Leadshine does not state one and no assumption was requested, so estimates are never taken for vendor data.
+   * Phase resistance is half the line value (star). */
+  override public function electricalRating():Null<ServoElectricalRating> {
+    var w = WINDINGS.get(spec.designation);
+    if (w != null) return {
+      torqueConstant: w.kt,
+      backEmfConstant: w.keVPerKrpm / (1000 * 2 * Math.PI / 60),
+      phaseResistance: w.lineOhms / 2,
+      mechanicalEfficiency: ASSUMED_MECHANICAL_EFFICIENCY
+    };
+    return assumedWinding ? rating.electrical : null;
+  }
+
+  /** The product page the winding comes from, if Leadshine states one. */
+  public function windingSource():Null<String> {
+    var w = WINDINGS.get(spec.designation);
+    return w == null ? null : w.page;
+  }
   override public function ratedPhaseCurrent():Float return spec.ratedCurrent;
   public function torqueCurveEvidence():Array<LeadshineTorqueCurves.LeadshineTorqueCurve> return LeadshineTorqueCurves.evidenceFor(spec.designation);
   /** Explicit study-only ordinate; null for unmatched variants and speeds outside the graph. */

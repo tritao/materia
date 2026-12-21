@@ -133,6 +133,7 @@ class AssemblyIntegrityTests {
     seated();
     racks();
     screws();
+    screwAxes();
     strictChecks();
     journals();
     Sys.println("assembly integrity: support, interference, sweep and drive checks pass");
@@ -446,6 +447,39 @@ class AssemblyIntegrityTests {
       'the derived screw sense follows the thread, found: ${[for (item in derived) item.message].join("; ")}');
     var reversed = [for (item in AssemblyIntegrity.check(axis(true)).errors()) item.code];
     check(reversed.indexOf("integrity.drive.slip") >= 0, 'a hand-reversed screw sense is a slip, found $reversed');
+  }
+
+  /**
+   * Parts that spin about their own axis (a screw, a pulley) must turn on a joint along it: the structural check finds a
+   * joint across the axis or about a parallel line beside it, however the part is driven. A pulley carried by a limited
+   * arm swing about another pivot is no spin.
+   */
+  static function screwAxes():Void {
+    var thread = new LeadScrewThread(MetricTrapezoidal, 8, 2, 4);
+    function found(part:machinekit.component.MachineComponent, type:String, axis:{x:Float, y:Float, z:Float},
+        offset:Float):Int {
+      var a = new machinekit.assembly.MachineAssembly();
+      a.addComponent("frame", LinearRail.metric("MGN12C", 200));
+      a.addComponent("part", part, AssemblyFrames.translation(40, 30, 0));
+      a.addMemberConnector("frame", "bearing", AssemblyFrames.translation(40 + offset, 30, 0));
+      a.addMemberConnector("part", "journal", AssemblyFrames.translation(offset, 0, 0));
+      a.addMateOnAxis("turn", type, "frame", "bearing", "part", "journal", axis);
+      return [for (item in a.check().items) if (item.code == "assembly.spin-axis") item].length;
+    }
+    check(found(new LeadScrew(thread, 150), "continuous", {x: 0, y: 0, z: 1}, 0) == 0,
+      "a screw turning about its own axis passes");
+    check(found(new LeadScrew(thread, 150), "continuous", {x: 1, y: 0, z: 0}, 0) == 1,
+      "a screw turning across its axis is found");
+    check(found(new LeadScrew(thread, 150), "continuous", {x: 0, y: 0, z: 1}, 5) == 1,
+      "a screw turning about a line 5 mm beside its axis is found");
+    check(found(new LeadScrew(thread, 150), "revolute", {x: 0, y: 1, z: 0}, 0) == 1,
+      "a screw on a revolute joint across its axis is found");
+    var pulley = () -> new machinekit.transmission.TimingPulley(machinekit.transmission.TimingBeltProfile.HTD5M,
+      20, 20, 15);
+    check(found(pulley(), "continuous", {x: 0, y: 0, z: 1}, 0) == 0, "a pulley spinning about its own axis passes");
+    check(found(pulley(), "continuous", {x: 0, y: 1, z: 0}, 0) == 1, "a pulley spinning across its axis is found");
+    check(found(pulley(), "revolute", {x: 0, y: 1, z: 0}, 30) == 0,
+      "a pulley on a limited arm swing is not checked as a spin");
   }
 }
 

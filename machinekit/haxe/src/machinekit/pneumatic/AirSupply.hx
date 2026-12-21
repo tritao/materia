@@ -25,6 +25,7 @@ class AirSupply extends MachineComponent implements PressureSource {
     if (port != "air") throw 'Unknown regulated-air outlet "$port"';
     return pressurePa;
   }
+  public function regulatedFrom(port:String):Null<String> return null;
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** Head with its gauge, filter bowl and drain (`PneumaticBodies.frl`). The envelope box is also the mass model. */

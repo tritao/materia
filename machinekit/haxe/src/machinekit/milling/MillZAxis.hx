@@ -22,79 +22,14 @@ class MillZAxis extends AxisBuilder {
     group("Z axis");
     if (layout == null) throw "Z assembly needs a layout";
     this.layout = layout;
-    var l = layout, f = l.frame, width = f.zRailSpacing + f.seatWidth;
-    var upper = new MillZDriveAdapter(new ComponentValues().setNumber("motorOffset",
-      l.motorFace - l.upperBottom).setNumber("stemHeight",
-      Math.max(60, 114 - (l.motorFace - l.upperBottom))).setNumber("width",
-      width).setNumber("spacing",
-      f.zRailSpacing).setNumber("thickness",
-      l.mountThickness));
-    place("fixedMount", upper, F.translation(0, f.columnFront - l.mountThickness / 2, l.upperBottom));
-    var lower = new MillZBearingPlate(new ComponentValues().setNumber("bearingPitch",
-      2 * l.drive.floatingBoltX).setNumber("bearingHole",
-      5).setNumber("bearingTapDepth",
-      15).setNumber("width",
-      width).setNumber("height",
-      l.lowerHeight).setNumber("thickness",
-      l.mountThickness).setBoolean("guideRelief",
-      l.crossDriveZ != null).setNumber("guideSpacing",
-      f.yRailSpacing).setNumber("guideWidth",
-      l.block.spec.railWidth).setNumber("crossShaftZ",
-      l.crossDriveZ == null ? 0 : l.crossDriveZ - f.columnMountPlane).setNumber("bearingZ",
-      l.lowerHeight / 2).setNumber("anchorZ",
-      10).setNumber("anchorSpacing",
-      f.zRailSpacing));
-    attach("floatingMount",
-      lower,
-      F.translation(0, f.columnFront - l.mountThickness / 2, f.columnMountPlane),
-      "fixedMount");
-    attach("motorMount", l.fixed, down(0, f.columnFront, l.motorFace), "fixedMount");
-    // Its foot sits where the drawing's foot frame would; the ring holds the bearing on the journal.
-    var floatingPose = F.compose(down(0, f.columnFront, l.floatingZ + l.drive.floatingBoltZ),
-      l.floating.supportInFootFrame());
-    attach("floatingBearing", l.floating, floatingPose, "floatingMount");
-    attach("floatingRing",
-      l.drive.ring,
-      F.compose(floatingPose, F.translation(0, 0, l.drive.ringSeatZ)),
-      "floatingBearing");
-    for (side in [-1, 1]) {
-      attach('floatingBolt$side',
-        SocketHeadCapScrew.metric("M6", 45),
-        F.fromRotationMatrix(side * l.drive.floatingBoltX,
-        f.columnFront + l.drive.floatingBoltSeat,
-        l.floatingZ,
-        [1, 0, 0, 0, 0, 1, 0, -1, 0]),
-        "floatingMount");
-    }
-    var mounting = l.motor.mounting();
-    if (mounting == null) throw "Z motor needs catalog mounting data";
-    attach("motor", l.motor, down(0, l.screwY, l.motorFace), "motorMount");
-    for (i => p in mounting.holes) attach('motorBolt${i + 1}',
-      SocketHeadCapScrew.metric("M6", 16),
-      F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness),
-      "motorMount");
-    for (i in 0...l.fixed.spec.baseHoles.length) {
-      var h = l.fixed.spec.baseHoles[i];
-      attach('mountBolt$i',
-        SocketHeadCapScrew.metric("M6", 45),
-        F.fromRotationMatrix(
-        -h.x,
-        f.columnFront + l.drive.fixedBoltSeat,
-        l.motorFace - h.z,
-        [1, 0, 0, 0, 0, 1, 0, -1, 0]),
-        "motorMount");
-    }
-    place("screw", l.screw, down(0, l.screwY, l.screwTop));
-    connect("motorMount", "screw");
-    addMateOnAxis("screw-turn", "continuous", "motorMount", "to-screw", "screw", "attach-screw", {x: 0, y: 0, z: -1});
-    attach("motorShaft", l.motor.shaft(), down(0, l.screwY, l.motorFace), "screw");
-    attach("coupling", l.coupling, down(0, l.screwY, l.motorFace - l.drive.couplingSeat), "screw");
+    var l = layout, f = l.frame;
+    l.drive.install(this);
 
     var railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
     for (placed in MillRailPlacement.z(l)) attach(placed.memberId, placed.rail, placed.pose, "fixedMount");
     carriage = new MillZCarriage(new ComponentValues().setNumber("width", l.carriageWidth).setNumber("height",
       l.carriageHeight).setToken("nutModel",
-      l.nut.spec.model).setNumber("thickness",
+      MillZCarriage.nutModel(l.nut)).setNumber("thickness",
       l.carriageThickness).setNumber("nutReach",
       l.screwY - l.carriageBack).setNumber("nutCentreZ",
       l.carriageHeight / 2).setNumber("nutPlate",
@@ -108,7 +43,7 @@ class MillZAxis extends AxisBuilder {
     for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) blockPoses.push(F.compose(F.translation(side
       * f.zRailSpacing / 2, f.columnFront - l.block.spec.railHeight, l.headCentre + span),
       railPose));
-    slide({id: "z", lower: l.lower, upper: 0, initial: 0},
+    slide({id: "z", lower: l.lower, upper: 0, initial: 0, motion: l.axisMotion},
       "railLeft",
       "blockLeftLower",
       l.block,
@@ -132,6 +67,17 @@ class MillZAxis extends AxisBuilder {
       l.headCentre + row * head.parameterNumber("boltZ"),
       [1, 0, 0, 0, 0, -1, 0, 1, 0]),
       "head");
+    var barrel = l.counterbalanceBarrel, rod = l.counterbalanceRod;
+    if (barrel != null && rod != null) for (side in [-1, 1]) {
+      attach('counterbalanceBarrel$side',
+        new MillZCounterbalance(barrel),
+        F.translation(side * l.counterbalanceX, l.counterbalanceY, l.barrelBottom),
+        "fixedMount");
+      attach('counterbalanceRod$side',
+        new MillZCounterbalance(rod),
+        F.translation(side * l.counterbalanceX, l.counterbalanceY, l.lugBottom),
+        "carriage");
+    }
     addCoupling("z-lead", "z", "screw-turn", -2 * Math.PI / l.screw.thread.signedLead());
     // Supplier bearing stiffness/preload is not published: kinematic coupling only.
     exposeConnector("mount", "fixedMount", "mount");
@@ -144,23 +90,26 @@ class MillZAxis extends AxisBuilder {
       []));
     // Support the head at its upper stop, disconnect the nut flange and adapter-to-column anchors,
     // and lift the complete upper drive. Keeping the adapter with the nut avoids cutting the M80E seat.
-    var driveBolts = [for (m in components()) if (StringTools.startsWith(m.id, "motorBolt")
-      || StringTools.startsWith(m.id, "mountBolt")) m.id];
-    var lowerBolts = [for (m in components()) if (StringTools.startsWith(m.id, "floatingBolt")) m.id];
-    var shaftBottom = l.screwTop - l.screw.totalLength;
-    var withdrawal = f.columnMountPlane + f.columnHeight - shaftBottom + l.clearance;
-    addDesignRequirement(ServiceRemoval("zDriveWithdrawal",
-      ["fixedMount", "motorMount", "motor", "motorShaft", "coupling", "screw", "nut"].concat(driveBolts),
-      [{direction: [0.0, 0.0, 1.0], distance: withdrawal}],
-      ["floatingBearing", "floatingRing"].concat(lowerBolts), [{joint: "z", value: 0.0}]));
+    if (Std.isOfType(l.drive, MillScrewDrive)) {
+      var driveBolts = [for (m in components()) if (StringTools.startsWith(m.id, "motorBolt")
+        || StringTools.startsWith(m.id, "mountBolt")) m.id];
+      var lowerBolts = [for (m in components()) if (StringTools.startsWith(m.id, "floatingBolt")) m.id];
+      var shaftBottom = l.screwTop - l.screw.totalLength;
+      var withdrawal = f.columnMountPlane + f.columnHeight - shaftBottom + l.clearance;
+      addDesignRequirement(ServiceRemoval("zDriveWithdrawal",
+        ["fixedMount", "motorMount", "motor", "motorShaft", "coupling", "screw", "nut"].concat(driveBolts),
+        [{direction: [0.0, 0.0, 1.0], distance: withdrawal}],
+        ["floatingBearing", "floatingRing"].concat(lowerBolts), [{joint: "z", value: 0.0}]));
+    }
   }
 
   public static function isTranslating(id:String):Bool return id == "carriage"
     || id == "head" || id == "nut" || StringTools.startsWith(id,
     "block") || StringTools.startsWith(id,
-    "headBolt");
+    "headBolt") || StringTools.startsWith(id, "counterbalanceRod");
 
-  static function down(x:Float, y:Float, z:Float):AssemblyFrame return F.fromRotationMatrix(x,
+  /** Screw-axis frame pointing down the column, as the drives install their members. */
+  public static function down(x:Float, y:Float, z:Float):AssemblyFrame return F.fromRotationMatrix(x,
     y,
     z,
     [-1, 0, 0, 0, 1, 0, 0, 0, -1]);

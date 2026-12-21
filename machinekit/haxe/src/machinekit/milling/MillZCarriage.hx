@@ -16,7 +16,7 @@ class MillZCarriage extends MachineComponent {
   public static inline var SHELF_MARGIN:Float = 6;
   static final recipe = new machinekit.cache.Once<ComponentType>();
   public static function parameters():Array<ComponentParameter> return [
-    P.choice("nutModel", ["generic1605", "SFU2005"], "generic1605"),
+    P.choice("nutModel", ["generic1605", "SFU2005"].concat(machinekit.motion.SfsFamilyData.models()), "generic1605"),
     P.length("width", 234),
     P.length("height", 160),
     P.length("thickness", 16),
@@ -36,7 +36,14 @@ class MillZCarriage extends MachineComponent {
   }
   public static function selectedNut(model:String):machinekit.motion.LeadScrewNut return model
     == "SFU2005" ? new machinekit.motion.SfuNut(model,
-    16) : new BallNut();
+    16) : StringTools.startsWith(model, "BSC-AAM-SFSR") ? new machinekit.motion.SfsNut(model) : new BallNut();
+  /** The `nutModel` input for an installed nut. */
+  public static function nutModel(nut:machinekit.motion.LeadScrewNut):String {
+    if (Std.isOfType(nut, machinekit.motion.SfuNut)) return cast(nut, machinekit.motion.SfuNut).spec.model;
+    if (Std.isOfType(nut, machinekit.motion.SfsNut)) return cast(nut, machinekit.motion.SfsNut).spec.model;
+    if (Std.isOfType(nut, BallNut)) return "generic1605";
+    throw "Z carriage has no nut shelf for " + nut.designation;
+  }
   static function guide(profile:String):machinekit.motion.LinearRailBlock return machinekit.motion.LinearRailBlock
     .metric(profile);
 
@@ -80,8 +87,11 @@ class MillZCarriage extends MachineComponent {
       face - shelf - 1, face + 1)];
     var labels = ["nut bore"], i = 0;
     for (point in nut.boltPattern()) {
-      tools.push(b.cylinderAlong(new Vector(point.x, reach + point.y, 0), up, nut.mountScrew == "M6" ? 3.35 : 2.75,
-        face - shelf - 1, face + 1));
+      tools.push(b.cylinderAlong(new Vector(point.x, reach + point.y, 0),
+        up,
+        nut.mountScrew == "M6" ? 3.35 : nut.mountScrew == "M8" ? 4.5 : 2.75,
+        face - shelf - 1,
+        face + 1));
       labels.push('nut screw ${++i}');
     }
     var block = guide(parameterToken("profile")),

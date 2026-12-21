@@ -1,0 +1,100 @@
+package machinekit.milling;
+
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.*;
+import machinekit.motion.ServoMotor;
+import materia.assembly.AssemblyDefinition.AssemblyActuator;
+
+/** Assumed catalogue-class hollow-shaft spindle servo for a direct-drive BT30 head (DRILL_TAP_PLAN.md DT4):
+ * 3.7 kW S1 with constant power from its 1,500 rpm base speed to 12,000 rpm, a 180 mm square flange and a through
+ * bore for the drawbar. No supplier is named yet; DT11 sources one. Shaft down, mounting face at Z=0.
+ */
+class MillSpindleServo extends ServoMotor {
+  public static inline var POWER:Float = 3700;
+  public static inline var BASE_RPM:Float = 1500;
+  public static inline var MAX_RPM:Float = 12000;
+  public static inline var FRAME:Float = 180;
+  public static inline var FLANGE:Float = 16;
+  /** Through bore for the drawbar. */
+  public static inline var BORE:Float = 14;
+  public static inline var HOLE_PITCH:Float = 141.4;
+
+  static var recipe:Null<ComponentType>;
+
+  public static function recipeType():ComponentType {
+    if (recipe == null) recipe = new ComponentType("machinekit.milling.spindle-servo-study", [],
+      v -> new MillSpindleServo())
+      .numbered(_ -> "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW");
+    return recipe;
+  }
+
+  public function new() {
+    var base = BASE_RPM * Math.PI / 30, torque = POWER / base;
+    super({
+      designation: "ASSUMED-SPINDLE-SERVO-3700W-12000-HOLLOW",
+      ratedTorque: torque,
+      peakTorque: 1.5 * torque,
+      ratedSpeed: base,
+      maxSpeed: MAX_RPM * Math.PI / 30,
+      rotorInertia: 0.012,
+      encoderCounts: 1 << 20,
+      bodyDiameter: FRAME,
+      bodyLength: 330,
+      shaftDiameter: 32,
+      shaftLength: 40,
+      electrical: ServoMotor.acWinding(torque, base)
+    }, Assumed);
+  }
+
+  /** Continuous power available at `rpm`: constant torque to base speed, constant power above it. */
+  public function continuousPower(rpm:Float):Float return rpm <= BASE_RPM ? POWER * rpm / BASE_RPM : POWER;
+
+  override public function componentType():Null<ComponentType> return recipeType();
+
+  override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
+
+  override public function mounting():Null<machinekit.motion.MotorFlange> return {
+    face: FRAME, flangeThickness: FLANGE, pilotDiameter: 114.3, pilotHeight: 4, holeDiameter: 13.5,
+    holes: [for (x in [-1, 1]) for (y in [-1, 1]) {x: x * HOLE_PITCH / 2, y: y * HOLE_PITCH / 2}]
+  };
+
+  /** Constant power above base speed; the peak line keeps the same power ratio. */
+  override public function actuator(id:String, joint:String, volts:Float, margin:Float,
+      ?current:Float):AssemblyActuator {
+    var row = super.actuator(id, joint, volts, margin, current), top = rating.maxSpeed, base = rating.ratedSpeed;
+    row.torqueSpeed = [0, rating.peakTorque, base, rating.peakTorque, top, rating.peakTorque * base / top];
+    return row;
+  }
+
+  /** Body, flange, pilot and (optionally) shaft swept along the motor axis: what withdrawal and the Z stroke clear. */
+  override public function axialEnvelope(minOffset:Float, maxOffset:Float, includeShaft:Bool = false):Part {
+    if (!Math.isFinite(minOffset) || !Math.isFinite(maxOffset)
+      || minOffset > maxOffset) throw "Invalid motor axial envelope";
+    var span = maxOffset - minOffset;
+    var parts = [
+      Part.box(FRAME - 20, FRAME - 20,
+        rating.bodyLength - FLANGE + span).translated(new Vector(0, 0, -rating.bodyLength + minOffset)),
+      Part.box(FRAME, FRAME, FLANGE + span).translated(new Vector(0, 0, -FLANGE + minOffset)),
+      Part.cylinderSpan(114.3 / 2, minOffset, 4 + maxOffset)
+    ];
+    if (includeShaft) parts.push(Part.cylinderSpan(rating.shaftDiameter / 2, minOffset,
+      rating.shaftLength + maxOffset));
+    return Solids.union(parts);
+  }
+
+  override public function geometry(detail:ComponentDetail = Preview):Part {
+    var i = 0;
+    var holes = [for (p in mounting().holes) Solids.named(Part.cylinderSpan(6.75, -FLANGE - 1, 1, p.x, p.y),
+      'flange-hole-${i++}')];
+    holes.push(Solids.named(Part.cylinderSpan(BORE / 2, -rating.bodyLength - 1, rating.shaftLength + 1),
+      "through-bore"));
+    return Solids.cut(Solids.union([
+      Solids.named(Part.box(FRAME - 20, FRAME - 20, rating.bodyLength - FLANGE).translated(new Vector(0, 0,
+        -rating.bodyLength)), "body"),
+      Solids.named(Part.box(FRAME, FRAME, FLANGE).translated(new Vector(0, 0, -FLANGE)), "flange"),
+      Solids.named(Part.cylinderSpan(114.3 / 2, 0, 4), "pilot"),
+      Solids.named(Part.cylinderSpan(rating.shaftDiameter / 2, 0, rating.shaftLength), "shaft")
+    ]), holes);
+  }
+}

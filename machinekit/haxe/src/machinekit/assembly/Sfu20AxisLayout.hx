@@ -1,6 +1,6 @@
 package machinekit.assembly;
 import machinekit.motion.SfuFamilyData;
-import machinekit.motion.Vallder15SupportSeats;
+import machinekit.motion.VallderSupportSeats;
 
 /** Drawing-checked SFU20/BK15/BF15/DSG20/HG20 layout, mm. No purchased part is resized. */
 class Sfu20AxisLayout {
@@ -28,9 +28,9 @@ class Sfu20AxisLayout {
     this.railSpacing = railSpacing;
   }
   public function fixedCentreZ():Float return SCREW_Z
-    + SfuFamilyData.ends("SFU2005").fixedEnd + Vallder15SupportSeats.FIXED_SHOULDER_Z;
+    + SfuFamilyData.ends("SFU2005").fixedEnd + VallderSupportSeats.datum("BK15", "raceShoulder");
   public function floatingCentreZ():Float return SCREW_Z
-    + screwLength - SfuFamilyData.ends("SFU2005").floatingEnd - Vallder15SupportSeats.FLOATING_FRONT_Z;
+    + screwLength - SfuFamilyData.ends("SFU2005").floatingEnd - VallderSupportSeats.datum("BF15", "bearingFront");
   public function baseLength():Float return SCREW_Z + screwLength + 30 - 6;
   public function width():Float return railSpacing + 64;
   public function railHoles():Array<Float> {

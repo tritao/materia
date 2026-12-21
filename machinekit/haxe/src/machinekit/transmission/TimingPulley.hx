@@ -19,6 +19,9 @@ import machinekit.component.MachineComponent;
  * lies in the belt cords outside the pulley, so OD = pitch diameter - 2 * PLD.
  */
 class TimingPulley extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
 
   public final beltProfile:TimingBeltProfile;
   public final pitch:Float;

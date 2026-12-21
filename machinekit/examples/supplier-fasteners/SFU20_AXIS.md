@@ -23,7 +23,7 @@ The Machine travel joint is marked driven; the preferred camera faces the compon
 ## Axial stack
 
 The pinned BK15 and BF15 compounds include bearings and seal sleeves. These stay
-inside their support BOM items. `Vallder15SupportSeats` adds named seating datums
+inside their support BOM items. `VallderSupportSeats` adds named seating datums
 only for the two audited asset hashes. `Sfu20SeatAudit` checks the actual inner-ring
 and sleeve solid bounds before exporting the source evidence.
 

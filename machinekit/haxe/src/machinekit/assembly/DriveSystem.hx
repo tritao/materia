@@ -19,6 +19,7 @@ import materia.assembly.AssemblyFrames;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.assembly.MachineAssemblyDescription.CylinderRecord;
+import machinekit.assembly.MachineAssemblyDescription.CounterbalanceRecord;
 import machinekit.fluid.CylinderControlSpec;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.fluid.ValveControlSpec;
@@ -44,6 +45,7 @@ class DriveSystem {
   public final motors:Array<MotorRecord> = [];
   public final encoders:Array<EncoderRecord> = [];
   public final cylinders:Array<CylinderRecord> = [];
+  public final counterbalances:Array<CounterbalanceRecord> = [];
   public final sensors:Array<AssemblySensor> = [];
   public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
 
@@ -803,6 +805,13 @@ class DriveSystem {
       == null) throw 'Fluid source "${source.port.instanceId}/${source.port.portName}" does not state pressure';
     var pressure = supply.outputPressure(source.port.portName);
     if (!(pressure >= 0) || !Math.isFinite(pressure)) throw "Fluid pressure must be finite and nonnegative";
+    // A regulator's outlet holds its setting only from a supply at least that high.
+    var inlet = supply.regulatedFrom(source.port.portName);
+    if (inlet != null) {
+      var upstream = fluidPressure(flat, source.port.instanceId, inlet);
+      if (upstream < pressure)
+        throw 'Regulator "${source.port.instanceId}" is set to $pressure Pa but its supply gives $upstream Pa';
+    }
     return pressure;
   }
 
@@ -886,6 +895,51 @@ class DriveSystem {
       }
     }
     return result;
+  }
+
+  public static function copyCounterbalance(record:CounterbalanceRecord, map:String->String):CounterbalanceRecord
+    return {id: map(record.id), joint: map(record.joint), cylinder: map(record.cylinder)};
+
+  /** Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis. */
+  public static function checkCounterbalance(flat:FlatAssembly, record:CounterbalanceRecord):Void {
+    var part = flat.member(record.cylinder).counterbalanceSpec();
+    if (part == null) throw 'Counterbalance "${record.id}" needs a counterbalance part, not "${record.cylinder}"';
+    for (entry in flat.counterbalances) if (entry.id == record.id || entry.cylinder == record.cylinder)
+      throw 'Duplicate counterbalance "${record.id}" or cylinder "${record.cylinder}"';
+    counterbalanceSign(flat, record);
+  }
+
+  /** +1 when the counterbalance pulls its joint's coordinate up, -1 when down; it must pull along the joint's axis. */
+  static function counterbalanceSign(flat:FlatAssembly, record:CounterbalanceRecord):Float {
+    var part = flat.member(record.cylinder).counterbalanceSpec();
+    if (part == null) throw 'Counterbalance "${record.id}" lost its counterbalance part';
+    var state = new cadkit.modeling.AssemblyState(materia.assembly.AssemblyDefinitionCodec
+      .decode(materia.assembly.AssemblyDefinitionCodec.encode(flat.definition)));
+    var lift = state.worldConnector(record.cylinder, part.liftConnector());
+    var pull = AssemblyFrames.transformVector(lift, 0, 1, 0);
+    for (joint in flat.definition.joints) if (joint.id == record.joint) {
+      if (joint.type != AssemblyJointType.Prismatic || joint.role != AssemblyJointRole.Tree)
+        throw 'Counterbalance "${record.id}" needs a sliding tree joint';
+      var axis = AssemblyFrames.transformVector(state.worldConnector(joint.parent, joint.parentConnector),
+        joint.axis.x, joint.axis.y, joint.axis.z);
+      var dot = pull.x * axis.x + pull.y * axis.y + pull.z * axis.z;
+      if (Math.abs(dot) < 0.999999) throw 'Counterbalance "${record.id}" must pull along its joint\'s axis';
+      return dot > 0 ? 1.0 : -1.0;
+    }
+    throw 'Counterbalance "${record.id}" names missing joint "${record.joint}"';
+  }
+
+  /** The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air. */
+  public static function compileCounterbalances(flat:FlatAssembly):Map<String, Float> {
+    var forces:Map<String, Float> = [];
+    for (record in flat.counterbalances) {
+      var part = flat.member(record.cylinder).counterbalanceSpec();
+      if (part == null) throw 'Counterbalance "${record.id}" lost its counterbalance part';
+      var force = fluidPressure(flat, record.cylinder, part.airPort()) * part.liftAreaMm2() * 1e-6
+        * counterbalanceSign(flat, record);
+      forces.set(record.joint, (forces.exists(record.joint) ? forces.get(record.joint) : 0.0) + force);
+    }
+    return forces;
   }
 
   public static function copyCylinder(record:CylinderRecord, map:String->String):CylinderRecord {

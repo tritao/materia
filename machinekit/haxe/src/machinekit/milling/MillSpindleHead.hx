@@ -1,18 +1,17 @@
 package machinekit.milling;
 
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.*;
-import machinekit.assembly.Transmission;
 import machinekit.assembly.Sense;
-import machinekit.transmission.TimingBelt;
+import machinekit.assembly.Transmission;
+import machinekit.component.*;
 import machinekit.standard.SocketHeadCapScrew;
+import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ATC-ready BT30 spindle packaging: cartridge, power drawbar and release cylinder, and the belt drive the carrier holds.
  * Both release joints are inspection motions, not a pneumatic control system.
  * Supplier release force/stroke, spring sizing and orientation feedback are pending. */
-class MillSpindleHead extends MachineAssembly {
+class MillSpindleHead extends MillSpindlePayload {
   public final gauge:AssemblyFrame;
   public function new(l:MillZAxisLayout, adjustment:Float, drive:MillSpindleDrivePart) {
     super();
@@ -24,7 +23,8 @@ class MillSpindleHead extends MachineAssembly {
       new MillPowerDrawbarPart(new ComponentValues().setToken("role", "rotor")),
       gauge,
       "spindle",
-      "rotor-turn");
+      "rotor-turn",
+      MillBeltSpindle.MAXIMUM_RPM * 2 * Math.PI / 60);
     for (role in ["springs", "pullStud", "holder", "reactionFrame", "cylinder"]) fixed(role,
       new MillPowerDrawbarPart(new ComponentValues().setToken("role", role)),
       gauge,
@@ -129,53 +129,5 @@ class MillSpindleHead extends MachineAssembly {
       Transmission.BeltReduction("belt", "spindlePulley", "motorPulley"),
       Same);
     exposeConnector("mount", "spindle", "mount");
-  }
-  function rotating(id:String,
-      part:MachineComponent,
-      pose:AssemblyFrame,
-      parent:String,
-      joint:String,
-      ?maximumSpeed:Float):Void {
-    addComponent(id, part, pose);
-    var positions = solvedPoses(), frame = F.translation(pose.x, pose.y, pose.z);
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), frame));
-    addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
-    addMateOnAxis(joint,
-      "continuous",
-      parent,
-      'to-$id',
-      id,
-      "seat",
-      {x: 0, y: 0, z: 1},
-      0,
-      {
-        lower: null,
-        upper: null,
-        velocity: maximumSpeed ?? (MillBeltSpindle.MAXIMUM_RPM * 2 * Math.PI / 60),
-        effort: null
-      });
-  }
-
-  function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
-    addComponent(id, part, pose);
-    var positions = solvedPoses();
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), pose));
-    addMemberConnector(id, "seat", F.identity());
-    addMate('attach-$id', "fixed", parent, 'to-$id', id, "seat");
-  }
-  function moving(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, stroke:Float):Void {
-    addComponent(id, part, pose);
-    var positions = solvedPoses();
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), pose));
-    addMemberConnector(id, "seat", F.identity());
-    addMateOnAxis('$id-release',
-      "prismatic",
-      parent,
-      'to-$id',
-      id,
-      "seat",
-      {x: 0, y: 0, z: -1},
-      0,
-      {lower: 0, upper: stroke, velocity: null, effort: null});
   }
 }

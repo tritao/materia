@@ -1462,13 +1462,14 @@ class MachineAssemblyDescriptionTests {
     if (!missingRejected) throw "A clamp outside straight spans must be rejected";
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
-    assembly.addMemberConnector("base", "driver", AssemblyFrames.identity());
-    assembly.addMemberConnector("base", "driven", AssemblyFrames.translation(120, 0, 0));
+    assembly.addMemberConnector("base", "driver", AssemblyFrames.axial(0, 0, 0));
+    assembly.addMemberConnector("base", "driven", AssemblyFrames.axial(120, 0, 0));
     assembly.addComponent("driver", new TimingPulley(GT2, 20, 8, 6));
     assembly.addComponent("driven", new TimingPulley(GT2, 40, 8, 6), AssemblyFrames.translation(120, 0, 0));
     assembly.addComponent("belt", belt);
-    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", {x: 0, y: 0, z: 1});
-    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front", {x: 0, y: 0, z: 1});
+    // Axial connectors carry the part's axis as their +Y (`AssemblyFrames.axial`): the pulleys spin about it.
+    assembly.addMateOnAxis("input", "continuous", "base", "driver", "driver", "front", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("output", "continuous", "base", "driven", "driven", "front", {x: 0, y: 1, z: 0});
     assembly.addBeltPath({
       belt: "belt",
       wraps: [{instanceId: "driver", connectorName: "front"}, {instanceId: "driven", connectorName: "front"}]

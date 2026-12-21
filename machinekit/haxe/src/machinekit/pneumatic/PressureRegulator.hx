@@ -1,0 +1,54 @@
+package machinekit.pneumatic;
+
+import cadkit.modeling.Part;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import machinekit.component.Solids;
+import machinekit.fluid.PressureSource;
+
+/**
+ * A precision relieving air regulator: it holds its outlet at `pressurePa` gauge from a higher supply at its inlet and
+ * vents what flows back, so a counterbalance's cylinders keep one pressure as the head moves. Body envelope assumed.
+ */
+class PressureRegulator extends MachineComponent implements PressureSource {
+  public final pressurePa:Float;
+  static var recipe:Null<ComponentType>;
+
+  public function new(pressurePa:Float) {
+    if (!(pressurePa > 0) || !Math.isFinite(pressurePa)) throw "Air regulator needs a finite positive setting";
+    super('AIR-REGULATOR-$pressurePa', "Reference precision relieving air regulator", "aluminium 6061", true);
+    this.pressurePa = pressurePa;
+    addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+    addPort({name: "in", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
+    addPort({name: "out", kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});
+  }
+
+  public function outputPressure(port:String):Float {
+    if (port != "out") throw 'Unknown regulator outlet "$port"';
+    return pressurePa;
+  }
+
+  public function regulatedFrom(port:String):Null<String> {
+    if (port != "out") throw 'Unknown regulator outlet "$port"';
+    return "in";
+  }
+
+  override public function pressureSource():Null<PressureSource> return this;
+  override public function hasGeometry():Bool return true;
+  override public function geometry(detail:ComponentDetail = Preview):Part
+    return Solids.named(Part.box(50, 50, 90), "body");
+
+  public static function recipeType():ComponentType {
+    if (recipe == null) recipe = new ComponentType("machinekit.pneumatic.pressure-regulator", [
+      new machinekit.component.ComponentParameter("pressurePa", Scalar, Number(300000), "Pa", 0)
+    ], v -> new PressureRegulator(v.number("pressurePa")))
+      .numbered(v -> 'AIR-REGULATOR-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA');
+    return recipe;
+  }
+  override public function componentType():Null<ComponentType> return recipeType();
+  override public function values():ComponentValues return new ComponentValues().setNumber("pressurePa", pressurePa)
+    .setToken("material", materialSpec());
+}

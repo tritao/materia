@@ -29,6 +29,9 @@ import machinekit.component.Solids;
  * Connectors: `front`, `back` (faces) and `axis` (mid-thickness), all with +Y along +Z.
  */
 class Sprocket extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
   /** Assumed chain efficiency and bearing drag; chain stretch and chordal variation are not modelled. */
   public static inline var DEFAULT_EFFICIENCY:Float = 0.97;
   public static inline var DEFAULT_DRAG:Float = 0.005;

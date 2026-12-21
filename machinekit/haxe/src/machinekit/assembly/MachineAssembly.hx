@@ -14,6 +14,7 @@ import machinekit.component.MassProperties;
 import machinekit.assembly.MachineAssemblyDescription;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
 import machinekit.assembly.MachineAssemblyDescription.CylinderRecord;
+import machinekit.assembly.MachineAssemblyDescription.CounterbalanceRecord;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinition;
@@ -90,7 +91,7 @@ typedef MachineAssemblyMassProperties = {
  */
 @:allow(machinekit.assembly) class MachineAssembly {
   /** Current MachineKit assembly format; older descriptions must be regenerated. */
-  public static inline var SCHEMA_VERSION:Int = 27;
+  public static inline var SCHEMA_VERSION:Int = 28;
   /** Findings from rebuilding sources; invalid transmissions remain available for repair. */
   public final diagnostics:Diagnostics = new Diagnostics();
   final mechanical:MechanicalAssembly = new MechanicalAssembly();
@@ -274,6 +275,8 @@ typedef MachineAssemblyMassProperties = {
     for (entry in drives.motors) target.drives.motors.push(DriveSystem.copyMotor(entry, same));
     for (entry in drives.encoders) target.drives.encoders.push(DriveSystem.copyEncoder(entry, same));
     for (entry in drives.cylinders) target.drives.cylinders.push(DriveSystem.copyCylinder(entry, same));
+    for (entry in drives.counterbalances) target.drives.counterbalances.push(DriveSystem.copyCounterbalance(entry,
+      same));
     for (entry in drives.sensors) target.drives.sensors.push(DriveSystem.copySensor(entry, same));
     for (entry in drives.switches) target.drives.switches.push(DriveSystem.copySwitch(entry, same));
     for (r in designRequirementList) target.addDesignRequirement(r);
@@ -970,6 +973,18 @@ typedef MachineAssemblyMassProperties = {
     changed();
   }
 
+  /**
+    Carry part of joint `joint`'s load with counterbalance cylinder `cylinderMember`: a constant force along the joint,
+    the part's area times the air pressure its service wiring brings, that no controller commands.
+  **/
+  public function addCounterbalance(id:String, joint:String, cylinderMember:String):Void {
+    requireOperationId(id);
+    var record:CounterbalanceRecord = {id: id, joint: joint, cylinder: cylinderMember};
+    DriveSystem.checkCounterbalance(flat(), record);
+    drives.counterbalances.push(DriveSystem.copyCounterbalance(record, same));
+    changed();
+  }
+
   function addCylinderRecord(record:CylinderRecord):Void {
     var cylinder = requireMember(record.cylinder).cylinderSpec();
     if (cylinder == null) throw "Cylinder binding lost its typed cylinder part";
@@ -1357,6 +1372,8 @@ typedef MachineAssemblyMassProperties = {
     for (sensor in compiled.sensors) model.addSensor(materia.assembly.AssemblyDefinitionFlattener.copySensor(sensor,
       sensor.id,
       prefix));
+    var biases = DriveSystem.compileCounterbalances(flat);
+    for (joint => force in biases) model.setJointBias(join(prefix, joint), force);
   }
 
   /** A member's declared construction placement, before this level's joints
@@ -1499,6 +1516,7 @@ typedef MachineAssemblyMassProperties = {
     for (entry in drives.motors) flat.motors.push(DriveSystem.copyMotor(entry, map));
     for (entry in drives.encoders) flat.encoders.push(DriveSystem.copyEncoder(entry, map));
     for (entry in drives.cylinders) flat.cylinders.push(DriveSystem.copyCylinder(entry, map));
+    for (entry in drives.counterbalances) flat.counterbalances.push(DriveSystem.copyCounterbalance(entry, map));
     for (entry in drives.sensors) flat.sensors.push(DriveSystem.copySensor(entry, map));
     for (entry in drives.switches) flat.switches.push(DriveSystem.copySwitch(entry, map));
     for (entry in inventory.items) flat.bomItems.push({item: entry.item,

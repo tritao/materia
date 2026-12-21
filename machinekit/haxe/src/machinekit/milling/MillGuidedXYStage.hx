@@ -31,6 +31,8 @@ typedef MillGuidedXYLayout = {
   var tableThickness:Float;
   var riserHeight:Float;
   var driveInterfaces:Bool;
+  /** The speed and acceleration the X and Y controllers are set to; the motors' own limits when absent. */
+  @:optional var axisMotion:Null<machinekit.assembly.AxisBuilder.AxisMotion>;
 }
 
 /** Shared guided cross slide. Drive assemblies attach separately; absent drives
@@ -90,7 +92,7 @@ class MillGuidedXYStage extends AxisBuilder {
       l.centreY + span,
       l.yRailPlane + g.railHeight,
       false));
-    slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0},
+    slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0, motion: l.axisMotion},
       "railYLeft",
       "blockY0",
       l.block,
@@ -140,7 +142,7 @@ class MillGuidedXYStage extends AxisBuilder {
         xRailPlane + g.railHeight,
         true));
     }
-    slide({id: "x", lower: -l.xHalfTravel, upper: l.xHalfTravel, initial: 0},
+    slide({id: "x", lower: -l.xHalfTravel, upper: l.xHalfTravel, initial: 0, motion: l.axisMotion},
       "railXFront",
       "blockX0",
       l.block,

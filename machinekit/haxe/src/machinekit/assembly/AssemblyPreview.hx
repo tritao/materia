@@ -22,9 +22,32 @@ import materia.units.LengthUnit;
  * `shareDefinitions` keeps the connectors of all of them on it.
  */
 class AssemblyPreview {
-  /** Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition. */
+  /**
+    Makes `occurrences` visual only in `data`'s simulation: their definitions carry no collision pieces (empty authored
+    hulls, which the app reads as visual-only). A definition shared with an occurrence outside the list is refused, so
+    nothing else loses its collision silently.
+  **/
+  public static function visualOnly(data:SceneArtifactData, occurrences:Array<String>):Void {
+    var definition = data.assemblyDefinition;
+    if (definition == null) throw "Scene has no assembly to mark visual-only parts in";
+    var listed = [for (id in occurrences) id => true], marked = new Map<String, Bool>(), found = 0;
+    for (occurrence in definition.occurrences) if (listed.exists(occurrence.id)) {
+      marked.set(occurrence.definition, true);
+      found++;
+    }
+    if (found != occurrences.length) throw "Visual-only parts name occurrences the scene does not have";
+    for (occurrence in definition.occurrences) if (marked.exists(occurrence.definition)
+      && !listed.exists(occurrence.id))
+      throw 'Visual-only definition "${occurrence.definition}" is shared with collidable "${occurrence.id}"';
+    for (component in definition.definitions) if (marked.exists(component.id)) component.collisionHulls = [];
+  }
+
+  /** Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition.
+    `massOf`, when given, stands in for each component's own mass properties (a display-only estimate). */
   public static function scene(assembly:MachineAssembly,
-      assemblyId:String, maxGeometricFaces:Int = 0):SceneArtifactData {
+      assemblyId:String,
+      maxGeometricFaces:Int = 0,
+      ?massOf:machinekit.component.MachineComponent->MassProperties):SceneArtifactData {
     if (maxGeometricFaces < 0) throw "Preview geometric-face limit must be nonnegative";
     assembly.validate();
     var model = new AssemblyModel("mm");
@@ -50,7 +73,7 @@ class AssemblyPreview {
         Sys.stdout().flush();
       }
       var collision = machinekit.component.CollisionHullFacet.of(entry.component);
-      var mass = entry.component.massProperties();
+      var mass = massOf == null ? entry.component.massProperties() : massOf(entry.component);
       var inertia = mass.inertia;
       var inertiaKey:Null<Array<Float>> = inertia == null ? null : [
         inertia.xx,

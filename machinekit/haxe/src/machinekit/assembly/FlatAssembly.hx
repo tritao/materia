@@ -38,6 +38,7 @@ class FlatAssembly {
   public final motors:Array<MotorRecord> = [];
   public final encoders:Array<EncoderRecord> = [];
   public final cylinders:Array<machinekit.assembly.MachineAssemblyDescription.CylinderRecord> = [];
+  public final counterbalances:Array<machinekit.assembly.MachineAssemblyDescription.CounterbalanceRecord> = [];
   public final sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = [];
   public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
   public final bomItems:Array<BomEntry> = [];

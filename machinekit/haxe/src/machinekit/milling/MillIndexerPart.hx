@@ -1,0 +1,179 @@
+package machinekit.milling;
+
+import cadkit.InertiaTensor;
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.*;
+import machinekit.component.ComponentRecipeSupport as P;
+import materia.assembly.AssemblyFrames as F;
+
+/** One member of a bought 4th axis (`MillIndexerSpec`): the stationary body, the rotating faceplate, the tailstock or
+ * the work chuck. Envelopes only; no worm, brake or bearing construction is invented.
+ *
+ * Frames, A along +X:
+ * - body: origin on the mounting face below the faceplate's front face;
+ * - faceplate: origin on A at its front face;
+ * - tailstock: origin on its mounting face below the centre point, which points -X;
+ * - chuck: origin on A at its back face, front face towards +X;
+ * - jaw: origin on its grip face at the chuck's front face, opening along +Z.
+ */
+class MillIndexerPart extends MachineComponent {
+  public static inline var JAW_LENGTH:Float = 25;
+  /** Centre point and quill ahead of the tailstock body. */
+  public static inline var QUILL_REACH:Float = 40;
+
+  static var recipe:Null<ComponentType>;
+  public final role:String;
+  public final spec:MillIndexerSpec;
+
+  /** Air channels the rotary's union carries to the chuck. */
+  public static function unionChannels():Array<String> return ["clampAir", "releaseAir", "seatSense", "blowOff"];
+
+  public static function roles():Array<String> return ["body", "faceplate", "tailstock", "chuck", "jaw"];
+
+  /** `grip` is the jaw face's clamped radius from A (jaw role only). */
+  public static function parameters():Array<ComponentParameter>
+    return MillIndexerSpec.parameters().concat([P.choice("role", roles(), "body"), P.length("grip", 45)]);
+
+  public static function recipeType():ComponentType {
+    if (recipe == null) recipe = new ComponentType("machinekit.milling.indexer-part", parameters(),
+      v -> new MillIndexerPart(v))
+      .numbered(v -> switch v.token("role") {
+        case "body": "INDEXER-180-CLASS";
+        case "faceplate": "INDEXER-180-CLASS-FACEPLATE";
+        case "tailstock": "INDEXER-180-CLASS-TAILSTOCK";
+        case "chuck": 'INDEXER-CHUCK-${Dimension.format(v.number("chuckDiameter"))}-4JAW';
+        default: 'INDEXER-CHUCK-${Dimension.format(v.number("chuckDiameter"))}-JAW-${Dimension.format(v.number("grip"))}';
+      });
+    return recipe;
+  }
+
+  public function new(?overrides:ComponentValues) {
+    var v = P.resolve(parameters(), overrides);
+    role = v.token("role");
+    spec = new MillIndexerSpec(v);
+    var h = spec.number("centreHeight");
+    super(switch role {
+      case "body": "INDEXER-180-CLASS";
+      case "faceplate": "INDEXER-180-CLASS-FACEPLATE";
+      case "tailstock": "INDEXER-180-CLASS-TAILSTOCK";
+      case "chuck": "INDEXER-CHUCK-" + spec.number("chuckDiameter") + "-4-JAW-PNEUMATIC";
+      default: "INDEXER-CHUCK-" + spec.number("chuckDiameter") + "-JAW-" + v.number("grip");
+    }, switch role {
+      case "body": "Bought 180-class NC rotary with brake: catalogue-class envelope";
+      case "faceplate": "Faceplate included in the bought rotary";
+      case "tailstock": "Manual tailstock matched to the rotary centre height";
+      case "chuck": "Pneumatic 4-jaw self-centring chuck on an adapter plate, fed through the rotary union";
+      default: "Chuck jaw, ground to the setup's grip";
+    }, role == "chuck" || role == "faceplate" || role == "jaw" ? "steel" : "cast iron", false, v);
+    switch role {
+      case "body":
+        addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+        addConnector("rotation", Axis, F.alongY(-spec.number("faceThickness"), 0, h, 1, 0, 0));
+        var length = spec.number("bodyLength"), width = spec.number("bodyWidth") + spec.number("motorWidth");
+        var mass = spec.number("mass") - spec.number("rotatingMass");
+        declareMass(mass, new Vector(-spec.number("faceThickness") - length / 2, -spec.number("motorWidth") / 2, h / 2),
+          boxInertia(mass, length, width, spec.bodyTop()));
+        // Optional until the mill models its air and electrical services (DRILL_TAP_PLAN.md DT8).
+        addPort({name: "brakeAir", kind: Pneumatic, role: Consumer, iface: Unspecified, required: false});
+        addPort({name: "brakeRelease", kind: Signal, role: Consumer, iface: Unspecified, required: false});
+        addPort({name: "brakeReleased", kind: Signal, role: Supply, iface: Unspecified, required: false});
+        addPort({name: "motorPower", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
+        addPort({name: "encoder", kind: Signal, role: Supply, iface: Unspecified, required: false});
+        for (channel in unionChannels())
+          addPort({name: "union-" + channel, kind: Pneumatic, role: Passive, iface: Unspecified, required: false});
+      case "faceplate":
+        addConnector("axis", Axis, F.alongY(-spec.number("faceThickness"), 0, 0, 1, 0, 0));
+        addConnector("work", Mount, F.alongY(0, 0, 0, 1, 0, 0));
+        var m = spec.number("rotatingMass"), r = spec.number("faceDiameter") / 2, t = spec.number("faceThickness");
+        declareMass(m, new Vector(-t / 2, 0, 0), new InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + t * t) / 12, 0,
+          m * (3 * r * r + t * t) / 12));
+      case "tailstock":
+        addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
+        addConnector("centre", Axis, F.alongY(0, 0, h, -1, 0, 0));
+        var m = spec.number("tailstockMass"), length = spec.number("tailstockLength");
+        declareMass(m, new Vector(QUILL_REACH + length / 2, 0, h / 2),
+          boxInertia(m, length, spec.number("tailstockWidth"), h));
+      case "chuck":
+        addConnector("seat", Mount, F.alongY(0, 0, 0, 1, 0, 0));
+        addConnector("work", Mount, F.alongY(spec.number("chuckLength"), 0, 0, 1, 0, 0));
+        var m = spec.number("chuckMass"), r = spec.number("chuckDiameter") / 2, l = spec.number("chuckLength");
+        declareMass(m, new Vector(l / 2, 0, 0), new InertiaTensor(m * r * r / 2, 0, 0, m * (3 * r * r + l * l) / 12, 0,
+          m * (3 * r * r + l * l) / 12));
+        // Clamp and release pistons, an air-gauge seat check on the jaw faces and a face blow-off.
+        for (channel in unionChannels())
+          addPort({name: channel, kind: Pneumatic, role: Consumer, iface: Unspecified, required: false});
+      default:
+        addConnector("guide", Mount, F.identity());
+        declareMass(spec.number("jawMass"), new Vector(JAW_LENGTH / 2, 0, jawSpan(v.number("grip")) / 2));
+    }
+  }
+
+  /** Radial jaw height from the grip face to just inside the chuck body's rim. */
+  function jawSpan(grip:Float):Float {
+    var span = spec.number("chuckDiameter") / 2 - 10 - grip;
+    if (!(span > 10)) throw "Jaw grip leaves no jaw inside the chuck";
+    return span;
+  }
+
+  static function boxInertia(m:Float, x:Float, y:Float, z:Float):InertiaTensor
+    return new InertiaTensor(m * (y * y + z * z) / 12, 0, 0, m * (x * x + z * z) / 12, 0, m * (x * x + y * y) / 12);
+
+  override public function componentType():Null<ComponentType> return recipeType();
+
+  /** The body carries the rotary's servo, which drives A through the worm (`MillIndexer`'s "worm" gearbox). */
+  override public function motorDrive():Null<machinekit.motion.MotorDrive>
+    return role == "body" ? servo() : null;
+
+  var servoMotor:Null<machinekit.motion.ServoMotor>;
+
+  /** The generic catalogue servo of the spec's power, standing for the unpublished vendor motor. */
+  public function servo():machinekit.motion.ServoMotor {
+    if (servoMotor == null) servoMotor =
+      machinekit.motion.ServoMotor.model('GENERIC-SERVO-${Std.int(spec.number("servoPower"))}W');
+    return servoMotor;
+  }
+
+  override public function hasGeometry():Bool return true;
+
+  override public function geometry(detail:ComponentDetail = Preview):Part {
+    var h = spec.number("centreHeight"), bore = spec.number("bore") / 2, along = Vector.X();
+    switch role {
+      case "body":
+        var t = spec.number("faceThickness"), length = spec.number("bodyLength"), width = spec.number("bodyWidth");
+        var motor = spec.number("motorWidth"), back = -t - length;
+        var envelope = Solids.union([
+          Solids.named(Part.box(length, width, h).translated(new Vector(back + length / 2, 0, 0)), "pedestal"),
+          Solids.named(Part.cylinderAlong(spec.number("housingRadius"), new Vector(back, 0, h), along, length),
+            "housing"),
+          Solids.named(Part.box(length, motor,
+            spec.number("motorHeight")).translated(new Vector(back + length / 2, -width / 2 - motor / 2, 0)),
+            "motor-box")
+        ]);
+        return Solids.cut(envelope,
+          [Solids.named(Part.cylinderAlong(bore, new Vector(back - 1, 0, h), along, length + 2), "bore")]);
+      case "faceplate":
+        var t = spec.number("faceThickness");
+        return Solids.cut(Solids.named(Part.cylinderAlong(spec.number("faceDiameter") / 2, new Vector(-t, 0, 0), along,
+          t), "faceplate"),
+          [Solids.named(Part.cylinderAlong(bore, new Vector(-t - 1, 0, 0), along, t + 2), "bore")]);
+      case "tailstock":
+        var length = spec.number("tailstockLength"),
+          width = spec.number("tailstockWidth"),
+          q = spec.number("quillDiameter") / 2;
+        return Solids.union([
+          Solids.named(Part.box(length, width, h).translated(new Vector(QUILL_REACH + length / 2, 0, 0)), "body"),
+          Solids.named(Part.cylinderAlong(width / 2 - 10, new Vector(QUILL_REACH, 0, h), along, length), "barrel"),
+          Solids.named(Part.cylinderAlong(q, new Vector(10, 0, h), along, QUILL_REACH - 10), "quill"),
+          Solids.named(Part.cylinderAlong(5, new Vector(0, 0, h), along, 10), "centre")
+        ]);
+      case "chuck":
+        var body = spec.number("chuckLength") - JAW_LENGTH;
+        return Solids.cut(Solids.named(Part.cylinderAlong(spec.number("chuckDiameter") / 2, new Vector(0, 0, 0), along,
+          body), "chuck"),
+          [Solids.named(Part.cylinderAlong(bore, new Vector(-1, 0, 0), along, body + 2), "bore")]);
+      default:
+        return Part.box(JAW_LENGTH, 24, jawSpan(parameterNumber("grip"))).translated(new Vector(JAW_LENGTH / 2, 0, 0));
+    }
+  }
+}

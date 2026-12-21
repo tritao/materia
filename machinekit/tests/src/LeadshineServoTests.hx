@@ -12,10 +12,26 @@ class LeadshineServoTests {
     var names = LeadshineServo.catalog().designations();
     if (names.length != 55) throw "Expected 54 PDF variants and one explicit MS1AE variant";
     MachineKitComponents.standard();
+    var stated = [for (name in names) if (LeadshineServo.model(name).windingSource() != null) name];
+    stated.sort(Reflect.compare);
+    if (stated.join(",") != ["ELM2H-0850LD130E-HD", "ELM2H-0850LD130F-HD", "ELM2H-1300LD130F-HD"].join(","))
+      throw 'Windings from product pages: $stated';
+    var y = LeadshineServo.model("ELM2H-1300LD130F-HD").electricalRating();
+    if (y == null) throw "ELM2H-1300LD130F-HD states its winding";
+    var yWinding:machinekit.motion.ServoElectricalRating = y;
+    near(yWinding.phaseResistance, 0.28, "Half the 0.56 Ω line resistance");
     for (name in names) {
       var motor = LeadshineServo.model(name), spec = motor.spec;
-      if (motor.ratingsBasis != Catalog
-        || motor.electricalRating() != null) throw "Catalog mechanics must not invent winding constants";
+      // A winding only where Leadshine's product page states one, never estimated.
+      var winding = motor.electricalRating();
+      if (motor.ratingsBasis != Catalog || (winding != null) != (motor.windingSource() != null))
+        throw "Catalog mechanics must not invent winding constants";
+      if (winding != null) {
+        // The page's torque constant and its rated torque and current agree within rounding.
+        if (Math.abs(winding.torqueConstant * spec.ratedCurrent - spec.ratedTorque) > 0.05 * spec.ratedTorque)
+          throw '$name winding disagrees with its rated torque and current';
+        if (!(winding.phaseResistance > 0) || !(winding.backEmfConstant > 0)) throw '$name winding must be positive';
+      }
       near(motor.ratedPhaseCurrent(), spec.ratedCurrent, "Catalog phase current");
       near(motor.massProperties().mass + motor.shaft().massProperties().mass, spec.mass, "Published total mass");
       near(motor.rating.encoderCounts, 8388608, "23-bit encoder");

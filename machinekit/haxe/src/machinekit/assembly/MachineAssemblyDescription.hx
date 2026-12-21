@@ -173,6 +173,13 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * The MachineKit facts of one assembly level. Every member reference is a path below that level, so
  * a record may name a member of a subassembly (`arm/link1`).
  */
+/** A counterbalance cylinder on a joint: its constant force is rebuilt from the part's area and its regulated air. */
+@:wire typedef CounterbalanceRecord = {
+  @:id(1) var id:String;
+  @:id(2) var joint:String;
+  @:id(3) var cylinder:String;
+}
+
 @:wire typedef MachineLevelRecord = {
   @:id(1) var members:Array<MemberRecord>;
   @:id(2) var memberConnectors:Array<MemberConnectorRecord>;
@@ -189,6 +196,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   @:id(12) var sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor>;
   @:id(13) var switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch>;
   @:id(14) var designRequirements:Array<machinekit.design.DesignRequirement>;
+  @:id(15) var counterbalances:Array<CounterbalanceRecord>;
 }
 
 /** One subassembly: its path from the root, its entry in the mechanical table, and its facts. */

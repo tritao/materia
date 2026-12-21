@@ -28,6 +28,7 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
     if (port != "P") throw 'Unknown hydraulic pressure outlet "$port"';
     return pressurePa;
   }
+  public function regulatedFrom(port:String):Null<String> return null;
   override public function pressureSource():Null<PressureSource> return this;
   override public function hasGeometry():Bool return true;
   /** A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass. */

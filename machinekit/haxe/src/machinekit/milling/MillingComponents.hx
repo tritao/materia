@@ -8,6 +8,13 @@ class MillingComponents {
     registry.register(MillPanel.recipeType());
     registry.register(Rke92VisePart.recipeType());
     registry.register(ZppComponent.recipeType());
+    registry.register(MillIndexerPart.recipeType());
+    registry.register(MillDirectSpindlePart.recipeType());
+    registry.register(MillSpindleServo.recipeType());
+    registry.register(MillTurretPart.recipeType());
+    registry.register(MillZMotorChair.recipeType());
+    registry.register(MillZCounterbalance.recipeType());
+    registry.register(MillXDriveBracket.recipeType());
     registry.register(MillFixtureAdapter.recipeType());
     registry.register(MillMotorCover.recipeType());
     registry.register(MillDriveHatch.recipeType());

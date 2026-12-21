@@ -19,8 +19,21 @@ import machinekit.assembly.Sense.SenseTools;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+/**
+ * The speed (units/s) and acceleration (units/s²) an axis's controller is set to: the duty its drive was sized for,
+ * below what the motors could give. Without one the planner takes the motors' and drives' own limits.
+ */
+typedef AxisMotion = {velocity:Float, acceleration:Float};
+
 /** Travel and initial coordinate of a linear joint, in assembly units. */
-typedef AxisSpec = {id:String, lower:Float, upper:Float, initial:Float, @:optional rackingTolerance:Null<Float>};
+typedef AxisSpec = {
+  id:String,
+  lower:Float,
+  upper:Float,
+  initial:Float,
+  @:optional rackingTolerance:Null<Float>,
+  @:optional motion:Null<AxisMotion>
+};
 
 /** One linear leader contributing to a belt pulley's shaft angle. */
 typedef BeltAxisMotion = {id:String, leader:String, initial:Float, rotation:Int, idler:Bool};
@@ -191,7 +204,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       {
         lower: spec.lower,
         upper: spec.upper,
-        velocity: null,
+        velocity: (spec.motion == null ? null : spec.motion.velocity),
+        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
         effort: null,
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
@@ -268,7 +282,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       {
         lower: spec.lower,
         upper: spec.upper,
-        velocity: null,
+        velocity: (spec.motion == null ? null : spec.motion.velocity),
+        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
         effort: null,
         overtravel: room,
         rackingTolerance: spec.rackingTolerance,
@@ -311,7 +326,15 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'attach-$id',
       axis,
       spec.initial,
-      {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room, rackingTolerance: null});
+      {
+        lower: spec.lower,
+        upper: spec.upper,
+        velocity: (spec.motion == null ? null : spec.motion.velocity),
+        acceleration: (spec.motion == null ? null : spec.motion.acceleration),
+        effort: null,
+        overtravel: room,
+        rackingTolerance: null
+      });
   }
 
   /**

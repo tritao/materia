@@ -308,6 +308,9 @@ class MachineAssemblyCodec {
     motors.sort((a, b) -> Reflect.compare(a.actuator, b.actuator));
     var encoders = [for (entry in assembly.drives.encoders) DriveSystem.copyEncoder(entry, id -> id)];
     encoders.sort((a, b) -> Reflect.compare(a.encoder, b.encoder));
+    var counterbalances = [for (entry in assembly.drives.counterbalances) DriveSystem.copyCounterbalance(entry,
+      id -> id)];
+    counterbalances.sort((a, b) -> Reflect.compare(a.id, b.id));
     return {members: members,
       designRequirements: [for (r in assembly.designRequirementList) machinekit.design.DesignRequirements.copy(r,
       id -> id)], memberConnectors: [for (entry in assembly.mechanical.memberConnectors) {
@@ -320,6 +323,7 @@ class MachineAssemblyCodec {
       beltPaths: [for (entry in assembly.drives.beltPaths) DriveSystem.copyBeltPath(entry,
       id -> id)], motors: motors,
       encoders: encoders,
+      counterbalances: counterbalances,
       cylinders: {var saved = [for (entry in assembly.drives.cylinders) DriveSystem.copyCylinder(entry,
       id -> id)];
     saved.sort((a, b) -> Reflect.compare(a.actuator, b.actuator));
@@ -441,7 +445,8 @@ class MachineAssemblyCodec {
       table:Map<String, AssemblySubdefinition>,
       records:Map<String, SubassemblyRecord>,
       registry:ComponentRegistry):Void {
-    if (machine == null || machine.designRequirements == null) throw "Missing machine design requirements: " + path;
+    if (machine == null || machine.designRequirements == null
+      || machine.counterbalances == null) throw "Missing machine design requirements or counterbalances: " + path;
     var sources = new Map<String, MemberRecord>();
     for (member in machine.members) {
       if (sources.exists(member.occurrence)) throw 'Duplicate member source "${member.occurrence}"';
@@ -575,6 +580,7 @@ class MachineAssemblyCodec {
     // Motors too: their actuators follow the motor parts as they are now.
     for (motor in machine.motors) target.addMotorRecord(motor);
     for (cylinder in machine.cylinders) target.addCylinderRecord(cylinder);
+    for (entry in machine.counterbalances) target.addCounterbalance(entry.id, entry.joint, entry.cylinder);
     for (sensor in machine.sensors) target.addSensorRecord(sensor);
     for (contact in machine.switches) target.addTripSwitch(contact.id,
       contact.joint,

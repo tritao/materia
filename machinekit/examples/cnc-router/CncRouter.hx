@@ -665,13 +665,7 @@ class ToeClamp extends MachineComponent {
  * Travel of one linear axis, in millimetres. Its speed and acceleration are its motors' and
  * screws', worked out from the parts.
  */
-typedef RouterAxisSpec = {
-  var id:String;
-  var lower:Float;
-  var upper:Float;
-  var initial:Float;
-  @:optional var rackingTolerance:Null<Float>;
-}
+typedef RouterAxisSpec = machinekit.assembly.AxisBuilder.AxisSpec;
 
 /**
  * Desktop three-axis gantry router: a 4040 T-slot frame with a plywood spoilboard, a gantry on

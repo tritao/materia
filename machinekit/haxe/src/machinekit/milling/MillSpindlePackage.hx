@@ -15,4 +15,6 @@ interface MillSpindlePackage {
   function maximumRpm():Float;
   /** Installed spindle for `l`: a `spindle` member whose frame is the gauge line and a `holder` member the tool seats in. */
   function assembly(l:MillZAxisLayout):MachineAssembly;
+  /** Spindle-local members taken off before the motor withdraws along its axis; a trailing `*` matches a prefix. */
+  function motorRemoval():Array<String>;
 }

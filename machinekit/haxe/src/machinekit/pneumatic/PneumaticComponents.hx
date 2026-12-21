@@ -14,6 +14,7 @@ class PneumaticComponents {
     registry.register(PneumaticCylinder.recipeType());
     registry.register(PneumaticCylinderRod.recipeType());
     registry.register(AirSupply.recipeType());
+    registry.register(PressureRegulator.recipeType());
     registry.register(SolenoidValve.recipeType());
     registry.register(PushInFitting.recipeType());
   }

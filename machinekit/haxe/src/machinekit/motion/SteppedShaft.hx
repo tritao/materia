@@ -84,6 +84,9 @@ typedef ShaftGroove = {
  * sits flush in the slot; groove connectors are axial, for a `RetainingRing`.
  */
 class SteppedShaft extends MachineComponent {
+  /** It spins about its own +Z, along which it is built. */
+  override public function spinAxis():Null<materia.assembly.AssemblyRecord.AssemblyFrame>
+    return materia.assembly.AssemblyFrames.identity();
   public final sections:Array<ShaftSection>;
   public final totalLength:Float;
   final namedFaces:Array<{name:String, z:Float}>;

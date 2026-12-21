@@ -91,7 +91,7 @@ class ScrewSupportUnit extends MachineComponent {
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaft", Axis, AssemblyFrames.axial(0, 0, 0));
     var vallder = sourceOf("Vallder");
-    if (vallder != null) for (datum in Vallder15SupportSeats.datums(model, vallder.cadSha256)) addConnector(datum.name,
+    if (vallder != null) for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) addConnector(datum.name,
       Axis,
       AssemblyFrames.axial(0, 0, datum.z));
     if (s.base) {

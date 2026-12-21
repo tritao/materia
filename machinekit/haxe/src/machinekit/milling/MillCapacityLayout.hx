@@ -12,6 +12,20 @@ typedef MillCapacityOptions = {
   ?noseMin:Float;
   /** Z rail and screw kept above the working stroke for a tool change, mm (0). */
   ?toolChangeHeight:Float;
+  /** Z screw drive; defaults to the Z layout's own (`MillScrewDrive.m80eBk15()`). */
+  ?zDrive:MillZDrive;
+  /** Y drive in a trough down the base (`MillGuidedYDrive`); the frame gets its trough. None by default. */
+  ?yDrive:MillSupportedScrewDrive;
+  /** Table riser over the X blocks, mm (60); an X drive under the deck may need more. */
+  ?riserHeight:Float;
+  /** Base rail kept clear in front of the saddle at its front stop, for the Y way cover, mm (60). */
+  ?yFrontReserve:Float;
+  /** Column kept above the Z carriage at its top stop, for the upper Z way cover, mm (none beyond the rails). */
+  ?zTopGap:Float;
+  /** Z counterbalance cylinders (bore, rod); none by default. */
+  ?counterbalance:{bore:Float, rod:Float};
+  /** The speed and acceleration the X, Y and Z controllers are set to (mm/s, mm/s²); the motors' own limits by default. */
+  ?axisMotion:machinekit.assembly.AxisBuilder.AxisMotion;
 }
 
 /** Packaging study derived from working travel, not a scaled production design.
@@ -30,7 +44,7 @@ class MillCapacityLayout {
   public final saddleWidth:Float;
   public final saddleDepth:Float;
   public final saddleHeight:Float = 100;
-  public final riserHeight:Float = 60;
+  public final riserHeight:Float;
   public final xBlockSpan:Float = 65;
   public final yBlockSpan:Float = 110;
   public final zBlockSpan:Float = 110;
@@ -47,6 +61,10 @@ class MillCapacityLayout {
   public final fixtureHeight:Float;
   public final toolChangeHeight:Float;
   public final spindle:MillSpindlePackage;
+  public final zDrive:Null<MillZDrive>;
+  public final counterbalance:Null<{bore:Float, rod:Float}>;
+  public final axisMotion:Null<machinekit.assembly.AxisBuilder.AxisMotion>;
+  public final yDrive:Null<MillSupportedScrewDrive>;
   public final payloadTargetKg:Float = 150;
   public final gaugeZ:Float;
   public final headBottom:Float;
@@ -72,6 +90,11 @@ class MillCapacityLayout {
     fixtureHeight = options.fixtureHeight ?? 100;
     noseMin = options.noseMin ?? 150;
     toolChangeHeight = options.toolChangeHeight ?? 0;
+    zDrive = options.zDrive;
+    counterbalance = options.counterbalance;
+    axisMotion = options.axisMotion;
+    riserHeight = options.riserHeight ?? 60;
+    yDrive = options.yDrive;
     for (v in [headHeight, fixtureHeight,
       noseMin]) if (!Math.isFinite(v) || v <= 0) throw "Capacity head, fixture and nose must be finite and positive";
     if (!Math.isFinite(toolChangeHeight)
@@ -99,16 +122,26 @@ class MillCapacityLayout {
     var zStart = Math.floor((carriageCentreZ - zReach) / 10) * 10;
     var zEnd = up(carriageCentreZ + zTravel + toolChangeHeight + zReach);
     var yReach = yBlockSpan + guide.blockLength / 2 + guide.railEndMargin + overtravel;
-    // Reserve 60 mm beyond the saddle for the future front nut/support stack.
+    // Keep base rail clear beyond the saddle's front stop: the Y way cover folds there (60 mm unless the machine says).
     var yStart = Math.floor(Math.min(spindleY - yTravel / 2 - yReach,
-      spindleY - yTravel / 2 - saddleDepth / 2 - 60) / 10) * 10;
+      spindleY - yTravel / 2 - saddleDepth / 2 - (options.yFrontReserve ?? 60)) / 10) * 10;
     var yEnd = up(spindleY + yTravel / 2 + yReach);
+    var wall = 60.0, frontExtension = 40.0, drive = yDrive;
+    var trough = drive == null ? null : MillGuidedYDrive.place(drive,
+      carriage(),
+      railPlane,
+      baseHeight,
+      spindleY,
+      yTravel / 2,
+      overtravel,
+      yStart - wall - frontExtension).trough;
     frame = new MillFrameLayout({
       yRailSpacing: 360,
       yRailStart: yStart,
       yRailLength: yEnd - yStart,
       columnFront: 0,
-      columnHeight: up(zEnd - railPlane + 20),
+      columnHeight: up(Math.max(zEnd - railPlane + 20,
+        carriageCentreZ + zTravel + toolChangeHeight + carriageHeight / 2 + (options.zTopGap ?? 0) - railPlane)),
       zRailSpacing: 300,
       zRailStart: zStart - railPlane,
       zRailLength: zEnd - zStart
@@ -119,10 +152,11 @@ class MillCapacityLayout {
         columnWidth: 460,
         columnDepth: 400,
         columnFootWidth: 680,
-        wall: 60,
+        wall: wall,
         roof: 80,
-        frontExtension: 40,
+        frontExtension: frontExtension,
         footPockets: true,
+        yDriveTrough: trough,
         yTravel: new MillYTravel(yTravel, 50, saddleDepth, overtravel)
       });
     if (tableDepth / 2 - yTravel / 2 < 50 || xRailSpacing < guide.blockWidth + clearance
@@ -154,7 +188,8 @@ class MillCapacityLayout {
     tableDepth: tableDepth,
     tableThickness: tableThickness,
     riserHeight: riserHeight,
-    driveInterfaces: false
+    driveInterfaces: false,
+    axisMotion: axisMotion
   };
 
   /** Z zero is the top stop: the tool-change position when one is reserved, else the top of the working stroke. */
@@ -168,6 +203,9 @@ class MillCapacityLayout {
     null,
     {
       spindle: spindle,
+      drive: zDrive,
+      counterbalance: counterbalance,
+      axisMotion: axisMotion,
       blockSpan: zBlockSpan,
       carriageWidth: carriageWidth,
       carriageHeight: carriageHeight,
@@ -187,7 +225,8 @@ class MillCapacityLayout {
   static function rail(length:Float):machinekit.motion.LinearRail return machinekit.motion.LinearRail.metric("HGH25CA",
     length,
     machinekit.motion.LinearRail.MEASURED);
-  static function carriage():machinekit.motion.LinearRailBlock return machinekit.motion.LinearRailBlock
+  /** The HGH25CA carriage every axis of a capacity mill rides on. */
+  public static function carriage():machinekit.motion.LinearRailBlock return machinekit.motion.LinearRailBlock
     .metric("HGH25CA",
     machinekit.motion.LinearRailBlock.SUPPLIER);
 
