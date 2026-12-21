@@ -16,7 +16,10 @@ fn frame_sync_slides_across_a_bad_marker() {
 fn rkd6_records_round_trip() {
     let begin = SessionBegin6 { session: 7, protocol_version: PROTOCOL_VERSION, expected_controller: [3; 16],
         actuator_count: 2, max_degree: 5, step_tick_hz: 40_000,
-        max_acceleration: 4.0, actuator_max_acceleration: [4.0; 64], steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
+        max_acceleration: 4.0, actuator_max_acceleration: [4.0; 64],
+        actuator_max_velocity: [5.0; 64], actuator_lower_limit: [-10.0; 64],
+        actuator_upper_limit: [10.0; 64], actuator_overtravel: [0.0; 64],
+        steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
         channel_count: 0, channel_id: [0; 1536], channel_kind: [0; 32],
         safe_digital: [0; 32], safe_analog: [0.0; 32],
         safe_argument: [0.0; 32], safe_command: [0; 1536], channel_stop_policy: [0; 32], input_count: 0, input_actuator: [0; 64], input_active_high: 0 };
@@ -66,7 +69,9 @@ fn session_begin_carries_per_actuator_acceleration_limits() {
     let begin = SessionBegin6 { session: 7, protocol_version: PROTOCOL_VERSION,
         expected_controller: [3; 16], actuator_count: 2, max_degree: 5,
         step_tick_hz: 40_000, max_acceleration: 4.0,
-        actuator_max_acceleration: limits, steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
+        actuator_max_acceleration: limits, actuator_max_velocity: [5.0; 64],
+        actuator_lower_limit: [-10.0; 64], actuator_upper_limit: [10.0; 64],
+        actuator_overtravel: [0.05; 64], steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
         channel_count: 0, channel_id: [0; 1536], channel_kind: [0; 32],
         safe_digital: [0; 32], safe_analog: [0.0; 32],
         safe_argument: [0.0; 32], safe_command: [0; 1536], channel_stop_policy: [0; 32], input_count: 0, input_actuator: [0; 64], input_active_high: 0 };
@@ -77,13 +82,27 @@ fn session_begin_carries_per_actuator_acceleration_limits() {
     assert_eq!(decode_frame6(&frame[..size]), Ok((1, &body[..])));
     assert_eq!(encode_frame6(1, &body[..body.len() - 1], &mut frame),
                Err(Frame6Error::BadLength));
-    // Both independent revision-15 branches are obsolete after the combined schema is published.
-    for revision in [14, 15] {
+    // Obsolete protocol revisions are rejected rather than migrated.
+    for revision in [14, 15, 16] {
         let mut obsolete = begin;
         obsolete.protocol_version = revision;
         obsolete.encode(&mut body).unwrap();
         assert_eq!(encode_frame6(1, &body, &mut frame), Err(Frame6Error::BadPayload));
     }
+    // Invalid position, overtravel, or velocity limits are rejected at the frame boundary.
+    let mut bad = begin;
+    bad.actuator_lower_limit[0] = 10.0;
+    bad.actuator_upper_limit[0] = 10.0;
+    bad.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(1, &body, &mut frame), Err(Frame6Error::BadPayload));
+    let mut bad = begin;
+    bad.actuator_max_velocity[0] = 0.0;
+    bad.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(1, &body, &mut frame), Err(Frame6Error::BadPayload));
+    let mut bad = begin;
+    bad.actuator_overtravel[0] = -0.01;
+    bad.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(1, &body, &mut frame), Err(Frame6Error::BadPayload));
 }
 
 #[test]
@@ -114,7 +133,7 @@ fn shared_frame_vectors() {
             .collect();
         let (kind, payload) = decode_frame6(&bytes).unwrap();
         let expected = match name { "time_sync_request" => 3, "hold" => 8, "stop" => 11,
-            "session_begin6_v16" => 1, "digital_event" => 16, "sensor6" => 17, "controller_output" => 18,
+            "session_begin6_v17" => 1, "digital_event" => 16, "sensor6" => 17, "controller_output" => 18,
             _ => panic!("unknown vector") };
         assert_eq!(kind, expected);
         let mut encoded = [0; MAX_FRAME_SIZE];
@@ -145,7 +164,10 @@ fn config_digest_covers_the_channel_stop_policy() {
     use robotkit_device_protocol::config_digest::config_digest6;
     let mut begin = SessionBegin6 { session: 7, protocol_version: PROTOCOL_VERSION, expected_controller: [3; 16],
         actuator_count: 0, max_degree: 5, step_tick_hz: 40_000,
-        max_acceleration: 4.0, actuator_max_acceleration: [4.0; 64], steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
+        max_acceleration: 4.0, actuator_max_acceleration: [4.0; 64],
+        actuator_max_velocity: [5.0; 64], actuator_lower_limit: [-10.0; 64],
+        actuator_upper_limit: [10.0; 64], actuator_overtravel: [0.0; 64],
+        steps_per_unit: [400.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64], actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64], link_loss_timeout_ns: 500_000_000,
         channel_count: 0, channel_id: [0; 1536], channel_kind: [0; 32],
         safe_digital: [0; 32], safe_analog: [0.0; 32],
         safe_argument: [0.0; 32], safe_command: [0; 1536], channel_stop_policy: [0; 32], input_count: 0, input_actuator: [0; 64], input_active_high: 0 };

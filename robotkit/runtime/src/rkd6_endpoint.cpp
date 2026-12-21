@@ -156,8 +156,37 @@ std::shared_ptr<Rkd6Endpoint> Rkd6Endpoint::attach(std::unique_ptr<Rkd6Transport
             mapping.min_step_ticks == 0 ||
             !std::isfinite(mapping.dual_drive_skew_bound) || mapping.dual_drive_skew_bound < 0)
             return {};
-        begin.actuator_max_acceleration[i] = static_cast<float>(
-            std::abs(mapping.ratio) * blueprint.joints[mapping.joint].max_acceleration);
+        const auto &joint = blueprint.joints[mapping.joint];
+        const double max_accel = std::abs(mapping.ratio) * joint.max_acceleration;
+        const double step_rate_limit = static_cast<double>(step_tick_hz) /
+            (static_cast<double>(mapping.min_step_ticks) * mapping.steps_per_unit);
+        double max_vel = step_rate_limit;
+        if ((joint.limit_flags & RK_LIMIT_VELOCITY) != 0) {
+            const double joint_vel = std::abs(mapping.ratio) * joint.max_velocity;
+            max_vel = layout.empty() ? joint_vel : std::min(joint_vel, step_rate_limit);
+        } else if (std::isfinite(joint.max_velocity) && joint.max_velocity > 0.0) {
+            const double joint_vel = std::abs(mapping.ratio) * joint.max_velocity;
+            max_vel = layout.empty() ? joint_vel : std::min(joint_vel, step_rate_limit);
+        }
+        const double bound0 = mapping.ratio * (joint.lower_limit - mapping.offset);
+        const double bound1 = mapping.ratio * (joint.upper_limit - mapping.offset);
+        const double lower_limit = std::min(bound0, bound1);
+        const double upper_limit = std::max(bound0, bound1);
+        const bool has_overtravel = blueprint.struct_size >=
+            offsetof(rk_robot_runtime_blueprint, joint_overtravel) + sizeof(blueprint.joint_overtravel);
+        const double overtravel = has_overtravel ? std::abs(mapping.ratio) * blueprint.joint_overtravel[mapping.joint] : 0.0;
+        if (!std::isfinite(max_accel) || max_accel <= 0.0 ||
+            max_accel > std::numeric_limits<float>::max() ||
+            !std::isfinite(max_vel) || max_vel <= 0.0 ||
+            max_vel > std::numeric_limits<float>::max() ||
+            !std::isfinite(lower_limit) || !std::isfinite(upper_limit) || !(lower_limit < upper_limit) ||
+            !std::isfinite(overtravel) || overtravel < 0.0)
+            return {};
+        begin.actuator_max_acceleration[i] = static_cast<float>(max_accel);
+        begin.actuator_max_velocity[i] = static_cast<float>(max_vel);
+        begin.actuator_lower_limit[i] = lower_limit;
+        begin.actuator_upper_limit[i] = upper_limit;
+        begin.actuator_overtravel[i] = overtravel;
         begin.steps_per_unit[i] = static_cast<float>(mapping.steps_per_unit);
         begin.min_step_ticks[i] = mapping.min_step_ticks;
         begin.direction_setup_ticks[i] = mapping.direction_setup_ticks;
@@ -392,6 +421,10 @@ rk_result Rkd6Endpoint::identify(std::unique_ptr<Rkd6Transport> transport,
     begin.step_tick_hz = 1;
     begin.max_acceleration = 1.0f;
     begin.actuator_max_acceleration[0] = 1.0f;
+    begin.actuator_max_velocity[0] = 1.0f;
+    begin.actuator_lower_limit[0] = -1.0;
+    begin.actuator_upper_limit[0] = 1.0;
+    begin.actuator_overtravel[0] = 0.0;
     begin.steps_per_unit[0] = 1.0f;
     begin.min_step_ticks[0] = 1;
     begin.actuator_ratio[0] = 1.0f;

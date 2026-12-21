@@ -3,7 +3,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error { ShortBuffer, WrongLength }
 
-pub const PROTOCOL_VERSION: u8 = 16;
+pub const PROTOCOL_VERSION: u8 = 17;
 pub const MAX_ACTUATORS: u8 = 64;
 
 #[repr(u8)]
@@ -43,6 +43,10 @@ pub struct SessionBegin6 {
     pub step_tick_hz: u32,
     pub max_acceleration: f32,
     pub actuator_max_acceleration: [f32; 64],
+    pub actuator_max_velocity: [f32; 64],
+    pub actuator_lower_limit: [f64; 64],
+    pub actuator_upper_limit: [f64; 64],
+    pub actuator_overtravel: [f64; 64],
     pub steps_per_unit: [f32; 64],
     pub min_step_ticks: [u32; 64],
     pub direction_setup_ticks: [u16; 64],
@@ -64,7 +68,7 @@ pub struct SessionBegin6 {
 }
 
 impl SessionBegin6 {
-    pub const SIZE: usize = 5013;
+    pub const SIZE: usize = 6805;
 
     pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
         if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
@@ -88,6 +92,22 @@ impl SessionBegin6 {
         for value in self.actuator_max_acceleration {
             out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
             offset += 4;
+        }
+        for value in self.actuator_max_velocity {
+            out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+            offset += 4;
+        }
+        for value in self.actuator_lower_limit {
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
+        }
+        for value in self.actuator_upper_limit {
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
+        }
+        for value in self.actuator_overtravel {
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
         }
         for value in self.steps_per_unit {
             out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
@@ -196,6 +216,34 @@ impl SessionBegin6 {
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = f32::from_le_bytes(bytes);
             offset += 4;
+        }
+        let mut actuator_max_velocity = [0 as f32; 64];
+        for item in &mut actuator_max_velocity {
+            let mut bytes = [0u8; 4];
+            bytes.copy_from_slice(&input[offset..offset + 4]);
+            *item = f32::from_le_bytes(bytes);
+            offset += 4;
+        }
+        let mut actuator_lower_limit = [0 as f64; 64];
+        for item in &mut actuator_lower_limit {
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
+        }
+        let mut actuator_upper_limit = [0 as f64; 64];
+        for item in &mut actuator_upper_limit {
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
+        }
+        let mut actuator_overtravel = [0 as f64; 64];
+        for item in &mut actuator_overtravel {
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
         }
         let mut steps_per_unit = [0 as f32; 64];
         for item in &mut steps_per_unit {
@@ -312,7 +360,7 @@ impl SessionBegin6 {
         let input_active_high = u64::from_le_bytes(bytes);
         offset += 8;
         let _ = offset;
-        Ok(Self { session, protocol_version, expected_controller, actuator_count, max_degree, step_tick_hz, max_acceleration, actuator_max_acceleration, steps_per_unit, min_step_ticks, direction_setup_ticks, actuator_joint, actuator_ratio, dual_drive_skew_bound, link_loss_timeout_ns, channel_count, channel_id, channel_kind, safe_digital, safe_analog, safe_argument, safe_command, channel_stop_policy, input_count, input_actuator, input_active_high })
+        Ok(Self { session, protocol_version, expected_controller, actuator_count, max_degree, step_tick_hz, max_acceleration, actuator_max_acceleration, actuator_max_velocity, actuator_lower_limit, actuator_upper_limit, actuator_overtravel, steps_per_unit, min_step_ticks, direction_setup_ticks, actuator_joint, actuator_ratio, dual_drive_skew_bound, link_loss_timeout_ns, channel_count, channel_id, channel_kind, safe_digital, safe_analog, safe_argument, safe_command, channel_stop_policy, input_count, input_actuator, input_active_high })
     }
 }
 

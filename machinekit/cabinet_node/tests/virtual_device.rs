@@ -41,6 +41,8 @@ fn jogging_device(seconds: u64) -> VirtualDevice {
     let begin = SessionBegin6 {
         session: 9, protocol_version: PROTOCOL_VERSION, expected_controller: CONTROLLER, actuator_count: 1,
         max_degree: 5, step_tick_hz: 40_000, max_acceleration: 10.0, actuator_max_acceleration: [10.0; 64],
+        actuator_max_velocity: [10.0; 64], actuator_lower_limit: [-10.0; 64],
+        actuator_upper_limit: [10.0; 64], actuator_overtravel: [0.0; 64],
         steps_per_unit: [1_000.0; 64], min_step_ticks: [1; 64], direction_setup_ticks: [0; 64],
         actuator_joint: [0; 64], actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64],
         link_loss_timeout_ns: 5_000_000_000, input_count: 0, input_actuator: [0; 64], input_active_high: 0,

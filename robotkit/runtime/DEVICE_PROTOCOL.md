@@ -1,9 +1,9 @@
-# RobotKit scheduled device protocol (generation 6, wire revision 16)
+# RobotKit scheduled device protocol (generation 6, wire revision 17)
 
-The protocol name is **RKD generation 6, wire revision 16**. The four-byte sync
+The protocol name is **RKD generation 6, wire revision 17**. The four-byte sync
 marker `RKD6` identifies the scheduled-execution generation, not the wire revision.
 `PROTOCOL_VERSION` identifies the wire revision; peers must agree on its exact value
-(currently 16). A receiver never infers a revision from the marker or accepts an older
+(currently 17). A receiver never infers a revision from the marker or accepts an older
 revision. The `6` suffix in `device_wire6`, `device_frame6`, `Rkd6Endpoint`,
 `rkd6_endpoint`, `device_compiler6`, `robotkit_device_compiler6` and the serial C API
 likewise means generation 6. Keep these generation names when incrementing a wire
@@ -16,7 +16,7 @@ After hardware ships, a wire revision is immutable.
 The four-byte sync marker is `RKD6`. A frame is marker (4), message type (1), reserved zero
 (1), little-endian payload length (2), payload, then little-endian CRC-32/IEEE
 (4), calculated over every preceding byte. The largest current payload is the
-session record (5,013 bytes), so the frame maximum is 5,025 bytes.
+session record (6,805 bytes), so the frame maximum is 6,817 bytes.
 A receiver rejects unknown types, wrong lengths, a nonzero reserved byte,
 CRC mismatch, or malformed session, segment and event records.
 
@@ -135,7 +135,7 @@ for, or a new generation.
 | Quantity | RKD6 bound | Source |
 | --- | ---: | --- |
 | Maximum actuators | 64 | schema |
-| Maximum frame | 5,025 bytes | 8 + 5,013 (`SessionBegin6`) + 4 |
+| Maximum frame | 6,817 bytes | 8 + 6,805 (`SessionBegin6`) + 4 |
 | Maximum segment frame | 2,160 bytes | 8 + 36 + 64 × 33 + 4 |
 | Step tick default | 40 kHz | LA-D2; board may configure another rate |
 | Segment queue depth | negotiated | `SESSION_ACK6.segment_capacity` |

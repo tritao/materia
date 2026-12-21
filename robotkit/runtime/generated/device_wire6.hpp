@@ -8,7 +8,7 @@
 
 namespace robotkit::device_wire6 {
 
-inline constexpr std::uint8_t PROTOCOL_VERSION = 16;
+inline constexpr std::uint8_t PROTOCOL_VERSION = 17;
 inline constexpr std::uint8_t MAX_ACTUATORS = 64;
 
 enum class MessageType6 : std::uint8_t {
@@ -36,7 +36,7 @@ enum class MessageType6 : std::uint8_t {
     homing_counter_batch = 24,
 };
 
-inline constexpr std::size_t SessionBegin6_SIZE = 5013;
+inline constexpr std::size_t SessionBegin6_SIZE = 6805;
 struct SessionBegin6 {
     static constexpr std::size_t SIZE = SessionBegin6_SIZE;
     std::uint64_t session{};
@@ -47,6 +47,10 @@ struct SessionBegin6 {
     std::uint32_t step_tick_hz{};
     float max_acceleration{};
     std::array<float, 64> actuator_max_acceleration{};
+    std::array<float, 64> actuator_max_velocity{};
+    std::array<double, 64> actuator_lower_limit{};
+    std::array<double, 64> actuator_upper_limit{};
+    std::array<double, 64> actuator_overtravel{};
     std::array<float, 64> steps_per_unit{};
     std::array<std::uint32_t, 64> min_step_ticks{};
     std::array<std::uint16_t, 64> direction_setup_ticks{};
@@ -105,6 +109,46 @@ inline bool encode(const SessionBegin6 &value, std::span<std::uint8_t> out) {
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_acceleration >> 8);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_acceleration >> 16);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_acceleration >> 24);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        const std::uint32_t bits_actuator_max_velocity = std::bit_cast<std::uint32_t>(value.actuator_max_velocity[i]);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_velocity >> 0);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_velocity >> 8);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_velocity >> 16);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_max_velocity >> 24);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        const std::uint64_t bits_actuator_lower_limit = std::bit_cast<std::uint64_t>(value.actuator_lower_limit[i]);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 0);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 8);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 16);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_lower_limit >> 56);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        const std::uint64_t bits_actuator_upper_limit = std::bit_cast<std::uint64_t>(value.actuator_upper_limit[i]);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 0);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 8);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 16);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_upper_limit >> 56);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        const std::uint64_t bits_actuator_overtravel = std::bit_cast<std::uint64_t>(value.actuator_overtravel[i]);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 0);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 8);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 16);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 56);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         const std::uint32_t bits_steps_per_unit = std::bit_cast<std::uint32_t>(value.steps_per_unit[i]);
@@ -252,6 +296,50 @@ inline bool decode(std::span<const std::uint8_t> input, SessionBegin6 &value) {
         bits_actuator_max_acceleration |= static_cast<std::uint32_t>(input[offset++]) << 16;
         bits_actuator_max_acceleration |= static_cast<std::uint32_t>(input[offset++]) << 24;
         value.actuator_max_acceleration[i] = std::bit_cast<float>(bits_actuator_max_acceleration);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        std::uint32_t bits_actuator_max_velocity = 0;
+        bits_actuator_max_velocity |= static_cast<std::uint32_t>(input[offset++]) << 0;
+        bits_actuator_max_velocity |= static_cast<std::uint32_t>(input[offset++]) << 8;
+        bits_actuator_max_velocity |= static_cast<std::uint32_t>(input[offset++]) << 16;
+        bits_actuator_max_velocity |= static_cast<std::uint32_t>(input[offset++]) << 24;
+        value.actuator_max_velocity[i] = std::bit_cast<float>(bits_actuator_max_velocity);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        std::uint64_t bits_actuator_lower_limit = 0;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_actuator_lower_limit |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.actuator_lower_limit[i] = std::bit_cast<double>(bits_actuator_lower_limit);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        std::uint64_t bits_actuator_upper_limit = 0;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_actuator_upper_limit |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.actuator_upper_limit[i] = std::bit_cast<double>(bits_actuator_upper_limit);
+    }
+    for (std::size_t i = 0; i < 64; ++i) {
+        std::uint64_t bits_actuator_overtravel = 0;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_actuator_overtravel |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.actuator_overtravel[i] = std::bit_cast<double>(bits_actuator_overtravel);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         std::uint32_t bits_steps_per_unit = 0;

@@ -91,6 +91,10 @@ fn validate_payload(kind: u8, bytes: &[u8]) -> Result<(), Frame6Error> {
         }
         for (a, &limit) in head.actuator_max_acceleration[..head.actuator_count as usize].iter().enumerate() {
             if !limit.is_finite() || limit <= 0.0 || limit > head.max_acceleration ||
+               !head.actuator_max_velocity[a].is_finite() || head.actuator_max_velocity[a] <= 0.0 ||
+               !head.actuator_lower_limit[a].is_finite() || !head.actuator_upper_limit[a].is_finite() ||
+               !(head.actuator_lower_limit[a] < head.actuator_upper_limit[a]) ||
+               !head.actuator_overtravel[a].is_finite() || head.actuator_overtravel[a] < 0.0 ||
                !head.steps_per_unit[a].is_finite() || head.steps_per_unit[a] <= 0.0 ||
                head.min_step_ticks[a] == 0 ||
                head.actuator_joint[a] >= MAX_ACTUATORS ||

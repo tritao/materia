@@ -15,10 +15,14 @@ fn main() {
     begin.session = 7; begin.protocol_version = PROTOCOL_VERSION; begin.expected_controller = [3;16];
     begin.actuator_count = 2; begin.max_degree = 5; begin.step_tick_hz = 40000; begin.max_acceleration = 4.0;
     begin.actuator_max_acceleration[..2].copy_from_slice(&[2.0,4.0]);
+    begin.actuator_max_velocity[..2].copy_from_slice(&[5.0,8.0]);
+    begin.actuator_lower_limit[..2].copy_from_slice(&[-10.0,-20.0]);
+    begin.actuator_upper_limit[..2].copy_from_slice(&[10.0,20.0]);
+    begin.actuator_overtravel[..2].copy_from_slice(&[0.05,0.1]);
     begin.steps_per_unit.fill(400.0); begin.min_step_ticks[..2].fill(1);
     begin.actuator_ratio.fill(1.0); begin.link_loss_timeout_ns = 500000000;
     let mut body = [0;SessionBegin6::SIZE]; begin.encode(&mut body).unwrap();
-    emit("session_begin6_v16",1,&body);
+    emit("session_begin6_v17",1,&body);
     let event = Event6 {queue_revision:1,plan_id:7,path_ticks:123,channel:0,kind:1,
         hold_policy:2,digital:1,analog:0.0,argument:0.0,command:[0;48]};
     let mut body = [0;Event6::SIZE]; event.encode(&mut body).unwrap(); emit("digital_event",16,&body);

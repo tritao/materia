@@ -6,7 +6,7 @@ use cabinet_node::{core_conditions, enforce_jog, OperatorService, ticks_to_us, P
 use operator_link::profile::CompiledProfile;
 use operator_link::operator_frame;
 use operator_link::operator_wire::{OperatorMessage, OperatorState, PendantState};
-use robotkit_device_protocol::{Board, ScheduledCore, ScheduledSegment, StopReason};
+use robotkit_device_protocol::{ActuatorLimits, Board, ScheduledCore, ScheduledSegment, StopReason};
 
 const VECTORS: &str = include_str!("../../operator_link/vectors/profiles.txt");
 
@@ -38,7 +38,10 @@ fn segment(purpose: u8) -> ScheduledSegment<1> {
 
 fn core_with(purpose: u8) -> ScheduledCore<1, 4> {
     // The host link is alive for the whole test: its own lease is not what is under test here.
-    let mut core = ScheduledCore::<1, 4>::new(1_000, [10.0], [-10.0], [10.0], 1_000_000);
+    let mut core = ScheduledCore::<1, 4>::new(1_000, ActuatorLimits {
+        max_velocity: [10.0], max_acceleration: [10.0], lower: [-10.0], upper: [10.0],
+        overtravel: [0.0], steps_per_unit: [1.0],
+    }, 1_000_000);
     core.queue_begin(1, 0).unwrap();
     core.push_segment(segment(purpose)).unwrap();
     core.commit(3_000).unwrap();

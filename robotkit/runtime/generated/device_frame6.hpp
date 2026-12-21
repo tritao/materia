@@ -109,6 +109,10 @@ inline bool decode(std::span<const std::uint8_t> bytes, Frame &frame) {
             const auto limit = header.actuator_max_acceleration[i];
             if (!std::isfinite(limit) || limit <= 0 ||
                 limit > header.max_acceleration ||
+                !std::isfinite(header.actuator_max_velocity[i]) || header.actuator_max_velocity[i] <= 0 ||
+                !std::isfinite(header.actuator_lower_limit[i]) || !std::isfinite(header.actuator_upper_limit[i]) ||
+                !(header.actuator_lower_limit[i] < header.actuator_upper_limit[i]) ||
+                !std::isfinite(header.actuator_overtravel[i]) || header.actuator_overtravel[i] < 0 ||
                 !std::isfinite(header.steps_per_unit[i]) || header.steps_per_unit[i] <= 0 ||
                 header.min_step_ticks[i] == 0 ||
                 header.actuator_joint[i] >= device_wire6::MAX_ACTUATORS ||

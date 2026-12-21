@@ -6,7 +6,7 @@
     },
     "PROTOCOL_VERSION": {
       "type": "u8",
-      "value": 16
+      "value": 17
     }
   },
   "enums": {
@@ -676,6 +676,26 @@
         },
         {
           "length": 64,
+          "name": "actuator_max_velocity",
+          "type": "f32"
+        },
+        {
+          "length": 64,
+          "name": "actuator_lower_limit",
+          "type": "f64"
+        },
+        {
+          "length": 64,
+          "name": "actuator_upper_limit",
+          "type": "f64"
+        },
+        {
+          "length": 64,
+          "name": "actuator_overtravel",
+          "type": "f64"
+        },
+        {
+          "length": 64,
           "name": "steps_per_unit",
           "type": "f32"
         },
@@ -765,7 +785,7 @@
           "type": "u64"
         }
       ],
-      "size": 5013
+      "size": 6805
     },
     "State6Header": {
       "endian": "little",

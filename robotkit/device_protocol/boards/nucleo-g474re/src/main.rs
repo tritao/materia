@@ -13,7 +13,7 @@ use cortex_m_rt::entry;
 use embedded_hal_old::serial::{Read, Write};
 use nb::Error::WouldBlock;
 use panic_halt as _;
-use robotkit_device_protocol::{Board, InputBinding, InputCapture, ScheduledCore, ScheduledSegment, StopReason};
+use robotkit_device_protocol::{ActuatorLimits, Board, InputBinding, InputCapture, ScheduledCore, ScheduledSegment, StopReason};
 use robotkit_device_protocol::config_digest::{config_digest6, controller_matches};
 use robotkit_device_protocol::device_wire6::*;
 use robotkit_device_protocol::frame6::{decode_frame6, encode_frame6,
@@ -136,11 +136,16 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
             let Ok(begin) = SessionBegin6::decode(payload) else { return; };
             // The board reports its own id even when it refuses, so `robotd identify` can read it.
             let own = controller_id();
+            let n = begin.actuator_count as usize;
             let accepted = controller_matches(&begin.expected_controller, &own) &&
-                begin.actuator_count > 0 && begin.actuator_count as usize <= JOINTS && begin.session != 0 &&
+                begin.actuator_count > 0 && n <= JOINTS && begin.session != 0 &&
                 begin.step_tick_hz == 40_000 && begin.channel_count == 0 && begin.input_count as usize <= INPUTS &&
-                begin.input_actuator[..begin.input_count as usize].iter().all(|i| (*i as usize) < begin.actuator_count as usize) &&
-                begin.actuator_max_acceleration[..begin.actuator_count as usize].iter().all(|v| v.is_finite() && *v > 0.0);
+                begin.input_actuator[..begin.input_count as usize].iter().all(|i| (*i as usize) < n) &&
+                begin.actuator_max_acceleration[..n].iter().all(|v| v.is_finite() && *v > 0.0) &&
+                begin.actuator_max_velocity[..n].iter().all(|v| v.is_finite() && *v > 0.0) &&
+                begin.actuator_lower_limit[..n].iter().zip(&begin.actuator_upper_limit[..n])
+                    .all(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo < hi) &&
+                begin.actuator_overtravel[..n].iter().all(|o| o.is_finite() && *o >= 0.0);
             let mut ack = SessionAck6 {
                 session: begin.session, protocol_version: PROTOCOL_VERSION,
                 controller: own, config_digest: config_digest6(payload), status: accepted as u8,
@@ -149,13 +154,22 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
                 actuator_count: if accepted { begin.actuator_count } else { JOINTS as u8 }, profile: 2,
             };
             if accepted {
-                let mut limits = [1.0; ACTUATORS];
-                limits[..begin.actuator_count as usize].copy_from_slice(&begin.actuator_max_acceleration[..begin.actuator_count as usize]);
-                let link_ticks = begin.link_loss_timeout_ns / 1_000;
+                let mut max_acceleration = [1.0f32; ACTUATORS];
+                let mut max_velocity = [1.0f32; ACTUATORS];
+                let mut lower = [-1.0f64; ACTUATORS];
+                let mut upper = [1.0f64; ACTUATORS];
+                let mut overtravel = [0.0f64; ACTUATORS];
                 let mut steps_per_unit = [1.0f64; ACTUATORS];
-                for i in 0..begin.actuator_count as usize { steps_per_unit[i] = begin.steps_per_unit[i] as f64; }
-                let mut next = ScheduledCore::with_steps_per_unit(TICK_HZ, limits,
-                    [-1.0e12; ACTUATORS], [1.0e12; ACTUATORS], link_ticks.max(1), steps_per_unit);
+                max_acceleration[..n].copy_from_slice(&begin.actuator_max_acceleration[..n]);
+                max_velocity[..n].copy_from_slice(&begin.actuator_max_velocity[..n]);
+                lower[..n].copy_from_slice(&begin.actuator_lower_limit[..n]);
+                upper[..n].copy_from_slice(&begin.actuator_upper_limit[..n]);
+                overtravel[..n].copy_from_slice(&begin.actuator_overtravel[..n]);
+                for i in 0..n { steps_per_unit[i] = begin.steps_per_unit[i] as f64; }
+                let link_ticks = begin.link_loss_timeout_ns / 1_000;
+                let mut next = ScheduledCore::new(TICK_HZ, ActuatorLimits {
+                    max_velocity, max_acceleration, lower, upper, overtravel, steps_per_unit,
+                }, link_ticks.max(1));
                 next.initialize_clock(board.ticks);
                 let mut inputs = InputCapture::new();
                 for i in 0..begin.input_count as usize {

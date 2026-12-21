@@ -32,6 +32,14 @@ int main(int argc, char **argv) {
     begin.max_acceleration = 4.0f;
     begin.actuator_max_acceleration[0] = 2.0f;
     begin.actuator_max_acceleration[1] = 4.0f;
+    begin.actuator_max_velocity[0] = 5.0f;
+    begin.actuator_max_velocity[1] = 8.0f;
+    begin.actuator_lower_limit[0] = -10.0;
+    begin.actuator_lower_limit[1] = -20.0;
+    begin.actuator_upper_limit[0] = 10.0;
+    begin.actuator_upper_limit[1] = 20.0;
+    begin.actuator_overtravel[0] = 0.05;
+    begin.actuator_overtravel[1] = 0.1;
     begin.steps_per_unit[0] = begin.steps_per_unit[1] = 400.0f;
     begin.min_step_ticks[0] = begin.min_step_ticks[1] = 1;
     begin.actuator_ratio[0] = begin.actuator_ratio[1] = 1.0f;

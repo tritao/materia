@@ -1,6 +1,6 @@
 # RKD generation 6 scheduled payload records; independent wire revision below.
 # Outer frame uses the generation marker RKD6, length and CRC32.
-const PROTOCOL_VERSION : u8 = 16;
+const PROTOCOL_VERSION : u8 = 17;
 const MAX_ACTUATORS : u8 = 64;
 
 enum MessageType6 : u8 {
@@ -38,6 +38,10 @@ packed SessionBegin6 endian little {
     step_tick_hz : u32
     max_acceleration : f32
     actuator_max_acceleration : f32[64]
+    actuator_max_velocity : f32[64]
+    actuator_lower_limit : f64[64]
+    actuator_upper_limit : f64[64]
+    actuator_overtravel : f64[64]
     steps_per_unit : f32[64]
     min_step_ticks : u32[64]
     direction_setup_ticks : u16[64]

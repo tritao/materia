@@ -2,7 +2,7 @@
 use crate::Board;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum QueueError { StaleRevision, Committed, BadBoundary, BadExpectedState, Full, InvalidSegment, InvalidCommit, Stopped }
+pub enum QueueError { StaleRevision, Committed, BadBoundary, BadExpectedState, Full, InvalidSegment, LimitViolation, InvalidCommit, Stopped }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StopReason { Underflow, LinkLost, Abort, Stop, EmergencyStop, DualDriveSkew, ProcessFault }
 
@@ -82,11 +82,91 @@ impl<const A: usize> ScheduledSegment<A> {
     }
 }
 
+/// Per-actuator kinematic and position limits enforced on the device.
+#[derive(Clone, Copy, Debug)]
+pub struct ActuatorLimits<const A: usize> {
+    pub max_velocity: [f32; A],
+    pub max_acceleration: [f32; A],
+    pub lower: [f64; A],
+    pub upper: [f64; A],
+    pub overtravel: [f64; A],
+    pub steps_per_unit: [f64; A],
+}
+
+/// Checks whether a power-basis polynomial `sum_{k=0..=degree} a[k] * u^k` stays within `[lo, hi]`
+/// for all `u` in `[0, 1]`, using Bernstein convex hulls and de Casteljau subdivision.
+fn polynomial_within_bounds(a: &[f64; 6], degree: usize, lo: f64, hi: f64) -> bool {
+    const BINOM: [[f64; 6]; 6] = [
+        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+        [1.0, 2.0, 1.0, 0.0, 0.0, 0.0],
+        [1.0, 3.0, 3.0, 1.0, 0.0, 0.0],
+        [1.0, 4.0, 6.0, 4.0, 1.0, 0.0],
+        [1.0, 5.0, 10.0, 10.0, 5.0, 1.0],
+    ];
+    let mut b = [0.0f64; 6];
+    for i in 0..=degree {
+        let mut sum = 0.0;
+        for k in 0..=i {
+            sum += a[k] * (BINOM[i][k] / BINOM[degree][k]);
+        }
+        if !sum.is_finite() { return false; }
+        b[i] = sum;
+    }
+    if degree <= 1 {
+        return b[0] >= lo && b[0] <= hi && b[degree] >= lo && b[degree] <= hi;
+    }
+    const MAX_DEPTH: u8 = 12;
+    const MAX_ITERS: usize = 64;
+    let mut stack = [([0.0f64; 6], 0u8); 16];
+    let mut top = 1usize;
+    stack[0] = (b, 0);
+    let mut iters = 0usize;
+    while top > 0 {
+        top -= 1;
+        let (cur, depth) = stack[top];
+        if cur[0] < lo || cur[0] > hi || cur[degree] < lo || cur[degree] > hi {
+            return false;
+        }
+        let mut min_v = cur[0];
+        let mut max_v = cur[0];
+        for &v in &cur[1..=degree] {
+            if v < min_v { min_v = v; }
+            if v > max_v { max_v = v; }
+        }
+        if min_v >= lo && max_v <= hi {
+            continue;
+        }
+        if depth >= MAX_DEPTH || iters >= MAX_ITERS || top + 2 > stack.len() {
+            return false;
+        }
+        iters += 1;
+        let mut work = cur;
+        let mut left = [0.0f64; 6];
+        let mut right = [0.0f64; 6];
+        left[0] = work[0];
+        right[degree] = work[degree];
+        for r in 1..=degree {
+            for i in 0..=(degree - r) {
+                work[i] = 0.5 * (work[i] + work[i + 1]);
+            }
+            left[r] = work[0];
+            right[degree - r] = work[degree - r];
+        }
+        stack[top] = (right, depth + 1);
+        stack[top + 1] = (left, depth + 1);
+        top += 2;
+    }
+    true
+}
+
 pub struct ScheduledCore<const A: usize, const CAP: usize> {
     tick_hz: u64,
+    max_velocity: [f32; A],
     max_acceleration: [f32; A],
     lower: [f64; A],
     upper: [f64; A],
+    overtravel: [f64; A],
     /// Steps per actuator unit: what turns a segment's integer base into a position.
     steps_per_unit: [f64; A],
     link_loss_ticks: u64,
@@ -104,6 +184,7 @@ pub struct ScheduledCore<const A: usize, const CAP: usize> {
     last_frame_tick: u64,
     position: [f64; A],
     velocity: [f32; A],
+    last_purpose: u8,
     stopping: Option<StopReason>,
     stopped: bool,
     underflow: bool,
@@ -111,23 +192,85 @@ pub struct ScheduledCore<const A: usize, const CAP: usize> {
 }
 
 impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
-    pub fn new(tick_hz: u64, max_acceleration: [f32; A], lower: [f32; A], upper: [f32; A],
-               link_loss_ticks: u64) -> Self {
-        Self::with_steps_per_unit(tick_hz, max_acceleration, lower, upper, link_loss_ticks, [1.0; A])
-    }
-    /// A core whose segments carry integer step bases over `steps_per_unit` (the actuators' steps per unit).
-    pub fn with_steps_per_unit(tick_hz: u64, max_acceleration: [f32; A], lower: [f32; A], upper: [f32; A],
-               link_loss_ticks: u64, steps_per_unit: [f64; A]) -> Self {
+    pub fn new(tick_hz: u64, limits: ActuatorLimits<A>, link_loss_ticks: u64) -> Self {
         assert!(A > 0 && A <= 64 && CAP > 0 && tick_hz > 0 &&
-                steps_per_unit.iter().all(|v| v.is_finite() && *v > 0.0) &&
-                max_acceleration.iter().all(|a| a.is_finite() && *a > 0.0) &&
-                lower.iter().zip(upper.iter()).all(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo < hi));
-        Self { tick_hz, max_acceleration, lower: lower.map(f64::from), upper: upper.map(f64::from), steps_per_unit, link_loss_ticks,
+                limits.steps_per_unit.iter().all(|v| v.is_finite() && *v > 0.0) &&
+                limits.max_velocity.iter().all(|v| v.is_finite() && *v > 0.0) &&
+                limits.max_acceleration.iter().all(|a| a.is_finite() && *a > 0.0) &&
+                limits.lower.iter().zip(limits.upper.iter()).all(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo < hi) &&
+                limits.overtravel.iter().all(|o| o.is_finite() && *o >= 0.0));
+        Self { tick_hz, max_velocity: limits.max_velocity, max_acceleration: limits.max_acceleration,
+            lower: limits.lower, upper: limits.upper, overtravel: limits.overtravel,
+            steps_per_unit: limits.steps_per_unit, link_loss_ticks,
             segments: [None; CAP], len: 0, revision: 0, replace_after: 0,
             expected_start_position: [0.0; A], committed_until: 0,
             path_clock: 0, path_fraction: 0.0, rate: 1.0, target_rate: 1.0,
             last_device_tick: 0, last_frame_tick: 0, position: [0.0; A], velocity: [0.0; A],
-            stopping: None, stopped: false, underflow: false, abort_at_end: false }
+            last_purpose: 0, stopping: None, stopped: false, underflow: false, abort_at_end: false }
+    }
+    fn bounds_for_purpose(&self, a: usize, purpose: u8) -> (f64, f64) {
+        if purpose == 2 {
+            (self.lower[a] - self.overtravel[a], self.upper[a] + self.overtravel[a])
+        } else {
+            (self.lower[a], self.upper[a])
+        }
+    }
+    fn clamp_and_emit<B: Board>(&mut self, board: &mut B, a: usize, position: f64, velocity: f32, purpose: u8) {
+        let (lo, hi) = self.bounds_for_purpose(a, purpose);
+        let clamped = position.clamp(lo, hi);
+        let mut vel = velocity.clamp(-self.max_velocity[a], self.max_velocity[a]);
+        if (position > hi && vel > 0.0) || (position < lo && vel < 0.0) {
+            vel = 0.0;
+        }
+        self.position[a] = clamped;
+        self.velocity[a] = vel;
+        board.position_target(a, self.position[a]);
+        board.velocity_target(a, self.velocity[a]);
+    }
+    fn validate_segment_limits(&self, segment: &ScheduledSegment<A>) -> Result<(), QueueError> {
+        let duration_s = segment.duration_ticks as f64 / self.tick_hz as f64;
+        let d = segment.degree as usize;
+        const POS_EPS: f64 = 1e-5;
+        for a in 0..A {
+            let base = segment.base_steps[a] as f64 / self.steps_per_unit[a];
+            let c = &segment.coefficients[a];
+            let (lo, hi) = self.bounds_for_purpose(a, segment.purpose);
+            let q0 = base + f64::from(c[0]);
+            if !q0.is_finite() { return Err(QueueError::InvalidSegment); }
+            let step_tol = if self.steps_per_unit[a] > 1.0 {
+                (1.0 / self.steps_per_unit[a]).min((hi - lo) * 0.01)
+            } else {
+                0.0
+            };
+            if q0 < lo - step_tol - POS_EPS || q0 > hi + step_tol + POS_EPS {
+                return Err(QueueError::LimitViolation);
+            }
+            let eff_lo = lo.min(q0) - POS_EPS;
+            let eff_hi = hi.max(q0) + POS_EPS;
+            let mut pos_poly = [0.0f64; 6];
+            let mut t_pow = 1.0f64;
+            for k in 0..=d {
+                pos_poly[k] = f64::from(c[k]) * t_pow;
+                t_pow *= duration_s;
+            }
+            if !polynomial_within_bounds(&pos_poly, d, eff_lo - base, eff_hi - base) {
+                return Err(QueueError::LimitViolation);
+            }
+            if d >= 1 {
+                let mut vel_poly = [0.0f64; 6];
+                let mut t_pow = 1.0f64;
+                for k in 1..=d {
+                    vel_poly[k - 1] = (k as f64) * f64::from(c[k]) * t_pow;
+                    t_pow *= duration_s;
+                }
+                let max_v = f64::from(self.max_velocity[a]);
+                let vel_bound = max_v + max_v.max(1.0) * 1e-4;
+                if !polynomial_within_bounds(&vel_poly, d - 1, -vel_bound, vel_bound) {
+                    return Err(QueueError::LimitViolation);
+                }
+            }
+        }
+        Ok(())
     }
     pub fn revision(&self) -> u64 { self.revision }
     pub fn committed_until(&self) -> u64 { self.committed_until }
@@ -205,6 +348,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             self.stopped = false;
             self.rate = 1.0;
             self.target_rate = 1.0;
+            self.last_purpose = 0;
         }
         Ok(())
     }
@@ -264,6 +408,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 return Err(QueueError::BadBoundary);
             }
         }
+        self.validate_segment_limits(&segment)?;
         self.segments[self.len] = Some(segment);
         self.len += 1;
         Ok(())
@@ -346,15 +491,16 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         }
         if self.stopping.is_some() {
             let mut moving = false;
+            let purpose = self.last_purpose;
             for a in 0..A {
                 let old = self.velocity[a];
                 let decel = self.max_acceleration[a] * dt;
                 let new = if old > 0.0 { (old - decel).max(0.0) } else { (old + decel).min(0.0) };
                 let proposed = self.position[a] + f64::from((old + new) * 0.5 * dt);
-                self.position[a] = proposed.clamp(self.lower[a], self.upper[a]);
-                self.velocity[a] = if proposed != self.position[a] { 0.0 } else { new };
-                board.position_target(a, self.position[a]);
-                board.velocity_target(a, self.velocity[a]);
+                let (lo, hi) = self.bounds_for_purpose(a, purpose);
+                let clamped = proposed.clamp(lo, hi);
+                let vel = if clamped != proposed { 0.0 } else { new };
+                self.clamp_and_emit(board, a, proposed, vel, purpose);
                 moving |= self.velocity[a] != 0.0;
             }
             if !moving && !self.stopped { board.stop_all(); self.stopped = true; }
@@ -408,24 +554,21 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         for segment in self.segments[..committed_len].iter().flatten() {
             if self.path_clock < segment.t0_ticks {
                 let (position, _) = segment.evaluate(segment.t0_ticks, self.tick_hz, &self.steps_per_unit);
-                self.position = position;
-                self.velocity.fill(0.0);
-                for a in 0..A { board.position_target(a, position[a]); board.velocity_target(a, 0.0); }
+                let purpose = segment.purpose;
+                self.last_purpose = purpose;
+                for a in 0..A { self.clamp_and_emit(board, a, position[a], 0.0, purpose); }
                 return;
             }
             if self.path_clock <= segment.end_ticks() { current = Some(*segment); break; }
         }
         if let Some(segment) = current {
             let (position, velocity) = segment.evaluate(self.path_clock, self.tick_hz, &self.steps_per_unit);
+            let purpose = segment.purpose;
+            self.last_purpose = purpose;
+            let end_rest = self.path_clock == segment.end_ticks() && segment.ends_at_rest;
             for a in 0..A {
-                self.position[a] = position[a].clamp(self.lower[a], self.upper[a]);
-                self.velocity[a] = velocity[a] * self.rate;
-                board.position_target(a, self.position[a]);
-                board.velocity_target(a, self.velocity[a]);
-            }
-            if self.path_clock == segment.end_ticks() && segment.ends_at_rest {
-                self.velocity.fill(0.0);
-                for a in 0..A { board.velocity_target(a, 0.0); }
+                let target_vel = if end_rest { 0.0 } else { velocity[a] * self.rate };
+                self.clamp_and_emit(board, a, position[a], target_vel, purpose);
             }
             if self.abort_at_end && self.path_clock >= self.segments[committed_len - 1].as_ref().unwrap().end_ticks() {
                 self.stop(StopReason::Abort);
@@ -433,12 +576,12 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
                 self.stopped = true;
             }
         } else if committed_len != 0 {
-            let final_segment = self.segments[committed_len - 1].as_ref().unwrap();
+            let final_segment = *self.segments[committed_len - 1].as_ref().unwrap();
             if final_segment.ends_at_rest {
                 let (position, _) = final_segment.evaluate(final_segment.end_ticks(), self.tick_hz, &self.steps_per_unit);
-                self.position = position;
-                self.velocity.fill(0.0);
-                for a in 0..A { board.position_target(a, position[a]); board.velocity_target(a, 0.0); }
+                let purpose = final_segment.purpose;
+                self.last_purpose = purpose;
+                for a in 0..A { self.clamp_and_emit(board, a, position[a], 0.0, purpose); }
                 if committed_len == self.len {
                     self.segments.fill(None);
                     self.len = 0;

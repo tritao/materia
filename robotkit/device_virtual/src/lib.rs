@@ -3,8 +3,9 @@ use robotkit_device_protocol::config_digest::{config_digest6, controller_matches
 use robotkit_device_protocol::device_wire6::*;
 use robotkit_device_protocol::frame6::{decode_frame6, encode_frame6, MAX_FRAME_SIZE};
 use robotkit_device_protocol::{
-    Board, DeviceEvents, InputBinding, JogGate, Output, ScheduledCore, ScheduledSegment, SkewGroup,
-    StepGenerator, StopReason, jog_must_stop, VirtualBoard, VirtualSwitch,
+    ActuatorLimits, Board, DeviceEvents, InputBinding, JogGate, Output, ScheduledCore,
+    ScheduledSegment, SkewGroup, StepGenerator, StopReason, jog_must_stop, VirtualBoard,
+    VirtualSwitch,
 };
 use std::collections::VecDeque;
 pub mod heaters;
@@ -323,14 +324,20 @@ impl VirtualDevice {
                         ((begin.steps_per_unit[i] as f64 - physical) / physical).abs() < 1e-6
                     })
                 {
-                    let mut limits = [1.0f32; ACTUATORS];
-                    for (i, limit) in limits.iter_mut().enumerate().take(begin.actuator_count as usize) {
-                        *limit = begin.actuator_max_acceleration[i];
-                    }
+                    let mut max_acceleration = [1.0f32; ACTUATORS];
+                    let mut max_velocity = [1.0f32; ACTUATORS];
+                    let mut lower = [-1.0f64; ACTUATORS];
+                    let mut upper = [1.0f64; ACTUATORS];
+                    let mut overtravel = [0.0f64; ACTUATORS];
                     let mut steps_per_unit = [1.0; ACTUATORS];
                     let mut min_step_ticks = [1; ACTUATORS];
                     let mut setup = [0; ACTUATORS];
                     for i in 0..begin.actuator_count as usize {
+                        max_acceleration[i] = begin.actuator_max_acceleration[i];
+                        max_velocity[i] = begin.actuator_max_velocity[i];
+                        lower[i] = begin.actuator_lower_limit[i];
+                        upper[i] = begin.actuator_upper_limit[i];
+                        overtravel[i] = begin.actuator_overtravel[i];
                         steps_per_unit[i] = begin.steps_per_unit[i] as f64;
                         min_step_ticks[i] = begin.min_step_ticks[i] as u64;
                         setup[i] = begin.direction_setup_ticks[i] as u64;
@@ -363,13 +370,17 @@ impl VirtualDevice {
                     let link_loss_ticks = ((begin.link_loss_timeout_ns as u128
                         * self.board.tick_hz() as u128)
                         / 1_000_000_000) as u64;
-                    let mut core = ScheduledCore::with_steps_per_unit(
+                    let mut core = ScheduledCore::new(
                         self.board.tick_hz(),
-                        limits,
-                        [-1.0e12; ACTUATORS],
-                        [1.0e12; ACTUATORS],
+                        ActuatorLimits {
+                            max_velocity,
+                            max_acceleration,
+                            lower,
+                            upper,
+                            overtravel,
+                            steps_per_unit,
+                        },
                         link_loss_ticks.max(1),
-                        steps_per_unit,
                     );
                     core.initialize_clock(self.board.now_ticks());
                     if let Some(welder) = self.welder.as_mut() { welder.reset(); }
@@ -1093,6 +1104,10 @@ mod tests {
             step_tick_hz: 40_000,
             max_acceleration: 10.0,
             actuator_max_acceleration: [10.0; 64],
+            actuator_max_velocity: [10.0; 64],
+            actuator_lower_limit: [-10.0; 64],
+            actuator_upper_limit: [10.0; 64],
+            actuator_overtravel: [0.0; 64],
             steps_per_unit: [1_000.0; 64], min_step_ticks: [1; 64],
             direction_setup_ticks: [0; 64], actuator_joint: [0; 64],
             actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64],
@@ -1172,6 +1187,10 @@ mod tests {
             step_tick_hz: 40_000,
             max_acceleration: 10.0,
             actuator_max_acceleration: [10.0; 64],
+            actuator_max_velocity: [10.0; 64],
+            actuator_lower_limit: [-10.0; 64],
+            actuator_upper_limit: [10.0; 64],
+            actuator_overtravel: [0.0; 64],
             steps_per_unit: [1_000.0; 64], min_step_ticks: [1; 64],
             direction_setup_ticks: [0; 64], actuator_joint: [0; 64],
             actuator_ratio: [1.0; 64], dual_drive_skew_bound: [0.0; 64],
@@ -1474,6 +1493,42 @@ mod tests {
         assert_eq!(ack_to(&mut device, &begin).0.status, 0);
         assert_eq!(device.active_count, 0);
         assert!(device.core.is_none());
+    }
+
+    #[test]
+    fn virtual_device_enforces_session_position_and_velocity_limits() {
+        let controller = [7; 16];
+        let mut device = VirtualDevice::new(1_000_000, 40_000, 0, 0, 1,
+            [1_000.0; ACTUATORS], controller, 1).unwrap();
+        let mut begin = begin_for(controller);
+        begin.actuator_lower_limit[0] = -0.5;
+        begin.actuator_upper_limit[0] = 0.5;
+        begin.actuator_overtravel[0] = 0.1;
+        begin.actuator_max_velocity[0] = 0.4;
+        assert_eq!(ack_to(&mut device, &begin).0.status, 1);
+
+        let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+        let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
+        assert!(send::<QueueBegin6>(&mut device, 5, &q));
+
+        let send_seg = |device: &mut VirtualDevice, duration_ticks: u64, c1: f32, purpose: u8| -> bool {
+            let header = Segment6Header { queue_revision: 1, plan_id: 1, t0_ticks: 0,
+                duration_ticks, degree: 1, actuator_count: 1, ends_at_rest: 1, purpose };
+            let row = Segment6Coefficients { actuator: 0, base_steps: 0, c0: 0.0, c1,
+                c2: 0.0, c3: 0.0, c4: 0.0, c5: 0.0 };
+            let mut segment = vec![0; Segment6Header::SIZE + Segment6Coefficients::SIZE];
+            header.encode(&mut segment[..Segment6Header::SIZE]).unwrap();
+            row.encode(&mut segment[Segment6Header::SIZE..]).unwrap();
+            send::<Segment6Header>(device, 6, &segment)
+        };
+
+        // Velocity 0.5 > max_velocity 0.4 is rejected even though end position 0.25 <= 0.5.
+        assert!(!send_seg(&mut device, 500_000, 0.5, 0));
+        // Position 0.6 > upper 0.5 is rejected for program motion (velocity 0.3 <= 0.4).
+        assert!(!send_seg(&mut device, 2_000_000, 0.3, 0));
+        // Homing (purpose 2) may reach 0.55 <= upper + overtravel (0.6).
+        assert!(send_seg(&mut device, 2_000_000, 0.275, 2));
     }
 
     #[test]
