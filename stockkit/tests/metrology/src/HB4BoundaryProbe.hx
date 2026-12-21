@@ -1,7 +1,12 @@
 import gearkit.*;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
+import stockkit.ring.*;
 
 private typedef BoundaryProbeInput = {
   radius:Float,
@@ -18,27 +23,61 @@ private typedef BoundaryProbeInput = {
 
 /** Local diagnostic, validated against full-stroke endpoint snapshots before refinement. */
 class HB4BoundaryProbe {
+  static function requireNumber(obj:JsonObject, name:String):Float {
+    var v = obj.number(name);
+    if (v == null) throw 'Missing numeric field $name';
+    return v;
+  }
+
+  static function requireInt(obj:JsonObject, name:String):Int {
+    var v = obj.int(name);
+    if (v == null) throw 'Missing integer field $name';
+    return v;
+  }
+
+  static function intervalJson(interval:RingInterval):JsonValue return Object(JsonObject.of([
+    new JsonField("lo", Number(interval.lo)),
+    new JsonField("hi", Number(interval.hi)),
+    new JsonField("loGash", Integer(Int64.ofInt(interval.loGash))),
+    new JsonField("loPass", Integer(Int64.ofInt(interval.loPass))),
+    new JsonField("hiGash", Integer(Int64.ofInt(interval.hiGash))),
+    new JsonField("hiPass", Integer(Int64.ofInt(interval.hiPass)))
+  ]));
+
   public static function run():Void {
     var output = Sys.getEnv("HB4_BOUNDARY_EVIDENCE");
     if (output == null) throw "HB4_BOUNDARY_EVIDENCE required";
     var inputPath = Sys.getEnv("HB4_BOUNDARY_INPUT");
     if (inputPath == null) inputPath = output + "/input.json";
-    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(inputPath).unwrap());
-    var rawPasses:Array<Dynamic> = cast raw.passes, rawExpected:Array<Dynamic> = cast raw.expected;
-    var input:BoundaryProbeInput = {
-      radius: raw.radius,
-      z: raw.z,
-      targetAngle: raw.targetAngle,
-      radialLow: raw.radialLow,
-      radialHigh: raw.radialHigh,
-      zLow: raw.zLow,
-      zHigh: raw.zHigh,
-      passes: [for (p in rawPasses) Std.int(p)],
-      expected: [for (e in rawExpected) {
-        lo: (e.lo: Float), hi: (e.hi: Float), loPass: Std.int(e.loPass), hiPass: Std.int(e.hiPass)
+    var raw = Json.parse(std.fs.Files.readText(inputPath).unwrap()).unwrap().asObject();
+    if (raw == null) throw "boundary probe input must be a JSON object";
+    var rawPasses = raw.array("passes"), rawExpected = raw.array("expected");
+    if (rawPasses == null || rawExpected == null) throw "boundary probe input missing passes or expected";
+    var source = raw.string("source");
+    if (source == null) throw "boundary probe input missing source";
+    var input:BoundaryProbeInput = {radius: requireNumber(raw, "radius"),
+      z: requireNumber(raw, "z"),
+      targetAngle: requireNumber(raw, "targetAngle"),
+      radialLow: requireNumber(raw, "radialLow"),
+      radialHigh: requireNumber(raw, "radialHigh"),
+      zLow: requireNumber(raw, "zLow"),
+      zHigh: requireNumber(raw, "zHigh"),
+      passes: [for (p in rawPasses) {
+        var n = p.asNumber();
+        if (n == null) throw "boundary probe pass must be numeric";
+        Std.int(n);
       }],
-      source: raw.source
-    };
+        expected: [for (entry in rawExpected) {
+      var e = entry.asObject();
+      if (e == null) throw "boundary probe expected entry must be object";
+      {
+        lo:requireNumber(e, "lo"),
+          hi:requireNumber(e, "hi"),
+          loPass:requireInt(e, "loPass"),
+          hiPass:requireInt(e, "hiPass")
+      };
+    }],
+      source: source};
     var spec = new GearSpec(0.3, 200,
       8, new Involute(20 * Math.PI / 180)),
       p = spec.profile(),
@@ -53,7 +92,7 @@ class HB4BoundaryProbe {
     if (passes.length != input.passes.length) throw "boundary probe pass ids unavailable";
     var stock = RingStock.annulus(grid), sweep = new HobbingSweep(hob, -28, 28, 0.00005), initial = stock.snapshot();
     stock.setThreads(4);
-    var results:Array<Dynamic> = [], previous:Null<RingInterval> = null, began = Sys.time();
+    var results:Array<JsonValue> = [], previous:Null<RingInterval> = null, began = Sys.time();
     try {
       for (level in 0...6) {
         stock.restore(initial);
@@ -73,36 +112,39 @@ class HB4BoundaryProbe {
             || interval.hi != expected.hi || interval.loPass != expected.loPass || interval.hiPass
             != expected.hiPass) throw 'localized window does not reproduce full stroke at level $level';
         }
-        var row = {
-          level: level,
-          passes: passes.length,
-          poses: poses,
-          pathToleranceMm: step,
-          seconds: Sys.time() - started,
-          interval: interval,
-          maximumEndpointShiftMm: previous == null ? null : Math.max(Math.abs(interval.lo - previous.lo),
-            Math.abs(interval.hi - previous.hi)) * input.radius,
-          sumEndpointShiftsMm: previous
-            == null ? null : (Math.abs(interval.lo - previous.lo) + Math.abs(interval.hi - previous.hi)) * input.radius,
-          fullStrokeEndpointValidated: level < input.expected.length
-        };
+        var row = Object(JsonObject.of([
+          new JsonField("level", Integer(Int64.ofInt(level))),
+          new JsonField("passes", Integer(Int64.ofInt(passes.length))),
+          new JsonField("poses", Integer(Int64.ofInt(poses))),
+          new JsonField("pathToleranceMm", Number(step)),
+          new JsonField("seconds", Number(Sys.time() - started)),
+          new JsonField("interval", intervalJson(interval)),
+          new JsonField("maximumEndpointShiftMm",
+            previous == null ? Null : Number(Math.max(Math.abs(interval.lo - previous.lo),
+            Math.abs(interval.hi - previous.hi)) * input.radius)),
+          new JsonField("sumEndpointShiftsMm",
+            previous == null ? Null : Number((Math.abs(interval.lo - previous.lo)
+            + Math.abs(interval.hi - previous.hi)) * input.radius)),
+          new JsonField("fullStrokeEndpointValidated", Bool(level < input.expected.length))
+        ]));
         results.push(row);
-        std.fs.Files.writeText(output + "/levels.json", haxe.Json.stringify(results)).unwrap();
-        Sys.println("HB4_BOUNDARY " + haxe.Json.stringify(row));
+        std.fs.Files.writeText(output + "/levels.json", Json.print(List(results))).unwrap();
+        Sys.println("HB4_BOUNDARY " + Json.print(row));
         Sys.stdout().flush();
         previous = interval;
       }
       std.fs.Files.writeText(output + "/result.json",
-        haxe.Json.stringify({
-          levels: results,
-          seconds: Sys.time() - began,
-          radius: input.radius,
-          z: input.z,
-          threads: 4,
-          sweepToleranceMm: 0.00005,
-          source: input.source,
-          scope: "one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"
-        })).unwrap();
+        Json.print(Object(JsonObject.of([
+          new JsonField("levels", List(results)),
+          new JsonField("seconds", Number(Sys.time() - began)),
+          new JsonField("radius", Number(input.radius)),
+          new JsonField("z", Number(input.z)),
+          new JsonField("threads", Integer(Int64.ofInt(4))),
+          new JsonField("sweepToleranceMm", Number(0.00005)),
+          new JsonField("source", Text(input.source)),
+          new JsonField("scope",
+            Text("one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"))
+        ])))).unwrap();
     } catch (error:Dynamic) {
       initial.dispose();
       stock.dispose();

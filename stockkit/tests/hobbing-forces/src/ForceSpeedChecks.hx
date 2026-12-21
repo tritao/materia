@@ -1,12 +1,32 @@
-import std.text.StringBuilder;
 import gearkit.*;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import std.text.StringBuilder;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
 import stockkit.hobbing.forces.*;
+import stockkit.ring.*;
+
+typedef ForceSpeedSummary = {
+  peakTangentialN:Float,
+  meanRadialN:Float,
+  peakRadialN:Float,
+  radialStdDevN:Float,
+  perPassRadialMaxStepN:Float,
+  perPassRadialRmsStepN:Float,
+  volumeMm3:Float,
+  toleranceMm:Float,
+  pathToleranceMm:Float,
+  threads:Int,
+  windows:Int,
+  wallSeconds:Float
+};
 
 typedef ForceSpeedResult = {
-  summary:Dynamic,
+  summary:ForceSpeedSummary,
   stockHash:String,
   loadHash:String,
   seconds:Float,
@@ -115,6 +135,21 @@ class ForceSpeedChecks {
     for (i in 0...a.length) if (a[i] != b[i]) return false;
     return true;
   }
+  static function summaryJson(s:ForceSpeedSummary):JsonValue return Object(JsonObject.of([
+    new JsonField("peakTangentialN", Number(s.peakTangentialN)),
+    new JsonField("meanRadialN", Number(s.meanRadialN)),
+    new JsonField("peakRadialN", Number(s.peakRadialN)),
+    new JsonField("radialStdDevN", Number(s.radialStdDevN)),
+    new JsonField("perPassRadialMaxStepN", Number(s.perPassRadialMaxStepN)),
+    new JsonField("perPassRadialRmsStepN", Number(s.perPassRadialRmsStepN)),
+    new JsonField("volumeMm3", Number(s.volumeMm3)),
+    new JsonField("toleranceMm", Number(s.toleranceMm)),
+    new JsonField("pathToleranceMm", Number(s.pathToleranceMm)),
+    new JsonField("threads", Integer(Int64.ofInt(s.threads))),
+    new JsonField("windows", Integer(Int64.ofInt(s.windows))),
+    new JsonField("wallSeconds", Number(s.wallSeconds))
+  ]));
+
   public static function run(threadsOnly:Bool = false):Void {
     var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)),
       hob = new HobDesign(ConjugateRack.of(spec.profile()),
@@ -156,15 +191,15 @@ class ForceSpeedChecks {
           many.stockValues) || !sameInts(one.stockSources,
           many.stockSources) || !sameFloats(one.loadValues,
           many.loadValues)) throw 'thread count changes stock or per-pass loads: $fixture';
-        Sys.println('FORCE_THREADS ' + haxe.Json.stringify({
-          fixture: fixture,
-          one: one.summary,
-          many: many.summary,
-          stockHash: one.stockHash,
-          loadHash: one.loadHash,
-          identical: true,
-          exactScalarComparison: true
-        }));
+        Sys.println('FORCE_THREADS ' + Json.print(Object(JsonObject.of([
+          new JsonField("fixture", Text(fixture)),
+          new JsonField("one", summaryJson(one.summary)),
+          new JsonField("many", summaryJson(many.summary)),
+          new JsonField("stockHash", Text(one.stockHash)),
+          new JsonField("loadHash", Text(one.loadHash)),
+          new JsonField("identical", Bool(true)),
+          new JsonField("exactScalarComparison", Bool(true))
+        ]))));
         Sys.stdout().flush();
         if (threadsOnly) continue;
         for (i in 0...candidates.length) {
@@ -178,19 +213,19 @@ class ForceSpeedChecks {
             && mean < 0.01 && stddev < 0.01 && maxStep < 0.01 && rmsStep < 0.01 && Math.isFinite(peak)
             && Math.isFinite(mean) && Math.isFinite(stddev) && Math.isFinite(maxStep) && Math.isFinite(rmsStep);
           valid[i] = valid[i] && ok;
-          var row = {
-            fixture: fixture,
-            reference: one.summary,
-            candidate: trial.summary,
-            peakRelativeChange: peak,
-            meanRelativeChange: mean,
-            radialStdDevRelativeChange: stddev,
-            perPassMaxStepRelativeChange: maxStep,
-            perPassRmsStepRelativeChange: rmsStep,
-            passesOnePercent: ok
-          };
+          var row = Object(JsonObject.of([
+            new JsonField("fixture", Text(fixture)),
+            new JsonField("reference", summaryJson(one.summary)),
+            new JsonField("candidate", summaryJson(trial.summary)),
+            new JsonField("peakRelativeChange", Number(peak)),
+            new JsonField("meanRelativeChange", Number(mean)),
+            new JsonField("radialStdDevRelativeChange", Number(stddev)),
+            new JsonField("perPassMaxStepRelativeChange", Number(maxStep)),
+            new JsonField("perPassRmsStepRelativeChange", Number(rmsStep)),
+            new JsonField("passesOnePercent", Bool(ok))
+          ]));
           results.push(row);
-          Sys.println('FORCE_TOLERANCE ' + haxe.Json.stringify(row));
+          Sys.println('FORCE_TOLERANCE ' + Json.print(row));
           Sys.stdout().flush();
         }
       }
@@ -202,15 +237,16 @@ class ForceSpeedChecks {
       var selected = fine;
       for (i in 0...candidates.length) if (valid[i]) selected = candidates[i];
       if (selected == fine) throw "no coarser force tolerance passed the 1 percent peak/mean criterion";
-      Sys.println('FORCE_SPEED_ACCEPTANCE ' + haxe.Json.stringify({
-        recommendedToleranceMm: selected,
-        threads: 4,
-        fineToleranceMm: fine,
-        relativeForceCriterion: 0.01,
-        threadStockAndPerPassLoadsIdentical: true,
-        seedToleranceMm: seedTolerance,
-        scope: "short reference-geometry virgin engagement plus common-precut midface; full-stroke peak/mean validation still required; metrology tolerance unchanged"
-      }));
+      Sys.println('FORCE_SPEED_ACCEPTANCE ' + Json.print(Object(JsonObject.of([
+        new JsonField("recommendedToleranceMm", Number(selected)),
+        new JsonField("threads", Integer(Int64.ofInt(4))),
+        new JsonField("fineToleranceMm", Number(fine)),
+        new JsonField("relativeForceCriterion", Number(0.01)),
+        new JsonField("threadStockAndPerPassLoadsIdentical", Bool(true)),
+        new JsonField("seedToleranceMm", Number(seedTolerance)),
+        new JsonField("scope",
+          Text("short reference-geometry virgin engagement plus common-precut midface; full-stroke peak/mean validation still required; metrology tolerance unchanged"))
+      ]))));
     } catch (e:Dynamic) {
       seed.dispose();
       throw e;

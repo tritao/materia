@@ -17,8 +17,5 @@
     }
   },
   "target": "host",
-  "outputDir": "build",
-  "compat": [
-    "haxe"
-  ]
+  "outputDir": "build"
 }

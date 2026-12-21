@@ -1,8 +1,13 @@
 import gearkit.*;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
 import stockkit.hobbing.errors.*;
+import stockkit.ring.*;
 
 class RingMetrologyTests {
   static var assertions = 0;
@@ -37,15 +42,15 @@ class RingMetrologyTests {
     var grid = new RingGrid(lo, hi, -0.02, 8.02, (hi - lo) / 185, 0.04);
     var stock = RingStock.annulus(grid);
     stock.setThreads(8);
-    Sys.println("RING_METROLOGY_SETTINGS " + haxe.Json.stringify({
-      threads: 8,
-      pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
-      maxRefinements: 5,
-      sweepToleranceMm: 0.00005,
-      radialStepMm: (hi - lo) / 185,
-      axialStepMm: 0.04,
-      scope: "fine full-profile grading; sweep convergence tolerance unchanged"
-    }));
+    Sys.println("RING_METROLOGY_SETTINGS " + Json.print(Object(JsonObject.of([
+      new JsonField("threads", Integer(Int64.ofInt(8))),
+      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
+      new JsonField("sweepToleranceMm", Number(0.00005)),
+      new JsonField("radialStepMm", Number((hi - lo) / 185)),
+      new JsonField("axialStepMm", Number(0.04)),
+      new JsonField("scope", Text("fine full-profile grading; sweep convergence tolerance unchanged"))
+    ]))));
     var hob = new HobDesign(ConjugateRack.of(p), 1, 32, 12);
     var job = new IdealHobbingJob(spec, hob, 3000, 1.1, 0, 4);
     var sweep = new HobbingSweep(hob, -28, 28, 0.00005), began = Sys.time();
@@ -61,14 +66,15 @@ class RingMetrologyTests {
     for (part in ends.stocks) part.setThreads(8);
     var output = Sys.getEnv("HB4_EVIDENCE");
     if (output == null) output = "build/flexspline-hb4-accelerated";
-    var comparisons:Array<Dynamic> = [];
+    var comparisons:Array<JsonValue> = [];
     var convergence = sweep.cutMany(ends.stocks,
       job.axesAt, job.schedule(grid), 5, 0.001, function(event:Dynamic):Void {
-        Sys.println("RING_SWEEP_PROGRESS " + haxe.Json.stringify(event));
+        var encoded = @:privateAccess HB4ConvergenceProbe.sweepEventJson(event);
+        Sys.println("RING_SWEEP_PROGRESS " + Json.print(encoded));
         Sys.stdout().flush();
         if (event.phase == "comparison") {
-          comparisons.push(event);
-          std.fs.Files.writeText(output + "/convergence.json", haxe.Json.stringify(comparisons)).unwrap();
+          comparisons.push(encoded);
+          std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
         }
       });
     cross.assertOverlap();
@@ -76,24 +82,29 @@ class RingMetrologyTests {
     check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
       "reference physically samples both face ends");
     std.fs.Files.writeText(output + "/result.json",
-      haxe.Json.stringify({
-        threads: 8,
-        pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
-        maxRefinements: 5,
-        sweepToleranceMm: 0.00005,
-        pathToleranceMm: 0.00005 / (4 * Math.pow(4,
-          convergence.refinement)),
-        convergenceMm: convergence.maxArcChange,
-        refinement: convergence.refinement,
-        wallSeconds: Sys.time() - began,
-        grades: [for (k in Iso1328.parameters) {
-          parameter: k, valueUm: report.value(k), grade: report.grades.get(k)
-        }],
-        isoClass: report.isoClass,
-        warnings: report.warnings,
-        extrapolation: report.extrapolation,
-        sampling: "exact inspection circles plus physical face endpoints; complete HB4 stroke; unchanged fine grid and convergence tolerance"
-      })).unwrap();
+      Json.print(Object(JsonObject.of([new JsonField("threads", Integer(Int64.ofInt(8))),
+      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
+      new JsonField("sweepToleranceMm", Number(0.00005)),
+      new JsonField("pathToleranceMm", Number(0.00005 / (4 * Math.pow(4, convergence.refinement)))),
+      new JsonField("convergenceMm", Number(convergence.maxArcChange)),
+      new JsonField("refinement", Integer(Int64.ofInt(convergence.refinement))),
+      new JsonField("wallSeconds", Number(Sys.time() - began)),
+      new JsonField("grades",
+      List([for (k in Iso1328.parameters) {
+        var g = report.grades.get(k);
+        Object(JsonObject.of([
+          new JsonField("parameter", Text(k)),
+          new JsonField("valueUm", Number(report.value(k))),
+          new JsonField("grade", g == null ? Null : Integer(Int64.ofInt(g)))
+        ]));
+      }])),
+        new JsonField("isoClass", report.isoClass == null ? Null : Integer(Int64.ofInt(report.isoClass))),
+        new JsonField("warnings", List([for (w in report.warnings) Text(w)])),
+        new JsonField("extrapolation", List([for (e in report.extrapolation) Text(e)])),
+        new JsonField("sampling",
+        Text("exact inspection circles plus physical face endpoints; complete HB4 stroke; unchanged fine grid and convergence tolerance"))]))))
+        .unwrap();
     for (k in Iso1328.parameters) {
       var grade = report.grades.get(k);
       Sys.println('$k: ${report.value(k)} um, extrapolated grade $grade');

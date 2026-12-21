@@ -1,8 +1,13 @@
 import gearkit.*;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
 import stockkit.hobbing.forces.*;
+import stockkit.ring.*;
 class HobbingForceTests {
   static var checks = 0;
   static function check(ok:Bool, label:String):Void {
@@ -52,45 +57,67 @@ class HobbingForceTests {
       var historyPath = full ? Sys.getEnv("HOBBER_FORCE_HISTORY") : null;
       if (full
         && historyPath == null) historyPath = "stockkit/tests/hobbing-forces/build/host/reference-force-passes.csv";
-      var report = {
-        seconds: job.duration,
-        wallSeconds: Sys.time() - started,
-        volumeMm3: load.volume,
-        forceN: load.maxTangential,
-        radialN: load.maxRadial,
-        energyJ: load.energy,
-        meanRadialN: stats.radialMeanN,
-        radialVariation: stats,
-        radialRangeBoundN: stats.radialRangeN,
-        meanBasis: stats.basis,
-        radialRangeBasis: "measured range of overlapping rectangular radial window means; see per-pass history, not instantaneous tooth peaks",
-        forceComponents: "forceN=tangential; radialN and all deflection inputs=radial=Fc*tan(pressure angle)",
-        moduleMm: spec.module,
-        teeth: spec.teeth,
-        faceWidthMm: spec.faceWidth,
-        gashes: hob.gashes,
-        tableRpm: cam.tableRpm,
-        feedMmPerWorkRevolution: 0.5,
-        zStartMm: job.zStart,
-        zEndMm: job.axesAt(job.duration).z,
-        threads: threads,
-        sweepToleranceMm: tolerance,
-        pathToleranceMm: tolerance / 16,
-        radialStepMm: 0.05,
-        axialStepMm: 1,
-        historyCsv: historyPath,
-        torqueNm: load.maxHobTorque,
-        tableTorqueBoundNm: load.maxTableTorqueBound,
-        powerW: load.maxPower,
-        windows: load.passes,
-        scope: full ? "complete ideal HB8 reference feed stroke, coarse ring grid"
-          : "short mid-face initial engagement; not a full reference cycle"
-      };
+      var statsJson = Object(JsonObject.of([
+        new JsonField("radialMeanN", Number(stats.radialMeanN)),
+        new JsonField("radialMinN", Number(stats.radialMinN)),
+        new JsonField("radialPeakN", Number(stats.radialPeakN)),
+        new JsonField("radialRangeN", Number(stats.radialRangeN)),
+        new JsonField("radialStdDevN", Number(stats.radialStdDevN)),
+        new JsonField("radialPeakDeviationFromMeanN", Number(stats.radialPeakDeviationFromMeanN)),
+        new JsonField("activeSeconds", Number(stats.activeSeconds)),
+        new JsonField("activeMeanRadialN", Number(stats.activeMeanRadialN)),
+        new JsonField("perPassRadialMinN", Number(stats.perPassRadialMinN)),
+        new JsonField("perPassRadialMaxN", Number(stats.perPassRadialMaxN)),
+        new JsonField("perPassRadialMaxStepN", Number(stats.perPassRadialMaxStepN)),
+        new JsonField("perPassRadialRmsStepN", Number(stats.perPassRadialRmsStepN)),
+        new JsonField("windows", Integer(Int64.ofInt(stats.windows))),
+        new JsonField("startSeconds", Number(stats.startSeconds)),
+        new JsonField("endSeconds", Number(stats.endSeconds)),
+        new JsonField("basis", Text(stats.basis))
+      ]));
+      var report = Object(JsonObject.of([
+        new JsonField("seconds", Number(job.duration)),
+        new JsonField("wallSeconds", Number(Sys.time() - started)),
+        new JsonField("volumeMm3", Number(load.volume)),
+        new JsonField("forceN", Number(load.maxTangential)),
+        new JsonField("radialN", Number(load.maxRadial)),
+        new JsonField("energyJ", Number(load.energy)),
+        new JsonField("meanRadialN", Number(stats.radialMeanN)),
+        new JsonField("radialVariation", statsJson),
+        new JsonField("radialRangeBoundN", Number(stats.radialRangeN)),
+        new JsonField("meanBasis", Text(stats.basis)),
+        new JsonField("radialRangeBasis",
+          Text("measured range of overlapping rectangular radial window means; see per-pass history, not instantaneous tooth peaks")),
+        new JsonField("forceComponents",
+          Text("forceN=tangential; radialN and all deflection inputs=radial=Fc*tan(pressure angle)")),
+        new JsonField("moduleMm", Number(spec.module)),
+        new JsonField("teeth", Integer(Int64.ofInt(spec.teeth))),
+        new JsonField("faceWidthMm", Number(spec.faceWidth)),
+        new JsonField("gashes", Integer(Int64.ofInt(hob.gashes))),
+        new JsonField("tableRpm", Number(cam.tableRpm)),
+        new JsonField("feedMmPerWorkRevolution", Number(0.5)),
+        new JsonField("zStartMm", Number(job.zStart)),
+        new JsonField("zEndMm", Number(job.axesAt(job.duration).z)),
+        new JsonField("threads", Integer(Int64.ofInt(threads))),
+        new JsonField("sweepToleranceMm", Number(tolerance)),
+        new JsonField("pathToleranceMm", Number(tolerance / 16)),
+        new JsonField("radialStepMm", Number(0.05)),
+        new JsonField("axialStepMm", Number(1)),
+        new JsonField("historyCsv", historyPath == null ? Null : Text(historyPath)),
+        new JsonField("torqueNm", Number(load.maxHobTorque)),
+        new JsonField("tableTorqueBoundNm", Number(load.maxTableTorqueBound)),
+        new JsonField("powerW", Number(load.maxPower)),
+        new JsonField("windows", Integer(Int64.ofInt(load.passes))),
+        new JsonField("scope",
+          Text(full ? "complete ideal HB8 reference feed stroke, coarse ring grid"
+          : "short mid-face initial engagement; not a full reference cycle"))
+      ]));
+      var reportJson = Json.print(report);
       if (historyPath != null) {
         history.writeCsv(historyPath);
-        std.fs.Files.writeText(historyPath + ".json", haxe.Json.stringify(report)).unwrap();
+        std.fs.Files.writeText(historyPath + ".json", reportJson).unwrap();
       }
-      Sys.println('REFERENCE_FORCE ' + haxe.Json.stringify(report));
+      Sys.println('REFERENCE_FORCE ' + reportJson);
       Sys.stdout().flush();
       if (full) {
         check(load.maxTangential >= 10 && load.maxTangential < 100,
@@ -132,19 +159,19 @@ class HobbingForceTests {
         sweep.cutPass(stock, motion.axesAt, pass, sweep.tolerance / 16);
         loads.afterPass(pass, motion.axesAt(pass.start), motion.axesAt(pass.end), 16);
       }
-      Sys.println("QUICK_FORCE " + haxe.Json.stringify({
-        cycleSeconds: motion.duration,
-        windows: loads.passes,
-        threads: threads,
-        sweepToleranceMm: 0.0001,
-        pathToleranceMm: 0.0001 / 16,
-        volumeMm3: loads.volume,
-        forceN: loads.maxTangential,
-        radialN: loads.maxRadial,
-        powerW: loads.maxPower,
-        hobTorqueNm: loads.maxHobTorque,
-        scope: "m0.3 z40 width1 coarse complete ideal cut, feed5; not reference acceptance"
-      }));
+      Sys.println("QUICK_FORCE " + Json.print(Object(JsonObject.of([
+        new JsonField("cycleSeconds", Number(motion.duration)),
+        new JsonField("windows", Integer(Int64.ofInt(loads.passes))),
+        new JsonField("threads", Integer(Int64.ofInt(threads))),
+        new JsonField("sweepToleranceMm", Number(0.0001)),
+        new JsonField("pathToleranceMm", Number(0.0001 / 16)),
+        new JsonField("volumeMm3", Number(loads.volume)),
+        new JsonField("forceN", Number(loads.maxTangential)),
+        new JsonField("radialN", Number(loads.maxRadial)),
+        new JsonField("powerW", Number(loads.maxPower)),
+        new JsonField("hobTorqueNm", Number(loads.maxHobTorque)),
+        new JsonField("scope", Text("m0.3 z40 width1 coarse complete ideal cut, feed5; not reference acceptance"))
+      ]))));
       check(loads.volume > 0 && Math.isFinite(loads.maxPower), "complete quick cut gives finite nonzero loads");
       near(loads.volume, initial.compareStock(stock).leftoverVolume(), "quick cut chip volume conservation");
       check(loads.maxPower < 1200 && loads.maxHobTorque < 1500 / (4000 * 2 * Math.PI / 60) * 0.8,

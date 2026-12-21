@@ -1,11 +1,67 @@
 import gearkit.*;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
 import stockkit.hobbing.errors.*;
+import stockkit.ring.*;
 
 /** Diagnostic only: exact reference circles and schedule, with full original tool/probes. */
 class HB4ConvergenceProbe {
+  static function intervalJson(interval:RingInterval):JsonValue return Object(JsonObject.of([
+    new JsonField("lo", Number(interval.lo)),
+    new JsonField("hi", Number(interval.hi)),
+    new JsonField("loGash", Integer(Int64.ofInt(interval.loGash))),
+    new JsonField("loPass", Integer(Int64.ofInt(interval.loPass))),
+    new JsonField("hiGash", Integer(Int64.ofInt(interval.hiGash))),
+    new JsonField("hiPass", Integer(Int64.ofInt(interval.hiPass)))
+  ]));
+
+  static function sweepEventJson(event:Dynamic):JsonValue {
+    var phase:String = event.phase;
+    if (phase == "start") return Object(JsonObject.of([
+      new JsonField("phase", Text(phase)),
+      new JsonField("level", Integer(Int64.ofInt(event.level))),
+      new JsonField("pathToleranceMm", Number(event.pathToleranceMm)),
+      new JsonField("domains", Integer(Int64.ofInt(event.domains))),
+      new JsonField("windows", Integer(Int64.ofInt(event.windows)))
+    ]));
+    if (phase == "cut") return Object(JsonObject.of([
+      new JsonField("phase", Text(phase)),
+      new JsonField("level", Integer(Int64.ofInt(event.level))),
+      new JsonField("completed", Integer(Int64.ofInt(event.completed))),
+      new JsonField("windows", Integer(Int64.ofInt(event.windows))),
+      new JsonField("poses", Integer(Int64.ofInt(event.poses))),
+      new JsonField("seconds", Number(event.seconds))
+    ]));
+    var domains:Array<Dynamic> = event.domains;
+    return Object(JsonObject.of([
+      new JsonField("phase", Text(phase)),
+      new JsonField("level", Integer(Int64.ofInt(event.level))),
+      new JsonField("pathToleranceMm", Number(event.pathToleranceMm)),
+      new JsonField("maxArcChangeMm", Number(event.maxArcChangeMm)),
+      new JsonField("toleranceMm", Number(event.toleranceMm)),
+      new JsonField("converged", Bool(event.converged)),
+      new JsonField("worstDomain", Integer(Int64.ofInt(event.worstDomain))),
+      new JsonField("radialIndex", Integer(Int64.ofInt(event.radialIndex))),
+      new JsonField("axialIndex", Integer(Int64.ofInt(event.axialIndex))),
+      new JsonField("domains",
+        List([for (d in domains) Object(JsonObject.of([
+          new JsonField("domain", Integer(Int64.ofInt(d.domain))),
+          new JsonField("maxArcChangeMm", Number(d.maxArcChangeMm)),
+          new JsonField("radialIndex", Integer(Int64.ofInt(d.radialIndex))),
+          new JsonField("axialIndex", Integer(Int64.ofInt(d.axialIndex))),
+          new JsonField("radiusMm", d.radiusMm == null ? Null : Number(d.radiusMm)),
+          new JsonField("zMm", d.zMm == null ? Null : Number(d.zMm))
+        ]))])),
+      new JsonField("poses", Integer(Int64.ofInt(event.poses))),
+      new JsonField("seconds", Number(event.seconds))
+    ]));
+  }
+
   public static function run():Void {
     var spec = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)), profile = spec.profile();
     var lo = profile.rootJoinRadius() + 0.002, hi = profile.tipJoinRadius() - 0.002;
@@ -49,29 +105,34 @@ class HB4ConvergenceProbe {
     var sweep = new HobbingSweep(hob, -28, 28, 0.00005), passes = motion.schedule(grid), began = Sys.time();
     var output = Sys.getEnv("HB4_PROBE_EVIDENCE");
     if (output == null) throw "HB4_PROBE_EVIDENCE required";
-    var events:Array<Dynamic> = [], previous:Array<Array<RingInterval>> = [];
-    function save(event:Dynamic):Void {
+    var events:Array<JsonValue> = [], previous:Array<Array<RingInterval>> = [];
+    function save(event:JsonValue):Void {
       events.push(event);
-      std.fs.Files.writeText(output + "/progress.json", haxe.Json.stringify(events)).unwrap();
-      Sys.println("HB4_PROBE " + haxe.Json.stringify(event));
+      std.fs.Files.writeText(output + "/progress.json", Json.print(List(events))).unwrap();
+      Sys.println("HB4_PROBE " + Json.print(event));
       Sys.stdout().flush();
     }
-    save({
-      phase: "settings",
-      coordinates: coordinates,
-      threads: 4,
-      pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
-      sweepToleranceMm: 0.00005,
-      maxRefinements: 5,
-      windows: passes.length,
-      toolFirstTooth: -28,
-      toolLastTooth: 28,
-      scope: "diagnostic circles only; original complete schedule and tool; no reference acceptance claim"
-    });
+    save(Object(JsonObject.of([
+      new JsonField("phase", Text("settings")),
+      new JsonField("coordinates",
+        List([
+          for (c in coordinates)
+            Object(JsonObject.of([new JsonField("r", Number(c.r)), new JsonField("z", Number(c.z))]))
+        ])),
+      new JsonField("threads", Integer(Int64.ofInt(4))),
+      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("sweepToleranceMm", Number(0.00005)),
+      new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
+      new JsonField("windows", Integer(Int64.ofInt(passes.length))),
+      new JsonField("toolFirstTooth", Integer(Int64.ofInt(-28))),
+      new JsonField("toolLastTooth", Integer(Int64.ofInt(28))),
+      new JsonField("scope",
+        Text("diagnostic circles only; original complete schedule and tool; no reference acceptance claim"))
+    ])));
     try {
       var report = sweep.cutMany(stocks, motion.axesAt, passes, 5, 0.001, function(event:Dynamic):Void {
         if (event.phase == "cut" && event.completed == passes.length) {
-          var current = [for (stock in stocks) stock.circle(0, 0)], changes:Array<Dynamic> = [];
+          var current = [for (stock in stocks) stock.circle(0, 0)], changes:Array<JsonValue> = [];
           if (previous.length > 0) for (i in 0...current.length) {
             var a = previous[i], b = current[i], peak = 0.0, total = 0.0, worst = -1;
             if (a.length == b.length) for (j in 0...a.length) {
@@ -83,33 +144,46 @@ class HB4ConvergenceProbe {
                 worst = j;
               }
             }
-            changes.push({
-              domain: i,
-              previousIntervals: a.length,
-              intervals: b.length,
-              sameTopology: a.length == b.length,
-              maximumEndpointShiftMm: peak,
-              sumEndpointShiftsMm: total,
-              worstInterval: worst,
-              previousWorst: worst < 0 ? null : a[worst],
-              currentWorst: worst < 0 ? null : b[worst]
-            });
+            changes.push(Object(JsonObject.of([
+              new JsonField("domain", Integer(Int64.ofInt(i))),
+              new JsonField("previousIntervals", Integer(Int64.ofInt(a.length))),
+              new JsonField("intervals", Integer(Int64.ofInt(b.length))),
+              new JsonField("sameTopology", Bool(a.length == b.length)),
+              new JsonField("maximumEndpointShiftMm", Number(peak)),
+              new JsonField("sumEndpointShiftsMm", Number(total)),
+              new JsonField("worstInterval", Integer(Int64.ofInt(worst))),
+              new JsonField("previousWorst", worst < 0 ? Null : intervalJson(a[worst])),
+              new JsonField("currentWorst", worst < 0 ? Null : intervalJson(b[worst]))
+            ])));
           }
-          save({phase: "endpoints", level: event.level, changes: changes, poses: event.poses, seconds: event.seconds});
-          std.fs.Files.writeText(output + '/circles-level-${event.level}.json', haxe.Json.stringify(current)).unwrap();
+          save(Object(JsonObject.of([
+            new JsonField("phase", Text("endpoints")),
+            new JsonField("level", Integer(Int64.ofInt(event.level))),
+            new JsonField("changes", List(changes)),
+            new JsonField("poses", Integer(Int64.ofInt(event.poses))),
+            new JsonField("seconds", Number(event.seconds))
+          ])));
+          std.fs.Files.writeText(output + '/circles-level-${event.level}.json',
+            Json.print(List([for (circle in current) List([for (interval in circle) intervalJson(interval)])])))
+            .unwrap();
           previous = current;
         }
-        if (event.phase == "comparison") save(event);
+        if (event.phase == "comparison") save(sweepEventJson(event));
       });
-      save({
-        phase: "result",
-        converged: true,
-        refinement: report.refinement,
-        maxArcChangeMm: report.maxArcChange,
-        seconds: Sys.time() - began
-      });
+      save(Object(JsonObject.of([
+        new JsonField("phase", Text("result")),
+        new JsonField("converged", Bool(true)),
+        new JsonField("refinement", Integer(Int64.ofInt(report.refinement))),
+        new JsonField("maxArcChangeMm", Number(report.maxArcChange)),
+        new JsonField("seconds", Number(Sys.time() - began))
+      ])));
     } catch (error:Dynamic) {
-      save({phase: "result", converged: false, error: Std.string(error), seconds: Sys.time() - began});
+      save(Object(JsonObject.of([
+        new JsonField("phase", Text("result")),
+        new JsonField("converged", Bool(false)),
+        new JsonField("error", Text(Std.string(error))),
+        new JsonField("seconds", Number(Sys.time() - began))
+      ])));
       dispose(stocks, sweep);
       throw error;
     }

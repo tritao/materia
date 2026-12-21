@@ -50,16 +50,17 @@ class HobbingErrorTests {
     check(Math.abs(axial.value("ffalpha") - budget.baseline.value("ffalpha")) > 0.00001,
       "axial hob error changes measured profile form");
     check(budget.additive, "physical small-error traces meet 25% + 0.1 um superposition criterion");
-    Sys.println("QUICK_ERRORS " + haxe.Json.stringify({
-      threads: threads,
-      sweepToleranceMm: tolerance,
-      pathToleranceMm: tolerance / 16,
-      runoutUm: budget.combined.value("Fr"),
-      pitchUm: budget.combined.value("Fp"),
-      profileFormUm: budget.combined.value("ffalpha"),
-      additive: budget.additive,
-      scope: "m1 z20 face2 coarse physical source budget; no ISO qualification"
-    }));
+    Sys.println("QUICK_ERRORS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("threads", std.json.JsonValue.Integer(std.Int64.ofInt(threads))),
+      new std.json.JsonField("sweepToleranceMm", std.json.JsonValue.Number(tolerance)),
+      new std.json.JsonField("pathToleranceMm", std.json.JsonValue.Number(tolerance / 16)),
+      new std.json.JsonField("runoutUm", std.json.JsonValue.Number(budget.combined.value("Fr"))),
+      new std.json.JsonField("pitchUm", std.json.JsonValue.Number(budget.combined.value("Fp"))),
+      new std.json.JsonField("profileFormUm", std.json.JsonValue.Number(budget.combined.value("ffalpha"))),
+      new std.json.JsonField("additive", std.json.JsonValue.Bool(budget.additive)),
+      new std.json.JsonField("scope",
+        std.json.JsonValue.Text("m1 z20 face2 coarse physical source budget; no ISO qualification"))
+    ]))));
     Sys.println('Physical hobbing errors: $checks assertions passed');
   }
   static function knotParity():Void {
@@ -224,12 +225,12 @@ class HobbingErrorTests {
       sweep.dispose();
       for (part in covered.stocks) part.dispose();
     }
-    Sys.println('FACE_END_FIXTURE ' + haxe.Json.stringify({
-      baselineFbeta: reports[0].value("Fbeta"),
-      excessFbeta: reports[1].value("Fbeta"),
-      baselineForm: reports[0].value("ffbeta"),
-      excessForm: reports[1].value("ffbeta")
-    }));
+    Sys.println('FACE_END_FIXTURE ' + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("baselineFbeta", std.json.JsonValue.Number(reports[0].value("Fbeta"))),
+      new std.json.JsonField("excessFbeta", std.json.JsonValue.Number(reports[1].value("Fbeta"))),
+      new std.json.JsonField("baselineForm", std.json.JsonValue.Number(reports[0].value("ffbeta"))),
+      new std.json.JsonField("excessForm", std.json.JsonValue.Number(reports[1].value("ffbeta")))
+    ]))));
     Sys.stdout().flush();
     check(reports[1].value("Fbeta") > reports[0].value("Fbeta") + 0.25 * 20 * Math.sin(spec.form.pressureAngle()),
       "physical 20 um radial recession at one end exposes excess material in lead inspection");
