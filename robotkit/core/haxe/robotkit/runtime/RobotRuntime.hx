@@ -46,6 +46,7 @@ class RobotRuntime {
   final externalFrames:Map<String, SensorFrame> = new Map();
   var externalVersion:Int = 0;
   var cachedSnapshot:Null<RobotSnapshot> = null;
+  var cachedSourceClockId:String = "";
   var cachedExternalVersion:Int = -1;
   var cachedNativeSensorCount:Int = 0;
   final sensorPollMutex = new Mutex();
@@ -487,6 +488,7 @@ class RobotRuntime {
     externalMutex.release();
     scratchMutex.acquire();
     cachedSnapshot = null;
+    cachedSourceClockId = "";
     scratchMutex.release();
   }
 
@@ -693,14 +695,16 @@ class RobotRuntime {
   public function snapshot():RobotSnapshot {
     ensureLive();
     var native:RobotSnapshot;
+    var clockId:String;
     var poll = sensorPoller;
     var version = externalVersion;
     scratchMutex.acquire();
     try {
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.snapshot");
+      clockId = endpoint.sourceClockId();
       var cached = cachedSnapshot;
-      if (poll == null && cached != null && cachedExternalVersion == version
+      if (poll == null && cached != null && cachedExternalVersion == version && cachedSourceClockId == clockId
         && Int64.compare(snapshotScratch.get_sequence(), Int64.ofInt(0)) != 0
         && Int64.compare(snapshotScratch.get_sequence(), cached.sequence) == 0
         && Int64.compare(snapshotScratch.get_source_timestamp_ns(), cached.sourceTimestampNs) == 0
@@ -723,9 +727,10 @@ class RobotRuntime {
         scratchMutex.release();
         return cached;
       }
-      native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, endpoint.sourceClockId());
+      native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, clockId);
       if (poll == null && externalSensorLayout.length == 0) {
         cachedSnapshot = native;
+        cachedSourceClockId = clockId;
         cachedExternalVersion = version;
         cachedNativeSensorCount = native.sensors.length;
       }
@@ -756,6 +761,7 @@ class RobotRuntime {
     if (poll == null) {
       scratchMutex.acquire();
       cachedSnapshot = combined;
+      cachedSourceClockId = clockId;
       cachedExternalVersion = currentVersion;
       cachedNativeSensorCount = nativeCount;
       scratchMutex.release();
@@ -916,6 +922,7 @@ class RobotRuntime {
     externalMutex.release();
     scratchMutex.acquire();
     cachedSnapshot = null;
+    cachedSourceClockId = "";
     scratchMutex.release();
     endpoint.close();
     disposed = true;
