@@ -15,7 +15,6 @@ import robotkit.autonomy.mobile.MobileBase;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import robotkit.model.CollisionApproximation;
-import robotkit.model.CollisionShape.ContactSurface;
 import robotkit.model.CollisionShape.ShapeContact;
 import robotkit.model.RobotModel;
 import robotkit.model.Transmission;
@@ -67,7 +66,7 @@ class AssemblyRobotBuilder {
     for (record in scene.records()) sceneParts.set(record.id, record);
     var free = new Map<String, Bool>();
     for (occurrence in AssemblyDefinitionFlattener.flatten(assembly).occurrences) {
-      var record = sceneParts.get("project:" + occurrence.id);
+      var record = sceneParts.get(ProjectSceneId.of(occurrence.id));
       if (record != null && record.dynamicBody) free.set(occurrence.id, true);
     }
     return free;
@@ -139,7 +138,7 @@ class AssemblyRobotBuilder {
     var masses = new Map<String, Float>();
     for (occurrence in assembly.occurrences) {
       if (unowned.exists(occurrence.id)) continue;
-      var record = sceneParts.get("project:" + occurrence.id);
+      var record = sceneParts.get(ProjectSceneId.of(occurrence.id));
       var part = physicalParts.get(occurrence.definition);
       if (record == null || part == null) throw 'Assembly occurrence "${occurrence.id}" is missing its generated part';
       if (record.collisionEnabled && (part.collisionHull == null || part.collisionHull.length
@@ -149,12 +148,7 @@ class AssemblyRobotBuilder {
       if (part.physicalMassDeclared != true && record.materialId != null
         && record.materialId != part.materialId && Math.abs(record.mass - baseMass) <= 1e-9 * Math.max(1.0,
         baseMass)) {
-        var density:Null<Float> = null;
-        for (material in session.customMaterials) if (material.id == record.materialId) {
-          density = material.physical.density;
-          break;
-        }
-        if (density == null) density = MaterialLibrary.require(record.materialId).physical.density;
+        var density = MaterialLibrary.resolve(record.materialId, session.customMaterials).physical.density;
         chosenMass = part.volume * density * Math.pow(physical.metresPerUnit, 3);
       }
       if (!Math.isFinite(chosenMass)
@@ -194,42 +188,14 @@ class AssemblyRobotBuilder {
     if (motion != null && motion.contacts != null) for (contact in motion.contacts) contacts.set(contact.occurrence,
       contact.surface);
     var simulationShapes:Array<RobotRuntimeLinkShape> = [];
-    // CAD physical-part hulls retain their exact convex geometry. A pneumatic
-    // joint's connected links need an explicit contact response: the simulator's
-    // generic soft-contact default lets cylinder force push a workpiece through
-    // a jaw before its position switch trips. Keep that response local instead
-    // of stiffening every part in the machine.
-    var pneumaticContactLinks = new Map<Int, Bool>();
-    var hasPneumaticActuator = false;
-    for (actuator in converted.model.actuators) if (actuator.drive != null && actuator.drive.pneumatic() != null) {
-      hasPneumaticActuator = true;
-      switch actuator.transmission {
-        case SimpleTransmission(jointId, _, _):
-          var pending = [jointId];
-          var visited = new Map<String, Bool>();
-          while (pending.length > 0) {
-            var current:Null<String> = pending.pop();
-            if (current == null) continue;
-            if (visited.exists(current)) continue;
-            visited.set(current, true);
-            var joint = [for (candidate in converted.model.joints) if (candidate.id == current) candidate];
-            if (joint.length != 1) throw 'Pneumatic drive references missing joint "$current"';
-            pneumaticContactLinks.set(converted.model.links.indexOf(joint[0].parent), true);
-            pneumaticContactLinks.set(converted.model.links.indexOf(joint[0].child), true);
-            // Pneumatic force enters through the driven coordinate, but every
-            // mechanically coupled jaw must stop against the workpiece with
-            // the same contact response.
-            for (coupling in converted.model.couplings) if (coupling.leader == current) pending.push(coupling.follower);
-          }
-        case _:
-      }
-    }
-    var pneumaticContact = hasPneumaticActuator ? SimulationContactSurfaces.robotPart() : null;
+    // CAD physical-part hulls retain their exact convex geometry. Each takes its material's friction; parts
+    // that declare a contact (a fixture block, a gauge finger) or are grip pads keep their own response.
     var fingerPadSurfaces = new Map<String, robotkit.model.CollisionShape.ContactSurface>();
     for (tool in session.robotTools) if (tool.kind == "gripper") {
       var gripper = tool.gripper;
       if (gripper == null) throw 'Gripper tool "${tool.contact.occurrence}" has no physical pad description';
-      var surface = SimulationContactSurfaces.gripperFinger(gripper.fingerPadFrictionCoefficient);
+      var surface = SimulationContactSurfaces.gripperFinger(gripper.fingerPadFrictionCoefficient,
+        gripper.fingerPadTorsionalFrictionMm / 1000);
       for (member in gripper.padMembers) fingerPadSurfaces.set(member, surface);
     }
     var hobbingStock = session.machineMotion == null
@@ -238,15 +204,13 @@ class AssemblyRobotBuilder {
       // RingStock owns removal for this workpiece. Its uncut convex envelope
       // would otherwise resist the cutter as an indestructible solid. Keep mass/inertia.
       if (hobbingStock != null && hull.shape.name == hobbingStock) continue;
-      var record = sceneParts.get("project:" + hull.shape.name);
+      var record = sceneParts.get(ProjectSceneId.of(hull.shape.name));
       if (record != null && record.collisionEnabled && !rolling.exists(hull.link)) {
         var simulationShape = hull.shape;
         var surface = contacts.get(hull.shape.name);
+        var friction = SimulationContactSurfaces.materialFriction(record.materialId, session.customMaterials);
         if (surface != null) {
-          simulationShape.surface = new ContactSurface(surface.friction.copy(),
-            surface.frictionDimensions,
-            surface.contactTimeConstant,
-            surface.contactDampingRatio);
+          simulationShape.surface = SimulationContactSurfaces.declared(surface, friction);
           simulationShape.contact = switch surface.filter {
             case Layers:
               ShapeContact.Layers;
@@ -257,9 +221,7 @@ class AssemblyRobotBuilder {
           };
         } else {
           var padSurface = fingerPadSurfaces.get(hull.shape.name);
-          if (padSurface != null) simulationShape.surface = padSurface;
-          else if (pneumaticContact != null
-            && pneumaticContactLinks.exists(hull.link)) simulationShape.surface = pneumaticContact;
+          simulationShape.surface = padSurface != null ? padSurface : SimulationContactSurfaces.robotPart(friction);
         }
         simulationShapes.push(hull);
       }
@@ -360,16 +322,42 @@ class AssemblyRobotBuilder {
     for (tool in session.robotTools) if (control == null
       || converted.partLinks.get(tool.contact.occurrence) != null) toolFrames.set(tool.contact.occurrence,
       mountFrame(tool.contact.occurrence + " contact", tool.contact));
-    // Each scanner scans from its mount connector.
-    for (scanner in session.robotSensors) {
-      if (control != null && converted.partLinks.get(scanner.mount.occurrence) == null) continue;
-      var sensor = converted.model.addSensor(new robotkit.model.Sensor(scanner.id,
-        scanner.kind,
-        scanner.updateRate == null ? 0.0 : cast scanner.updateRate,
-        scanner.id));
-      if (scanner.rayCount != null) sensor.rayCount = cast scanner.rayCount;
-      if (scanner.maxRange != null) sensor.maxRange = cast scanner.maxRange;
-      sensor.frame = mountFrame(scanner.id + " mount", scanner.mount);
+    // Each scanner and camera senses from its mount connector. A depth camera is two co-registered imagers, its
+    // colour and depth streams, each a camera sensor of the robot.
+    for (declared in session.robotSensors) {
+      if (control != null && converted.partLinks.get(declared.mount.occurrence) == null) continue;
+      var lidar = declared.lidar, camera = declared.camera;
+      var frame = mountFrame(declared.id + " mount", declared.mount);
+      if (lidar != null) {
+        var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
+          declared.kind,
+          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.id));
+        sensor.rayCount = lidar.rayCount;
+        sensor.maxRange = lidar.maxRange;
+        sensor.frame = frame;
+      }
+      if (camera != null) for (stream in [SimulatedCameras.COLOR, SimulatedCameras.DEPTH]) {
+        var id = declared.id + "/" + stream;
+        var sensor = converted.model.addSensor(new robotkit.model.Sensor(id,
+          "camera",
+          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          id));
+        sensor.camera = new robotkit.model.Sensor.CameraIntrinsics(camera.width,
+          camera.height,
+          camera.fx,
+          camera.fy,
+          camera.cx,
+          camera.cy);
+        sensor.frame = frame;
+      }
+      if (lidar == null && camera == null) {
+        var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
+          declared.kind,
+          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.id));
+        sensor.frame = frame;
+      }
     }
     if (control != null) for (wire in session.signals) if (wire.to.controller
       == control.id) converted.model.addSensor(new robotkit.model.Sensor(wire.name,
@@ -599,7 +587,7 @@ class AssemblyRobotBuilder {
         + '(controller=${control == null ? "all" : control.id}, controllers=${session.controllers.length}, '
         + 'robot=${converted.model.name}, owned joints=${ownedJoints == null ? "all" : ownedJoints.join(",")})';
       parts.push({
-        id: "project:" + occurrence.id,
+        id: ProjectSceneId.of(occurrence.id),
         robotIndex: robotIndex,
         linkIndex: placed.link,
         offset: placed.offset,

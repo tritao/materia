@@ -1,7 +1,7 @@
 package processkit.session;
 
 import RobotKitRuntime;
-import cnckit.controller.RobotInterfaceAlarm;
+import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceChannels;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
@@ -12,16 +12,13 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifact.SceneArtifactScrewEntrySearch;
-import materia.project.SceneArtifact.SceneArtifactTorch;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition;
+import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;
@@ -49,13 +46,12 @@ import motionkit.robot.ServoSession;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.StepperSlip;
 import motionkit.trajectory.ValidationLimits;
-import processkit.WeldStowPlanner;
 import processkit.WeldingPlanRunner;
 import processkit.perception.ContactMeasurement;
 import processkit.perception.ContactPoseEnvelope;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
-import processkit.screwdriving.FasteningRunReport.FasteningPass;
 import processkit.screwdriving.FasteningRunReport;
+import processkit.screwdriving.FasteningRunReport.FasteningPass;
 import processkit.screwdriving.ForceGuidedScrewEntry;
 import processkit.screwdriving.ScrewEntryController.ScrewEntryLimits;
 import processkit.screwdriving.ScrewEntrySearch;
@@ -63,11 +59,15 @@ import processkit.screwdriving.ScrewPlan;
 import processkit.screwdriving.ScrewScenePlan;
 import processkit.screwdriving.ScrewdriverArmKinematics;
 import processkit.screwdriving.ScrewdrivingArmMotion;
-import processkit.screwdriving.ScrewdrivingRunner.TighteningResult;
 import processkit.screwdriving.ScrewdrivingRunner;
+import processkit.screwdriving.ScrewdrivingRunner.TighteningResult;
 import processkit.screwdriving.TighteningProgram;
 import processkit.session.MissionCellServices.MissionContactSelection;
 import processkit.session.MissionCellServices.MissionPower;
+import processkit.session.MissionHandling.HandlingToolKinematics;
+import processkit.session.MissionPerception.LookSkill;
+import processkit.session.MissionPerception.PerceptionFailure;
+import processkit.session.MissionPerception.SolveCameraSkill;
 import processkit.session.SessionCapabilities.SessionRetry;
 import processkit.session.SessionCapabilities.SessionVirtualDeviceWait;
 import processkit.session.SimulatedTools.GripObject;
@@ -76,20 +76,15 @@ import processkit.simulation.SimulatedScrewdriver;
 import processkit.skill.DriveFastening;
 import processkit.skill.FasteningExecution;
 import processkit.skill.WeldPlan;
-import processkit.skill.WeldSeam;
-import processkit.tool.WeldArcModel;
 import robotkit.autonomy.skill.GoTo;
 import robotkit.autonomy.skill.HandlePart;
 import robotkit.collision.CollisionClearance;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.manipulation.ClearanceViolation;
-import robotkit.manipulation.Grasp.GraspFrame;
-import robotkit.manipulation.Grasp.GraspPlane;
-import robotkit.manipulation.Grasp;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
 import robotkit.model.SteadyLoads;
@@ -100,7 +95,6 @@ import robotkit.navigation.MotionGuardState;
 import robotkit.navigation.Navigation;
 import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Navigator;
-import robotkit.navigation.OccupancyCell;
 import robotkit.navigation.OccupancyGrid2;
 import robotkit.perception.FrameAwarePerception;
 import robotkit.perception.LidarFreeSpace;
@@ -127,11 +121,6 @@ import std.Observable;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
-
-private typedef InterfaceAlarmRead = {
-  var valid:Bool;
-  var code:RobotInterfaceAlarm;
-}
 
 private typedef RegisteredWorkEvidence = {
   var world:Transform3;
@@ -242,6 +231,7 @@ private class MissionTimedSkill implements robotkit.skill.ResumableSkill {
     case _:
       false;
   }) && Std.isOfType(inner, robotkit.skill.ResumableSkill) && cast(inner, robotkit.skill.ResumableSkill).canResume();
+
   public function start():Void {
     elapsed = 0.0;
     lifecycle.begin();
@@ -293,27 +283,12 @@ private typedef CachedJointMotion = {
   var space:Null<ManipulatorPlannerSpace>;
 }
 
-private typedef HandlingToolKinematics = {
-  var link:Int;
-  var tip:AssemblyFrame;
-}
-
 typedef MissionProgress = {
   var phase:String;
   var stepIndex:Int;
   var completedInLoop:Int;
   var loop:Int;
   var failure:Null<String>;
-}
-
-private enum EnergyTransferStage {
-  NoEnergyTransfer;
-  StowingForDock;
-  ToChargingDock;
-  SettlingAtDock;
-  ChargingAtDock;
-  ReturningFromDock;
-  SettlingAtStation;
 }
 
 /**
@@ -336,6 +311,7 @@ private enum EnergyTransferStage {
  * dynamic layer, so `Navigator` replans round them, and `MotionGuard` slows the base for them and stops it
  * short, whatever the route says.
  */
+@:access(processkit.session.MissionHandling)
 class MissionPlayer implements SessionMember implements SessionRetry implements SessionVirtualDeviceWait implements Observable {
   public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
 
@@ -391,7 +367,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** Why the mission stopped, or null while it runs. */
   public var failure(default, null):Null<String> = null;
   /** Stable alarm code for the operator panel and recovery decision. */
-  public var alarmCode(default, null):Null<MissionAlarmCode> = null;
+  public var alarmCode(default, null):Null<RobotCellAlarm> = null;
+  /** The pick or place skill of the current step, which knows whether a grasp went unconfirmed. */
+  var activeHandle:Null<HandlePart> = null;
+  /** The running camera step, whose failure names its alarm. */
+  var activeLook:Null<Skill> = null;
   /** Every step is done and the mission does not loop: nothing more to run until a reset. */
   public var finished(default, null):Bool = false;
 
@@ -405,22 +385,19 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   final cellRobots:Array<AssemblyRobot>;
   var runner = new SkillRunner();
   var jointMotions = new Map<String, CachedJointMotion>();
-  /** Handling tool definitions, planning contexts and physical contacts, keyed by their logical channel. */
-  final handlingTools:Map<String, SceneArtifactRobotTool> = new Map();
-  final gripperTools:Map<String, SceneArtifactRobotTool> = new Map();
-  final handlingRunners:Map<String, HandlingPlanRunner> = new Map();
-  final newHandlingByChannel:Map<String, Void -> HandlingPlanRunner> = new Map();
-  final toolKinematics:Map<String, HandlingToolKinematics> = new Map();
-  /** The arm and its torch, when the mission welds; and the torch's weld sensor. */
-  var welding:Null<WeldingPlanRunner>;
-  final newWelding:Null<Void->WeldingPlanRunner>;
-  final weldSensor:Null<String>;
+  /** The robot's handling tools and what they carry. */
+  public final handling:MissionHandling;
+  /** What the robot's cameras have seen and how they are calibrated. */
+  public final perception:MissionPerception;
+  /** The welding torch's channel and where its contact sits, when the mission welds. */
+  var torchKinematics:Null<{channel:String, kinematics:HandlingToolKinematics}> = null;
+  /** The robot's welding torch, when the mission welds. */
+  public final welding:Null<MissionWelding>;
+  var registrationClearance:Null<CollisionClearance> = null;
+  var registrationJoints:Array<Int> = [];
   final newRegistration:Null<SceneContactWork->processkit.ContactRegistrationRunner>;
   /** Accepted pose, remaining bounds and source observations retained across dock excursions. */
   var registeredWork = new Map<String, RegisteredWorkEvidence>();
-  /** What welds are planned clear of, and where the arm's joints are among the robot's. */
-  var clearance:Null<CollisionClearance> = null;
-  var clearanceJoints:Array<Int> = [];
   /** Runtime weld metal in world coordinates, read before each pass is planned. */
   public var depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}> = () -> [];
   final robotIndex:Int;
@@ -434,14 +411,6 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   final assembly:Null<AssemblyDefinition>;
   final placement:Null<SessionAssemblyPlacement>;
   final metres:Float;
-  /** Each jaw keeps its own workpiece and measured pickup transform during overlap. */
-  final heldParts:Map<String, SceneArtifactPlace> = new Map();
-  final currentGrasps:Map<String, GraspFrame> = new Map();
-  final heldToolOffsets:Map<String, Vec3> = new Map();
-  final heldToolRotations:Map<String, Quat> = new Map();
-  final heldToolYaws:Map<String, Float> = new Map();
-  final heldApproaches:Map<String, Vec3> = new Map();
-  final carryingTools:Map<String, Bool> = new Map();
   final navigator:Null<Navigator>;
   /** Map localization shared by navigation and accepted work frames. */
   final localization:Localization;
@@ -454,28 +423,19 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   final wheels:Null<WheelOdometryLocalization>;
   var wheelsSeeded:Bool = false;
   final timestep:Float;
-  final cellInput:Null<String->Null<EventValue>>;
-  final cellOutput:Null<String->Bool->Void>;
-  var missionOutputs = new Map<String, Bool>();
+  /** The cell's wires as this robot sees them. */
+  final signals:MissionCellSignals;
   var failedStepIndex:Int = -1;
   var recoveryPending:Bool = false;
+  var operatorStopPending:Bool = false;
   var recoveryPulsePending:Bool = false;
   var recoveryOutputPending:Bool = false;
   var recoveryElapsed:Float = 0.0;
   var recoveryStep:Int = -1;
   final jointMotionPolicy:JointMotionPolicy;
   final idle = new PerceptionSnapshot();
-  final energyPower:Null<MissionPower>;
-  var energyStage:EnergyTransferStage = NoEnergyTransfer;
-  var energyRunner:Null<SkillRunner> = null;
-  var energyReturnPose:Null<Pose2> = null;
-  var energyHandoffAt:Int64 = Int64.ofInt(0);
-  var energyTargetWattHours:Float = 0.0;
-  var energyChargeStartWattHours:Float = 0.0;
-  var energyReadyStep:Int = -1;
-  public var energyDockTrips(default, null):Int = 0;
-  public var energyChargedWattHours(default, null):Float = 0.0;
-  public var energyChargeSeconds(default, null):Float = 0.0;
+  /** A mobile welder's dock trips, when the robot has a battery model. */
+  public final energy:Null<MissionEnergyTransfer>;
 
   public function new(mission:SceneArtifactMission,
       robot:AssemblyRobot,
@@ -503,13 +463,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     this.cellRobots = cellRobots.copy();
     if (this.cellRobots.indexOf(robot) < 0) this.cellRobots.push(robot);
     this.timestep = timestep;
-    this.cellInput = cellInput;
-    this.cellOutput = cellOutput;
+    signals = new MissionCellSignals(robot, cellInput, cellOutput);
     this.jointMotionPolicy = jointMotionPolicy == null ? JointMotionPolicy.mission() : jointMotionPolicy;
     this.obstacles = standing(obstacles);
     this.simulation = simulation;
     this.weldAcceleration = weldAcceleration;
-    this.energyPower = energyPower;
     this.objects = objects;
     this.robotIndex = robotIndex;
     this.project = project;
@@ -603,163 +561,63 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var handles = [for (step in mission.steps) if (step.kind == "pick" || step.kind == "place") step].length > 0;
     var welds = [for (step in mission.steps) if (step.kind == "weld" || step.kind == "stow") step].length > 0;
     var registrations = [for (step in mission.steps) if (step.kind == "findWork") step].length > 0;
-    if (handles && (welds
-      || registrations))
+    if (handles && (welds || registrations))
       throw "A mission picks and places, or it probes or welds: the robot works with one tool on its arm";
     var suctions = [for (tool in ownTools) if (tool.kind == "suction") tool];
     var grippers = [for (tool in ownTools) if (tool.kind == "gripper") tool];
     var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    if (handles) {
-      if (suctions.length > 0
-        && grippers.length > 0) throw "A handling mission cannot mix suction and physical gripper tools";
-      var definitions = suctions.concat(grippers);
-      if (definitions.length == 0) throw "A handling mission needs a suction tool or physical gripper";
-      for (tool in definitions) {
-        if (tool.channel == null || tool.channel.length == 0 || handlingTools.exists(tool.channel))
-          throw 'Handling tool channel "${tool.channel}" is missing or duplicated';
-        if (tool.sensor == null || tool.sensor.length == 0) throw 'Handling tool "${tool.channel}" has no grasp sensor';
-        var selectedTool = tool;
-        var isGripper = selectedTool.kind == "gripper";
-        if (isGripper
-          && selectedTool.gripper == null) throw 'Physical gripper "${selectedTool.channel}" has no jaw limits';
-        var arm = toolArm(selectedTool);
-        var carrier = robot.part("project:" + selectedTool.contact.occurrence);
-        var tip = robot.toolFrames.get(selectedTool.contact.occurrence);
-        if (tip == null) throw 'The robot has no frame for handling tool "${selectedTool.channel}"';
-        toolKinematics.set(selectedTool.channel,
-          {
-            link: carrier.linkIndex,
-            tip: {
-              x: tip.position[0],
-              y: tip.position[1],
-              z: tip.position[2],
-              qx: tip.rotation[0],
-              qy: tip.rotation[1],
-              qz: tip.rotation[2],
-              qw: tip.rotation[3]
-            }
-          });
-        var selectedArm = arm;
-        var makeRunner:Void->HandlingPlanRunner = () -> {
-          var state = robot.runtime.snapshot();
-          return HandlingPlanRunner.create(robot.robot,
-            selectedArm,
-            () -> robot.runtime.pollEvents(),
-            selectedTool.channel,
-            PlanningLimits.ofGroup(selectedArm,
-            new SteadyLoads(),
-            ARM_ACCELERATION,
-            null,
-            state.modelRevision,
-            state.calibrationRevision),
-            HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT,
-            0.3,
-            0.08,
-            0.4,
-            isGripper ? 0.0 : 0.003,
-            isGripper,
-            isGripper ? HandlingPlanRunner.gripperTolerance() : null);
-        };
-        handlingTools.set(selectedTool.channel, selectedTool);
-        if (isGripper) gripperTools.set(selectedTool.channel, selectedTool);
-        newHandlingByChannel.set(selectedTool.channel, makeRunner);
-        handlingRunners.set(selectedTool.channel, makeRunner());
-      }
-    }
+    handling = new MissionHandling(handles ? suctions.concat(grippers) : [],
+      robot,
+      simulation,
+      robotIndex,
+      project,
+      assembly,
+      metres,
+      assemblyParts,
+      localization,
+      toolArm,
+      ARM_ACCELERATION);
+    if (handles && suctions.length + grippers.length == 0)
+      throw "A handling mission needs a suction tool or physical gripper";
+    var machine = project.machineMotion();
+    var printed = machine == null || machine.printedPatterns == null ? [] : machine.printedPatterns;
+    perception = new MissionPerception(robot, link -> {
+      var pose = simulation.linkPose(robotIndex, link);
+      Transform3.fromArrays(pose.position, pose.rotation);
+    }, handling.designFrame, handling.connectorFrame, handling.partBounds, metres, printed);
+    handling.perception = perception;
     var registrationFactory:Null<SceneContactWork->processkit.ContactRegistrationRunner> = null;
-    if (!welds) {
-      welding = null;
-      newWelding = null;
-      weldSensor = null;
-    } else {
+    if (!welds) welding = null else {
       if (torches.length != 1) throw 'A mission that welds needs one torch, the robot has ${torches.length}';
       var tool = torches[0];
-      var torch = tool.torch;
-      if (torch == null || tool.sensor == null) throw "The robot's torch needs its welder and weld sensor";
-      var sensorId:String = tool.sensor;
-      weldSensor = sensorId;
-      var arm = toolArm(tool);
       var carrier = robot.part("project:" + tool.contact.occurrence);
       var tip = robot.toolFrames.get(tool.contact.occurrence);
       if (tip == null) throw 'The robot has no frame for torch "${tool.channel}"';
-      toolKinematics.set(tool.channel,
-        {
-          link: carrier.linkIndex,
-          tip: {
-            x: tip.position[0],
-            y: tip.position[1],
-            z: tip.position[2],
-            qx: tip.rotation[0],
-            qy: tip.rotation[1],
-            qz: tip.rotation[2],
-            qw: tip.rotation[3]
-          }
-        });
-      var weldKinematics = toolKinematics.get(tool.channel);
-      if (weldKinematics == null) throw 'The robot has no kinematics for torch "${tool.channel}"';
-      var channels = {arc: tool.channel, wireSpeed: torch.wireSpeedChannel, voltage: torch.voltageChannel};
-      // Welds are planned clear of everything the simulation collides with except the weld metal, which is the bead.
-      var metal = [for (step in mission.steps) if (step.kind == "weld") cast(step.weld, SceneArtifactWeld).metal];
-      newWelding = () -> {
-        var state = robot.runtime.snapshot();
-        var planned = weldClearance(arm, tool.contact.occurrence, metal);
-        clearance = planned;
-        return WeldingPlanRunner.create(robot.robot,
-          arm,
-          () -> robot.runtime.pollEvents(),
-          channels,
-          PlanningLimits.ofGroup(arm,
-          new SteadyLoads(),
-          weldAcceleration,
-          null,
-          state.modelRevision,
-          state.calibrationRevision),
-          3,
-          planned);
+      var weldKinematics:HandlingToolKinematics = {
+        link: carrier.linkIndex,
+        tip: {
+          x: tip.position[0],
+          y: tip.position[1],
+          z: tip.position[2],
+          qx: tip.rotation[0],
+          qy: tip.rotation[1],
+          qz: tip.rotation[2],
+          qw: tip.rotation[3]
+        }
       };
-      welding = newWelding();
-      registrationFactory = (job) -> {
-        var observed = localization.state();
-        if (observed == null) throw "Contact registration requires an initialized map pose estimate";
-        var nominal = job.nominal;
-        var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
-          .compose(Transform3.from(new Vec3(nominal.x, nominal.y, nominal.z),
-          new Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw)));
-        var scene = weldCollisionScene(arm, tool.contact.occurrence, metal);
-        var tip = weldKinematics.tip;
-        var wire = processkit.ProbeWire.describe(scene,
-          arm,
-          robot.model.links[weldKinematics.link].id,
-          Transform3.from(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw)),
-          torch.wireDiameterMm * 0.001,
-          torch.stickoutMm * 0.001,
-          scene.memberObjects(tool.members),
-          scene.memberObjects(weldingMembers()));
-        var planned = scene.clearance(() -> new NativeCollisionWorld());
-        clearance = planned;
-        var planning = WeldingPlanRunner.planning(arm, weldAcceleration, planned);
-        var indices = arm.jointIndices();
-        var motion = new ManipulatorMotion(robot.robot,
-          planning.compiler,
-          (_) -> null,
-          () -> robot.runtime.pollEvents(),
-          indices);
-        var probes = new processkit.ProbeMotionPlanner(arm, planning.compiler, planned, wire);
-        var selection = new MissionContactSelection(services, job,
-          probes, () -> {
-            var snapshot = robot.robot.snapshot();
-            return [for (index in indices) snapshot.positions.get(index)];
-          }, tool.contact.occurrence);
-        var probe = new processkit.ContactProbeRunner(motion,
-          probes,
-          channels,
-          sensorId,
-          () -> new motionkit.robot.ServoSession(robot.robot, arm),
-          null,
-          processkit.tool.WeldSensor.KIND,
-          robot.rootLink);
-        return new processkit.ContactRegistrationRunner(probe, selection.sequence(rootWork));
-      };
+      torchKinematics = {channel: tool.channel, kinematics: weldKinematics};
+      welding = new MissionWelding(tool,
+        mission,
+        robot,
+        toolArm(tool),
+        weldKinematics,
+        weldAcceleration,
+        localization,
+        wheels,
+        assemblyParts,
+        services,
+        collisionScene);
+      registrationFactory = job -> torch().registration(job);
     }
     if (registrations && registrationFactory == null) {
       var steps = [for (step in mission.steps) if (step.kind == "findWork") step];
@@ -803,8 +661,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         tip = robot.toolFrames.get(tool.contact.occurrence);
       if (tip == null) throw "Contact registration lost its selected probe TCP";
       var probeTip:Frame = cast tip;
-      var toolKinematicsEntry = toolKinematics.get(tool.channel);
-      if (toolKinematicsEntry == null) toolKinematics.set(tool.channel,
+      var toolKinematicsEntry = handling.kinematics.get(tool.channel);
+      if (toolKinematicsEntry == null) handling.kinematics.set(tool.channel,
         {
           link: carrier.linkIndex,
           tip: {
@@ -817,7 +675,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             qw: tip.rotation[3]
           }
         });
-      var selectedKinematics = toolKinematics.get(tool.channel);
+      var selectedKinematics = handling.kinematics.get(tool.channel);
       if (selectedKinematics == null) throw "Contact registration lost the selected tool's link and TCP";
       if (tool.kind == "screwdriver") {
         var capability = tool.screwdriver;
@@ -867,7 +725,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         // Capture the post-probe-axis arm separately: haxeon has retained the
         // initial value when a reassigned local is captured by a closure.
         var probeArm:Manipulator = planningArm;
-        var scene = weldCollisionScene(probeArm, selectedTool.contact.occurrence, []);
+        var scene = collisionScene(probeArm, []);
         var wire:Null<processkit.ProbeWire> = null;
         if (selectedTool.kind == "torch") {
           var capability = selectedTool.torch;
@@ -882,10 +740,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             capability.wireDiameterMm * 0.001,
             capability.stickoutMm * 0.001,
             scene.memberObjects(selectedTool.members),
-            scene.memberObjects(weldingMembers()));
+            scene.memberObjects(MissionWelding.members(mission)));
         }
         var planned = scene.clearance(() -> new NativeCollisionWorld());
-        clearance = planned;
+        registrationClearance = planned;
+        registrationJoints = probeArm.jointIndices();
         var planning = WeldingPlanRunner.planning(probeArm, weldAcceleration, planned);
         var indices = probeArm.jointIndices();
         var motion = new ManipulatorMotion(robot.robot,
@@ -913,37 +772,40 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     }
     newRegistration = registrationFactory;
     configureHoming();
+    energy = energyPower == null ? null : new MissionEnergyTransfer(energyPower,
+      project,
+      ownTools,
+      robot,
+      navigator,
+      localization,
+      wheels,
+      timestep,
+      () -> torch().stow(),
+      observe,
+      frame -> welding != null && welding.workRegistered(frame));
   }
 
   /**
-   * The clearance a weld is planned with: the collision hulls the simulation uses, each on its link, the torch's marked as
-   * the tool, and the arm's current pose. Welding keeps 3 mm between installed mechanism bodies,
-   * 5 mm to unrelated cell obstacles and 0.5 mm between tool and named work at the seam.
-   * The arm's installed gearheads have 4.5 mm designed clearance to the next tube. `ignored` are occurrences that
-   * are no obstacle (the weld metal).
+   * The cell's collision bodies for `arm` where it is now, without `ignored`, with the welding policy for the mission's
+   * work: the torch and seam faces may come as close as the contact margin.
    */
-  function weldClearance(arm:Manipulator,
-      torch:String, ignored:Array<String>):CollisionClearance return weldCollisionScene(arm,
-    torch,
-    ignored).clearance(() -> new NativeCollisionWorld());
-
-  function weldingMembers():Array<String> {
-    var members:Array<String> = [];
-    for (step in mission.steps) if (step.weld
-      != null) for (segment in step.weld.path) for (face in segment.faces) if (members.indexOf(face.member)
-      < 0) members.push(face.member);
-    for (step in mission.steps) if (step.contactWork
-      != null) for (face in step.contactWork.faces) if (members.indexOf(face.member) < 0) members.push(face.member);
-    return members;
-  }
-
-  function weldCollisionScene(arm:Manipulator, torch:String, ignored:Array<String>):CollisionSceneBuilder {
-    var scene = cellCollisionSnapshot(ignored).describe(arm, observedJoints(arm), CollisionClearance.MARGIN);
+  function collisionScene(arm:Manipulator, ignored:Array<String>):CollisionSceneBuilder {
+    var positions = robot.robot.snapshot().positions;
+    var scene = cellCollisionSnapshot(ignored).describe(arm,
+      [for (index in arm.jointIndices()) positions.get(index)],
+      CollisionClearance.MARGIN);
     processkit.WeldCollisionPolicy.apply(scene,
-      scene.memberObjects(weldingMembers()),
+      scene.memberObjects(MissionWelding.members(mission)),
       processkit.WeldPathPlanner.AIR_MARGIN,
       CollisionClearance.CONTACT_MARGIN);
     return scene;
+  }
+
+  /** The welding torch, which a weld, registration or stow step needs. */
+  function torch():MissionWelding {
+    var active = welding;
+    if (active == null) throw "This mission has no welding torch";
+    return active;
   }
 
   /** Read live poses and carrier facts; CadBridge owns the collision geometry collection. */
@@ -961,11 +823,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       [for (index in 0...robot.model.links.length) linkPose(robotIndex, index)],
       toolMembers,
       robotkit.kinematics.RobotKinematics.observedState(robot.model, robot.robot.snapshot().positions.toArray()));
-    var heldCarriers = new Map<String, String>();
-    for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true) {
-      var held = heldParts.get(channel), tool = toolKinematics.get(channel);
-      if (held != null && tool != null) heldCarriers.set(held.occurrence, robot.model.links[tool.link].id);
-    }
+    var heldCarriers = handling.carriers();
     var objectsByBody = new Map<Int, GripObject>();
     for (entry in objects) objectsByBody.set(simulation.objectBody(entry.object).rawValue, entry);
     function carrier(entry:GripObject):Null<String> {
@@ -992,6 +850,40 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         other.model,
         other.shapes,
         [for (link in 0...other.model.links.length) linkPose(index, link)]);
+      var doorChannels = [
+        for (channel in other.blueprint.channels) if (channel.id == RobotInterfaceChannels.DOOR_CLOSED) channel
+      ];
+      if (doorChannels.length > 0) {
+        // A partly open jammed door still permits a checked retreat. Its actual
+        // hull remains geometry; the protected zone applies when closed or cutting.
+        var protectedZone = false;
+        for (channel in other.blueprint.channels)
+          if (channel.id == RobotInterfaceChannels.DOOR_CLOSED || channel.id == RobotInterfaceChannels.IN_CYCLE)
+            switch other.runtime.channelValue(channel.id) {
+              case Digital(value):
+                if (value) protectedZone = true;
+              case _:
+                protectedZone = true;
+            }
+        if (protectedZone) for (sensor in other.blueprint.externalSensorLayout()) {
+          var boxes = sensor.zoneBoxes;
+          if (sensor.kind != "zone_input" || boxes == null) continue;
+          var mount = linkPose(index, sensor.link)
+            .compose(new Transform3(sensor.position.get(0), sensor.position.get(1), sensor.position.get(2),
+            sensor.rotation.get(0), sensor.rotation.get(1), sensor.rotation.get(2),
+            sensor.rotation.get(3)));
+          for (box in 0...Std.int(boxes.length / 6)) {
+            var shape = collisionkit.CollisionGeometry.Box(boxes.get(6 * box + 3),
+              boxes.get(6 * box + 4),
+              boxes.get(6 * box + 5));
+            var vertices = collisionkit.CollisionBounds.of(shape, spatialkit.Transform3.identity()).corners();
+            captured.fixture('robot-zone/${other.robot.id()}/${sensor.id}/$box',
+              vertices,
+              mount.compose(Transform3.fromTranslation(boxes.get(6 * box), boxes.get(6 * box + 1),
+              boxes.get(6 * box + 2))));
+          }
+        }
+      }
     }
     for (entry in objects) if (StringTools.startsWith(entry.id, "project:")) {
       if (captured.includes(entry.id.substr(8))) continue;
@@ -1025,23 +917,18 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     return captured;
   }
 
-
-  function observedJoints(arm:Manipulator):Array<Float> {
-    var positions = robot.robot.snapshot().positions;
-    var indices = arm.jointIndices();
-    clearanceJoints = indices;
-    return [for (index in indices) positions.get(index)];
-  }
-
   /**
    * The first pair of bodies closer than a weld is planned to keep them with the arm where it is now, or null (also when
    * the mission does not weld). With `contact` the torch is where it works, and may come as close as the contact margin.
    */
   public function clearanceViolation(contact:Bool):Null<ClearanceViolation> {
-    var checked = clearance;
-    if (checked == null) return null;
-    var positions = robot.robot.snapshot().positions;
-    return checked.violation([for (index in clearanceJoints) positions.get(index)], contact);
+    var checked = registrationClearance;
+    if (stepIndex >= 0 && stepIndex < mission.steps.length && mission.steps[stepIndex].kind == "findWork"
+      && checked != null) {
+      var positions = robot.robot.snapshot().positions;
+      return checked.violation([for (index in registrationJoints) positions.get(index)], contact);
+    }
+    return welding == null ? null : welding.clearanceViolation(contact);
   }
 
   /** The arm that works the tool: its tool frame is the tool's contact connector, on the link that carries it. */
@@ -1054,21 +941,17 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   /** The boxes that stand in the robot's way: above the floor and below its height; the floor itself and overhead boxes are not. */
-  public static function standing(boxes:Array<FloorObstacle>):Array<FloorObstacle> return robotkit.navigation.FloorMap
-    .standing(boxes,
-    CLEARANCE);
+  public static function standing(boxes:Array<FloorObstacle>):Array<FloorObstacle>
+    return robotkit.navigation.FloorMap.standing(boxes, CLEARANCE);
 
   /**
    * An occupancy grid covering the obstacles and `poses` with a margin: a cell is occupied when its
    * square overlaps a box that stands within the robot's height.
    */
   public static function floorPlan(obstacles:Array<FloorObstacle>,
-      poses:Array<Pose2>, margin:Float = MARGIN):OccupancyGrid2 return robotkit.navigation.FloorMap.rasterize(obstacles,
-    poses,
-    RESOLUTION,
-    margin,
-    CLEARANCE,
-    FRAME);
+      poses:Array<Pose2>,
+      margin:Float = MARGIN):OccupancyGrid2
+    return robotkit.navigation.FloorMap.rasterize(obstacles, poses, RESOLUTION, margin, CLEARANCE, FRAME);
 
   function configureHoming():Void {
     var axes:Array<MotionAxisBlueprint> = [], axisJoints = new Map<String, Int>();
@@ -1171,25 +1054,16 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (runtimeState.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || runtimeState.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || runtimeState.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT) {
-      failMission("Robot safety stop or runtime fault", MissionAlarmCode.EmergencyStop);
+      failMission("Robot safety stop or runtime fault", RobotCellAlarm.EmergencyStop);
       return;
     }
-    var readCellInput = cellInput;
-    if (readCellInput != null) switch readCellInput(RobotInterfaceChannels.ALARM) {
-      case Digital(true):
-        var alarm = readInterfaceAlarm(readCellInput);
-        var partPresent = switch readCellInput(RobotInterfaceChannels.PART_PRESENT) {
-          case Digital(value):
-            value;
-          case _:
-            false;
-        };
-        var alarmName = alarm.valid ? Std.string(alarm.code) : "with an invalid code";
-        var missionAlarm = alarm.valid ? MissionAlarmClassifier.fromInterfaceAlarm(alarm.code,
-          partPresent) : MissionAlarmCode.CncAlarm;
-        failMission('CNC controller alarm $alarmName', missionAlarm);
-        return;
-      case _:
+    // A submitted stop reaches the runtime on its next tick. Do not submit a
+    // fresh plan between that command and the observation that confirms it.
+    if (operatorStopPending) return;
+    var machineAlarm = signals.machineAlarm();
+    if (machineAlarm != null) {
+      failMission('CNC controller alarm ${machineAlarm.name}', machineAlarm.alarm);
+      return;
     }
     var homeView = homing;
     if (!homingComplete && homeView != null) {
@@ -1206,39 +1080,31 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         homeView.update(timestep);
         if (homeView.homingStatus() != "Complete") return;
         homingComplete = true;
-        for (channel in newHandlingByChannel.keys()) {
-          var make = newHandlingByChannel.get(channel);
-          if (make != null) handlingRunners.set(channel, make());
-        }
-        var makeWelding = newWelding;
-        if (makeWelding != null) welding = makeWelding();
+        handling.refreshRunners();
+        if (welding != null) welding.refresh();
       } catch (error:Dynamic) {
-        failMission('Mission homing: $error', MissionAlarmCode.MotionFailure);
+        failMission('Mission homing: $error', RobotCellAlarm.MotionFailure);
         return;
       }
     }
     var snapshot = robot.robot.snapshot();
     var activeStep = mission.steps[stepIndex];
-    var releasing = activeStep.kind == "place" ? handlingToolChannel(activeStep) : null;
-    for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true && channel != releasing) {
-      var tool = handlingTools.get(channel);
-      if (tool == null || !toolSensorActive(snapshot, tool)) {
-        var held = heldParts.get(channel);
-        failMission('Grasp sensor for "$channel" opened while carrying ${held == null ? "a part" : held.occurrence}',
-          MissionAlarmCode.PartDropped);
-        return;
-      }
+    var dropped = handling.dropped(snapshot, activeStep.kind == "place" ? handling.channelFor(activeStep) : null);
+    if (dropped != null) {
+      var held = handling.heldParts.get(dropped);
+      failMission('Grasp sensor for "$dropped" opened while carrying ${held == null ? "a part" : held.occurrence}',
+        RobotCellAlarm.PartDropped);
+      return;
     }
     localization.update(snapshot);
     trackWheels(snapshot);
-    if (energyStage != NoEnergyTransfer) {
-      advanceEnergyTransfer(snapshot);
+    var trips = energy;
+    if (trips != null && trips.active()) {
+      trips.advance(snapshot, mission, stepIndex, message -> failure = message);
       return;
     }
-    if (!(switch (runner.status()) {
-      case Running: true;
-      default: false;
-    }) && beginEnergyTransfer(snapshot)) return;
+    if (trips != null && !isRunning(runner.status())
+      && trips.begin(mission, stepIndex, message -> failure = message)) return;
     switch runner.status() {
       case Running:
       case _:
@@ -1249,13 +1115,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         } catch (error:Dynamic) {
           var message = Std.string(error);
           failMission('step $stepIndex (${activeStep.kind}) could not be planned: $message',
-            alarmForFailure(activeStep, message));
+            alarmForFailure(activeStep));
           return;
         }
-        if (!(switch (runner.start(skill)) {
-          case Running: true;
-          default: false;
-        })) {
+        if (!isRunning(runner.start(skill))) {
           settle();
           return;
         }
@@ -1264,487 +1127,31 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     settle();
   }
 
-  /** Read the four discrete CNC alarm-code outputs as one validated PLC alarm value. */
-  function readInterfaceAlarm(read:String->Null<EventValue>):InterfaceAlarmRead {
-    var code = 0;
-    var bits = RobotInterfaceChannels.alarmCodeBits();
-    for (index in 0...bits.length) switch read(bits[index]) {
-      case Digital(on):
-        if (on) code |= 1 << index;
-      case _:
-        return {valid: false, code: RobotInterfaceAlarm.None};
-    }
-    if (code < RobotInterfaceAlarm.ConflictingRequests || code > RobotInterfaceAlarm.ToolChangeRequired) return {
-      valid: false,
-      code: RobotInterfaceAlarm.None
-    };
-    var alarm:RobotInterfaceAlarm = code;
-    return {valid: true, code: alarm};
-  }
+  static function isRunning(status:SkillStatus):Bool return switch status {
+    case Running: true;
+    case _: false;
+  };
 
-  /** Reserve one complete weld and the two navigation legs needed to dock, charge and resume. */
-  function beginEnergyTransfer(snapshot:RobotSnapshot):Bool {
-    var energy = energyPower;
-    var mobile = project.mobileBase();
-    if (energy == null
-      || mobile == null || mobile.energy == null || mission.steps[stepIndex].kind != "weld") return false;
-    if (energyReadyStep == stepIndex) return false;
-    var energyProfile:SceneArtifactMobileEnergy = cast mobile.energy;
-    var state = localization.state();
-    if (state == null || navigator == null) {
-      failure = "Energy reserve needs a localized mobile base and dock route planner";
-      return true;
-    }
-    var dock = energyProfile.dockPose;
-    var dockPose = new Pose2(dock.x, dock.y, dock.yaw);
-    var resumePose = energyResumePose(state.pose);
-    var outbound:Null<robotkit.navigation.Path> = null, inbound:Null<robotkit.navigation.Path> = null;
-    try {
-      outbound = navigator.planner.plan(state.pose, dockPose);
-    } catch (error:Dynamic) {
-      failure = 'Energy reserve route planning to dock (${poseText(dockPose)}) failed: ${Std.string(error)}';
-      return true;
-    }
-    try {
-      inbound = navigator.planner.plan(dockPose, resumePose);
-    } catch (error:Dynamic) {
-      failure = 'Energy reserve return route to station (${poseText(resumePose)}) failed: ${Std.string(error)}';
-      return true;
-    }
-    if (outbound == null || inbound == null) {
-      failure = "Energy reserve cannot plan a route between the seam station and charging dock";
-      return true;
-    }
-    var outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
-    var inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
-    var weldWh:Float;
-    try weldWh = weldEnergyWh(cast mission.steps[stepIndex].weld, energyProfile) catch (error:Dynamic) {
-      failure = 'Energy reserve could not estimate seam $stepIndex: ${Std.string(error)}';
-      return true;
-    }
-    var reserveWh = Math.max(5.0, energyProfile.capacityWh * 0.03);
-    var voltageSupportWh = minimumVoltageSupportWh(cast mission.steps[stepIndex].weld, energyProfile);
-    energyTargetWattHours = inboundWh + weldWh + outboundWh + reserveWh + voltageSupportWh;
-    var beforeDockWh = outboundWh + energyTargetWattHours;
-    var remaining = energy.batteryState();
-    if (remaining == null) {
-      failure = "Energy reserve has no battery observation";
-      return true;
-    }
-    var remainingWh = remaining.remainingEnergyWattHours
-      == null ? 0.0 : (cast remaining.remainingEnergyWattHours:Float);
-    if (energyTargetWattHours > energyProfile.capacityWh) {
-      failure = 'Seam ${stepIndex} requires ${roundWh(energyTargetWattHours)} Wh after docking, beyond pack capacity';
-      return true;
-    }
-    if (remainingWh >= beforeDockWh) return false;
-    if (remainingWh <= outboundWh + reserveWh) {
-      failure =
-        'Pack has ${roundWh(remainingWh)} Wh and cannot reserve ${roundWh(outboundWh + reserveWh)} Wh to reach the dock';
-      return true;
-    }
-
-    energyReturnPose = new Pose2(resumePose.x, resumePose.y, resumePose.yaw);
-    energyDockTrips++;
-    energyPower.requestCharging(false);
-    energyStage = StowingForDock;
-    energyRunner = new SkillRunner();
-    energyRunner.start(stow());
-    return true;
-  }
-
-  /** Advance the internal dock/charge/return transfer without consuming the mission's weld step. */
-  function advanceEnergyTransfer(snapshot:RobotSnapshot):Bool {
-    if (energyStage == NoEnergyTransfer) return false;
-    var power = energyPower;
-    if (power == null) {
-      failure = "Energy transfer lost its battery model";
-      energyStage = NoEnergyTransfer;
-      return true;
-    }
-    if (energyStage == StowingForDock) {
-      var stowing = energyRunner;
-      if (stowing == null) {
-        failure = "Energy transfer lost the clearance-checked torch stow";
-        energyStage = NoEnergyTransfer;
-        return true;
-      }
-      if ((switch (stowing.status()) {
-        case Running: true;
-        default: false;
-      })) stowing.update(snapshot, timestep);
-      switch stowing.status() {
-        case Running:
-          return true;
-        case Succeeded:
-          energyRunner = null;
-          var mobile = project.mobileBase();
-          var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
-          if (energy == null) {
-            failure = "Energy transfer lost the CAD charging dock profile after stow";
-            energyStage = NoEnergyTransfer;
-            return true;
-          }
-          var dock = energy.dockPose;
-          energyStage = ToChargingDock;
-          startEnergyNavigation(new Pose2(dock.x, dock.y, dock.yaw));
-        case Failed(message):
-          failure = 'Energy reserve could not clearance-check the torch stow: $message';
-          energyRunner = null;
-          energyStage = NoEnergyTransfer;
-        case Cancelled:
-          failure = "Energy reserve torch stow was cancelled";
-          energyRunner = null;
-          energyStage = NoEnergyTransfer;
-        case Idle:
-          failure = "Energy reserve torch stow returned to idle";
-          energyRunner = null;
-          energyStage = NoEnergyTransfer;
-      }
-      return true;
-    }
-    if (energyStage == SettlingAtDock || energyStage == SettlingAtStation) {
-      if (snapshot.sourceTimestampNs <= energyHandoffAt) return true;
-      if (snapshot.sourceTimestampNs - energyHandoffAt > Int64.fromFloat(5e9)) {
-        failure = energyStage == SettlingAtDock ? "Mobile drive did not settle at the CAD charging dock"
-          : "Mobile drive did not settle at the welding station after charging";
-        energyStage = NoEnergyTransfer;
-        return true;
-      }
-      if (!energyDriveStopped(snapshot)) return true;
-      energyHandoffAt = Int64.ofInt(0);
-      if (energyStage == SettlingAtDock) {
-        if (!power.atDock()) {
-          failure = "Mobile drive left the CAD charging dock while settling";
-          energyStage = NoEnergyTransfer;
-          return true;
-        }
-        var mobile = project.mobileBase();
-        if (mobile == null || mobile.energy == null) {
-          failure = "CAD charging dock lost its mobile energy profile";
-          energyStage = NoEnergyTransfer;
-          return true;
-        }
-        var state = power.batteryState();
-        energyChargeStartWattHours = state == null
-          || state.remainingEnergyWattHours == null ? 0.0 : cast state.remainingEnergyWattHours;
-        energyStage = ChargingAtDock;
-        power.requestCharging(true);
-      } else finishPostDockReturn(snapshot);
-      return true;
-    }
-    if (energyStage == ChargingAtDock) {
-      if (!power.atDock()) {
-        power.requestCharging(false);
-        failure = "Charging stopped because the robot left its CAD dock pose";
-        energyStage = NoEnergyTransfer;
-        return true;
-      }
-      power.requestCharging(true);
-      energyChargeSeconds += timestep;
-      var state = power.batteryState();
-      var remaining:Float = state == null
-        || state.remainingEnergyWattHours == null ? 0.0 : cast state.remainingEnergyWattHours;
-      if (remaining + 1e-6 >= energyTargetWattHours) {
-        energyChargedWattHours += Math.max(0.0, remaining - energyChargeStartWattHours);
-        power.requestCharging(false);
-        energyStage = ReturningFromDock;
-        var pose = energyReturnPose;
-        if (pose == null) {
-          failure = "Energy transfer lost the saved seam station pose";
-          energyStage = NoEnergyTransfer;
-          return true;
-        }
-        startEnergyNavigation(pose);
-      }
-      return true;
-    }
-
-    var active = energyRunner;
-    if (active == null) {
-      failure = "Energy transfer has no navigation runner";
-      energyStage = NoEnergyTransfer;
-      return true;
-    }
-    if ((switch (active.status()) {
-      case Running: true;
-      default: false;
-    })) active.update(snapshot, timestep);
-    if ((switch (active.status()) {
-      case Running: true;
-      default: false;
-    })) return true;
-    switch active.status() {
-      case Running:
-        return true;
-      case Succeeded:
-        if (energyStage == ToChargingDock) {
-          if (!power.atDock()) {
-            failure = "Navigation reported success outside the CAD charging dock tolerance";
-            energyStage = NoEnergyTransfer;
-            return true;
-          }
-          energyStage = SettlingAtDock;
-          energyHandoffAt = snapshot.sourceTimestampNs;
-        } else if (energyStage == ReturningFromDock) {
-          power.requestCharging(false);
-          energyStage = SettlingAtStation;
-          energyHandoffAt = snapshot.sourceTimestampNs;
-        }
-      case Failed(message):
-        power.requestCharging(false);
-        failure = 'Energy dock navigation failed: $message';
-        energyStage = NoEnergyTransfer;
-      case Cancelled:
-        power.requestCharging(false);
-        failure = "Energy dock navigation was cancelled";
-        energyStage = NoEnergyTransfer;
-      case Idle:
-        power.requestCharging(false);
-        failure = "Energy dock navigation returned to idle";
-        energyStage = NoEnergyTransfer;
-    }
-    return true;
-  }
-
-  function energyDriveStopped(snapshot:RobotSnapshot):Bool {
-    var mobile = project.mobileBase();
-    if (mobile == null) return false;
-    var names = robot.robot.description().joints;
-    var left = names.indexOf(mobile.leftWheel), right = names.indexOf(mobile.rightWheel);
-    return left >= 0 && right >= 0
-      && Math.abs(snapshot.velocities.get(left)) <= 1e-5 && Math.abs(snapshot.velocities.get(right)) <= 1e-5;
-  }
-
-  function finishPostDockReturn(snapshot:RobotSnapshot):Void {
-    var job = energyContactWork(stepIndex);
-    var odometry = wheels;
-    var localized = localization.state();
-    if (odometry == null || localized == null || localized.referenceFrame != FRAME
-      || localized.bodyFrame != robot.rootLink || localized.sequence != snapshot.sourceSequence) {
-      failure = "Energy return needs a fresh map pose before resuming the saved work frame";
-      energyStage = NoEnergyTransfer;
-      return;
-    }
-    if (switch localized.quality {
-      case robotkit.localization.LocalizationQuality.Invalid:
-        true;
-      case _:
-        false;
-    }) {
-      failure = "Energy return localization is invalid";
-      energyStage = NoEnergyTransfer;
-      return;
-    }
-    if (job != null && !registeredWork.exists(job.frame)) {
-      failure = "Energy return lost the map-anchored contact registration for the clamped workpiece";
-      energyStage = NoEnergyTransfer;
-      return;
-    }
-    if (job != null) {
-      var covariance = localized.covariance;
-      var planarTrace = covariance.xx + covariance.yy;
-      var planarSpread = Math.sqrt(Math.max(0.0,
-        (covariance.xx - covariance.yy) * (covariance.xx - covariance.yy) + 4.0 * covariance.xy * covariance.xy));
-      var positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
-      var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
-      var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
-      var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
-      if (positionThreeSigma > positionEnvelope || headingThreeSigma > headingEnvelope) {
-        failure = 'Energy return localization uncertainty exceeds the saved contact envelope: '
-          + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
-          + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
-        energyStage = NoEnergyTransfer;
-        return;
-      }
-    }
-    // The clamped workpiece stays fixed in the map while the robot charges. Dock
-    // alignment is only an energy connection; fresh map localization re-anchors
-    // wheel odometry, while the accepted contact frame remains map-anchored.
-    odometry.rebase(localized, snapshot);
-    energyReadyStep = stepIndex;
-    finishEnergyTransfer();
-  }
-
-  function energyContactWork(weldStep:Int):Null<SceneContactWork> {
-    if (weldStep < 0 || weldStep >= mission.steps.length || mission.steps[weldStep].kind != "weld") return null;
-    var weld:SceneArtifactWeld = cast mission.steps[weldStep].weld;
-    var index = weldStep - 1;
-    while (index >= 0) {
-      var step = mission.steps[index];
-      if (step.kind == "findWork" && step.contactWork != null) {
-        var job:SceneContactWork = cast step.contactWork;
-        if (job.frame == weld.frame) return job;
-      }
-      index--;
-    }
-    return null;
-  }
-
-  function finishEnergyTransfer():Void {
-    energyStage = NoEnergyTransfer;
-    energyRunner = null;
-    energyReturnPose = null;
-    energyTargetWattHours = 0.0;
-    energyHandoffAt = Int64.ofInt(0);
-  }
-
-  function startEnergyNavigation(pose:Pose2):Void {
-    var activeNavigator = navigator;
-    if (activeNavigator == null) throw "Energy docking requires a Navigator";
-    var mobile = project.mobileBase();
-    var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
-    if (energy == null) throw "Energy docking requires the CAD dock alignment profile";
-    var atDock = energyStage == ToChargingDock;
-    var tolerances = atDock ? [energy.dockPositionToleranceMeters,
-      energy.dockHeadingToleranceRadians] : contactNavigationTolerances(energyContactWork(stepIndex));
-    energyRunner = new SkillRunner();
-    energyRunner.start(new GoTo(activeNavigator,
-      new NavigationGoal(pose, FRAME, tolerances[0], tolerances[1]), observe));
-  }
-
-  /**
-   * A station approach precedes touch registration. Spend at most half of its
-   * declared translation/heading envelope on base parking error so probing
-   * retains clearance and reach margin for the actual part displacement.
-   */
-  function contactNavigationTolerances(contact:Null<SceneContactWork>):Array<Float> {
-    var position = POSITION_TOLERANCE, heading = HEADING_TOLERANCE;
-    if (contact != null) {
-      if (contact.translation.length >= 2) {
-        var planar = Math.min(contact.translation[0], contact.translation[1]);
-        if (Math.isFinite(planar) && planar > 0.0) position = Math.min(position, planar * 0.5);
-      }
-      if (contact.rotation.length >= 3
-        && Math.isFinite(contact.rotation[2]) && contact.rotation[2] > 0.0) heading = Math.min(heading,
-        contact.rotation[2] * 0.5);
-    }
-    return [position, heading];
-  }
-
-  /** Return to the authored station goal; measured arrival can sit in a blocked neighboring costmap cell. */
-  function energyResumePose(fallback:Pose2):Pose2 {
-    var index = stepIndex - 1;
-    while (index >= 0) {
-      var step = mission.steps[index];
-      if (step.kind == "goTo") return floorPose(step);
-      index--;
-    }
-    return new Pose2(fallback.x, fallback.y, fallback.yaw);
-  }
-
-  static function poseText(pose:Pose2):String return '(${pose.x},${pose.y},${pose.yaw})';
-
-  /** Conservative energy for a full CAD seam, its passes, pauses and arm load envelope. */
-  function weldEnergyWh(weld:SceneArtifactWeld, energy:materia.project.SceneArtifact.SceneArtifactMobileEnergy):Float {
-    var tools = ownTools;
-    var torches = [for (tool in tools) if (tool.kind == "torch") tool];
-    if (torches.length != 1 || torches[0].torch == null) throw "Energy reservation needs the CAD torch process profile";
-    var torch:SceneArtifactTorch = cast torches[0].torch;
-    var arc = new WeldArcModel({
-      maxCurrentA: torch.maxCurrentA,
-      efficiency: torch.efficiency,
-      wireDiameterMm: torch.wireDiameterMm,
-      stickoutMm: torch.stickoutMm
-    });
-    var length = 0.0;
-    for (segment in weld.path) {
-      var a = segment.start.position, b = segment.stop.position;
-      length += Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2) + Math.pow(b[2] - a[2], 2));
-    }
-    var maxArmMechanicalWatts = maximumJointPower(false, project.mobileBase());
-    var armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
-    var wattHours = 0.0;
-    for (pass in weld.passes) {
-      var weaveFactor = pass.weave == null ? 1.0 : 1.0 + 2.0 * pass.weave.amplitude * pass.weave.cyclesPerMetre;
-      var seconds = length * weaveFactor / pass.process.travelSpeed
-        + pass.process.startDwell + pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY;
-      var current = arc.currentFor(pass.process.wireSpeed);
-      var volts = WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH);
-      var mainsWatts = current * volts / torch.efficiency;
-      var dcWatts = mainsWatts / energy.inverterEfficiency;
-      wattHours += (dcWatts + armBusWatts + computerWatts) * seconds / 3600.0;
-      wattHours += computerWatts * pass.interpassDwell / 3600.0;
-    }
-    return wattHours * 1.25;
-  }
-
-  /** Keep enough open-circuit voltage after the seam and return reserve to survive its peak load. */
-  function minimumVoltageSupportWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
-    var torch:SceneArtifactTorch = null;
-    for (tool in ownTools) if (tool.kind == "torch" && tool.torch != null) torch = cast tool.torch;
-    if (torch == null) throw "Voltage reserve needs the CAD torch process profile";
-    var arc = new WeldArcModel({
-      maxCurrentA: torch.maxCurrentA,
-      efficiency: torch.efficiency,
-      wireDiameterMm: torch.wireDiameterMm,
-      stickoutMm: torch.stickoutMm
-    });
-    var peakPackWatts = 0.0;
-    var armWatts = maximumJointPower(false,
-      project.mobileBase()) / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
-    for (pass in weld.passes) {
-      var arcWatts = arc.currentFor(pass.process.wireSpeed) * WeldArcModel.arcVoltage(pass.process.voltage,
-        WeldArcModel.NOMINAL_ARC_LENGTH) / (torch.efficiency * energy.inverterEfficiency);
-      peakPackWatts = Math.max(peakPackWatts, arcWatts + armWatts + computerWatts);
-    }
-    var requiredOpenCircuit = energy.cutoffVoltage
-      + peakPackWatts * energy.internalResistanceOhms / energy.cutoffVoltage;
-    if (requiredOpenCircuit >= energy.fullVoltage) return energy.capacityWh + 1.0;
-    var fraction = Math.max(0.0,
-      (requiredOpenCircuit - energy.emptyVoltage) / (energy.fullVoltage - energy.emptyVoltage));
-    return fraction * energy.capacityWh;
-  }
-
-  /** Rated joint power comes from the CAD-mapped runtime drive limits. */
-  function maximumJointPower(wheelsOnly:Bool, mobile:Null<SceneArtifactMobileBase>):Float {
-    var names = robot.robot.description().joints;
-    var power = 0.0;
-    for (index in 0...names.length) {
-      var wheel = mobile != null && (names[index] == mobile.leftWheel || names[index] == mobile.rightWheel);
-      if (wheel != wheelsOnly) continue;
-      var joint = robot.blueprint.joints[index];
-      if (joint.maxEffort != null
-        && joint.maxRate != null) power += (cast joint.maxEffort:Float) * (cast joint.maxRate:Float);
-    }
-    return power;
-  }
-
-  function routeEnergyWh(distance:Float, startYaw:Float, endYaw:Float, mobile:SceneArtifactMobileBase):Float {
-    var energy:SceneArtifactMobileEnergy = cast mobile.energy;
-    if (energy == null) return 0.0;
-    var driveMechanicalWatts = maximumJointPower(true, mobile);
-    var driveBusWatts = driveMechanicalWatts
-      / (energy.driveMotorEfficiency * energy.driveGearEfficiency * energy.driveSupplyEfficiency);
-    var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
-    var turn = Math.atan2(Math.sin(endYaw - startYaw), Math.cos(endYaw - startYaw));
-    var travelSeconds = distance / mobile.maxLinearSpeed * 1.8 + Math.abs(turn) / mobile.maxAngularSpeed * 1.8 + 2.0;
-    return (driveBusWatts + computerWatts) * travelSeconds / 3600.0 * 1.25;
-  }
-
-  static function roundWh(value:Float):Float return Math.round(value * 10.0) / 10.0;
-
-  /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   /** Retiring stops what runs, as before a reset. */
   public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
+  /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   public function beforeReset():Void {
     runner.cancel();
-    if (energyRunner != null) energyRunner.cancel();
-    var power = energyPower;
-    if (power != null) power.requestCharging(false);
-    deenergizeMissionOutputs();
+    var trips = energy;
+    if (trips != null) trips.cancel();
+    signals.deenergize();
     if (homing != null && homing.isMoving()) homing.abort();
     clearJointMotions();
   }
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
   public function reset():Void {
-    deenergizeMissionOutputs();
+    signals.deenergize();
     runner = new SkillRunner();
     clearJointMotions();
+    // A reset starts the mission over, its camera calibration included.
+    perception.reset();
     registeredWork = new Map<String, RegisteredWorkEvidence>();
     stepIndex = 0;
     completed = 0;
@@ -1758,78 +1165,51 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     failure = null;
     alarmCode = null;
     failedStepIndex = -1;
-    carryingTools.clear();
+    operatorStopPending = false;
     recoveryPending = false;
     recoveryPulsePending = false;
     recoveryOutputPending = false;
     recoveryElapsed = 0.0;
     recoveryStep = -1;
     finished = false;
-    heldParts.clear();
-    currentGrasps.clear();
-    heldToolOffsets.clear();
-    heldToolRotations.clear();
-    heldToolYaws.clear();
-    heldApproaches.clear();
-    handlingRunners.clear();
-    for (channel in newHandlingByChannel.keys()) {
-      var make = newHandlingByChannel.get(channel);
-      if (make != null) handlingRunners.set(channel, make());
-    }
-    energyStage = NoEnergyTransfer;
-    energyRunner = null;
-    energyReturnPose = null;
-    energyHandoffAt = Int64.ofInt(0);
-    energyTargetWattHours = 0.0;
-    energyChargeStartWattHours = 0.0;
-    energyReadyStep = -1;
-    energyDockTrips = 0;
-    energyChargedWattHours = 0.0;
-    energyChargeSeconds = 0.0;
+    handling.reset();
+    var trips = energy;
+    if (trips != null) trips.reset();
     wheelsSeeded = false;
     scanned = null;
     sensed = new PerceptionSnapshot();
     configureHoming();
-    var makeWelding = newWelding;
-    if (makeWelding != null) welding = makeWelding();
+    if (welding != null) welding.reset();
   }
 
   public function robotId():robotkit.core.RobotId return robot.robot.id();
 
   /** The index of the weld step the robot is welding now, or -1 when it is not welding. */
   public function weldingStep():Int {
-    if (failure != null || !(switch (runner.status()) {
-      case Running: true;
-      default: false;
-    }) || mission.steps[stepIndex].kind != "weld") return -1;
+    if (failure != null || !isRunning(runner.status()) || mission.steps[stepIndex].kind != "weld") return -1;
     return stepIndex;
   }
 
   /** The last weld planned: how long it took, and how the torch comes in. */
-  public function planReport():String {
-    if (welding == null) return "";
-    var active = cast(welding, WeldingPlanRunner);
-    var plan = active.lastPlan();
-    if (plan == null) return "";
-    if (plan.selected)
-      return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, globally selected joint path';
-    return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, rolls ${[for (roll in plan.rolls) Math.round(roll * 180 / Math.PI)].join("/")} deg, in ${plan.entry.name}, out ${plan.exitName}';
-  }
+  public function planReport():String return welding == null ? "" : welding.planReport();
 
   /** How many times the arc was lost and the weld restarted, in the weld running or last run. */
-  public function weldRestarts():Int {
-    var active = welding;
-    return active == null ? 0 : active.restarts();
-  }
+  public function weldRestarts():Int return welding == null ? 0 : welding.restarts();
 
   /** Controller pulses are timed in feed(), never on render-frame presentation. */
   public function present():Void {}
 
-  function failMission(message:String, code:MissionAlarmCode):Void {
+  /** An accepted operator stop prevents planning before the runtime's next observation. */
+  public function emergencyStopped():Void {
+    if (!finished) operatorStopPending = true;
+  }
+
+  function failMission(message:String, code:RobotCellAlarm):Void {
     if (failure != null) return;
     failure = message;
     alarmCode = code;
     failedStepIndex = stepIndex;
+    operatorStopPending = false;
     recoveryPending = false;
     recoveryPulsePending = false;
     recoveryOutputPending = false;
@@ -1838,30 +1218,28 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // a stopped mission.
     var activeSkill = runner.activeSkill();
     runner.cancel();
-    interruptedScrewSkill = code == MissionAlarmCode.EmergencyStop
+    interruptedScrewSkill = code == RobotCellAlarm.EmergencyStop
       && mission.steps[stepIndex].kind == "screw" && Std.isOfType(activeSkill,
       robotkit.skill.ResumableSkill) && cast(activeSkill,
       robotkit.skill.ResumableSkill).canResume() ? cast activeSkill : null;
-    deenergizeMissionOutputs();
+    signals.deenergize();
   }
 
-  function alarmForFailure(step:SceneArtifactMissionStep, message:String):MissionAlarmCode {
+  function alarmForFailure(step:SceneArtifactMissionStep):RobotCellAlarm {
     var state = robot.runtime.snapshot();
     var emergencyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || state.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT;
-    return MissionAlarmClassifier.classify(step, message, emergencyStopped);
-  }
-
-  function toolSensorActive(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool {
-    var sensor = tool.sensor;
-    var threshold = tool.kind == "gripper" ? 0.5 : 40.0;
-    if (sensor == null) return false;
-    for (index in 0...snapshot.sensors.length) {
-      var frame = snapshot.sensors.get(index);
-      if (frame.sensorId == sensor) return frame.values.length > 0 && frame.values.get(0) >= threshold;
-    }
-    return false;
+    var picking = activeHandle;
+    var looking = activeLook;
+    var lookFailure:Null<PerceptionFailure> = null;
+    if (looking != null && Std.isOfType(looking, LookSkill)) lookFailure = (cast looking:LookSkill).failure;
+    if (looking != null && Std.isOfType(looking, SolveCameraSkill))
+      lookFailure = (cast looking:SolveCameraSkill).failure;
+    return MissionAlarmClassifier.classify(step,
+      picking != null && picking.missedGrasp,
+      emergencyStopped,
+      lookFailure);
   }
 
   /**
@@ -1892,34 +1270,26 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   function advanceRecovery():Void {
     recoveryElapsed += timestep;
-    var read = cellInput;
-    var activeAlarm = false;
-    if (read != null) switch read(cnckit.controller.RobotInterfaceChannels.ALARM) {
-      case Digital(value):
-        activeAlarm = value;
-      case _:
-    }
+    var activeAlarm = signals.machineAlarmed();
     // CellSignals samples cabinet outputs before this member runs. Keep reset high
     // until the following controller image has carried it to the CNC cabinet.
     if (recoveryPulsePending) {
       recoveryPulsePending = false;
-      try writeMissionOutput(cnckit.controller.RobotInterfaceChannels.FAULT_RESET, false) catch (_:Dynamic) {}
+      try signals.write(RobotInterfaceChannels.FAULT_RESET, false) catch (_:Dynamic) {}
     }
     var state = robot.runtime.snapshot();
     var safetyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
       || state.endpoint == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT;
     var safetyReady = !safetyStopped && state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
-    if (safetyReady) for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true
-      && gripperTools.exists(channel)) robot.runtime.writeDigitalOutput(channel,
-      true);
+    if (safetyReady) handling.holdCarriedGrips();
     if (recoveryOutputPending && safetyReady) {
-      try writeMissionOutput(cnckit.controller.RobotInterfaceChannels.FAULT_RESET, true) catch (error:Dynamic) {
+      try signals.write(RobotInterfaceChannels.FAULT_RESET, true) catch (error:Dynamic) {
         recoveryPending = false;
         recoveryOutputPending = false;
         recoveryStep = -1;
         failure = 'Could not request machine fault reset: $error';
-        alarmCode = MissionAlarmCode.RecoveryTimeout;
+        alarmCode = RobotCellAlarm.RecoveryTimeout;
         return;
       }
       recoveryOutputPending = false;
@@ -1929,15 +1299,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (!activeAlarm && safetyReady && !recoveryPulsePending) {
       // An operator may have reseated a dropped part. Keep its identity but
       // derive the placement and payload frame from the confirmed live grasp.
-      var graspsConfirmed = true;
-      var observed = robot.robot.snapshot();
-      for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true && gripperTools.exists(channel)) {
-        var tool = handlingTools.get(channel);
-        if (tool == null || !toolSensorActive(observed, tool)) graspsConfirmed = false;
-      }
-      if (graspsConfirmed) {
-        for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true
-          && gripperTools.exists(channel)) captureHeldGripperTransform(channel);
+      if (handling.regrasp(robot.robot.snapshot())) {
         failure = null;
         alarmCode = null;
         failedStepIndex = -1;
@@ -1949,10 +1311,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var continuation = interruptedScrewSkill;
         interruptedScrewSkill = null;
         if (continuation != null && continuation.canResume()) {
-          if (!(switch (runner.start(continuation)) {
-            case Running: true;
-            default: false;
-          })) settle();
+          if (!isRunning(runner.start(continuation))) settle();
         } else clearJointMotions();
         return;
       }
@@ -1964,7 +1323,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       failure = activeAlarm ? "Fault reset did not clear the machine alarm; remove the cause and retry"
         : !safetyReady ? "The robot did not become ready for recovery; correct its safety state and retry"
         : "A carried gripper has no confirmed grasp; reseat the part and retry";
-      alarmCode = MissionAlarmCode.RecoveryTimeout;
+      alarmCode = RobotCellAlarm.RecoveryTimeout;
     }
   }
 
@@ -1981,35 +1340,18 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             && report.installed() != null : result != null && result.outcome == robotkit.tool.ScrewdriverContract.OK;
           if (!accepted) {
             failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts',
-              MissionAlarmCode.FasteningFailure);
+              RobotCellAlarm.FasteningFailure);
             return;
           }
         case _:
           {}
       }
-      if (completedStep.kind == "pick" || completedStep.kind == "place") {
-        var channel = handlingToolChannel(completedStep);
-        if (completedStep.kind == "pick") {
-          carryingTools.set(channel, true);
-          if (gripperTools.exists(channel)) captureHeldGripperTransform(channel);
-        } else {
-          carryingTools.remove(channel);
-          heldParts.remove(channel);
-          currentGrasps.remove(channel);
-          heldToolOffsets.remove(channel);
-          heldToolRotations.remove(channel);
-          heldToolYaws.remove(channel);
-          heldApproaches.remove(channel);
-        }
-      }
+      if (completedStep.kind == "pick" || completedStep.kind == "place") handling.finished(completedStep);
       // Different motion runners own their last commanded coordinates. A joint
       // move changes the handling station; a handling/process step invalidates
       // cached joint-move anchors before another controller takes over.
       if (mission.steps[stepIndex].kind == "moveJoints" || mission.steps[stepIndex].kind == "moveVia") {
-        for (channel in newHandlingByChannel.keys()) {
-          var make = newHandlingByChannel.get(channel);
-          if (make != null) handlingRunners.set(channel, make());
-        }
+        handling.refreshRunners();
       } else {
         clearJointMotions();
       }
@@ -2018,11 +1360,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         || mission.loop == true) stepIndex = (stepIndex + 1) % mission.steps.length;
       else {
         finished = true;
-        deenergizeMissionOutputs();
+        signals.deenergize();
       }
     case Failed(message):
       recordScrewResult();
-      var code = alarmForFailure(mission.steps[stepIndex], message);
+      var code = alarmForFailure(mission.steps[stepIndex]);
       failMission('step $stepIndex (${mission.steps[stepIndex].kind}): $message', code);
     case _:
   }
@@ -2046,6 +1388,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   function skillFor(step:SceneArtifactMissionStep):Skill {
+    activeHandle = null;
+    activeLook = null;
     switch step.kind {
       case "moveJoints":
         return withTimeout(step, jointMove(step));
@@ -2054,14 +1398,15 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "signal":
         var command = step.signal;
         if (command == null) throw "Signal mission step has no command";
-        return new MissionSignalSkill(command.name, command.value, writeMissionOutput);
+        return new MissionSignalSkill(command.name, command.value, signals.write);
       case "waitFor":
         var condition = step.waitFor;
         if (condition == null) throw "Wait mission step has no input condition";
-        return new MissionWaitSkill(condition.name, condition.value, condition.timeout, missionInput);
+        return new MissionWaitSkill(condition.name, condition.value, condition.timeout, signals.read);
       case "stow":
-        return stow();
+        return torch().stow();
       case "goTo":
+        if (welding != null) welding.leaveStation();
         registeredWork = new Map<String, RegisteredWorkEvidence>();
         var activeNavigator:Navigator = cast navigator;
         var contact:Null<SceneContactWork> = null;
@@ -2074,45 +1419,18 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           new NavigationGoal(floorPose(step), FRAME, tolerances[0], tolerances[1]),
           observe);
       case "pick":
-        var at = step.at;
-        if (at == null) throw "Pick needs a mission frame";
-        var channel = handlingToolChannel(step), tool = handlingTools.get(channel);
-        if (tool == null) throw 'Pick selects unknown handling tool "$channel"';
-        heldParts.set(channel, at);
-        var pickRunner = handlingRunner(step, channel);
-        pickRunner.configuration = configurationFor(step);
-        return withTimeout(step,
-          HandlePart.pick(pickRunner,
-          localization,
-          () -> graspPoint(at, channel),
-          tool.sensor,
-          graspThreshold(tool),
-          handlingOrientation(step, channel),
-          handlingApproach(step, channel)));
+        var picking = handling.pick(step, configurationFor(step));
+        activeHandle = picking;
+        return withTimeout(step, picking);
       case "place":
-        var at = step.at;
-        if (at == null) throw "Place needs a mission frame";
-        var channel = handlingToolChannel(step), tool = handlingTools.get(channel);
-        if (tool == null) throw 'Place selects unknown handling tool "$channel"';
-        // A contact grip can slip during transit. Placement uses the currently
-        // observed part-to-tool transform, frozen for this handling program.
-        if (gripperTools.exists(channel)) captureHeldGripperTransform(channel);
-        var placeRunner = handlingRunner(step, channel);
-        placeRunner.configuration = configurationFor(step);
-        return withTimeout(step,
-          HandlePart.place(placeRunner,
-          localization,
-          () -> placeContact(at, step.yaw, channel),
-          tool.sensor,
-          graspThreshold(tool),
-          handlingOrientation(step, channel),
-          handlingApproach(step, channel)));
+        return withTimeout(step, handling.place(step, configurationFor(step)));
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
-        return new processkit.skill
-          .WeldPasses([for (pass in weld.passes)() -> weldPassSkill(weld, pass, configurationFor(step))],
-          [for (pass in weld.passes) pass.interpassDwell]);
+        var welder = torch();
+        return new processkit.skill.WeldPasses([
+          for (pass in weld.passes)() -> welder.pass(weld, pass, configurationFor(step))
+        ], [for (pass in weld.passes) pass.interpassDwell]);
       case "screw":
         var job = step.screw;
         if (job == null) throw "Screw mission step has no fastening definition";
@@ -2125,6 +1443,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (factory == null) throw "Contact mission has no registration runner";
         return new processkit.skill.FindContactWork(() -> factory(job),
           (registration) -> acceptRegisteredWork(job, registration));
+      case "look" | "solveCamera":
+        var looking = perception.look(step);
+        activeLook = looking;
+        return looking;
       default:
         throw 'Mission step kind "${step.kind}" is not supported';
     }
@@ -2548,21 +1870,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       preparation);
   }
 
-  function handlingToolChannel(step:SceneArtifactMissionStep):String {
-    if (step.tool != null) return step.tool;
-    var selected:Null<String> = null;
-    for (channel in handlingTools.keys()) {
-      if (selected != null) throw "A multi-tool handling step must select its tool channel";
-      selected = channel;
-    }
-    if (selected == null) throw "Handling step has no configured tool";
-    return selected;
-  }
+  function handlingToolChannel(step:SceneArtifactMissionStep):String return handling.channelFor(step);
 
   static function graspThreshold(tool:SceneArtifactRobotTool):Float return tool.kind == "gripper" ? 0.5 : 40.0;
 
   function handlingRunner(step:SceneArtifactMissionStep, channel:String):HandlingPlanRunner {
-    var active = handlingRunners.get(channel);
+    var active = handling.runners.get(channel);
     if (active == null) throw 'Handling tool "$channel" has no arm runner';
     var approachDistance = step.approachDistance;
     return approachDistance == null ? active : active.withApproachDistance(approachDistance);
@@ -2603,6 +1916,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
       + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
     var worldFromRoot = SpatialOps.fromPose2(estimate.pose);
+    if (welding != null) welding.acceptMapFrame(job.frame, worldFromRoot.compose(measured));
     registeredWork.set(job.frame,
       {world: worldFromRoot.compose(measured), rootWork: measured, envelope: envelope, measurements: measurements});
   }
@@ -2699,7 +2013,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         StartTolerances.uniform(count, 0.005, 0.02, 0.2));
       motion = new ManipulatorMotion(robot.robot,
         compiler,
-        channel -> cellInput == null ? null : cellInput(channel),
+        signals.wired,
         () -> robot.runtime.pollEvents(),
         indices);
       cached = {motion: motion, space: null};
@@ -2779,7 +2093,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         space:ManipulatorPlannerSpace
       } {
     var scene = snapshot.describe(arm, reference, CollisionClearance.MARGIN);
-    var members = weldingMembers();
+    var members = MissionWelding.members(mission);
     if (members.length > 0) processkit.ToolWorkCollisionPolicy.apply(scene,
       scene.memberObjects(members),
       processkit.WeldPathPlanner.AIR_MARGIN,
@@ -2800,8 +2114,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         bitMember,
         CollisionClearance.MARGIN);
     }
-    for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true) {
-      var held = heldParts.get(channel), tool = handlingTools.get(channel);
+    for (channel in handling.carrying.keys()) if (handling.carrying.get(channel) == true) {
+      var held = handling.heldParts.get(channel), tool = handling.tools.get(channel);
       if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
       var holder = tool.contact.occurrence;
       var gripper = tool.gripper;
@@ -2917,82 +2231,20 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     return result;
   }
 
-  function writeMissionOutput(name:String, value:Bool):Void {
-    var writer = cellOutput;
-    if (writer == null) throw "Signal mission step has no cell output bus";
-    writer(name, value);
-    if (value) missionOutputs.set(name, true) else missionOutputs.remove(name);
-  }
+  function writeMissionOutput(name:String, value:Bool):Void signals.write(name, value);
 
   /** Read a controller-to-controller wire first, then this robot's local field sensors. */
-  function missionInput(name:String):Null<EventValue> {
-    var read = cellInput;
-    if (read != null) {
-      var value = read(name);
-      if (value != null) return value;
-    }
-    var sensors = robot.runtime.snapshot().sensors;
-    for (index in 0...sensors.length) {
-      var frame = sensors.get(index);
-      if (frame.sensorId == name && frame.values.length > 0) {
-        var value = frame.values.get(0);
-        return EventValue.Digital(value >= 0.5);
-      }
-    }
-    return null;
-  }
+  function missionInput(name:String):Null<EventValue> return signals.read(name);
 
-  function deenergizeMissionOutputs():Void {
-    var writer = cellOutput;
-    if (writer == null) {
-      missionOutputs = new Map<String, Bool>();
-      return;
-    }
-    for (name in missionOutputs.keys()) try writer(name, false) catch (_:Dynamic) {}
-    missionOutputs = new Map<String, Bool>();
-  }
+  function deenergizeMissionOutputs():Void signals.deenergize();
 
   /** Plan the mobile welding stow from measured joints against the live work and deposited bead geometry. */
-  function stow():Skill {
-    var torches = [for (tool in ownTools) if (tool.kind == "torch") tool];
-    if (torches.length != 1) throw 'A welding stow needs one torch, the robot has ${torches.length}';
-    var tool = torches[0];
-    var arm = toolArm(tool);
-    var metal = [for (step in mission.steps) if (step.kind == "weld") cast(step.weld, SceneArtifactWeld).metal];
-    var planned = weldClearance(arm, tool.contact.occurrence, metal);
-    clearance = planned;
-    var planning = WeldingPlanRunner.planning(arm, weldAcceleration, planned);
-    var indices = arm.jointIndices();
-    var observed = robot.robot.snapshot().positions;
-    var from = [for (index in indices) observed.get(index)];
-    // CadBridge bakes the assembly's authored home joints into the model; zero is its CAD ready posture.
-    var ready = [for (_ in indices) 0.0];
-    var program = WeldStowPlanner.plan(arm, planning.compiler, planned, from, ready);
-    var motion = new ManipulatorMotion(robot.robot,
-      planning.compiler,
-      (_) -> null,
-      () -> robot.runtime.pollEvents(),
-      indices);
-    return new MotionProgramSkill(motion, program);
-  }
+  function stow():Skill return torch().stow();
 
   /** Builds one weld pass using the shared welding runner. */
   function weldPassSkill(weld:SceneArtifactWeld,
       pass:materia.project.SceneArtifact.SceneArtifactWeldPass,
-      ?configuration:motionkit.kinematics.SixAxisConfiguration):Skill {
-    var factory = newWelding;
-    if (factory == null) throw "Weld mission has no welding runner";
-    welding = factory();
-    var active:Null<WeldingPlanRunner> = welding;
-    var sensor = weldSensor;
-    if (active == null || sensor == null) throw "Weld mission has no active welding runner or sensor";
-    active.configuration = configuration;
-    if (requiresRegistration(weld)) {
-      if (wheels == null) throw "Registered welding has no wheel pose estimate";
-      return new WeldSeam(active, localization, () -> weldPlan(weld, pass), sensor);
-    }
-    return new WeldSeam(active, localization, () -> weldPlan(weld, pass), sensor);
-  }
+      ?configuration:motionkit.kinematics.SixAxisConfiguration):Skill return torch().pass(weld, pass, configuration);
 
   function requiresRegistration(weld:SceneArtifactWeld):Bool {
     for (step in mission.steps) if (step.kind == "findWork"
@@ -3025,9 +2277,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    * so the weld follows a workpiece that is not where it was designed. A weld with no frame is in the assembly as designed.
    */
   function weldPlan(weld:SceneArtifactWeld,
-      pass:materia.project.SceneArtifact.SceneArtifactWeldPass):WeldPlan return processkit.WeldScenePlan.pass(weld,
-    pass,
-    referenceFrame(weld));
+      pass:materia.project.SceneArtifact.SceneArtifactWeldPass):WeldPlan
+    return processkit.WeldScenePlan.pass(weld, pass, referenceFrame(weld));
 
   /**
    * What the lidar sees beyond the map, in the map frame, read once per scan: a scan's obstacles stay where
@@ -3094,244 +2345,37 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   public function replans():Int return navigator == null ? 0 : navigator.replanCount;
 
   /** The current energy-transfer phase, for the mission view and bounded execution diagnostics. */
-  public function energyTransferPhase():String return switch energyStage {
-    case NoEnergyTransfer:
-      "idle";
-    case StowingForDock:
-      "stowing-for-dock";
-    case ToChargingDock:
-      "to-dock";
-    case SettlingAtDock:
-      "settling-at-dock";
-    case ChargingAtDock:
-      "charging";
-    case ReturningFromDock:
-      "returning-from-dock";
-    case SettlingAtStation:
-      "settling-at-station";
-  };
-
-  /** Where the grasp connector `at` of a free part is now, in metres. */
-  function graspPoint(at:SceneArtifactPlace, channel:String):Vec3 {
-    if (gripperTools.exists(channel)) {
-      var selected = findGrasp(at, channel);
-      currentGrasps.set(channel, selected);
-      var frame = partFrame(at.occurrence);
-      var point = AssemblyFrames.transformPoint(frame,
-        selected.contact.x / 1000,
-        selected.contact.y / 1000,
-        selected.contact.z / 1000);
-      return new Vec3(point.x, point.y, point.z);
-    }
-    var frame = partFrame(at.occurrence);
-    var local = connectorFrame(at);
-    var point = AssemblyFrames.transformPoint(frame, local.x * metres, local.y * metres, local.z * metres);
-    return new Vec3(point.x, point.y, point.z);
+  public function energyTransferPhase():String {
+    var trips = energy;
+    return trips == null ? "idle" : trips.phase();
   }
 
   /**
-   * Where the tool's contact must be to set the held part down on the seat `at`: the seat, offset by
-   * where the tool's contact now stands from the part's origin, which rests on the seat. Both are read
-   * as they are, so a grip a little off the grasp point still sets the part down where it belongs.
+   * A station approach precedes touch registration. Spend at most half of its
+   * declared translation/heading envelope on base parking error so probing
+   * retains clearance and reach margin for the actual part displacement.
    */
-  function placeContact(at:SceneArtifactPlace, ?yaw:Float, channel:String):Vec3 {
-    var held = heldParts.get(channel);
-    if (held == null) throw "Nothing was picked to place";
-    var seat = liveConnectorFrame(at);
-    if (gripperTools.exists(channel)) {
-      var offset = heldToolOffsets.get(channel);
-      if (offset == null) throw "The gripper has no measured tool-to-part transform";
-      var rotation = placementRotation(at.occurrence, yaw);
-      var shifted = rotation.rotate(offset);
-      return new Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
-    }
-    var origin = partFrame(held.occurrence);
-    var tool = toolContact(channel);
-    var offset = new Vec3(tool.x - origin.x, tool.y - origin.y, tool.z - origin.z);
-    if (yaw != null) offset = yawRotation(yaw - frameYaw(origin)).rotate(offset);
-    return new Vec3(seat.x + offset.x, seat.y + offset.y, seat.z + offset.z);
-  }
-
-  static function frameYaw(frame:AssemblyFrame):Float {
-    var x = new Quat(frame.qx, frame.qy, frame.qz, frame.qw).rotate(new Vec3(1, 0, 0));
-    return Math.atan2(x.y, x.x);
-  }
-
-  static function yawRotation(yaw:Float):Quat return Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw);
-
-  /** The target tool roll is absolute; a held part carries the roll used when it was grasped. */
-  function toolYawDelta(channel:String, targetYaw:Null<Float>):Float {
-    if (targetYaw == null) return 0.0;
-    var pickedYaw = heldToolYaws.get(channel);
-    return targetYaw - (pickedYaw == null ? 0.0 : pickedYaw);
-  }
-
-  /** Fix the part's heading while preserving the tool-to-part grasp rotation. */
-  function handlingOrientation(step:SceneArtifactMissionStep, channel:String):Null<Void->Quat> {
-    if (gripperTools.exists(channel)) {
-      if (step.kind == "pick") return () -> {
-        var selected = currentGrasps.get(channel);
-        var at = step.at;
-        if (selected == null || at == null) throw "Gripper grasp frame was not derived before motion";
-        var frame = partFrame(at.occurrence);
-        var part = frameRotation(frame);
-        heldToolRotations.set(channel, selected.toolRotation);
-        heldApproaches.set(channel, selected.approachAxis);
-        var targetYaw = step.toolYaw;
-        if (targetYaw == null) {
-          heldToolYaws.remove(channel);
-          return part.multiply(selected.toolRotation);
-        }
-        heldToolYaws.set(channel, targetYaw);
-        return Grasp.rolledOrientation(part.multiply(selected.toolRotation), part.rotate(selected.approachAxis),
-          targetYaw);
-      };
-      if (step.kind == "place") return () -> {
-        var at = step.at;
-        var relative = heldToolRotations.get(channel);
-        if (at == null || relative == null) throw "Gripper place has no measured grasp orientation";
-        var placed = placementRotation(at.occurrence, step.yaw).multiply(relative);
-        var correction = toolYawDelta(channel, step.toolYaw);
-        var approach = heldApproaches.get(channel);
-        if (approach == null) throw "Gripper place has no grasp approach frame";
-        return correction == 0.0 ? placed : Grasp.rolledOrientation(placed,
-          placementRotation(at.occurrence, step.yaw).rotate(approach),
-          correction);
-      };
-      return null;
-    }
-    var yaw = step.yaw;
-    var toolYaw = step.toolYaw;
-    if (yaw == null && toolYaw == null) return null;
-    return () -> {
-      if (step.kind == "pick") {
-        var runner = handlingRunner(step, channel);
-        var home = runner.homePose;
-        var state = localization.state();
-        if (state == null) throw "Handling orientation needs a localized base";
-        var worldHome = SpatialOps.fromPose2(state.pose).rotation().multiply(new Quat(home.qx, home.qy, home.qz,
-          home.qw));
-        var at = step.at;
-        if (at == null) throw "Pick needs a mission frame";
-        var target = yaw == null
-          ? worldHome : yawRotation(yaw - frameYaw(partFrame(at.occurrence))).multiply(worldHome);
-        if (toolYaw == null) {
-          heldToolYaws.remove(channel);
-          return target;
-        }
-        heldToolYaws.set(channel, toolYaw);
-        return yawRotation(toolYaw).multiply(target);
+  public static function contactNavigationTolerances(contact:Null<SceneContactWork>):Array<Float> {
+    var position = POSITION_TOLERANCE, heading = HEADING_TOLERANCE;
+    if (contact != null) {
+      if (contact.translation.length >= 2) {
+        var planar = Math.min(contact.translation[0], contact.translation[1]);
+        if (Math.isFinite(planar) && planar > 0.0) position = Math.min(position, planar * 0.5);
       }
-      var held = heldParts.get(channel);
-      var kinematics = toolKinematics.get(channel);
-      if (held == null || kinematics == null) throw "A heading-constrained place needs a held part and tool";
-      var tip = kinematics.tip;
-      var link = simulation.linkPose(robotIndex, kinematics.link);
-      var rotation = new Quat(link.rotation[0], link.rotation[1], link.rotation[2],
-        link.rotation[3]).multiply(new Quat(tip.qx,
-        tip.qy,
-        tip.qz,
-        tip.qw));
-      var target = yaw == null ? rotation : yawRotation(yaw - frameYaw(partFrame(held.occurrence))).multiply(rotation);
-      if (toolYaw == null) return target;
-      var correction = toolYawDelta(channel, toolYaw);
-      return correction == 0.0 ? target : yawRotation(correction).multiply(target);
-    };
+      if (contact.rotation.length >= 3
+        && Math.isFinite(contact.rotation[2]) && contact.rotation[2] > 0.0) heading = Math.min(heading,
+        contact.rotation[2] * 0.5);
+    }
+    return [position, heading];
   }
 
-  /** The world-space direction away from the grasp surface, used for approach and retract. */
-  function handlingApproach(step:SceneArtifactMissionStep, channel:String):Null<Void->Vec3> {
-    if (!gripperTools.exists(channel)) return null;
-    if (step.kind == "pick") return () -> {
-      var selected = currentGrasps.get(channel);
-      var at = step.at;
-      if (selected == null || at == null) throw "Gripper approach was not derived before motion";
-      return frameRotation(partFrame(at.occurrence)).rotate(selected.approachAxis).normalized();
-    };
-    if (step.kind == "place") return () -> {
-      var at = step.at;
-      var approach = heldApproaches.get(channel);
-      if (at == null || approach == null) throw "Gripper place has no grasp approach frame";
-      return placementRotation(at.occurrence, step.yaw).rotate(approach).normalized();
-    };
-    return null;
-  }
-
-  function findGrasp(at:SceneArtifactPlace, channel:String):GraspFrame {
-    var tool = gripperTools.get(channel);
-    if (tool == null) throw "Mission gripper has no physical jaw limits";
-    var limit = tool.gripper;
-    if (limit == null) throw "Mission gripper has no physical jaw limits";
-    var definitionId = definitionOf(at.occurrence);
-    var measuredFaces = project.assemblyPlanarFaces(definitionId);
-    var physical = project.physical();
-    if (measuredFaces == null || physical
-      == null) throw 'Part "${at.occurrence}" has no saved planar-face and collision-hull data for grasp planning';
-    var parts = [for (part in physical.parts) if (part.id == definitionId) part];
-    if (parts.length != 1) throw 'Part "${at.occurrence}" has no usable convex hull for grasp planning';
-    var vertices = parts[0].collisionHull;
-    if (vertices == null || vertices.length < 12
-      || vertices.length % 3 != 0) throw 'Part "${at.occurrence}" has no usable convex hull for grasp planning';
-    var millimetresPerUnit = metres * 1000;
-    var faces:Array<GraspPlane> = [for (face in measuredFaces) {
-      origin: new Vec3(face.origin.x * millimetresPerUnit,
-        face.origin.y * millimetresPerUnit,
-        face.origin.z * millimetresPerUnit), normal: new Vec3(face.normal.x,
-        face.normal.y,
-        face.normal.z)
-    }];
-    var hull:Array<Vec3> = [];
-    for (index in 0...Std.int(vertices.length / 3)) hull.push(new Vec3(vertices[index * 3] * millimetresPerUnit,
-      vertices[index * 3 + 1] * millimetresPerUnit,
-      vertices[index * 3 + 2] * millimetresPerUnit));
-    var connector = connectorFrame(at);
-    // Face connectors define their outward normal on local +Y (ConnectorRole.Face),
-    // including the top face's +Z normal. +Z is the gripper finger insertion axis.
-    var approach = AssemblyFrames.transformVector(connector, 0, 1, 0);
-    return Grasp.find(faces,
-      hull,
-      new Vec3(approach.x, approach.y, approach.z),
-      limit.minimumPartWidthMm,
-      limit.nominalPartWidthMm,
-      limit.maximumPartWidthMm,
-      limit.fingerLengthMm);
-  }
-
-  function captureHeldGripperTransform(channel:String):Void {
-    var at = heldParts.get(channel);
-    if (at == null) throw "Gripper picked a part without a grasp occurrence";
-    var part = partFrame(at.occurrence);
-    var rotation = frameRotation(part);
-    var origin = new Vec3(part.x, part.y, part.z);
-    heldToolOffsets.set(channel, rotation.conjugate().rotate(toolContact(channel).sub(origin)));
-    heldToolRotations.set(channel, rotation.conjugate().multiply(toolRotation(channel)));
-  }
-
-  function toolRotation(channel:String):Quat {
-    var kinematics = toolKinematics.get(channel);
-    if (kinematics == null) throw 'The mission has no tool frame for "$channel"';
-    var tip = kinematics.tip;
-    var link = simulation.linkPose(robotIndex, kinematics.link);
-    return new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]).multiply(new Quat(tip.qx,
-      tip.qy,
-      tip.qz,
-      tip.qw));
-  }
-
-  function placementRotation(occurrence:String, ?yaw:Float):Quat {
-    var pose = partFrame(occurrence);
-    var result = frameRotation(pose);
-    return yaw == null ? result : yawRotation(yaw - frameYaw(pose)).multiply(result);
-  }
-
-  static function frameRotation(frame:AssemblyFrame):Quat return new Quat(frame.qx, frame.qy, frame.qz, frame.qw);
-
-  /** Where the tool's contact is now, in metres. */
-  function toolContact(channel:String):Vec3 {
-    var kinematics = toolKinematics.get(channel);
-    if (kinematics == null) throw 'The mission has no tool frame for "$channel"';
-    var tip = kinematics.tip;
-    var link = simulation.linkPose(robotIndex, kinematics.link);
+  /** Where a tool's contact is now, in metres: a handling tool's or the torch's. */
+  public function toolContact(channel:String):Vec3 {
+    var torch = torchKinematics;
+    var tool = torch != null && torch.channel == channel ? torch.kinematics : handling.kinematics.get(channel);
+    if (tool == null) throw 'The mission has no tool frame for "$channel"';
+    var tip = tool.tip;
+    var link = simulation.linkPose(robotIndex, tool.link);
     var at:AssemblyFrame = {
       x: link.position[0],
       y: link.position[1],
@@ -3345,50 +2389,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     return new Vec3(point.x, point.y, point.z);
   }
 
-  /** A CAD occurrence's live origin in metres, resolved across controller owners and free bodies. */
-  function partFrame(occurrence:String):AssemblyFrame {
-    var pose = assemblyParts.get("project:" + occurrence).pose();
-    return {
-      x: pose.position[0],
-      y: pose.position[1],
-      z: pose.position[2],
-      qx: pose.rotation[0],
-      qy: pose.rotation[1],
-      qz: pose.rotation[2],
-      qw: pose.rotation[3]
-    };
-  }
-
-  /** The named station follows its actual carrier; only connector translations need CAD-unit conversion. */
-  function liveConnectorFrame(at:SceneArtifactPlace):AssemblyFrame {
-    var connector = connectorFrame(at);
-    return AssemblyFrames.compose(partFrame(at.occurrence),
-      {
-        x: connector.x * metres,
-        y: connector.y * metres,
-        z: connector.z * metres,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
-  }
-
-  /** The connector named by `at`, in its occurrence's frame and CAD units. */
-  function connectorFrame(at:SceneArtifactPlace):AssemblyFrame {
-    var flat = assembly;
-    if (flat == null) throw "The mission has no assembly";
-    return AssemblyRobot.connectorFrame(flat, at);
-  }
-
-  function definitionOf(occurrence:String):String {
-    var flat = assembly;
-    if (flat == null) throw "The mission has no assembly";
-    for (item in flat.occurrences) if (item.id == occurrence) return item.definition;
-    throw 'The assembly has no occurrence "$occurrence"';
-  }
-
-  static function floorPose(step:SceneArtifactMissionStep):Pose2 {
+  public static function floorPose(step:SceneArtifactMissionStep):Pose2 {
     var pose = step.pose;
     if (pose == null) throw 'Mission step "${step.kind}" needs a pose';
     return new Pose2(pose.x, pose.y, pose.yaw);

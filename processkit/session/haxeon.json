@@ -18,7 +18,8 @@
     "robotkit-autonomy": {"path": "../../robotkit/autonomy"},
     "robotkit-core": {"path": "../../robotkit/core"},
     "robotkit-sim": {"path": "../../robotkit/sim"},
-    "simkit": {"path": "../../simkit"}
+    "simkit": {"path": "../../simkit"},
+    "visionkit": {"path": "../../visionkit"}
   },
   "target": "host"
 }

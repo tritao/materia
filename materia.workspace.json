@@ -6,7 +6,7 @@
 		"layers": [
 			["spatialkit"],
 			["projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
-			["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit"],
+			["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit", "sensorkit"],
 			["collisionkit-native", "cadkit", "robotkit-core", "humankit"],
 			["bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
 			["robotkit-recording", "robotkit-autonomy", "machinekit"],

@@ -40,6 +40,12 @@
     "simkit": {
       "path": "../simkit"
     },
+    "sensorkit": {
+      "path": "../sensorkit"
+    },
+    "visionkit": {
+      "path": "../visionkit"
+    },
     "cadbridge": {
       "path": "../machinekit/cadbridge"
     },
@@ -96,7 +102,7 @@
     "cmake": {
       "source": "native",
       "target": "haxeon_app_native",
-      "libraries": ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "trajectory_core", "motionkit_core", "robotkit_runtime", "animkit_core"],
+      "libraries": ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sensor_core", "nativekit_sensor_sim", "visionkit_core", "trajectory_core", "motionkit_core", "robotkit_runtime", "animkit_core"],
       "inputs": [
         "native/CMakeLists.txt",
         "../haxeon/vendor/nativekit/CMakeLists.txt",
@@ -106,6 +112,9 @@
         "../scenekit/scene_render",
         "../simkit/sim_core/CMakeLists.txt",
         "../simkit/sim_mujoco/CMakeLists.txt",
+        "../sensorkit/sensor_core/CMakeLists.txt",
+        "../sensorkit/sensor_sim/CMakeLists.txt",
+        "../visionkit/native/CMakeLists.txt",
         "../cadkit/CMakeLists.txt",
         "../cadkit/core/CMakeLists.txt",
         "../robotkit/CMakeLists.txt",

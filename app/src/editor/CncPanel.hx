@@ -178,7 +178,9 @@ class CncPanel implements Observable {
         controls.held && !controls.failed);
       var restart = new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null, () -> {
         var selected = selectedLine;
-        if (selected > 0) simulation.control(() -> player.restartFromLine(selected));
+        if (selected > 0) simulation.control(() -> {
+          simulation.restartToolpath(selected);
+        });
       }, line > 0 && controls.restart);
       return new Row([new Keyed("hold", hold), new Keyed("resume", resume), new Keyed("restart", restart)],
         buttonsStyle);

@@ -278,6 +278,9 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     default: false;
   });
 
+  /** The machine robot this player drives. */
+  public function robotId():robotkit.core.RobotId return robot.robot.id();
+
   /** Brings the machine to a controlled stop on its path. */
   public function hold():Void motion.hold();
 

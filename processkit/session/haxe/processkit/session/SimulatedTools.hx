@@ -10,7 +10,8 @@ import processkit.session.SessionCapabilities.SessionStopSafety;
 import processkit.session.SessionCapabilities.SessionVirtualDevices;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.GroundedWork;
-import robotkit.simulation.SimulatedPneumaticGripper;
+import robotkit.control.PneumaticGripperController;
+import robotkit.simulation.SimulatedGripperContacts;
 import robotkit.simulation.SimulatedSuctionTool;
 import robotkit.simulation.Simulation;
 import robotkit.tool.ConvexSolid;
@@ -27,7 +28,9 @@ typedef GripObject = {id:String, object:SimObject};
  */
 class SimulatedTools implements SessionMember implements SessionStopSafety implements SessionVirtualDevices {
   public final tools:Array<SimulatedSuctionTool> = [];
-  public final grippers:Array<SimulatedPneumaticGripper> = [];
+  public final grippers:Array<SimulatedGripperContacts> = [];
+  /** The grippers' controller logic, reset with the session like the valves it drives. */
+  public final gripperControllers:Array<PneumaticGripperController> = [];
   public final welders:Array<SimulatedWelder> = [];
   public final screwdrivers:Array<processkit.simulation.SimulatedScrewdriver> = [];
   public final screwFeeders:Array<SimulatedScrewFeeder> = [];
@@ -47,9 +50,9 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     return tool;
   }
 
-  public function addGripper(gripper:SimulatedPneumaticGripper):SimulatedPneumaticGripper {
+  public function addGripper(gripper:SimulatedGripperContacts, controller:PneumaticGripperController):Void {
     grippers.push(gripper);
-    return gripper;
+    gripperControllers.push(controller);
   }
 
   public function addWelder(welder:SimulatedWelder):SimulatedWelder {
@@ -333,7 +336,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     for (probe in contactProbes) probe.reset();
     for (probe in forceTorqueProbes) probe.reset();
     for (tool in tools) tool.reset();
-    for (gripper in grippers) gripper.reset();
+    for (controller in gripperControllers) controller.reset();
     for (welder in welders) welder.reset();
     for (driver in screwdrivers) driver.reset();
     for (feeder in screwFeeders) feeder.reset();

@@ -55,6 +55,7 @@ class ProjectArtifactLoader {
     if (control != null) control.phase("Setting up the assembly");
     var records:Array<SceneObjectData> = [];
     var geometryBySnapshot:Map<String, GeometryData> = new Map();
+    var patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture> = new Map();
     var scale = artifact.metresPerUnit;
     var poses:Map<String, AssemblyFrame> = new Map();
     var partNumbers = new Map<String, String>();
@@ -86,6 +87,25 @@ class ProjectArtifactLoader {
       labels = AssemblyBodies.occurrenceLabels([for (part in artifact.parts) part.id]);
     }
 
+    var patternsByDefinition = new Map<String, Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern>>();
+    var printedPatterns = artifact.machineMotion == null ? null : artifact.machineMotion.printedPatterns;
+    if (printedPatterns != null && printedPatterns.length > 0 && artifact.assemblyDefinition != null) {
+      var definitionOf = new Map<String, String>();
+      for (occurrence in artifact.assemblyDefinition.occurrences) definitionOf.set(occurrence.id,
+        occurrence.definition);
+      // Occurrences of one definition share its mesh, so the patterns of the first occurrence carrying them print it.
+      var printer = new Map<String, String>();
+      for (pattern in printedPatterns) {
+        var definition = definitionOf.get(pattern.occurrence);
+        if (definition == null) throw 'Printed pattern on unknown occurrence "${pattern.occurrence}"';
+        if (!printer.exists(definition)) printer.set(definition, pattern.occurrence);
+        if (printer.get(definition) != pattern.occurrence) continue;
+        var list = patternsByDefinition.get(definition);
+        if (list == null) patternsByDefinition.set(definition, list = []);
+        list.push(pattern);
+      }
+    }
+
     var boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}> = new Map();
     var geometryKeyByDefinition:Map<String, String> = new Map();
     var localCentersByDefinition:Map<String, Array<Float>> = new Map();
@@ -114,6 +134,16 @@ class ProjectArtifactLoader {
       var minimum = part.geometry.minimum, maximum = part.geometry.maximum;
       var geometry = CadPreviewGeometry.fromPrepared(component, part.geometry, scale);
       var geometryKey = "materia.artifact-part/1:" + artifactHash + ":" + component.id;
+      var patterns = patternsByDefinition.get(component.id);
+      if (patterns != null) {
+        var printed = PrintedPatternTextures.build(component, patterns);
+        geometry.addStream(NativeKitScene.NksceneVertexSemantic.Texcoord0,
+          NativeKitScene.NksceneVertexFormat.Float32x2,
+          printed.texcoords,
+          component.vertexCount,
+          8);
+        patternTexturesBySnapshot.set(geometryKey, printed.texture);
+      }
       geometryBySnapshot.set(geometryKey, geometry);
       boundsByDefinition.set(component.id, {minimum: minimum, maximum: maximum});
       var faces = component.faceDescriptors;
@@ -195,6 +225,7 @@ class ProjectArtifactLoader {
       projectVariant: project == null ? null : project.variant,
       robotMotions: motions,
       geometryBySnapshot: geometryBySnapshot,
+      patternTexturesBySnapshot: patternTexturesBySnapshot,
       assemblyDefinition: artifact.assemblyDefinition,
       assemblyState: runtimeState == null ? null : runtimeState.record(),
       assemblyModel: runtimeState == null ? null : runtimeState.model,
@@ -284,7 +315,8 @@ class ProjectArtifactLoader {
         CutterProfile.decode(tool.profile))], stocks: machining.stocks.copy(),
         stockSources: stockSources, target: target == null ? null : partMesh(target), toolPart: machining.toolPart,
         loadedTool: machining.loadedTool, controller: machining.controller, controllerId: machining.controllerId,
-        powerUpOffsets: machining.powerUpOffsets, powerUpSideOffsets: machining.powerUpSideOffsets};
+        powerUpOffsets: machining.powerUpOffsets, powerUpSideOffsets: machining.powerUpSideOffsets,
+        loadPosition: machining.loadPosition == null ? null : machining.loadPosition.copy()};
   }
 
   /** An artifact part's triangles, with vertices at the same place welded into one. */

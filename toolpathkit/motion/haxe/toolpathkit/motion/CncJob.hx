@@ -46,4 +46,6 @@ typedef CncJob = {
   /** The controller the machine's steppers are nominally wired to; its step rate caps the axes. */
   @:optional var controller:{stepTickHz:Int};
   @:optional var controllerId:String;
+  /** Where a robot-tended machine parks for loading, in machine coordinates; its program ends there. */
+  @:optional var loadPosition:Array<Float>;
 }

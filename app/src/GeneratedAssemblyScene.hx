@@ -19,6 +19,8 @@ typedef GeneratedAssemblyScene = {
   @:optional var partNumbers:Map<String, String>;
   var objects:Array<SceneObjectData>;
   var geometryBySnapshot:Map<String, GeometryData>;
+  /** Textures of the parts that carry printed patterns, by their geometry keys. */
+  @:optional var patternTexturesBySnapshot:Map<String, PrintedPatternTextures.PatternTexture>;
   var assemblyDefinition:Null<AssemblyDefinition>;
   var assemblyState:Null<AssemblyStateRecord>;
   /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */

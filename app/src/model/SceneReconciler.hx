@@ -107,7 +107,8 @@ import nativekit.scene.Transaction;
           var material = owner.scene.createMaterial();
           prepared.createdMaterials.push(material);
           owner.scene.setMaterialData(material,
-            ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type));
+            owner.recordMaterial(record.red, record.green, record.blue, record.appearance, record.type,
+            record.meshSnapshot));
           owner.failIfInjected("prepare.new-material");
           var node = prepared.transaction.createNode();
           prepared.transaction.setName(node, record.label);
@@ -210,7 +211,8 @@ import nativekit.scene.Transaction;
             var material = owner.scene.createMaterial();
             prepared.createdMaterials.push(material);
             owner.scene.setMaterialData(material,
-              ScenePresentation.materialFor(record.red, record.green, record.blue, record.appearance, record.type));
+              owner.recordMaterial(record.red, record.green, record.blue, record.appearance, record.type,
+              record.meshSnapshot));
             prepared.transaction.setMaterial(runtime.node, material);
             prepared.retiredMaterials.push(runtime.material);
             runtime = new EditorSceneRuntimeObject(runtime.node, runtime.geometry, material);

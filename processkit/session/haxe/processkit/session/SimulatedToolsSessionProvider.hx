@@ -83,11 +83,16 @@ class SimulatedToolsSessionProvider implements SessionProvider {
       }
       if (tool.kind == "gripper") {
         if (tool.sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
-        build.simulation
-          .addStepObserver(tools.addGripper(new robotkit.simulation.SimulatedPneumaticGripper(toolRobot.runtime,
+        // The gripper's controller pulses its valve; the simulation only observes what the jaws hold.
+        var controller = new robotkit.control.PneumaticGripperController(toolRobot.runtime,
           toolRobot.blueprint,
           tool.channel,
-          tool.sensor)));
+          tool.sensor);
+        tools.addGripper(new robotkit.simulation.SimulatedGripperContacts(toolRobot.runtime,
+          toolRobot.blueprint,
+          tool.sensor),
+          controller);
+        build.simulation.addStepObserver(new robotkit.simulation.ControllerTickObserver(controller.update));
         continue;
       }
       var carrier = toolRobot.part("project:" + tool.contact.occurrence);

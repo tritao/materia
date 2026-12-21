@@ -49,6 +49,11 @@ add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene_render" scene_render)
 set(RK_BUILD_SHARED ON CACHE BOOL "Build RobotKit as a shared library" FORCE)
 set(RK_BUILD_TESTS OFF CACHE BOOL "Disable RobotKit tests in the app build" FORCE)
 set(RK_BUILD_SIMKIT ON CACHE BOOL "Enable the SimKit-backed RobotKit runtime" FORCE)
+# Cell cameras detect markers and boards and calibrate through VisionKit. Its OpenCV comes from the prefix in
+# VISIONKIT_OPENCV_DIR when set, or is built once into this build tree.
+set(RK_BUILD_VISIONKIT ON CACHE BOOL "Build VisionKit for camera perception" FORCE)
+set(VK_BUILD_TESTS OFF CACHE BOOL "Disable VisionKit tests in the app build" FORCE)
+set(VK_BUILD_CALIBRATE OFF CACHE BOOL "Disable the VisionKit calibration CLI in the app build" FORCE)
 set(MATERIA_ENABLE_MUJOCO ON CACHE BOOL "Build the MuJoCo backend for application simulation" FORCE)
 set(NKSIM_BUILD_MUJOCO ${MATERIA_ENABLE_MUJOCO} CACHE BOOL "Build selectable MuJoCo backend" FORCE)
 set(NK_SIM_MUJOCO_USE_VENDORED ON CACHE BOOL "Use SimKit's pinned MuJoCo" FORCE)
@@ -65,6 +70,10 @@ if(NOT TARGET motionkit_core)
     add_subdirectory("${MATERIA_SOURCE_ROOT}/motionkit/native" motionkit)
 endif()
 
+# SensorKit models the cell's cameras: a ray-traced camera over the simulation's SceneKit scene.
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_sim" sensor_sim)
+
 # CadKit is built by its own package (cadkit/haxeon.json), not by this aggregate.
 
 # AnimKit imports glTF characters and poses them with ozz-animation.
@@ -78,8 +87,8 @@ set(BUILD_TESTING ${MATERIA_OWN_BUILD_TESTING})
 set(SK_BUILD_SHARED ON CACHE BOOL "Build StockKit core as a shared library" FORCE)
 
 set(MATERIA_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_ui nativekit_scene
-    nativekit_scene_render nativekit_sim_core trajectory_core motionkit_core robotkit_runtime
-    animkit_core)
+    nativekit_scene_render nativekit_sim_core nativekit_sensor_core nativekit_sensor_sim visionkit_core
+    trajectory_core motionkit_core robotkit_runtime animkit_core)
 if(MATERIA_ENABLE_MUJOCO)
     list(APPEND MATERIA_RUNTIME_TARGETS nativekit_sim_mujoco)
 endif()

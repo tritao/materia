@@ -290,6 +290,23 @@ import nativekit.scene.ChangeSet;
     return view;
   }
 
+  /**
+   * A view of the scene as it physically is for a sensor: the presentation's live poses and nothing of the editor's
+   * selection, hover or collision highlights.
+   */
+  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView {
+    var poseNodes:Array<NodeId> = [];
+    var poseTransforms:Array<Transform> = [];
+    for (pose in poses) {
+      var runtime = bridge.runtime(pose.id);
+      if (runtime == null) continue;
+      poseNodes.push(runtime.node);
+      poseTransforms.push(EditorScene.poseTransform(pose.position, pose.rotation));
+    }
+    view.replacePoses(poseNodes, poseTransforms);
+    return view;
+  }
+
   public static function materialFor(red:Float,
       green:Float, blue:Float, appearance:Null<Appearance>, kind:String = ""):MaterialData {
     var finish = appearance == null ? Appearances.neutral() : appearance;

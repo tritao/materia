@@ -1650,7 +1650,7 @@ class ProjectDocumentSession implements Observable {
       authoredPresentation);
     var diagnostics:Array<String> = [];
     var data = materializeProject(generated.objects, saved.record, saved.authored, diagnostics, customMaterials);
-    scene.refreshGenerated(data, generated.geometryBySnapshot);
+    scene.refreshGenerated(data, generated.geometryBySnapshot, generated.patternTexturesBySnapshot);
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
     scene.sourceMap = generated.sourceMap;

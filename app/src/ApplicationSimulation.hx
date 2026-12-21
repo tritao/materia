@@ -5,13 +5,14 @@ import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimContactFilter;
-import nativekit.sim.SimContactSurface;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.AssemblyRobot;
 import processkit.session.CellSignals;
+import processkit.session.MissionPlayer;
+import processkit.session.MissionSessionProvider;
 import processkit.session.SessionBuild.SessionEntry;
 import processkit.session.SessionBuild;
 import processkit.session.SessionCapabilities.SessionOwnerThread;
@@ -39,6 +40,7 @@ import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import spatialkit.Transform3;
 import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedFluidSupplies;
 import robotkit.simulation.SimulatedPresenceInputAdapter;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.SimulatedRobotZoneAdapter;
@@ -111,6 +113,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var simulatedObjects:Array<{id:String, object:SimObject}> = [];
   /** Robot zone monitors own native collision worlds; they go with their simulation. */
   var zoneMonitors:Array<SimulatedRobotZoneAdapter> = [];
+  /** The robots' simulated cameras, when any robot carries one. */
+  var cameras:Null<SimulatedCameras> = null;
+  /** The cell's air and oil supplies, or null when no simulated cylinder has one. */
+  var fluidSupplies:Null<SimulatedFluidSupplies> = null;
   var beltVisuals:Array<BeltVisuals> = [];
   var cableChainVisuals:Array<CableChainVisuals> = [];
   /** The project's wheeled assembly's drive, when it has one. */
@@ -253,6 +259,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var candidateRuntimes:Array<RobotRuntime> = [];
     var candidateBlueprints:Array<RobotRuntimeBlueprint> = [];
     var candidateZones:Array<SimulatedRobotZoneAdapter> = [];
+    var candidateSupplies:Null<SimulatedFluidSupplies> = null;
+    var candidateCameras:Null<SimulatedCameras> = null;
     var candidateObjects:Array<{id:String, object:SimObject}> = [];
     var candidateAssemblyParts:Array<AssemblyVisual> = [];
     var candidateWarnings:Array<String> = [];
@@ -410,21 +418,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         control.phase("Building environment");
       }
       environmentRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
-      var hasPneumaticActuator = candidateAssembly != null && hasPneumaticCylinder(candidateAssembly.blueprint);
-      if (!hasPneumaticActuator && session != null) for (control in session.controllers) {
-        var built = candidateByController.get(control.id);
-        if (built != null && hasPneumaticCylinder(built.blueprint)) hasPneumaticActuator = true;
-      }
-      var pneumaticWorkpieceSurface = hasPneumaticActuator ? SimulationContactSurfaces.environmentPart() : null;
-      // A machining stock has ordinary layer collisions disabled so it can enter the cutter. Keep
-      // it as a real free body that still rests on fixtures and contacts its vise; cutter contact is
-      // excluded explicitly for the CNC link below.
-      var unlayeredWorkpieceSurface = hasPneumaticActuator
-        ? SimulationContactSurfaces.environmentPart(SimContactFilter.PairsAndEnvironment) : new SimContactSurface(null,
-        0,
-        0,
-        0,
-        SimContactFilter.PairsAndEnvironment);
+      var customMaterials = session == null ? null : session.customMaterials;
       var assemblyOwned = new Map<String, Bool>();
       for (part in candidateAssemblyParts) assemblyOwned.set(part.id, true);
       createdSpace.session.beginTopologyUpdate();
@@ -451,7 +445,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           var physical = session == null ? null : session.projectPhysical;
           if (session != null
             && definition != null && physical != null) for (occurrence in definition.occurrences) if (object.id
-            == "project:" + occurrence.id) for (part in physical.parts) if (part.id == occurrence.definition) {
+            == ProjectSceneId.of(occurrence.id)) for (part in physical.parts) if (part.id == occurrence.definition) {
             var vertices = part.collisionHull;
             if (vertices == null) throw "Environment part has no physical collision hull: " + object.id;
             var centre = session.assemblyPreviewCenter(occurrence.definition);
@@ -472,14 +466,18 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         // A free project part turns with its own CAD inertia, not a solver's nominal one.
         if (object.dynamicBody) inertial = projectInertial(session, object.id, object.mass);
         var rotation = object.rotation == null ? [0.0, 0.0, 0.0, 1.0] : object.rotation;
-        var surface = object.collisionEnabled
-          ? (object.dynamicBody ? pneumaticWorkpieceSurface : null) : unlayeredWorkpieceSurface;
+        // A machining stock has ordinary layer collisions disabled so it can enter the cutter. It stays a real
+        // free body that rests on fixtures and contacts its vise; cutter contact is excluded for the CNC link below.
+        var friction = SimulationContactSurfaces.materialFriction(object.materialId, customMaterials);
+        var surface = !object.dynamicBody ? SimulationContactSurfaces.environmentPart(friction)
+          : SimulationContactSurfaces.workpiece(friction,
+          object.collisionEnabled ? SimContactFilter.Layers : SimContactFilter.PairsAndEnvironment);
         var created = createdSpace.session.createObject(object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
           shape,
           new Transform3(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
           object.dynamicBody ? object.mass : 0.0,
           !object.dynamicBody && assembly != null && [for (part in assembly.occurrences) if (object.id
-          == "project:" + part.id) part].length == 1 ? restContactGroup : null,
+          == ProjectSceneId.of(part.id)) part].length == 1 ? restContactGroup : null,
           surface,
           inertial);
         candidateObjects.push({id: object.id, object: created});
@@ -527,10 +525,33 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             candidateBlueprints[index], index, [for (other in 0...candidateBlueprints.length) if (other != index) {
               robotIndex: other, shapes: candidateBlueprints[other].linkCollisionShapes
             }], freeObjects,
-            robotkit.collision.CollisionClearance.MARGIN, () -> new collisionkit.native.NativeCollisionWorld());
+            robotkit.collision.CollisionClearance.MARGIN, () -> new collisionkit.native.NativeCollisionWorld(),
+            candidateTools.grippers);
           candidateZones.push(zone);
           candidate.addStepObserver(zone);
         }
+      }
+      // Cameras image the scene as it is drawn, at their robots' live poses.
+      if (session != null) {
+        var built = new SimulatedCameras(this, scene, candidate, candidateRuntimes, candidateBlueprints,
+          session.robotSensors);
+        if (built.empty()) built.dispose();
+        else {
+          candidateCameras = built;
+          candidate.addStepObserver(built);
+        }
+      }
+      var supplied = false;
+      for (blueprint in candidateBlueprints) if (blueprint.cylinderDrives.length > 0) supplied = true;
+      if (supplied) {
+        var supplies = new SimulatedFluidSupplies(candidate, createdSpace.session, [
+          for (index in 0...candidateBlueprints.length) {
+            runtime: candidateRuntimes[index],
+            blueprint: candidateBlueprints[index]
+          }
+        ]);
+        candidate.addStepObserver(supplies);
+        candidateSupplies = supplies;
       }
       for (provider in providers) provider.sessionBuilt(build);
       for (warning in build.warnings) candidateWarnings.push(warning);
@@ -578,6 +599,14 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       entries = build.members();
       var previousZones = zoneMonitors;
       zoneMonitors = candidateZones;
+      if (cameras != null) cameras.dispose();
+      cameras = candidateCameras;
+      var cellCameras = cameras;
+      for (member in membersOf(MissionSessionProvider.ID)) {
+        var program:MissionPlayer = cast member;
+        program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
+      }
+      fluidSupplies = candidateSupplies;
       mobile = candidateMobile;
       refreshMembers();
       assemblyParts = candidateAssemblyParts;
@@ -602,6 +631,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       if (environmentTopologyOpen
         && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
+      if (candidateCameras != null && candidateCameras != cameras) candidateCameras.dispose();
       if (candidateSpace != null && candidateSpace != space) releaseSpace(candidateSpace, candidate);
       for (zone in candidateZones) zone.dispose();
       return false;
@@ -657,6 +687,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     simulatedLinks = prepared.simulatedLinks;
     simulatedObjects = prepared.simulatedObjects;
     zoneMonitors = prepared.zoneMonitors;
+    cameras = prepared.cameras;
+    if (cameras != null) cameras.install(this, scene);
+    prepared.cameras = null;
+    fluidSupplies = prepared.fluidSupplies;
+    prepared.fluidSupplies = null;
     beltVisuals = prepared.beltVisuals;
     cableChainVisuals = prepared.cableChainVisuals;
     entries = [for (entry in prepared.entries) {
@@ -807,6 +842,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     for (member in members) member.reset();
     for (visual in beltVisuals) visual.reset();
     for (visual in cableChainVisuals) visual.reset();
+    if (cameras != null) cameras.reset();
     presentMembers();
     presentationEpoch++;
     return true;
@@ -838,8 +874,37 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var robot = simulation == null || simulatedIds.indexOf(id) < 0 ? null : world.robot(id);
     if (robot == null) return false;
     robot.stop(robotkit.core.StopMode.Emergency);
+    for (member in membersOf(MissionSessionProvider.ID)) {
+      var program:MissionPlayer = cast member;
+      if (program.robotId() == id) program.emergencyStopped();
+    }
     return true;
   }
+
+  /**
+   * Restarts the project's G-code job at `line` after an operator stop: the machine's emergency stop or fault is
+   * reset first, so the restart runs once the machine is ready.
+   */
+  public function restartToolpath(line:Int):Bool {
+    var player = CncSessionProvider.toolpath(this);
+    if (player == null || !player.canRestart() || !resetRobotSafety(player.robotId())) return false;
+    return player.restartFromLine(line);
+  }
+
+  /** The occurrence ids of the cell's simulated air and oil supplies. */
+  public function fluidSupplyIds():Array<String> return fluidSupplies == null ? [] : fluidSupplies.supplies();
+
+  /**
+   * Sets a simulated supply's gauge pressure, Pa (zero for a lost supply): every cylinder it feeds loses force in
+   * proportion and its pressure switches see it after the next tick. A session reset restores the rated pressure.
+   */
+  public function setFluidSupplyPressure(supply:String, pressurePa:Float):Void {
+    var supplies = fluidSupplies;
+    if (supplies == null) throw "This simulation has no fluid supply";
+    supplies.setPressure(supply, pressurePa);
+  }
+
+  public function simulatedCameras():Null<SimulatedCameras> return cameras;
 
   function resetRobotSafety(id:robotkit.core.RobotId):Bool {
     var robot = simulation == null || simulatedIds.indexOf(id) < 0 ? null : world.robot(id);
@@ -867,12 +932,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     return retried;
   }
 
-
-  static function hasPneumaticCylinder(blueprint:robotkit.runtime.RobotRuntimeBlueprint):Bool {
-    for (drive in blueprint.cylinderDrives) if (drive.control
-      == robotkit.runtime.CylinderControl.PressureEffort) return true;
-    return false;
-  }
 
   public function beltDisplayUpdates():Int {
     var count = 0;
@@ -1149,6 +1208,38 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     return new ApplicationPresentationSnapshot(physics, robots, orderedEnvironment, presentationEpoch);
   }
 
+  /**
+   * The scene objects' and assembly parts' live poses, as a presentation draws them, read from the physics now
+   * without pumping the robots' streams: safe from inside a tick, as a camera exposing a frame needs.
+   */
+  public function livePoses():Array<SimulationPoseVisual> {
+    var active = space, robotsInSession = simulation;
+    var result:Array<SimulationPoseVisual> = [];
+    if (active == null || robotsInSession == null) return result;
+    var frame = active.session.capture();
+    try {
+      for (object in simulatedObjects) {
+        var pose = frame.objectPose(object.object);
+        result.push({
+          id: object.id,
+          position: [pose.x, pose.y, pose.z],
+          rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
+        });
+      }
+    } catch (error:Dynamic) {
+      frame.dispose();
+      throw error;
+    }
+    frame.dispose();
+    // A sensor sees the physics whether or not a presentation is showing it.
+    for (part in assemblyParts) {
+      var link = robotsInSession.linkPose(part.robotIndex, part.linkIndex);
+      var pose = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
+      result.push({id: part.id, position: pose.position, rotation: pose.rotation});
+    }
+    return result;
+  }
+
   /** Compatibility helper; frame consumers should share capturePresentationSnapshot(). */
   public function visualState():Array<SimulationRobotVisual> {
     var snapshot = capturePresentationSnapshot();
@@ -1244,6 +1335,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     retirementFrame = null;
     for (zone in zoneMonitors) zone.dispose();
     zoneMonitors = [];
+    if (cameras != null) cameras.dispose();
+    cameras = null;
+    fluidSupplies = null;
     appliedDocumentRevision = -1;
     appliedEnvironmentRevision = -1;
     appliedBackend = -1;

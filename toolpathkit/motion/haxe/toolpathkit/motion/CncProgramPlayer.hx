@@ -8,6 +8,7 @@ import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterfaceInput;
 import cnckit.controller.RobotInterfaceOutputs;
+import cnckit.controller.RobotInterfaceRole;
 import materia.assembly.AssemblyFrames;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
@@ -35,9 +36,11 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.runtime.EncoderMonitor;
+import RobotKitRuntime;
 import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.Int64;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.path.MoveKind;
@@ -156,23 +159,27 @@ class CncProgramPlayer extends ToolpathPlayer {
   final interfaceManaged:Bool;
   var robotInterface:Null<RobotInterface>;
   final interfaceAlarmCodeChannel:Null<String>;
-  final doorCoils:Null<{a:String, b:String}>;
-  final viseCoils:Null<{a:String, b:String}>;
+  /** The interface's door and vise valves, held through each stroke the PLC commands. */
+  final doorValve:Null<robotkit.control.DoubleSolenoidDriver>;
+  final viseValve:Null<robotkit.control.DoubleSolenoidDriver>;
   final interfaceSensorIds:Null<{
     doorOpen:String,
     doorClosed:String,
     viseOpen:String,
     viseClamped:String,
     presence:String,
-    robotZone:String
+    robotZone:String,
+    airPressure:String
   }>;
-  var loadPosition:Array<Float> = [];
+  /** The declared load position of a robot-tended job; empty for a free-running machine. */
+  final loadPosition:Array<Float>;
   var parkingProgram:Null<MotionProgram> = null;
   var parkingStarted = false;
   var parkingComplete = false;
   var startRequested = false;
   var pendingToolChange = false;
   var lastInterfaceOutputs:Null<RobotInterfaceOutputs> = null;
+  var lastInterfaceSafety:Int = RobotKitRuntimeConstants.RK_SAFETY_READY;
   /** The interlock alarm currently published by the machine's robot interface. */
   public var interfaceAlarm(default, null):RobotInterfaceAlarm = RobotInterfaceAlarm.None;
   /** The machine's zone scanner reading at the last interface update: a robot body is in its zone. */
@@ -214,6 +221,10 @@ class CncProgramPlayer extends ToolpathPlayer {
     this.cellInput = cellInput;
     this.project = project;
     this.interfaceManaged = interfaceManaged;
+    var load = job.loadPosition;
+    if (interfaceManaged && (load == null || load.length != 3))
+      throw "A robot-tended CNC job needs its three-axis load position";
+    loadPosition = load == null ? [] : load.copy();
     robotInterface = interfaceManaged ? new RobotInterface() : null;
     interfaceAlarmCodeChannel = interfaceManaged ? RobotInterfaceChannels.alarmCodeChannel(job.channelScope) : null;
     var placement = project.placement();
@@ -250,6 +261,10 @@ class CncProgramPlayer extends ToolpathPlayer {
       // lead screw and the motor turning it.
       // Gravity, rail friction and the drives' drag come off what the motors can accelerate with.
       var coupled = machineModel.coupledLimits(id, steady);
+      // A constant rapid acceleration must fit the motor's falling torque
+      // envelope at every speed up to this rapid, including gravity and drag.
+      if (coupled.velocity != null && coupled.velocity > 0)
+        coupled = machineModel.coupledLimits(id, steady, false, coupled.velocity);
       if (coupled.velocity == null
         || coupled.maxAcceleration == null || !(coupled.velocity > 0) || !(coupled.maxAcceleration
         > 0)) throw 'CNC axis "$id" needs velocity and acceleration limits, its own or its motors\'';
@@ -344,7 +359,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       if (errors.length
         > 0)
         throw 'The machining program from [${position.x}, ${position.y}, ${position.z}] with G54 ${job.workOffset}: ${errors.join("; ")}';
-      loadPosition = finalMachinePosition(compiled.program);
+      checkProgramEnd(compiled.program);
       var protectedProgram = toolpathkit.motion.RapidClearance.apply(compiled.program,
         clearanceStocks,
         rapidDisplacement,
@@ -366,34 +381,40 @@ class CncProgramPlayer extends ToolpathPlayer {
     if (interfaceManaged) {
       if (job.controllerId == null
         || cellInput == null) throw "A robot-tended CNC job needs controller ownership and cell signals";
-      var separator = job.controllerId.lastIndexOf("/");
-      var machineRoot = separator < 0 ? "" : job.controllerId.substr(0, separator);
-      function path(id:String):String return machineRoot.length == 0 ? id : machineRoot + "/" + id;
-      var door = pneumaticDriveFor(robot, path("door"));
-      var vise = pneumaticDriveFor(robot, path("mill/vise/jaw"));
+      // The machine names its interlock sensors by role; its door and vise drives are the cylinders on the
+      // joints the door and clamp switches observe.
+      function sensor(role:RobotInterfaceRole):robotkit.model.Sensor {
+        var found = [for (candidate in robot.model.sensors) if (candidate.role == role) candidate];
+        if (found.length != 1)
+          throw 'Robot-tended CNC machine needs one "$role" interlock sensor, found ${found.length}';
+        if (!hasSensor(found[0].id)) throw 'Robot-tended CNC machine has no live "$role" sensor';
+        return found[0];
+      }
+      function observed(role:RobotInterfaceRole):String {
+        var joint = sensor(role).joint;
+        if (joint == null) throw 'The "$role" switch observes no joint';
+        return joint;
+      }
+      var door = pneumaticDriveFor(robot, observed(DoorOpen));
+      var vise = pneumaticDriveFor(robot, observed(ViseClamped));
+      if (observed(DoorClosed) != observed(DoorOpen)
+        || observed(ViseOpen) != observed(ViseClamped)) throw "Each drive's two switches must observe its one joint";
       var doorB = door.channelB, viseB = vise.channelB;
       if (doorB == null || viseB == null) throw "The door and vise need double-solenoid cylinder outputs";
-      doorCoils = {a: door.channelA, b: doorB};
-      viseCoils = {a: vise.channelA, b: viseB};
+      doorValve = new robotkit.control.DoubleSolenoidDriver(door.channelA, doorB);
+      viseValve = new robotkit.control.DoubleSolenoidDriver(vise.channelA, viseB);
       interfaceSensorIds = {
-        doorOpen: path("door-open"),
-        doorClosed: path("door-closed"),
-        viseOpen: path("vise-open"),
-        viseClamped: path("vise-clamped"),
-        presence: path("stock-present"),
-        robotZone: path("robot-zone")
+        doorOpen: sensor(DoorOpen).id,
+        doorClosed: sensor(DoorClosed).id,
+        viseOpen: sensor(ViseOpen).id,
+        viseClamped: sensor(ViseClamped).id,
+        presence: sensor(PartPresent).id,
+        robotZone: sensor(RobotZone).id,
+        airPressure: sensor(AirPressureOk).id
       };
-      for (id in [
-        interfaceSensorIds.doorOpen,
-        interfaceSensorIds.doorClosed,
-        interfaceSensorIds.viseOpen,
-        interfaceSensorIds.viseClamped,
-        interfaceSensorIds.presence,
-        interfaceSensorIds.robotZone
-      ]) if (!hasSensor(id)) throw 'Robot-tended CNC machine is missing field sensor "$id"';
     } else {
-      doorCoils = null;
-      viseCoils = null;
+      doorValve = null;
+      viseValve = null;
       interfaceSensorIds = null;
     }
     var spindleLink = robot.part("project:" + job.spindle);
@@ -620,7 +641,10 @@ class CncProgramPlayer extends ToolpathPlayer {
     var cutting = activeStock;
     if (cutting == null) return;
     var clock = Sys.time();
-    var kind = provenance == null ? null : kindBySource.get(provenance);
+    // Restart approaches are authored MoveL feeds, with no original G-code
+    // provenance. Preserve that cutting mode while feeding back into the cut.
+    var kind = continuation != null
+      && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
     var now = kind == null ? MoveKind.Rapid : kind;
     var nowProvenance = provenance == null ? new Provenance(0, 0, 0) : provenance;
     // The tool moved on the last tick under the move commanded before it, so the segment it
@@ -642,10 +666,16 @@ class CncProgramPlayer extends ToolpathPlayer {
   function updateRobotInterface(passFinished:Bool):Void {
     var logic = robotInterface;
     var ids = interfaceSensorIds;
-    var door = doorCoils;
-    var vise = viseCoils;
+    var door = doorValve;
+    var vise = viseValve;
     if (logic == null || ids == null || door == null || vise == null) return;
-    var sensors = robot.robot.snapshot().sensors;
+    var state = robot.robot.snapshot();
+    // A safety stop clears native outputs independently of this cabinet's
+    // cached logic image. Republish the current image once reset is ready.
+    if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY
+      && lastInterfaceSafety != state.safety) lastInterfaceOutputs = null;
+    lastInterfaceSafety = state.safety;
+    var sensors = state.sensors;
     function readSensor(id:String):Bool {
       for (index in 0...sensors.length) {
         var frame = sensors.get(index);
@@ -671,35 +701,38 @@ class CncProgramPlayer extends ToolpathPlayer {
       spindleStopped(),
       axesAtLoad(),
       passFinished,
-      pendingToolChange
+      pendingToolChange,
+      readSensor(ids.airPressure)
     );
     var outputs = logic.update(input, session.fixedTimestep());
     interfaceAlarm = outputs.alarm;
     if (outputs.startCycle) startRequested = true;
     if (outputs.holdCycle && motion.running) motion.hold();
-    writeDigital(RobotInterfaceChannels.CNC_READY, outputs.ready);
-    writeDigital(RobotInterfaceChannels.DOOR_OPEN, outputs.doorOpen);
-    writeDigital(RobotInterfaceChannels.DOOR_CLOSED, outputs.doorClosed);
-    writeDigital(RobotInterfaceChannels.CLAMPED, outputs.clamped);
-    writeDigital(RobotInterfaceChannels.UNCLAMPED, outputs.unclamped);
-    writeDigital(RobotInterfaceChannels.PART_PRESENT, outputs.partPresent);
-    writeDigital(RobotInterfaceChannels.IN_CYCLE, outputs.inCycle);
-    writeDigital(RobotInterfaceChannels.CYCLE_COMPLETE, outputs.cycleComplete);
-    writeDigital(RobotInterfaceChannels.ALARM, outputs.alarm != RobotInterfaceAlarm.None);
-    var alarmCode:Int = outputs.alarm;
-    var previousAlarmCode:Int = lastInterfaceOutputs == null ? -1 : lastInterfaceOutputs.alarm;
-    for (index in 0...INTERFACE_ALARM_CODE_BITS.length) {
-      var mask = 1 << index;
-      if (previousAlarmCode < 0 || (previousAlarmCode & mask) != (alarmCode & mask))
-        robot.runtime.writeDigitalOutput(INTERFACE_ALARM_CODE_BITS[index],
-          (alarmCode & mask) != 0);
+    // Native safety owns the safe output image until it is ready again.
+    if (state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY) {
+      writeDigital(RobotInterfaceChannels.CNC_READY, outputs.ready);
+      writeDigital(RobotInterfaceChannels.DOOR_OPEN, outputs.doorOpen);
+      writeDigital(RobotInterfaceChannels.DOOR_CLOSED, outputs.doorClosed);
+      writeDigital(RobotInterfaceChannels.CLAMPED, outputs.clamped);
+      writeDigital(RobotInterfaceChannels.UNCLAMPED, outputs.unclamped);
+      writeDigital(RobotInterfaceChannels.PART_PRESENT, outputs.partPresent);
+      writeDigital(RobotInterfaceChannels.IN_CYCLE, outputs.inCycle);
+      writeDigital(RobotInterfaceChannels.CYCLE_COMPLETE, outputs.cycleComplete);
+      writeDigital(RobotInterfaceChannels.ALARM, outputs.alarm != RobotInterfaceAlarm.None);
+      var alarmCode:Int = outputs.alarm;
+      var previousAlarmCode:Int = lastInterfaceOutputs == null ? -1 : lastInterfaceOutputs.alarm;
+      for (index in 0...INTERFACE_ALARM_CODE_BITS.length) {
+        var mask = 1 << index;
+        if (previousAlarmCode < 0 || (previousAlarmCode & mask) != (alarmCode & mask))
+          robot.runtime.writeDigitalOutput(INTERFACE_ALARM_CODE_BITS[index],
+            (alarmCode & mask) != 0);
+      }
+      var alarmChannel = interfaceAlarmCodeChannel;
+      if (alarmChannel != null) robot.runtime.writeOutput(alarmChannel, ProcessEventValue.Analog(outputs.alarm));
     }
-    var alarmChannel = interfaceAlarmCodeChannel;
-    if (alarmChannel != null) robot.runtime.writeOutput(alarmChannel, ProcessEventValue.Analog(outputs.alarm));
-    robot.runtime.writeDigitalOutput(door.a, outputs.doorCoilA);
-    robot.runtime.writeDigitalOutput(door.b, outputs.doorCoilB);
-    robot.runtime.writeDigitalOutput(vise.a, outputs.viseCoilA);
-    robot.runtime.writeDigitalOutput(vise.b, outputs.viseCoilB);
+    var now = Int64.fromFloat(session.simulationTime() * 1e9);
+    door.update(robot.runtime, outputs.doorCoilA ? true : outputs.doorCoilB ? false : null, now);
+    vise.update(robot.runtime, outputs.viseCoilA ? true : outputs.viseCoilB ? false : null, now);
     lastInterfaceOutputs = outputs;
   }
 
@@ -885,10 +918,18 @@ class CncProgramPlayer extends ToolpathPlayer {
   }
 
   function pneumaticDriveFor(robot:AssemblyRobot, jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
-    for (drive in robot.blueprint.cylinderDrives) if (drive.control == robotkit.runtime.CylinderControl.PressureEffort
+    for (drive in robot.blueprint.cylinderDrives) if (drive.isPneumatic()
       && drive.joint >= 0
       && drive.joint < robot.model.joints.length && robot.model.joints[drive.joint].id == jointId) return drive;
     throw 'Robot-tended CNC machine is missing its pneumatic actuator on joint "$jointId"';
+  }
+
+  /** A robot-tended program must end with a G53 move to the job's declared load position. */
+  function checkProgramEnd(program:ToolpathProgram):Void {
+    if (!interfaceManaged) return;
+    var end = finalMachinePosition(program);
+    for (axis in 0...3) if (Math.abs(end[axis] - loadPosition[axis]) > 1e-9)
+      throw 'Robot-tended CNC program ends at $end, not at its load position $loadPosition';
   }
 
   function finalMachinePosition(program:ToolpathProgram):Array<Float> {
@@ -917,7 +958,25 @@ class CncProgramPlayer extends ToolpathPlayer {
 
   static function machineMillimetres(metres:Float):String return Std.string(Math.round(metres * 1000.0 * 1e6) / 1e6);
 
-  override public function canRestart():Bool return true;
+  /** A held cut may restart inside the enclosure, with the work still clamped. */
+  function restartInterlocksReady():Bool {
+    if (!interfaceManaged) return true;
+    var ids = interfaceSensorIds;
+    if (ids == null) return false;
+    var sensors = robot.robot.snapshot().sensors;
+    function matches(id:String, expected:Bool):Bool {
+      for (index in 0...sensors.length) {
+        var frame = sensors.get(index);
+        if (frame.sensorId == id && frame.values.length > 0
+          && Int64.compare(frame.sequence, Int64.ofInt(0)) > 0) return frame.values.get(0) == (expected ? 1.0 : 0.0);
+      }
+      return false;
+    }
+    return matches(ids.doorClosed, true) && matches(ids.viseClamped, true) && matches(ids.presence, true)
+      && matches(ids.airPressure, true) && matches(ids.robotZone, false);
+  }
+
+  override public function canRestart():Bool return restartInterlocksReady();
 
   override public function title():String return "CNC PROGRAM";
 
@@ -943,6 +1002,7 @@ class CncProgramPlayer extends ToolpathPlayer {
 	 * and carries on from there. Returns false when no later line moves.
 	 */
   override public function restartFromLine(line:Int):Bool {
+    if (!restartInterlocksReady()) return false;
     var best:Null<toolpathkit.motion.ToolpathSourceMapEntry> = null;
     for (entry in sourceMap.entries) {
       var at = entry.provenance.line;
@@ -951,6 +1011,11 @@ class CncProgramPlayer extends ToolpathPlayer {
         || at < best.provenance.line || (at == best.provenance.line && entry.opIndex < best.opIndex)) best = entry;
     }
     if (best == null) return false;
+    // An emergency stop discarded the runtime's path. Retire its host program
+    // before takeRestart can request a feed hold against that missing path.
+    var safety = robot.robot.snapshot().safety;
+    if ((safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
+      || safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT) && motion.running) motion.abort();
     restartRequest = {op: best.opIndex, distance: best.startDistance};
     clearFailure();
     return true;
@@ -958,6 +1023,13 @@ class CncProgramPlayer extends ToolpathPlayer {
 
   /** Moves an operator's restart along: hold, then plan from where the machine stopped, then run once it has. */
   function takeRestart():Void {
+    if ((restartRequest != null || pendingContinuation != null) && !restartInterlocksReady()) {
+      // A new operator request is needed after the machine becomes safe;
+      // restoring an interlock must not revive an earlier restart intent.
+      restartRequest = null;
+      pendingContinuation = null;
+      return;
+    }
     var request = restartRequest;
     if (request != null) {
       var run = new MachiningRun(recipe, program, motion, channels);
@@ -996,6 +1068,9 @@ class CncProgramPlayer extends ToolpathPlayer {
     startRequested = false;
     pendingToolChange = false;
     lastInterfaceOutputs = null;
+    var door = doorValve, vise = viseValve;
+    if (door != null) door.reset(robot.runtime);
+    if (vise != null) vise.reset(robot.runtime);
     parkingStarted = false;
     parkingComplete = !interfaceManaged;
     if (interfaceManaged) {
@@ -1105,7 +1180,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       var child = planning.addLink(new Link(id + ".carriage"));
       var joint = planning.addJoint(new Joint(id, source.type, parent, child, source.id));
       joint.axis = source.axis.copy();
-      joint.limits = limits.bounds[slot].copy();
+      joint.limits = model.coupledLimits(id, steady, false, limits.velocity[slot]);
       indices.push(index);
       parent = child;
     }

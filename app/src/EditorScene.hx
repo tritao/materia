@@ -14,8 +14,10 @@ import nativekit.scene.NodeId;
 import nativekit.scene.SceneNode;
 import nativekit.scene.GeometryData;
 import nativekit.scene.Geometry;
+import nativekit.scene.ImageData;
 import nativekit.scene.MaterialData;
 import nativekit.scene.Material;
+import nativekit.scene.TextureData;
 import nativekit.scene.ChangeSet;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
@@ -179,6 +181,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
   final generatedGeometry:Map<String, GeometryData>;
+  /** Printed-pattern textures by geometry key, and the scene textures made from them. */
+  final generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>;
+  final sceneTextures:Map<String, nativekit.scene.Texture> = new Map();
   public var cadEdgeMode(default, null):CadEdgeMode = Feature;
   @:allow(tests.DepthCapture) final cadDisplayGeometry:Map<String, {geometry:Geometry, data:CadGeometryData}> = [];
 
@@ -363,9 +368,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function new(?data:Array<SceneObjectData>,
       ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>,
-      ?generatedGeometry:Map<String, GeometryData>) {
+      ?generatedGeometry:Map<String, GeometryData>,
+      ?generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>) {
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry == null ? new Map() : generatedGeometry;
+    this.generatedTextures = generatedTextures == null ? new Map() : generatedTextures;
     nextRevision++;
     revision = nextRevision;
     markVisualChanged();
@@ -422,6 +429,31 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       bridge.dispose();
       throw error;
     }
+  }
+
+  /**
+   * A record's material: its colour and finish, or, for a part that carries printed patterns, its printed texture
+   * on a white base, since the texture holds the print's own black and white.
+   */
+  public function recordMaterial(red:Float,
+      green:Float,
+      blue:Float,
+      appearance:Null<Appearance>,
+      kind:String,
+      meshSnapshot:Null<String>):MaterialData {
+    var material = ScenePresentation.materialFor(red, green, blue, appearance, kind);
+    var printed = meshSnapshot == null ? null : generatedTextures.get(meshSnapshot);
+    if (meshSnapshot == null || printed == null) return material;
+    var texture = sceneTextures.get(meshSnapshot);
+    if (texture == null) {
+      var image = scene.createImage();
+      scene.setImageData(image,
+        new ImageData(printed.width, printed.height, NativeKitScene.NksceneImageFormat.R8).setPixels(printed.pixels));
+      texture = scene.createTexture();
+      scene.setTextureData(texture, new TextureData(image));
+      sceneTextures.set(meshSnapshot, texture);
+    }
+    return MaterialData.opaque(1.0, 1.0, 1.0).setRoughness(0.8).setBaseColorTexture(texture);
   }
 
   function previewGeometry(snapshot:String):GeometryData {
@@ -568,7 +600,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       }
       if (geometryIndex == null) throw 'No geometry resource was prepared for "${item.id}"';
       geometryIndexes.push(geometryIndex);
-      materialData.push(ScenePresentation.materialFor(item.red, item.green, item.blue, item.appearance, item.type));
+      materialData.push(recordMaterial(item.red, item.green, item.blue, item.appearance, item.type, item.meshSnapshot));
       candidates.push(new EditorSceneObject(item.id,
         item.label,
         item.type,
@@ -1993,8 +2025,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   // Reconcile document records into the runtime scene while preserving stable nodes.
-  public function refreshGenerated(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
+  public function refreshGenerated(data:Array<SceneObjectData>,
+      geometry:Map<String, GeometryData>,
+      ?textures:Map<String, PrintedPatternTextures.PatternTexture>):Void {
     for (key in geometry.keys()) generatedGeometry.set(key, geometry.get(key));
+    if (textures != null) for (key in textures.keys()) {
+      generatedTextures.set(key, textures.get(key));
+      sceneTextures.remove(key);
+    }
     reconcileRecords(data);
   }
 
@@ -2230,6 +2268,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     hoveredFaceIndex,
     collisions,
     cosmeticThreads);
+
+  /** A sensor's view: the presentation's live poses, without any editor highlight. */
+  public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView
+    return presentation.configureSensorView(view, poses);
 
   public function selectRayWithView(view:SceneView,
       originX:Float,
@@ -2952,7 +2994,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var changes:Null<ChangeSet> = null;
     try {
       material = scene.createMaterial();
-      scene.setMaterialData(material, ScenePresentation.materialFor(red, green, blue, finish, item.kind));
+      scene.setMaterialData(material, recordMaterial(red, green, blue, finish, item.kind, item.meshSnapshot));
       transaction.setMaterial(runtime.node, material);
       failIfInjected("prepare.existing-material");
       changes = transaction.commitWithChanges();
