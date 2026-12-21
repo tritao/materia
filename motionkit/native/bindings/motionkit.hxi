@@ -979,6 +979,16 @@ interface MotionKitNative @target("portable") @library("motionkit_core") @depend
 		coarse_lattice_stride: u32;
 		corridor_radius: u32;
 		corridor_widenings: u32;
+		/**
+		 * Lattice cells a same-branch edge may move per sample: one entry per
+		 * external coordinate, then roll, tilt and azimuth. Each is at least one.
+		 * Callers derive them from the joint jumps, so the lattice never excludes
+		 * a pair the exact joint-jump check would accept.
+		 */
+		external_radius: array<u32, 64>;
+		roll_radius: u32;
+		tilt_radius: u32;
+		azimuth_radius: u32;
 	}
 	/**
 	 * Search status, failure location, path cost and selected search backend.
@@ -997,7 +1007,7 @@ interface MotionKitNative @target("portable") @library("motionkit_core") @depend
 		cost: f64;
 		tested_edges: u64;
 		/**
-		 * < 1 structured, 2 coarse corridor, 3 Descartes.
+		 * < 1 structured, 2 coarse corridor.
 		 */
 		backend: u32;
 	}

@@ -126,27 +126,6 @@ if(MK_BUILD_EAIK_SPIKE)
     # The standard native EAIK test supplies self-contained fixture coverage.
 endif()
 
-set(MK_DESCARTES_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/vendor/descartes_light/descartes_light/core/include")
-if(NOT EXISTS "${MK_DESCARTES_INCLUDE}/descartes_light/solvers/ladder_graph/ladder_graph_solver.h")
-    message(FATAL_ERROR "Initialize motionkit/native/vendor/descartes_light submodule")
-endif()
-# Emscripten's OpenMP needs threads, which the browser build does not use.
-if(NOT EMSCRIPTEN)
-    find_package(OpenMP QUIET COMPONENTS CXX)
-endif()
-add_library(motionkit_descartes_core STATIC src/descartes_instantiations.cpp)
-set_target_properties(motionkit_descartes_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_features(motionkit_descartes_core PUBLIC cxx_std_17)
-target_include_directories(motionkit_descartes_core PUBLIC "${MK_DESCARTES_INCLUDE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/vendor/shims")
-target_link_libraries(motionkit_descartes_core PUBLIC Eigen3::Eigen)
-if(OpenMP_CXX_FOUND)
-    target_link_libraries(motionkit_descartes_core PUBLIC OpenMP::OpenMP_CXX)
-else()
-    target_include_directories(motionkit_descartes_core PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/vendor/shims/no_openmp")
-endif()
-
 add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
 target_compile_features(motionkit_core PUBLIC cxx_std_17)
 # Reuse the pinned ProxQP headers; no additional vendor or optional dependencies.
@@ -157,7 +136,7 @@ endif()
 target_include_directories(motionkit_core SYSTEM PRIVATE
     "${MK_PROXSUITE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../kinematicskit/native/src/proxsuite_config")
-target_link_libraries(motionkit_core PUBLIC trajectory_core PRIVATE EAIK ruckig::ruckig toppra Eigen3::Eigen motionkit_descartes_core Threads::Threads)
+target_link_libraries(motionkit_core PUBLIC trajectory_core PRIVATE EAIK ruckig::ruckig toppra Eigen3::Eigen Threads::Threads)
 target_include_directories(motionkit_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)

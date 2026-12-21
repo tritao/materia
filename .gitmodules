@@ -12,9 +12,6 @@
 	path = motionkit/native/vendor/toppra
 	url = https://github.com/tritao/toppra.git
 	branch = materia
-[submodule "motionkit/native/vendor/descartes_light"]
-	path = motionkit/native/vendor/descartes_light
-	url = https://github.com/swri-robotics/descartes_light.git
 [submodule "kinematicskit/native/vendor/proxsuite"]
 	path = kinematicskit/native/vendor/proxsuite
 	url = https://github.com/Simple-Robotics/proxsuite.git

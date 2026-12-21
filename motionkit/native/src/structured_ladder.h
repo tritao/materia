@@ -16,6 +16,14 @@ struct LadderSettings {
     unsigned joints=0, externals=0, rolls=1, tilts=1, azimuths=1;
     std::array<double,MK_MAX_JOINTS> jump{}, weight{}, velocity{}, start{};
     double roll_weight=0;
+    /** Cells a same-branch edge may move per sample (see mk_ladder_request). */
+    std::array<unsigned,MK_MAX_JOINTS> external_radius=filled_radius();
+    unsigned roll_radius=1, tilt_radius=1, azimuth_radius=1;
+    static std::array<unsigned,MK_MAX_JOINTS> filled_radius() {std::array<unsigned,MK_MAX_JOINTS> r{};r.fill(1);return r;}
+    /** The radius of lattice-key dimension d: externals, then roll, tilt, azimuth. */
+    unsigned radius(unsigned d) const {
+        return d<externals ? external_radius[d] : d==externals ? roll_radius : d==externals+1 ? tilt_radius : azimuth_radius;
+    }
 };
 struct LadderResult {
     unsigned backend=1;
@@ -57,8 +65,11 @@ struct JointHash {
 inline void validate_ladder_settings(const LadderSettings &s) {
     if(s.joints==0 || s.joints>MK_MAX_JOINTS || s.externals>MK_MAX_JOINTS ||
         s.rolls==0 || s.tilts==0 || s.azimuths==0 ||
-        !std::isfinite(s.roll_weight) || s.roll_weight<0)
-        throw std::invalid_argument("Invalid ladder dimensions or roll cost");
+        !std::isfinite(s.roll_weight) || s.roll_weight<0 ||
+        s.roll_radius==0 || s.tilt_radius==0 || s.azimuth_radius==0)
+        throw std::invalid_argument("Invalid ladder dimensions, roll cost or lattice radius");
+    for(unsigned j=0;j<s.externals;++j)if(s.external_radius[j]==0)
+        throw std::invalid_argument("External lattice radius must be at least one");
     for(unsigned j=0;j<s.joints;++j)
         if(!std::isfinite(s.jump[j]) || s.jump[j]<=0 || !std::isfinite(s.velocity[j]) || s.velocity[j]<=0 ||
             !std::isfinite(s.weight[j]) || s.weight[j]<0 || !std::isfinite(s.start[j]))
@@ -166,14 +177,20 @@ inline LadderResult structured_ladder_with_key(const Layers &layers,
                     if(dimension==s.externals+3){auto found=lattice.find(key);if(found!=lattice.end())for(unsigned p=found->second;p!=UINT32_MAX;p=lattice_next[p])consider(p);return;}
                     if(dimension>=s.externals){unsigned count=dimension==s.externals?s.rolls:dimension==s.externals+1?s.tilts:s.azimuths;
                         if(count==1){self(self,dimension+1);return;}}
-                    unsigned original=key.cell[dimension];
-                    unsigned period=dimension==s.externals?s.rolls:dimension==s.externals+2?s.azimuths:0;
-                    std::array<unsigned,3> values{};unsigned n=0;
-                    for(int delta=-1;delta<=1;++delta){int64_t v=static_cast<int64_t>(original)+delta;
-                        if(period>1)v=(v+period)%period;else if(v<0 || v>UINT32_MAX)continue;
-                        bool duplicate=false;for(unsigned k=0;k<n;++k)if(values[k]==v)duplicate=true;
-                        if(!duplicate)values[n++]=static_cast<unsigned>(v);}
-                    for(unsigned k=0;k<n;++k){key.cell[dimension]=values[k];self(self,dimension+1);}key.cell[dimension]=original;
+                    const unsigned original=key.cell[dimension];
+                    const bool azimuth=dimension==s.externals+2;
+                    // The cone axis (tilt 0) has one azimuth, and every azimuth of
+                    // the first ring is the same tilt step away from it.
+                    if(azimuth && key.cell[s.externals+1]==0){key.cell[dimension]=0;self(self,dimension+1);key.cell[dimension]=original;return;}
+                    if(azimuth && c.tilt_index==0){for(unsigned v=0;v<s.azimuths;++v){key.cell[dimension]=v;self(self,dimension+1);}
+                        key.cell[dimension]=original;return;}
+                    const unsigned period=dimension==s.externals?s.rolls:azimuth?s.azimuths:0,r=s.radius(dimension);
+                    if(period>1 && 2ull*r+1>=period){for(unsigned v=0;v<period;++v){key.cell[dimension]=v;self(self,dimension+1);}}
+                    else if(period>1){for(int64_t delta=-int64_t(r);delta<=int64_t(r);++delta){
+                        key.cell[dimension]=static_cast<unsigned>(((int64_t(original)+delta)%period+period)%period);self(self,dimension+1);}}
+                    else {const uint64_t lo=original>r?original-r:0,hi=std::min<uint64_t>(uint64_t(original)+r,UINT32_MAX);
+                        for(uint64_t v=lo;v<=hi;++v){key.cell[dimension]=static_cast<unsigned>(v);self(self,dimension+1);}}
+                    key.cell[dimension]=original;
                 };visit(visit,0);
                 auto hash=joint_key(c);
                 auto flips=[&](auto &&self,unsigned d)->void{

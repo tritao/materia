@@ -102,6 +102,8 @@ int main(){
     assert(wide_route.route==edge_route.route && wide_route.cost==edge_route.cost);
     std::mt19937 random(177);std::uniform_real_distribution<double> q(-1,1);
     for(unsigned trial=0;trial<100;++trial){
+        // Odd trials let a same-branch edge move two cells in roll and track.
+        s.roll_radius=s.external_radius[0]=trial%2 ? 2 : 1;
         std::vector<LadderLayer> layers(4);std::vector<std::vector<double>> states(4);
         for(unsigned l=0;l<4;++l)for(unsigned i=0;i<16;++i){
             LadderCandidate c{};c.branch=i%2;c.external_coordinates[0]=(i/2)%2;c.roll_index=i/4;
@@ -130,7 +132,8 @@ int main(){
                 if(l==0){next[i]=0;for(unsigned j=0;j<4;++j)next[i]+=s.weight[j]*std::abs(c.joints[j]);}
                 else for(unsigned p=0;p<16;++p){auto &a=layers[l-1][p];bool legal=true;
                     unsigned rd=std::abs(int(a.roll_index)-int(c.roll_index));rd=std::min(rd,s.rolls-rd);
-                    if(a.branch==c.branch && (rd>1 || std::abs(int(a.external_coordinates[0])-int(c.external_coordinates[0]))>1))legal=false;
+                    if(a.branch==c.branch && (rd>s.roll_radius ||
+                        unsigned(std::abs(int(a.external_coordinates[0])-int(c.external_coordinates[0])))>s.external_radius[0]))legal=false;
                     double cost=old[p]+s.roll_weight*rd;for(unsigned j=0;j<4;++j){double d=std::abs(a.joints[j]-c.joints[j]);if(d>s.jump[j]+1e-12)legal=false;cost+=s.weight[j]*d;}
                     if(legal)next[i]=std::min(next[i],cost);
                 }
@@ -139,6 +142,8 @@ int main(){
             old=next;if(!std::isfinite(*std::min_element(old.begin(),old.end()))){failed=l;break;}
         }
         mk_ladder_request request{};request.struct_size=sizeof(request);request.joint_count=s.joints;request.external_count=s.externals;
+        request.roll_radius=s.roll_radius;request.tilt_radius=request.azimuth_radius=1;
+        for(unsigned e=0;e<s.externals;++e)request.external_radius[e]=s.external_radius[e];
         request.roll_count=s.rolls;request.tilt_count=request.azimuth_count=1;request.roll_weight=s.roll_weight;
         for(unsigned j=0;j<s.joints;++j){request.max_jump[j]=s.jump[j];request.velocity[j]=s.velocity[j];request.weights[j]=s.weight[j];}
         std::vector<LadderCandidate> flat;std::vector<double> prices;mk_configuration_sample samples[4]{};
@@ -161,7 +166,7 @@ int main(){
             compact_joints.data(),compact_joints.size()-1,compact_cells.data(),compact_cells.size(),
             prices.data(),flat.size(),nullptr,0,compact_indices,&compact_report)==MK_ERROR_INVALID_ARGUMENT);
 
-        if(status==MK_OK){assert(report.backend==3);assert(std::abs(report.cost-result.cost)<1e-10);}
+        if(status==MK_OK){assert(report.backend==1);assert(std::abs(report.cost-result.cost)<1e-10);}
         if(status==MK_OK){
             mk_ladder_edge blocked{sizeof(mk_ladder_edge),1,indices[0]-samples[0].first_candidate,indices[1]-samples[1].first_candidate};
             auto allowed=[&](unsigned layer,unsigned from,unsigned to){return !(layer==blocked.sample && from==blocked.from_candidate && to==blocked.to_candidate);};
@@ -181,7 +186,7 @@ int main(){
                 assert(compact_filtered_status==filtered && compact_report.failed_sample==report.failed_sample);
                 assert(compact_report.cost==report.cost && compact_report.backend==report.backend);
                 if(filtered==MK_OK)assert(std::equal(indices,indices+4,compact_indices));
-                if(filtered==MK_OK){assert(report.backend==(coarse_stride?2u:3u));assert(std::abs(report.cost-expected.cost)<1e-10);
+                if(filtered==MK_OK){assert(report.backend==(coarse_stride?2u:1u));assert(std::abs(report.cost-expected.cost)<1e-10);
                     assert(indices[0]-samples[0].first_candidate!=blocked.from_candidate || indices[1]-samples[1].first_candidate!=blocked.to_candidate);}
             }
             blocked.sample=0;
@@ -190,6 +195,7 @@ int main(){
         assert(result.failed==failed);
         if(failed==UINT32_MAX)assert(std::abs(result.cost-*std::min_element(old.begin(),old.end()))<1e-10);
     }
+    s.roll_radius=s.external_radius[0]=1;
     // The cheapest first branch dies; the globally reachable branch wins.
     std::vector<LadderLayer> layers(3);for(unsigned l=0;l<3;++l){LadderCandidate c{};c.branch=1;c.joints[0]=.3+.1*l;layers[l].push_back(c);}
     LadderCandidate dead{};dead.branch=0;layers[0].insert(layers[0].begin(),dead);
@@ -212,10 +218,36 @@ int main(){
     bad=s;bad.externals=MK_MAX_JOINTS+1;invalid(bad);
     invalid(s,{{0}});invalid(s,{{0},{NAN}});
     layers[1][0].roll_index=s.rolls;invalid(s);
+    bad=s;bad.roll_radius=0;invalid(bad);
+    bad=s;bad.externals=1;bad.external_radius[0]=0;invalid(bad);
+    {
+        // A track that moves two lattice cells within its joint jump needs
+        // radius two; radius one wrongly disconnects it.
+        LadderSettings track=s;track.externals=1;track.rolls=1;track.jump[0]=1;
+        std::vector<LadderLayer> moved(2);LadderCandidate from{},to{};
+        from.joints[0]=0;to.joints[0]=.5;to.external_coordinates[0]=2;
+        moved[0].push_back(from);moved[1].push_back(to);
+        track.external_radius[0]=1;assert(structured_ladder(moved,track).failed==1);
+        track.external_radius[0]=2;assert(structured_ladder(moved,track).failed==UINT32_MAX);
+        // The coarse pass scales the radius with its strides; it must not lose the route.
+        assert(coarse_ladder(moved,track,CoarseLadderSettings{1,1,10,0}).failed==UINT32_MAX);
+        // The cone axis (tilt 0, azimuth 0) reaches every azimuth of the first ring.
+        LadderSettings cone=s;cone.rolls=1;cone.tilts=3;cone.azimuths=8;cone.jump[0]=1;
+        std::vector<LadderLayer> pole(2);LadderCandidate axis{},ring{};
+        ring.tilt_index=1;ring.azimuth_index=4;ring.joints[0]=.1;
+        pole[0].push_back(axis);pole[1].push_back(ring);
+        assert(structured_ladder(pole,cone).failed==UINT32_MAX);
+        std::swap(pole[0],pole[1]);assert(structured_ladder(pole,cone).failed==UINT32_MAX);
+        // Away from the axis, azimuth distance still follows the radius.
+        LadderCandidate far{};far.tilt_index=1;far.azimuth_index=0;pole={{far},{ring}};
+        assert(structured_ladder(pole,cone).failed==1);
+        cone.azimuth_radius=4;assert(structured_ladder(pole,cone).failed==UINT32_MAX);
+    }
     layers[1][0].roll_index=0;layers[1][0].joints[0]=INFINITY;invalid(s);
 
     mk_ladder_request request{};request.struct_size=sizeof(request);request.joint_count=1;
     request.roll_count=request.tilt_count=request.azimuth_count=1;
+    request.roll_radius=request.tilt_radius=request.azimuth_radius=1;
     request.max_jump[0]=.2;request.velocity[0]=request.weights[0]=1;
     mk_configuration_sample samples[2]{};
     for(unsigned i=0;i<2;++i){samples[i].struct_size=sizeof(samples[i]);samples[i].distance=.1*i;samples[i].first_candidate=i;samples[i].candidate_count=1;}
@@ -223,7 +255,7 @@ int main(){
     for(auto &c:cells)c.struct_size=sizeof(c);
     cells[1].joints[0]=.1;double costs[]={0,.03};unsigned selected[2];mk_ladder_result report;
     assert(search_records(&request,samples,2,cells,costs,2,selected,&report)==MK_OK);
-    assert(selected[0]==0 && selected[1]==1 && std::abs(report.cost-.13)<1e-12 && report.failed_sample==UINT32_MAX && report.backend==3);
+    assert(selected[0]==0 && selected[1]==1 && std::abs(report.cost-.13)<1e-12 && report.failed_sample==UINT32_MAX && report.backend==1);
     request.coarse_sample_stride=2;request.coarse_lattice_stride=2;request.corridor_radius=1;
     assert(search_records(&request,samples,2,cells,costs,2,selected,&report)==MK_OK);
     assert(selected[0]==0 && selected[1]==1 && std::abs(report.cost-.13)<1e-12 && report.backend==2);

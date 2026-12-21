@@ -6,6 +6,7 @@ int main() {
     mk_ladder_request request{};
     request.struct_size=sizeof(request);request.joint_count=1;
     request.roll_count=request.tilt_count=request.azimuth_count=1;
+    request.roll_radius=request.tilt_radius=request.azimuth_radius=1;
     request.max_jump[0]=2;request.velocity[0]=request.weights[0]=1;
     // The locally cheapest first choice dies. Select the complete route.
     mk_configuration_sample samples[]={{sizeof(mk_configuration_sample),0,0,2},

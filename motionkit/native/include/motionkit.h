@@ -227,6 +227,14 @@ typedef struct mk_ladder_request {
     uint32_t coarse_lattice_stride;
     uint32_t corridor_radius;
     uint32_t corridor_widenings;
+    /** Lattice cells a same-branch edge may move per sample: one entry per
+     * external coordinate, then roll, tilt and azimuth. Each is at least one.
+     * Callers derive them from the joint jumps, so the lattice never excludes
+     * a pair the exact joint-jump check would accept. */
+    uint32_t external_radius[MK_MAX_JOINTS];
+    uint32_t roll_radius;
+    uint32_t tilt_radius;
+    uint32_t azimuth_radius;
 } mk_ladder_request;
 
 /** A blocked transition into sample, using local candidate indices. */
@@ -245,7 +253,7 @@ typedef struct mk_ladder_result {
     double failed_distance;
     double cost;
     uint64_t tested_edges;
-    uint32_t backend; /**< 1 structured, 2 coarse corridor, 3 Descartes. */
+    uint32_t backend; /**< 1 structured, 2 coarse corridor. */
 } mk_ladder_result;
 
 /** Differential path solve: J q' = task_velocity and

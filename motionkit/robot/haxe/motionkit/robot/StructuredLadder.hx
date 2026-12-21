@@ -158,6 +158,10 @@ class StructuredLadder {
     request.set_tilt_count(problem.tiltCount);
     request.set_azimuth_count(problem.azimuthCount);
     request.set_roll_weight(rollWeight);
+    for (e in 0...problem.externalJoints.length) request.set_external_radius(e, problem.externalRadius[e]);
+    request.set_roll_radius(problem.rollRadius);
+    request.set_tilt_radius(problem.tiltRadius);
+    request.set_azimuth_radius(problem.azimuthRadius);
     if (coarse != null) {
       request.set_coarse_sample_stride(coarse.sampleStride);
       request.set_coarse_lattice_stride(coarse.latticeStride);

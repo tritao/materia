@@ -23,6 +23,21 @@ class CandidateProblem {
   public final rollCount:Int;
   public final tiltCount:Int;
   public final azimuthCount:Int;
+  /**
+   * Lattice cells a same-branch ladder edge may move per sample, per external
+   * coordinate and for roll, tilt and azimuth. They follow from the joint jumps
+   * the search already enforces, so the lattice never excludes a pair the exact
+   * jump check would accept:
+   * - an external coordinate is a joint: its value moves at most its jump,
+   *   plus any shift of a per-sample range between the two samples;
+   * - two configurations within their jumps differ in tool orientation by at
+   *   most the sum of the revolute jumps, because composed rotations add at
+   *   most their angles; each orientation cell's rotation divides that budget.
+   */
+  public final externalRadius:Array<Int>;
+  public final rollRadius:Int;
+  public final tiltRadius:Int;
+  public final azimuthRadius:Int;
 
   /** Conservative forward reachability bounds. A state outside any joint's
    * predecessor envelope cannot belong to a legal complete route. */
@@ -93,6 +108,10 @@ class CandidateProblem {
           SixAxisConfiguration).label()))
       ]))));
     samples = [];
+    var radius = [for (_ in externalJoints) 1],
+      previousCells:Null<Array<ExternalSpacing>> = null,
+      maxPoints = [for (_ in externalJoints) 1];
+    var firstRing = Math.POSITIVE_INFINITY, wideCone = false;
     var initialPose = backend.forward(planningStart);
     var neighbours = [planningStart.copy()];
     for (index in 0...request.poses.length) {
@@ -100,6 +119,24 @@ class CandidateProblem {
       var rule = settings.externalRule;
       var ranges = rule == null ? settings.externalRanges : rule(index, request.distances[index], target);
       if (ranges == null) throw "External rule must return ranges for every sample";
+      var cells = [for (joint in externalJoints) ExternalSpacing.of(joint, ranges, planningStart)];
+      for (e in 0...cells.length) {
+        if (cells[e].points > maxPoints[e]) maxPoints[e] = cells[e].points;
+        if (previousCells != null) {
+          var r = cells[e].radiusFrom(previousCells[e], request.maxJump[externalJoints[e]]);
+          if (r > radius[e]) radius[e] = r;
+        }
+      }
+      previousCells = cells;
+      switch freedom {
+        case Cone(_, half):
+          firstRing = Math.min(firstRing, half / settings.tiltRings);
+          if (half > Math.PI / 2) wideCone = true;
+        case Free:
+          firstRing = Math.min(firstRing, Math.PI / settings.tiltRings);
+          wideCone = true;
+        default:
+      }
       var samplingTarget = target, samplingFreedom = freedom;
       switch freedom {
         case Free:
@@ -249,6 +286,28 @@ class CandidateProblem {
         if (neighbours.length == 0) neighbours = [planningStart.copy()];
       }
     }
+    for (e in 0...radius.length) if (radius[e] > maxPoints[e] - 1) radius[e] = Std.int(Math.max(1, maxPoints[e] - 1));
+    externalRadius = radius;
+    var budget = 0.0, indices = group.jointIndices();
+    for (i in 0...indices.length) {
+      var type = group.robot.joints[indices[i]].type;
+      if (type == robotkit.model.JointType.Revolute || type == robotkit.model.JointType.Continuous)
+        budget += request.maxJump[i];
+    }
+    rollRadius = rollCount > 1 ? Std.int(Math.max(1,
+      Math.min(rollCount, Math.ceil(budget / (2 * Math.PI / rollCount) - 1e-9)))) : 1;
+    tiltRadius = Math.isFinite(firstRing) && firstRing > 0 ? Std.int(Math.max(1,
+      Math.min(tiltCount, Math.ceil(budget / firstRing - 1e-9)))) : 1;
+    // Axes on one ring at colatitude t, d cells apart, are 2 asin(sin t sin(pi d/A))
+    // apart; the first ring is the tightest. Past a right angle, use every azimuth.
+    var azimuths = 1;
+    if (azimuthCount > 1 && Math.isFinite(firstRing) && firstRing > 0) {
+      if (wideCone) azimuths = azimuthCount;
+      else for (d in 1...Std.int(azimuthCount / 2) + 1)
+        if (2 * Math.asin(Math.min(1, Math.sin(firstRing) * Math.sin(Math.PI * d / azimuthCount))) <= budget + 1e-12)
+          azimuths = d;
+    }
+    azimuthRadius = azimuths;
   }
 }
 class CandidateSamplingOptions {
@@ -286,5 +345,33 @@ class CandidateLayer {
     this.target = target;
     this.freedom = freedom;
     this.candidates = candidates;
+  }
+}
+
+/** One external coordinate's grid at a sample: index k is lower + k * cell. */
+class ExternalSpacing {
+  public final lower:Float;
+  public final cell:Float;
+  public final points:Int;
+  function new(lower:Float, cell:Float, points:Int) {
+    this.lower = lower;
+    this.cell = cell;
+    this.points = points;
+  }
+  public static function of(joint:Int, ranges:Array<ExternalAxisRange>, seed:Array<Float>):ExternalSpacing {
+    for (range in ranges) if (range.joint == joint)
+      return new ExternalSpacing(range.lower,
+      range.points > 1 ? (range.upper - range.lower) / (range.points - 1) : 0.0, range.points);
+    return new ExternalSpacing(seed[joint], 0.0, 1);
+  }
+  /** Index distance that can hold a jump from `previous` to this grid. Pairs
+   * further apart differ by more than the jump: `k` cells move a value at
+   * least k times the smaller cell, less the origin shift and cell spread. */
+  public function radiusFrom(previous:ExternalSpacing, jump:Float):Int {
+    var step = points > 1 && previous.points > 1 ? Math.min(cell, previous.cell) : points > 1 ? cell : previous.cell;
+    if (!(step > 0)) return 1;
+    var spread = points > 1
+      && previous.points > 1 ? Math.abs(cell - previous.cell) * (Math.max(points, previous.points) - 1) : 0.0;
+    return Std.int(Math.max(1, Math.floor((jump + Math.abs(lower - previous.lower) + spread) / step + 1e-9)));
   }
 }

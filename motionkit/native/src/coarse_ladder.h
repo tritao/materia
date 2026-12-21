@@ -88,6 +88,15 @@ template<class Layers> LadderResult coarse_ladder(const Layers &source,const Lad
     auto coarse_settings=settings;
     coarse_settings.rolls=(settings.rolls-1)/stride+1;coarse_settings.tilts=(settings.tilts-1)/stride+1;coarse_settings.azimuths=(settings.azimuths-1)/stride+1;
     coarse_settings.roll_weight*=stride;
+    // Coarse coordinates are divided by the lattice stride; a scaled jump
+    // scales the cells a same-branch edge may cross by the same factor.
+    auto scale_radii=[&](unsigned jump_scale){
+        auto scaled=[&](unsigned r){return std::max(1u,(r*jump_scale+stride-1)/stride);};
+        for(unsigned j=0;j<settings.externals;++j)coarse_settings.external_radius[j]=scaled(settings.external_radius[j]);
+        coarse_settings.roll_radius=scaled(settings.roll_radius);coarse_settings.tilt_radius=scaled(settings.tilt_radius);
+        coarse_settings.azimuth_radius=scaled(settings.azimuth_radius);
+    };
+    scale_radii(1);
     // Prefer conservative coarse jumps: large scaled jump boxes admit many
     // branch flips that cannot survive the fine graph. Relax only if needed.
     // A skipped anchor edge is only a corridor hint. Adjacent anchors can
@@ -100,6 +109,7 @@ template<class Layers> LadderResult coarse_ladder(const Layers &source,const Lad
     uint64_t coarse_tested=route.tested_edges;
     if(route.failed!=UINT32_MAX && options.sample_stride>1){
         for(unsigned j=0;j<settings.joints;++j)coarse_settings.jump[j]*=options.sample_stride;
+        scale_radii(options.sample_stride);
         route=structured_ladder(coarse,coarse_settings,costs,coarse_allowed);coarse_tested+=route.tested_edges;
     }
     if(route.failed!=UINT32_MAX){auto complete=structured_ladder(source,settings,state_cost,edge_allowed);
