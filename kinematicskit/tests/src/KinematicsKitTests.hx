@@ -20,8 +20,8 @@ import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class KinematicsKitTests {
   static var assertions = 0;
@@ -58,8 +58,8 @@ class KinematicsKitTests {
   }
 
   static function testTransformAlgebra():Void {
-    var a = new Transform(0.3, -1.2, 2.0, 0.0, 0.0, 0.0, 1.0).compose(Transform.axisAngle(0.0, 0.6, 0.8, 0.9));
-    var b = new Transform(-0.5, 0.25, 1.0, 0.0, 0.0, 0.0, 1.0).compose(Transform.axisAngle(1.0, 0.0, 0.0, -1.3));
+    var a = new Transform3(0.3, -1.2, 2.0, 0.0, 0.0, 0.0, 1.0).compose(Transform3.axisAngle(0.0, 0.6, 0.8, 0.9));
+    var b = new Transform3(-0.5, 0.25, 1.0, 0.0, 0.0, 0.0, 1.0).compose(Transform3.axisAngle(1.0, 0.0, 0.0, -1.3));
     var identity = a.compose(a.inverse());
     check(near(identity.x, 0.0, 1e-12) && near(identity.y, 0.0, 1e-12) && near(identity.z, 0.0, 1e-12)
       && near(Math.abs(identity.qw),
@@ -76,22 +76,23 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("motion base"), rotary = builder.addBody("rotary");
     var slide = builder.addBody("slide"), work = builder.addBody("work");
-    var z = new Vector3(0, 0, 1);
-    builder.addJoint("rotate", Revolute, base, rotary, Transform.identity(), Transform.identity(), z);
+    var z = new Vec3(0, 0, 1);
+    builder.addJoint("rotate", Revolute, base, rotary, Transform3.identity(), Transform3.identity(), z);
     builder.addJoint("slide",
       Prismatic,
       rotary,
       slide,
-      Transform.translation(0.5, 0, 0),
-      Transform.identity(),
-      new Vector3(1, 0, 0));
-    builder.addJoint("work rotate", Revolute, base, work, Transform.translation(-0.3, 0, 0), Transform.identity(), z);
-    var flange = builder.addFrame("flange", slide, Transform.translation(0.2, 0, 0));
-    var reference = builder.addFrame("reference", work, Transform.translation(0.1, 0, 0));
+      Transform3.fromTranslation(0.5, 0, 0),
+      Transform3.identity(),
+      new Vec3(1, 0, 0));
+    builder.addJoint("work rotate", Revolute, base, work, Transform3.fromTranslation(-0.3, 0, 0), Transform3.identity(),
+      z);
+    var flange = builder.addFrame("flange", slide, Transform3.fromTranslation(0.2, 0, 0));
+    var reference = builder.addFrame("reference", work, Transform3.fromTranslation(0.1, 0, 0));
     var model = builder.build(), state = new KinematicState(model, [0.4, 0.3, -0.2]);
-    state.setRootPose(base, Transform.translation(2, 3, 4));
+    state.setRootPose(base, Transform3.fromTranslation(2, 3, 4));
     var dofs = [model.dofIndex("rotate"), model.dofIndex("work rotate")];
-    var error = [0.1, 0.07], offset = Transform.translation(0.15, 0.02, 0);
+    var error = [0.1, 0.07], offset = Transform3.fromTranslation(0.15, 0.02, 0);
     var bounds = new kinematicskit.ClearanceMotionBounds(model, dofs, state, error, flange, offset, reference);
     var envelope = new kinematicskit.ClearanceMotionEnvelope(model,
       dofs,
@@ -129,16 +130,16 @@ class KinematicsKitTests {
     var base = builder.addBody("base");
     var link1 = builder.addBody("link1");
     var link2 = builder.addBody("link2");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("j1", JointKind.Revolute, base, link1, Transform.identity(), Transform.identity(), z);
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("j1", JointKind.Revolute, base, link1, Transform3.identity(), Transform3.identity(), z);
     builder.addJoint("j2",
       JointKind.Revolute,
       link1,
       link2,
-      Transform.translation(1.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(1.0, 0.0, 0.0),
+      Transform3.identity(),
       z);
-    var tip = builder.addFrame("tip", link2, Transform.translation(0.7, 0.0, 0.0));
+    var tip = builder.addFrame("tip", link2, Transform3.fromTranslation(0.7, 0.0, 0.0));
     var model = builder.build();
     check(model.dofCount() == 2, "planar 2R has two DOFs");
     var state = new KinematicState(model);
@@ -162,14 +163,14 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base");
     var carriage = builder.addBody("carriage");
-    builder.setRootPose(base, Transform.translation(10.0, 0.0, 0.0));
+    builder.setRootPose(base, Transform3.fromTranslation(10.0, 0.0, 0.0));
     builder.addJoint("slide",
       JointKind.Prismatic,
       base,
       carriage,
-      Transform.axisAngle(0.0, 0.0, 1.0, Math.PI * 0.5),
-      Transform.translation(0.0, 0.0, -1.0),
-      new Vector3(2.0, 0.0, 0.0),
+      Transform3.axisAngle(0.0, 0.0, 1.0, Math.PI * 0.5),
+      Transform3.fromTranslation(0.0, 0.0, -1.0),
+      new Vec3(2.0, 0.0, 0.0),
       -5.0,
       5.0);
     var model = builder.build();
@@ -179,10 +180,10 @@ class KinematicsKitTests {
     // The joint frame is turned 90° about Z, so its X axis points along world Y.
     check(near(pose.x, 10.0, 1e-12) && near(pose.y, 3.0, 1e-12) && near(pose.z, -1.0, 1e-12),
       "prismatic motion follows the normalized axis in the joint frame, after the root pose");
-    state.setRootPose(base, Transform.identity());
+    state.setRootPose(base, Transform3.identity());
     pose = KinematicSnapshot.of(state).bodyPose(carriage);
     check(near(pose.x, 0.0, 1e-12) && near(pose.y, 3.0, 1e-12), "a state root pose overrides the model's");
-    rejects(() -> state.setRootPose(carriage, Transform.identity()), "only roots take root poses");
+    rejects(() -> state.setRootPose(carriage, Transform3.identity()), "only roots take root poses");
   }
 
   static function testSnapshotStateChanges():Void {
@@ -193,10 +194,10 @@ class KinematicsKitTests {
       JointKind.Prismatic,
       base,
       carriage,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(1.0, 0.0, 0.0));
-    var tip = builder.addFrame("tip", carriage, Transform.translation(0.0, 0.2, 0.0));
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(1.0, 0.0, 0.0));
+    var tip = builder.addFrame("tip", carriage, Transform3.fromTranslation(0.0, 0.2, 0.0));
     var model = builder.build();
     var state = new KinematicState(model, [0.3]);
     var snapshot = new KinematicSnapshot(model);
@@ -227,10 +228,10 @@ class KinematicsKitTests {
     compare(state.copy()); // Different object, identical configuration.
     state.q[0] = 0.7; // In-place mutations must invalidate the snapshot.
     compare(state);
-    state.setRootPose(base, Transform.translation(2.0, 3.0, 0.0).compose(Transform.axisAngle(0, 0, 1, 0.5)));
+    state.setRootPose(base, Transform3.fromTranslation(2.0, 3.0, 0.0).compose(Transform3.axisAngle(0, 0, 1, 0.5)));
     compare(state);
     compare(state.copy());
-    state.setRootPose(otherRoot, Transform.translation(-1.0, 0.0, 0.0));
+    state.setRootPose(otherRoot, Transform3.fromTranslation(-1.0, 0.0, 0.0));
     compare(state); // A root unrelated to the tool still changes body poses.
     compare(new KinematicState(model, [0.7])); // Restore model roots at the same q.
     state.q[0] = 0.3;
@@ -248,31 +249,31 @@ class KinematicsKitTests {
     var right = builder.addBody("right");
     var table = builder.addBody("table");
     var lid = builder.addBody("lid");
-    var z = new Vector3(0.0, 0.0, 1.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
     builder.addJoint("left_shoulder",
       JointKind.Revolute,
       torso,
       left,
-      Transform.translation(0.0, 0.5, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(0.0, 0.5, 0.0),
+      Transform3.identity(),
       z);
     builder.addJoint("right_shoulder",
       JointKind.Revolute,
       torso,
       right,
-      Transform.translation(0.0, -0.5, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(0.0, -0.5, 0.0),
+      Transform3.identity(),
       z);
-    builder.setRootPose(table, Transform.translation(3.0, 0.0, 0.0));
+    builder.setRootPose(table, Transform3.fromTranslation(3.0, 0.0, 0.0));
     builder.addJoint("hinge",
       JointKind.Revolute,
       table,
       lid,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(1.0, 0.0, 0.0));
-    var leftHand = builder.addFrame("left_hand", left, Transform.translation(1.0, 0.0, 0.0));
-    var rightHand = builder.addFrame("right_hand", right, Transform.translation(1.0, 0.0, 0.0));
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(1.0, 0.0, 0.0));
+    var leftHand = builder.addFrame("left_hand", left, Transform3.fromTranslation(1.0, 0.0, 0.0));
+    var rightHand = builder.addFrame("right_hand", right, Transform3.fromTranslation(1.0, 0.0, 0.0));
     var model = builder.build();
     check(model.dofCount() == 3, "forest exposes every tree DOF");
     var snapshot = KinematicSnapshot.of(new KinematicState(model, [Math.PI * 0.5, -Math.PI * 0.5, 0.2]));
@@ -290,14 +291,14 @@ class KinematicsKitTests {
     var gearA = builder.addBody("gear_a");
     var gearB = builder.addBody("gear_b");
     var gearC = builder.addBody("gear_c");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("a", JointKind.Revolute, base, gearA, Transform.identity(), Transform.identity(), z, -2.0, 2.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("a", JointKind.Revolute, base, gearA, Transform3.identity(), Transform3.identity(), z, -2.0, 2.0);
     builder.addJoint("b",
       JointKind.Revolute,
       base,
       gearB,
-      Transform.translation(1.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(1.0, 0.0, 0.0),
+      Transform3.identity(),
       z,
       -1.0,
       3.0);
@@ -305,8 +306,8 @@ class KinematicsKitTests {
       JointKind.Revolute,
       base,
       gearC,
-      Transform.translation(2.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(2.0, 0.0, 0.0),
+      Transform3.identity(),
       z);
     // Chain c <- b <- a, declared target-first to exercise ordering.
     builder.couple("c", "b", 2.0, 0.5);
@@ -324,8 +325,8 @@ class KinematicsKitTests {
 
     var tight = new KinematicModelBuilder();
     var tb = tight.addBody("base"), t1 = tight.addBody("one"), t2 = tight.addBody("two");
-    tight.addJoint("p", JointKind.Revolute, tb, t1, Transform.identity(), Transform.identity(), z, -2.0, 2.0);
-    tight.addJoint("q", JointKind.Revolute, tb, t2, Transform.identity(), Transform.identity(), z, 0.0, 1.0);
+    tight.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), z, -2.0, 2.0);
+    tight.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z, 0.0, 1.0);
     tight.couple("q", "p", 1.0, 0.0);
     var tightModel = tight.build();
     check(tightModel.dofLower[0] == 0.0 && tightModel.dofUpper[0] == 1.0, "tighter coupled limits win");
@@ -336,29 +337,29 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base"), bx = builder.addBody("bx"), head = builder.addBody("head");
     var ba = builder.addBody("ba"), bb = builder.addBody("bb"), bc = builder.addBody("bc");
-    var z = new Vector3(0.0, 0.0, 1.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
     builder.addJoint("x",
       JointKind.Prismatic,
       base,
       bx,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(1.0, 0.0, 0.0),
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(1.0, 0.0, 0.0),
       -1.0,
       1.0);
     builder.addJoint("y",
       JointKind.Prismatic,
       bx,
       head,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(0.0, 1.0, 0.0),
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(0.0, 1.0, 0.0),
       -1.0,
       1.0);
-    builder.addJoint("a", JointKind.Revolute, base, ba, Transform.identity(), Transform.identity(), z);
-    builder.addJoint("b", JointKind.Revolute, base, bb, Transform.identity(), Transform.identity(), z);
-    builder.addJoint("c", JointKind.Revolute, base, bc, Transform.identity(), Transform.identity(), z);
-    var tip = builder.addFrame("tip", ba, Transform.translation(1.0, 0.0, 0.0));
+    builder.addJoint("a", JointKind.Revolute, base, ba, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("b", JointKind.Revolute, base, bb, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("c", JointKind.Revolute, base, bc, Transform3.identity(), Transform3.identity(), z);
+    var tip = builder.addFrame("tip", ba, Transform3.fromTranslation(1.0, 0.0, 0.0));
     builder.couple("a", "x", 1.0, 0.0);
     builder.couple("a", "y", 1.0, 0.25);
     builder.couple("b", "x", 1.0, 0.0);
@@ -394,8 +395,8 @@ class KinematicsKitTests {
     var threw = false;
     var twice = new KinematicModelBuilder();
     var tb = twice.addBody("base"), t1 = twice.addBody("one"), t2 = twice.addBody("two");
-    twice.addJoint("p", JointKind.Revolute, tb, t1, Transform.identity(), Transform.identity(), z);
-    twice.addJoint("q", JointKind.Revolute, tb, t2, Transform.identity(), Transform.identity(), z);
+    twice.addJoint("p", JointKind.Revolute, tb, t1, Transform3.identity(), Transform3.identity(), z);
+    twice.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z);
     twice.couple("p", "q", 1.0, 0.0);
     twice.couple("q", "p", 1.0, 0.0);
     try twice.build() catch (error:Dynamic) threw = true;
@@ -425,7 +426,7 @@ class KinematicsKitTests {
         body,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        new Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -481,31 +482,31 @@ class KinematicsKitTests {
   }
 
   static function testCompileErrors():Void {
-    var z = new Vector3(0.0, 0.0, 1.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c"), d = b.addBody("d");
-      b.addJoint("one", JointKind.Fixed, a, d, Transform.identity(), Transform.identity());
-      b.addJoint("two", JointKind.Fixed, c, d, Transform.identity(), Transform.identity());
+      b.addJoint("one", JointKind.Fixed, a, d, Transform3.identity(), Transform3.identity());
+      b.addJoint("two", JointKind.Fixed, c, d, Transform3.identity(), Transform3.identity());
       b.build();
     }, "a body with two parent joints is rejected");
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c");
-      b.addJoint("one", JointKind.Fixed, a, c, Transform.identity(), Transform.identity());
-      b.addJoint("two", JointKind.Fixed, c, a, Transform.identity(), Transform.identity());
+      b.addJoint("one", JointKind.Fixed, a, c, Transform3.identity(), Transform3.identity());
+      b.addJoint("two", JointKind.Fixed, c, a, Transform3.identity(), Transform3.identity());
       b.build();
     }, "a cycle is rejected");
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform.identity(), Transform.identity(), new Vector3(0, 0, 0));
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), new Vec3(0, 0, 0));
     }, "a zero axis is rejected");
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c"), d = b.addBody("d");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform.identity(), Transform.identity(), z);
-      b.addJoint("two", JointKind.Revolute, a, d, Transform.identity(), Transform.identity(), z);
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), z);
+      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), z);
       b.couple("two", "one", 1.0, 0.0);
       b.couple("two", "one", 2.0, 0.0);
       b.build();
@@ -513,8 +514,8 @@ class KinematicsKitTests {
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c"), d = b.addBody("d");
-      b.addJoint("one", JointKind.Revolute, a, c, Transform.identity(), Transform.identity(), z);
-      b.addJoint("two", JointKind.Revolute, a, d, Transform.identity(), Transform.identity(), z);
+      b.addJoint("one", JointKind.Revolute, a, c, Transform3.identity(), Transform3.identity(), z);
+      b.addJoint("two", JointKind.Revolute, a, d, Transform3.identity(), Transform3.identity(), z);
       b.couple("two", "one", 1.0, 0.0);
       b.couple("one", "two", 1.0, 0.0);
       b.build();
@@ -527,7 +528,7 @@ class KinematicsKitTests {
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a"), c = b.addBody("c");
-      b.addJoint("one", JointKind.Fixed, a, c, new Transform(0, 0, 0, 0, 0, 0, 2), Transform.identity());
+      b.addJoint("one", JointKind.Fixed, a, c, new Transform3(0, 0, 0, 0, 0, 0, 2), Transform3.identity());
     }, "a non-unit quaternion is rejected");
   }
 
@@ -535,10 +536,10 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var ground = builder.addBody("ground");
     var crank = builder.addBody("crank");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("pivot", JointKind.Revolute, ground, crank, Transform.identity(), Transform.identity(), z);
-    var pin = builder.addFrame("pin", crank, Transform.translation(1.0, 0.0, 0.0));
-    var anchor = builder.addFrame("anchor", ground, Transform.translation(1.0, 0.0, 0.0));
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("pivot", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
+    var pin = builder.addFrame("pin", crank, Transform3.fromTranslation(1.0, 0.0, 0.0));
+    var anchor = builder.addFrame("anchor", ground, Transform3.fromTranslation(1.0, 0.0, 0.0));
     builder.addClosure("loop", ClosureKind.Revolute, pin, anchor, z, 1e-3);
     var model = builder.build();
     check(model.closureCount() == 1 && model.closureIndex("loop") == 0, "closures are recorded");
@@ -546,7 +547,7 @@ class KinematicsKitTests {
     rejects(() -> {
       var b = new KinematicModelBuilder();
       var a = b.addBody("a");
-      var f = b.addFrame("f", a, Transform.identity());
+      var f = b.addFrame("f", a, Transform3.identity());
       b.addClosure("bad", ClosureKind.Revolute, f, f);
     }, "a revolute closure needs an axis");
   }
@@ -554,7 +555,7 @@ class KinematicsKitTests {
   static function planarArm(links:Array<Float>):KinematicModel {
     var builder = new KinematicModelBuilder();
     var previous = builder.addBody("base");
-    var z = new Vector3(0.0, 0.0, 1.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
     var reach = 0.0;
     for (i in 0...links.length) {
       var body = builder.addBody('link$i');
@@ -562,15 +563,15 @@ class KinematicsKitTests {
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(reach, 0.0, 0.0),
-        Transform.identity(),
+        Transform3.fromTranslation(reach, 0.0, 0.0),
+        Transform3.identity(),
         z,
         -3.0,
         3.0);
       reach = links[i];
       previous = body;
     }
-    builder.addFrame("tip", previous, Transform.translation(reach, 0.0, 0.0));
+    builder.addFrame("tip", previous, Transform3.fromTranslation(reach, 0.0, 0.0));
     return builder.build();
   }
 
@@ -584,7 +585,7 @@ class KinematicsKitTests {
       "DLS reaches a reachable planar pose");
     check(solution.rank == 2 && solution.freeDofs == 0, "a planar pose task has full rank over two DOFs");
 
-    var far = Transform.translation(10.0, 0.0, 0.0);
+    var far = Transform3.fromTranslation(10.0, 0.0, 0.0);
     var unreachable = DampedLeastSquares.solve(new KinematicProblem(model).add(FrameTask.atFrame(model,
       tip,
       far,
@@ -609,7 +610,7 @@ class KinematicsKitTests {
     // Three planar links: a position-only target leaves one DOF free.
     var model = planarArm([1.0, 0.8, 0.5]);
     var tip = model.frameIndex("tip");
-    var target = new Transform(1.2, 0.9, 0.0, 0.0, 0.0, 0.0, 1.0);
+    var target = new Transform3(1.2, 0.9, 0.0, 0.0, 0.0, 0.0, 1.0);
     var solution = LevenbergMarquardt.solve(new KinematicProblem(model).add(FrameTask.atFrame(model,
       tip,
       target,
@@ -628,12 +629,12 @@ class KinematicsKitTests {
     var base = builder.addBody("base");
     var bodies = [base];
     var axes = [
-      new Vector3(0, 0, 1),
-      new Vector3(0, 1, 0),
-      new Vector3(0, 1, 0),
-      new Vector3(1, 0, 0),
-      new Vector3(0, 1, 0),
-      new Vector3(1, 0, 0)
+      new Vec3(0, 0, 1),
+      new Vec3(0, 1, 0),
+      new Vec3(0, 1, 0),
+      new Vec3(1, 0, 0),
+      new Vec3(0, 1, 0),
+      new Vec3(1, 0, 0)
     ];
     for (i in 0...6) {
       var body = builder.addBody('w$i');
@@ -641,15 +642,15 @@ class KinematicsKitTests {
         JointKind.Revolute,
         bodies[i],
         body,
-        Transform.translation(i == 1 ? 0.0 : 0.3, 0.0, i == 0 ? 0.4 : 0.0),
-        Transform.identity(),
+        Transform3.fromTranslation(i == 1 ? 0.0 : 0.3, 0.0, i == 0 ? 0.4 : 0.0),
+        Transform3.identity(),
         axes[i]);
       bodies.push(body);
     }
-    var tool = builder.addFrame("tool", bodies[6], Transform.translation(0.1, 0.0, 0.0));
+    var tool = builder.addFrame("tool", bodies[6], Transform3.fromTranslation(0.1, 0.0, 0.0));
     var arm = builder.build();
     var goal = KinematicSnapshot.of(new KinematicState(arm, [0.4, -0.3, 0.6, 0.2, -0.5, 1.1])).framePose(tool);
-    var rolled = goal.compose(Transform.axisAngle(0.0, 0.0, 1.0, 1.3));
+    var rolled = goal.compose(Transform3.axisAngle(0.0, 0.0, 1.0, 1.3));
     var aligned = LevenbergMarquardt.solve(new KinematicProblem(arm).add(FrameTask.atFrame(arm,
       tool,
       rolled,
@@ -669,7 +670,7 @@ class KinematicsKitTests {
   static function testPostureResolvesRedundancy():Void {
     var model = planarArm([1.0, 0.8, 0.5]);
     var tip = model.frameIndex("tip");
-    var target = new Transform(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+    var target = new Transform3(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
     function solveNear(posture:Array<Float>):Array<Float> {
       var problem = new KinematicProblem(model).add(FrameTask.atFrame(model,
         tip,
@@ -703,24 +704,24 @@ class KinematicsKitTests {
         left,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(0, 0, 1));
+        new Vec3(0, 0, 1));
       builder.addJoint("l2",
         JointKind.Prismatic,
         left,
         leftTip,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(1, 0, 0));
+        new Vec3(1, 0, 0));
       builder.addJoint("r1",
         JointKind.Revolute,
         root,
         right,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(0, 1, 0));
+        new Vec3(0, 1, 0));
       var a = builder.addFrame("a", leftTip, randomTransform(rng));
       var b = builder.addFrame("b", right, randomTransform(rng));
-      builder.addClosure("loop", kind, a, b, new Vector3(0.2, -0.4, 1.0));
+      builder.addClosure("loop", kind, a, b, new Vec3(0.2, -0.4, 1.0));
       var model = builder.build();
       var task = new ClosureTask(model, 0, 1.0, 1.0);
       var rows = task.rowCount(), n = model.dofCount();
@@ -759,26 +760,26 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var ground = builder.addBody("ground");
     var crank = builder.addBody("crank"), coupler = builder.addBody("coupler"), rocker = builder.addBody("rocker");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform.identity(), Transform.identity(), z);
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
     builder.addJoint("coupler",
       JointKind.Revolute,
       crank,
       coupler,
-      Transform.translation(1.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(1.0, 0.0, 0.0),
+      Transform3.identity(),
       z);
     builder.addJoint("rocker",
       JointKind.Revolute,
       ground,
       rocker,
-      Transform.translation(2.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(2.0, 0.0, 0.0),
+      Transform3.identity(),
       z,
       rockerLower,
       rockerUpper);
-    var couplerEnd = builder.addFrame("coupler_end", coupler, Transform.translation(2.2, 0.0, 0.0));
-    var rockerEnd = builder.addFrame("rocker_end", rocker, Transform.translation(1.5, 0.0, 0.0));
+    var couplerEnd = builder.addFrame("coupler_end", coupler, Transform3.fromTranslation(2.2, 0.0, 0.0));
+    var rockerEnd = builder.addFrame("rocker_end", rocker, Transform3.fromTranslation(1.5, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, couplerEnd, rockerEnd, z);
     return builder.build();
   }
@@ -803,10 +804,10 @@ class KinematicsKitTests {
     // A 5.0 coupler cannot close: the residual stops at a stationary configuration.
     var builder = new KinematicModelBuilder();
     var ground = builder.addBody("ground"), link = builder.addBody("link");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("swing", JointKind.Revolute, ground, link, Transform.identity(), Transform.identity(), z);
-    var end = builder.addFrame("end", link, Transform.translation(1.0, 0.0, 0.0));
-    var anchor = builder.addFrame("anchor", ground, Transform.translation(5.0, 0.0, 0.0));
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("swing", JointKind.Revolute, ground, link, Transform3.identity(), Transform3.identity(), z);
+    var end = builder.addFrame("end", link, Transform3.fromTranslation(1.0, 0.0, 0.0));
+    var anchor = builder.addFrame("anchor", ground, Transform3.fromTranslation(5.0, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, end, anchor, z);
     var impossible = builder.build();
     var conflicting =
@@ -828,22 +829,22 @@ class KinematicsKitTests {
   static function dualArm():KinematicModel {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base"), torso = builder.addBody("torso");
-    var z = new Vector3(0, 0, 1), y = new Vector3(0, 1, 0);
+    var z = new Vec3(0, 0, 1), y = new Vec3(0, 1, 0);
     builder.addJoint("torso",
       JointKind.Revolute,
       base,
       torso,
-      Transform.translation(0, 0, 1.0),
-      Transform.identity(),
+      Transform3.fromTranslation(0, 0, 1.0),
+      Transform3.identity(),
       z,
       -1.5,
       1.5);
     for (side in ["left", "right"]) {
       var previous = torso;
       var offsets = [
-        Transform.translation(0, side == "left" ? 0.3 : -0.3, 0.2),
-        Transform.translation(0.3, 0, 0),
-        Transform.translation(0.25, 0, 0)
+        Transform3.fromTranslation(0, side == "left" ? 0.3 : -0.3, 0.2),
+        Transform3.fromTranslation(0.3, 0, 0),
+        Transform3.fromTranslation(0.25, 0, 0)
       ];
       var axes = [z, y, y];
       for (i in 0...3) {
@@ -853,13 +854,13 @@ class KinematicsKitTests {
           previous,
           body,
           offsets[i],
-          Transform.identity(),
+          Transform3.identity(),
           axes[i],
           -2.5,
           2.5);
         previous = body;
       }
-      builder.addFrame('${side}_hand', previous, Transform.translation(0.2, 0, 0));
+      builder.addFrame('${side}_hand', previous, Transform3.fromTranslation(0.2, 0, 0));
     }
     return builder.build();
   }
@@ -916,17 +917,17 @@ class KinematicsKitTests {
   static function testCameraLooksAtPart():Void {
     var model = dualArm();
     var left = model.frameIndex("left_hand");
-    var part = new Vector3(0.6, 0.8, 0.9);
+    var part = new Vec3(0.6, 0.8, 0.9);
     // Keep the hand at a height of 1.2 while its X axis looks at the part.
     var hold = FrameTask.atFrame(model,
       left,
-      Transform.translation(0, 0, 1.2),
+      Transform3.fromTranslation(0, 0, 1.2),
       1e-8,
       1e-8,
       null,
       FrameTask.AXIS_Z,
       FrameOrientation.Free);
-    var look = LookAtTask.atFrame(model, left, new Vector3(1, 0, 0), part, 1e-8);
+    var look = LookAtTask.atFrame(model, left, new Vec3(1, 0, 0), part, 1e-8);
     var solution = LevenbergMarquardt.solve(new KinematicProblem(model).setActiveJoints([
       "torso",
       "left_0",
@@ -947,35 +948,35 @@ class KinematicsKitTests {
     // A four-bar next to 200 unrelated hinged plates.
     var builder = new KinematicModelBuilder();
     var ground = builder.addBody("ground");
-    var z = new Vector3(0.0, 0.0, 1.0);
+    var z = new Vec3(0.0, 0.0, 1.0);
     for (i in 0...200) {
       var plate = builder.addBody('plate$i');
       builder.addJoint('plate$i',
         JointKind.Revolute,
         ground,
         plate,
-        Transform.translation(10.0 + i, 0.0, 0.0),
-        Transform.identity(),
+        Transform3.fromTranslation(10.0 + i, 0.0, 0.0),
+        Transform3.identity(),
         z);
     }
     var crank = builder.addBody("crank"), coupler = builder.addBody("coupler"), rocker = builder.addBody("rocker");
-    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform.identity(), Transform.identity(), z);
+    builder.addJoint("crank", JointKind.Revolute, ground, crank, Transform3.identity(), Transform3.identity(), z);
     builder.addJoint("coupler",
       JointKind.Revolute,
       crank,
       coupler,
-      Transform.translation(1.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(1.0, 0.0, 0.0),
+      Transform3.identity(),
       z);
     builder.addJoint("rocker",
       JointKind.Revolute,
       ground,
       rocker,
-      Transform.translation(2.0, 0.0, 0.0),
-      Transform.identity(),
+      Transform3.fromTranslation(2.0, 0.0, 0.0),
+      Transform3.identity(),
       z);
-    var a = builder.addFrame("coupler_end", coupler, Transform.translation(2.2, 0.0, 0.0));
-    var b = builder.addFrame("rocker_end", rocker, Transform.translation(1.5, 0.0, 0.0));
+    var a = builder.addFrame("coupler_end", coupler, Transform3.fromTranslation(2.2, 0.0, 0.0));
+    var b = builder.addFrame("rocker_end", rocker, Transform3.fromTranslation(1.5, 0.0, 0.0));
     builder.addClosure("pin", ClosureKind.Revolute, a, b, z);
     var large = builder.build();
     var seed = [for (_ in 0...large.dofCount()) 0.0];
@@ -1008,7 +1009,7 @@ class KinematicsKitTests {
     var arm = planarArm([1.0, 0.8, 0.5]);
     var dlsProblem = new KinematicProblem(arm).add(FrameTask.atFrame(arm,
       arm.frameIndex("tip"),
-      Transform.translation(10.0, 0.0, 0.0),
+      Transform3.fromTranslation(10.0, 0.0, 0.0),
       1e-9,
       1e-9)).add(new PostureTask(arm,
       [0.0, 0.0, 0.0],
@@ -1067,7 +1068,7 @@ class KinematicsKitTests {
   public static function sevenAxisArm():KinematicModel {
     var builder = new KinematicModelBuilder();
     var previous = builder.addBody("base");
-    var z = new Vector3(0, 0, 1), y = new Vector3(0, 1, 0);
+    var z = new Vec3(0, 0, 1), y = new Vec3(0, 1, 0);
     var offsets = [0.34, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0];
     for (i in 0...7) {
       var body = builder.addBody('link$i');
@@ -1075,20 +1076,20 @@ class KinematicsKitTests {
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
-        Transform.identity(),
+        Transform3.fromTranslation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
+        Transform3.identity(),
         i % 2 == 0 ? z : y,
         -2.9,
         2.9);
       previous = body;
     }
-    builder.addFrame("flange", previous, Transform.translation(0, 0, 0.126));
+    builder.addFrame("flange", previous, Transform3.fromTranslation(0, 0, 0.126));
     return builder.build();
   }
 
   static function testSwivelJacobian():Void {
     var model = sevenAxisArm();
-    var origin = new Vector3(0, 0, 0);
+    var origin = new Vec3(0, 0, 0);
     // Shoulder at link1's origin, elbow at link3's, wrist at link5's.
     var task = new SwivelTask(model,
       model.bodyIndex("link1"),
@@ -1099,7 +1100,7 @@ class KinematicsKitTests {
       origin,
       0.0,
       1e-9,
-      new Vector3(1, 0, 0));
+      new Vec3(1, 0, 0));
     var q = [0.3, 0.6, 0.5, -1.2, 0.3, 0.8, 0.2];
     var layout = JacobianLayout.all(model);
     var snapshot = KinematicSnapshot.of(new KinematicState(model, q));
@@ -1126,39 +1127,39 @@ class KinematicsKitTests {
   static function cellWithPositioner():KinematicModel {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base");
-    var z = new Vector3(0, 0, 1), y = new Vector3(0, 1, 0);
+    var z = new Vec3(0, 0, 1), y = new Vec3(0, 1, 0);
     var shoulder = builder.addBody("shoulder"), upper = builder.addBody("upper"), fore = builder.addBody("fore");
     builder.addJoint("a0",
       JointKind.Revolute,
       base,
       shoulder,
-      Transform.translation(0, 0, 0.4),
-      Transform.identity(),
+      Transform3.fromTranslation(0, 0, 0.4),
+      Transform3.identity(),
       z,
       -3,
       3);
-    builder.addJoint("a1", JointKind.Revolute, shoulder, upper, Transform.identity(), Transform.identity(), y, -3, 3);
+    builder.addJoint("a1", JointKind.Revolute, shoulder, upper, Transform3.identity(), Transform3.identity(), y, -3, 3);
     builder.addJoint("a2",
       JointKind.Revolute,
       upper,
       fore,
-      Transform.translation(0.5, 0, 0),
-      Transform.identity(),
+      Transform3.fromTranslation(0.5, 0, 0),
+      Transform3.identity(),
       y,
       -3,
       3);
-    builder.addFrame("tool", fore, Transform.translation(0.4, 0, 0));
+    builder.addFrame("tool", fore, Transform3.fromTranslation(0.4, 0, 0));
     var table = builder.addBody("table");
     builder.addJoint("p0",
       JointKind.Revolute,
       base,
       table,
-      Transform.translation(0.7, 0.2, 0.1),
-      Transform.identity(),
+      Transform3.fromTranslation(0.7, 0.2, 0.1),
+      Transform3.identity(),
       z,
       -3,
       3);
-    builder.addFrame("work", table, Transform.translation(0.1, 0.05, 0.05));
+    builder.addFrame("work", table, Transform3.fromTranslation(0.1, 0.05, 0.05));
     return builder.build();
   }
 
@@ -1166,7 +1167,7 @@ class KinematicsKitTests {
     var model = cellWithPositioner();
     var tool = model.frameIndex("tool"), work = model.frameIndex("work");
     var q = [0.3, -0.4, 0.9, 0.5];
-    var goal = new Transform(0.02, -0.03, 0.08, 0, 0, 0, 1);
+    var goal = new Transform3(0.02, -0.03, 0.08, 0, 0, 0, 1);
     function task():FrameTask return FrameTask.atFrame(model,
       tool,
       goal,
@@ -1229,7 +1230,7 @@ class KinematicsKitTests {
     var seed = new KinematicState(model, [0.25, 0.55, 0.45, -1.15, 0.25, 0.75, 0.15]);
     // The preferred posture is another solution of the same tool pose, at a different swivel: reachable only by
     // moving along the arm's self-motion, which the tool target leaves free.
-    var origin = new Vector3(0, 0, 0);
+    var origin = new Vec3(0, 0, 0);
     var swivel = new SwivelTask(model,
       model.bodyIndex("link1"),
       origin,
@@ -1239,7 +1240,7 @@ class KinematicsKitTests {
       origin,
       0.0,
       1e-9,
-      new Vector3(1, 0, 0));
+      new Vec3(1, 0, 0));
     swivel.target = swivel.angle(KinematicSnapshot.of(new KinematicState(model, reach))) + 0.6;
     var other = DampedLeastSquares.solve(new KinematicProblem(model).add(FrameTask.atFrame(model, flange, goal, 1e-10,
       1e-10)).add(swivel),
@@ -1287,7 +1288,7 @@ class KinematicsKitTests {
     var builder = new KinematicModelBuilder();
     var cart = builder.addBody("cart");
     var previous = cart;
-    var z = new Vector3(0, 0, 1);
+    var z = new Vec3(0, 0, 1);
     var reach = 0.0;
     for (i in 0...3) {
       var body = builder.addBody('m$i');
@@ -1295,15 +1296,15 @@ class KinematicsKitTests {
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(reach, 0, i == 0 ? 0.5 : 0.0),
-        Transform.identity(),
+        Transform3.fromTranslation(reach, 0, i == 0 ? 0.5 : 0.0),
+        Transform3.identity(),
         z,
         -2.8,
         2.8);
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
-    builder.addFrame("tool", previous, Transform.translation(reach, 0, 0));
+    builder.addFrame("tool", previous, Transform3.fromTranslation(reach, 0, 0));
     return builder.build();
   }
 
@@ -1315,7 +1316,7 @@ class KinematicsKitTests {
       var layout = problem.layout();
       var state = new KinematicState(model, [0.4, -0.7, 0.3]);
       state.setRootPose(cart,
-        new Transform(0.3, -0.2, 0.1, 0, 0, 0, 1).compose(Transform.axisAngle(0.6, 0.0, 0.8, 0.7)));
+        new Transform3(0.3, -0.2, 0.1, 0, 0, 0, 1).compose(Transform3.axisAngle(0.6, 0.0, 0.8, 0.7)));
       var snapshot = KinematicSnapshot.of(state);
       var pose = snapshot.framePose(tool);
       var jacobian = [for (_ in 0...6 * layout.width) 0.0];
@@ -1347,7 +1348,7 @@ class KinematicsKitTests {
     var model = mobileArm();
     var cart = model.bodyIndex("cart"), tool = model.frameIndex("tool");
     var seed = new KinematicState(model, [0.3, 0.4, -0.2]);
-    var far = Transform.translation(5.0, 1.0, 0.5);
+    var far = Transform3.fromTranslation(5.0, 1.0, 0.5);
     function task() return FrameTask.atFrame(model,
       tool,
       far,
@@ -1370,7 +1371,7 @@ class KinematicsKitTests {
     check(seed.rootPose(cart).x == 0.0, "the seed's root pose is untouched");
 
     // Within the arm's reach: damping the base keeps it (nearly) still and lets the arm do the work.
-    var near = Transform.translation(1.6, 0.9, 0.5);
+    var near = Transform3.fromTranslation(1.6, 0.9, 0.5);
     function baseTravel(damping:Float):Float {
       var problem = new KinematicProblem(model).setRootMotion(cart, RootMotion.Planar).add(FrameTask.atFrame(model,
         tool,
@@ -1394,13 +1395,14 @@ class KinematicsKitTests {
     // A free box with three corner frames; targets are those corners under an unknown pose.
     var builder = new KinematicModelBuilder();
     var box = builder.addBody("box");
-    var corners = [new Vector3(0.2, 0.0, 0.0), new Vector3(0.0, 0.3, 0.0), new Vector3(0.0, 0.0, 0.4)];
-    for (i in 0...3) builder.addFrame('corner$i', box, Transform.translation(corners[i].x, corners[i].y, corners[i].z));
+    var corners = [new Vec3(0.2, 0.0, 0.0), new Vec3(0.0, 0.3, 0.0), new Vec3(0.0, 0.0, 0.4)];
+    for (i in 0...3) builder.addFrame('corner$i', box,
+      Transform3.fromTranslation(corners[i].x, corners[i].y, corners[i].z));
     var model = builder.build();
-    var truth = new Transform(1.5, -0.7, 2.0, 0, 0, 0, 1).compose(Transform.axisAngle(0.0, 0.6, 0.8, 2.5));
+    var truth = new Transform3(1.5, -0.7, 2.0, 0, 0, 0, 1).compose(Transform3.axisAngle(0.0, 0.6, 0.8, 2.5));
     var problem = new KinematicProblem(model).setRootMotion(box, RootMotion.Floating);
     for (i in 0...3) {
-      var target = truth.compose(Transform.translation(corners[i].x, corners[i].y, corners[i].z));
+      var target = truth.compose(Transform3.fromTranslation(corners[i].x, corners[i].y, corners[i].z));
       problem.add(FrameTask.atFrame(model,
         model.frameIndex('corner$i'),
         target,
@@ -1437,19 +1439,19 @@ class KinematicsKitTests {
 
   // -- helpers ---------------------------------------------------------
 
-  static function randomTransform(rng:Rng):Transform {
+  static function randomTransform(rng:Rng):Transform3 {
     var ax = rng.signed(), ay = rng.signed(), az = rng.signed() + 0.1;
     var norm = Math.sqrt(ax * ax + ay * ay + az * az);
-    return new Transform(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
-      1.0).compose(Transform.axisAngle(ax / norm,
+    return new Transform3(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
+      1.0).compose(Transform3.axisAngle(ax / norm,
       ay / norm,
       az / norm,
       rng.signed() * 2.0));
   }
 
   /** Rotation vector of `to · from⁻¹`, in world coordinates. */
-  static function logMap(from:Transform, to:Transform):Vector3 {
-    var delta = to.compose(new Transform(0, 0, 0, -from.qx, -from.qy, -from.qz, from.qw));
+  static function logMap(from:Transform3, to:Transform3):Vec3 {
+    var delta = to.compose(new Transform3(0, 0, 0, -from.qx, -from.qy, -from.qz, from.qw));
     var x = delta.qx, y = delta.qy, z = delta.qz, w = delta.qw;
     if (w < 0.0) {
       x = -x;
@@ -1458,9 +1460,9 @@ class KinematicsKitTests {
       w = -w;
     }
     var s = Math.sqrt(x * x + y * y + z * z);
-    if (s < 1e-15) return new Vector3(2 * x, 2 * y, 2 * z);
+    if (s < 1e-15) return new Vec3(2 * x, 2 * y, 2 * z);
     var angle = 2.0 * Math.atan2(s, w);
-    return new Vector3(x / s * angle, y / s * angle, z / s * angle);
+    return new Vec3(x / s * angle, y / s * angle, z / s * angle);
   }
 
   static function near(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;

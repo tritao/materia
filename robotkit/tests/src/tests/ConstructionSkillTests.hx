@@ -4,7 +4,6 @@ import motionkit.robot.PlanningLimits;
 
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import processkit.motion.SurfacePlanRunner;
 import processkit.perception.SimulatedSurfaceScanner;
@@ -255,7 +254,7 @@ class ConstructionSkillTests {
       Transform3.identity(),
       ToolGeometry.box(new Vec3(0.05, 0.05, 0.05)));
     var obstacles = new CollisionDescription();
-    obstacles.addFixed("wall", CollisionPose.identity(), Box(10, 10, 10), 0);
+    obstacles.addFixed("wall", spatialkit.Transform3.identity(), Box(10, 10, 10), 0);
     var worlds = 0;
     var cell = new ToolPlanningContext(mounted, obstacles, () -> {
       worlds++;

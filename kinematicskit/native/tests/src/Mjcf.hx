@@ -1,6 +1,6 @@
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModel;
-import kinematicskit.Transform;
+import spatialkit.Transform3;
 import std.text.StringBuilder;
 
 /**
@@ -25,7 +25,7 @@ class Mjcf {
     return out.toString();
   }
 
-  static function writeBody(model:KinematicModel, body:Int, pose:Transform, joint:Int, out:StringBuilder):Void {
+  static function writeBody(model:KinematicModel, body:Int, pose:Transform3, joint:Int, out:StringBuilder):Void {
     out.append('<body name="${model.bodyIds[body]}" pos="${pose.x} ${pose.y} ${pose.z}" quat="${pose.qw} ${pose.qx} ${pose.qy} ${pose.qz}">');
     out.append('<inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>');
     if (joint >= 0 && model.jointKind[joint] != JointKind.Fixed) {
@@ -52,7 +52,7 @@ class Mjcf {
     out.append('</body>');
   }
 
-  static function flat(values:Array<Float>, index:Int):Transform return new Transform(values[index * 7],
+  static function flat(values:Array<Float>, index:Int):Transform3 return new Transform3(values[index * 7],
     values[index * 7 + 1],
     values[index * 7 + 2],
     values[index * 7 + 3],

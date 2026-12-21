@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Vec3;
+
 /**
  * Two bodies within the influence distance of each other (COLLISION.md
  * CL-D4, CL5), as a collision world reports them: the closest points on each
@@ -11,18 +13,18 @@ package kinematicskit;
 class AvoidancePair {
   public final bodyA:Int;
   public final bodyB:Int;
-  public final pointA:Vector3;
-  public final pointB:Vector3;
-  public final normal:Vector3;
+  public final pointA:Vec3;
+  public final pointB:Vec3;
+  public final normal:Vec3;
   public final distance:Float;
   public final safety:Float;
   public final influence:Float;
 
   public function new(bodyA:Int,
       bodyB:Int,
-      pointA:Vector3,
-      pointB:Vector3,
-      normal:Vector3,
+      pointA:Vec3,
+      pointB:Vec3,
+      normal:Vec3,
       distance:Float,
       safety:Float,
       influence:Float) {

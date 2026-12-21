@@ -5,6 +5,7 @@
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": { "path": "../../spatialkit" },
     "processkit": { "path": ".." },
     "scenekit": { "path": "../../scenekit" },
     "cnckit": { "path": "../../cnckit" },

@@ -9,8 +9,8 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.sheet.SheetPartPlacement;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectRecord;
-import spatialkit.LengthUnit;
 import pickingstation.PickingStation;
+import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 
 /** Materia preview: stock and cutting layout below, finished CAD panels above it. */

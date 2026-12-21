@@ -3,9 +3,9 @@ package robotkit.kinematics;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeIdentity;
+import spatialkit.Transform3;
 
 /**
  * The effort each joint must exert to hold a robot still against gravity, from its own links' masses and centres of mass:
@@ -75,7 +75,7 @@ class GravityTorques {
   }
 
   /** Places the robot's root (metres) when it is not at the world origin, so gravity is measured in the right frame. */
-  public function mount(root:Transform):Void state.setRootPose(model.bodyIndex(robot.links[0].id), root);
+  public function mount(root:Transform3):Void state.setRootPose(model.bodyIndex(robot.links[0].id), root);
 
   /**
    * The holding effort of every joint on its own (runtime joint order; N m or N), for joint positions `q` in runtime order.

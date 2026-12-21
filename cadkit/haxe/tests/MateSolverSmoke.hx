@@ -150,19 +150,19 @@ class MateSolverSmoke {
 	*/
   static function checkDrag(placed:AssemblyDefinition):Void {
     var start = new AssemblyState(placed).record();
-    var drag = new AssemblyMateDrag(placed, start, "motor", new kinematicskit.Vector3(50, 0, 0));
+    var drag = new AssemblyMateDrag(placed, start, "motor", new spatialkit.Vec3(50, 0, 0));
     var grabbed = drag.grabbedPoint();
     var dx = grabbed.x - 40, dy = grabbed.y + 20;
     near(Math.sqrt(dx * dx + dy * dy), 50, "the grabbed point is 50 mm from the shaft");
     var turn = 0.5, cosine = Math.cos(turn), sine = Math.sin(turn);
-    var target = new kinematicskit.Vector3(40 + dx * cosine - dy * sine, -20 + dx * sine + dy * cosine, grabbed.z);
+    var target = new spatialkit.Vec3(40 + dx * cosine - dy * sine, -20 + dx * sine + dy * cosine, grabbed.z);
     var result = drag.drag(target);
     check(result.following, 'pulled around the shaft, the motor follows: ${result.message}');
     var flange = drag.previewPose("motor");
     near(flange.x, 40, "it stays on the shaft (x)");
     near(flange.y, -20, "it stays on the shaft (y)");
     near(flange.z, 100, "it stays on the face");
-    var up = drag.drag(new kinematicskit.Vector3(target.x, target.y, target.z + 50));
+    var up = drag.drag(new spatialkit.Vec3(target.x, target.y, target.z + 50));
     check(!up.following && StringTools.startsWith(up.message, "Held by its mates"),
       'pulled off the face, it is held: ${up.message}');
     near(drag.previewPose("motor").z, 100, "and stays on the face");
@@ -174,7 +174,7 @@ class MateSolverSmoke {
       "the committed state is the preview (turn)");
     var refused = false;
     try new AssemblyMateDrag(placed,
-      start, "bracket", new kinematicskit.Vector3(0, 0, 0)) catch (_:Dynamic) refused = true;
+      start, "bracket", new spatialkit.Vec3(0, 0, 0)) catch (_:Dynamic) refused = true;
     check(refused, "the grounded bracket is not dragged");
   }
 

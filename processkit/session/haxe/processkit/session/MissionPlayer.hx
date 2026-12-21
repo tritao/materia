@@ -1011,7 +1011,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var half = entry.object.shape.boundingHalfExtents();
         if (half == null) throw 'Joint clearance needs finite geometry for "${entry.id}"';
         vertices = collisionkit.CollisionBounds.of(collisionkit.CollisionGeometry.Box(half.x, half.y, half.z),
-          collisionkit.CollisionPose.identity()).corners();
+          spatialkit.Transform3.identity()).corners();
       }
       var pose = simulation.objectPose(entry.object);
       captured.object(name,

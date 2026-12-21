@@ -1,5 +1,8 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 /**
  * Collects bodies, joints, couplings, frames and closures, then compiles
  * them into an immutable `KinematicModel`. Indices returned by the `add*`
@@ -7,7 +10,7 @@ package kinematicskit;
  */
 class KinematicModelBuilder {
   final bodyIds:Array<String> = [];
-  final bodyRootPoses:Array<Null<Transform>> = [];
+  final bodyRootPoses:Array<Null<Transform3>> = [];
   final joints:Array<JointSpec> = [];
   final couplings:Array<CouplingSpec> = [];
   final frames:Array<FrameSpec> = [];
@@ -29,9 +32,9 @@ class KinematicModelBuilder {
   }
 
   /** The pose a root body takes when the state does not override it (identity by default). */
-  public function setRootPose(body:Int, pose:Transform):Void {
+  public function setRootPose(body:Int, pose:Transform3):Void {
     requireBody(body);
-    bodyRootPoses[body] = Transform.checked(pose, 'Root pose of body "${bodyIds[body]}"');
+    bodyRootPoses[body] = Transform3.checked(pose, 'Root pose of body "${bodyIds[body]}"');
   }
 
   /**
@@ -43,9 +46,9 @@ class KinematicModelBuilder {
       kind:JointKind,
       parent:Int,
       child:Int,
-      parentTJoint:Transform,
-      jointTChild:Transform,
-      ?axis:Vector3,
+      parentTJoint:Transform3,
+      jointTChild:Transform3,
+      ?axis:Vec3,
       ?lower:Float,
       ?upper:Float,
       ?defaultValue:Float = 0.0,
@@ -78,8 +81,8 @@ class KinematicModelBuilder {
       kind,
       parent,
       child,
-      Transform.checked(parentTJoint, 'Kinematic joint "$id" parent frame'),
-      Transform.checked(jointTChild, 'Kinematic joint "$id" child frame'),
+      Transform3.checked(parentTJoint, 'Kinematic joint "$id" parent frame'),
+      Transform3.checked(jointTChild, 'Kinematic joint "$id" child frame'),
       ax,
       ay,
       az,
@@ -100,12 +103,12 @@ class KinematicModelBuilder {
     couplings.push(new CouplingSpec(target, source, ratio, offset));
   }
 
-  public function addFrame(id:String, body:Int, bodyTFrame:Transform):Int {
+  public function addFrame(id:String, body:Int, bodyTFrame:Transform3):Int {
     requireId(id, "Kinematic frame");
     if (frameIndexById.exists(id)) throw 'Kinematic frame "$id" is declared more than once';
     requireBody(body);
     frameIndexById.set(id, frames.length);
-    frames.push(new FrameSpec(id, body, Transform.checked(bodyTFrame, 'Kinematic frame "$id"')));
+    frames.push(new FrameSpec(id, body, Transform3.checked(bodyTFrame, 'Kinematic frame "$id"')));
     return frames.length - 1;
   }
 
@@ -126,7 +129,7 @@ class KinematicModelBuilder {
       kind:ClosureKind,
       frameA:Int,
       frameB:Int,
-      ?axis:Vector3,
+      ?axis:Vec3,
       ?tolerance:Float,
       value:Float = 0):Int {
     requireId(id, "Kinematic closure");
@@ -319,9 +322,11 @@ class KinematicModelBuilder {
       if (joint >= 0) bodyRoot[body] = bodyRoot[joints[joint].parent];
     }
 
-    var rootPoses:Array<Transform> = [];
-    for (body in 0...bodyCount) rootPoses.push(bodyRootPoses[body]
-      == null ? Transform.identity() : bodyRootPoses[body]);
+    var rootPoses:Array<Transform3> = [];
+    for (body in 0...bodyCount) {
+      var pose = bodyRootPoses[body];
+      rootPoses.push(pose == null ? Transform3.identity() : pose);
+    }
 
     var parts = new KinematicModelParts();
     parts.bodyIds = bodyIds.copy();
@@ -401,17 +406,9 @@ class KinematicModelBuilder {
     return index;
   }
 
-  static function flatten(values:Array<Transform>):Array<Float> {
+  static function flatten(values:Array<Transform3>):Array<Float> {
     var result:Array<Float> = [];
-    for (value in values) {
-      result.push(value.x);
-      result.push(value.y);
-      result.push(value.z);
-      result.push(value.qx);
-      result.push(value.qy);
-      result.push(value.qz);
-      result.push(value.qw);
-    }
+    for (value in values) value.writeTo(result);
     return result;
   }
 
@@ -429,8 +426,8 @@ private class JointSpec {
   public final kind:JointKind;
   public final parent:Int;
   public final child:Int;
-  public final parentTJoint:Transform;
-  public final jointTChild:Transform;
+  public final parentTJoint:Transform3;
+  public final jointTChild:Transform3;
   public final ax:Float;
   public final ay:Float;
   public final az:Float;
@@ -443,8 +440,8 @@ private class JointSpec {
       kind:JointKind,
       parent:Int,
       child:Int,
-      parentTJoint:Transform,
-      jointTChild:Transform,
+      parentTJoint:Transform3,
+      jointTChild:Transform3,
       ax:Float,
       ay:Float,
       az:Float,
@@ -485,9 +482,9 @@ private class CouplingSpec {
 private class FrameSpec {
   public final id:String;
   public final body:Int;
-  public final bodyTFrame:Transform;
+  public final bodyTFrame:Transform3;
 
-  public function new(id:String, body:Int, bodyTFrame:Transform) {
+  public function new(id:String, body:Int, bodyTFrame:Transform3) {
     this.id = id;
     this.body = body;
     this.bodyTFrame = bodyTFrame;

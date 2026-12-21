@@ -16,7 +16,7 @@ class RobotLinkBounds {
   }
 
   public static function radius(shape:CollisionShape):Float return collisionkit.CollisionBounds.of(shape.geometry,
-    collisionkit.CollisionPose.identity(),
+    spatialkit.Transform3.identity(),
     shape.inflation).radius;
 
   /** Applies a link's world rotation to a link-local collision centre. */

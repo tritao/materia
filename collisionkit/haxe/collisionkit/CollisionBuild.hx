@@ -1,6 +1,6 @@
 package collisionkit;
 
-import kinematicskit.Transform;
+import spatialkit.Transform3;
 
 /**
  * A `CollisionDescription` built into a world: the world's id of every
@@ -37,8 +37,8 @@ class CollisionBuild {
    * operation for a grasp, a placement, and a transfer between carriers.
    */
   public function transferBody(body:Int,
-      current:CollisionPose,
-      target:CollisionPose,
+      current:Transform3,
+      target:Transform3,
       fixed:Bool,
       ?contacts:Array<Int>,
       ?releasedPolicy:CollisionDescription):Void {
@@ -47,14 +47,13 @@ class CollisionBuild {
     // Validate and author policy before mutating the physical world.
     if (releasedPolicy == null) description.setHeldContacts(body, namedContacts);
     else description.restoreBodyPolicy(body, releasedPolicy);
-    var from = Transform.checked(current.toTransform(), "Attachment source pose");
-    var to = Transform.checked(target.toTransform(), "Attachment target pose");
+    var from = Transform3.checked(current, "Attachment source pose");
+    var to = Transform3.checked(target, "Attachment target pose");
     var delta = to.inverse().compose(from);
     for (i in 0...description.objects.length) {
       var shape = description.objects[i];
       if (shape.body != body) continue;
-      var old = shape.offset;
-      var offset = CollisionPose.fromTransform(delta.compose(old.toTransform()));
+      var offset = delta.compose(shape.offset);
       world.attach(objects[i], bodies[body], offset);
       description.replaceObject(i,
         new DescribedObject(shape.name,

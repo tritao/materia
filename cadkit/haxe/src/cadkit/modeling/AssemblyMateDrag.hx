@@ -8,11 +8,11 @@ import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.LevenbergMarquardt;
 import kinematicskit.SolverWorkspace;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** One update of a mate drag: whether the grabbed point reached its target, and if not how far off it stayed. */
 class AssemblyMateDragResult {
@@ -59,7 +59,7 @@ class AssemblyMateDrag {
 		`state` the configuration to start from, `grabPoint` the point that follows the targets, in the occurrence's
 		own frame and the assembly's length unit. Throws when the mates cannot move the occurrence.
 	*/
-  public function new(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vector3) {
+  public function new(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vec3) {
     this.definition = definition;
     this.start = state;
     this.occurrence = occurrence;
@@ -70,7 +70,7 @@ class AssemblyMateDrag {
     preview = setup.seed.copy();
     snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(preview);
-    var offset = Transform.translation(grabPoint.x, grabPoint.y, grabPoint.z);
+    var offset = Transform3.fromTranslation(grabPoint.x, grabPoint.y, grabPoint.z);
     task = new FrameTask(model,
       body,
       offset,
@@ -91,9 +91,9 @@ class AssemblyMateDrag {
   }
 
   /** Where the grabbed point is in the current preview (world, assembly length unit). */
-  public function grabbedPoint():Vector3 {
+  public function grabbedPoint():Vec3 {
     var pose = task.currentPose(snapshot);
-    return new Vector3(pose.x, pose.y, pose.z);
+    return new Vec3(pose.x, pose.y, pose.z);
   }
 
   /** An occurrence's world pose in the current preview (flattened id). */
@@ -101,8 +101,8 @@ class AssemblyMateDrag {
     .body(occurrenceId)));
 
   /** Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it. */
-  public function drag(target:Vector3, ?maxIterations:Int = 40):AssemblyMateDragResult {
-    task.setTarget(Transform.translation(target.x, target.y, target.z));
+  public function drag(target:Vec3, ?maxIterations:Int = 40):AssemblyMateDragResult {
+    task.setTarget(Transform3.fromTranslation(target.x, target.y, target.z));
     var settings = setup.settings;
     var pulled = LevenbergMarquardt.solve(pull,
       preview,

@@ -3,14 +3,11 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
-import collisionkit.CollisionPose;
 import collisionkit.kinematics.ModelBodies;
 import collisionkit.native.NativeCollisionWorld;
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import motionkit.MotionOptions;
 import motionkit.planner.RrtConnect;
 import motionkit.program.Blend;
@@ -21,6 +18,8 @@ import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.StructuredJointPathPlanner;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 import std.text.StringBuilder;
 
@@ -136,9 +135,9 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
   static function testScratchRoots():Void {
     var scene = maze(), q = [-0.8, 0.0];
     check(scene.space.invalid(q) == null, "scratch FK starts at the reference root");
-    scene.space.bodies.reference.setRootPose(0, Transform.translation(0.8, 0.6, 0));
+    scene.space.bodies.reference.setRootPose(0, Transform3.fromTranslation(0.8, 0.6, 0));
     check(scene.space.invalid(q) != null, "scratch FK observes an updated reference root");
-    scene.space.bodies.reference.setRootPose(0, Transform.identity());
+    scene.space.bodies.reference.setRootPose(0, Transform3.identity());
     check(scene.space.invalid(q) == null, "scratch FK clears after restoring the root");
     var expected = scene.space.bodies.poses(scene.space.bodies.state(q)), out:Array<Float> = [42.0];
     scene.space.bodies.posesInto(scene.space.bodies.state(q), out);
@@ -187,18 +186,18 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       JointKind.Prismatic,
       base,
       slideX,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(1, 0, 0),
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(1, 0, 0),
       -1,
       1);
     builder.addJoint("y",
       JointKind.Prismatic,
       slideX,
       slideY,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(0, 1, 0),
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(0, 1, 0),
       -1,
       1);
     var model = builder.build();
@@ -210,10 +209,10 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       new KinematicState(model, [-0.8, 0.5]),
       "start",
       true);
-    description.addObject("ball", bodies.bodies[2], CollisionPose.identity(), CollisionGeometry.Sphere(0.05));
+    description.addObject("ball", bodies.bodies[2], Transform3.identity(), CollisionGeometry.Sphere(0.05));
     bodies.declare();
-    description.addFixed("wall-low", CollisionPose.translation(0, -0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
-    description.addFixed("wall-high", CollisionPose.translation(0, 0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
+    description.addFixed("wall-low", Transform3.fromTranslation(0, -0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
+    description.addFixed("wall-high", Transform3.fromTranslation(0, 0.58, 0), CollisionGeometry.Box(0.02, 0.5, 0.2), 1);
     var world = new NativeCollisionWorld();
     var build = description.build(world);
     // ds 5 mm, with a 2 mm planning slack.
@@ -407,15 +406,15 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     var bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
     description.addObject("torch",
       bodies.bodies[model.bodyIndex("wrist_3_link")],
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(WeldPlanningTests.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03)));
     bodies.declare();
     description.addFixed("table",
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(WeldPlanningTests.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0)),
       1);
     description.addFixed("post",
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(WeldPlanningTests.box(tip.x - 0.03,
       tip.x + 0.03,
       tip.y - 0.03,
@@ -451,7 +450,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     var reference = space.bodies.reference;
     var roots:Array<Float> = [];
     for (body in 0...model.bodyCount()) {
-      var pose = model.bodyParentJoint[body] < 0 ? reference.rootPose(body) : Transform.identity();
+      var pose = model.bodyParentJoint[body] < 0 ? reference.rootPose(body) : Transform3.identity();
       roots = roots.concat([pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw]);
     }
     line("roots", reals(roots));
@@ -525,15 +524,15 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     var bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
     description.addObject("torch",
       bodies.bodies[model.bodyIndex("wrist_3_link")],
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(CollisionClearance.vertices(torch.objects[0])));
     bodies.declare();
     description.addFixed("table",
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(CollisionClearance.vertices(table.objects[0])),
       1);
     description.addFixed("post",
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(CollisionClearance.vertices(post.objects[0])),
       1);
     var world = new NativeCollisionWorld();

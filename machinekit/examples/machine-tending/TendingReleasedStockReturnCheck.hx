@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import collisionkit.CollisionDescription;
-import collisionkit.CollisionPose;
+import spatialkit.Transform3;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
@@ -16,7 +16,7 @@ import robotkit.simulation.Simulation;
 /** Recheck only the changed released-stock pair set; never waive a live contact. */
 class TendingReleasedStockReturnCheck {
   static final RESERVE = 0.00012;
-  static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function physical(sim:Simulation, link:Int):AssemblyFrame {
     var p = sim.linkPose(0, link);
     return {
@@ -29,7 +29,7 @@ class TendingReleasedStockReturnCheck {
       qw: p.rotation[3]
     };
   }
-  static function frame(t:Transform):AssemblyFrame return {
+  static function frame(t:Transform3):AssemblyFrame return {
     x: t.x,
     y: t.y,
     z: t.z,
@@ -69,7 +69,7 @@ class TendingReleasedStockReturnCheck {
     }
     var root = physical(sim, identity.linkIndex(model.links[0].id));
     reference.setRootPose(kinematic.bodyIndex(model.links[0].id),
-      new Transform(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
+      new Transform3(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
     var snapshot = new KinematicSnapshot(kinematic);
     snapshot.evaluate(reference);
     var description = new CollisionDescription(0.000001);
@@ -133,7 +133,7 @@ class TendingReleasedStockReturnCheck {
       Allow,
       Allowed);
     description.addFixed("observed released stock",
-      new CollisionPose(released.x, released.y, released.z, released.qx, released.qy, released.qz, released.qw),
+      new Transform3(released.x, released.y, released.z, released.qx, released.qy, released.qz, released.qw),
       Convex(stock.shape.convexVertices()),
       0,
       0,

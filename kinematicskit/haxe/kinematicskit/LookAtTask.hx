@@ -1,5 +1,8 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 /**
  * Points a local axis of a frame (`body · offset`) at a world point, e.g. a
  * camera's optical axis at a part. Two rows: the axis components across the
@@ -23,20 +26,20 @@ class LookAtTask implements KinematicTask {
 
   public function new(model:KinematicModel,
       body:Int,
-      offset:Null<Transform>,
-      axis:Vector3,
-      target:Vector3,
+      offset:Null<Transform3>,
+      axis:Vec3,
+      target:Vec3,
       tolerance:Float,
       ?name:String) {
     if (model == null || body < 0 || body >= model.bodyCount()) throw "Look-at task requires a body of the model";
     if (!(tolerance > 0.0)) throw "Look-at task tolerance must be positive";
-    var norm = axis == null ? 0.0 : Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    var norm = Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
     if (!Math.isFinite(norm) || norm < 1e-12) throw "Look-at task axis must be non-zero";
     this.body = body;
     ux = axis.x / norm;
     uy = axis.y / norm;
     uz = axis.z / norm;
-    FlatTransform.write(offset == null ? Transform.identity() : Transform.checked(offset, "Look-at task offset"),
+    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Look-at task offset"),
       offsetFlat,
       0);
     setTarget(target);
@@ -45,7 +48,7 @@ class LookAtTask implements KinematicTask {
   }
 
   public static function atFrame(model:KinematicModel,
-      frame:Int, axis:Vector3, target:Vector3, tolerance:Float):LookAtTask {
+      frame:Int, axis:Vec3, target:Vec3, tolerance:Float):LookAtTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Look-at task requires a frame of the model";
     return new LookAtTask(model,
       model.frameBody[frame],
@@ -56,8 +59,8 @@ class LookAtTask implements KinematicTask {
       model.frameIds[frame]);
   }
 
-  public function setTarget(target:Vector3):Void {
-    if (target == null || !Math.isFinite(target.x)
+  public function setTarget(target:Vec3):Void {
+    if (!Math.isFinite(target.x)
       || !Math.isFinite(target.y) || !Math.isFinite(target.z)) throw "Look-at task target must be finite";
     point[0] = target.x;
     point[1] = target.y;

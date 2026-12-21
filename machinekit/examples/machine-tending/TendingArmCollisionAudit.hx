@@ -4,12 +4,12 @@ import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.CollisionHullFacet;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
@@ -97,15 +97,15 @@ class TendingArmCollisionAudit {
       var gap = a.distance(b), overlap = 0.0;
       var world = new NativeCollisionWorld(), armBody = world.addBody(0), tableBody = world.addBody(1);
       world.setBodyPose(armBody,
-        new CollisionPose(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw));
+        new Transform3(armPose.x, armPose.y, armPose.z, armPose.qx, armPose.qy, armPose.qz, armPose.qw));
       world.setBodyPose(tableBody,
-        new CollisionPose(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
+        new Transform3(tablePose.x, tablePose.y, tablePose.z, tablePose.qx, tablePose.qy, tablePose.qz,
         tablePose.qw));
       var facet:CollisionHullFacet = CollisionHullFacet.of(armComponent);
-      for (hull in facet.hulls) world.add(armBody, CollisionPose.identity(), Convex(hull));
+      for (hull in facet.hulls) world.add(armBody, Transform3.identity(), Convex(hull));
       var mesh = top.shape.tessellate(0.01);
       world.add(tableBody,
-        CollisionPose.identity(),
+        Transform3.identity(),
         Convex(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.001, 0.001).vertices));
       var proxy = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) proxy = Math.min(proxy, distance.distance);
@@ -246,14 +246,14 @@ class TendingArmCollisionAudit {
           state.worldPose("link5"));
       for (pair in [{id: "link3", body: a, pose: first}, {id: "link5", body: b, pose: second}]) {
         world.setBodyPose(pair.body,
-          new CollisionPose(pair.pose.x,
+          new Transform3(pair.pose.x,
           pair.pose.y,
           pair.pose.z,
           pair.pose.qx,
           pair.pose.qy,
           pair.pose.qz,
           pair.pose.qw));
-        for (hull in hulls.get(pair.id)) world.add(pair.body, CollisionPose.identity(), Convex(hull));
+        for (hull in hulls.get(pair.id)) world.add(pair.body, Transform3.identity(), Convex(hull));
       }
       var gap = Math.POSITIVE_INFINITY;
       for (distance in world.distances(1000)) gap = Math.min(gap, distance.distance);

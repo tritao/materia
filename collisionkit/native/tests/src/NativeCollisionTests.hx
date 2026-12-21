@@ -4,7 +4,6 @@ import collisionkit.CollisionMargins;
 import collisionkit.CollisionPair;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import collisionkit.native.NativeCollisionWorld;
 import collisionkit.CollisionBuild;
@@ -24,8 +23,8 @@ import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * collisionkit's native world from Haxe (COLLISION.md CL2): bodies posed
@@ -56,7 +55,7 @@ class NativeCollisionTests {
 
   static function testGeometryBounds():Void {
     var q = Math.sqrt(0.5);
-    var pose = new CollisionPose(1, 2, 3, 0, 0, q, q);
+    var pose = new Transform3(1, 2, 3, 0, 0, q, q);
     var box = collisionkit.CollisionBounds.of(Box(2, 1, 0.5), pose, 0.1);
     check(Math.abs(box.centre.x - 1) < 1e-12 && Math.abs(box.centre.y - 2) < 1e-12
       && Math.abs(box.halfExtents.x - 1.1) < 1e-12 && Math.abs(box.halfExtents.y - 2.1) < 1e-12,
@@ -65,7 +64,7 @@ class NativeCollisionTests {
     check(Math.abs(convex.centre.x - 0.5) < 1e-12 && Math.abs(convex.centre.y - 3) < 1e-12
       && Math.abs(convex.halfExtents.x - 0.6) < 1e-12 && Math.abs(convex.halfExtents.y - 1.1) < 1e-12,
       "convex bounds use posed vertices and inflation");
-    var cylinder = collisionkit.CollisionBounds.of(Cylinder(0.5, 2), new CollisionPose(0, 0, 0, 0, q, 0, q));
+    var cylinder = collisionkit.CollisionBounds.of(Cylinder(0.5, 2), new Transform3(0, 0, 0, 0, q, 0, q));
     check(Math.abs(cylinder.halfExtents.x - 2) < 1e-12 && Math.abs(cylinder.halfExtents.z - 0.5) < 1e-12,
       "axial primitive bounds rotate their axial and radial extents");
   }
@@ -78,13 +77,15 @@ class NativeCollisionTests {
     var fore = builder.addBody("fore");
     var tool = builder.addBody("tool");
     var rod = builder.addBody("rod");
-    var z = new Vector3(0.0, 0.0, 1.0);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform.identity(), Transform.identity(), z);
-    builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform.translation(1, 0, 0), Transform.identity(), z);
-    builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform.translation(1, 0, 0), Transform.identity());
-    builder.addJoint("rod", JointKind.Revolute, base, rod, Transform.translation(0, 1, 0), Transform.identity(), z);
-    var tip = builder.addFrame("tip", tool, Transform.identity());
-    var end = builder.addFrame("end", rod, Transform.translation(2, -1, 0));
+    var z = new Vec3(0.0, 0.0, 1.0);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform3.fromTranslation(1, 0, 0),
+      Transform3.identity(), z);
+    builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform3.fromTranslation(1, 0, 0), Transform3.identity());
+    builder.addJoint("rod", JointKind.Revolute, base, rod, Transform3.fromTranslation(0, 1, 0), Transform3.identity(),
+      z);
+    var tip = builder.addFrame("tip", tool, Transform3.identity());
+    var end = builder.addFrame("end", rod, Transform3.fromTranslation(2, -1, 0));
     builder.addClosure("loop", ClosureKind.Revolute, tip, end, z, 1e-3);
     var model = builder.build();
     var found = [for (pair in KinematicBodyPairs.of(model)) '${pair.a}-${pair.b}:${(pair.relation : Int)}'];
@@ -105,7 +106,7 @@ class NativeCollisionTests {
     var world = new NativeCollisionWorld();
     var first = register(world, model, 0);
     var spheres = [for (body in 0...model.bodyCount()) world.add(first + body,
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Sphere(0.01))];
     check(world.pairStatus(spheres[fore], spheres[tool]) == CollisionPairStatus.Rigid, "rigid by the kit");
     check(world.pairStatus(spheres[upper], spheres[tool]) == CollisionPairStatus.Adjacent, "adjacent by the kit");
@@ -128,11 +129,12 @@ class NativeCollisionTests {
       var world = new NativeCollisionWorld();
       var first = register(world, model, 0);
       var snapshot = new KinematicSnapshot(model);
-      var offsets = [for (_ in 0...model.bodyCount()) Transform.translation(rng.signed(), rng.signed(), rng.signed())];
+      var offsets = [for (_ in 0...model.bodyCount()) Transform3.fromTranslation(rng.signed(), rng.signed(),
+        rng.signed())];
       var spheres = [for (body in 0...model.bodyCount()) world.add(first + body,
         pose(offsets[body]),
         CollisionGeometry.Sphere(0.05))];
-      var target = world.add(-1, CollisionPose.translation(0.3, -0.2, 0.4), CollisionGeometry.Sphere(0.1));
+      var target = world.add(-1, Transform3.fromTranslation(0.3, -0.2, 0.4), CollisionGeometry.Sphere(0.1));
       for (_ in 0...10) {
         var state = new KinematicState(model, [for (_ in 0...model.dofCount()) rng.signed() * 2.0]);
         snapshot.evaluate(state);
@@ -164,30 +166,31 @@ class NativeCollisionTests {
   /** Shared transfers preserve compound geometry, offsets, padding and source data. */
   static function testDescribedTransfers():Void {
     var source = new collisionkit.CollisionDescription(0.005);
-    var part = source.addBody("part", 0, false, CollisionPose.translation(1, 0, 0));
+    var part = source.addBody("part", 0, false, Transform3.fromTranslation(1, 0, 0));
     var carrier = source.addBody("carrier", 1, false);
     var sphere = source.addObject("part/sphere",
       part,
-      CollisionPose.translation(0.2, 0, 0),
+      Transform3.fromTranslation(0.2, 0, 0),
       CollisionGeometry.Sphere(0.02),
       0.005);
     var box = source.addObject("part/box",
       part,
-      CollisionPose.translation(0, 0.2, 0),
+      Transform3.fromTranslation(0, 0.2, 0),
       CollisionGeometry.Box(0.01, 0.02, 0.03));
     var grip = source.addObject("carrier/grip",
       carrier,
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Box(0.001, 0.001, 0.001));
     var otherGrip = source.addObject("carrier/other-grip",
       carrier,
-      CollisionPose.translation(0, 0, 0.1),
+      Transform3.fromTranslation(0, 0, 0.1),
       CollisionGeometry.Box(0.001, 0.001, 0.001));
     var first = source.addFixed("probe/sphere",
-      CollisionPose.translation(1.26, 0, 0),
+      Transform3.fromTranslation(1.26, 0, 0),
       CollisionGeometry.Sphere(0.02),
       2);
-    var second = source.addFixed("probe/box", CollisionPose.translation(1, 0.25, 0), CollisionGeometry.Sphere(0.01), 3);
+    var second = source.addFixed("probe/box", Transform3.fromTranslation(1, 0.25, 0), CollisionGeometry.Sphere(0.01),
+      3);
     source.setObjectMargins(sphere, first, 0.005, 0.002);
     var build = source.build(new NativeCollisionWorld());
     var ids = build.objects.copy();
@@ -198,8 +201,8 @@ class NativeCollisionTests {
     var before = build.world.pairDistances(queries);
     check(before.length == 2 && Math.abs(before[0].distance - 0.015) < 1e-9, "described sphere keeps radial inflation");
     check(Math.abs(before[1].distance - 0.02) < 1e-9, "compound part keeps its box offset");
-    var target = new CollisionPose(0, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
-    build.transferBody(part, CollisionPose.translation(1, 0, 0), target, false, [grip]);
+    var target = new Transform3(0, 0, 0, 0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
+    build.transferBody(part, Transform3.fromTranslation(1, 0, 0), target, false, [grip]);
     var attached = build.world.pairDistances(queries);
     check(Math.abs(attached[0].distance - before[0].distance) < 1e-9
       && Math.abs(attached[1].distance - before[1].distance) < 1e-9,
@@ -227,7 +230,7 @@ class NativeCollisionTests {
       first,
       true) == 0.002,
       "live description preserves geometry padding and authored process margins");
-    build.transferBody(part, target, CollisionPose.translation(0, 0.5, 0), true, []);
+    build.transferBody(part, target, Transform3.fromTranslation(0, 0.5, 0), true, []);
     var detached = build.world.pairDistances(queries);
     check(build.description.bodies[part].fixed && build.world.pairStatus(ids[sphere],
       ids[grip]) == CollisionPairStatus.Checked && Math.abs(detached[0].distance - before[0].distance) < 1e-9
@@ -240,9 +243,9 @@ class NativeCollisionTests {
   static function testObjectMarginClasses():Void {
     var source = new collisionkit.CollisionDescription(0.005);
     var moving = source.addBody("moving", 1, false);
-    var first = source.addObject("first", moving, CollisionPose.identity(), CollisionGeometry.Sphere(0.01));
-    var near = source.addFixed("near", CollisionPose.translation(0.024, 0, 0), CollisionGeometry.Sphere(0.01), 1);
-    var other = source.addFixed("other", CollisionPose.translation(-0.024, 0, 0), CollisionGeometry.Sphere(0.01), 1);
+    var first = source.addObject("first", moving, Transform3.identity(), CollisionGeometry.Sphere(0.01));
+    var near = source.addFixed("near", Transform3.fromTranslation(0.024, 0, 0), CollisionGeometry.Sphere(0.01), 1);
+    var other = source.addFixed("other", Transform3.fromTranslation(-0.024, 0, 0), CollisionGeometry.Sphere(0.01), 1);
     source.setObjectMargins(first, near, 0.003, 0.0005);
     source.setObjectMargins(first, other, 0.005, 0.005);
     var build = source.build(new NativeCollisionWorld());
@@ -276,14 +279,14 @@ class NativeCollisionTests {
     var world = new NativeCollisionWorld();
     var first = register(world, model, 0);
     var arm = [for (body in 0...model.bodyCount()) first + body];
-    var baseBox = world.add(base, CollisionPose.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
-    var upperSphere = world.add(upper, CollisionPose.translation(0.5, 0, 0), CollisionGeometry.Sphere(0.1));
-    var foreCapsule = world.add(fore, CollisionPose.translation(0.5, 0, 0), CollisionGeometry.Capsule(0.05, 0.2));
-    var toolBox = world.add(tool, CollisionPose.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
-    var obstacle = world.add(-1, CollisionPose.translation(2.5, 0, 0), CollisionGeometry.Box(0.2, 0.2, 0.2));
+    var baseBox = world.add(base, Transform3.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
+    var upperSphere = world.add(upper, Transform3.fromTranslation(0.5, 0, 0), CollisionGeometry.Sphere(0.1));
+    var foreCapsule = world.add(fore, Transform3.fromTranslation(0.5, 0, 0), CollisionGeometry.Capsule(0.05, 0.2));
+    var toolBox = world.add(tool, Transform3.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
+    var obstacle = world.add(-1, Transform3.fromTranslation(2.5, 0, 0), CollisionGeometry.Box(0.2, 0.2, 0.2));
     var floor = world.add(
       -1,
-      CollisionPose.translation(0, 0, -1),
+      Transform3.fromTranslation(0, 0, -1),
       CollisionGeometry.HeightField(4, 4, [for (_ in 0...9) 0.0], 3, -1));
 
     check(world.pairStatus(foreCapsule, toolBox) == CollisionPairStatus.Rigid, "forearm and tool are rigid");
@@ -302,7 +305,7 @@ class NativeCollisionTests {
     check(Math.abs(near[0].normal[0] - 1.0) < 1e-9, "normal from tool to obstacle");
 
     // Grasp the obstacle: it rides on the tool and follows the tool's rules.
-    world.attach(obstacle, tool, CollisionPose.translation(0.3, 0, 0));
+    world.attach(obstacle, tool, Transform3.fromTranslation(0.3, 0, 0));
     check(world.pairStatus(foreCapsule,
       obstacle) == CollisionPairStatus.Rigid, "a grasped part is rigid with the tool");
     check(world.pairStatus(upperSphere, obstacle) == CollisionPairStatus.Adjacent, "and adjacent to the upper arm");
@@ -327,14 +330,14 @@ class NativeCollisionTests {
     check(world.colliding(0.0).length == hits.length - 1, "the environment overlaps stay checked");
     check(world.pairStatus(upperSphere, floor) == CollisionPairStatus.Checked, "terrain through the arm is checked");
     // Within the arm, an overlap at reference is marked.
-    var sleeve = world.add(fore, CollisionPose.translation(-0.5, 0, 0), CollisionGeometry.Sphere(0.05));
+    var sleeve = world.add(fore, Transform3.fromTranslation(-0.5, 0, 0), CollisionGeometry.Sphere(0.05));
     world.setBodyRule(upper, fore, CollisionPairRule.Default, CollisionPairStatus.Checked);
     check(world.allowOverlapping(arm) == 1, "the sleeve overlaps the upper arm at reference");
     check(world.pairStatus(upperSphere, sleeve) == CollisionPairStatus.OverlapsAtReference, "marked");
     world.remove(obstacle);
     rejects(() -> world.pairStatus(obstacle, floor), "a removed object has no status");
     world.dispose();
-    rejects(() -> world.setBodyPose(0, CollisionPose.identity()), "a disposed world is refused");
+    rejects(() -> world.setBodyPose(0, Transform3.identity()), "a disposed world is refused");
   }
 
   /**
@@ -344,7 +347,7 @@ class NativeCollisionTests {
    */
   static function testTwoModelsInOneWorld():Void {
     var left = twoLinkArm(),
-      right = twoLinkArm(Transform.translation(4.2, 0, 0).compose(Transform.axisAngle(0,
+      right = twoLinkArm(Transform3.fromTranslation(4.2, 0, 0).compose(Transform3.axisAngle(0,
         0,
         1,
         Math.PI)));
@@ -354,16 +357,16 @@ class NativeCollisionTests {
     world.setBodyStatic(a, true);
     world.setBodyStatic(b, true);
     var tools = [
-      world.add(a + 3, CollisionPose.identity(), CollisionGeometry.Sphere(0.11)),
-      world.add(b + 3, CollisionPose.identity(), CollisionGeometry.Sphere(0.11))
+      world.add(a + 3, Transform3.identity(), CollisionGeometry.Sphere(0.11)),
+      world.add(b + 3, Transform3.identity(), CollisionGeometry.Sphere(0.11))
     ];
     var fores = [
-      world.add(a + 2, CollisionPose.translation(0.5, 0, 0), CollisionGeometry.Sphere(0.1)),
-      world.add(b + 2, CollisionPose.translation(0.5, 0, 0), CollisionGeometry.Sphere(0.1))
+      world.add(a + 2, Transform3.fromTranslation(0.5, 0, 0), CollisionGeometry.Sphere(0.1)),
+      world.add(b + 2, Transform3.fromTranslation(0.5, 0, 0), CollisionGeometry.Sphere(0.1))
     ];
     var bases = [
-      world.add(a, CollisionPose.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1)),
-      world.add(b, CollisionPose.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1))
+      world.add(a, Transform3.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1)),
+      world.add(b, Transform3.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1))
     ];
     check(world.pairStatus(tools[0], fores[0]) == CollisionPairStatus.Rigid, "left keeps its rules");
     check(world.pairStatus(tools[1], fores[1]) == CollisionPairStatus.Rigid, "right keeps its rules");
@@ -392,10 +395,10 @@ class NativeCollisionTests {
     var world = new NativeCollisionWorld();
     var body = world.addBody(0);
     var cube = [for (i in 0...8) for (axis in 0...3)((i >> axis) & 1) == 1 ? 0.1 : -0.1];
-    var sphere = world.add(body, CollisionPose.identity(), CollisionGeometry.Sphere(0.2));
-    var box = world.add(-1, CollisionPose.translation(1, 0, 0), CollisionGeometry.Box(0.1, 0.3, 0.3));
-    var hull = world.add(-1, CollisionPose.translation(0, 1, 0), CollisionGeometry.Convex(cube));
-    var capsule = world.add(-1, CollisionPose.translation(0, 0, 1), CollisionGeometry.Capsule(0.05, 0.2));
+    var sphere = world.add(body, Transform3.identity(), CollisionGeometry.Sphere(0.2));
+    var box = world.add(-1, Transform3.fromTranslation(1, 0, 0), CollisionGeometry.Box(0.1, 0.3, 0.3));
+    var hull = world.add(-1, Transform3.fromTranslation(0, 1, 0), CollisionGeometry.Convex(cube));
+    var capsule = world.add(-1, Transform3.fromTranslation(0, 0, 1), CollisionGeometry.Capsule(0.05, 0.2));
     var worst = 0.0;
     for (radius in [0.0, 0.01, 0.05, 0.2]) {
       for (object in [sphere, box, hull, capsule]) world.setInflation(object, radius);
@@ -413,7 +416,7 @@ class NativeCollisionTests {
     check(worst < 1e-9, 'inflated distances are exact (worst $worst)');
     var mesh = world.add(
       -1,
-      CollisionPose.identity(),
+      Transform3.identity(),
       CollisionGeometry.Mesh([0, 0, -1, 1, 0, -1, 0, 1, -1], [0, 1, 2]));
     rejects(() -> world.setInflation(mesh, 0.1), "a mesh cannot be inflated");
     rejects(() -> world.setInflation(box, -0.1), "inflation is not negative");
@@ -427,9 +430,9 @@ class NativeCollisionTests {
     var first = register(world, model, 0);
     world.setBodyStatic(first, true);
     world.setBodyGroup(first + 3, 1);
-    var toolBox = world.add(first + 3, CollisionPose.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
-    world.add(first + 2, CollisionPose.translation(0.5, 0, 0), CollisionGeometry.Sphere(0.05));
-    var obstacle = world.add(-1, CollisionPose.translation(2.5, 0, 0), CollisionGeometry.Box(0.2, 0.2, 0.2));
+    var toolBox = world.add(first + 3, Transform3.identity(), CollisionGeometry.Box(0.1, 0.1, 0.1));
+    world.add(first + 2, Transform3.fromTranslation(0.5, 0, 0), CollisionGeometry.Sphere(0.05));
+    var obstacle = world.add(-1, Transform3.fromTranslation(2.5, 0, 0), CollisionGeometry.Box(0.2, 0.2, 0.2));
     var snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(new KinematicState(model, [0.0, 0.0]));
     place(world, first, model, snapshot);
@@ -471,9 +474,9 @@ class NativeCollisionTests {
 
   static function testRefusedHeights():Void {
     var world = new NativeCollisionWorld();
-    rejects(() -> world.add(-1, CollisionPose.identity(), CollisionGeometry.HeightField(1, 1, [0, 0, 0, -2], 2, -1)),
+    rejects(() -> world.add(-1, Transform3.identity(), CollisionGeometry.HeightField(1, 1, [0, 0, 0, -2], 2, -1)),
       "heights below the minimum are refused");
-    var field = world.add(-1, CollisionPose.identity(), CollisionGeometry.HeightField(1, 1, [0, 0, 0, 0], 2, -1));
+    var field = world.add(-1, Transform3.identity(), CollisionGeometry.HeightField(1, 1, [0, 0, 0, 0], 2, -1));
     world.setHeights(field, [0, -1, 0, 0]);
     rejects(() -> world.setHeights(field, [0, -1.5, 0, 0]), "a dig below the minimum is refused, not clamped");
     world.dispose();
@@ -481,22 +484,23 @@ class NativeCollisionTests {
 
 
   /** A two-link arm with a flange frame at the forearm's tip. */
-  static function flangeArm(?root:Transform):KinematicModel {
+  static function flangeArm(?root:Transform3):KinematicModel {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base"), upper = builder.addBody("upper"), fore = builder.addBody("fore");
     if (root != null) builder.setRootPose(base, root);
-    var z = new Vector3(0, 0, 1);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform.identity(), Transform.identity(), z, -3, 3);
+    var z = new Vec3(0, 0, 1);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z, -3,
+      3);
     builder.addJoint("elbow",
       JointKind.Revolute,
       upper,
       fore,
-      Transform.translation(1, 0, 0),
-      Transform.identity(),
+      Transform3.fromTranslation(1, 0, 0),
+      Transform3.identity(),
       z,
       -3,
       3);
-    builder.addFrame("flange", fore, Transform.translation(1, 0, 0));
+    builder.addFrame("flange", fore, Transform3.fromTranslation(1, 0, 0));
     return builder.build();
   }
 
@@ -510,12 +514,12 @@ class NativeCollisionTests {
       bodies:ModelBodies,
       build:CollisionBuild,
       state:KinematicState,
-      target:Vector3,
+      target:Vec3,
       steps:Int,
       avoid:Bool):Float {
     var task = FrameTask.atFrame(model,
       model.frameIndex("flange"),
-      Transform.translation(target.x, target.y, target.z),
+      Transform3.fromTranslation(target.x, target.y, target.z),
       1e-6,
       1e-6,
       null,
@@ -539,7 +543,7 @@ class NativeCollisionTests {
     return closest;
   }
 
-  static function flangePoint(model:KinematicModel, state:KinematicState):Transform {
+  static function flangePoint(model:KinematicModel, state:KinematicState):Transform3 {
     var snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(state);
     return snapshot.framePose(model.frameIndex("flange"));
@@ -553,15 +557,15 @@ class NativeCollisionTests {
       var reference = new KinematicState(model, [1.2, -1.6]);
       var bodies = ModelBodies.describe(description, model, "arm", 0, reference, "start", true);
       description.addObject("tip",
-        bodies.bodies[2], CollisionPose.translation(1, 0, 0), CollisionGeometry.Sphere(0.05));
+        bodies.bodies[2], Transform3.fromTranslation(1, 0, 0), CollisionGeometry.Sphere(0.05));
       bodies.declare();
       // A wall whose face is the plane x = 1.5.
-      description.addFixed("wall", CollisionPose.translation(1.6, 0, 0), CollisionGeometry.Box(0.1, 2, 2), 1);
+      description.addFixed("wall", Transform3.fromTranslation(1.6, 0, 0), CollisionGeometry.Box(0.1, 2, 2), 1);
       var world = new NativeCollisionWorld();
       var build = description.build(world);
       check(build.layoutErrors.length == 0, "the arm starts clear of the wall");
       var state = reference.copy();
-      var closest = servo(model, bodies, build, state, new Vector3(1.7, 0.5, 0), 400, avoid);
+      var closest = servo(model, bodies, build, state, new Vec3(1.7, 0.5, 0), 400, avoid);
       var tip = flangePoint(model, state);
       if (!avoid) check(closest < 0, 'without avoidance the tip goes into the wall ($closest)');
       else {
@@ -576,7 +580,7 @@ class NativeCollisionTests {
   /** CL5: the other side of a pair is another robot (no Jacobian in this solve); the arm still stops short of it. */
   static function testAvoidsAnotherRobot():Void {
     var model = flangeArm(),
-      other = flangeArm(Transform.translation(2.0, 1.2, 0).compose(Transform.axisAngle(0,
+      other = flangeArm(Transform3.fromTranslation(2.0, 1.2, 0).compose(Transform3.axisAngle(0,
         0,
         1,
         Math.PI)));
@@ -588,7 +592,7 @@ class NativeCollisionTests {
       new KinematicState(model, [0.0, 0.0]),
       "start",
       true);
-    description.addObject("tip", bodies.bodies[2], CollisionPose.translation(1, 0, 0), CollisionGeometry.Sphere(0.05));
+    description.addObject("tip", bodies.bodies[2], Transform3.fromTranslation(1, 0, 0), CollisionGeometry.Sphere(0.05));
     bodies.declare();
     var otherBodies = ModelBodies.describe(description,
       other,
@@ -599,7 +603,7 @@ class NativeCollisionTests {
       true);
     for (body in 1...3) description.addObject('other$body',
       otherBodies.bodies[body],
-      CollisionPose.translation(0.5, 0, 0),
+      Transform3.fromTranslation(0.5, 0, 0),
       CollisionGeometry.Capsule(0.05, 0.5));
     otherBodies.declare();
     var world = new NativeCollisionWorld();
@@ -607,7 +611,7 @@ class NativeCollisionTests {
     check(build.layoutErrors.length == 0, "the two arms start clear");
     var state = new KinematicState(model, [0.0, 0.0]);
     // Reach for a point on the other robot's upper arm.
-    var closest = servo(model, bodies, build, state, new Vector3(1.5, 1.2, 0), 400, true);
+    var closest = servo(model, bodies, build, state, new Vec3(1.5, 1.2, 0), 400, true);
     check(closest >= 0.01 - 1e-3, 'the arm stops short of the other robot ($closest)');
     var pairs = bodies.avoidancePairs(build, world.distances(0.1), 0.01, 0.1);
     check(pairs.length > 0 && pairs.filter(p -> p.bodyB == -1 || p.bodyA == -1).length == pairs.length,
@@ -622,12 +626,12 @@ class NativeCollisionTests {
     // Bent, so the tip can move along the wall's normal (stretched out it could not).
     var reference = new KinematicState(model, [0.5, -1.0]);
     var bodies = ModelBodies.describe(description, model, "arm", 0, reference, "start", true);
-    description.addObject("tip", bodies.bodies[2], CollisionPose.translation(1, 0, 0), CollisionGeometry.Sphere(0.05));
+    description.addObject("tip", bodies.bodies[2], Transform3.fromTranslation(1, 0, 0), CollisionGeometry.Sphere(0.05));
     bodies.declare();
     // The wall's face is 4 mm beyond the tip sphere.
     var tipX = flangePoint(model, reference).x;
     description.addFixed("wall",
-      CollisionPose.translation(tipX + 0.05 + 0.004 + 0.1, 0, 0),
+      Transform3.fromTranslation(tipX + 0.05 + 0.004 + 0.1, 0, 0),
       CollisionGeometry.Box(0.1, 2, 2),
       1);
     var world = new NativeCollisionWorld();
@@ -692,9 +696,9 @@ class NativeCollisionTests {
     // Inside the margin, but no joint may move at all.
     var pair = new AvoidancePair(2,
       -1,
-      new Vector3(2.05, 0, 0),
-      new Vector3(2.054, 0, 0),
-      new Vector3(1, 0, 0),
+      new Vec3(2.05, 0, 0),
+      new Vec3(2.054, 0, 0),
+      new Vec3(1, 0, 0),
       0.004,
       0.01,
       0.1);
@@ -753,20 +757,21 @@ class NativeCollisionTests {
     world.setBodyPoses(first, poses);
   }
 
-  static function pose(t:Transform):CollisionPose return new CollisionPose(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
+  static function pose(t:Transform3):Transform3 return new Transform3(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
 
   /** Base -> revolute z -> upper -> revolute z at x = 1 -> fore -> fixed at x = 1 -> tool. */
-  static function twoLinkArm(?root:Transform):KinematicModel {
+  static function twoLinkArm(?root:Transform3):KinematicModel {
     var builder = new KinematicModelBuilder();
     var base = builder.addBody("base");
     var upper = builder.addBody("upper");
     var fore = builder.addBody("fore");
     var tool = builder.addBody("tool");
     if (root != null) builder.setRootPose(base, root);
-    var z = new Vector3(0, 0, 1);
-    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform.identity(), Transform.identity(), z);
-    builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform.translation(1, 0, 0), Transform.identity(), z);
-    builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform.translation(1, 0, 0), Transform.identity());
+    var z = new Vec3(0, 0, 1);
+    builder.addJoint("shoulder", JointKind.Revolute, base, upper, Transform3.identity(), Transform3.identity(), z);
+    builder.addJoint("elbow", JointKind.Revolute, upper, fore, Transform3.fromTranslation(1, 0, 0),
+      Transform3.identity(), z);
+    builder.addJoint("flange", JointKind.Fixed, fore, tool, Transform3.fromTranslation(1, 0, 0), Transform3.identity());
     return builder.build();
   }
 
@@ -791,7 +796,7 @@ class NativeCollisionTests {
         body,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        new Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -804,16 +809,16 @@ class NativeCollisionTests {
       arm,
       randomTransform(rng),
       randomTransform(rng),
-      new Vector3(0, 0, 1));
+      new Vec3(0, 0, 1));
     builder.addFrame("tip", bodies[bodies.length - 1], randomTransform(rng));
     return builder.build();
   }
 
-  static function randomTransform(rng:Rng):Transform {
+  static function randomTransform(rng:Rng):Transform3 {
     var ax = rng.signed(), ay = rng.signed(), az = rng.signed() + 0.1;
     var norm = Math.sqrt(ax * ax + ay * ay + az * az);
-    return new Transform(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
-      1.0).compose(Transform.axisAngle(ax / norm,
+    return new Transform3(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
+      1.0).compose(Transform3.axisAngle(ax / norm,
       ay / norm,
       az / norm,
       rng.signed() * 2.0));

@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * Buffers a solver needs, sized for one problem shape and reused across
  * solves (e.g. one per frame while an editor gizmo is dragged). Growing is
@@ -18,7 +20,7 @@ class SolverWorkspace {
   public final scales:Array<Float> = [];
   public final step:Array<Float> = [];
   /** Saved poses of the problem's moving roots (see `SolverSupport.saveRoots`). */
-  public final roots:Array<Transform> = [];
+  public final roots:Array<Transform3> = [];
 
   public function new() {}
 

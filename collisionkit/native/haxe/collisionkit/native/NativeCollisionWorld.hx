@@ -7,9 +7,9 @@ import collisionkit.CollisionMargins;
 import collisionkit.CollisionPair;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionViolation;
 import collisionkit.CollisionWorld;
+import spatialkit.Transform3;
 
 /**
  * A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see
@@ -52,7 +52,7 @@ class NativeCollisionWorld implements CollisionWorld {
     check(CollisionKitNative.ck_set_body_static(owner.borrow(), body, fixed ? 1 : 0), "set_body_static");
   }
 
-  public function setBodyPose(body:Int, pose:CollisionPose):Void {
+  public function setBodyPose(body:Int, pose:Transform3):Void {
     setBodyPoses(body, flat(pose));
   }
 
@@ -61,7 +61,7 @@ class NativeCollisionWorld implements CollisionWorld {
     check(CollisionKitNative.ck_set_body_poses(owner.borrow(), first, poses), "set_body_poses");
   }
 
-  public function add(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int {
+  public function add(body:Int, offset:Transform3, geometry:CollisionGeometry):Int {
     requireLive();
     var at = flat(offset);
     var shape = (kind:Int, params:Array<Float>) -> {
@@ -119,7 +119,7 @@ class NativeCollisionWorld implements CollisionWorld {
     check(CollisionKitNative.ck_set_heights(owner.borrow(), object, heights), "set_heights");
   }
 
-  public function attach(object:Int, body:Int, offset:CollisionPose):Void {
+  public function attach(object:Int, body:Int, offset:Transform3):Void {
     requireLive();
     check(CollisionKitNative.ck_attach(owner.borrow(), object, body, flat(offset)), "attach");
   }
@@ -309,7 +309,7 @@ class NativeCollisionWorld implements CollisionWorld {
     [rows[r + 4], rows[r + 5], rows[r + 6]],
     [rows[r + 7], rows[r + 8], rows[r + 9]]);
 
-  static function flat(pose:CollisionPose):Array<Float> {
+  static function flat(pose:Transform3):Array<Float> {
     var out:Array<Float> = [];
     pose.writeTo(out);
     return out;

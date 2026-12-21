@@ -1,9 +1,11 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * Rigid-transform arithmetic on flat arrays, seven floats per transform
  * (x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas
- * as `Transform`.
+ * as `Transform3`.
  */
 class FlatTransform {
   /** `out[oi..] = a[ai..] · b[bi..]`; `out` may alias either input. */
@@ -47,21 +49,9 @@ class FlatTransform {
     out[oi + 2] = vz + qw * tz + qx * ty - qy * tx;
   }
 
-  public static function write(value:Transform, out:Array<Float>, oi:Int):Void {
-    out[oi] = value.x;
-    out[oi + 1] = value.y;
-    out[oi + 2] = value.z;
-    out[oi + 3] = value.qx;
-    out[oi + 4] = value.qy;
-    out[oi + 5] = value.qz;
-    out[oi + 6] = value.qw;
+  public static function write(value:Transform3, out:Array<Float>, oi:Int):Void {
+    value.writeFlat(out, oi);
   }
 
-  public static function read(values:Array<Float>, oi:Int):Transform return new Transform(values[oi],
-    values[oi + 1],
-    values[oi + 2],
-    values[oi + 3],
-    values[oi + 4],
-    values[oi + 5],
-    values[oi + 6]);
+  public static function read(values:Array<Float>, oi:Int):Transform3 return Transform3.readFlat(values, oi);
 }

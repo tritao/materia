@@ -7,12 +7,12 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import spatialkit.Transform3;
 
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {
@@ -53,14 +53,14 @@ class TendingElectricCollisionAudit {
       points.push(z);
     }
     var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
-    var ao = world.add(a, CollisionPose.identity(), Mesh(vertices, indices)),
+    var ao = world.add(a, Transform3.identity(), Mesh(vertices, indices)),
       bo = world.add(b,
-        CollisionPose.identity(),
+        Transform3.identity(),
         Convex(points));
-    var solidBody = world.addBody(2), solidObject = world.add(solidBody, CollisionPose.identity(), Convex(points));
+    var solidBody = world.addBody(2), solidObject = world.add(solidBody, Transform3.identity(), Convex(points));
     var out = [];
     for (dx in [20.0, 10.4, 10.0, 8.0]) {
-      world.setBodyPose(b, CollisionPose.translation(dx, 0, 0));
+      world.setBodyPose(b, Transform3.fromTranslation(dx, 0, 0));
       var distance = world.pairDistances([new CollisionPair(ao, bo, a, b)])[0].distance;
       var solidDistance = world.pairDistances([new CollisionPair(solidObject, bo, solidBody, b)])[0].distance;
       var other = cube.shape.translate(new Vector(dx,

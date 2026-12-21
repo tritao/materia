@@ -1,5 +1,7 @@
 package collisionkit;
 
+import spatialkit.Transform3;
+
 /** Axis-aligned bounds after a shape pose, with a conservative radius about its origin. */
 class CollisionBounds {
   public final centre:{x:Float, y:Float, z:Float};
@@ -42,8 +44,8 @@ class CollisionBounds {
     }
   }
 
-  public static function of(geometry:CollisionGeometry, pose:CollisionPose, inflation:Float = 0):CollisionBounds {
-    if (geometry == null || pose == null || !Math.isFinite(inflation)
+  public static function of(geometry:CollisionGeometry, pose:Transform3, inflation:Float = 0):CollisionBounds {
+    if (geometry == null || !Math.isFinite(inflation)
       || inflation < 0) throw "Collision bounds require geometry, pose and nonnegative inflation";
     for (v in [pose.x, pose.y,
       pose.z, pose.qx, pose.qy, pose.qz, pose.qw]) if (!Math.isFinite(v)) throw "Collision bounds pose must be finite";

@@ -1,14 +1,14 @@
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionMargins;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
+import spatialkit.Transform3;
 
 /** Robot/tool clearance through the entire prismatic door stroke, at park. Units: mm. */
 class TendingDoorSweepAudit {
-  static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   public static function run(fixtures:AssemblyState,
       arm:AssemblyState,
       placement:AssemblyFrame,
@@ -56,7 +56,7 @@ class TendingDoorSweepAudit {
         vertices.setDouble(index + 16, p.z);
       }
       var id = world.add(fixed,
-        CollisionPose.identity(),
+        Transform3.identity(),
         Convex(cadkit.ConvexHullVertices.enclosingFromMesh(vertices, part.vertexCount * 2, 0.001, 0.151).vertices));
       names.set(id, "tool/" + o.id);
     }

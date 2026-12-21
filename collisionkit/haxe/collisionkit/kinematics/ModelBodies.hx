@@ -5,15 +5,14 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionDistance;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import kinematicskit.AvoidancePair;
 import kinematicskit.BodyPairRelation;
 import kinematicskit.KinematicBodyPairs;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * A `KinematicModel`'s bodies in a `CollisionDescription` (CL-D1, CL-D3):
@@ -186,8 +185,8 @@ class ModelBodies {
   /** Transfer collision geometry and its mechanical follower together. */
   public function transfer(build:CollisionBuild,
       body:Int,
-      current:CollisionPose,
-      target:CollisionPose,
+      current:Transform3,
+      target:Transform3,
       fixed:Bool,
       carrier:Int,
       contacts:Array<Int>,
@@ -282,9 +281,9 @@ class ModelBodies {
       if (a < 0 && b < 0) continue;
       pairs.push(new AvoidancePair(a,
         b,
-        new Vector3(d.pointA[0], d.pointA[1], d.pointA[2]),
-        new Vector3(d.pointB[0], d.pointB[1], d.pointB[2]),
-        new Vector3(d.normal[0], d.normal[1], d.normal[2]),
+        new Vec3(d.pointA[0], d.pointA[1], d.pointA[2]),
+        new Vec3(d.pointB[0], d.pointB[1], d.pointB[2]),
+        new Vec3(d.normal[0], d.normal[1], d.normal[2]),
         d.distance,
         safety,
         influence));
@@ -294,10 +293,8 @@ class ModelBodies {
 
   function poseDescription():Void {
     snapshot.evaluate(reference);
-    for (body in 0...bodies.length) description.bodies[bodies[body]].pose = pose(snapshot.bodyPose(body));
+    for (body in 0...bodies.length) description.bodies[bodies[body]].pose = snapshot.bodyPose(body);
   }
-
-  public static function pose(t:Transform):CollisionPose return CollisionPose.fromTransform(t);
 
   static function reasonOf(relation:BodyPairRelation):CollisionPairStatus {
     return switch relation {

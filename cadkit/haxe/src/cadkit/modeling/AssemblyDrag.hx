@@ -9,14 +9,14 @@ import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.KinematicStatus;
 import kinematicskit.SolverWorkspace;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.JointDetents;
 import spatialkit.LengthUnit;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Why a drag update stopped where it did. */
 enum abstract AssemblyDragStatus(String) to String {
@@ -111,7 +111,7 @@ class AssemblyDrag {
       ?connector:String,
       ?dependent:Array<String>,
       ?keepOrientation:Bool = true,
-      ?grabPoint:Vector3) {
+      ?grabPoint:Vec3) {
     if (connector != null && grabPoint != null) throw "Assembly drag grabs a connector or a point, not both";
     if (state == null) throw "Assembly drag needs a state";
     this.state = state;
@@ -143,7 +143,9 @@ class AssemblyDrag {
     preview = state.kinematicSeed();
     snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(preview);
-    var offset = grabPoint == null ? null : Transform.translation(grabPoint.x, grabPoint.y, grabPoint.z);
+    var offset:Null<Transform3> = grabPoint == null ? null : Transform3.fromTranslation(grabPoint.x,
+      grabPoint.y,
+      grabPoint.z);
     var start = connector == null ? (offset == null ? snapshot.bodyPose(body)
       : snapshot.bodyPose(body).compose(offset)) : snapshot.framePose(kinematics.connectorFrame(occurrence,
       connector));

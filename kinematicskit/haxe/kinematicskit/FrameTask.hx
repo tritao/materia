@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * Moves a point frame rigidly attached to a body (`body · offset`) to a
  * world target.
@@ -58,8 +60,8 @@ class FrameTask implements KinematicTask {
 
   public function new(model:KinematicModel,
       body:Int,
-      offset:Null<Transform>,
-      target:Transform,
+      offset:Null<Transform3>,
+      target:Transform3,
       positionTolerance:Float,
       orientationTolerance:Float,
       ?positionAxes:Int = 7,
@@ -69,7 +71,7 @@ class FrameTask implements KinematicTask {
     if (positionAxes < 0 || positionAxes > ALL_AXES) throw "Frame task position axes must be a mask of AXIS_X/Y/Z";
     if (!(positionTolerance > 0.0) || !(orientationTolerance > 0.0)) throw "Frame task tolerances must be positive";
     this.body = body;
-    FlatTransform.write(offset == null ? Transform.identity() : Transform.checked(offset, "Frame task offset"),
+    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Frame task offset"),
       offsetFlat,
       0);
     setTarget(target);
@@ -91,10 +93,10 @@ class FrameTask implements KinematicTask {
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
   public static function atFrame(model:KinematicModel,
       frame:Int,
-      target:Transform,
+      target:Transform3,
       positionTolerance:Float,
       orientationTolerance:Float,
-      ?extraOffset:Transform,
+      ?extraOffset:Transform3,
       ?positionAxes:Int = 7,
       ?orientation:FrameOrientation):FrameTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame task requires a frame of the model";
@@ -115,10 +117,10 @@ class FrameTask implements KinematicTask {
    * Expresses the target relative to the frame `reference · referenceOffset`
    * instead of the world. Returns this task.
    */
-  public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameTask {
+  public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameTask {
     if (reference < 0 || reference >= model.bodyCount()) throw "Frame task reference must be a body of the model";
     referenceBody = reference;
-    FlatTransform.write(referenceOffset == null ? Transform.identity() : Transform.checked(referenceOffset,
+    FlatTransform.write(referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
       "Frame task reference offset"),
       referenceFlat,
       0);
@@ -126,7 +128,7 @@ class FrameTask implements KinematicTask {
   }
 
   /** The frame's pose relative to the reference (the world pose without one) in an evaluated snapshot. */
-  public function relativePose(snapshot:KinematicSnapshot):Transform {
+  public function relativePose(snapshot:KinematicSnapshot):Transform3 {
     var pose = currentPose(snapshot);
     if (referenceBody < 0) return pose;
     snapshot.attachedPoseInto(referenceBody, referenceFlat, 0, goal, 7);
@@ -134,11 +136,11 @@ class FrameTask implements KinematicTask {
   }
 
   /** Moves the target, e.g. while an editor gizmo is dragged; takes effect at the next `evaluate`. */
-  public function setTarget(target:Transform):Void FlatTransform.write(Transform.checked(target, "Frame task target"),
+  public function setTarget(target:Transform3):Void FlatTransform.write(Transform3.checked(target, "Frame task target"),
     targetFlat,
     0);
 
-  public function target():Transform return FlatTransform.read(targetFlat, 0);
+  public function target():Transform3 return FlatTransform.read(targetFlat, 0);
 
   public function label():String return name;
   public function rowCount():Int return rows;
@@ -154,7 +156,7 @@ class FrameTask implements KinematicTask {
     || lastPositionError <= positionTolerance && lastOrientationError <= orientationTolerance;
 
   /** The frame's current world pose in an evaluated snapshot. */
-  public function currentPose(snapshot:KinematicSnapshot):Transform {
+  public function currentPose(snapshot:KinematicSnapshot):Transform3 {
     snapshot.attachedPoseInto(body, offsetFlat, 0, scratch, 0);
     return FlatTransform.read(scratch, 0);
   }

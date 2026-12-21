@@ -7,7 +7,6 @@ import collisionkit.CollisionMargins;
 import collisionkit.CollisionMarginClass;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import collisionkit.kinematics.ModelBodies;
 import robotkit.collision.RobotCollision;
@@ -278,7 +277,8 @@ class CollisionSceneBuilder {
     return new robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
   }
 
-  public static function pose(value:Transform3):CollisionPose return new CollisionPose(value.translation.x,
+  public static function pose(value:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(value.translation
+    .x,
     value.translation.y,
     value.translation.z,
     value.rotation.x,

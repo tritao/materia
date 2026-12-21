@@ -4,8 +4,8 @@ import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import kinematicskit.FrameOrientation;
 import kinematicskit.FrameTask;
 import kinematicskit.KinematicProblem;
@@ -86,9 +86,9 @@ class NativeKinematicsTests {
         id == "sum" ? JointKind.Prismatic : JointKind.Revolute,
         parent,
         child,
-        Transform.translation(0.1, 0.2, 0.3),
-        Transform.identity(),
-        new Vector3(0, 0, 1));
+        Transform3.fromTranslation(0.1, 0.2, 0.3),
+        Transform3.identity(),
+        new Vec3(0, 0, 1));
       parent = child;
     }
     builder.couple("sum", "a", 2.0, 0.1);
@@ -217,7 +217,7 @@ class NativeKinematicsTests {
   static function sevenAxisArm():KinematicModel {
     var builder = new KinematicModelBuilder();
     var previous = builder.addBody("base");
-    var z = new Vector3(0, 0, 1), y = new Vector3(0, 1, 0);
+    var z = new Vec3(0, 0, 1), y = new Vec3(0, 1, 0);
     var offsets = [0.34, 0.0, 0.4, 0.0, 0.4, 0.0, 0.0];
     for (i in 0...7) {
       var body = builder.addBody('link$i');
@@ -225,14 +225,14 @@ class NativeKinematicsTests {
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
-        Transform.identity(),
+        Transform3.fromTranslation(0, 0, i == 0 ? 0.0 : offsets[i - 1]),
+        Transform3.identity(),
         i % 2 == 0 ? z : y,
         -2.9,
         2.9);
       previous = body;
     }
-    builder.addFrame("flange", previous, Transform.translation(0, 0, 0.126));
+    builder.addFrame("flange", previous, Transform3.fromTranslation(0, 0, 0.126));
     return builder.build();
   }
 
@@ -325,24 +325,24 @@ class NativeKinematicsTests {
     var builder = new KinematicModelBuilder();
     var previous = builder.addBody("base");
     var reach = 0.0;
-    var z = new Vector3(0, 0, 1);
+    var z = new Vec3(0, 0, 1);
     for (i in 0...3) {
       var body = builder.addBody('p$i');
       builder.addJoint('p$i',
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(reach, 0, 0),
-        Transform.identity(),
+        Transform3.fromTranslation(reach, 0, 0),
+        Transform3.identity(),
         z,
         -3.0,
         3.0);
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
-    var tip = builder.addFrame("tip", previous, Transform.translation(reach, 0, 0));
+    var tip = builder.addFrame("tip", previous, Transform3.fromTranslation(reach, 0, 0));
     var model = builder.build();
-    var target = Transform.translation(1.0, 1.0, 0.0);
+    var target = Transform3.fromTranslation(1.0, 1.0, 0.0);
     function reachPreferring(base:Float):Array<Float> {
       var problem = new KinematicProblem(model).add(FrameTask.atFrame(model,
         tip,
@@ -372,7 +372,7 @@ class NativeKinematicsTests {
     var flange = model.frameIndex("flange");
     var start = [0.3, 0.6, 0.5, -1.2, 0.3, 0.8, 0.2];
     var goal = KinematicSnapshot.of(new KinematicState(model, start)).framePose(flange);
-    var origin = new Vector3(0, 0, 0);
+    var origin = new Vec3(0, 0, 0);
     function reachAt(swivel:Float):Array<Float> {
       var task = new SwivelTask(model,
         model.bodyIndex("link1"),
@@ -383,7 +383,7 @@ class NativeKinematicsTests {
         origin,
         swivel,
         1e-9,
-        new Vector3(1, 0, 0));
+        new Vec3(1, 0, 0));
       var problem = new KinematicProblem(model).add(FrameTask.atFrame(model, flange, goal, 1e-9, 1e-9)).add(task);
       var run = track(problem, start, [for (_ in 0...7) Math.POSITIVE_INFINITY], 300);
       var snapshot = KinematicSnapshot.of(new KinematicState(model, run.q));
@@ -430,12 +430,12 @@ class NativeKinematicsTests {
     var here = KinematicSnapshot.of(new KinematicState(model, q)).framePose(flange);
     // mink's frame error is the SE(3) logarithm, whose translational part couples with any rotation error,
     // so the position-only cases keep the current orientation (there both formulations coincide).
-    var shifted = new Transform(here.x + 0.04, here.y - 0.03, here.z + 0.02, here.qx, here.qy, here.qz, here.qw);
-    var turned = shifted.compose(Transform.axisAngle(0.6, 0.0, 0.8, 0.05));
-    var nudged = shifted.compose(Transform.axisAngle(0.6, 0.0, 0.8, 0.005));
+    var shifted = new Transform3(here.x + 0.04, here.y - 0.03, here.z + 0.02, here.qx, here.qy, here.qz, here.qw);
+    var turned = shifted.compose(Transform3.axisAngle(0.6, 0.0, 0.8, 0.05));
+    var nudged = shifted.compose(Transform3.axisAngle(0.6, 0.0, 0.8, 0.005));
     var dt = 0.01, lambda = 1e-3, gain = 0.8;
     var cases:Array<{name:String,
-      target:Transform, orientation:Bool, velocity:Null<Array<Float>>, tolerance:Float}> = [
+      target:Transform3, orientation:Bool, velocity:Null<Array<Float>>, tolerance:Float}> = [
         {
           name: "position target",
           target: shifted,
@@ -546,24 +546,24 @@ class NativeKinematicsTests {
     var builder = new KinematicModelBuilder();
     var cart = builder.addBody("cart");
     var previous = cart, reach = 0.0;
-    var z = new Vector3(0, 0, 1);
+    var z = new Vec3(0, 0, 1);
     for (i in 0...3) {
       var body = builder.addBody('m$i');
       builder.addJoint('m$i',
         JointKind.Revolute,
         previous,
         body,
-        Transform.translation(reach, 0, i == 0 ? 0.5 : 0.0),
-        Transform.identity(),
+        Transform3.fromTranslation(reach, 0, i == 0 ? 0.5 : 0.0),
+        Transform3.identity(),
         z,
         -2.8,
         2.8);
       reach = [1.0, 0.8, 0.5][i];
       previous = body;
     }
-    var tool = builder.addFrame("tool", previous, Transform.translation(reach, 0, 0));
+    var tool = builder.addFrame("tool", previous, Transform3.fromTranslation(reach, 0, 0));
     var model = builder.build();
-    var target = Transform.translation(4.0, 1.5, 0.5);
+    var target = Transform3.fromTranslation(4.0, 1.5, 0.5);
     var problem = new KinematicProblem(model).setRootMotion(cart, RootMotion.Planar).add(FrameTask.atFrame(model,
       tool,
       target,
@@ -618,7 +618,7 @@ class NativeKinematicsTests {
         body,
         randomTransform(rng),
         randomTransform(rng),
-        new Vector3(rng.signed(), rng.signed(), rng.signed() + 0.1));
+        new Vec3(rng.signed(), rng.signed(), rng.signed() + 0.1));
       bodies.push(body);
     }
     builder.couple("j4", "j3", 0.75, 0.1);
@@ -631,16 +631,16 @@ class NativeKinematicsTests {
       arm,
       randomTransform(rng),
       randomTransform(rng),
-      new Vector3(0, 0, 1));
+      new Vec3(0, 0, 1));
     builder.addFrame("tip", bodies[bodies.length - 1], randomTransform(rng));
     return builder.build();
   }
 
-  static function randomTransform(rng:Rng):Transform {
+  static function randomTransform(rng:Rng):Transform3 {
     var ax = rng.signed(), ay = rng.signed(), az = rng.signed() + 0.1;
     var norm = Math.sqrt(ax * ax + ay * ay + az * az);
-    return new Transform(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
-      1.0).compose(Transform.axisAngle(ax / norm,
+    return new Transform3(rng.signed(), rng.signed(), rng.signed(), 0.0, 0.0, 0.0,
+      1.0).compose(Transform3.axisAngle(ax / norm,
       ay / norm,
       az / norm,
       rng.signed() * 2.0));

@@ -17,8 +17,6 @@ import kinematicskit.RootDampingTask;
 import kinematicskit.RootMotion;
 import kinematicskit.SolverWorkspace;
 import kinematicskit.SwivelTask;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import robotkit.core.JointTarget;
 import robotkit.kinematics.RobotKinematics;
 import robotkit.manipulation.IkOptions.IkMethod;
@@ -92,11 +90,11 @@ class KinematicGroup {
   final rootBody:Int;
   /** Reference frame: a body and the frame's pose on it. */
   final referenceBody:Int;
-  final referenceOffset:Transform;
+  final referenceOffset:spatialkit.Transform3;
   final damping:Array<Float>;
   final swivelBodies:Array<Int> = [];
-  final swivelPoints:Array<Vector3> = [];
-  var swivelReference:Null<Vector3> = null;
+  final swivelPoints:Array<spatialkit.Vec3> = [];
+  var swivelReference:Null<spatialkit.Vec3> = null;
 
   /**
    * `externalAxes` names further joints on the flange path to treat as
@@ -147,7 +145,7 @@ class KinematicGroup {
       referenceOffset = model.frameTransform(index);
     } else {
       referenceBody = rootBody;
-      referenceOffset = Transform.identity();
+      referenceOffset = spatialkit.Transform3.identity();
     }
     if (dofs.length == 0) throw 'Nothing moves the tool of "$flangeFrame" from "$rootLink"';
     layout = new JacobianLayout(model, dofs);
@@ -166,16 +164,17 @@ class KinematicGroup {
         if (body < 0) throw 'Arm swivel link "$link" is not part of the model';
         swivelBodies.push(body);
       }
-      for (point in [definition.shoulder, definition.elbow, definition.wrist]) swivelPoints.push(new Vector3(point.x,
-        point.y,
-        point.z));
+      for (point in [definition.shoulder, definition.elbow, definition.wrist])
+        swivelPoints.push(new spatialkit.Vec3(point.x,
+          point.y,
+          point.z));
       // The reference is given in the root link's frame, which the arm does not move.
       var initial = new KinematicSnapshot(model);
       initial.evaluate(new KinematicState(model));
       var r = definition.reference;
       var root = initial.bodyPose(rootBody);
-      var tip = root.compose(Transform.translation(r.x, r.y, r.z));
-      swivelReference = new Vector3(tip.x - root.x, tip.y - root.y, tip.z - root.z);
+      var tip = root.compose(spatialkit.Transform3.fromTranslation(r.x, r.y, r.z));
+      swivelReference = new spatialkit.Vec3(tip.x - root.x, tip.y - root.y, tip.z - root.z);
     }
   }
 
@@ -307,7 +306,7 @@ class KinematicGroup {
       snapshot.pointJacobianColumns(referenceBody, point.x, point.y, point.z, layout, moving);
       for (i in 0...6 * n) flat[i] -= moving[i];
     }
-    var inverse = new Transform(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
+    var inverse = new spatialkit.Transform3(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
     for (block in 0...2) for (c in 0...n) {
       var v = inverse.transformVector(flat[(3 * block) * n + c],
         flat[(3 * block + 1) * n + c],
@@ -525,7 +524,7 @@ class KinematicGroup {
    * with the solve, so the task follows it; the root link does not, so its
    * pose (from the snapshot in `d`) turns the target into a world target.
    */
-  function toolTask(target:Transform, o:IkOptions, d:KinematicGroupData):FrameTask {
+  function toolTask(target:spatialkit.Transform3, o:IkOptions, d:KinematicGroupData):FrameTask {
     var offset = o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp);
     if (workFrame == null) return FrameTask.atFrame(model,
       flangeFrameIndex,
@@ -595,7 +594,7 @@ class KinematicGroup {
     return problem;
   }
 
-  function referencePose(d:KinematicGroupData):Transform return d.snapshot.bodyPose(referenceBody)
+  function referencePose(d:KinematicGroupData):spatialkit.Transform3 return d.snapshot.bodyPose(referenceBody)
     .compose(referenceOffset);
 
   function addDof(joint:Joint, isExternal:Bool):Void {

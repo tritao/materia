@@ -1,6 +1,6 @@
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
+import spatialkit.Transform3;
 import collisionkit.native.NativeCollisionWorld;
 import robotkit.collision.RobotCollision;
 import robotkit.collision.RobotCollision.RobotCollisionOptions;
@@ -49,8 +49,8 @@ class CollisionMuJoCoTests {
     var robot = RobotCollision.describe(description, model, new RobotCollisionOptions("posed"));
     // Make these checked pairs in the query world, including the fixed robot root.
     var boxes = [for (x in [1.0, 1.12]) {
-      var body = description.addBody("box", 1, false, CollisionPose.translation(x, 0.2, 0));
-      description.addObject("box", body, CollisionPose.identity(), Box(0.02, 0.02, 0.02));
+      var body = description.addBody("box", 1, false, Transform3.fromTranslation(x, 0.2, 0));
+      description.addObject("box", body, Transform3.identity(), Box(0.02, 0.02, 0.02));
     }];
     var world = new NativeCollisionWorld();
     var build = description.build(world);
@@ -107,7 +107,7 @@ class CollisionMuJoCoTests {
     model.links[1].collisionShapes.push(new CollisionShape(Convex(cube(0.3, 0, 0.0, 0.06))));
     var robot = RobotCollision.describe(description, model, options);
     var boxes = [for (box in BOXES) description.addFixed('box',
-      CollisionPose.translation(box[0], box[1], box[2]),
+      Transform3.fromTranslation(box[0], box[1], box[2]),
       CollisionGeometry.Box(box[3], box[4], box[5]),
       1)];
     var world = new NativeCollisionWorld();

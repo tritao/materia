@@ -3,8 +3,8 @@ import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicState;
 import kinematicskit.StepLimits;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class StepLimitTests {
   static var checks = 0;
@@ -32,9 +32,9 @@ class StepLimitTests {
       JointKind.Prismatic,
       base,
       tip,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(0, 0, 1));
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(0, 0, 1));
     var model = builder.build();
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1);
     for (ramped in [false, true]) for (acceleration in [0.0, Math.POSITIVE_INFINITY]) {

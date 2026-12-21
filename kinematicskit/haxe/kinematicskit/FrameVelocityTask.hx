@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * Moves a point frame rigidly attached to a body (`body · offset`) at a
  * twist for one step: the residual is `(v, ω)·dt` and the rows are the
@@ -24,18 +26,19 @@ class FrameVelocityTask implements KinematicTask {
   final referenceJacobian:Array<Float> = [];
   final name:String;
 
-  public function new(model:KinematicModel, body:Int, ?offset:Transform, ?name:String) {
+  public function new(model:KinematicModel, body:Int, ?offset:Transform3, ?name:String) {
     if (model == null
       || body < 0 || body >= model.bodyCount()) throw "Frame velocity task requires a body of the model";
     this.body = body;
-    FlatTransform.write(offset == null ? Transform.identity() : Transform.checked(offset, "Frame velocity task offset"),
+    FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset,
+      "Frame velocity task offset"),
       offsetFlat,
       0);
     this.name = name == null ? model.bodyIds[body] + " velocity" : name;
   }
 
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */
-  public static function atFrame(model:KinematicModel, frame:Int, ?extraOffset:Transform):FrameVelocityTask {
+  public static function atFrame(model:KinematicModel, frame:Int, ?extraOffset:Transform3):FrameVelocityTask {
     if (frame < 0 || frame >= model.frameCount()) throw "Frame velocity task requires a frame of the model";
     var offset = model.frameTransform(frame);
     if (extraOffset != null) offset = offset.compose(extraOffset);
@@ -43,11 +46,11 @@ class FrameVelocityTask implements KinematicTask {
   }
 
   /** Expresses the twist relative to the frame `reference · referenceOffset`. Returns this. */
-  public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameVelocityTask {
+  public function relativeTo(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameVelocityTask {
     if (reference < 0
       || reference >= model.bodyCount()) throw "Frame velocity task reference must be a body of the model";
     referenceBody = reference;
-    FlatTransform.write(referenceOffset == null ? Transform.identity() : Transform.checked(referenceOffset,
+    FlatTransform.write(referenceOffset == null ? Transform3.identity() : Transform3.checked(referenceOffset,
       "Frame velocity task reference offset"),
       referenceFlat,
       0);
@@ -93,7 +96,7 @@ class FrameVelocityTask implements KinematicTask {
       snapshot.pointJacobianColumns(referenceBody, scratch[0], scratch[1], scratch[2], layout, referenceJacobian);
       for (i in 0...6 * w) pointJacobian[i] -= referenceJacobian[i];
     }
-    var rotation = new Transform(0.0, 0.0, 0.0, qx, qy, qz, qw);
+    var rotation = new Transform3(0.0, 0.0, 0.0, qx, qy, qz, qw);
     for (block in 0...2) {
       var world = rotation.transformVector(displacement[3 * block],
         displacement[3 * block + 1],

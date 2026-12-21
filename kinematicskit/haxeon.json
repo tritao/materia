@@ -5,5 +5,8 @@
 	"package": { "name": "kinematicskit" },
 	"sourceRoots": ["haxe"],
 	"scopeSourceRoots": false,
+	"dependencies": {
+		"spatialkit": { "path": "../spatialkit" }
+	},
 	"target": "host"
 }

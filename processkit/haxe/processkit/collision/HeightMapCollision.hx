@@ -2,8 +2,8 @@ package processkit.collision;
 
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import processkit.work.HeightMap;
+import spatialkit.Transform3;
 
 /**
  * A `HeightMap` as a collision height field (COLLISION.md CL3a, CL-D6). The
@@ -25,7 +25,7 @@ class HeightMapCollision {
   }
 
   /** The field's offset in the map's frame: its centre. */
-  public static function offset(map:HeightMap):CollisionPose return CollisionPose.translation(map.originX
+  public static function offset(map:HeightMap):Transform3 return Transform3.fromTranslation(map.originX
     + (map.columns - 1) * map.cellSize / 2,
     map.originY + (map.rows - 1) * map.cellSize / 2,
     0.0);
@@ -43,7 +43,7 @@ class HeightMapCollision {
       name:String,
       map:HeightMap,
       floor:Float,
-      framePose:CollisionPose,
+      framePose:Transform3,
       group:Int):Int {
     var body = description.addBody(name, group, true, framePose);
     description.note('Terrain "$name" is a height field down to $floor; digs below it are refused');

@@ -1,10 +1,12 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /** The arrays `KinematicModelBuilder` compiles, handed to `KinematicModel` in one piece. */
 @:allow(kinematicskit.KinematicModelBuilder) @:allow(kinematicskit.KinematicModel) class KinematicModelParts {
   var bodyIds:Array<String>;
   var bodyParentJoint:Array<Int>;
-  var bodyRootPoses:Array<Transform>;
+  var bodyRootPoses:Array<Transform3>;
   var bodyOrder:Array<Int>;
   var bodyChain:Array<Array<Int>>;
   var bodyRoot:Array<Int>;

@@ -1,8 +1,8 @@
 package app;
 
 import cadkit.modeling.AssemblyMateDrag;
-import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import spatialkit.Vec3;
 
 /** The document session's `SceneAssemblyDrag` for a mated part: an `AssemblyMateDrag` previewed in the scene, committed as one edit. */
 class ProjectMateDrag implements SceneAssemblyDrag {
@@ -33,7 +33,7 @@ class ProjectMateDrag implements SceneAssemblyDrag {
     if (finished) return;
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return;
     currentTarget = [x, y, z];
-    var result = drag.drag(new Vector3(x / metresPerUnit, y / metresPerUnit, z / metresPerUnit));
+    var result = drag.drag(new Vec3(x / metresPerUnit, y / metresPerUnit, z / metresPerUnit));
     onTarget = result.following;
     lastMessage = result.message;
     moved = true;

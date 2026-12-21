@@ -2,9 +2,9 @@ package robotkit.tool;
 
 import collisionkit.CollisionBounds;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import robotkit.model.CollisionShape;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 
 /** Construction and union bounds for flange-posed tool shapes. */
 class ToolGeometry {
@@ -27,7 +27,7 @@ class ToolGeometry {
       if (invalid != null) throw invalid;
       var p = shape.position, q = shape.rotation;
       var b = CollisionBounds.of(shape.geometry,
-        new CollisionPose(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
+        new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
         shape.inflation);
       var c = [b.centre.x, b.centre.y, b.centre.z], h = [b.halfExtents.x, b.halfExtents.y, b.halfExtents.z];
       for (a in 0...3) {

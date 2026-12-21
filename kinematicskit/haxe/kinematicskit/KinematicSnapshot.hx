@@ -1,5 +1,8 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 /**
  * World poses of every body and frame, and every movable joint's world
  * origin and axis, for one `KinematicState`. `evaluate` reuses its arrays,
@@ -18,14 +21,14 @@ class KinematicSnapshot {
   final scratch:Array<Float> = [for (_ in 0...21) 0.0];
   var evaluated = false;
   final roots:Array<Int>;
-  /** Transforms are immutable; root identity is a conservative cache key. */
-  final previousRoots:Array<Null<Transform>>;
+  /** Flat cache of previous root poses (seven floats per root) to avoid allocations. */
+  final previousRoots:Array<Float>;
 
   public function new(model:KinematicModel) {
     if (model == null) throw "Kinematic snapshot requires a model";
     this.model = model;
     roots = [for (body in model.bodyOrder) if (model.bodyParentJoint[body] < 0) body];
-    previousRoots = [for (_ in roots) null];
+    previousRoots = [for (_ in 0...roots.length * 7) 0.0];
     values = [for (_ in 0...model.jointCount()) 0.0];
     poses = [for (_ in 0...model.bodyCount() * 7) 0.0];
     origins = [for (_ in 0...model.jointCount() * 3) 0.0];
@@ -50,9 +53,15 @@ class KinematicSnapshot {
       same = false;
       break;
     }
-    if (same) for (i in 0...roots.length) if (state.rootPose(roots[i]) != previousRoots[i]) {
-      same = false;
-      break;
+    if (same) for (i in 0...roots.length) {
+      var root = state.rootPose(roots[i]);
+      var o = i * 7;
+      if (root.x != previousRoots[o] || root.y != previousRoots[o + 1] || root.z != previousRoots[o + 2]
+        || root.qx != previousRoots[o + 3] || root.qy != previousRoots[o + 4] || root.qz != previousRoots[o + 5]
+        || root.qw != previousRoots[o + 6]) {
+        same = false;
+        break;
+      }
     }
     if (same) return;
     evaluated = false;
@@ -109,7 +118,7 @@ class KinematicSnapshot {
       FlatTransform.compose(scratch, 0, scratch, 7, scratch, 14);
       FlatTransform.compose(scratch, 14, jointTChild, joint * 7, poses, childOffset);
     }
-    for (i in 0...roots.length) previousRoots[i] = state.rootPose(roots[i]);
+    for (i in 0...roots.length) state.rootPose(roots[i]).writeFlat(previousRoots, i * 7);
     evaluated = true;
   }
 
@@ -136,16 +145,15 @@ class KinematicSnapshot {
     return values[joint];
   }
 
-  public function bodyPose(body:Int):Transform {
+  public function bodyPose(body:Int):Transform3 {
     requireEvaluated();
-    var o = body * 7;
-    return new Transform(poses[o], poses[o + 1], poses[o + 2], poses[o + 3], poses[o + 4], poses[o + 5], poses[o + 6]);
+    return Transform3.readFlat(poses, body * 7);
   }
 
-  public function framePose(frame:Int):Transform {
+  public function framePose(frame:Int):Transform3 {
     requireEvaluated();
     FlatTransform.compose(poses, model.frameBody[frame] * 7, model.frameOffset, frame * 7, scratch, 0);
-    return new Transform(scratch[0], scratch[1], scratch[2], scratch[3], scratch[4], scratch[5], scratch[6]);
+    return Transform3.readFlat(scratch, 0);
   }
 
   /** Writes a body's world pose (seven floats) into `out` at `offset`. */
@@ -163,17 +171,17 @@ class KinematicSnapshot {
   }
 
   /** World origin of a movable joint's frame (its position before its own motion). */
-  public function jointOrigin(joint:Int):Vector3 {
+  public function jointOrigin(joint:Int):Vec3 {
     requireEvaluated();
     var a = joint * 3;
-    return new Vector3(origins[a], origins[a + 1], origins[a + 2]);
+    return new Vec3(origins[a], origins[a + 1], origins[a + 2]);
   }
 
   /** World direction of a movable joint's axis. */
-  public function jointWorldAxis(joint:Int):Vector3 {
+  public function jointWorldAxis(joint:Int):Vec3 {
     requireEvaluated();
     var a = joint * 3;
-    return new Vector3(axes[a], axes[a + 1], axes[a + 2]);
+    return new Vec3(axes[a], axes[a + 1], axes[a + 2]);
   }
 
   /**

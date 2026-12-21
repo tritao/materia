@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import collisionkit.CollisionDescription;
-import collisionkit.CollisionPose;
+import spatialkit.Transform3;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
@@ -16,7 +16,7 @@ import robotkit.simulation.Simulation;
 /** Observed, bounded grasp-centre registration. No stock placement or attachment. */
 class TendingGraspRegistration {
   static final RESERVE = 0.00012;
-  static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function physical(sim:Simulation, link:Int):AssemblyFrame {
     var p = sim.linkPose(0, link);
     return {
@@ -86,7 +86,7 @@ class TendingGraspRegistration {
   public static function observedGapMm(sim:Simulation, a:SimObject, b:SimObject):Float {
     var world = new NativeCollisionWorld();
     try {
-      var ba = world.addBody(0), bb = world.addBody(1), identity = new CollisionPose(0, 0, 0, 0, 0, 0, 1);
+      var ba = world.addBody(0), bb = world.addBody(1), identity = new Transform3(0, 0, 0, 0, 0, 0, 1);
       world.setBodyPose(ba, pose(objectFrame(sim, a)));
       world.setBodyPose(bb, pose(objectFrame(sim, b)));
       var aa = [for (vertices in pieces(a)) world.add(ba, identity, Convex(vertices))];
@@ -210,7 +210,7 @@ class TendingGraspRegistration {
     }
     var root = physical(sim, 0);
     reference.setRootPose(kinematic.bodyIndex(model.links[0].id),
-      new Transform(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
+      new Transform3(root.x, root.y, root.z, root.qx, root.qy, root.qz, root.qw));
     var snapshot = new KinematicSnapshot(kinematic);
     snapshot.evaluate(reference);
     var description = new CollisionDescription(1e-6),
@@ -253,7 +253,7 @@ class TendingGraspRegistration {
         offset = AssemblyFrames.compose(inverse, actual);
         carrier = flange;
       }
-      var predicted = snapshot.bodyPose(carrier).compose(new Transform(offset.x,
+      var predicted = snapshot.bodyPose(carrier).compose(new Transform3(offset.x,
         offset.y,
         offset.z,
         offset.qx,
@@ -345,7 +345,7 @@ class TendingGraspRegistration {
         for (i in 0...count) for (j in 0...3) centre[j] += vertices[i * 3 + j] / count;
         var at = AssemblyFrames.transformPoint(physical(sim, piece.link), centre[0], centre[1], centre[2]);
         description.addFixed("synthetic query-only overlapping obstacle",
-          new CollisionPose(at.x, at.y, at.z, 0, 0, 0, 1),
+          new Transform3(at.x, at.y, at.z, 0, 0, 0, 1),
           Box(0.001, 0.001, 0.001),
           0);
         added = true;

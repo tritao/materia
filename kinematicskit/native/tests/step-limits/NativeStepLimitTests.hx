@@ -4,10 +4,10 @@ import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicProblem;
 import kinematicskit.KinematicState;
 import kinematicskit.StepLimits;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import kinematicskit.native.DifferentialIk;
 import kinematicskit.native.NativeQpStep;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class NativeStepLimitTests {
   static var checks = 0;
@@ -22,9 +22,9 @@ class NativeStepLimitTests {
       JointKind.Prismatic,
       base,
       tip,
-      Transform.identity(),
-      Transform.identity(),
-      new Vector3(0, 0, 1));
+      Transform3.identity(),
+      Transform3.identity(),
+      new Vec3(0, 0, 1));
     var model = builder.build();
     var task = new FrameVelocityTask(model, tip);
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1).add(task);

@@ -3,11 +3,11 @@ import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import nativekit.sim.SimObject;
 import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
 
 /** The authored mill safety field, sampled from physical links and physically gripped stock. */
 class TendingElectricZone {
@@ -32,7 +32,7 @@ class TendingElectricZone {
     world.setBodyStatic(zone, true);
     world.setBodyPose(zone, pose(frame));
     for (i in 0...Std.int(boxes.length / 6)) world.add(zone,
-      new CollisionPose(boxes[i * 6] * 0.001, boxes[i * 6 + 1] * 0.001, boxes[i * 6 + 2] * 0.001, 0, 0, 0, 1),
+      new Transform3(boxes[i * 6] * 0.001, boxes[i * 6 + 1] * 0.001, boxes[i * 6 + 2] * 0.001, 0, 0, 0, 1),
       Box(boxes[i * 6 + 3] * 0.001, boxes[i * 6 + 4] * 0.001, boxes[i * 6 + 5] * 0.001));
     var bodies:Array<Int> = [];
     for (shape in scene.blueprint.linkCollisionShapes) {
@@ -43,20 +43,20 @@ class TendingElectricZone {
       }
       var body:Int = cast links.get(shape.link),
         object = world.add(body,
-          CollisionPose.identity(),
+          Transform3.identity(),
           Convex(shape.shape.convexVertices()));
       world.setInflation(object, shape.shape.inflation);
     }
     for (slot in objects.keys()) {
       var object:SimObject = cast objects.get(slot), body = world.addBody(1);
       bodies.push(body);
-      world.add(body, CollisionPose.identity(), Convex(object.shape.convexVertices()));
+      world.add(body, Transform3.identity(), Convex(object.shape.convexVertices()));
       stock.set(slot, {object: object, body: body});
       world.setBodyRule(zone, body, Allow, Allowed);
     }
     for (i in 0...bodies.length) for (j in i + 1...bodies.length) world.setBodyRule(bodies[i], bodies[j], Allow, Rigid);
   }
-  static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x * 0.001,
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x * 0.001,
     f.y * 0.001,
     f.z * 0.001,
     f.qx,
@@ -67,7 +67,7 @@ class TendingElectricZone {
     for (link in links.keys()) {
       var p = simulation.linkPose(0, link);
       world.setBodyPose(cast links.get(link),
-        new CollisionPose(p.position[0],
+        new Transform3(p.position[0],
         p.position[1],
         p.position[2],
         p.rotation[0],
@@ -77,7 +77,7 @@ class TendingElectricZone {
     }
     for (slot in stock.keys()) {
       var value:{object:SimObject, body:Int} = cast stock.get(slot), p = simulation.objectPose(value.object);
-      world.setBodyPose(value.body, new CollisionPose(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
+      world.setBodyPose(value.body, new Transform3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
       world.setBodyRule(zone, value.body, held.indexOf(value.object.handle.rawValue) >= 0 ? Check : Allow, Allowed);
     }
     return world.violation(new CollisionMargins(2, 0.001)) == null;

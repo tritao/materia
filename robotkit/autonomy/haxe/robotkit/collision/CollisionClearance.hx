@@ -5,7 +5,6 @@ import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionViolation;
 import collisionkit.CollisionWorld;
 import collisionkit.DescribedObject;
@@ -71,8 +70,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       makeWorld:Void->CollisionWorld):Bool {
     var scene = description.copy();
     var body = scene.addBody("placement probe",
-      1, false, CollisionPose.translation(position.x, position.y, position.z));
-    scene.addObject("placement probe", body, CollisionPose.identity(), Sphere(1e-12));
+      1, false, spatialkit.Transform3.fromTranslation(position.x, position.y, position.z));
+    scene.addObject("placement probe", body, spatialkit.Transform3.identity(), Sphere(1e-12));
     var world = makeWorld();
     try {
       scene.build(world);
@@ -111,7 +110,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       var p = shape.position, q = shape.rotation;
       result.addObject(shape.name == "" ? link + "/shape/" + i : shape.name,
         body,
-        new CollisionPose(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
+        new spatialkit.Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
         shape.geometry,
         shape.inflation,
         "authored shape",
@@ -135,7 +134,8 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public static function isTool(object:DescribedObject):Bool return object.tool;
 
-  static function transform(p:CollisionPose):Transform3 return new Transform3(new robotkit.spatial.Vec3(p.x, p.y, p.z),
+  static function transform(p:spatialkit.Transform3):Transform3 return new Transform3(new robotkit.spatial.Vec3(p.x,
+    p.y, p.z),
     new robotkit.spatial.Quat(p.qx, p.qy, p.qz, p.qw));
 
   /** Finite, link-local points for motion bounds; queries retain exact geometry. */
@@ -275,28 +275,14 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     // A carrier's mechanical body cannot be transferred like a workpiece.
     if (source.bodies.indexOf(i) >= 0) throw "A clearance attachment needs an independent part body";
     fill(q);
-    var at = 7 * i;
-    var current = Transform3.fromArrays(poses.slice(at, at + 3), poses.slice(at + 3, at + 7));
-    var target = detached ? new kinematicskit.Transform(current.translation.x,
-      current.translation.y,
-      current.translation.z,
-      current.rotation.x,
-      current.rotation.y,
-      current.rotation.z,
-      current.rotation.w) : descriptionSnapshot().bodyPose(carrier);
-    var inverse = robotkit.kinematics.RobotKinematics.toTransform3(target).inverse();
-    var delta = inverse.compose(current);
-    corners[i] = placed(corners[i], delta);
+    var current = spatialkit.Transform3.readFlat(poses, 7 * i);
+    var target = detached ? current : descriptionSnapshot().bodyPose(carrier);
+    var delta = target.inverse().compose(current);
+    corners[i] = placed(corners[i], robotkit.kinematics.RobotKinematics.toTransform3(delta));
     descriptionMechanics().transfer(descriptionBuild(),
       i,
-      new CollisionPose(current.translation.x,
-      current.translation.y,
-      current.translation.z,
-      current.rotation.x,
-      current.rotation.y,
-      current.rotation.z,
-      current.rotation.w),
-      new CollisionPose(target.x, target.y, target.z, target.qx, target.qy, target.qz, target.qw),
+      current,
+      target,
       detached || !arm.moves(link),
       detached ? -1 : carrier,
       contacts,

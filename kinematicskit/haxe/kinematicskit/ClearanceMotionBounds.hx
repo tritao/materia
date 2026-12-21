@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import kinematicskit.JointKind;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Triangle-inequality motion bounds on compiled link geometry, including
  * affine multi-source followers and joints outside the planning group. */
@@ -8,7 +10,7 @@ class ClearanceMotionBounds {
   final model:KinematicModel;
   final state:KinematicState;
   final flangeFrame:Int;
-  final tcpOffset:Transform;
+  final tcpOffset:Transform3;
   final workFrame:Int;
   final values:Array<Float>;
   final errors:Array<Float>;
@@ -17,14 +19,14 @@ class ClearanceMotionBounds {
       state:KinematicState,
       error:Array<Float>,
       flangeFrame:Int,
-      tcpOffset:Transform,
+      tcpOffset:Transform3,
       workFrame:Int = -1) {
     if (model == null || state == null || state.model != model || error == null || error.length
       != dofs.length) throw "Motion bounds require one finite neighborhood per coordinate and a state of their model";
     this.model = model;
     this.state = state.copy();
     this.flangeFrame = flangeFrame;
-    this.tcpOffset = Transform.checked(tcpOffset, "Motion bounds TCP offset");
+    this.tcpOffset = Transform3.checked(tcpOffset, "Motion bounds TCP offset");
     this.workFrame = workFrame;
     if (flangeFrame < 0 || flangeFrame >= model.frameCount()
       || workFrame < -1 || workFrame >= model.frameCount()) throw "Invalid motion bound frame";
@@ -81,7 +83,7 @@ class ClearanceMotionBounds {
     var m = model, body = link, radius = 0.0;
     if (body < 0 || body >= m.bodyCount()) throw "Motion bound link is not in the compiled model";
     var points = [
-      for (i in 0...Std.int(corners.length / 3)) new Vector3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2])
+      for (i in 0...Std.int(corners.length / 3)) new Vec3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2])
     ];
     for (p in points) radius = Math.max(radius, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z));
     var bound = point(link, radius);
@@ -117,8 +119,7 @@ class ClearanceMotionBounds {
     return bound;
   }
 
-  static function transform(v:Array<Float>, i:Int):Transform
-    return new Transform(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5], v[i + 6]);
+  static function transform(v:Array<Float>, i:Int):Transform3 return Transform3.readFlat(v, i);
 
   function angular(link:Int):Float {
     var m = model, body = link, bound = 0.0;

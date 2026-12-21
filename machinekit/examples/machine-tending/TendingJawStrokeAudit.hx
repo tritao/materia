@@ -1,11 +1,11 @@
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
+import spatialkit.Transform3;
 
 /** Full translation sweeps, not a sampling of the open and closed endpoints. Units: mm. */
 class TendingJawStrokeAudit {
@@ -56,7 +56,7 @@ class TendingJawStrokeAudit {
     }
     return result;
   }
-  static function pose(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function bounds(vertices:Array<Float>):Array<Float> {
     var b = [
       Math.POSITIVE_INFINITY,
@@ -183,7 +183,7 @@ class TendingJawStrokeAudit {
           sweep.push(piece[i * 3 + 1] + delta.y);
           sweep.push(piece[i * 3 + 2] + delta.z);
         }
-        var id = world.add(body, CollisionPose.identity(), Convex(sweep));
+        var id = world.add(body, Transform3.identity(), Convex(sweep));
         names.set(id, "sweep/" + member);
         sweeps.push({object: id, id: member});
         for (o in obstacles) {

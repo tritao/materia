@@ -1,5 +1,7 @@
 package collisionkit;
 
+import spatialkit.Transform3;
+
 private typedef DescriptionPairMargin = {
   var first:Int;
   var second:Int;
@@ -95,21 +97,21 @@ class CollisionDescription {
   }
 
   /** Adds a body; `pose` is where it starts (an articulation's bodies start at its reference). */
-  public function addBody(name:String, group:Int, fixed:Bool, ?pose:CollisionPose):Int {
+  public function addBody(name:String, group:Int, fixed:Bool, ?pose:Transform3):Int {
     if (group < 0) throw 'Collision body "$name" needs a group from 0';
     if (group >= groups) {
       groups = group + 1;
       airTable = null;
       contactTable = null;
     }
-    bodies.push(new DescribedBody(name, group, fixed, pose == null ? CollisionPose.identity() : pose));
+    bodies.push(new DescribedBody(name, group, fixed, pose == null ? Transform3.identity() : pose));
     return bodies.length - 1;
   }
 
   /** Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates. */
   public function addObject(name:String,
       body:Int,
-      offset:CollisionPose,
+      offset:Transform3,
       geometry:CollisionGeometry,
       inflation:Float = 0.0,
       source:String = "primitive",
@@ -124,13 +126,13 @@ class CollisionDescription {
 
   /** Adds a fixed body at `pose` with one shape on it; returns the object. */
   public function addFixed(name:String,
-      pose:CollisionPose,
+      pose:Transform3,
       geometry:CollisionGeometry,
       group:Int,
       inflation:Float = 0.0,
       source:String = "primitive"):Int {
     var body = addBody(name, group, true, pose);
-    return addObject(name, body, CollisionPose.identity(), geometry, inflation, source);
+    return addObject(name, body, Transform3.identity(), geometry, inflation, source);
   }
 
   public function setBodyRule(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void {

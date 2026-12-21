@@ -5,8 +5,8 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import collisionkit.CollisionDistance;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
+import spatialkit.Transform3;
 
 /** Convex material queries through CollisionKit, in press-frame mm. */
 class CoalPrismQuery implements SheetCollisionQuery {
@@ -56,8 +56,8 @@ class CoalPrismQuery implements SheetCollisionQuery {
     var sampled:CollisionDistance;
     try {
       var bodyA = world.addBody(0), bodyB = world.addBody(0);
-      var objectA = world.add(bodyA, CollisionPose.identity(), CollisionGeometry.Convex(points(pointsA, origin)));
-      var objectB = world.add(bodyB, CollisionPose.identity(), CollisionGeometry.Convex(points(pointsB, origin)));
+      var objectA = world.add(bodyA, Transform3.identity(), CollisionGeometry.Convex(points(pointsA, origin)));
+      var objectB = world.add(bodyB, Transform3.identity(), CollisionGeometry.Convex(points(pointsB, origin)));
       var measured = world.pairDistances([new CollisionPair(objectA, objectB, bodyA, bodyB)]);
       if (measured.length != 1
         || !Math.isFinite(measured[0].distance)) throw "CollisionKit did not return one finite convex distance";

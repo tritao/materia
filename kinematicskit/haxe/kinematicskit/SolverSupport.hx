@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /** Shared bookkeeping for the solver policies. */
 class SolverSupport {
   /**
@@ -40,12 +42,12 @@ class SolverSupport {
       var qw = rw * pose.qw - rx * pose.qx - ry * pose.qy - rz * pose.qz;
       var norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
       state.setRootPose(body,
-        new Transform(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm));
+        new Transform3(pose.x + vx, pose.y + vy, pose.z + vz, qx / norm, qy / norm, qz / norm, qw / norm));
     }
   }
 
   /** The poses of the problem's moving roots, for rolling a step back with `restoreRoots`. */
-  public static function saveRoots(problem:KinematicProblem, state:KinematicState, into:Array<Transform>):Void {
+  public static function saveRoots(problem:KinematicProblem, state:KinematicState, into:Array<Transform3>):Void {
     var layout = problem.layout();
     for (block in 0...layout.rootBodies.length) {
       var pose = state.rootPose(layout.rootBodies[block]);
@@ -53,7 +55,7 @@ class SolverSupport {
     }
   }
 
-  public static function restoreRoots(problem:KinematicProblem, state:KinematicState, from:Array<Transform>):Void {
+  public static function restoreRoots(problem:KinematicProblem, state:KinematicState, from:Array<Transform3>):Void {
     var layout = problem.layout();
     for (block in 0...layout.rootBodies.length) state.setRootPose(layout.rootBodies[block], from[block]);
   }

@@ -63,7 +63,7 @@ class TendingElectricSimCell {
       ?initialOpenSide:String,
       initialDoorOpen:Bool = false) {
     this.scene = scene;
-    scene.gravity.mount(new kinematicskit.Transform(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
+    scene.gravity.mount(new spatialkit.Transform3(placement.x * 0.001, placement.y * 0.001, placement.z * 0.001,
       placement.qx, placement.qy, placement.qz,
       placement.qw));
     solverOptions = {

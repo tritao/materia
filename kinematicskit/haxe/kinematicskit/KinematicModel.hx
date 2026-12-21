@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /**
  * An immutable compiled kinematic forest. Bodies are joined by tree joints;
  * coupled joints share their source's degree of freedom (DOF); frames are
@@ -16,7 +18,7 @@ class KinematicModel {
   public final bodyIds:Array<String>;
   /** Incoming tree joint per body, or -1 for a root. */
   public final bodyParentJoint:Array<Int>;
-  public final bodyRootPoses:Array<Transform>;
+  public final bodyRootPoses:Array<Transform3>;
   /** Bodies with every parent before its children. */
   public final bodyOrder:Array<Int>;
   /** Movable joints from each body's root to the body, root first. */
@@ -154,18 +156,7 @@ class KinematicModel {
   /** True when the DOF is revolute (its value is an angle). */
   public function dofIsAngular(dof:Int):Bool return jointKind[dofJoint[dof]] == JointKind.Revolute;
 
-  public function frameTransform(frame:Int):Transform return transformAt(frameOffset, frame);
-
-  static function transformAt(values:Array<Float>, index:Int):Transform {
-    var o = index * 7;
-    return new Transform(values[o],
-      values[o + 1],
-      values[o + 2],
-      values[o + 3],
-      values[o + 4],
-      values[o + 5],
-      values[o + 6]);
-  }
+  public function frameTransform(frame:Int):Transform3 return Transform3.readFlat(frameOffset, frame * 7);
 
   static function indexIn(map:Map<String, Int>, id:String):Int {
     if (id == null) return -1;

@@ -1,10 +1,12 @@
 package kinematicskit;
 
+import spatialkit.Transform3;
+
 /** DOF values (in `KinematicModel.dofJoint` order) plus optional root-pose overrides. */
 class KinematicState {
   public final model:KinematicModel;
   public final q:Array<Float>;
-  final rootPoses:Array<Null<Transform>>;
+  final rootPoses:Array<Null<Transform3>>;
 
   /** Starts every DOF at its driving joint's default value and every root at its model pose. */
   public function new(model:KinematicModel, ?q:Array<Float>) {
@@ -18,14 +20,14 @@ class KinematicState {
     rootPoses = [for (_ in 0...model.bodyCount()) null];
   }
 
-  public function setRootPose(body:Int, pose:Transform):Void {
+  public function setRootPose(body:Int, pose:Transform3):Void {
     if (body < 0
       || body >= model.bodyCount() || model.bodyParentJoint[body] >= 0) throw 'Kinematic body $body is not a root';
-    rootPoses[body] = Transform.checked(pose, "Kinematic root pose");
+    rootPoses[body] = Transform3.checked(pose, "Kinematic root pose");
   }
 
   /** The root's pose in this state: its override, or the model's pose. */
-  public function rootPose(body:Int):Transform {
+  public function rootPose(body:Int):Transform3 {
     var pose = rootPoses[body];
     return pose == null ? model.bodyRootPoses[body] : pose;
   }

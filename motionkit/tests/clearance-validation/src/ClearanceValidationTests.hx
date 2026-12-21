@@ -345,11 +345,11 @@ import std.Int64;
     var wrist = bodies.bodies[model.bodyIndex("wrist_3_link")];
     description.addObject("torch",
       wrist,
-      collisionkit.CollisionPose.identity(),
+      spatialkit.Transform3.identity(),
       collisionkit.CollisionGeometry.Convex(torch().vertices));
     bodies.declare();
     description.addFixed("table",
-      collisionkit.CollisionPose.identity(),
+      spatialkit.Transform3.identity(),
       collisionkit.CollisionGeometry.Convex(table().vertices),
       1);
     var world = new NativeCollisionWorld();

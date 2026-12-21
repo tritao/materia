@@ -5,6 +5,7 @@
 	"sourceRoots": ["haxe"],
 	"scopeSourceRoots": false,
 	"dependencies": {
+		"spatialkit": { "path": "../../spatialkit" },
 		"collisionkit": { "path": ".." }
 	},
 	"ffi": {

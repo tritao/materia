@@ -2,10 +2,8 @@ import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import collisionkit.kinematics.ModelBodies;
 import collisionkit.native.NativeCollisionWorld;
-import kinematicskit.Transform;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -14,6 +12,7 @@ import motionkit.planner.RrtConnect;
 import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.ManipulatorPlannerSpace;
 import robotkit.manipulation.Manipulator;
+import spatialkit.Transform3;
 
 /** One immutable physical state/policy. Never shares query caches across stations or jaw states. */
 class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
@@ -30,7 +29,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   public final buildSeconds:Float;
   public final rigidQualifications:Array<{first:String, second:String, gapMm:Float, requiredMm:Float}> = [];
 
-  static function pose(f:AssemblyFrame, scale:Float):CollisionPose return new CollisionPose(f.x * scale,
+  static function pose(f:AssemblyFrame, scale:Float):Transform3 return new Transform3(f.x * scale,
     f.y * scale,
     f.z * scale,
     f.qx,
@@ -59,7 +58,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       != "mill/mill/vise/endStop")) throw "Only the active stock/end-stop search pair can have a command envelope";
     var started = Sys.time(), description = new CollisionDescription(AIR);
     var reference = arm.stateOf([for (_ in 0...arm.dofCount()) 0.0]), model = arm.model;
-    var root = new Transform(placement.x / 1000,
+    var root = new Transform3(placement.x / 1000,
       placement.y / 1000,
       placement.z / 1000,
       placement.qx,
@@ -76,7 +75,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       var mapping:cadbridge.AssemblySimulationBridge.AssemblyPartLink = converted.partLinks.get(id);
       if (mapping == null) throw 'Missing arm mapping $id';
       var actual = snapshot.bodyPose(model.bodyIndex(converted.model.links[mapping.link].id))
-        .compose(new Transform(mapping.offset.x,
+        .compose(new Transform3(mapping.offset.x,
         mapping.offset.y,
         mapping.offset.z,
         mapping.offset.qx,
@@ -144,7 +143,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
             vertices.push((piece[i * 3 + 2] + delta.z) / 1000);
           }
         }
-        objects.push(description.addObject("cell/" + o.id, body, CollisionPose.identity(), Convex(vertices)));
+        objects.push(description.addObject("cell/" + o.id, body, Transform3.identity(), Convex(vertices)));
       }
       fixtureObjects.set(o.id, objects);
     }
@@ -153,7 +152,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         0,
         true,
         pose(fixtures.worldConnector("mill/mill/vise/body", "seat"), 0.001));
-      description.addObject("stock/vise-envelope", stock, CollisionPose.translation(0, 0, 0.01), Box(0.03, 0.03, 0.01));
+      description.addObject("stock/vise-envelope", stock, Transform3.fromTranslation(0, 0, 0.01),
+        Box(0.03, 0.03, 0.01));
     }
     var openState:Null<AssemblyState> = null;
     if (work.isTransport) {
@@ -183,7 +183,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       var owner = toolBody, offset = pose(local, 1), name = "tool/" + o.id;
       if (work.stockFixed() && o.id == side + "-blank-60") {
         owner = description.addBody("stock/" + work.station, 0, true, pose(work.stockPose(ts), 0.001));
-        offset = CollisionPose.identity();
+        offset = Transform3.identity();
         name = "stock/" + work.station;
       }
       toolObjects.set(o.id, description.addObject(name, owner, offset, geometry, 0, "CAD tessellation", o.id, true));

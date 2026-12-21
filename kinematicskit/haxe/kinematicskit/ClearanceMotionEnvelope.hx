@@ -1,6 +1,8 @@
 package kinematicskit;
 
 import kinematicskit.JointKind;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Fixed reach coefficients over a finite joint box. The box must include
  * the entire geometry and lowering neighborhood. All affine follower terms
@@ -24,7 +26,7 @@ class ClearanceMotionEnvelope {
       bodies:Array<Int>,
       corners:Array<Array<Float>>,
       flangeFrame:Int,
-      tcpOffset:Transform,
+      tcpOffset:Transform3,
       workFrame:Int = -1) {
     if (model == null || state == null || state.model != model) throw "Motion envelope requires a state of its model";
     this.model = model;
@@ -39,7 +41,7 @@ class ClearanceMotionEnvelope {
     }
     if (flangeFrame < 0 || flangeFrame >= m.frameCount()
       || workFrame < -1 || workFrame >= m.frameCount()) throw "Invalid motion envelope frame";
-    tcpOffset = Transform.checked(tcpOffset, "Motion envelope TCP offset");
+    tcpOffset = Transform3.checked(tcpOffset, "Motion envelope TCP offset");
     travel = [];
     gains = [];
     for (j in 0...m.jointCount()) {
@@ -81,22 +83,13 @@ class ClearanceMotionEnvelope {
     }
     tipReach = reach;
   }
-  static function transform(v:Array<Float>, i:Int):Transform return new Transform(v[i],
-    v[i + 1],
-    v[i + 2],
-    v[i + 3],
-    v[i + 4],
-    v[i + 5],
-    v[i + 6]);
-  static function length(v:Vector3):Float return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-  static function unit(v:Vector3):Vector3 {
-    var n = length(v);
-    return new Vector3(v.x / n, v.y / n, v.z / n);
+  static function transform(v:Array<Float>, i:Int):Transform3 return Transform3.readFlat(v, i);
+  static function length(v:Vec3):Float return v.length();
+  static function unit(v:Vec3):Vec3 {
+    var n = v.length();
+    return new Vec3(v.x / n, v.y / n, v.z / n);
   }
-  static function crossLength(a:Vector3, b:Vector3):Float {
-    var x = a.y * b.z - a.z * b.y, y = a.z * b.x - a.x * b.z, z = a.x * b.y - a.y * b.x;
-    return Math.sqrt(x * x + y * y + z * z);
-  }
+  static function crossLength(a:Vec3, b:Vec3):Float return a.cross(b).length();
   static function norm(v:Array<Float>,
       i:Int):Float return Math.sqrt(v[i] * v[i] + v[i + 1] * v[i + 1] + v[i + 2] * v[i + 2]);
   function point(link:Int, radius:Float):{coefficients:Array<Float>, reach:Float} {
@@ -123,7 +116,7 @@ class ClearanceMotionEnvelope {
    * moves each point by its perpendicular lever arm. Axial shaft length
    * contributes no lever. Upstream joints retain the full reach bound. */
   function hull(link:Int, corners:Array<Float>):Array<Float> {
-    var points = [for (i in 0...Std.int(corners.length / 3)) new Vector3(corners[3 * i],
+    var points = [for (i in 0...Std.int(corners.length / 3)) new Vec3(corners[3 * i],
       corners[3 * i + 1],
       corners[3 * i + 2])],
       radius = 0.0;
@@ -136,7 +129,7 @@ class ClearanceMotionEnvelope {
       points = [for (p in points) child.transformPoint(p.x, p.y, p.z)];
       switch m.jointKind[j] {
         case Revolute:
-          var axis = unit(new Vector3(m.jointAxis[3 * j], m.jointAxis[3 * j + 1], m.jointAxis[3 * j + 2])), lever = 0.0;
+          var axis = unit(new Vec3(m.jointAxis[3 * j], m.jointAxis[3 * j + 1], m.jointAxis[3 * j + 2])), lever = 0.0;
           for (p in points) lever = Math.max(lever, crossLength(p, axis));
           var reduction = Math.max(0.0, radius - lever);
           for (i in 0...result.length) result[i] = Math.max(0.0, result[i] - reduction * gains[j][i]);

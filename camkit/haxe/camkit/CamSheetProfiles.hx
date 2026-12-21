@@ -1,8 +1,8 @@
 package camkit;
 
-import spatialkit.LengthUnit;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetPartPlacement;
+import spatialkit.LengthUnit;
 import toolpathkit.geometry.Point3;
 
 /** Rectangular MachineKit sheet blanks as CNC profile inputs. */

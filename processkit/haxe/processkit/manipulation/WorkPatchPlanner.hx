@@ -152,7 +152,7 @@ class WorkPatchPlanner {
             var prepared:Array<CollisionShape> = [];
             for (i in 0...toolCollision.length) {
               var shape = toolCollision[i], p = shape.position, q = shape.rotation;
-              var at = flange.compose(new kinematicskit.Transform(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
+              var at = flange.compose(new spatialkit.Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
               var posed = new CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]);
               posed.name = shape.name == "" ? 'tool$i' : shape.name;
               posed.inflation = shape.inflation;
@@ -165,7 +165,7 @@ class WorkPatchPlanner {
               var at = candidateTransform.inverse().compose(new Transform3(new Vec3(p.x, p.y, p.z),
                 new Quat(p.qx, p.qy, p.qz, p.qw)));
               var t = at.translation, r = at.rotation;
-              body.pose = new collisionkit.CollisionPose(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
+              body.pose = new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
             }
             scene.append(obstacles);
             for (first in 0...scene.groupCount()) for (second in first...scene.groupCount())

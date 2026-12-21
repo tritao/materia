@@ -2255,13 +2255,13 @@ class TendingReach {
   static function checkFixtureDoorSweep(sweeps:Array<ReachEnvironmentHull>, fixture:Array<ReachEnvironmentHull>):Void {
     var description = new CollisionDescription();
     var doorObjects = [for (body in sweeps) description.addFixed(body.id,
-      collisionkit.CollisionPose.identity(),
+      spatialkit.Transform3.identity(),
       CollisionGeometry.Convex(posedVertices(body)),
       0,
       0,
       "prismatic door sweep")];
     var fixtureObjects = [for (body in fixture) description.addFixed(body.id,
-      collisionkit.CollisionPose.identity(),
+      spatialkit.Transform3.identity(),
       CollisionGeometry.Convex(posedVertices(body)),
       1,
       0,

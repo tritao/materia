@@ -7,11 +7,11 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
+import spatialkit.Transform3;
 
 /** Two scene objects closer than the near distance, colliding when they overlap by more than the contact tolerance. */
 class SceneCollisionPair {
@@ -170,7 +170,7 @@ class SceneCollision {
       var body = description.addBody(item.id, 0, false, posed(item, null));
       description.addObject(item.id,
         body,
-        CollisionPose.translation(box.offset[0], box.offset[1], box.offset[2]),
+        Transform3.fromTranslation(box.offset[0], box.offset[1], box.offset[2]),
         CollisionGeometry.Box(box.half[0], box.half[1], box.half[2]),
         0.0,
         "box");
@@ -215,10 +215,10 @@ class SceneCollision {
       var body = description.addBody(id,
         0,
         false,
-        new CollisionPose(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw));
+        new Transform3(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw));
       for (index in 0...pieces.length) description.addObject('$id#$index',
         body,
-        CollisionPose.identity(),
+        Transform3.identity(),
         CollisionGeometry.Convex([for (value in pieces[index]) value * scale]),
         0.0,
         "assembly hull");
@@ -300,7 +300,7 @@ class SceneCollision {
    * The body's world pose: an object's centre and rotation, or, for an assembly occurrence, its
    * part frame (the centre less the preview centre, rotated).
    */
-  static function posed(item:EditorSceneObject, centre:Null<Array<Float>>):CollisionPose return placed([
+  static function posed(item:EditorSceneObject, centre:Null<Array<Float>>):Transform3 return placed([
     item.x,
     item.y,
     item.z
@@ -309,11 +309,11 @@ class SceneCollision {
     centre);
 
   /** A geometry-centred pose as the body's pose (less the preview centre, for an assembly occurrence). */
-  static function placed(position:Array<Float>, rotation:Null<Array<Float>>, centre:Null<Array<Float>>):CollisionPose {
+  static function placed(position:Array<Float>, rotation:Null<Array<Float>>, centre:Null<Array<Float>>):Transform3 {
     var r = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
-    if (centre == null) return new CollisionPose(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
+    if (centre == null) return new Transform3(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
     var offset = ApplicationSimulation.rotateOffset(centre[0], centre[1], centre[2], rotation);
-    return new CollisionPose(position[0] - offset[0],
+    return new Transform3(position[0] - offset[0],
       position[1] - offset[1],
       position[2] - offset[2],
       r[0],

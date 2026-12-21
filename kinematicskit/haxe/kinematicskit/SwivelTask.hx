@@ -1,5 +1,7 @@
 package kinematicskit;
 
+import spatialkit.Vec3;
+
 /**
  * The swivel (elbow) angle of an arm with a shoulder, an elbow and a wrist
  * point: how far the elbow is turned about the shoulder-wrist line, measured
@@ -32,20 +34,20 @@ class SwivelTask implements KinematicTask {
 
   public function new(model:KinematicModel,
       shoulderBody:Int,
-      shoulder:Vector3,
+      shoulder:Vec3,
       elbowBody:Int,
-      elbow:Vector3,
+      elbow:Vec3,
       wristBody:Int,
-      wrist:Vector3,
+      wrist:Vec3,
       target:Float,
       tolerance:Float,
-      ?reference:Vector3,
+      ?reference:Vec3,
       ?soft:Bool = false,
       ?name:String) {
     for (body in [shoulderBody, elbowBody, wristBody]) if (model == null
       || body < 0 || body >= model.bodyCount()) throw "Swivel task requires bodies of the model";
     if (!Math.isFinite(target) || !(tolerance > 0.0)) throw "Swivel task needs a finite target and positive tolerance";
-    var r = reference == null ? new Vector3(0, 0, 1) : reference;
+    var r = reference == null ? new Vec3(0, 0, 1) : reference;
     var norm = Math.sqrt(r.x * r.x + r.y * r.y + r.z * r.z);
     if (!Math.isFinite(norm) || norm < 1e-12) throw "Swivel task reference must be non-zero";
     bodies = [shoulderBody, elbowBody, wristBody];

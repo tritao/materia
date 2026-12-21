@@ -1,5 +1,7 @@
 package collisionkit;
 
+import spatialkit.Transform3;
+
 /**
  * Collision objects attached to bodies the caller registers and poses
  * (COLLISION.md CL-D1, CL-D2). The world knows bodies, not models: one
@@ -23,18 +25,18 @@ interface CollisionWorld {
   function setBodyGroup(body:Int, group:Int):Void;
   /** A static body is fixed in this cell: pairs between static bodies are never checked. */
   function setBodyStatic(body:Int, fixed:Bool):Void;
-  function setBodyPose(body:Int, pose:CollisionPose):Void;
+  function setBodyPose(body:Int, pose:Transform3):Void;
   /** Poses bodies `first`, `first + 1`, ... from seven numbers each (x, y, z, qx, qy, qz, qw). */
   function setBodyPoses(first:Int, poses:Array<Float>):Void;
 
   /** Adds a shape on `body` (-1: the world) at `offset` in the body's frame; returns its id. */
-  function add(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int;
+  function add(body:Int, offset:Transform3, geometry:CollisionGeometry):Int;
   /** Inflates a primitive or convex object by `radius`: every distance to it shrinks by that much. */
   function setInflation(object:Int, radius:Float):Void;
   /** Replaces a height field's heights (the same grid, none below its minimum), e.g. after digging. */
   function setHeights(object:Int, heights:Array<Float>):Void;
   /** Moves an object onto `body` (-1: the world) at `offset`: a grasped or placed part. It follows the new body's rules. */
-  function attach(object:Int, body:Int, offset:CollisionPose):Void;
+  function attach(object:Int, body:Int, offset:Transform3):Void;
   function remove(object:Int):Void;
 
   /** A rule for every object pair between two bodies; `reason` is what an allow rule records. */

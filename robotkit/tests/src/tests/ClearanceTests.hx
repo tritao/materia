@@ -55,7 +55,7 @@ class ClearanceTests {
     shape.inflation = 0.002;
     var scene = CollisionClearance.shapes(tool.id, [shape], true);
     var wall = scene.addFixed("wall",
-      collisionkit.CollisionPose.translation(0.03, 0, 0),
+      spatialkit.Transform3.fromTranslation(0.03, 0, 0),
       collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01),
       0);
     var clearance = new CollisionClearance(arm, scene, [0.02], () -> new NativeCollisionWorld());

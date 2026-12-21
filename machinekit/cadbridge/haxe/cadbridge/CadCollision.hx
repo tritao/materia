@@ -4,9 +4,9 @@ import cadkit.Mesh;
 import cadkit.Shape;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import collisionkit.ConvexDecomposer;
 import collisionkit.ConvexDecomposition;
+import spatialkit.Transform3;
 import std.bytes.Bytes;
 import materia.assembly.AssemblyFrames.AssemblyFrame;
 import robotkit.collision.RobotCollision;
@@ -105,14 +105,14 @@ class CadCollision {
     var body = description.addBody(name,
       group,
       true,
-      new CollisionPose(pose.x * metresPerUnit,
+      new Transform3(pose.x * metresPerUnit,
       pose.y * metresPerUnit,
       pose.z * metresPerUnit,
       pose.qx,
       pose.qy,
       pose.qz,
       pose.qw));
-    var at = CollisionPose.identity();
+    var at = Transform3.identity();
     return switch collision {
       case Hull(vertices):
         description.note('Part "$name" is its enclosing convex hull');

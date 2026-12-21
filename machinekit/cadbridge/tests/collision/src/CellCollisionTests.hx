@@ -12,7 +12,6 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import collisionkit.native.NativeConvexDecomposer;
 import std.bytes.Bytes;
@@ -151,7 +150,7 @@ class CellCollisionTests {
     var mechanism = CadCollision.describeMechanism(description, slider(), mechanismOptions);
     var map = new HeightMap("cell", -2, -2, 0.5, 9, 9);
     var terrain = HeightMapCollision.describe(description,
-      "terrain", map, -3, CollisionPose.translation(0, 0, -0.5), 3);
+      "terrain", map, -3, spatialkit.Transform3.fromTranslation(0, 0, -0.5), 3);
     check(description.articulations.length == 2, "the robot and the mechanism are articulations");
     check(robot.toolBody >= 0 && robot.toolObjects.length == 1 && robot.hulls.length == 1, "tool and hull described");
     check(mechanism.hulls.length == 2, 'the mechanism carries its CAD hulls (${mechanism.hulls.length})');
@@ -194,7 +193,7 @@ class CellCollisionTests {
     var description = new CollisionDescription();
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
     var fixture = description.addFixed("fixture",
-      CollisionPose.translation(1.5, 0, 0),
+      spatialkit.Transform3.fromTranslation(1.5, 0, 0),
       CollisionGeometry.Box(0.1, 0.1, 0.1),
       3,
       0.0,
@@ -214,7 +213,7 @@ class CellCollisionTests {
     var description = new CollisionDescription();
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
     var fixture = description.addFixed("fixture",
-      CollisionPose.translation(1.95, 0.0, 0.3),
+      spatialkit.Transform3.fromTranslation(1.95, 0.0, 0.3),
       CollisionGeometry.Box(0.05, 0.05, 0.05),
       3,
       0.0,
@@ -278,18 +277,18 @@ class CellCollisionTests {
     var probeBody = world.addBody(0);
     var objects = [for (i in 0...pieces.length) {
       var object = description.objects[pieces[i]];
-      var id = world.add(-1, CollisionPose.identity(), object.geometry);
+      var id = world.add(-1, spatialkit.Transform3.identity(), object.geometry);
       world.setInflation(id, object.inflation);
       id;
     }];
-    var probe = world.add(probeBody, CollisionPose.identity(), CollisionGeometry.Sphere(1e-7));
+    var probe = world.add(probeBody, spatialkit.Transform3.identity(), CollisionGeometry.Sphere(1e-7));
     var worst = Math.NEGATIVE_INFINITY;
     var t = 0;
     while (t + 2 < mesh.indices.length) {
       for (weights in [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.2, 0.1, 0.7]]) {
         var p = [for (k in 0...3) weights[0] * mesh.vertices[3 * mesh.indices[t] + k] + weights[1]
           * mesh.vertices[3 * mesh.indices[t + 1] + k] + weights[2] * mesh.vertices[3 * mesh.indices[t + 2] + k]];
-        world.setBodyPose(probeBody, CollisionPose.translation(p[0], p[1], p[2]));
+        world.setBodyPose(probeBody, spatialkit.Transform3.fromTranslation(p[0], p[1], p[2]));
         var nearest = Math.POSITIVE_INFINITY;
         for (d in world.pairDistances([for (o in objects) new CollisionPair(probe,
           o, probeBody, -1)])) nearest = Math.min(nearest,

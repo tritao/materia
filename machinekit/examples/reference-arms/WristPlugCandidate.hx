@@ -7,12 +7,12 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPair;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import spatialkit.Transform3;
 
 typedef WristPlugStudy = {
   var id:String;
@@ -79,7 +79,7 @@ class WristPlugCandidate {
     for (i in 0...mesh.indexCount) indices.push(mesh.indices.getInt32(i * 4));
     return Mesh(vertices, indices);
   }
-  static function cp(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   public static function layout(root:String, directory:String, plug:Shape, study:Null<WristPlugStudy> = null):Void {
     if (study == null) study = {
       id: "binder-7734290000200050500",
@@ -230,11 +230,11 @@ class WristPlugCandidate {
       for (i in 0...part.vertexCount * 3) vertices.push(part.vertices.getDouble(i * 8));
       for (i in 0...part.indexCount) indices.push(part.indices.getInt32(i * 4));
       var rb = world.addBody(objects.length);
-      objects.push({id: part.id, body: rb, object: world.add(rb, CollisionPose.identity(), Mesh(vertices, indices))});
+      objects.push({id: part.id, body: rb, object: world.add(rb, Transform3.identity(), Mesh(vertices, indices))});
     }
     var candidateBody = world.addBody(objects.length),
       candidateObject = world.add(candidateBody,
-        CollisionPose.identity(),
+        Transform3.identity(),
         collisionMesh(body.tessellate(0.1), 0.001));
     var definition:materia.assembly.AssemblyDefinition = robot.scene.assemblyDefinition;
     var state = new AssemblyState(definition), joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];

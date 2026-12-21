@@ -5,7 +5,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -74,7 +73,8 @@ class TendingElectricAccess {
     for (i in 0...value.length) out.append(StringTools.hex(value.get(i), 2).toLowerCase());
     return out.toString();
   }
-  static function cp(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function cp(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy,
+    f.qz, f.qw);
   static function metric(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x / 1000, f.y / 1000, f.z / 1000),
     new Quat(f.qx, f.qy, f.qz, f.qw));
   static function yaw(a:Float):AssemblyFrame return {
@@ -488,7 +488,7 @@ class TendingElectricAccess {
         var body = world.addBody(0);
         world.setBodyStatic(body, true);
         for (piece in pieces) {
-          var object = world.add(body, CollisionPose.identity(), Convex(piece));
+          var object = world.add(body, spatialkit.Transform3.identity(), Convex(piece));
           objects.push(object);
           names.set(object, "cell/" + o.id);
         }
@@ -515,7 +515,7 @@ class TendingElectricAccess {
         world.setBodyStatic(body, true);
         world.setBodyRule(toolBody, body, Allow, Allowed);
         for (piece in pieces) {
-          var object = world.add(body, CollisionPose.identity(), Convex(piece));
+          var object = world.add(body, spatialkit.Transform3.identity(), Convex(piece));
           objects.push(object);
           names.set(object, "arm/" + o.id);
         }

@@ -4,7 +4,6 @@ import NativeKitSim;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import nativekit.sim.SimObject;
 import spatialkit.Transform3;
@@ -63,7 +62,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
       // One body per zone: its field is the union of its boxes.
       var zone = world.addBody(0);
       for (box in 0...Std.int(boxes.length / 6)) world.add(zone,
-        new CollisionPose(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
+        new Transform3(boxes.get(6 * box), boxes.get(6 * box + 1), boxes.get(6 * box + 2), 0, 0, 0, 1),
         CollisionGeometry.Box(boxes.get(6 * box + 3), boxes.get(6 * box + 4), boxes.get(6 * box + 5)));
       zones.push(zone);
     }
@@ -82,17 +81,17 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
             carrier: simulation.linkBody(mechanism.robotIndex, hull.link)
           });
         }
-        world.add(body, CollisionPose.identity(), CollisionGeometry.Convex(hull.shape.convexVertices()));
+        world.add(body, Transform3.identity(), CollisionGeometry.Convex(hull.shape.convexVertices()));
       }
     }
     for (object in objects) {
       var points = object.shape.convexVertices();
       var body = world.addBody(2);
-      if (points.length > 0) world.add(body, CollisionPose.identity(), CollisionGeometry.Convex(points));
+      if (points.length > 0) world.add(body, Transform3.identity(), CollisionGeometry.Convex(points));
       else {
         var half = object.shape.boundingHalfExtents();
         if (half == null) throw "A robot zone needs finite geometry for every part a robot may carry";
-        world.add(body, CollisionPose.identity(), CollisionGeometry.Box(half.x, half.y, half.z));
+        world.add(body, Transform3.identity(), CollisionGeometry.Box(half.x, half.y, half.z));
       }
       this.objects.push({object: object, body: body});
       carried.push(false);
@@ -133,13 +132,12 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
         sensor.rotation.get(1),
         sensor.rotation.get(2),
         sensor.rotation.get(3)));
-      world.setBodyPose(zones[index],
-        new CollisionPose(mount.x, mount.y, mount.z, mount.qx, mount.qy, mount.qz, mount.qw));
+      world.setBodyPose(zones[index], mount);
     }
     for (link in links) {
       var pose = simulation.linkPose(link.robotIndex, link.link);
       world.setBodyPose(link.body,
-        new CollisionPose(pose.position[0],
+        new Transform3(pose.position[0],
         pose.position[1],
         pose.position[2],
         pose.rotation[0],
@@ -160,7 +158,7 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
       }
       if (held) {
         var pose = simulation.objectPose(entry.object);
-        world.setBodyPose(entry.body, new CollisionPose(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw));
+        world.setBodyPose(entry.body, new Transform3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw));
       }
     }
     var occupied = [for (_ in zones) false];

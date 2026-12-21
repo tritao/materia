@@ -1278,7 +1278,7 @@ class ProjectDocumentSession implements Observable {
       var mateDrag = try new AssemblyMateDrag(definition,
         state.record(),
         occurrence,
-        new kinematicskit.Vector3(local.x, local.y, local.z)) catch (_:Dynamic) null;
+        new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Dynamic) null;
       if (mateDrag != null) return new ProjectMateDrag(this, mateDrag, state.record(), unit);
     }
     var drag = try new AssemblyDrag(state,
@@ -1286,7 +1286,7 @@ class ProjectDocumentSession implements Observable {
       null,
       assemblyDependentJointIds(),
       false,
-      new kinematicskit.Vector3(local.x, local.y, local.z)) catch (_:Dynamic) null;
+      new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Dynamic) null;
     if (drag == null) return null;
     return new ProjectAssemblyDrag(this, drag, state.record(), unit);
   }

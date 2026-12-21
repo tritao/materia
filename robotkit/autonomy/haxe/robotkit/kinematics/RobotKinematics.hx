@@ -3,8 +3,6 @@ package robotkit.kinematics;
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;
@@ -43,12 +41,13 @@ class RobotKinematics {
     return new kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
   }
 
-  public static function toTransform(value:Transform3):Transform {
+  public static function toTransform(value:Transform3):spatialkit.Transform3 {
     var t = value.translation, r = value.rotation;
-    return new Transform(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
+    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
   }
 
-  public static function toTransform3(value:Transform):Transform3 return new Transform3(new Vec3(value.x, value.y,
+  public static function toTransform3(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
+    value.y,
     value.z),
     new Quat(value.qx, value.qy, value.qz, value.qw));
 
@@ -92,15 +91,15 @@ class RobotKinematics {
 
   /** Same arithmetic as `Transform3.fromArrays`, whose `Quat` normalizes its input. */
   static function transform(position:Array<Float>,
-      rotation:Array<Float>):Transform return toTransform(Transform3.fromArrays(position,
+      rotation:Array<Float>):spatialkit.Transform3 return toTransform(Transform3.fromArrays(position,
     rotation));
 
-  static function unitAxis(joint:Joint):Vector3 {
+  static function unitAxis(joint:Joint):spatialkit.Vec3 {
     if (joint.axis == null || joint.axis.length != 3) throw 'Joint "${joint.id}" has an invalid motion axis';
     var x = joint.axis[0], y = joint.axis[1], z = joint.axis[2];
     var norm = Math.sqrt(x * x + y * y + z * z);
     if (!Math.isFinite(norm)
       || Math.abs(norm - 1.0) > 1e-6) throw 'Joint "${joint.id}" motion axis must be unit length';
-    return new Vector3(x, y, z);
+    return new spatialkit.Vec3(x, y, z);
   }
 }

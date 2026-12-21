@@ -2,7 +2,6 @@ package tests;
 
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import processkit.manipulation.ReachabilityChecker;
 import processkit.manipulation.WorkPatchPlanner;
@@ -157,7 +156,10 @@ class PlacementTests {
 
   static function obstacle(pose:Transform3, half:Vec3):CollisionDescription {
     var scene = new CollisionDescription(), p = pose.translation, q = pose.rotation;
-    scene.addFixed("obstacle", new CollisionPose(p.x, p.y, p.z, q.x, q.y, q.z, q.w), Box(half.x, half.y, half.z), 0);
+    scene.addFixed("obstacle",
+      new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
+      Box(half.x, half.y, half.z),
+      0);
     return scene;
   }
 

@@ -4,14 +4,14 @@ import kinematicskit.ClosureKind;
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicModelBuilder;
-import kinematicskit.Transform;
-import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * A flattened `AssemblyDefinition` compiled into a `kinematicskit` model.
@@ -67,7 +67,7 @@ class AssemblyKinematics {
         default:
           throw 'Unsupported assembly joint type "${joint.type}"';
       };
-      var axis = joint.axis == null ? null : new Vector3(joint.axis.x, joint.axis.y, joint.axis.z);
+      var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
       var lower:Null<Float> = null, upper:Null<Float> = null;
       if (joint.limits != null) {
         lower = joint.limits.lower;
@@ -110,7 +110,7 @@ class AssemblyKinematics {
         default:
           throw 'Unsupported assembly closure type "${joint.type}"';
       };
-      var axis = joint.axis == null ? null : new Vector3(joint.axis.x, joint.axis.y, joint.axis.z);
+      var axis = joint.axis == null ? null : new Vec3(joint.axis.x, joint.axis.y, joint.axis.z);
       builder.addClosure(joint.id,
         kind,
         frameIndexIn(builder, joint.parent, joint.parentConnector),
@@ -143,7 +143,7 @@ class AssemblyKinematics {
         kind,
         frameIndexIn(builder, mate.first, mate.firstConnector),
         frameIndexIn(builder, mate.second, mate.secondConnector),
-        new Vector3(mate.axis.x, mate.axis.y, mate.axis.z),
+        new Vec3(mate.axis.x, mate.axis.y, mate.axis.z),
         null,
         mate.value == null ? 0.0 : mate.value);
     }
@@ -162,7 +162,7 @@ class AssemblyKinematics {
     return index;
   }
 
-  public static function fromFrame(frame:AssemblyFrame):Transform return new Transform(frame.x,
+  public static function fromFrame(frame:AssemblyFrame):Transform3 return new Transform3(frame.x,
     frame.y,
     frame.z,
     frame.qx,
@@ -170,7 +170,7 @@ class AssemblyKinematics {
     frame.qz,
     frame.qw);
 
-  public static function toFrame(value:Transform):AssemblyFrame return {
+  public static function toFrame(value:Transform3):AssemblyFrame return {
     x: value.x,
     y: value.y,
     z: value.z,
