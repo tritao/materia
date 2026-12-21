@@ -5,6 +5,209 @@
    "name": "spatialkit",
    "types": [
     {
+     "name": "Degrees",
+     "kind": "abstract",
+     "file": "spatialkit/haxe/spatialkit/Degrees.hx",
+     "underlying": "Float",
+     "doc": "Zero-cost angle in degrees (UI / authoring / specification units).\n\nNo implicit conversion to or from `Float` is provided so degrees and radians\ncannot be mixed silently at API seams. Never place inside `@:wire` types.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(value:Float):Degrees",
+       "static": true
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Degrees",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Float, what:String = \"Degrees\"):Degrees",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "abs",
+       "kind": "method",
+       "signature": "():Degrees"
+      },
+      {
+       "name": "toRadians",
+       "kind": "method",
+       "signature": "():Radians"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "A + B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "A - B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "(a:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "-A",
+       "kind": "method",
+       "signature": "(a:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "scaleRight",
+       "kind": "method",
+       "signature": "(a:Degrees, factor:Float):Degrees",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(a:Degrees, factor:Float):Degrees",
+       "static": true
+      },
+      {
+       "name": "scaleLeft",
+       "kind": "method",
+       "signature": "(factor:Float, a:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(factor:Float, a:Degrees):Degrees",
+       "static": true
+      },
+      {
+       "name": "divScalar",
+       "kind": "method",
+       "signature": "(a:Degrees, divisor:Float):Degrees",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Degrees, divisor:Float):Degrees",
+       "static": true
+      },
+      {
+       "name": "ratio",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Float",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Float",
+       "static": true
+      },
+      {
+       "name": "lt",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A < B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "lte",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A <= B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "gt",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A > B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "gte",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A >= B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "eq",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A == B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "neq",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      },
+      {
+       "name": "A != B",
+       "kind": "method",
+       "signature": "(a:Degrees, b:Degrees):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "LengthUnit",
      "kind": "class",
      "file": "spatialkit/haxe/spatialkit/LengthUnit.hx",
@@ -61,6 +264,412 @@
        "signature": "(scale:Float):String",
        "static": true,
        "doc": "Recovers the canonical unit name from a metres-per-unit scale; throws on unknown scales."
+      }
+     ]
+    },
+    {
+     "name": "Metres",
+     "kind": "abstract",
+     "file": "spatialkit/haxe/spatialkit/Metres.hx",
+     "underlying": "Float",
+     "doc": "Zero-cost SI length in metres.\n\nNo implicit conversion to or from `Float` is provided so metres and\nmillimetres cannot be mixed silently at API seams. Never place inside\n`@:wire` types.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(value:Float):Metres",
+       "static": true
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Metres",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Float, what:String = \"Metres\"):Metres",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "abs",
+       "kind": "method",
+       "signature": "():Metres"
+      },
+      {
+       "name": "toMillimetres",
+       "kind": "method",
+       "signature": "():Millimetres"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "A + B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "A - B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "(a:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "-A",
+       "kind": "method",
+       "signature": "(a:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "scaleRight",
+       "kind": "method",
+       "signature": "(a:Metres, factor:Float):Metres",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(a:Metres, factor:Float):Metres",
+       "static": true
+      },
+      {
+       "name": "scaleLeft",
+       "kind": "method",
+       "signature": "(factor:Float, a:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(factor:Float, a:Metres):Metres",
+       "static": true
+      },
+      {
+       "name": "divScalar",
+       "kind": "method",
+       "signature": "(a:Metres, divisor:Float):Metres",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Metres, divisor:Float):Metres",
+       "static": true
+      },
+      {
+       "name": "ratio",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Float",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Float",
+       "static": true
+      },
+      {
+       "name": "lt",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A < B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "lte",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A <= B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "gt",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A > B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "gte",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A >= B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "eq",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A == B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "neq",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      },
+      {
+       "name": "A != B",
+       "kind": "method",
+       "signature": "(a:Metres, b:Metres):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Millimetres",
+     "kind": "abstract",
+     "file": "spatialkit/haxe/spatialkit/Millimetres.hx",
+     "underlying": "Float",
+     "doc": "Zero-cost length in millimetres (CAD / drawing / assembly units).\n\nNo implicit conversion to or from `Float` is provided so millimetres and\nmetres cannot be mixed silently at API seams. Never place inside `@:wire`\ntypes.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(value:Float):Millimetres",
+       "static": true
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Millimetres",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Float, what:String = \"Millimetres\"):Millimetres",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "abs",
+       "kind": "method",
+       "signature": "():Millimetres"
+      },
+      {
+       "name": "toMetres",
+       "kind": "method",
+       "signature": "():Metres"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "A + B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "A - B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "(a:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "-A",
+       "kind": "method",
+       "signature": "(a:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "scaleRight",
+       "kind": "method",
+       "signature": "(a:Millimetres, factor:Float):Millimetres",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(a:Millimetres, factor:Float):Millimetres",
+       "static": true
+      },
+      {
+       "name": "scaleLeft",
+       "kind": "method",
+       "signature": "(factor:Float, a:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(factor:Float, a:Millimetres):Millimetres",
+       "static": true
+      },
+      {
+       "name": "divScalar",
+       "kind": "method",
+       "signature": "(a:Millimetres, divisor:Float):Millimetres",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Millimetres, divisor:Float):Millimetres",
+       "static": true
+      },
+      {
+       "name": "ratio",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Float",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Float",
+       "static": true
+      },
+      {
+       "name": "lt",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A < B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "lte",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A <= B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "gt",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A > B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "gte",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A >= B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "eq",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A == B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "neq",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
+      },
+      {
+       "name": "A != B",
+       "kind": "method",
+       "signature": "(a:Millimetres, b:Millimetres):Bool",
+       "static": true
       }
      ]
     },
@@ -354,6 +963,209 @@
        "name": "toArray",
        "kind": "method",
        "signature": "():Array<Float>"
+      }
+     ]
+    },
+    {
+     "name": "Radians",
+     "kind": "abstract",
+     "file": "spatialkit/haxe/spatialkit/Radians.hx",
+     "underlying": "Float",
+     "doc": "Zero-cost angle in SI radians.\n\nNo implicit conversion to or from `Float` is provided so radians and degrees\ncannot be mixed silently at API seams. Never place inside `@:wire` types.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(value:Float):Radians",
+       "static": true
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Radians",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Float, what:String = \"Radians\"):Radians",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "abs",
+       "kind": "method",
+       "signature": "():Radians"
+      },
+      {
+       "name": "toDegrees",
+       "kind": "method",
+       "signature": "():Degrees"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "A + B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "A - B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "(a:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "-A",
+       "kind": "method",
+       "signature": "(a:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "scaleRight",
+       "kind": "method",
+       "signature": "(a:Radians, factor:Float):Radians",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(a:Radians, factor:Float):Radians",
+       "static": true
+      },
+      {
+       "name": "scaleLeft",
+       "kind": "method",
+       "signature": "(factor:Float, a:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "A * B",
+       "kind": "method",
+       "signature": "(factor:Float, a:Radians):Radians",
+       "static": true
+      },
+      {
+       "name": "divScalar",
+       "kind": "method",
+       "signature": "(a:Radians, divisor:Float):Radians",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Radians, divisor:Float):Radians",
+       "static": true
+      },
+      {
+       "name": "ratio",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Float",
+       "static": true
+      },
+      {
+       "name": "A / B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Float",
+       "static": true
+      },
+      {
+       "name": "lt",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A < B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "lte",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A <= B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "gt",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A > B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "gte",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A >= B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "eq",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A == B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "neq",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
+      },
+      {
+       "name": "A != B",
+       "kind": "method",
+       "signature": "(a:Radians, b:Radians):Bool",
+       "static": true
       }
      ]
     },

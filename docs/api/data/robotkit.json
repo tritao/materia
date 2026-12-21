@@ -23727,6 +23727,12 @@
        "kind": "method",
        "signature": "():Null<SkillResult>",
        "doc": "Terminal outcome of the most recently completed skill, if available."
+      },
+      {
+       "name": "lastCancelError",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Secondary diagnostic captured when `skill.cancel()` threw during failure cleanup, or null if none."
       }
      ]
     },

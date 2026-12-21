@@ -195,6 +195,34 @@
        "doc": "`safeZ` is the lowest height for rapid traverses over the work. `initial`\nis where the spindle starts, before any tool length applies; it must be\nclear of the work, since the first tool is loaded there."
       },
       {
+       "name": "mm",
+       "kind": "method",
+       "signature": "(value:Float):Metres",
+       "static": true,
+       "doc": "Explicit boundary conversion from millimetre CAD/machining parameters into CAM metres."
+      },
+      {
+       "name": "fromMillimetres",
+       "kind": "method",
+       "signature": "(value:Millimetres):Metres",
+       "static": true,
+       "doc": "Explicit boundary conversion from `Millimetres` into CAM metres."
+      },
+      {
+       "name": "toMillimetres",
+       "kind": "method",
+       "signature": "(value:Metres):Millimetres",
+       "static": true,
+       "doc": "Explicit boundary conversion from CAM metres to `Millimetres`."
+      },
+      {
+       "name": "deg",
+       "kind": "method",
+       "signature": "(value:Float):Radians",
+       "static": true,
+       "doc": "Explicit boundary conversion from degree angular parameters into CAM radians."
+      },
+      {
        "name": "withSpindleSpeed",
        "kind": "method",
        "signature": "(rpm:Float):CamJob",
@@ -253,6 +281,12 @@
        "kind": "method",
        "signature": "(joint:String, position:Float, ?featureRef:String):CamJob",
        "doc": "Turns rotary `joint` to `position` (radians) with the tool at or above safe Z. A 3+1 job's work origin lies on the\nrotary axis, so its coordinates stay and the part turns under them; `safeZ` has to clear everything that turns."
+      },
+      {
+       "name": "indexAngle",
+       "kind": "method",
+       "signature": "(joint:String, angle:Radians, ?featureRef:String):CamJob",
+       "doc": "Typed rotary indexing accepting `Radians` so degree/radian inputs cannot be mixed silently."
       },
       {
        "name": "tap",

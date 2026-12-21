@@ -1675,6 +1675,12 @@
        "doc": "The shape as bytes for a cache on disk: the native B-rep and element names (`cad_shape_write_bytes`) and the face\nattributes CadKit keeps in Haxe. Triangulations are not kept, so a restored shape meshes as a fresh one does. The bytes\nare the canonical form (see `canonical`), so they read back to a shape that writes exactly them again."
       },
       {
+       "name": "tryToBytes",
+       "kind": "method",
+       "signature": "():Result<Bytes, ShapeBytesError>",
+       "doc": "Non-throwing serialization to canonical bytes. Distinguishes a shape that never settles\ninto a canonical form (`NoCanonicalForm`) from other native serialization failures."
+      },
+      {
        "name": "canonical",
        "kind": "method",
        "signature": "():Shape",
@@ -1686,6 +1692,19 @@
        "signature": "(bytes:Bytes):Shape",
        "static": true,
        "doc": "A shape from `toBytes`; damaged, truncated or foreign bytes throw."
+      },
+      {
+       "name": "tryFromBytes",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<Shape, ShapeBytesError>",
+       "static": true,
+       "doc": "Non-throwing shape deserialization returning typed `ShapeBytesError` on damaged or incompatible bytes."
+      },
+      {
+       "name": "formatBytesError",
+       "kind": "method",
+       "signature": "(error:ShapeBytesError):String",
+       "static": true
       },
       {
        "name": "close",
@@ -1732,6 +1751,34 @@
        "kind": "method",
        "signature": "(reason:String):Shape",
        "doc": "`result` marked as unkeyed for `reason` (an operation whose inputs this layer does not key)."
+      }
+     ]
+    },
+    {
+     "name": "ShapeBytesError",
+     "kind": "enum",
+     "file": "cadkit/haxe/src/cadkit/Shape.hx",
+     "doc": "Typed failure returned by `Shape.tryToBytes` and `Shape.tryFromBytes`.",
+     "fields": [
+      {
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(version:Int)"
+      },
+      {
+       "name": "Damaged",
+       "kind": "case",
+       "signature": "(reason:String)"
+      },
+      {
+       "name": "NoCanonicalForm",
+       "kind": "case",
+       "signature": "(reason:String)"
+      },
+      {
+       "name": "NativeFailure",
+       "kind": "case",
+       "signature": "(reason:String)"
       }
      ]
     },
@@ -21862,9 +21909,19 @@
        "signature": "(id:String):Array<Float>"
       },
       {
+       "name": "tryPoint",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>"
+      },
+      {
        "name": "radius",
        "kind": "method",
        "signature": "(id:String):Float"
+      },
+      {
+       "name": "tryRadius",
+       "kind": "method",
+       "signature": "(id:String):Null<Float>"
       }
      ]
     },
@@ -25896,6 +25953,13 @@
        "kind": "method",
        "signature": "(bytes:Bytes):Array<ThreadedFace>",
        "static": true
+      },
+      {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<Array<ThreadedFace>, String>",
+       "static": true,
+       "doc": "Non-throwing decode for cache/persistence boundaries."
       }
      ]
     },

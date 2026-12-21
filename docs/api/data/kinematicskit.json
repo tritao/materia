@@ -2658,19 +2658,45 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):QpStepResult",
-       "doc": "`jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded."
+       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):Result<QpStepResult, QpSolveError>",
+       "doc": "`jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded.\n\nReturns `Ok(result)` when the QP solved, `Err(QpSolveError)` for expected solver-level\noutcomes (infeasible, max iterations, solver failure), and throws `Exception` on\nprogramming or ABI errors (disposed handle, mismatched dimensions, invalid arguments)."
       },
       {
        "name": "solveRows",
        "kind": "method",
-       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, constraint:Array<Float>, rowLower:Array<Float>, rowUpper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):QpStepResult",
+       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, constraint:Array<Float>, rowLower:Array<Float>, rowUpper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):Result<QpStepResult, QpSolveError>",
        "doc": "As `solve`, with general rows `rowLower <= C·Δ <= rowUpper` (`constraint` row-major, `width` columns).\nWhen they and the bounds admit no step, every row is relaxed by a heavily penalized slack, and\n`relaxed` lists the rows that needed it."
       },
       {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "QpSolveError",
+     "kind": "enum",
+     "file": "kinematicskit/native/haxe/kinematicskit/native/NativeQpStep.hx",
+     "doc": "Expected solver-level outcome when `NativeQpStep.solve` or `solveRows` does not converge.",
+     "fields": [
+      {
+       "name": "MaxIterations",
+       "kind": "case",
+       "signature": "(result:QpStepResult)",
+       "doc": "The solver hit its iteration limit; `result` carries its last iterate."
+      },
+      {
+       "name": "Infeasible",
+       "kind": "case",
+       "signature": "(result:QpStepResult)",
+       "doc": "The bounds or general rows admitted no feasible step; `result` carries its last iterate."
+      },
+      {
+       "name": "SolverFailed",
+       "kind": "case",
+       "signature": "(status:Int, iterations:Int, ?result:QpStepResult)",
+       "doc": "The solver stopped with a solver failure (`KK_QP_FAILED` or `KK_ERROR_SOLVER`)."
       }
      ]
     },
