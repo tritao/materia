@@ -31,28 +31,39 @@ class Pose {
     ? actuatorTargets.get(actuatorId) : 0.0;
 
   public static function load(path:String, name:String):Pose {
-    var root:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
-    var poses:Array<Dynamic> = cast Reflect.field(root, "poses");
-    for (pose in poses) {
-      if (Reflect.field(pose, "name") != name) continue;
+    var root = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    var poses = root == null ? null : root.array("poses");
+    if (poses == null) throw 'no poses array in $path';
+    for (rawPose in poses) {
+      var pose = rawPose.asObject();
+      if (pose == null || pose.string("name") != name) continue;
       return new Pose(name,
-        floats(Reflect.field(pose, "rootPosition")),
-        floats(Reflect.field(pose, "rootRotation")),
-        values(Reflect.field(pose, "joints")),
-        values(Reflect.field(pose, "actuatorTargets")));
+        floats(pose.field("rootPosition")),
+        floats(pose.field("rootRotation")),
+        values(pose.field("joints")),
+        values(pose.field("actuatorTargets")));
     }
     throw 'no pose $name in $path';
   }
 
-  static function floats(value:Dynamic):Array<Float> {
-    if (value == null) return [];
-    var items:Array<Dynamic> = cast value;
-    return [for (item in items)(item:Float)];
+  static function floats(value:Null<std.json.JsonValue>):Array<Float> {
+    var items = value == null ? null : value.asList();
+    if (items == null) return [];
+    return [for (item in items) {
+      var n = item.asNumber();
+      if (n == null) throw "expected number in pose";
+      n;
+    }];
   }
 
-  static function values(value:Dynamic):Map<String, Float> {
+  static function values(value:Null<std.json.JsonValue>):Map<String, Float> {
     var result = new Map<String, Float>();
-    for (field in Reflect.fields(value)) result.set(field, Reflect.field(value, field));
+    var obj = value == null ? null : value.asObject();
+    if (obj != null) for (entry in obj) {
+      var n = entry.value.asNumber();
+      if (n == null) throw 'expected number for ${entry.name}';
+      result.set(entry.name, n);
+    }
     return result;
   }
 }

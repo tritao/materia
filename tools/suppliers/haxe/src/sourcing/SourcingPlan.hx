@@ -93,7 +93,11 @@ class SourcingPlan {
   static function key(item:Item):String {
     if (item == null || !text(item.partNumber) || (!text(item.fingerprint) && !text(item.releasedRevision)))
       throw "Sourcing requirement needs a part number and fingerprint or released revision";
-    return haxe.Json.stringify([item.partNumber, item.fingerprint, item.releasedRevision]);
+    return std.json.Json.print(std.json.JsonValue.List([
+      std.json.JsonValue.Text(item.partNumber),
+      item.fingerprint == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(item.fingerprint),
+      item.releasedRevision == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(item.releasedRevision)
+    ]));
   }
   static function text(value:String):Bool return value != null && StringTools.trim(value).length > 0;
   function requireOffer(id:String):SupplierOffer {
