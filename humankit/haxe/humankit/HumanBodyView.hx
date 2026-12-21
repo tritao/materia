@@ -10,6 +10,7 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
+import spatialkit.Transform3;
 import std.bytes.Bytes;
 
 /**
@@ -106,28 +107,7 @@ class HumanBodyView {
   }
 
   static function transform(center:Array<Float>, q:Array<Float>):Transform {
-    var x = q[0], y = q[1], z = q[2], w = q[3];
-    var m = [
-      1 - 2 * (y * y + z * z),
-      2 * (x * y + w * z),
-      2 * (x * z - w * y),
-      0.0,
-      2 * (x * y - w * z),
-      1 - 2 * (x * x + z * z),
-      2 * (y * z + w * x),
-      0.0,
-      2 * (x * z + w * y),
-      2 * (y * z - w * x),
-      1 - 2 * (x * x + y * y),
-      0.0,
-      center[0],
-      center[1],
-      center[2],
-      1.0
-    ];
-    var result = Transform.identity();
-    for (index in 0...16) result.set(index, m[index]);
-    return result;
+    return Transform.fromRigidTransform(Transform3.fromArrays(center, q));
   }
 
   static function distance(pose:HumanPose, a:HumanBone, b:HumanBone):Float {

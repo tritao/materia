@@ -1,6 +1,7 @@
 package nativekit.scene;
 
 import NativeKitScene;
+import spatialkit.Transform3;
 
 /** Small value builder for column-major scene transforms. */
 class Transform {
@@ -12,6 +13,36 @@ class Transform {
   }
 
   public static function identity():Transform return new Transform();
+
+  /** Build a column-major 4x4 scene transform from a rigid `spatialkit.Transform3`. */
+  public static function fromRigidTransform(transform:Transform3):Transform {
+    return new Transform().setRigidTransform(transform);
+  }
+
+  /** Overwrite this matrix in place with the rigid `spatialkit.Transform3`. */
+  public function setRigidTransform(transform:Transform3):Transform {
+    var x = transform.qx, y = transform.qy, z = transform.qz, w = transform.qw;
+    var xx = x * x, yy = y * y, zz = z * z;
+    var xy = x * y, xz = x * z, yz = y * z;
+    var wx = w * x, wy = w * y, wz = w * z;
+    value.set_matrix(0, 1.0 - 2.0 * (yy + zz));
+    value.set_matrix(1, 2.0 * (xy + wz));
+    value.set_matrix(2, 2.0 * (xz - wy));
+    value.set_matrix(3, 0.0);
+    value.set_matrix(4, 2.0 * (xy - wz));
+    value.set_matrix(5, 1.0 - 2.0 * (xx + zz));
+    value.set_matrix(6, 2.0 * (yz + wx));
+    value.set_matrix(7, 0.0);
+    value.set_matrix(8, 2.0 * (xz + wy));
+    value.set_matrix(9, 2.0 * (yz - wx));
+    value.set_matrix(10, 1.0 - 2.0 * (xx + yy));
+    value.set_matrix(11, 0.0);
+    value.set_matrix(12, transform.x);
+    value.set_matrix(13, transform.y);
+    value.set_matrix(14, transform.z);
+    value.set_matrix(15, 1.0);
+    return this;
+  }
 
   @:allow(nativekit.scene.SceneNode) static function fromNative(value:nkscene_transform):Transform {
     var result = new Transform();

@@ -8,6 +8,7 @@
   "dependencies": {
     "animkit": { "path": "../animkit" },
     "scenekit": { "path": "../scenekit" },
+    "spatialkit": { "path": "../spatialkit" },
     "haxeon-animation": {"path": "../haxeon/packages/animation"}
   },
   "target": "host"

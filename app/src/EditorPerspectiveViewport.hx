@@ -31,6 +31,7 @@ import cadkit.modeling.Vector;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import spatialkit.Transform3;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
@@ -1912,18 +1913,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   static function poseTransform(position:Array<Float>, rotation:Array<Float>, ?target:Transform):Transform {
-    var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
-    return (target == null ? Transform.identity() : target).set(0,
-      1 - 2 * (y * y + z * z)).set(1, 2 * (x * y + z * w)).set(2,
-      2 * (x * z - y * w)).set(4,
-      2 * (x * y - z * w)).set(5,
-      1 - 2 * (x * x + z * z)).set(6,
-      2 * (y * z + x * w)).set(8,
-      2 * (x * z + y * w)).set(9,
-      2 * (y * z - x * w)).set(10,
-      1 - 2 * (x * x + y * y)).translated(position[0],
-      position[1],
-      position[2]);
+    var rigid = Transform3.fromArrays(position, rotation);
+    return target == null ? Transform.fromRigidTransform(rigid) : target.setRigidTransform(rigid);
   }
 
   public function dispose():Void {
