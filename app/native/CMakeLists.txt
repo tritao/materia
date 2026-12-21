@@ -71,7 +71,7 @@ endif()
 set(AK_BUILD_SHARED ON CACHE BOOL "Build AnimKit as a shared library" FORCE)
 set(MATERIA_OWN_BUILD_TESTING ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/animkit/native" animkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 set(BUILD_TESTING ${MATERIA_OWN_BUILD_TESTING})
 
 # StockKit simulates machining of the stock in CNC programs.

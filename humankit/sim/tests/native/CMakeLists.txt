@@ -11,7 +11,7 @@ set(NK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(NKSIM_BUILD_MUJOCO ON CACHE BOOL "" FORCE)
 set(MUJOCO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/simkit" simkit)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/animkit/native" animkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 set(HUMANKIT_SIM_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_scene nativekit_scene_render
     nativekit_sim_core nativekit_sim_mujoco animkit_core)
 foreach(target_name IN LISTS HUMANKIT_SIM_RUNTIME_TARGETS)

@@ -70,9 +70,9 @@ profiling asks for it.
 ## Build and test
 
 ```sh
-cmake -S animkit/native -B animkit/native/build -GNinja -DCMAKE_BUILD_TYPE=Debug
-cmake --build animkit/native/build
-ctest --test-dir animkit/native/build -L animkit --output-on-failure
+cmake -S haxeon/packages/animation/native -B animkit/tests/build/native -GNinja -DCMAKE_BUILD_TYPE=Debug
+cmake --build animkit/tests/build/native
+ctest --test-dir animkit/tests/build/native -L animkit --output-on-failure
 ./haxeon/scripts/haxeon run --project animkit/tests/haxeon.json
 ```
 

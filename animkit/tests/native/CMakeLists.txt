@@ -17,7 +17,7 @@ set(NK_LIBRARY_TYPE SHARED)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene" scene)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/scenekit/scene_render" scene_render)
 set(BUILD_TESTING OFF)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/animkit/native" animkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 
 set(ANIMKIT_TEST_RUNTIME_TARGETS nativekit nativekit_gpu nativekit_scene nativekit_scene_render animkit_core)
 foreach(target_name IN LISTS ANIMKIT_TEST_RUNTIME_TARGETS)

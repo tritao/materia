@@ -2,7 +2,7 @@
 set -euo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 visionkit_build=${VISIONKIT_TEST_BUILD_DIR:-"$repo_dir/visionkit/tests/build-native"}
-if [[ ! -f "$repo_dir/animkit/native/vendor/stb/stb_image.h" ]]; then
+if [[ ! -f "$repo_dir/haxeon/packages/animation/native/vendor/stb/stb_image.h" ]]; then
   printf 'stb submodule is required for the VisionKit CLI test\n' >&2
   exit 2
 fi

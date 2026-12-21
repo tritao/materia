@@ -71,7 +71,7 @@ add_subdirectory("${MATERIA_SOURCE_ROOT}/kinematicskit/native" kinematicskit)
 # calling thread in a build without threads.
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(AK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/animkit/native" animkit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/haxeon/packages/animation/native" haxeon-animation)
 set(SK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/stockkit/native" stockkit)
 

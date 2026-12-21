@@ -23,11 +23,11 @@ set_target_properties(visionkit_core PROPERTIES
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES
     VERSION ${PROJECT_VERSION} SOVERSION 0)
 
-if(VK_BUILD_CALIBRATE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../animkit/native/vendor/stb/stb_image.h")
+if(VK_BUILD_CALIBRATE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../haxeon/packages/animation/native/vendor/stb/stb_image.h")
     add_executable(visionkit_calibrate tools/calibrate/main.cpp)
     target_compile_features(visionkit_calibrate PRIVATE cxx_std_17)
     target_include_directories(visionkit_calibrate PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../animkit/native/vendor/stb")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../haxeon/packages/animation/native/vendor/stb")
     target_link_libraries(visionkit_calibrate PRIVATE VisionKit::core)
 elseif(VK_BUILD_CALIBRATE)
     message(WARNING "stb_image submodule absent; visionkit_calibrate target unavailable")
@@ -52,7 +52,7 @@ if(VK_BUILD_TESTS)
         ${VK_OPENCV_LIBRARIES} ZLIB::ZLIB)
     if(TARGET visionkit_calibrate)
         target_include_directories(visionkit_calibration_tests PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../animkit/native/vendor/stb")
+            "${CMAKE_CURRENT_SOURCE_DIR}/../../haxeon/packages/animation/native/vendor/stb")
         target_compile_definitions(visionkit_calibration_tests PRIVATE VK_HAVE_STB=1)
         add_test(NAME visionkit_calibration COMMAND visionkit_calibration_tests $<TARGET_FILE:visionkit_calibrate>)
     else()
