@@ -9,6 +9,7 @@
 
 use embassy_executor::Spawner;
 use embassy_stm32::peripherals::FDCAN1;
+use embassy_stm32::wdg::IndependentWatchdog;
 use embassy_stm32::{bind_interrupts, can, Config};
 use embassy_futures::select::{select, Either};
 use embedded_can::Id;
@@ -17,6 +18,9 @@ use panic_halt as _;
 use pendant_core::PendantCore;
 
 mod board;
+
+const WATCHDOG_TIMEOUT_US: u32 = 500_000;
+const CAN_TX_TIMEOUT_MS: u64 = 5;
 
 #[cfg(feature = "h503")]
 mod pins {
@@ -52,14 +56,19 @@ async fn main(_spawner: Spawner) {
     let can = can.start(can::OperatingMode::NormalOperationMode);
     let (mut tx, mut rx, _) = can.split();
 
+    let mut wdt = IndependentWatchdog::new(p.IWDG, WATCHDOG_TIMEOUT_US);
+    wdt.unleash();
+
     let mut core = PendantCore::new(0);
     let started = embassy_time::Instant::now();
     loop {
+        wdt.pet();
         let now = started.elapsed().as_millis() as u32;
         let inputs = board.read(now);
         if let Some(payload) = core.tick(now, &inputs) {
             let frame = can::frame::FdFrame::new_standard(STATE_ID as u16, &payload).unwrap();
-            let _ = tx.write_fd(&frame).await;
+            // Bound TX wait so an unplugged or bus-off CAN link never stalls the control loop.
+            let _ = select(tx.write_fd(&frame), embassy_time::Timer::after_millis(CAN_TX_TIMEOUT_MS)).await;
         }
         // Wait for a controller frame for up to a millisecond, then tick again.
         if let Either::First(Ok(envelope)) = select(rx.read_fd(), embassy_time::Timer::after_millis(1)).await {

@@ -33,7 +33,7 @@ mod h503 {
     use embassy_stm32::spi::{self, Spi};
     use embassy_stm32::time::Hertz;
     use embassy_stm32::timer::qei::{self, Qei};
-    use pendant_core::hardware::{self, Selectors};
+    use pendant_core::hardware::{self, SelectorState};
     use pendant_core::screen::{Framebuffer, WIDTH};
     use pendant_core::{DisplayPower, Inputs, PendantCore};
 
@@ -56,9 +56,7 @@ mod h503 {
         estop_sense: Input<'static>,
         leds: [Output<'static>; 6],
         oled: I2c<'static, Blocking, i2c::Master>,
-        /// The last complete reading of each switch, kept while it is between two positions.
-        position: u8,
-        step: u8,
+        selectors: SelectorState,
         next_selector_ms: u32,
         next_screen_ms: u32,
         /// What the display holds, and which of its pages differ from the screen the core wants.
@@ -83,6 +81,8 @@ mod h503 {
             let sr = Spi::new_blocking_rxonly(spi1, pins.sr_sck, pins.sr_data, spi_config);
             let mut i2c_config = i2c::Config::default();
             i2c_config.frequency = Hertz::khz(400);
+            // Bound OLED I2C transfers so a disconnected or hung display never stalls the 10 ms heartbeat.
+            i2c_config.timeout = embassy_time::Duration::from_millis(5);
             let oled = I2c::new_blocking(i2c1, pins.i2c1_scl, pins.i2c1_sda, i2c_config);
             let mut reset = Output::new(pins.oled_res, Level::Low, Speed::Low);
             // The display needs its reset held for a moment, then time to start before the first command.
@@ -113,8 +113,7 @@ mod h503 {
                     led(pins.led_f3),
                 ],
                 oled,
-                position: 0,
-                step: 0,
+                selectors: SelectorState::new(),
                 next_selector_ms: 0,
                 next_screen_ms: 0,
                 shown: Framebuffer::new(),
@@ -132,7 +131,7 @@ mod h503 {
         pub fn read(&mut self, now_ms: u32) -> Inputs {
             if now_ms.wrapping_sub(self.next_selector_ms) as i32 >= 0 {
                 self.next_selector_ms = now_ms.wrapping_add(SELECTOR_PERIOD_MS);
-                self.read_selectors();
+                self.read_selectors(now_ms);
             }
             let mut keys = 0u8;
             for (bit, key) in self.keys.iter().enumerate() {
@@ -140,25 +139,22 @@ mod h503 {
             }
             Inputs {
                 wheel_counts: self.wheel.count(),
-                position: self.position,
-                step: self.step,
+                position: self.selectors.position(),
+                step: self.selectors.step(),
                 keys,
                 wheel_enable: self.wheel_enable.is_low(),
                 chain_closed: hardware::chain_closed(self.estop_sense.is_high()),
             }
         }
 
-        fn read_selectors(&mut self) {
+        fn read_selectors(&mut self, now_ms: u32) {
             // Load the contacts into the registers, then shift all 16 bits out.
             self.sr_load.set_low();
             cortex_m::asm::delay(64);
             self.sr_load.set_high();
             let mut word = [0u8; 2];
-            if self.sr.blocking_read(&mut word).is_ok() {
-                let Selectors { position, step } = hardware::selectors(u16::from_be_bytes(word));
-                if let Some(position) = position { self.position = position }
-                if let Some(step) = step { self.step = step }
-            }
+            let sample = self.sr.blocking_read(&mut word).ok().map(|()| hardware::selectors(u16::from_be_bytes(word)));
+            self.selectors.update(sample, now_ms);
         }
 
         /// Drives the key LEDs and keeps the display showing what the core wants: one page per call, so the heartbeat is never held up

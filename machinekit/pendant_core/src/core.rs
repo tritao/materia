@@ -32,23 +32,36 @@ pub enum DisplayPower {
     Off,
 }
 
-/// A debounced reading of everything except the wheel's count.
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Snapshot {
-    position: u8,
-    step: u8,
-    keys: u8,
-    flags: u8,
+/// Bit indices in `Inputs::keys` for safety-critical stop/hold buttons.
+const KEY_HOLD: usize = 1;
+const KEY_STOP: usize = 2;
+const KEY_COUNT: usize = 6;
+
+/// Independent debouncer for one control signal.
+#[derive(Clone, Copy)]
+struct Debouncer<T: Copy + Eq> {
+    candidate: T,
+    candidate_since: u32,
+    stable: T,
 }
 
-impl Snapshot {
-    fn of(inputs: &Inputs) -> Self {
-        Snapshot {
-            position: inputs.position,
-            step: inputs.step,
-            keys: inputs.keys,
-            flags: (if inputs.wheel_enable { FLAG_WHEEL_ENABLE } else { 0 }) | (if inputs.chain_closed { FLAG_CHAIN_CLOSED } else { 0 }),
+impl<T: Copy + Eq> Debouncer<T> {
+    fn new(initial: T, now_ms: u32) -> Self {
+        Self { candidate: initial, candidate_since: now_ms, stable: initial }
+    }
+
+    /// Updates the debouncer with a raw reading; returns `true` when `stable` changes.
+    /// When `immediate` is true (fail-safe edge), the new reading takes effect without waiting.
+    fn update(&mut self, reading: T, now_ms: u32, debounce_ms: u32, immediate: bool) -> bool {
+        if reading != self.candidate {
+            self.candidate = reading;
+            self.candidate_since = now_ms;
         }
+        if reading != self.stable && (immediate || now_ms.wrapping_sub(self.candidate_since) >= debounce_ms) {
+            self.stable = reading;
+            return true;
+        }
+        false
     }
 }
 
@@ -57,9 +70,11 @@ pub struct PendantCore {
     last_state_ms: u32,
     started: bool,
     last_counts: u16,
-    candidate: Snapshot,
-    candidate_since: u32,
-    stable: Snapshot,
+    position: Debouncer<u8>,
+    step: Debouncer<u8>,
+    keys: [Debouncer<bool>; KEY_COUNT],
+    wheel_enable: Debouncer<bool>,
+    chain_closed: Debouncer<bool>,
     // From the controller.
     leds: u8,
     lease: LeaseState,
@@ -83,15 +98,17 @@ impl PendantCore {
     pub const BLANK_AFTER_MS: u32 = 60_000;
 
     pub fn new(now_ms: u32) -> Self {
-        let idle = Snapshot { position: 0, step: 0, keys: 0, flags: FLAG_CHAIN_CLOSED };
         PendantCore {
             sequence: 0,
             last_state_ms: now_ms,
             started: false,
             last_counts: 0,
-            candidate: idle,
-            candidate_since: now_ms,
-            stable: idle,
+            position: Debouncer::new(0, now_ms),
+            step: Debouncer::new(0, now_ms),
+            keys: [Debouncer::new(false, now_ms); KEY_COUNT],
+            wheel_enable: Debouncer::new(false, now_ms),
+            // Safe boot: never report the E-stop chain closed until the sense input debounces closed.
+            chain_closed: Debouncer::new(false, now_ms),
             leds: 0,
             lease: LeaseState::NoLease,
             status: [0; 21],
@@ -109,16 +126,38 @@ impl PendantCore {
         self
     }
 
+    fn stable_keys(&self) -> u8 {
+        let mut mask = 0u8;
+        for (bit, key) in self.keys.iter().enumerate() {
+            if key.stable { mask |= 1 << bit; }
+        }
+        mask
+    }
+
+    fn stable_flags(&self) -> u8 {
+        (if self.wheel_enable.stable { FLAG_WHEEL_ENABLE } else { 0 })
+            | (if self.chain_closed.stable { FLAG_CHAIN_CLOSED } else { 0 })
+    }
+
     /// Reads the controls; returns the `PENDANT_STATE` payload when one is due.
     pub fn tick(&mut self, now_ms: u32, inputs: &Inputs) -> Option<[u8; PendantState::SIZE]> {
-        let reading = Snapshot::of(inputs);
-        if reading != self.candidate {
-            self.candidate = reading;
-            self.candidate_since = now_ms;
+        let mut changed = false;
+        changed |= self.position.update(inputs.position, now_ms, self.debounce_ms, false);
+        changed |= self.step.update(inputs.step, now_ms, self.debounce_ms, false);
+        for bit in 0..KEY_COUNT {
+            let pressed = inputs.keys & (1 << bit) != 0;
+            let fail_safe = pressed && (bit == KEY_HOLD || bit == KEY_STOP);
+            changed |= self.keys[bit].update(pressed, now_ms, self.debounce_ms, fail_safe);
         }
-        if reading != self.stable && now_ms.wrapping_sub(self.candidate_since) >= self.debounce_ms {
-            self.stable = reading;
+        // Fail-safe edges act immediately: releasing deadman or opening the E-stop chain cannot be delayed.
+        changed |= self.wheel_enable.update(inputs.wheel_enable, now_ms, self.debounce_ms, !inputs.wheel_enable);
+        changed |= self.chain_closed.update(inputs.chain_closed, now_ms, self.debounce_ms, !inputs.chain_closed);
+        if changed {
             self.last_activity_ms = now_ms;
+        }
+        // Clear expired link timestamps so a 49.7-day u32 wrap cannot falsely revive a dead link.
+        if !self.link_up(now_ms) {
+            self.last_output_ms = None;
         }
         if !self.started {
             // The first call has no earlier count to take a change from.
@@ -135,10 +174,10 @@ impl PendantCore {
         let state = PendantState {
             sequence: self.sequence,
             wheel_delta: delta,
-            position: self.stable.position,
-            step: self.stable.step,
-            buttons: self.stable.keys,
-            flags: self.stable.flags,
+            position: self.position.stable,
+            step: self.step.stable,
+            buttons: self.stable_keys(),
+            flags: self.stable_flags(),
         };
         let mut payload = [0u8; PendantState::SIZE];
         state.encode(&mut payload).ok()?;
@@ -185,10 +224,10 @@ impl PendantCore {
 
     pub fn view(&self, now_ms: u32) -> View {
         View {
-            position: self.stable.position,
-            step: self.stable.step,
-            wheel_enable: self.stable.flags & FLAG_WHEEL_ENABLE != 0,
-            chain_closed: self.stable.flags & FLAG_CHAIN_CLOSED != 0,
+            position: self.position.stable,
+            step: self.step.stable,
+            wheel_enable: self.wheel_enable.stable,
+            chain_closed: self.chain_closed.stable,
             lease: self.lease,
             link_up: self.link_up(now_ms),
             status: self.status,
@@ -357,5 +396,67 @@ mod tests {
         let b = decode_state(&core.tick(10, &inputs).unwrap()).unwrap().sequence;
         let c = decode_state(&core.tick(20, &inputs).unwrap()).unwrap().sequence;
         assert_eq!((a, b, c), (u16::MAX, 0, 1));
+    }
+
+    #[test]
+    fn boot_does_not_report_chain_closed_before_debounce() {
+        let mut core = PendantCore::new(0);
+        let inputs = idle(); // chain_closed: true
+        let first = decode_state(&core.tick(0, &inputs).unwrap()).unwrap();
+        assert_eq!(first.flags & FLAG_CHAIN_CLOSED, 0, "boot frame must not claim chain closed before debounce");
+        assert!(!core.view(4).chain_closed);
+        core.tick(5, &inputs);
+        assert!(core.view(5).chain_closed);
+        let next = decode_state(&core.tick(10, &inputs).unwrap()).unwrap();
+        assert_eq!(next.flags & FLAG_CHAIN_CLOSED, FLAG_CHAIN_CLOSED);
+    }
+
+    #[test]
+    fn chattering_switch_cannot_starve_safety_or_other_controls() {
+        let mut core = PendantCore::new(0);
+        let mut inputs = Inputs { chain_closed: true, wheel_enable: true, position: 3, step: 0, ..Inputs::default() };
+        core.tick(0, &inputs);
+        core.tick(5, &inputs);
+        assert!(core.view(5).chain_closed && core.view(5).wheel_enable && core.view(5).position == 3);
+
+        // Now chatter `position` every millisecond while releasing wheel_enable, pressing Stop, and changing step.
+        inputs.wheel_enable = false;
+        inputs.keys = 1 << KEY_STOP;
+        inputs.step = 2;
+        inputs.position = 4;
+        core.tick(6, &inputs);
+        // Fail-safe edges (wheel_enable release and Stop press) take effect immediately without debounce delay.
+        assert!(!core.view(6).wheel_enable);
+        assert_eq!(core.stable_keys() & (1 << KEY_STOP), 1 << KEY_STOP);
+        // Opening the E-stop chain is also immediate even while `position` keeps bouncing.
+        inputs.chain_closed = false;
+        inputs.position = 3;
+        core.tick(7, &inputs);
+        assert!(!core.view(7).chain_closed);
+
+        // Keep chattering `position` every ms; `step` must still debounce cleanly by t = 11.
+        for ms in 8..=11 {
+            inputs.position = if ms % 2 == 0 { 4 } else { 3 };
+            core.tick(ms, &inputs);
+        }
+        assert_eq!(core.view(11).step, 2);
+        let frame = decode_state(&core.tick(20, &inputs).unwrap()).unwrap();
+        assert_eq!(frame.flags & (FLAG_WHEEL_ENABLE | FLAG_CHAIN_CLOSED), 0);
+        assert_eq!(frame.buttons & (1 << KEY_STOP), 1 << KEY_STOP);
+        assert_eq!(frame.step, 2);
+    }
+
+    #[test]
+    fn expired_link_does_not_revive_after_u32_wrap() {
+        let mut core = PendantCore::new(0);
+        let inputs = idle();
+        core.on_frame(100, OUTPUT_ID, &output(0b111, 1, "")).unwrap();
+        assert!(core.link_up(600));
+        // Tick after link timeout expires clears `last_output_ms`.
+        core.tick(700, &inputs);
+        assert!(!core.link_up(700));
+        // Even if the millisecond counter later wraps back around to 100..=600, link stays down.
+        assert!(!core.link_up(150));
+        assert_eq!(core.leds(150), 0);
     }
 }
