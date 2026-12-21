@@ -249,6 +249,8 @@ class CamKitTests {
     CamMeasuredToolFixture.run(check);
     CamArcFixture.run(check);
     CamSetupFixture.run(check);
+    CamIndexedFixture.run(check);
+    CamSurfaceFixture.run(check);
     assertions += AdditiveSlicerTests.run();
     Sys.println('CamKit tests passed ($assertions assertions)');
   }

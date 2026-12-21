@@ -48,6 +48,7 @@ class CamJob {
   final cutDirection:Null<CamCutDirection>;
   final approachClearance:Float;
   var ops:Array<ToolpathOp> = [];
+  final indexed:Map<String, Float> = new Map();
   var tools:Array<Tool> = [];
 
   /**
@@ -117,7 +118,7 @@ class CamJob {
       var leadIn = plan.leadRadius > 0 ? CamSheetProfile.lead(plan, start.z, direction, false) : null;
       var entry = leadIn == null ? start : GeometryTools.pointAt(leadIn, 0);
       rapidToSafeXY(entry.x, entry.y, span);
-      rapid(new Point3(entry.x, entry.y, Math.min(safeZ, prior + approachClearance)), span);
+      approachFlush(entry.x, entry.y, prior, contour.z, entryFeed, span);
       feedTo(entry, entryFeed, span);
       if (leadIn != null) feedGeometry(leadIn, feed, span);
       for (g in pass) sheetGeometry(g, feed, entryFeed, span);
@@ -229,8 +230,9 @@ class CamJob {
       var level = levels[index];
       var prior = index == 0 ? (startDepth == null ? contour.z : startDepth) : levels[index - 1];
       cutReliefs(reliefs, level, entryFeed, span);
-      if (side == "on") cutLoop(contour, level, feed, entryFeed, span, prior);
-      else cutOffset(contour, radius, level, feed, entryFeed, span, side == "outside", prior);
+      var top = startDepth == null ? contour.z : startDepth;
+      if (side == "on") cutLoop(contour, level, feed, entryFeed, span, prior, top);
+      else cutOffset(contour, radius, level, feed, entryFeed, span, side == "outside", prior, top);
     }
     return this;
   }
@@ -326,7 +328,8 @@ class CamJob {
       var level = levels[index];
       cutReliefs(reliefs, level, entryFeed, span);
       var prior = index == 0 ? contour.z : levels[index - 1];
-      for (ring in rings) cutPocketRing(ring, level, prior, contour.z, feed, entryFeed, span);
+      for (ring in 0...rings.length) cutPocketRing(rings[ring], level, prior, contour.z, feed, entryFeed, span,
+        ring == 0);
     }
     return this;
   }
@@ -421,7 +424,7 @@ class CamJob {
         rapid(new Point3(current.x, current.y, z), span);
         feedTo(new Point3(start.x, start.y, z), feed, span);
       }
-      enterPocket(start, end, prior, surface, feed, plungeFeed, span, local);
+      enterPocket(start, end, prior, surface, feed, plungeFeed, span, local, true);
       feedTo(end, feed, span);
       first = false;
     }
@@ -434,7 +437,8 @@ class CamJob {
       surface:Float,
       feed:Float,
       plungeFeed:Float,
-      span:Provenance):Void {
+      span:Provenance,
+      flush:Bool):Void {
     if (cutDirection != null && ((contour.signedArea > 0) != (cutDirection == CamCutDirection.Climb))) {
       var reversed = contour.vertices.copy();
       reversed.reverse();
@@ -442,13 +446,26 @@ class CamJob {
     }
     var first = contour.vertices[0], next = contour.vertices[1];
     var start = new Point3(first.x, first.y, level);
-    enterPocket(start, new Point3(next.x, next.y, level), prior, surface, feed, plungeFeed, span);
+    enterPocket(start, new Point3(next.x, next.y, level), prior, surface, feed, plungeFeed, span, false, flush);
     for (i in 1...contour.vertices.length) {
       var point = contour.vertices[i];
       feedTo(new Point3(point.x, point.y, level), feed, span);
     }
     feedTo(start, feed, span);
     rapid(new Point3(start.x, start.y, safeZ), span);
+  }
+
+  /**
+   * Descends at (x, y) to `approachClearance` above `prior`, the floor the previous level left. A cutter on its own
+   * offset path stands flush against the wall the earlier levels cut from `surface` down to `prior`, and a rapid
+   * there grazes it with any drive displacement, so it rapids only to the clearance above `surface` and plunges the rest
+   * at `entryFeed`.
+   */
+  function approachFlush(x:Float, y:Float, prior:Float, surface:Float, entryFeed:Float, span:Provenance):Void {
+    var top = Math.min(safeZ, Math.max(prior, surface) + approachClearance),
+      low = Math.min(safeZ, prior + approachClearance);
+    rapid(new Point3(x, y, top), span);
+    if (low < top - 1e-12) feedTo(new Point3(x, y, low), entryFeed, span);
   }
 
   function cutPocketBoundary(contour:CamContour,
@@ -469,12 +486,13 @@ class CamJob {
       case _:
         start;
     };
-    enterPocket(start, next, prior, contour.z, feed, plungeFeed, span);
+    enterPocket(start, next, prior, contour.z, feed, plungeFeed, span, false, true);
     for (geometry in path) feedGeometry(geometry, feed, span);
     rapid(new Point3(start.x, start.y, safeZ), span);
   }
 
-  /** Approach above stock, then ramp and retrace or plunge at its own feed. */
+  /** Approach above stock, then ramp and retrace or plunge at its own feed. `flush` entries start on the pass that
+   * runs along the pocket's wall; see `approachFlush`. */
   function enterPocket(start:Point3,
       firstEnd:Point3,
       prior:Float,
@@ -482,9 +500,11 @@ class CamJob {
       feed:Float,
       plungeFeed:Float,
       span:Provenance,
-      localLink:Bool = false):Void {
+      localLink:Bool = false,
+      flush:Bool = false):Void {
     if (!localLink) rapidToSafeXY(start.x, start.y, span);
-    rapid(new Point3(start.x, start.y, Math.min(safeZ, prior + approachClearance)), span);
+    if (flush) approachFlush(start.x, start.y, prior, surface, plungeFeed, span);
+    else rapid(new Point3(start.x, start.y, Math.min(safeZ, prior + approachClearance)), span);
     feedTo(new Point3(start.x, start.y, prior), plungeFeed, span);
     var drop = prior - start.z;
     var slope = Math.min(0.1, plungeFeed / feed);
@@ -530,14 +550,8 @@ class CamJob {
       feed:Float,
       ?featureRef:String,
       peckDepth:Float = 0):CamJob {
-    if (holes == null || holes.length == 0 || tool == null || !Math.isFinite(depth) || !Math.isFinite(retractZ)
-      || !Math.isFinite(feed) || feed <= 0.0) throw "CAM drill needs holes, tool, depth, retract and feed";
-    for (hole in holes) {
-      if (hole == null || !Math.isFinite(hole.x) || !Math.isFinite(hole.y) || !Math.isFinite(hole.z) || depth >= hole.z
-        || retractZ < hole.z || safeZ < retractZ) throw "CAM drill depth and retract must be below safe Z";
-    }
+    checkHoles(holes, tool, depth, retractZ, feed);
     if (!Math.isFinite(peckDepth) || peckDepth < 0) throw "Invalid drill peck depth";
-    for (hole in holes) checkReach(tool, hole.z - depth);
     var span = nextSpan(featureRef);
     selectTool(tool, span);
     for (hole in holes) {
@@ -558,6 +572,149 @@ class CamJob {
     return this;
   }
 
+  /**
+    Turns rotary `joint` to `position` (radians) with the tool at or above safe Z. A 3+1 job's work origin lies on the
+    rotary axis, so its coordinates stay and the part turns under them; `safeZ` has to clear everything that turns.
+  **/
+  public function index(joint:String, position:Float, ?featureRef:String):CamJob {
+    if (joint == null || joint.length == 0
+      || !Math.isFinite(position)) throw "CAM index needs a rotary joint and a finite position";
+    if (indexed.get(joint) == position) return this;
+    var span = nextSpan(featureRef);
+    if (current.z < safeZ) rapid(new Point3(current.x, current.y, safeZ), span);
+    ops.push(ToolpathOp.PositionJoint(joint, position, span));
+    indexed.set(joint, position);
+    return this;
+  }
+
+  /**
+    Taps each hole to `depth`: feeds in at `pitch` per spindle revolution, reverses the spindle, feeds out the same
+    way and runs forward again.
+  **/
+  public function tap(holes:Array<Point3>,
+      tool:Tool,
+      depth:Float,
+      retractZ:Float,
+      pitch:Float,
+      rpm:Float,
+      ?featureRef:String):CamJob {
+    if (!Math.isFinite(pitch) || pitch <= 0
+      || !Math.isFinite(rpm) || rpm <= 0) throw "CAM tapping needs a positive pitch and speed";
+    var feed = pitch * rpm / 60;
+    checkHoles(holes, tool, depth, retractZ, feed);
+    withSpindleSpeed(rpm);
+    var span = nextSpan(featureRef);
+    selectTool(tool, span);
+    for (hole in holes) {
+      rapidToSafeXY(hole.x, hole.y, span);
+      rapid(new Point3(hole.x, hole.y, retractZ), span);
+      feedTo(new Point3(hole.x, hole.y, depth), feed, span);
+      ops.push(ToolpathOp.Spindle(CounterClockwise, rpm, span));
+      feedTo(new Point3(hole.x, hole.y, retractZ), feed, span);
+      ops.push(ToolpathOp.Spindle(Clockwise, rpm, span));
+      rapid(new Point3(hole.x, hole.y, safeZ), span);
+    }
+    return this;
+  }
+
+  /** Bores each hole to `depth` and feeds back out, so the cutter never rapids along the finished wall. */
+  public function bore(holes:Array<Point3>,
+      tool:Tool,
+      depth:Float,
+      retractZ:Float,
+      feed:Float,
+      ?featureRef:String):CamJob {
+    checkHoles(holes, tool, depth, retractZ, feed);
+    var span = nextSpan(featureRef);
+    selectTool(tool, span);
+    for (hole in holes) {
+      rapidToSafeXY(hole.x, hole.y, span);
+      rapid(new Point3(hole.x, hole.y, retractZ), span);
+      feedTo(new Point3(hole.x, hole.y, depth), feed, span);
+      feedTo(new Point3(hole.x, hole.y, retractZ), feed, span);
+      rapid(new Point3(hole.x, hole.y, safeZ), span);
+    }
+    return this;
+  }
+
+  function checkHoles(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float):Void {
+    if (holes == null || holes.length == 0 || tool == null || !Math.isFinite(depth) || !Math.isFinite(retractZ)
+      || !Math.isFinite(feed) || feed <= 0.0) throw "CAM hole cycle needs holes, tool, depth, retract and feed";
+    for (hole in holes) {
+      if (hole == null || !Math.isFinite(hole.x) || !Math.isFinite(hole.y) || !Math.isFinite(hole.z) || depth >= hole.z
+        || retractZ < hole.z || safeZ < retractZ) throw "CAM hole depth and retract must lie below safe Z";
+      checkReach(tool, hole.z - depth);
+    }
+  }
+
+  /**
+    Cuts waterline levels (`CamWaterline`) in order. A linked loop is reached by feeding across its level from where the
+    last one ended; any other is entered from safe Z, plunging at `plungeFeed` from just above the level cut before (from
+    safe Z when guarded), at its lead-in point when it has one.
+  **/
+  public function waterline(levels:Array<CamWaterline.CamLevel>,
+      tool:Tool,
+      feed:Float,
+      ?plungeFeed:Float,
+      ?featureRef:String):CamJob {
+    if (levels == null || tool == null || !Math.isFinite(feed)
+      || feed <= 0.0) throw "CAM waterline needs levels, a tool and a feed";
+    var entryFeed = checkedEntryFeed(feed, plungeFeed), span = nextSpan(featureRef), started = false;
+    for (level in levels) for (loop in level.loops) {
+      var start = GeometryTools.pointAt(loop.path[0], 0.0);
+      if (Math.abs(start.z - level.z) > 1e-9 || level.prior >= safeZ
+        || level.z >= level.prior) throw "CAM waterline loop lies off its level or above safe Z";
+      if (!started) {
+        selectTool(tool, span);
+        started = true;
+      }
+      var entry = loop.entry;
+      if (loop.linked && Math.abs(current.z - level.z) <= 1e-12) feedTo(start, feed, span);
+      else {
+        var down = entry == null ? start : entry;
+        rapidToSafeXY(down.x, down.y, span);
+        if (loop.guarded != true) rapid(new Point3(down.x, down.y, Math.min(safeZ, level.prior + approachClearance)),
+          span);
+        feedTo(down, entryFeed, span);
+        if (entry != null) feedTo(start, feed, span);
+      }
+      for (geometry in loop.path) feedGeometry(geometry, feed, span);
+    }
+    if (started) rapid(new Point3(current.x, current.y, safeZ), span);
+    return this;
+  }
+
+  /**
+    Ball paths from `CamSurface.project`: each reached from safe Z, coming down rapid to its `above` plus the approach
+    clearance over its start and feeding the rest.
+  **/
+  public function projection(paths:Array<CamSurface.CamSurfacePath>,
+      tool:Tool,
+      feed:Float,
+      ?plungeFeed:Float,
+      ?featureRef:String):CamJob {
+    if (paths == null || tool == null || !Math.isFinite(feed)
+      || feed <= 0.0) throw "CAM projection pass needs paths, a tool and a feed";
+    var entryFeed = checkedEntryFeed(feed, plungeFeed), span = nextSpan(featureRef), started = false;
+    for (path in paths) {
+      var points = path.points;
+      if (points.length < 2 || !Math.isFinite(path.above)
+        || path.above < 0) throw "CAM projection path needs two points and its stock";
+      var start = points[0];
+      if (start.z + path.above >= safeZ) throw "CAM projection path lies above safe Z";
+      if (!started) {
+        selectTool(tool, span);
+        started = true;
+      }
+      rapidToSafeXY(start.x, start.y, span);
+      rapid(new Point3(start.x, start.y, start.z + path.above + approachClearance), span);
+      feedTo(start, entryFeed, span);
+      for (k in 1...points.length) feedGeometry(PathGeometry.Line(points[k - 1], points[k]), feed, span);
+    }
+    if (started) rapid(new Point3(current.x, current.y, safeZ), span);
+    return this;
+  }
+
   public function finish(?setup:Setup):ToolpathProgram {
     if (ops.length == 0) throw "CAM job has no operations";
     var result = ArcFitting.fit(ops, arcTolerance);
@@ -572,7 +729,13 @@ class CamJob {
     return new ToolpathProgram(result, library, [placed]);
   }
 
-  function cutLoop(contour:CamContour, depth:Float, feed:Float, plungeFeed:Float, span:Provenance, prior:Float):Void {
+  function cutLoop(contour:CamContour,
+      depth:Float,
+      feed:Float,
+      plungeFeed:Float,
+      span:Provenance,
+      prior:Float,
+      surface:Float):Void {
     if (cutDirection != null && ((contour.signedArea > 0) != (cutDirection == CamCutDirection.Climb))) {
       var vertices = contour.vertices.copy();
       vertices.reverse();
@@ -580,7 +743,7 @@ class CamJob {
     }
     var first = contour.vertices[0];
     rapidToSafeXY(first.x, first.y, span);
-    rapid(new Point3(first.x, first.y, Math.min(safeZ, prior + approachClearance)), span);
+    approachFlush(first.x, first.y, prior, surface, plungeFeed, span);
     feedTo(new Point3(first.x, first.y, depth), plungeFeed, span);
     for (i in 1...contour.vertices.length) {
       var next = contour.vertices[i];
@@ -597,12 +760,13 @@ class CamJob {
       plungeFeed:Float,
       span:Provenance,
       outside:Bool,
-      prior:Float):Void {
+      prior:Float,
+      surface:Float):Void {
     var path = offsetPath(contour, radius, depth, outside);
     if (path.length == 0) return;
     var first = toolpathkit.geometry.GeometryTools.pointAt(path[0], 0.0);
     rapidToSafeXY(first.x, first.y, span);
-    rapid(new Point3(first.x, first.y, Math.min(safeZ, prior + approachClearance)), span);
+    approachFlush(first.x, first.y, prior, surface, plungeFeed, span);
     feedTo(first, plungeFeed, span);
     for (geometry in path) feedGeometry(geometry, feed, span);
     rapid(new Point3(first.x, first.y, safeZ), span);
