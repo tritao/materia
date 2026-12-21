@@ -2429,6 +2429,19 @@
        "static": true
       },
       {
+       "name": "fromRigidTransform",
+       "kind": "method",
+       "signature": "(transform:Transform3):Transform",
+       "static": true,
+       "doc": "Build a column-major 4x4 scene transform from a rigid `spatialkit.Transform3`."
+      },
+      {
+       "name": "setRigidTransform",
+       "kind": "method",
+       "signature": "(transform:Transform3):Transform",
+       "doc": "Overwrite this matrix in place with the rigid `spatialkit.Transform3`."
+      },
+      {
        "name": "set",
        "kind": "method",
        "signature": "(index:Int, element:Float):Transform"
@@ -2521,25 +2534,25 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:GizmoVec3, y:GizmoVec3, z:GizmoVec3)"
+       "signature": "(x:Vec3, y:Vec3, z:Vec3)"
       },
       {
        "name": "world",
@@ -2557,12 +2570,12 @@
       {
        "name": "axis",
        "kind": "method",
-       "signature": "(handle:TranslationHandle):GizmoVec3"
+       "signature": "(handle:TranslationHandle):Vec3"
       },
       {
        "name": "planeAxes",
        "kind": "method",
-       "signature": "(handle:TranslationHandle):Array<GizmoVec3>"
+       "signature": "(handle:TranslationHandle):Array<Vec3>"
       }
      ]
     },
@@ -2575,25 +2588,25 @@
       {
        "name": "eye",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "forward",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "right",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "up",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -2623,22 +2636,22 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(eye:GizmoVec3, target:GizmoVec3, worldUp:GizmoVec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = 1e300)"
+       "signature": "(eye:Vec3, target:Vec3, worldUp:Vec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = 1e300)"
       },
       {
        "name": "depth",
        "kind": "method",
-       "signature": "(point:GizmoVec3):Float"
+       "signature": "(point:Vec3):Float"
       },
       {
        "name": "worldLength",
        "kind": "method",
-       "signature": "(point:GizmoVec3, pixels:Float):Float"
+       "signature": "(point:Vec3, pixels:Float):Float"
       },
       {
        "name": "project",
        "kind": "method",
-       "signature": "(point:GizmoVec3):Null<GizmoPoint>"
+       "signature": "(point:Vec3):Null<GizmoPoint>"
       },
       {
        "name": "contains",
@@ -2648,7 +2661,7 @@
       {
        "name": "rayDirection",
        "kind": "method",
-       "signature": "(x:Float, y:Float):GizmoVec3"
+       "signature": "(x:Float, y:Float):Vec3"
       }
      ]
     },
@@ -2698,67 +2711,6 @@
      ]
     },
     {
-     "name": "GizmoVec3",
-     "kind": "class",
-     "file": "scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/GizmoVec3.hx",
-     "doc": "Immutable Float64 geometry, independent of scene entities and rendering.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float)"
-      },
-      {
-       "name": "add",
-       "kind": "method",
-       "signature": "(b:GizmoVec3):GizmoVec3"
-      },
-      {
-       "name": "subtract",
-       "kind": "method",
-       "signature": "(b:GizmoVec3):GizmoVec3"
-      },
-      {
-       "name": "scaled",
-       "kind": "method",
-       "signature": "(s:Float):GizmoVec3"
-      },
-      {
-       "name": "dot",
-       "kind": "method",
-       "signature": "(b:GizmoVec3):Float"
-      },
-      {
-       "name": "cross",
-       "kind": "method",
-       "signature": "(b:GizmoVec3):GizmoVec3"
-      },
-      {
-       "name": "normalized",
-       "kind": "method",
-       "signature": "():GizmoVec3"
-      }
-     ]
-    },
-    {
      "name": "RotationDrag",
      "kind": "class",
      "file": "scenekit/scene_interaction/haxe/src/nativekit/scene/gizmo/RotationDrag.hx",
@@ -2773,7 +2725,7 @@
       {
        "name": "axis",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -2818,7 +2770,7 @@
       {
        "name": "pivot",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -2830,7 +2782,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, pixels:Float = 75, basis:Null<GizmoBasis> = null)"
+       "signature": "(camera:GizmoCamera, pivot:Vec3, pixels:Float = 75, basis:Null<GizmoBasis> = null)"
       },
       {
        "name": "shapes",
@@ -2943,7 +2895,7 @@
       {
        "name": "pivot",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -2961,7 +2913,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, basis:GizmoBasis, pixels:Float = 90)"
+       "signature": "(camera:GizmoCamera, pivot:Vec3, basis:GizmoBasis, pixels:Float = 90)"
       },
       {
        "name": "shapes",
@@ -3064,7 +3016,7 @@
       {
        "name": "lastDelta",
        "kind": "var",
-       "signature": "(default, null):GizmoVec3"
+       "signature": "(default, null):Vec3"
       },
       {
        "name": "closed",
@@ -3074,12 +3026,12 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(x:Float, y:Float):Null<GizmoVec3>"
+       "signature": "(x:Float, y:Float):Null<Vec3>"
       },
       {
        "name": "finish",
        "kind": "method",
-       "signature": "():GizmoVec3"
+       "signature": "():Vec3"
       },
       {
        "name": "cancel",
@@ -3109,7 +3061,7 @@
       {
        "name": "pivot",
        "kind": "var",
-       "signature": ":GizmoVec3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -3127,7 +3079,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, pixels:Float = 90, hitRadius:Float = 8, basis:Null<GizmoBasis> = null)"
+       "signature": "(camera:GizmoCamera, pivot:Vec3, pixels:Float = 90, hitRadius:Float = 8, basis:Null<GizmoBasis> = null)"
       },
       {
        "name": "shapes",
@@ -3137,7 +3089,7 @@
       {
        "name": "translatedShapes",
        "kind": "method",
-       "signature": "(delta:GizmoVec3):Array<TranslationShape>",
+       "signature": "(delta:Vec3):Array<TranslationShape>",
        "doc": "Follow a proposal while retaining pointer-down size, visible handles and camera."
       },
       {
@@ -3153,13 +3105,13 @@
       {
        "name": "axis",
        "kind": "method",
-       "signature": "(handle:TranslationHandle):GizmoVec3",
+       "signature": "(handle:TranslationHandle):Vec3",
        "static": true
       },
       {
        "name": "planeAxes",
        "kind": "method",
-       "signature": "(handle:TranslationHandle):Array<GizmoVec3>",
+       "signature": "(handle:TranslationHandle):Array<Vec3>",
        "static": true
       },
       {

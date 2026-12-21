@@ -1003,6 +1003,20 @@
        "kind": "method",
        "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
        "static": true
+      },
+      {
+       "name": "toTransform",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, metresPerUnit:Float = 1.0):Transform3",
+       "static": true,
+       "doc": "Convert a wire `AssemblyFrame` to a `spatialkit.Transform3`, scaling translation by `metresPerUnit`."
+      },
+      {
+       "name": "fromTransform",
+       "kind": "method",
+       "signature": "(transform:Transform3, unitsPerMetre:Float = 1.0):AssemblyFrame",
+       "static": true,
+       "doc": "Convert a `spatialkit.Transform3` to a wire `AssemblyFrame`, scaling translation by `unitsPerMetre`."
       }
      ]
     },

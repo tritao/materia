@@ -2974,18 +2974,6 @@
        "name": "connectorFrame",
        "kind": "method",
        "signature": "(occurrenceId:String, connector:String):Int"
-      },
-      {
-       "name": "fromFrame",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):Transform3",
-       "static": true
-      },
-      {
-       "name": "toFrame",
-       "kind": "method",
-       "signature": "(value:Transform3):AssemblyFrame",
-       "static": true
       }
      ]
     },

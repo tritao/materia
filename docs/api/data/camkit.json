@@ -38,7 +38,7 @@
       {
        "name": "vertices",
        "kind": "var",
-       "signature": ":Array<Point3>",
+       "signature": ":Array<Vec3>",
        "final": true
       },
       {
@@ -56,7 +56,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(vertices:Array<Point3>, validated:Bool = false)",
+       "signature": "(vertices:Array<Vec3>, validated:Bool = false)",
        "doc": "`validated` skips the self-intersection check, which costs the square of the vertex count: for\ncontours that come from a valid B-rep face, where a boundary cannot cross itself."
       },
       {
@@ -126,7 +126,7 @@
       {
        "name": "reliefCenters",
        "kind": "method",
-       "signature": "(contour:CamContour, radius:Float, outside:Bool):Array<Point3>",
+       "signature": "(contour:CamContour, radius:Float, outside:Bool):Array<Vec3>",
        "static": true,
        "doc": "Matched-radius relief centres may be isolated points discarded by regular offsets.\nSupply separate vertical entries within the SAME operation/provenance, after\nproving that the complete cutter disc fits the source's removable region."
       },
@@ -191,7 +191,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(safeZ:Float, spindleRpm:Float, ?initial:Point3, blendTolerance:Float = 0.0, arcTolerance:Float = 0.0, spindleSpinUpSeconds:Float = 0.0, initialRetract:Bool = false, ?cutDirection:CamCutDirection, approachClearance:Float = 0.001)",
+       "signature": "(safeZ:Float, spindleRpm:Float, ?initial:Vec3, blendTolerance:Float = 0.0, arcTolerance:Float = 0.0, spindleSpinUpSeconds:Float = 0.0, initialRetract:Bool = false, ?cutDirection:CamCutDirection, approachClearance:Float = 0.001)",
        "doc": "`safeZ` is the lowest height for rapid traverses over the work. `initial`\nis where the spindle starts, before any tool length applies; it must be\nclear of the work, since the first tool is loaded there."
       },
       {
@@ -209,7 +209,7 @@
       {
        "name": "surface",
        "kind": "method",
-       "signature": "(low:Point3, high:Point3, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Float, ?featureRef:String):CamJob",
+       "signature": "(low:Vec3, high:Vec3, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Float, ?featureRef:String):CamJob",
        "doc": "Bidirectional raster surfacing of the declared rectangle; cutter centres reach every edge."
       },
       {
@@ -245,7 +245,7 @@
       {
        "name": "drill",
        "kind": "method",
-       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String, peckDepth:Float = 0):CamJob",
+       "signature": "(holes:Array<Vec3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String, peckDepth:Float = 0):CamJob",
        "doc": "Expand hole centres into safe rapid, feed, and retract moves."
       },
       {
@@ -257,13 +257,13 @@
       {
        "name": "tap",
        "kind": "method",
-       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, pitch:Float, rpm:Float, ?featureRef:String):CamJob",
+       "signature": "(holes:Array<Vec3>, tool:Tool, depth:Float, retractZ:Float, pitch:Float, rpm:Float, ?featureRef:String):CamJob",
        "doc": "Taps each hole to `depth`: feeds in at `pitch` per spindle revolution, reverses the spindle, feeds out the same\nway and runs forward again."
       },
       {
        "name": "bore",
        "kind": "method",
-       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String):CamJob",
+       "signature": "(holes:Array<Vec3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String):CamJob",
        "doc": "Bores each hole to `depth` and feeds back out, so the cutter never rapids along the finished wall."
       },
       {
@@ -316,7 +316,7 @@
       {
        "name": "entry",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "optional": true
       },
       {
@@ -578,7 +578,7 @@
       {
        "name": "canLink",
        "kind": "method",
-       "signature": "(contour:CamContour, islands:Array<CamContour>, radius:Float, a:Point3, b:Point3):Bool",
+       "signature": "(contour:CamContour, islands:Array<CamContour>, radius:Float, a:Vec3, b:Vec3):Bool",
        "static": true,
        "doc": "Exact segment/edge clearance proof for a local link above a cleared layer."
       }
@@ -1031,7 +1031,7 @@
       {
        "name": "points",
        "kind": "var",
-       "signature": ":Array<Point3>"
+       "signature": ":Array<Vec3>"
       }
      ],
      "doc": "A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the\ntool axis), metres."
@@ -1266,13 +1266,13 @@
       {
        "name": "lower",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "upper",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -1302,7 +1302,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lower:Point3, upper:Point3, minTilt:Float, maxTilt:Float, maxHobRpm:Float, maxTableRpm:Float)"
+       "signature": "(lower:Vec3, upper:Vec3, minTilt:Float, maxTilt:Float, maxHobRpm:Float, maxTableRpm:Float)"
       },
       {
        "name": "check",
@@ -1648,7 +1648,7 @@
       {
        "name": "workOrigin",
        "kind": "var",
-       "signature": ":Point3"
+       "signature": ":Vec3"
       },
       {
        "name": "workOriginReference",
@@ -1792,14 +1792,14 @@
       {
        "name": "purgeStart",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true,
        "doc": "The purge line along the front of the bed, printed before the first layer."
       },
       {
        "name": "purgeEnd",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -1831,7 +1831,7 @@
       {
        "name": "home",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true,
        "doc": "Where homing leaves the nozzle, and where it goes when the print is done (after lifting `parkLift`)."
       },
@@ -1844,7 +1844,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Point3, purgeEnd:Point3, purgeHeight:Float = 0.0003, purgeWidth:Float = 0.00045, purgeSpeed:Float = 0.02, ?home:Point3, parkLift:Float = 0.02, purgePrimeLength:Float = 0.0015)"
+       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Vec3, purgeEnd:Vec3, purgeHeight:Float = 0.0003, purgeWidth:Float = 0.00045, purgeSpeed:Float = 0.02, ?home:Vec3, parkLift:Float = 0.02, purgePrimeLength:Float = 0.0015)"
       },
       {
        "name": "bed220",

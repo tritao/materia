@@ -13,43 +13,43 @@
       {
        "name": "origin",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(origin:Point3, x:Point3, y:Point3, z:Point3)"
+       "signature": "(origin:Vec3, x:Vec3, y:Vec3, z:Vec3)"
       },
       {
        "name": "translation",
        "kind": "method",
-       "signature": "(origin:Point3):CutFrame",
+       "signature": "(origin:Vec3):CutFrame",
        "static": true,
        "doc": "The workpiece's own frame moved by `origin`."
       },
       {
        "name": "place",
        "kind": "method",
-       "signature": "(p:Point3):Point3",
+       "signature": "(p:Vec3):Vec3",
        "doc": "A point given in this frame, in the workpiece."
       },
       {
@@ -157,7 +157,7 @@
       {
        "name": "fromProgram",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, ?workOrigin:Point3, ?turn:(String, Float) -> CutFrame):Array<CutMove>",
+       "signature": "(program:ToolpathProgram, ?workOrigin:Vec3, ?turn:(String, Float) -> CutFrame):Array<CutMove>",
        "static": true,
        "doc": "Tool-tip moves in the workpiece frame: each programmed point is placed by\nits setup's work origin, the active G43 length and the loaded tool's own\nlength (see `ToolpathFrame`), less the optional stock origin. Moves made\nbefore any tool change are skipped: there is no tool in the spindle to\nsimulate.\n\nWith `turn`, a program that positions a rotary joint cuts in the frame\n`turn` gives for that joint and position: the moves after it, placed as\nabove, are coordinates in that frame of the workpiece, as an indexed\nrotary axis presents them. Before any such position they are not turned."
       }
@@ -1598,7 +1598,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:(Point3) -> Point3)"
+       "signature": "(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:(Vec3) -> Vec3)"
       },
       {
        "name": "cut",
@@ -1824,13 +1824,13 @@
       {
        "name": "warp",
        "kind": "var",
-       "signature": ":Null<(Point3) -> Point3>",
+       "signature": ":Null<(Vec3) -> Vec3>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, part:String, basis:String, apply:(Float, HobbingAxes) -> HobbingAxes, ?warp:(Point3) -> Point3)"
+       "signature": "(id:String, part:String, basis:String, apply:(Float, HobbingAxes) -> HobbingAxes, ?warp:(Vec3) -> Vec3)"
       },
       {
        "name": "workEccentricity",

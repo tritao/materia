@@ -1592,13 +1592,13 @@
       {
        "name": "rakeFaceRegion",
        "kind": "method",
-       "signature": "(gash:Int, thread:Int = 0, turn:Int = 0):Array<Point3>",
+       "signature": "(gash:Int, thread:Int = 0, turn:Int = 0):Array<Vec3>",
        "doc": "One closed rake-face tooth region. thread=0..starts-1, turn is any axial turn\nof that thread. Consecutive thread starts are one axial pitch apart."
       },
       {
        "name": "relievedFaceRegion",
        "kind": "method",
-       "signature": "(gash:Int, thread:Int, turn:Int, behind:Float, tipRelief:Float):Array<Point3>",
+       "signature": "(gash:Int, thread:Int, turn:Int, behind:Float, tipRelief:Float):Array<Vec3>",
        "doc": "Section behind the cutting face. Zero retreat/relief is exactly the rake cutter.\nRadial relief tapers linearly to zero at the root; the rake-plane offset is\nretained at each rotated section, including nonzero rake. This is an explicit\nbacking-surface design assumption, not a supplier grinding specification."
       }
      ]
@@ -2108,37 +2108,6 @@
        "name": "distance",
        "kind": "method",
        "signature": "(other:Point2):Float"
-      }
-     ]
-    },
-    {
-     "name": "Point3",
-     "kind": "class",
-     "file": "gearkit/haxe/gearkit/Point3.hx",
-     "doc": "Immutable hob-local point in mm; spindle axis is +Z.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float)"
       }
      ]
     },

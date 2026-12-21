@@ -22589,7 +22589,7 @@
       {
        "name": "retained",
        "kind": "method",
-       "signature": "(points:Array<Point3>, tolerance:Float):Array<Int>",
+       "signature": "(points:Array<Vec3>, tolerance:Float):Array<Int>",
        "static": true
       },
       {
@@ -54768,13 +54768,6 @@
        "signature": "(frame:AssemblyFrame):AssemblyFrame",
        "static": true,
        "doc": "Change both connector-relative bases from MachineKit +Y to RobotKit +Z."
-      },
-      {
-       "name": "toMetres",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):Transform3",
-       "static": true,
-       "doc": "Convert a millimetre frame to a metre rigid transform."
       },
       {
        "name": "toRobotFrame",

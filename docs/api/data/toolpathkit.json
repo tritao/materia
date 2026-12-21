@@ -53,14 +53,14 @@
       {
        "name": "profile",
        "kind": "method",
-       "signature": "(vertices:Array<Point3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry>",
+       "signature": "(vertices:Array<Vec3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry>",
        "static": true,
        "doc": "Round corners that open toward the cutter and trim the other joins."
       },
       {
        "name": "validateProfile",
        "kind": "method",
-       "signature": "(vertices:Array<Point3>, path:Array<PathGeometry>, radius:Float, expectedInside:Bool):Void",
+       "signature": "(vertices:Array<Vec3>, path:Array<PathGeometry>, radius:Float, expectedInside:Bool):Void",
        "static": true
       }
      ]
@@ -80,13 +80,13 @@
       {
        "name": "pointAt",
        "kind": "method",
-       "signature": "(geometry:PathGeometry, distance:Float):Point3",
+       "signature": "(geometry:PathGeometry, distance:Float):Vec3",
        "static": true
       },
       {
        "name": "tangentAt",
        "kind": "method",
-       "signature": "(geometry:PathGeometry, distance:Float):Point3",
+       "signature": "(geometry:PathGeometry, distance:Float):Vec3",
        "static": true,
        "doc": "Unit tangent in the direction of travel at a distance along a path."
       }
@@ -101,53 +101,17 @@
       {
        "name": "Line",
        "kind": "case",
-       "signature": "(start:Point3, end:Point3)"
+       "signature": "(start:Vec3, end:Vec3)"
       },
       {
        "name": "Arc",
        "kind": "case",
-       "signature": "(center:Point3, radius:Float, startAngle:Float, sweepAngle:Float)"
+       "signature": "(center:Vec3, radius:Float, startAngle:Float, sweepAngle:Float)"
       },
       {
        "name": "Circular",
        "kind": "case",
-       "signature": "(center:Point3, radius:Float, startAngle:Float, sweepAngle:Float, plane:ArcPlane, axialRise:Float)"
-      }
-     ]
-    },
-    {
-     "name": "Point3",
-     "kind": "class",
-     "file": "toolpathkit/haxe/toolpathkit/geometry/Point3.hx",
-     "doc": "Cartesian point in machine metres, independent of MotionKit.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float)"
-      },
-      {
-       "name": "distanceTo",
-       "kind": "method",
-       "signature": "(other:Point3):Float"
+       "signature": "(center:Vec3, radius:Float, startAngle:Float, sweepAngle:Float, plane:ArcPlane, axialRise:Float)"
       }
      ]
     }
@@ -1384,7 +1348,7 @@
       {
        "name": "follow",
        "kind": "method",
-       "signature": "(tip:Point3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void",
+       "signature": "(tip:Vec3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void",
        "doc": "Lays the bead from where the tip was at the last call to `tip` (machine coordinates, metres, the tip's height\nabove the build surface), given the filament the extruder has fed in all so far, in metres, and the layer's\nheight. `opIndex` and `provenance` describe the program move under way, for colouring and picking.\n\nThe extruder is a stepper: over one tick it feeds a few steps, and a bead sized from them alone would swell and\nthin by a quarter. The section is therefore the filament's volume per distance smoothed over `SMOOTHING` of\ntravel, and what has been fed and not yet laid waits, so the volume laid is what was fed. Filament pushed while\nthe tip stands still (a prime) piles up there as a blob when the tip moves off."
       },
       {
@@ -2899,7 +2863,7 @@
       {
        "name": "workOrigin",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true,
        "doc": "Translation from work coordinates to machine coordinates, in metres."
       },
@@ -2912,7 +2876,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, workOrigin:Point3, ?stock:SetupStock)"
+       "signature": "(id:String, workOrigin:Vec3, ?stock:SetupStock)"
       },
       {
        "name": "validate",
@@ -3005,19 +2969,19 @@
       {
        "name": "lower",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "upper",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lower:Point3, upper:Point3)"
+       "signature": "(lower:Vec3, upper:Vec3)"
       },
       {
        "name": "check",

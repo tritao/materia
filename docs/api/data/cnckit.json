@@ -83,7 +83,7 @@
       {
        "name": "compileDetailed",
        "kind": "method",
-       "signature": "(source:String, controller:CncController, ?start:Point3, ?travel:TravelEnvelope):CncCompileResult",
+       "signature": "(source:String, controller:CncController, ?start:Vec3, ?travel:TravelEnvelope):CncCompileResult",
        "static": true,
        "doc": "Returns diagnostics and the surviving toolpath operations."
       }
@@ -285,7 +285,7 @@
       {
        "name": "xyz",
        "kind": "method",
-       "signature": "(point:Point3):String",
+       "signature": "(point:Vec3):String",
        "static": true
       },
       {
@@ -922,7 +922,7 @@
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -943,7 +943,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(controller:CncController, start:Point3)"
+       "signature": "(controller:CncController, start:Vec3)"
       },
       {
        "name": "interpret",
@@ -953,31 +953,31 @@
       {
        "name": "radiusCenter",
        "kind": "method",
-       "signature": "(start:Point3, end:Point3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Point3",
+       "signature": "(start:Vec3, end:Vec3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Vec3",
        "static": true
       },
       {
        "name": "arcSweep",
        "kind": "method",
-       "signature": "(start:Point3, end:Point3, center:Point3, mode:Int, plane:Int):Float",
+       "signature": "(start:Vec3, end:Vec3, center:Vec3, mode:Int, plane:Int):Float",
        "static": true
       },
       {
        "name": "centerFromOffsets",
        "kind": "method",
-       "signature": "(start:Point3, plane:Int, first:Float, second:Float):Point3",
+       "signature": "(start:Vec3, plane:Int, first:Float, second:Float):Vec3",
        "static": true
       },
       {
        "name": "coordinates",
        "kind": "method",
-       "signature": "(point:Point3, plane:Int):Array<Float>",
+       "signature": "(point:Vec3, plane:Int):Array<Float>",
        "static": true
       },
       {
        "name": "fromCoordinates",
        "kind": "method",
-       "signature": "(u:Float, v:Float, axial:Float, plane:Int):Point3",
+       "signature": "(u:Float, v:Float, axial:Float, plane:Int):Vec3",
        "static": true
       }
      ]
@@ -991,7 +991,7 @@
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -1128,7 +1128,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(start:Point3)"
+       "signature": "(start:Vec3)"
       },
       {
        "name": "copy",
@@ -1348,7 +1348,7 @@
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Point3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -1370,7 +1370,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(controller:CncController, start:Point3)"
+       "signature": "(controller:CncController, start:Vec3)"
       },
       {
        "name": "interpret",
