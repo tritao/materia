@@ -14,7 +14,8 @@ class ArmFlipProbe {
       surface: Std.parseFloat(parts[1]),
       yaw: Std.parseFloat(parts[3]),
       surfaceHalf: Std.parseFloat(parts[2]),
-      character: "quaternius-ual/ual-work.glb"
+      character: Sys.getEnv("HUMANKIT_CHARACTER") != null
+        ? Sys.getEnv("HUMANKIT_CHARACTER") : "quaternius-ual/ual-work.glb"
     };
     var scenario = RackScenario.build(true, layout);
     var worker = scenario.worker;

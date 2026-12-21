@@ -175,8 +175,13 @@ class HumanBody {
     var curls = uniformCurl(0.0);
     for (kind in 1...HumanHand.FINGERS) {
       var reached = depths[kind], peak = 0, found = -1;
-      for (step in 0...steps + 1) if (reached[step] > reached[peak]) peak = step;
-      for (step in 0...steps + 1) if (reached[step] >= depth) {
+      // A hand whose open pose is already loosely curled (the library's) starts with its tips off the palm plane and
+      // closes them down toward it; a flat hand's tips start at the plane and rise. Either way the finger stops where
+      // its tip crosses the object's depth, so the search follows the way the depth moves.
+      var falling = reached[1] < reached[0];
+      for (step in 0...steps + 1) if (falling ? reached[step] < reached[peak] : reached[step] > reached[peak])
+        peak = step;
+      for (step in 0...steps + 1) if (falling ? reached[step] <= depth : reached[step] >= depth) {
         found = step;
         break;
       }

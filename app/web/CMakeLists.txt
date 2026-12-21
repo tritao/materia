@@ -115,7 +115,7 @@ target_link_options(materia_web PRIVATE
     "-sSTACK_OVERFLOW_CHECK=1")
 # Files the kits open by path, embedded into the in-memory filesystem where desktop builds find them relative to the
 # working directory (the filesystem root here): AnimKit's default worker model.
-foreach(asset animkit/assets/quaternius/worker.glb)
+foreach(asset animkit/assets/quaternius/worker-ual.glb animkit/assets/quaternius/worker.glb)
     target_link_options(materia_web PRIVATE "--embed-file=${MATERIA_SOURCE_ROOT}/${asset}@/${asset}")
     set_property(TARGET materia_web APPEND PROPERTY LINK_DEPENDS "${MATERIA_SOURCE_ROOT}/${asset}")
 endforeach()

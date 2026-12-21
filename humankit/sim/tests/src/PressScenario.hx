@@ -32,7 +32,7 @@ class PressScenario {
 
   /** `yaw` turns the panel about the worker's start, which faces +X; `height` is the panel centre's height in metres. */
   public static function build(hand:String, height:Float, yaw:Float):PressScenario {
-    var asset = AnimationAsset.load("../../../animkit/assets/quaternius/worker.glb");
+    var asset = AnimationAsset.load("../../../animkit/assets/quaternius/worker-ual.glb");
     var scene = Scene.create();
     var world = MujocoSimWorld.create(scene, {timestep: 1.0 / 60.0, physicsSubsteps: 4, gravity: [0.0, 0.0, -9.81]});
     var session = new SimSession(scene, world.nativeHandle());

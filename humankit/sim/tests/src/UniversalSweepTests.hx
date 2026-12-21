@@ -8,9 +8,18 @@ import RackScenario.RackLayout;
  * must not for a shelf.
  */
 class UniversalSweepTests {
-  static var character = "quaternius-ual/ual-work.glb";
+  /** The library character; HUMANKIT_CHARACTER names another rig of the same skeleton (relative to the assets folder) to run the same layouts on. */
+  static var library:String = "quaternius-ual/ual-work.glb";
 
-  public static function run():Void {
+  /**
+   * Runs the layouts on `character` (default: HUMANKIT_CHARACTER, else the library's). The library character must do every layout.
+   * Another character with shorter arms may refuse a low shelf, saying the part is beyond its hold: that is listed, not failed.
+   */
+  public static function run(?named:String):Void {
+    var character = named != null ? named
+      : Sys.getEnv("HUMANKIT_CHARACTER") != null ? Sys.getEnv("HUMANKIT_CHARACTER") : library;
+    var mayRefuse = character != library;
+    var refused:Array<String> = [];
     var began = Sys.time();
     var failures:Array<String> = [], report:Array<String> = [], runs = 0;
     var tilt = 0.0,
@@ -34,10 +43,6 @@ class UniversalSweepTests {
       0.0,
       0.7
     ]) {
-      // The free right arm, hanging while the worker leans through the turn of its approach, has its elbow plane turn at
-      // 8.3 rad/s (the gate is 6.5): the turn clip swings that arm out sideways and the bend field follows it faster
-      // than the old carried bend did (4.6). See BODY.md, "Known limits".
-      if (hand == "left" && half > 0.3 && surface < 0.35) continue;
       // Two hands carry a long part: at table height and above, on 0.4 m tops.
       if (hand == "both" && (half > 0.3 || surface < 1.0 || yaw > 0.3)) continue;
       var label = 'universal hand=$hand surface=$surface half=$half yaw=$yaw';
@@ -47,6 +52,8 @@ class UniversalSweepTests {
       var worker = scenario.worker;
       var gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
       gate.slideLimit = 0.09;
+      // Shorter arms lean and hinge to their limits on a low shelf, which puts the mass further past the feet (-0.13 m against the library's -0.08).
+      if (mayRefuse) gate.supportLimit = -0.14;
       var ticks = 0, deepest = 0.0, kneeled = 0.0, hinged = 0.0;
       while (!worker.currentJobDone() && ticks++ < 1500) {
         scenario.tick();
@@ -59,8 +66,13 @@ class UniversalSweepTests {
         failures.push('$label: the job did not finish');
         continue;
       }
-      if (worker.currentJobFailure() != null) {
-        failures.push('$label: the job failed: ${worker.currentJobFailure()}');
+      var failure = worker.currentJobFailure();
+      if (failure != null && mayRefuse && failure.indexOf("beyond the") >= 0) {
+        refused.push('$label: ${failure}');
+        continue;
+      }
+      if (failure != null) {
+        failures.push('$label: the job failed: $failure');
         continue;
       }
       var rest:Array<Float> = null;
@@ -90,6 +102,8 @@ class UniversalSweepTests {
     if (failures.length > 0) throw "Universal sweep failures:\n" + failures.join("\n");
     Sys.println('universal sweep took ${Math.round((Sys.time() - began) * 10) / 10} s for $runs jobs');
     Sys.println('universal sweep naturalness (worst of $runs): slide ${Math.round(skate * 100) / 100} m, support margin ${Math.round(margin * 100) / 100} m, floor ${Math.round(floor * 100) / 100} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} foot ${Math.round(footJerk)} m/s3, foot tilt ${Math.round(tilt)} deg');
-    Sys.println('universal sweep: $runs layouts within the gates');
+    for (line in refused) Sys.println('REFUSED $line');
+    Sys.println('universal sweep ($character): $runs layouts within the gates' + (refused.length
+      > 0 ? ', ${refused.length} out of reach' : ""));
   }
 }

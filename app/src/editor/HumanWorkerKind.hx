@@ -18,7 +18,8 @@ import haxeon.ui.properties.PropertyValue;
 /** Scene object and inspector for an authored human worker. */
 @:access(app.EditorScene) class HumanWorkerKind implements ObjectKindProvider {
   public static inline var KIND = "human-worker";
-  public static inline var DEFAULT_ASSET = "animkit/assets/quaternius/worker.glb";
+  /** The bundled worker re-skinned onto the library skeleton (animkit/tools/ual/reskin_worker.py): it crouches, kneels and holds its feet. */
+  public static inline var DEFAULT_ASSET = "animkit/assets/quaternius/worker-ual.glb";
   static final selectedStep:Map<String, Int> = new Map();
 
   public function new() {}

@@ -1039,6 +1039,38 @@ class HumanKitTests {
     var quarter = turnOf(asset, rig, Math.PI / 2.0);
     var half = turnOf(asset, rig, Math.PI);
     var odd = turnOf(asset, rig, -2.0);
+    var arc = (label:String, asset:AnimationAsset, rig:HumanoidRig, corner:Bool, carrying:Bool = false) -> {
+      var human = new HumanCharacter(scene, asset, rig, null, "Arc");
+      var body = new HumanBody(human);
+      for (_ in 0...30) body.advance(1.0 / 60.0);
+      var stand = human.pose.bonePosition(HumanBone.FootL)[2];
+      body.walker.setCarrying(carrying);
+      body.walker.follow(corner ? [[0.0, 0.0], [3.0, 0.0], [3.0, 2.0], [6.0, 2.0]] : [[0.0, 0.0], [8.0, 0.0]], 1.4);
+      var low = Math.POSITIVE_INFINITY,
+        high = Math.NEGATIVE_INFINITY,
+        hips = [Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY];
+      for (index in 0...(corner ? 700 : 360)) {
+        body.advance(1.0 / 60.0);
+        if (index < 90) continue;
+        var z = human.pose.bonePosition(HumanBone.FootL)[2], pelvis = human.pose.bonePosition(HumanBone.Pelvis)[2];
+        low = Math.min(low, z);
+        high = Math.max(high, z);
+        hips = [Math.min(hips[0], pelvis), Math.max(hips[1], pelvis)];
+      }
+      Sys.println('FOOTARC $label: standing ankle ${Math.round(stand * 1000) / 1000}, walking ${Math.round(low * 1000) / 1000} to ${Math.round(high * 1000) / 1000}, pelvis ${Math.round(hips[0] * 1000) / 1000} to ${Math.round(hips[1] * 1000) / 1000}');
+      human.dispose();
+    };
+    var reskinned = AnimationAsset.load(assetDir() + "/quaternius/worker-ual.glb");
+    for (carrying in [false, true]) for (corner in [false, true]) {
+      var tag = (corner ? " corner" : "") + (carrying ? " carrying" : "");
+      arc("library" + tag, asset, rig, corner, carrying);
+      arc("re-skinned" + tag, reskinned, HumanoidRig.detect(reskinned), corner, carrying);
+    }
+    var skinned = AnimationAsset.load(assetDir() + "/quaternius/worker-ual.glb");
+    var skinnedRig = HumanoidRig.detect(skinned);
+    var skinned90 = turnOf(skinned, skinnedRig, Math.PI / 2.0);
+    var skinned180 = turnOf(skinned, skinnedRig, Math.PI);
+    Sys.println('TURN re-skinned worker 90: ${skinned90.seconds} s slide ${skinned90.slide}; 180: ${skinned180.seconds} s slide ${skinned180.slide}');
     Sys.println('TURN bundled 90: ${plain.seconds} s slide ${plain.slide}; library 90: ${quarter.seconds} s slide ${quarter.slide} clips ${quarter.clips}; 180: ${half.seconds} s slide ${half.slide}; -2 rad: ${odd.seconds} s slide ${odd.slide}');
     if (Math.abs(quarter.heading - Math.PI / 2.0) > 0.02 || Math.abs(half.heading - Math.PI) > 0.02
       && Math.abs(half.heading + Math.PI) > 0.02 || Math.abs(odd.heading + 2.0)

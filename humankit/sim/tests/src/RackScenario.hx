@@ -81,7 +81,7 @@ class RackScenario {
   public static function build(restingOn:Bool = true, ?layout:RackLayout):RackScenario {
     if (layout == null) layout = {hand: "right", surface: 1.06, yaw: 0.0};
     var asset = AnimationAsset.load("../../../animkit/assets/" + (layout.character
-      == null ? "quaternius/worker.glb" : layout.character));
+      == null ? "quaternius/worker-ual.glb" : layout.character));
     var rig = HumanoidRig.detect(asset);
     var scene = Scene.create();
     var world = MujocoSimWorld.create(scene, {timestep: 0.01, physicsSubsteps: 4, gravity: [0.0, 0.0, -9.81]});

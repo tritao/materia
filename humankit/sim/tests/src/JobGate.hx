@@ -112,7 +112,8 @@ class JobGate {
       if (arm.minElbowAngle < elbowLimit)
         failures.push('$label: the $name elbow bent to ${r(arm.minElbowAngle)} degrees at sample ${arm.minElbowAt} (step ${stepAt(arm.minElbowAt)})');
     }
-    if (naturalness.maxSlide > slideLimit) failures.push('$label: a planted foot slid ${r(naturalness.maxSlide)} m');
+    if (naturalness.maxSlide > slideLimit)
+      failures.push('$label: a planted foot slid ${r(naturalness.maxSlide)} m (' + slideReport() + ')');
     if (naturalness.minSupportMargin < supportLimit)
       failures.push('$label: the centre of mass stood ${r(-naturalness.minSupportMargin)} m outside the feet');
     if (!posture) return;

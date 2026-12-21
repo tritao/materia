@@ -63,7 +63,7 @@ class FacilityScenario {
 
   /** `describe` says how the job learns what the worker stands at and picks up. */
   public static function build(layout:FacilityLayout, describe:FacilityDescription = Modelled):FacilityScenario {
-    var asset = AnimationAsset.load("../../../animkit/assets/quaternius/worker.glb");
+    var asset = AnimationAsset.load("../../../animkit/assets/quaternius/worker-ual.glb");
     var scene = Scene.create();
     var world = MujocoSimWorld.create(scene, {timestep: 1.0 / 60.0, physicsSubsteps: 4, gravity: [0.0, 0.0, -9.81]});
     var session = new SimSession(scene, world.nativeHandle());

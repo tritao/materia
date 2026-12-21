@@ -247,25 +247,28 @@ gate's verdict and a window of per-tick state (`ArmFlipProbe`); `PROBE_SIDE` cho
 
 ## Known limits
 
-- **Low surfaces on the bundled worker.** It has no crouch clip, so below about a metre it cannot lower itself; it
+- **Low surfaces on the original worker rig (`worker.glb`).** It has no crouch clip, so below about a metre it cannot lower itself; it
   stands clear of the edge and leans, and a surface its arm cannot reach over leaves the belly short (the planner
   reports it as `shortfall`). With the palm's depth in the stand-off (see "The arm brings the wrist") the 1.0 m
   tops of the sweeps, one hand or two, are cleared.
 - **Deep tops, low down.** A top 0.8 m deep (the app's rack and table) is reached across by bending at the hips, and at
   every height the sweep covers, 0.3 m up to 1.16 m: the hinge combines with a crouch or a kneel (`hingeWithCrouch`), and
   the planner ranks stances by one discomfort measure that charges the hinge, so a deeper crouch is preferred to a
-  hinge. What stopped this was an arm flip, now explained and fixed (see "The elbow's bend" below). One pair of layouts is
-  still out of the sweep: the left hand at a 0.3 m top 0.8 m deep. There the free right arm, held hanging while the worker
-  leans through the turn of its approach, has its elbow plane turn at 8.3 rad/s (gate 6.5), because the turn clip
-  swings that arm out sideways and the bend field follows it faster than the old carried bend did (4.6). A hanging arm
-  does not need the animation's bend at all, but giving it a fixed pole made the hand-off to a reach jump, so the cure
-  is a bend field the hang and the reach share, or leaning after the turn.
+  hinge. What stopped this was an arm flip, now explained and fixed (see "The elbow's bend" below). The sweep covers every
+  layout, the left hand at a 0.3 m top 0.8 m deep included (its free arm's plane turn, once 8.3 rad/s, is now under 3).
+- **The floor.** A pick from a 0.2 m top works; one from 0.1 m or the floor is refused ("below the arm's reach even
+  kneeling"). `StancePlanner.stanceAt` fails a target that is further below the kneeling shoulder than the arm stretches
+  before it considers pitching, and `makeUpByPitch` chooses lean and hinge from the horizontal gap to the surface's edge
+  only. Reaching the floor needs the vertical demand in the same choice: lean, then hinge, until the shoulder is low enough,
+  with `standDistance` taking the forward shift of both, and the lean `makeUpByPitch` picks never less than that. It is a
+  change to how the posture is chosen, so every sweep needs re-running with it.
 - **Crouch is one clip.** Depth is a blend between standing and the clip's full crouch, so a middle depth is
   a mixed pose, not a clip of its own; the planner reaches down to about half a metre crouched and 0.3 m kneeling, not the floor, and a
   crouched worker does not walk. The clip's feet are not pinned: a foot may lift a few centimetres at full depth.
 - **Curls are tuned on the bundled hand.** The library character's relaxed idle hand starts partly curled, so
   a full curl overshoots toward a tight fist and a grip of a thin part cannot open the fingers further than
-  the clip. The curl axis is found on the skeleton, but the angles are not calibrated per rig.
+  the clip. Its fingertips start off the palm plane and come down to it as they curl, so the grasp search follows the
+  way a finger's depth moves (a thicker part closes it less, not more). The curl axis is found on the skeleton, but the angles are not calibrated per rig.
 - **Tuning is checked on one rig.** `HumanPosture` is in metres, tuned on the bundled worker
   (`REFERENCE_STATURE`); a body built without a posture scales its lengths by its stature
   (`HumanPosture.forStature`), but only the bundled rig is swept. The finger-curl axis and the spine

@@ -117,7 +117,7 @@
       "dynamicBody": false,
       "height": 0.6067940890789032,
       "id": "gallery-0-worker",
-      "label": "Bundled worker, table height",
+      "label": "Bundled worker (re-skinned), table height",
       "mass": 1,
       "meshSnapshot": null,
       "rotation": null,
@@ -126,7 +126,7 @@
       "visible": true,
       "width": 0.6379895508289337,
       "worker": {
-        "asset": "animkit/assets/quaternius/worker.glb",
+        "asset": "animkit/assets/quaternius/worker-ual.glb",
         "job": "{\"version\":1,\"loop\":false,\"steps\":[{\"action\":\"pick\",\"object\":\"gallery-0-part\",\"hand\":\"right\",\"from\":\"gallery-0-rack\"},{\"action\":\"walkTo\",\"target\":{\"point\":[1.0,1.1]}},{\"action\":\"place\",\"onto\":\"gallery-0-table\",\"hand\":\"right\",\"offset\":[0.1,-0.05],\"retreat\":\"backward\"}]}",
         "migrationNote": null,
         "zones": [

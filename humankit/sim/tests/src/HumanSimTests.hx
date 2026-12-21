@@ -40,6 +40,8 @@ class HumanSimTests {
     WorkerResetTests.run();
     PlaceWithdrawTests.run();
     UniversalSweepTests.run();
+    // The bundled worker re-skinned onto the library skeleton: the same layouts, bar the low shelves its shorter arms cannot reach.
+    if (Sys.getEnv("HUMANKIT_CHARACTER") == null) UniversalSweepTests.run("quaternius/worker-ual.glb");
     TorsoClearanceTests.run();
     MotionQualityTests.run();
     ScenarioSweepTests.run();
