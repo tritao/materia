@@ -1,10 +1,34 @@
 #include "trajectory_core.h"
+#include "trajectory_core.hpp"
 
 #include <cassert>
 #include <cmath>
 #include <limits>
 
 namespace {
+
+void reused_candidate_has_only_current_motion() {
+    motionkit::Trajectory candidate(1);
+    mk_segment piece{};piece.struct_size=sizeof(piece);piece.joint_count=1;
+    piece.duration_ns=1'000'000'000;piece.degree=3;piece.coefficients[0].value[3]=1;
+    assert(candidate.append(piece));
+    const auto old=candidate;
+    mk_limits limits{};limits.struct_size=sizeof(limits);limits.joint_count=1;
+    limits.derivative_claimed[0]=7;limits.max_velocity[0]=limits.max_acceleration[0]=limits.max_jerk[0]=1;
+    mk_validation_report report{};report.struct_size=sizeof(report);
+    assert(motionkit::validate(candidate,limits,report)==MK_OK);
+    assert(report.checks[MK_CHECK_JERK].status==MK_CHECK_FAILED);
+    const auto revision=candidate.revision();candidate.clear();
+    assert(candidate.segment_count()==0 && candidate.duration_ns()==0 && candidate.joint_count()==1);
+    assert(candidate.revision()>revision);
+    piece.degree=0;piece.coefficients[0].value[0]=2;
+    assert(candidate.append(piece));
+    assert(motionkit::validate(candidate,limits,report)==MK_OK);
+    assert(report.checks[MK_CHECK_JERK].status==MK_CHECK_PASSED);
+    assert(report.checks[MK_CHECK_JERK].value==0);
+    assert(motionkit::validate(old,limits,report)==MK_OK);
+    assert(report.checks[MK_CHECK_JERK].status==MK_CHECK_FAILED);
+}
 
 void near(double actual, double expected) {
     assert(std::abs(actual - expected) <= 1e-12);
@@ -203,6 +227,7 @@ void owned_ranges() {
 } // namespace
 
 int main() {
+    reused_candidate_has_only_current_motion();
     owned_ranges();
     cubic_and_boundaries();
     samples_and_rejections();

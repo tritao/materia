@@ -21,6 +21,10 @@
         "native/CMakeLists.txt",
         "native/include/trajectory_core.h",
         "native/include/trajectory_core.hpp",
+        "native/include/trajectory_merge.hpp",
+        "native/include/trajectory_path_clock_certificate.hpp",
+        "native/include/trajectory_path_clock_filter.hpp",
+        "native/src/merge.cpp",
         "native/src/trajectory.cpp",
         "native/src/validation.cpp"
       ]

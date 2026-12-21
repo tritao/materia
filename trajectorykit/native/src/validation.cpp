@@ -178,6 +178,33 @@ bool bernstein_bounds(const Polynomial &coefficients, int degree, long double du
     return rounded_double ? bernstein_bounds_in<double>(coefficients, degree, duration, lower, upper, true)
                           : bernstein_bounds_in<long double>(coefficients, degree, duration, lower, upper, false);
 }
+bool derivative_range_bounds(const Polynomial &coefficients,int degree,long double duration,
+                             long double &lower,long double &upper) {
+    degree=degree_of(coefficients,degree);
+    if(degree!=2)return bernstein_bounds(coefficients,degree,duration,lower,upper);
+    // A cubic source's velocity is quadratic. Its Bernstein control polygon
+    // can exceed the interior maximum enough to falsely spend a clock reserve.
+    // Evaluate the endpoints and vertex in normalized time, with the same
+    // outward arithmetic enclosure used by the Bernstein conversion.
+    const long double a=coefficients[0],b=coefficients[1]*duration,
+        c=coefficients[2]*duration*duration;
+    if(!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c) ||
+            (coefficients[1]!=0 && b==0) || (coefficients[2]!=0 && c==0))return false;
+    const auto scale=std::abs(a)+std::abs(b)+std::abs(c);
+    if(!std::isfinite(scale))return false;
+    const auto error=512*std::numeric_limits<long double>::epsilon()*scale+
+        512*static_cast<long double>(std::numeric_limits<double>::denorm_min());
+    const auto end=(c+b)+a;
+    auto low=std::min(a,end),high=std::max(a,end);
+    const auto vertex=-(b/c)/2;
+    if(vertex>0 && vertex<1) {
+        const auto value=(c*vertex+b)*vertex+a;
+        low=std::min(low,value);high=std::max(high,value);
+    }
+    lower=std::nextafter(low-error,-std::numeric_limits<long double>::infinity());
+    upper=std::nextafter(high+error,std::numeric_limits<long double>::infinity());
+    return std::isfinite(lower) && std::isfinite(upper);
+}
 bool strict_bernstein_sign(const Polynomial &coefficients, int degree, long double duration) {
     long double lower,upper;
     return bernstein_bounds(coefficients,degree,duration,lower,upper) && (lower>0 || upper<0);
@@ -208,11 +235,13 @@ void assumption(mk_validation_report &report, const char *kind, uint32_t joint) 
 }
 
 bool valid_limits(const Trajectory &trajectory, const mk_limits &limits) {
-    if (limits.struct_size < offsetof(mk_limits, executor_time_resolution_ns) ||
+    if (limits.struct_size < sizeof(mk_limits) ||
         limits.joint_count != trajectory.joint_count() || trajectory.segment_count() == 0)
         return false;
     for (uint32_t joint = 0; joint < limits.joint_count; ++joint) {
-        if (limits.position_claimed[joint] > 1 || (limits.derivative_claimed[joint] & ~7u) ||
+        if (limits.position_claimed[joint] > 1 || (limits.derivative_claimed[joint] & ~15u) ||
+            ((limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY) &&
+                (limits.derivative_claimed[joint] & 4u)) ||
             !std::isfinite(limits.max_velocity[joint]) || limits.max_velocity[joint] < 0.0 ||
             !std::isfinite(limits.max_acceleration[joint]) || limits.max_acceleration[joint] < 0.0 ||
             !std::isfinite(limits.max_jerk[joint]) || limits.max_jerk[joint] < 0.0)
@@ -225,6 +254,15 @@ bool valid_limits(const Trajectory &trajectory, const mk_limits &limits) {
     }
     for (double limit : limits.max_continuity_jump)
         if (!std::isfinite(limit) || limit < 0.0) return false;
+    const auto resolution=limits.executor_time_resolution_ns ? limits.executor_time_resolution_ns : 1;
+    bool step_claimed=false;
+    for(uint32_t joint=0;joint<limits.joint_count;++joint) {
+        const auto allocation=limits.acceleration_step_allocation[joint];
+        if(!std::isfinite(allocation) || allocation<0)return false;
+        step_claimed|=allocation>0;
+    }
+    if(step_claimed != (limits.jerk_clock_step_window_ns!=0) ||
+            (step_claimed && (limits.jerk_clock_step_window_ns-1)/resolution>=4))return false;
     return true;
 }
 
@@ -234,9 +272,14 @@ void observe(mk_validation_report &report, std::array<long double, MK_CHECK_COUN
              double tolerance, long double score,
              bool failed) {
     auto &check = report.checks[kind];
-    if (score > scores[kind]) {
+    // An unclaimed jerk measurement may be infinite. A failed claim must
+    // still name its own offending joint, including with mixed joint claims.
+    if (failed && check.status != MK_CHECK_FAILED)
+        scores[kind] = -std::numeric_limits<long double>::infinity();
+    if ((check.status != MK_CHECK_FAILED || failed) && score > scores[kind]) {
         scores[kind] = score;
         check.joint = joint;
+        check.method = MK_CHECK_METHOD_EXACT;
         check.derivative_order = derivative_order;
         check.value = value;
         check.time_seconds = time_seconds;
@@ -249,27 +292,10 @@ void observe(mk_validation_report &report, std::array<long double, MK_CHECK_COUN
 
 using DerivativeMaxima = std::array<std::array<double, 5>, MK_MAX_JOINTS>;
 
-/**
- * Which derivative maxima the claimed checks read: the tolerance of a limit on derivative `k` allows for the quantization
- * of the executor's clock, which depends on the maximum of derivative `k + 1` (position reads the first derivative, a
- * continuity jump of order `c` the `c + 1`th). An unclaimed check needs none, and finding a maximum costs a root search
- * of every segment.
- */
-unsigned needed_maxima(const mk_limits &limits) {
-    unsigned needed = 0;
-    for (uint32_t joint = 0; joint < limits.joint_count; ++joint) {
-        if (limits.position_claimed[joint]) needed |= 1u << 1;
-        for (uint32_t order = 1; order <= 3; ++order)
-            if (limits.derivative_claimed[joint] & (1u << (order - 1))) needed |= 1u << (order + 1);
-    }
-    for (uint32_t order = 0; order < 3; ++order)
-        if (limits.max_continuity_jump[order] > 0.0) needed |= 1u << (order + 1);
-    return needed;
-}
-
-
-/** `needed` has bit `order` set for each derivative maximum a claimed check reads (see `needed_maxima`). */
-DerivativeMaxima derivative_maxima(const Trajectory &trajectory, bool prove_monotonic, unsigned needed) {
+/** Extrema through snap: each check's clock tolerance reads the next derivative.
+ * Exact jerk measurements need all four. An explicitly unclaimed hull summary
+ * needs only through jerk for acceleration's clock tolerance. */
+DerivativeMaxima derivative_maxima(const Trajectory &trajectory, const mk_limits &limits, bool prove_monotonic) {
     DerivativeMaxima maxima{};
     for (uint32_t index = 0; index < trajectory.segment_count(); ++index) {
         const auto &segment = trajectory.segment(index);
@@ -280,11 +306,10 @@ DerivativeMaxima derivative_maxima(const Trajectory &trajectory, bool prove_mono
                 polynomial[coefficient] = segment.coefficients[joint].value[coefficient];
             int degree = static_cast<int>(segment.degree);
             int actual_degree = degree_of(polynomial, degree);
-            for (uint32_t order = 1; order <= 4; ++order) {
+            for (uint32_t order = 1; order <= ((limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY) ? 3u : 4u); ++order) {
                 polynomial = derivative(polynomial, degree);
                 degree = std::max(0, degree - 1);
                 actual_degree = std::max(0, actual_degree - 1);
-                if (!(needed & (1u << order))) continue;
                 // A joint that holds still in the segment (the usual one) has no derivatives to find the extremes of.
                 if (actual_degree == 0 && polynomial[0] == 0.0L) continue;
                 // Constant and affine derivatives attain their absolute maximum
@@ -344,6 +369,44 @@ double position_comparison_tolerance(double lower, double upper,
 
 } // namespace
 
+bool bound_polynomial_derivatives(const double *coefficients,std::uint32_t degree,
+        long double duration,std::array<long double,3> &out) noexcept {
+    if(!coefficients || degree>MK_MAX_DEGREE || !std::isfinite(duration) || duration<=0)return false;
+    Polynomial polynomial{};
+    for(std::uint32_t i=0;i<=degree;++i) {
+        if(!std::isfinite(coefficients[i]))return false;
+        polynomial[i]=coefficients[i];
+    }
+    std::array<long double,3> result{};
+    auto d=static_cast<int>(degree);
+    for(unsigned order=0;order<3;++order) {
+        polynomial=derivative(polynomial,d);
+        d=std::max(0,d-1);
+        if(is_zero(polynomial,d))continue;
+        long double lower,upper;
+        if(!derivative_range_bounds(polynomial,d,duration,lower,upper))return false;
+        result[order]=std::nextafter(std::max(std::abs(lower),std::abs(upper)),
+            std::numeric_limits<long double>::infinity());
+        if(!std::isfinite(result[order]))return false;
+    }
+    out=result;
+    return true;
+}
+
+bool bound_segment_derivatives(const mk_segment &segment,SegmentDerivativeBounds &out) noexcept {
+    if(segment.struct_size!=sizeof(segment) || !segment.joint_count ||
+            segment.joint_count>MK_MAX_JOINTS || segment.degree>MK_MAX_DEGREE ||
+            segment.t0_ns<0 || segment.duration_ns<=0 ||
+            segment.t0_ns>INT64_MAX-segment.duration_ns)return false;
+    SegmentDerivativeBounds result{};
+    const auto duration=static_cast<long double>(segment.duration_ns)/1e9L;
+    for(uint32_t joint=0;joint<segment.joint_count;++joint)
+        if(!bound_polynomial_derivatives(segment.coefficients[joint].value,segment.degree,
+                duration,result[joint]))return false;
+    out=result;
+    return true;
+}
+
 void admit_start(const mk_limits &limits, uint32_t joint, double start, double tolerance,
                  double &lower, double &upper) {
     lower = limits.position_lower[joint];
@@ -376,13 +439,12 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
     report.calibration_revision = limits.calibration_revision;
     report.trajectory_revision = trajectory.revision();
     report.executor_time_resolution_ns =
-        limits.struct_size >= sizeof(mk_limits) && limits.executor_time_resolution_ns != 0
-            ? limits.executor_time_resolution_ns : 1;
+        limits.executor_time_resolution_ns != 0 ? limits.executor_time_resolution_ns : 1;
     const char *audit=std::getenv("PROCESS_PATH_VERIFY_EXECUTION");
     const bool prove_monotonic=!(audit && audit[0]=='1' && audit[1]=='\0');
-    const auto maxima = derivative_maxima(trajectory,prove_monotonic,needed_maxima(limits));
+    const auto maxima = derivative_maxima(trajectory,limits,prove_monotonic);
     for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint)
-        for (uint32_t order = 1; order <= 4; ++order)
+        for (uint32_t order = 1; order <= ((limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY) ? 3u : 4u); ++order)
             if (!std::isfinite(maxima[joint][order])) return MK_ERROR_INVALID_ARGUMENT;
     std::array<long double, MK_CHECK_COUNT> scores;
     scores.fill(-std::numeric_limits<long double>::infinity());
@@ -403,21 +465,80 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
             unchecked[MK_CHECK_ACCELERATION] = true; assumption(report, "acceleration limit", joint);
         }
         if (!(limits.derivative_claimed[joint] & 4)) {
-            unchecked[MK_CHECK_JERK] = true; assumption(report, "jerk limit", joint);
+            unchecked[MK_CHECK_JERK] = true; assumption(report,
+                (limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY)
+                    ? "jerk unchecked; coefficient-hull summary only" : "jerk limit", joint);
         }
     }
-    for (uint32_t order = 0; order < 3; ++order)
-        if (limits.max_continuity_jump[order] == 0.0) {
+    for (uint32_t order = 0; order < 3; ++order) {
+        bool claimed=limits.max_continuity_jump[order]>0;
+        if(order==2 && !claimed) {
+            claimed=true;
+            for(uint32_t joint=0;joint<trajectory.joint_count();++joint)
+                claimed &= limits.acceleration_step_allocation[joint]>0;
+        }
+        if (!claimed) {
             unchecked[MK_CHECK_CONTINUITY] = true;
             if (report.assumption_count < MK_MAX_ASSUMPTIONS)
                 std::snprintf(report.assumptions[report.assumption_count++].text,
                     MK_ASSUMPTION_LENGTH, "C%u continuity limit not claimed", order);
         }
+    }
 
+    // Splitting a sustained excessive jerk into nanosecond cells must not
+    // turn it into a sequence of independently admitted acceleration steps.
+    const auto clock_window=limits.jerk_clock_step_window_ns;
+    std::vector<uint32_t> clock_begin,clock_end;
+    if(clock_window){clock_begin.resize(trajectory.segment_count());clock_end.resize(trajectory.segment_count());}
+    if(clock_window)for(uint32_t first=0;first<trajectory.segment_count();) {
+        if(static_cast<uint64_t>(trajectory.segment(first).duration_ns)>clock_window){++first;continue;}
+        uint32_t last=first;uint64_t total=0;
+        while(last<trajectory.segment_count() &&
+                static_cast<uint64_t>(trajectory.segment(last).duration_ns)<=clock_window &&
+                (last==first || trajectory.segment(last-1).t0_ns+trajectory.segment(last-1).duration_ns==
+                    trajectory.segment(last).t0_ns)) {
+            total+=static_cast<uint64_t>(trajectory.segment(last).duration_ns);++last;
+        }
+        if(total<=clock_window)for(auto cell=first;cell<last;++cell) {
+            clock_begin[cell]=first;clock_end[cell]=last;
+        }
+        first=last;
+    }
+    uint32_t clock_step_count=0;
     for (uint32_t index = 0; index < trajectory.segment_count(); ++index) {
         const auto &segment = trajectory.segment(index);
         const long double duration = static_cast<long double>(segment.duration_ns) / 1e9L;
         for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint) {
+            double clock_jerk_extra=0;
+            if(clock_window && limits.acceleration_step_allocation[joint]>0 &&
+                    clock_end[index] && (limits.derivative_claimed[joint]&4)) {
+                // Bound TOTAL variation across the whole short group, not its
+                // net endpoint change or a fresh budget for every tiny cell.
+                long double change=0,local_bound=0;
+                for(auto cell=clock_begin[index];cell<clock_end[index];++cell) {
+                    const auto& part=trajectory.segment(cell);
+                    const long double dt=part.duration_ns*1e-9L;
+                    long double bound=0,power=1;
+                    for(uint32_t k=3;k<=part.degree;++k) {
+                        bound+=std::abs(static_cast<long double>(part.coefficients[joint].value[k]))*
+                            k*(k-1)*(k-2)*power;
+                        power*=dt;
+                    }
+                    change+=bound*dt;
+                    if(cell+1<clock_end[index]) {
+                        mk_trajectory_state end_state{};
+                        evaluate_segment(part,static_cast<double>(dt),end_state);
+                        const auto next_acceleration=2*trajectory.segment(cell+1).coefficients[joint].value[2];
+                        change+=std::abs(end_state.acceleration[joint]-next_acceleration);
+                    }
+                    if(cell==index)local_bound=bound;
+                }
+                if(change<=limits.acceleration_step_allocation[joint] && local_bound>limits.max_jerk[joint]) {
+                    clock_jerk_extra=std::nextafter(static_cast<double>(local_bound),
+                        std::numeric_limits<double>::infinity())-limits.max_jerk[joint];
+                    ++clock_step_count;
+                }
+            }
             Polynomial polynomial{};
             for (uint32_t coefficient = 0; coefficient <= segment.degree; ++coefficient)
                 polynomial[coefficient] = segment.coefficients[joint].value[coefficient];
@@ -428,6 +549,18 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                     order == 1 ? (limits.derivative_claimed[joint] & 1) :
                     order == 2 ? (limits.derivative_claimed[joint] & 2) :
                                  (limits.derivative_claimed[joint] & 4);
+                if (order == 3 && (limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY)) {
+                    long double lower, upper;
+                    if (!bernstein_bounds(polynomial, actual_degree, duration, lower, upper, true))
+                        return MK_ERROR_INVALID_ARGUMENT;
+                    const double bound = static_cast<double>(std::max(std::abs(lower), std::abs(upper)));
+                    if (!std::isfinite(bound)) return MK_ERROR_INVALID_ARGUMENT;
+                    observe(report, scores, MK_CHECK_JERK, joint, 3, bound, 0,
+                        limits.max_jerk[joint], limits.max_jerk[joint]-bound, 0, bound, false);
+                    if (report.checks[MK_CHECK_JERK].joint == joint)
+                        report.checks[MK_CHECK_JERK].method = MK_CHECK_METHOD_BOUND;
+                    continue;
+                }
                 bool dominated=false;
                 const bool endpoint_extrema = prove_monotonic && actual_degree <= 1;
                 if(claimed && order==0 && prove_monotonic){
@@ -450,14 +583,20 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                         const double limit = order == 1 ? limits.max_velocity[joint] :
                             order == 2 ? limits.max_acceleration[joint] : limits.max_jerk[joint];
                         const double tolerance = comparison_tolerance(std::abs(limit),
-                            maxima[joint][order + 1], report.executor_time_resolution_ns);
+                            maxima[joint][order + 1], report.executor_time_resolution_ns)+
+                            (order==3 ? clock_jerk_extra : 0);
                         const long double bound = std::max(std::abs(lower), std::abs(upper));
                         const double scale = std::max({limit, tolerance, 1e-30});
-                        dominated = (bound - limit - tolerance) / scale < scores[order];
+                        // Unclaimed measurements use physical magnitudes,
+                        // whereas claims use normalized excess. Those scores
+                        // cannot prove dominance over a new claimed check.
+                        dominated = (!unchecked[order] ||
+                            report.checks[order].status == MK_CHECK_FAILED) &&
+                            (bound - limit - tolerance) / scale < scores[order];
                     }
                 }
                 // Dominance preserves the original worst value, time and joint.
-                if (claimed && !dominated) {
+                if ((claimed || order >= 1) && !dominated) {
                     std::vector<long double> critical;
                     if (!endpoint_extrema) {
                         const auto next = derivative(polynomial, degree);
@@ -491,13 +630,14 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                                 order == 2 ? limits.max_acceleration[joint] : limits.max_jerk[joint];
                             const double magnitude = std::abs(value);
                             const double tolerance = comparison_tolerance(std::abs(limit),
-                                maxima[joint][order + 1], report.executor_time_resolution_ns);
+                                maxima[joint][order + 1], report.executor_time_resolution_ns)+
+                            (order==3 ? clock_jerk_extra : 0);
                             const double margin = limit - magnitude;
                             const double scale = std::max({limit, tolerance, 1e-30});
                             observe(report, scores, order, joint, order, magnitude,
                                 time_seconds, limit, margin, tolerance,
-                                (magnitude - limit - tolerance) / scale,
-                                margin < -tolerance);
+                                claimed ? (magnitude - limit - tolerance) / scale : magnitude,
+                                claimed && margin < -tolerance);
                         }
                     }
                 }
@@ -508,6 +648,12 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
         }
     }
 
+    if(clock_step_count && report.assumption_count<MK_MAX_ASSUMPTIONS)
+        std::snprintf(report.assumptions[report.assumption_count++].text,MK_ASSUMPTION_LENGTH,
+            "Clock-step jerk: %u joint-cells <=%llu ns; per-coordinate acceleration allocations",
+            clock_step_count,static_cast<unsigned long long>(clock_window));
+
+    uint32_t admitted_acceleration_seams=0;
     for (uint32_t index = 0; index + 1 < trajectory.segment_count(); ++index) {
         const auto &before = trajectory.segment(index);
         const auto &after = trajectory.segment(index + 1);
@@ -523,13 +669,68 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
             };
             for (double jump : jumps)
                 if (!std::isfinite(jump)) return MK_ERROR_INVALID_ARGUMENT;
+            // A finite q''' bound requires q, q' and q'' to join continuously.
+            // Within-piece extrema alone would call constant-acceleration TOPP-RA
+            // stages (or degree-one chords) zero-jerk trajectories. Do not allow
+            // a separately authored continuity allowance to hide an impulse.
+            const double left_values[] = {left.position[joint], left.velocity[joint], left.acceleration[joint]};
+            const double right_values[] = {right.position[joint], right.velocity[joint], right.acceleration[joint]};
             for (uint32_t order = 0; order < 3; ++order) {
-                const double limit = limits.max_continuity_jump[order];
+                // Each side may have rounded its boundary by half an executor
+                // tick. Also admit arithmetic roundoff in endpoint evaluation.
+                const double roundoff = endpoint_roundoff(left_values[order],right_values[order]);
+                // The permitted one-tick state uncertainty cannot depend on
+                // which neighbouring phases happen to be present in a chunk.
+                // Use its claimed derivative cap; an unclaimed row retains
+                // the measured bound. This changes no within-piece limit.
+                const double rated_derivatives[]={limits.max_velocity[joint],
+                    limits.max_acceleration[joint],limits.max_jerk[joint]};
+                const double clock_rate=(limits.derivative_claimed[joint]&(1u<<order))
+                    ?rated_derivatives[order]:maxima[joint][order+1];
+                const double clock = clock_rate *
+                    static_cast<double>(report.executor_time_resolution_ns) * 1e-9;
+                // An explicit modal allocation already includes representation
+                // and clock uncertainty. Do not add J*tick or roundoff to it:
+                // a coarse executor must not silently enlarge that budget.
+                const bool physical_acceleration=order==2 && limits.acceleration_step_allocation[joint]>0;
+                if (!physical_acceleration && jumps[order] <= roundoff + clock) continue;
+                // The explicit physical clock allocation covers acceleration
+                // steps as well as the short-cell jerk integrals above. A
+                // rounded geometry boundary can lie between two long pieces;
+                // their duration does not change the modal response of its
+                // acceleration step. Position/velocity and long-span V/A/J
+                // remain subject to their ordinary certificates.
+                if(physical_acceleration &&
+                        jumps[order]<=limits.acceleration_step_allocation[joint]) {
+                    ++admitted_acceleration_seams;
+                    continue;
+                }
+                if(std::getenv("MOTIONKIT_TRACE_JERK_JOIN") && (limits.derivative_claimed[joint]&4)) {
+                    std::fprintf(stderr,"JERK_JOIN time=%.17g joint=%u order=%u left=%.17g right=%.17g jump=%.17g tolerance=%.17g\n",
+                        time,joint,order,left_values[order],right_values[order],jumps[order],roundoff+clock);
+                    for(const auto* piece : {&before,&after}) {
+                        std::fprintf(stderr,"JERK_JOIN_POLY t=%lld duration=%lld joint=%u",
+                            static_cast<long long>(piece->t0_ns),static_cast<long long>(piece->duration_ns),joint);
+                        for(unsigned k=0;k<=piece->degree;++k)
+                            std::fprintf(stderr," c%u=%.17g",k,piece->coefficients[joint].value[k]);
+                        std::fprintf(stderr,"\n");
+                    }
+                }
+                const double unbounded = std::numeric_limits<double>::infinity();
+                observe(report, scores, MK_CHECK_JERK, joint, order, unbounded,
+                    time, limits.max_jerk[joint], -unbounded, roundoff + clock,
+                    unbounded, (limits.derivative_claimed[joint] & 4) != 0);
+                break;
+            }
+            for (uint32_t order = 0; order < 3; ++order) {
+                const double limit = order==2 && limits.acceleration_step_allocation[joint]>0 ?
+                    limits.acceleration_step_allocation[joint] : limits.max_continuity_jump[order];
                 if (limit > 0.0) {
                     // C0 uses position uncertainty, capped by one clock quantum of
                     // observed travel. An unbounded continuous-joint range must not
                     // turn a tiny continuity claim into an unrestricted jump.
-                    const double tolerance = order == 0 && limits.position_claimed[joint]
+                    const double tolerance = order==2 && limits.acceleration_step_allocation[joint]>0 ? 0.0 :
+                        order == 0 && limits.position_claimed[joint]
                         ? std::min(position_comparison_tolerance(limits.position_lower[joint],
                             limits.position_upper[joint], maxima[joint][1],
                             report.executor_time_resolution_ns), maxima[joint][1] * 1e-9 *
@@ -546,6 +747,10 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
             }
         }
     }
+    if(admitted_acceleration_seams && report.assumption_count<MK_MAX_ASSUMPTIONS)
+        std::snprintf(report.assumptions[report.assumption_count++].text,MK_ASSUMPTION_LENGTH,
+            "Clock-step acceleration seams: %u; per-coordinate acceleration allocations",
+            admitted_acceleration_seams);
     for (uint32_t kind = 0; kind < MK_CHECK_COUNT; ++kind)
         if (report.checks[kind].status != MK_CHECK_FAILED && unchecked[kind])
             report.checks[kind].status = MK_CHECK_UNCHECKED;

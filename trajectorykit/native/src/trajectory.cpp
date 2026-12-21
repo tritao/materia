@@ -583,6 +583,36 @@ mk_result MK_CALL mk_plan_create(mk_trajectory_handle trajectory, const mk_plan_
     }
 }
 
+mk_result MK_CALL mk_plan_retain(mk_plan_handle source,mk_plan_handle* out_retained) {
+    if(!out_retained)return MK_ERROR_INVALID_ARGUMENT;
+    out_retained->id=0;
+    try {
+        std::lock_guard lock(registry_mutex);
+        const auto found=plans.find(source.id);
+        if(found==plans.end())return MK_ERROR_INVALID_HANDLE;
+        if(plans.size()>=UINT32_MAX-1)return MK_ERROR_OUT_OF_MEMORY;
+        auto value=found->second;
+        while(next_plan_id==0 || plans.count(next_plan_id)!=0)++next_plan_id;
+        const auto id=next_plan_id++;
+        plans.emplace(id,std::move(value));out_retained->id=id;return MK_OK;
+    } catch(const std::bad_alloc&) {return MK_ERROR_OUT_OF_MEMORY;}
+}
+
+mk_result MK_CALL mk_plan_copy_trajectory(mk_plan_handle plan,mk_trajectory_handle* out_trajectory) {
+    if(!out_trajectory)return MK_ERROR_INVALID_ARGUMENT;
+    out_trajectory->id=0;
+    try {
+        const auto source=find(plan);
+        if(!source)return MK_ERROR_INVALID_HANDLE;
+        // Copy outside the registry lock. The retained immutable plan keeps
+        // its source alive even if another owner retires its handle.
+        auto copy=std::make_unique<motionkit::Trajectory>(source->trajectory);
+        std::lock_guard lock(registry_mutex);
+        return register_trajectory(std::move(copy),out_trajectory);
+    } catch(const std::bad_alloc&) {return MK_ERROR_OUT_OF_MEMORY;}
+    catch(...) {return MK_ERROR_INVALID_ARGUMENT;}
+}
+
 void MK_CALL mk_plan_destroy(mk_plan_handle plan) {
     try {
         std::shared_ptr<const Plan> released;

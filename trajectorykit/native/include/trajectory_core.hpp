@@ -13,6 +13,54 @@
 
 namespace motionkit {
 
+/** Arithmetic part of endpoint continuity; clock quantization is accounted separately. */
+inline double endpoint_roundoff(double left,double right=0.0) noexcept {
+    return 64 * std::numeric_limits<double>::epsilon() *
+        std::max({1e-12,std::abs(left),std::abs(right)});
+}
+
+/** Bound a linear polynomial identity on normalized time [0,1]. Raw monomial
+ * coefficients have different units and can be huge on short intervals.
+ */
+struct PolynomialIdentityRoundoff {
+    long double residual=0,condition=0;
+    std::array<long double,3> state_residual{},input_state{};
+    void coefficient(unsigned degree,long double actual,long double expected,long double input_magnitude,long double time_power) noexcept {
+        const long double difference=std::abs(actual-expected)*time_power;
+        residual+=difference;
+        condition+=(input_magnitude+std::abs(actual))*time_power;
+        long double factor=1;
+        for(unsigned order=1;order<=3;++order) {
+            if(order>degree)break;
+            factor*=degree-order+1;
+            input_state[order-1]+=factor*input_magnitude*time_power;
+            if(order<=2)state_residual[order-1]+=factor*difference;
+        }
+    }
+    /** Additional physical velocity/acceleration identity checks. The next
+     * derivative bounds one clock tick of source-state uncertainty; a static
+     * leader cannot justify an arbitrarily large follower acceleration merely
+     * because its short-span position error is below a floating-point ULP.
+     */
+    bool stateHolds(long double seconds,long double tolerance,long double clock_seconds) const noexcept {
+        long double power=seconds;
+        for(unsigned order=1;order<=2;++order) {
+            const long double observed=state_residual[order-1]/power;
+            const long double source=input_state[order-1]/power;
+            const long double next=input_state[order]/(power*seconds);
+            if(!std::isfinite(observed) || !std::isfinite(source) || !std::isfinite(next) ||
+                observed>tolerance+64*std::numeric_limits<double>::epsilon()*source+clock_seconds*next)
+                return false;
+            power*=seconds;
+        }
+        return true;
+    }
+    bool holds() const noexcept {
+        return std::isfinite(residual) && std::isfinite(condition) &&
+            residual<=64*std::numeric_limits<double>::epsilon()*std::max(1e-12L,condition);
+    }
+};
+
 /** Shared polynomial evaluator for the planner, validator and RobotKit runtime. */
 inline void evaluate_coefficients(const mk_joint_coefficients *coefficients, uint32_t degree_count,
                                   uint32_t joints, double seconds, mk_trajectory_state &state) noexcept {
@@ -132,6 +180,12 @@ public:
     uint32_t joint_count() const noexcept { return joint_count_; }
     uint32_t segment_count() const noexcept { return static_cast<uint32_t>(records_.size()); }
     uint64_t revision() const noexcept { return revision_; }
+    /** Reuse owned capacity for another trajectory with the same joint count. */
+    void clear() noexcept {
+        records_.clear();
+        coefficients_.clear();
+        ++revision_;
+    }
     mk_segment segment(uint32_t index) const {
         const Record &record = records_.at(index);
         mk_segment result{};
@@ -249,8 +303,24 @@ private:
     uint64_t revision_ = 0;
 };
 
-mk_result validate(const Trajectory &trajectory, const mk_limits &limits,
+/** Same continuous validator as mk_validate, for native owners of polynomial storage. */
+TC_API mk_result validate(const Trajectory &trajectory, const mk_limits &limits,
                    mk_validation_report &report);
+
+/** Continuous absolute V/A/J enclosures of one source segment, by joint and
+ * derivative order minus one. Uses outward analytic extrema through degree two
+ * and Bernstein hulls above it, with an arithmetic reserve. This bounds the
+ * supplied polynomial, not its seams or an executor's
+ * coefficient conversion; those retain their existing certification. Invalid or
+ * unbounded input leaves `out` unchanged. Static rows remain exactly zero.
+ */
+using SegmentDerivativeBounds = std::array<std::array<long double,3>, MK_MAX_JOINTS>;
+/** One local polynomial on [0,duration_seconds], including non-nanosecond
+ * device periods. Same outward enclosures and unchanged-on-refusal contract.
+ */
+TC_API bool bound_polynomial_derivatives(const double *coefficients, std::uint32_t degree,
+    long double duration_seconds, std::array<long double,3> &out) noexcept;
+TC_API bool bound_segment_derivatives(const mk_segment &segment, SegmentDerivativeBounds &out) noexcept;
 
 /** The bounds of a joint starting at `start`: see `mk_limits_admit_start`. */
 void admit_start(const mk_limits &limits, uint32_t joint, double start, double tolerance,

@@ -42,7 +42,7 @@
 extern "C" {
 #endif
 
-enum { MK_API_VERSION = 14, MK_MAX_JOINTS = 64, MK_MAX_DEGREE = 5,
+enum { MK_API_VERSION = 15, MK_MAX_JOINTS = 64, MK_MAX_DEGREE = 5,
     MK_MAX_PLAN_EVENTS = 256, MK_EVENT_CHANNEL_BYTES = 48, MK_EVENT_COMMAND_BYTES = 48,
     MK_MAX_ASSUMPTIONS = 320, MK_ASSUMPTION_LENGTH = 96 };
 typedef int32_t mk_result;
@@ -129,6 +129,11 @@ enum { MK_CHECK_POSITION = 0, MK_CHECK_VELOCITY = 1,
 enum { MK_CHECK_UNCHECKED = 0, MK_CHECK_PASSED = 1, MK_CHECK_FAILED = 2 };
 enum { MK_CHECK_METHOD_EXACT = 0, MK_CHECK_METHOD_SAMPLED = 1, MK_CHECK_METHOD_BOUND = 2 };
 
+/** Without the jerk claim bit (4), request only a cheap continuous upper-bound
+ * summary. Jerk stays UNCHECKED, including acceleration seams. This cannot
+ * provide the continuous jerk certificate required by published path clocks. */
+enum { MK_DERIVATIVE_JERK_SUMMARY_ONLY = 8 };
+
 /** Zero motion limits are unclaimed. Position limits use an explicit flag so zero is usable. */
 typedef struct mk_limits {
     uint32_t struct_size MK_STRUCT_SIZE;
@@ -141,9 +146,11 @@ typedef struct mk_limits {
     double max_velocity[MK_MAX_JOINTS];
     double max_acceleration[MK_MAX_JOINTS];
     double max_jerk[MK_MAX_JOINTS];
-    uint32_t derivative_claimed[MK_MAX_JOINTS]; /**< Bits 1, 2, 4 claim velocity, acceleration, jerk, including zero. */
+    uint32_t derivative_claimed[MK_MAX_JOINTS]; /**< Bits 1, 2, 4 claim velocity, acceleration, jerk, including zero; bit 8 requests an unclaimed jerk summary. */
     double max_continuity_jump[3]; /**< Optional C0, C1, C2 jump claims. */
-    /** Zero defaults to 1 ns. Round non-integer device tick periods up (e.g. 5.88 ns to 6 ns). */
+    /** Zero defaults to 1 ns. Round non-integer device tick periods up (e.g. 5.88 ns to 6 ns).
+     * Boundary uncertainty uses claimed derivative caps, or measured bounds
+     * where unclaimed, so slicing does not change its one-tick allowance. */
     uint64_t executor_time_resolution_ns;
     /**
      * Per joint, how far outside a claimed position bound the trajectory's first state may rest and still
@@ -151,14 +158,28 @@ typedef struct mk_limits {
      * The bound then reaches the start position and no further (`mk_limits_admit_start`).
      */
     double position_start_tolerance[MK_MAX_JOINTS];
+    /** Opt-in clock-step admission. Zero keeps strict pointwise jerk limits.
+     * At most four executor ticks. Each participating row needs a positive
+     * acceleration_step_allocation, expressed in THAT row's coordinate/s2.
+     * Zero allocation leaves a row on its ordinary continuity/jerk checks.
+     * Acceleration seams and isolated short groups use the row allocation;
+     * V/A and longer groups retain physical pointwise limits.
+     */
+    uint64_t jerk_clock_step_window_ns;
+    /** Physical acceleration-step allocations, distinct from numerical C2
+     * claims. Includes executed coefficient/endpoint resolution; no additional
+     * generic clock or comparison tolerance is added. Caller owns the sourced
+     * modal/unit mapping. Positive values require the clock policy above.
+     */
+    double acceleration_step_allocation[MK_MAX_JOINTS];
 } mk_limits;
 
 typedef struct mk_validation_check {
     uint32_t status; /**< MK_CHECK_* status. */
-    uint32_t joint; /**< UINT32_MAX when no limit is claimed. */
-    uint32_t derivative_order; /**< 0 for position, 1..3 for derivatives. */
+    uint32_t joint; /**< UINT32_MAX when no value was measured. */
+    uint32_t derivative_order; /**< 0 for position, 1..3 for derivatives; an unbounded jerk names the discontinuous derivative (0..2). */
     uint32_t method; /**< MK_CHECK_METHOD_*; BOUND stores a continuous upper bound. */
-    double value; /**< Signed position or absolute derivative/jump value. */
+    double value; /**< Signed position or absolute derivative/jump value; jerk is +infinity at a non-C2 join, also when unclaimed. */
     double time_seconds; /**< Time from trajectory clock epoch, including t0; zero for a whole-path bound. */
     double limit; /**< Boundary or absolute maximum corresponding to value. */
     double margin; /**< Signed room to limit: negative means measured value exceeds it. */
@@ -354,6 +375,15 @@ TC_API mk_result MK_CALL mk_report_set_collision(mk_validation_report *report,
 TC_API mk_result MK_CALL mk_plan_create(mk_trajectory_handle trajectory,
     const mk_plan_spec *spec, const mk_limits *limits,
     mk_plan_handle *out_plan MK_OUT MK_OWNED, mk_validation_report *out_report);
+/** Independent owned handle to the same immutable certified plan. No recertification. */
+TC_API mk_result MK_CALL mk_plan_retain(mk_plan_handle source,
+    mk_plan_handle *out_retained MK_OUT MK_OWNED);
+/** Exact independent polynomial copy of an immutable certified plan.
+ * The copy owns no plan claims/events and requires ordinary certification
+ * after further timing or geometry transforms. The source remains immutable.
+ */
+TC_API mk_result MK_CALL mk_plan_copy_trajectory(mk_plan_handle plan,
+    mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
 TC_API void MK_CALL mk_plan_destroy(mk_plan_handle plan);
 TC_API mk_result MK_CALL mk_plan_get_info(mk_plan_handle plan, mk_plan_info *out_info);
 TC_API size_t MK_CALL mk_plan_segment_array_count(mk_plan_handle plan);

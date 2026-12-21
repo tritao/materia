@@ -33,10 +33,14 @@ struct PolynomialOutput {
  * Zero requests exact preservation, including stationary joints; it is not an absent claim.
  */
 struct MergeOptions {
+    /** Nonnegative derivative ceilings; zero retains an exactly stationary row.
+     * Infinity leaves that derivative unclaimed. */
     const double *position_tolerance, *velocity_tolerance, *acceleration_tolerance;
     const double *velocity_limit, *acceleration_limit, *position_lower, *position_upper;
     double max_duration_seconds;
     int64_t merge_below_ns = INT64_MAX;
+    /** Null means jerk is unclaimed; finite entries are hard candidate bounds. */
+    const double *jerk_limit = nullptr;
 };
 TC_API mk_result merge_polynomials(const PolynomialSource &, const MergeOptions &, const PolynomialOutput &);
 TC_API mk_result merge_trajectory(mk_trajectory_handle, const MergeOptions &, mk_trajectory_handle *);

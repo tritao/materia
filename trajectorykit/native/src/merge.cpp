@@ -206,8 +206,9 @@ static mk_result merge_polynomials_impl(const PolynomialSource &source, const Me
         return MK_ERROR_INVALID_ARGUMENT;
     for (uint32_t j = 0; j < joints; ++j)
         if (!(position_tolerance[j] >= 0) || (!position_budget && (!(velocity_tolerance[j] >= 0) || !(acceleration_tolerance[j] >= 0))) ||
-            !(velocity_limit[j] > 0) || !(acceleration_limit[j] > 0) || std::isnan(position_lower[j]) ||
-            std::isnan(position_upper[j]) || position_lower[j] > position_upper[j]) return MK_ERROR_INVALID_ARGUMENT;
+            !(velocity_limit[j] >= 0) || !(acceleration_limit[j] >= 0) || std::isnan(position_lower[j]) ||
+            std::isnan(position_upper[j]) || position_lower[j] > position_upper[j] ||
+            (options.jerk_limit && !(options.jerk_limit[j] >= 0))) return MK_ERROR_INVALID_ARGUMENT;
     const int64_t longest = static_cast<int64_t>(std::llround(options.max_duration_seconds * 1e9));
     auto load = [&](uint32_t index, mk_segment &out) -> mk_result {
         const auto view = source.segment(source.context, index);
@@ -395,6 +396,12 @@ static mk_result merge_polynomials_impl(const PolynomialSource &source, const Me
                     for (double x : roots(derivative(q))) worst = std::max(worst, std::abs(eval(q, x)));
                     return worst;
                 };
+                if(options.jerk_limit && std::isfinite(options.jerk_limit[joint])) {
+                    const Poly j=derivative(a);
+                    const double limit=options.jerk_limit[joint]*(1.0+1e-9);
+                    if(hull(j)/(T*T*T)>limit && peak(j)/(T*T*T)>limit)
+                        return MK_ERROR_GENERATION;
+                }
                 const double v_hull = hull(v) / T, a_hull = hull(a) / (T * T);
                 const bool v_open = v_hull > velocity_limit[joint] * (1.0 + 1e-9) &&
                     v_hull > peak_velocity[joint] + 1e-9 * velocity_limit[joint];
