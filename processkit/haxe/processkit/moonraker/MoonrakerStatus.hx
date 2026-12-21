@@ -1,5 +1,9 @@
 package processkit.moonraker;
 
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** One heater as Moonraker reports it, degrees Celsius. */
 typedef MoonrakerHeater = {temperature:Float, target:Float};
 
@@ -52,14 +56,15 @@ class MoonrakerStatus {
   }
 
   /** The objects and fields that `fromObjects` reads, as a subscription (`null` fields would mean all of an object's). */
-  public static function subscription():Dynamic return {
-    motion_report: ["live_position", "live_velocity", "live_extruder_velocity"],
-    toolhead: ["position"],
-    extruder: ["temperature", "target"],
-    heater_bed: ["temperature", "target"],
-    print_stats: ["state", "filename", "message"],
-    virtual_sdcard: ["progress"]
-  };
+  public static function subscription():JsonObject return JsonObject.of([
+    new JsonField("motion_report",
+      List([Text("live_position"), Text("live_velocity"), Text("live_extruder_velocity")])),
+    new JsonField("toolhead", List([Text("position")])),
+    new JsonField("extruder", List([Text("temperature"), Text("target")])),
+    new JsonField("heater_bed", List([Text("temperature"), Text("target")])),
+    new JsonField("print_stats", List([Text("state"), Text("filename"), Text("message")])),
+    new JsonField("virtual_sdcard", List([Text("progress")]))
+  ]);
 
   /** The same asked of an HTTP `printer/objects/query`. */
   public static inline var QUERY:String =
@@ -67,28 +72,37 @@ class MoonrakerStatus {
     + "&toolhead=position&extruder=temperature,target&heater_bed=temperature,target&print_stats=state,filename,message"
     + "&virtual_sdcard=progress";
 
-  static function number(source:Dynamic, name:String, fallback:Float = 0.0):Float {
-    var value:Dynamic = source == null ? null : Reflect.field(source, name);
+  static function number(source:Null<JsonObject>, name:String, fallback:Float = 0.0):Float {
+    var value = source == null ? null : source.field(name);
+    if (value == null || value == JsonValue.Null) return fallback;
+    var parsed = value.asNumber();
+    if (parsed == null) throw 'Moonraker field "$name" is not a number';
+    return parsed;
+  }
+
+  static function text(source:Null<JsonObject>, name:String, fallback:String = ""):String {
+    var value = source == null ? null : source.field(name);
     if (value == null) return fallback;
-    if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) throw 'Moonraker field "$name" is not a number';
-    return value;
+    return switch value {
+      case Null: fallback;
+      case Text(s): s;
+      case Bool(b): b ? "true" : "false";
+      case Integer(i): '$i';
+      case Number(n): Std.string(n);
+      case _: value.toString();
+    };
   }
 
-  static function text(source:Dynamic, name:String, fallback:String = ""):String {
-    var value:Dynamic = source == null ? null : Reflect.field(source, name);
-    return value == null ? fallback : Std.string(value);
-  }
-
-  static function coordinates(source:Dynamic, name:String, ?fallback:Array<Float>):Array<Float> {
-    var raw:Dynamic = source == null ? null : Reflect.field(source, name);
+  static function coordinates(source:Null<JsonObject>, name:String, ?fallback:Array<Float>):Array<Float> {
+    var raw = source == null ? null : source.field(name);
     var result = fallback == null ? [0.0, 0.0, 0.0, 0.0] : fallback.copy();
-    if (raw == null) return result;
-    if (!Std.isOfType(raw, Array)) throw 'Moonraker field "$name" is not a list';
-    var list:Array<Dynamic> = cast raw;
+    if (raw == null || raw == JsonValue.Null) return result;
+    var list = raw.asList();
+    if (list == null) throw 'Moonraker field "$name" is not a list';
     for (index in 0...Std.int(Math.min(4, list.length))) {
-      if (!Std.isOfType(list[index],
-        Float) && !Std.isOfType(list[index], Int)) throw 'Moonraker field "$name" holds a non-number';
-      result[index] = list[index];
+      var n = list[index].asNumber();
+      if (n == null) throw 'Moonraker field "$name" holds a non-number';
+      result[index] = n;
     }
     return result;
   }
@@ -98,14 +112,14 @@ class MoonrakerStatus {
    * value in `previous` (the last status read), or is zero or empty when there is none: a field that is not in a reply is not
    * a reading of zero.
    */
-  public static function fromObjects(status:Dynamic, ?previous:MoonrakerStatus):MoonrakerStatus {
-    var report:Dynamic = Reflect.field(status, "motion_report"), toolhead:Dynamic = Reflect.field(status, "toolhead");
-    var extruder:Dynamic = Reflect.field(status, "extruder"), bed:Dynamic = Reflect.field(status, "heater_bed");
-    var stats:Dynamic = Reflect.field(status, "print_stats");
+  public static function fromObjects(status:JsonObject, ?previous:MoonrakerStatus):MoonrakerStatus {
+    var report = status.object("motion_report"), toolhead = status.object("toolhead");
+    var extruder = status.object("extruder"), bed = status.object("heater_bed");
+    var stats = status.object("print_stats");
     var p = previous;
     return new MoonrakerStatus(text(stats, "state", p == null ? "" : p.state),
       text(stats, "filename", p == null ? "" : p.filename),
-      number(Reflect.field(status, "virtual_sdcard"), "progress", p == null ? 0.0 : p.progress),
+      number(status.object("virtual_sdcard"), "progress", p == null ? 0.0 : p.progress),
       coordinates(report, "live_position", p == null ? null : p.position),
       number(report, "live_velocity", p == null ? 0.0 : p.velocity),
       number(report, "live_extruder_velocity", p == null ? 0.0 : p.extruderVelocity),
@@ -122,9 +136,10 @@ class MoonrakerStatus {
   }
 
   /** Reads a reply to `QUERY`; a malformed reply is refused. */
-  public static function parse(reply:Dynamic, ?previous:MoonrakerStatus):MoonrakerStatus {
-    var result:Dynamic = Reflect.field(reply, "result");
-    var status:Dynamic = result == null ? null : Reflect.field(result, "status");
+  public static function parse(reply:JsonValue, ?previous:MoonrakerStatus):MoonrakerStatus {
+    var root = reply.asObject();
+    var result = root == null ? null : root.object("result");
+    var status = result == null ? null : result.object("status");
     if (status == null) throw "Moonraker status reply has no result.status";
     return fromObjects(status, previous);
   }

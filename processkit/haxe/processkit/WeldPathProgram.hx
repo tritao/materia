@@ -198,23 +198,26 @@ class WeldPathProgram {
       start,
       planId);
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") {
-      var rows:Array<Dynamic> = [];
+      var rows:Array<std.json.JsonValue> = [];
       for (block in compiled.blocks) for (i in 0...block.plans.length) {
         var section = sectionOps.indexOf(block.opIndices[i]);
-        rows.push({
-          op: block.opIndices[i],
-          phase: section < 0 ? "entry/dwell" : Std.string(phases[section]),
-          lengthMetres: block.pathLengths[i],
-          durationSeconds: block.plans[i].durationSeconds
-        });
+        rows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(block.opIndices[i]))),
+          new std.json.JsonField("phase",
+            std.json.JsonValue.Text(section < 0 ? "entry/dwell" : Std.string(phases[section]))),
+          new std.json.JsonField("lengthMetres", std.json.JsonValue.Number(block.pathLengths[i])),
+          new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(block.plans[i].durationSeconds))
+        ])));
       }
-      Sys.println("PROCESS_PATH_WELD_CLOCK " + haxe.Json.stringify({
-        compileSeconds: Sys.time() - began,
-        authoredTravelSpeed: problem.plan.parameters.travelSpeed,
-        sections: rows,
-        maxVelocity: compiler.maxVelocity,
-        maxAcceleration: compiler.maxAcceleration
-      }));
+      Sys.println("PROCESS_PATH_WELD_CLOCK " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("compileSeconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("authoredTravelSpeed", std.json.JsonValue.Number(problem.plan.parameters.travelSpeed)),
+        new std.json.JsonField("sections", std.json.JsonValue.List(rows)),
+        new std.json.JsonField("maxVelocity",
+          std.json.JsonValue.List([for (v in compiler.maxVelocity) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("maxAcceleration",
+          std.json.JsonValue.List([for (v in compiler.maxAcceleration) std.json.JsonValue.Number(v)]))
+      ]))));
     }
     return compiled;
   }

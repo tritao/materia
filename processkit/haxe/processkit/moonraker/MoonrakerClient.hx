@@ -1,8 +1,10 @@
 package processkit.moonraker;
 
 
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
-import haxe.Json;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 import nativekit.ffi.NativeKitTypes;
@@ -96,10 +98,13 @@ class MoonrakerClient {
   }
 
   /** The reply's JSON, or a thrown description of why it is not one (an error status, a body that is not JSON). */
-  static function json(reply:HttpResponse):Dynamic {
+  static function json(reply:HttpResponse):JsonValue {
     if (reply.status < 200
       || reply.status >= 300) throw 'Moonraker answered ${reply.status} ${reply.reason}: ${reply.text()}';
-    return Json.parse(reply.text());
+    return switch Json.parse(reply.text()) {
+      case Ok(value): value;
+      case Err(error): throw 'Invalid Moonraker JSON: $error';
+    };
   }
 
   /** The latest status read, whose values an absent field of the next reply keeps. */
@@ -113,9 +118,10 @@ class MoonrakerClient {
   });
 
   /** The server's own information (Klippy's state among it), as Moonraker's `result`. */
-  public function serverInfo(complete:Dynamic->Void):Void send("GET",
-    "/server/info",
-    reply -> complete(Reflect.field(json(reply), "result")));
+  public function serverInfo(complete:Null<JsonObject>->Void):Void send("GET", "/server/info", reply -> {
+    var root = json(reply).asObject();
+    complete(root == null ? null : root.object("result"));
+  });
 
   /** Puts `content` in the gcodes as `filename`, and starts printing it when `print` is set. Calls back with the stored path. */
   public function upload(filename:String, content:String, print:Bool, complete:String->Void):Void uploadTo("gcodes",
@@ -138,8 +144,10 @@ class MoonrakerClient {
     body.addString('\r\n--$boundary--\r\n');
     sendBody("POST",
       "/server/files/upload", 'multipart/form-data; boundary=$boundary', body.getBytes(), reply -> {
-        var item:Dynamic = Reflect.field(json(reply), "item");
-        complete(item == null ? filename : Std.string(Reflect.field(item, "path")));
+        var parsed = json(reply).asObject();
+        var item = parsed == null ? null : parsed.object("item");
+        var path = item == null ? null : item.string("path");
+        complete(path == null ? filename : path);
       });
   }
 
@@ -189,14 +197,15 @@ class MoonrakerClient {
     });
 
   /** The configuration Klipper is running: `settings` (section to key to value, as it parsed them) and its `warnings`. */
-  public function runningConfig(complete:{settings:Dynamic, warnings:Array<Dynamic>}->Void):Void send("GET",
+  public function runningConfig(complete:{settings:Null<JsonObject>, warnings:Array<JsonValue>}->Void):Void send("GET",
     "/printer/objects/query?configfile=settings,warnings", reply -> {
-      var result:Dynamic = Reflect.field(json(reply), "result");
-      var status:Dynamic = result == null ? null : Reflect.field(result, "status");
-      var file:Dynamic = status == null ? null : Reflect.field(status, "configfile");
+      var root = json(reply).asObject();
+      var result = root == null ? null : root.object("result");
+      var status = result == null ? null : result.object("status");
+      var file = status == null ? null : status.object("configfile");
       if (file == null) throw "Moonraker reply has no configfile";
-      var warnings:Dynamic = Reflect.field(file, "warnings");
-      complete({settings: Reflect.field(file, "settings"), warnings: warnings == null ? [] : warnings});
+      var warnings = file.array("warnings");
+      complete({settings: file.object("settings"), warnings: warnings == null ? [] : warnings});
     });
 
   /** Starts printing a file already in the gcodes. */

@@ -375,10 +375,11 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         var direction = ranked[rank];
         try {
           var selected = selectProblem(compiler, clearance, direction.problem, start, configuration);
-          if (auditDirections) Sys.println("PROCESS_PATH_DIRECTION_FINE " + haxe.Json.stringify({
-            direction: direction.index,
-            cost: selected.cost
-          }));
+          if (auditDirections) Sys.println("PROCESS_PATH_DIRECTION_FINE "
+            + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+              new std.json.JsonField("direction", std.json.JsonValue.Integer(std.Int64.ofInt(direction.index))),
+              new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost))
+            ]))));
           if (chosen == null) {
             chosen = selected;
             chosenIndex = direction.index;
@@ -393,24 +394,33 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         } catch (error:Dynamic) {
           reasons.push(Std.string(error));
           if (Sys.getEnv("PROCESS_PATH_PROFILE")
-            == "1") Sys.println("PROCESS_PATH_ALTERNATIVE_REJECTED " + haxe.Json.stringify({
-              reversed: direction.index == 1,
-              airClearance: clearanceDistance,
-              reason: Std.string(error)
-            }));
+            == "1") Sys.println("PROCESS_PATH_ALTERNATIVE_REJECTED "
+            + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+              new std.json.JsonField("reversed", std.json.JsonValue.Bool(direction.index == 1)),
+              new std.json.JsonField("airClearance", std.json.JsonValue.Number(clearanceDistance)),
+              new std.json.JsonField("reason", std.json.JsonValue.Text(Std.string(error)))
+            ]))));
         }
       }
       if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1"
-        || auditDirections) Sys.println("PROCESS_PATH_DIRECTION " + haxe.Json.stringify({
-          coarseFirst: ranked[0].index,
-          coarseCosts: [for (direction in ranked) direction.cost],
-          coarseDirections: [for (direction in ranked) direction.index],
-          segments: [for (segment in requested.segments) segment.name],
-          selected: chosenIndex,
-          audited: auditDirections,
-          agrees: !auditDirections || chosen == null ? null : best != null && chosen.problem == best.problem,
-          airClearance: clearanceDistance
-        }));
+        || auditDirections) Sys.println("PROCESS_PATH_DIRECTION "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("coarseFirst", std.json.JsonValue.Integer(std.Int64.ofInt(ranked[0].index))),
+          new std.json.JsonField("coarseCosts",
+            std.json.JsonValue.List([for (direction in ranked) std.json.JsonValue.Number(direction.cost)])),
+          new std.json.JsonField("coarseDirections",
+            std.json.JsonValue.List([
+              for (direction in ranked) std.json.JsonValue.Integer(std.Int64.ofInt(direction.index))
+            ])),
+          new std.json.JsonField("segments",
+            std.json.JsonValue.List([for (segment in requested.segments) std.json.JsonValue.Text(segment.name)])),
+          new std.json.JsonField("selected", std.json.JsonValue.Integer(std.Int64.ofInt(chosenIndex))),
+          new std.json.JsonField("audited", std.json.JsonValue.Bool(auditDirections)),
+          new std.json.JsonField("agrees",
+            !auditDirections || chosen == null ? std.json.JsonValue.Null : std.json.JsonValue.Bool(best != null
+            && chosen.problem == best.problem)),
+          new std.json.JsonField("airClearance", std.json.JsonValue.Number(clearanceDistance))
+        ]))));
       if (auditDirections && chosen != null && best != null
         && chosen.problem != best.problem) throw "Coarse weld direction differs from full two-direction selection";
       if (best != null) break;
@@ -500,13 +510,15 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       weighted,
       (from, to) -> entryFailure(compiler, clearance, problem, from, to),
       q -> clearance.violation(q, false));
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION " + haxe.Json.stringify({
-      samples: candidates.samples.length,
-      resolution: resolution,
-      cost: selected.cost,
-      seconds: Sys.time() - began,
-      diagnostic: selected.diagnostic
-    }));
+    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
+        new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
+        new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost)),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("diagnostic",
+          selected.diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(selected.diagnostic))
+      ]))));
     return selected.cost;
   }
 

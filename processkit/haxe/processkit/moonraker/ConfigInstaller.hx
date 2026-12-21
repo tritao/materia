@@ -74,11 +74,11 @@ class ConfigInstaller {
     inFlight = true;
     if (phase == 2) client.serverInfo(info -> {
       inFlight = false;
-      var state = Std.string(Reflect.field(info, "klippy_state"));
+      var state = info == null ? null : info.string("klippy_state");
       if (state == "ready") phase = 3;
       else if (state == "error" || state == "shutdown") {
-        var why:Dynamic = Reflect.field(info, "state_message");
-        finish(['Klippy did not start ($state): ${why == null ? "no message" : Std.string(why)}']);
+        var why = info == null ? null : info.string("state_message");
+        finish(['Klippy did not start ($state): ${why == null ? "no message" : why}']);
       }
     });
     else client.runningConfig(running -> {

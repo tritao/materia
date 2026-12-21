@@ -1,17 +1,21 @@
 package processkit.moonraker;
 
-import haxe.Json;
 import haxeon.platform.event.EventPump;
 import haxeon.platform.event.EventSubscription;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
+import std.Int64;
 import std.bytes.Bytes;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 private class Call {
   public final id:Int;
-  public final complete:Dynamic->Void;
+  public final complete:Null<JsonValue>->Void;
   public var deadline = 0.0;
-  public function new(id:Int, complete:Dynamic->Void) {
+  public function new(id:Int, complete:Null<JsonValue>->Void) {
     this.id = id;
     this.complete = complete;
   }
@@ -39,9 +43,9 @@ class MoonrakerSocket {
   /** How many updates have arrived (the answer to the subscription counts), and the clock of the latest. */
   public var updates(default, null) = 0;
   public var updatedAt(default, null) = Math.NEGATIVE_INFINITY;
-  final waiting:Array<{method:String, params:Dynamic, call:Call}> = [];
+  final waiting:Array<{method:String, params:JsonValue, call:Call}> = [];
   final calls = new Map<Int, Call>();
-  final merged:Dynamic = {};
+  final merged = new Map<String, Map<String, JsonValue>>();
   var nextId = 1;
   var outstanding = 0;
   var open = false;
@@ -73,14 +77,16 @@ class MoonrakerSocket {
   public function subscribe():Void {
     if (subscribed) return;
     subscribed = true;
-    call("printer.objects.subscribe", {objects: MoonrakerStatus.subscription()}, result -> {
-      merge(Reflect.field(result, "status"));
-      announce();
-    });
+    call("printer.objects.subscribe",
+      Object(JsonObject.of([new JsonField("objects", Object(MoonrakerStatus.subscription()))])), result -> {
+        var obj = result == null ? null : result.asObject();
+        merge(obj == null ? null : obj.field("status"));
+        announce();
+      });
   }
 
   /** Calls a JSON-RPC method (sent when the socket opens, if it has not yet). */
-  public function call(method:String, params:Dynamic, complete:Dynamic->Void):Void {
+  public function call(method:String, params:JsonValue, complete:Null<JsonValue>->Void):Void {
     if (closed || fault != null) throw "Moonraker socket is disconnected";
     if (waiting.length + outstanding >= 64) throw "Moonraker call queue exceeded";
     waiting.push({method: method, params: params, call: new Call(nextId++, complete)});
@@ -97,27 +103,34 @@ class MoonrakerSocket {
     transport.close();
   }
 
-  static function isObject(value:Dynamic):Bool return value != null && Reflect.isObject(value) && !Std.isOfType(value,
-    Array) && !Std.isOfType(value,
-    String);
-
   /** The changes in `update` (objects of fields) laid over the state: a field is replaced whole, an object keeps the fields not mentioned. */
-  function merge(update:Dynamic):Void {
-    if (!isObject(update)) throw "Moonraker status update is not an object";
-    for (name in Reflect.fields(update)) {
-      var fields:Dynamic = Reflect.field(update, name);
-      if (!isObject(fields)) throw 'Moonraker status for "$name" is not an object';
-      var own:Dynamic = Reflect.field(merged, name);
+  function merge(update:Null<JsonValue>):Void {
+    var obj = update == null ? null : update.asObject();
+    if (obj == null) throw "Moonraker status update is not an object";
+    for (entry in obj) {
+      var fields = entry.value.asObject();
+      if (fields == null) throw 'Moonraker status for "${entry.name}" is not an object';
+      var own = merged.get(entry.name);
       if (own == null) {
-        own = {};
-        Reflect.setField(merged, name, own);
+        own = new Map();
+        merged.set(entry.name, own);
       }
-      for (field in Reflect.fields(fields)) Reflect.setField(own, field, Reflect.field(fields, field));
+      for (field in fields) own.set(field.name, field.value);
     }
   }
 
+  function mergedObject():JsonObject {
+    var sections:Array<JsonField> = [];
+    for (name in merged.keys()) {
+      var own = merged.get(name);
+      var fields = [for (field in own.keys()) new JsonField(field, own.get(field))];
+      sections.push(new JsonField(name, Object(JsonObject.of(fields))));
+    }
+    return JsonObject.of(sections);
+  }
+
   function announce():Void {
-    status = MoonrakerStatus.fromObjects(merged, status);
+    status = MoonrakerStatus.fromObjects(mergedObject(), status);
     updates++;
     var listener = onUpdate;
     if (listener != null) listener(status);
@@ -129,18 +142,23 @@ class MoonrakerSocket {
   }
 
   function handle(message:Bytes, now:Float):Void {
-    var body:Dynamic = Json.parse(message.toString());
-    var id:Dynamic = Reflect.field(body, "id");
+    var parsed = switch Json.parse(message.toString()) {
+      case Ok(v): v;
+      case Err(error): throw 'Invalid Moonraker WebSocket JSON: $error';
+    };
+    var body = parsed.asObject();
+    if (body == null) throw "Moonraker WebSocket message is not an object";
+    var id = body.int("id");
     if (id != null) {
       var pending = calls.get(id);
       if (pending == null) throw "Unexpected Moonraker reply";
       calls.remove(id);
       outstanding--;
-      var problem:Dynamic = Reflect.field(body, "error");
-      if (problem != null) throw 'Moonraker error: ${Reflect.field(problem, "message")}';
-      pending.complete(Reflect.field(body, "result"));
-    } else if (Reflect.field(body, "method") == "notify_status_update") {
-      var params:Array<Dynamic> = Reflect.field(body, "params");
+      var problem = body.object("error");
+      if (problem != null) throw 'Moonraker error: ${problem.string("message")}';
+      pending.complete(body.field("result"));
+    } else if (body.string("method") == "notify_status_update") {
+      var params = body.array("params");
       if (params == null || params.length < 1) throw "Moonraker status notification has no parameters";
       merge(params[0]);
       updatedAt = now;
@@ -171,12 +189,12 @@ class MoonrakerSocket {
           next.call.deadline = now + timeout;
           calls.set(next.call.id, next.call);
           outstanding++;
-          sendFrame(Bytes.ofString(Json.stringify({
-            jsonrpc: "2.0",
-            method: next.method,
-            params: next.params,
-            id: next.call.id
-          })));
+          sendFrame(Bytes.ofString(Json.print(Object(JsonObject.of([
+            new JsonField("jsonrpc", Text("2.0")),
+            new JsonField("method", Text(next.method)),
+            new JsonField("params", next.params),
+            new JsonField("id", Integer(Int64.ofInt(next.call.id)))
+          ])))));
         }
         for (pending in calls) if (now >= pending.deadline) throw "Moonraker call timed out";
       }

@@ -1,4 +1,3 @@
-import haxe.Json;
 import haxeon.platform.app.Runtime;
 import nativekit.ffi.NativeKitTypes;
 import processkit.moonraker.ConfigInstaller;
@@ -11,6 +10,10 @@ import processkit.moonraker.Sha1;
 import processkit.moonraker.WebSocketFrames;
 import processkit.testing.FakeMoonrakerServer;
 import std.bytes.Bytes;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /**
@@ -178,7 +181,7 @@ class MoonrakerTests {
       Json.parse('{"result":{"status":{"motion_report":{"live_position":[10.5,20,0.3,4.25],"live_velocity":42.5,"live_extruder_velocity":1.5},'
       + '"toolhead":{"position":[14.5,20,0.3,4.75]},"extruder":{"temperature":209.8,"target":210},'
       + '"heater_bed":{"temperature":59.5,"target":60},"print_stats":{"state":"printing","filename":"tab.gcode","message":""},'
-      + '"virtual_sdcard":{"progress":0.42}}}}');
+      + '"virtual_sdcard":{"progress":0.42}}}}').unwrap();
     var status = MoonrakerStatus.parse(reply);
     check(status.state == "printing" && status.filename == "tab.gcode" && status.progress == 0.42,
       "state, file and progress");
@@ -190,20 +193,27 @@ class MoonrakerTests {
       "heaters");
     check(MoonrakerStatus.QUERY.indexOf("motion_report=live_position,live_velocity,live_extruder_velocity") >= 0,
       "the query asks for the live position");
-    var fields:Array<String> = Reflect.field(MoonrakerStatus.subscription(), "motion_report");
+    var rawFields = MoonrakerStatus.subscription().array("motion_report");
+    var fields:Array<String> = [];
+    if (rawFields != null) for (f in rawFields) {
+      var name = f.asText();
+      if (name != null) fields.push(name);
+    }
     check(fields.indexOf("live_position") >= 0, "and so does the subscription");
-    var sparse = MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"standby"}}}}'));
+    var sparse =
+      MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"standby"}}}}').unwrap());
     check(sparse.state == "standby" && sparse.position.join(",") == "0,0,0,0" && sparse.bed.target == 0.0,
       "what the machine leaves out reads as zero");
-    var kept = MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"paused"}}}}'), status);
+    var kept = MoonrakerStatus.parse(Json.parse('{"result":{"status":{"print_stats":{"state":"paused"}}}}').unwrap(),
+      status);
     check(kept.state == "paused" && kept.position.join(",") == "10.5,20,0.3,4.25"
       && kept.bed.target == 60 && kept.progress == 0.42 && kept.filename == "tab.gcode",
       "what a later reply leaves out keeps the last value, not zero");
     var refused = false;
-    try MoonrakerStatus.parse(Json.parse('{"error":{"message":"no"}}')) catch (_:Dynamic) refused = true;
+    try MoonrakerStatus.parse(Json.parse('{"error":{"message":"no"}}').unwrap()) catch (_:Dynamic) refused = true;
     check(refused, "a reply with no status is refused");
     refused = false;
-    try MoonrakerStatus.parse(Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}'))
+    try MoonrakerStatus.parse(Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap())
     catch (_:Dynamic) refused = true;
     check(refused, "a position that is not a list is refused");
   }
@@ -217,18 +227,20 @@ class MoonrakerTests {
     stepper.set("endstop_pin", "!PA1");
     expected.set("stepper_x", stepper);
     var settings =
-      Json.parse('{"stepper_x":{"rotation_distance":40.0000001,"pid_kp":12.5,"homing_positive_dir":true,"endstop_pin":"!pa1","extra":1}}');
+      Json.parse('{"stepper_x":{"rotation_distance":40.0000001,"pid_kp":12.5,"homing_positive_dir":true,"endstop_pin":"!pa1","extra":1}}')
+      .unwrap().asObject();
     check(ConfigReadback.compare(expected, settings, []).length == 0,
       "a running configuration that agrees (keys lower-cased, defaults extra) has no differences");
     var off = ConfigReadback.compare(expected,
-      Json.parse('{"stepper_x":{"rotation_distance":39.9,"pid_kp":12.5,"homing_positive_dir":false}}'),
-      [{message: "pin is odd"}]);
+      Json.parse('{"stepper_x":{"rotation_distance":39.9,"pid_kp":12.5,"homing_positive_dir":false}}').unwrap()
+      .asObject(),
+      [Object(JsonObject.of([new JsonField("message", Text("pin is odd"))]))]);
     check(off.length == 4, 'a value, a flag, a missing key and a warning are four differences, got $off');
     check(off.join("|").indexOf("rotation_distance is 39.9, the file says 40") >= 0
       && off.join("|").indexOf("endstop_pin is not in the running") >= 0
       && off.join("|").indexOf("Klipper warns: pin is odd") >= 0,
       "and each says what differs");
-    check(ConfigReadback.compare(expected, Json.parse("{}"), [])[0]
+    check(ConfigReadback.compare(expected, Json.parse("{}").unwrap().asObject(), [])[0]
       == "[stepper_x] is not in the running configuration",
       "a missing section");
   }
@@ -261,10 +273,10 @@ class MoonrakerTests {
       check(until(), '$what timed out');
     }
     // Server information.
-    var info:Dynamic = null;
+    var info:Null<JsonObject> = null;
     client.serverInfo(result -> info = result);
     run(() -> info != null, "server info");
-    check(Reflect.field(info, "klippy_state") == "ready", "Klippy is ready");
+    check(info != null && info.string("klippy_state") == "ready", "Klippy is ready");
 
     var parallel = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
     var mainReply = false, otherReply = false;
@@ -419,7 +431,7 @@ class MoonrakerTests {
     // The gear ratio comes back parsed, as Klipper reports a list ([[54, 18]]): the same numbers are not a difference.
     check(agreed.mismatches.length == 0, 'Klipper runs what was generated: ${agreed.mismatches}');
     check(ConfigReadback.compare(["extruder" => ["gear_ratio" => "54:18"]],
-      {extruder: {gear_ratio: [[54.0, 17.0]]}}, []).length == 1,
+      Json.parse('{"extruder":{"gear_ratio":[[54.0,17.0]]}}').unwrap().asObject(), []).length == 1,
       "a list that differs is a difference");
     // Klipper reports something else than the file says, and a warning.
     fake.deviations.set("stepper_x/rotation_distance", "39.5");
