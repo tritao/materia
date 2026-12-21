@@ -2,6 +2,7 @@ import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
+import machinekit.component.ComponentDetail;
 import machinekit.pneumatic.AirSupply;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.robotics.ArmGripperTool;
@@ -36,6 +37,18 @@ class GripperIntegrityTests {
 
   static function checkTool(tool:ArmTool, label:String):Void {
     var effector = tool.build(new RobotFlange(50));
+    for (entry in effector.components()) if (Std.isOfType(entry.component, ParallelGripperJaw))
+      for (detail in [ComponentDetail.Envelope, ComponentDetail.Preview]) {
+      var part = entry.component.geometry(detail);
+      try {
+        if (!part.valid() || part.solidCount() != 1)
+          throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
+      } catch (error:Dynamic) {
+        part.close();
+        throw error;
+      }
+      part.close();
+    }
     var supplied = new MachineAssembly();
     supplied.include("tool", effector);
     // The remote FRL is a separate grounded service, outside the tool's geometry.

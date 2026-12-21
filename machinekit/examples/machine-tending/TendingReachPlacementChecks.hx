@@ -26,6 +26,14 @@ import materia.assembly.AssemblyFrames;
       require(!TendingReach.prioritizePlacement(copy, invalid, 174.15, -873), "invalid or absent placement is ignored");
       for (i in 0...copy.length) require(copy[i] == original[i], "rejected hint leaves every fallback intact");
     }
-    Sys.println("Tending placement hint checks passed (26 assertions)");
+    var nearby = original.copy();
+    var shifted = AssemblyFrames.compose(saved, AssemblyFrames.identity());
+    shifted.y -= 5;
+    require(TendingReach.prioritizePlacement(nearby, shifted, 174.15, -873, true),
+      "changed design grid keeps a nearby placement hint");
+    require(nearby.length == original.length && nearby[0] == original[3],
+      "nearest hint only moves an existing candidate");
+    for (i in 0...3) require(nearby[i + 1] == original[i], "nearest hint preserves the other fallback candidates");
+    Sys.println("Tending placement hint checks passed (31 assertions)");
   }
 }

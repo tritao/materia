@@ -574,22 +574,41 @@ class TendingReach {
 
   static function disposeClearances(checks:Array<ReachClearanceCheck>):Void for (check in checks) check.space.dispose();
 
-  /** Reorder existing design candidates only; a previous certificate cannot add a new placement. */
+  /**
+   * Reorder existing design candidates only; a previous certificate cannot add a new placement.
+   * A changed tool envelope can move the design grid: optionally try its nearest candidate first.
+   */
   static function prioritizePlacement(candidates:Array<ReachPlacementCandidate>,
       p:Null<AssemblyFrame>,
       d4:Float,
-      baseY:Float):Bool {
+      baseY:Float,
+      nearest:Bool = false):Bool {
     if (p == null) return false;
     for (value in [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw]) if (!Math.isFinite(value)) return false;
     var rotation = AssemblyFrames.fromRotationMatrix(0, 0, 0, [0.0, 1, 0, -1, 0, 0, 0, 0, 1]);
     if (Math.abs(p.qx - rotation.qx) >= 1e-12 || Math.abs(p.qy - rotation.qy) >= 1e-12
       || Math.abs(p.qz - rotation.qz) >= 1e-12 || Math.abs(p.qw - rotation.qw) >= 1e-12) return false;
+    var closest = -1, closestDistance = Math.POSITIVE_INFINITY;
     for (index in 0...candidates.length) {
       var c = candidates[index];
+      if (nearest) {
+        var dx = p.x - d4 - c.baseXOffset, dy = p.y - baseY - c.baseYOffset, dz = p.z - c.height;
+        var distance = dx * dx + dy * dy + dz * dz;
+        if (distance < closestDistance) {
+          closest = index;
+          closestDistance = distance;
+        }
+      }
       if (Math.abs(p.x - d4 - c.baseXOffset) > 1e-6
         || Math.abs(p.y - baseY - c.baseYOffset) > 1e-6 || Math.abs(p.z - c.height) > 1e-6) continue;
       candidates.splice(index, 1);
       candidates.insert(0, c);
+      return true;
+    }
+    if (closest >= 0) {
+      var candidate = candidates[closest];
+      candidates.splice(closest, 1);
+      candidates.insert(0, candidate);
       return true;
     }
     return false;
@@ -1138,7 +1157,8 @@ class TendingReach {
         baseYOffset: baseYOffset
       });
       if (prioritizePlacement(candidates, preferredPlacement, source.reference.d[3],
-        classBaseY)) progress("trying the previous placement first; all poses and paths will be recertified");
+        classBaseY, true))
+        progress("trying the design candidate nearest the previous placement first; all poses and paths will be recertified");
 
       var candidateIndex = 0;
       while (candidateIndex < candidates.length) {
