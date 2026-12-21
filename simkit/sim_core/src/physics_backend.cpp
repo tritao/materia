@@ -1421,9 +1421,16 @@ private:
         double uv = 0;
         for (auto i : u.active_j)
             uv += u.j[i] * v.response[i];
+        const double trace = uu + vv;
+        if (trace <= 1e-20)
+            return {};
         const double det = uu * vv - uv * uv;
-        return det > 1e-20 ? FrictionMetric{vv / det, -uv / det, uu / det}
-                           : FrictionMetric{u.inverse_effective, 0, v.inverse_effective};
+        if (det > 1e-12 * trace * trace)
+            return {vv / det, -uv / det, uu / det};
+        // Rank-1 tangent mobility: the Moore-Penrose pseudoinverse A / trace^2 acts
+        // along the single movable direction without amplifying orthogonal noise.
+        const double scale = 1 / (trace * trace);
+        return {uu * scale, uv * scale, vv * scale};
     }
     void solve_friction_disk(const ImpulseRow &u, const ImpulseRow &v, const FrictionMetric &metric,
                              double &iu, double &iv, double cap) {
@@ -2103,9 +2110,22 @@ private:
                                 contacts.push_back(c.contact);
                                 continue;
                             }
+                            auto tangent_u = contact_row(a.id, b.id, point, c.u);
+                            auto tangent_v = contact_row(a.id, b.id, point, c.v);
+                            const double normal_mobility = 1 / c.normal.inverse_effective;
+                            const double tangent_mobility =
+                                (tangent_u.inverse_effective > 0 ? 1 / tangent_u.inverse_effective : 0) +
+                                (tangent_v.inverse_effective > 0 ? 1 / tangent_v.inverse_effective : 0);
+                            // A contact whose normal is orthogonal to every free degree of freedom (within
+                            // kinematic pose tolerance) has no normal mobility; inverting its tiny residual
+                            // projection would invent unphysical normal impulses along a tangential slide.
+                            if (tangent_mobility > 0 && normal_mobility <= 1e-6 * tangent_mobility) {
+                                contacts.push_back(c.contact);
+                                continue;
+                            }
                             if (c.friction > 0) {
-                                c.tangent_u = contact_row(a.id, b.id, point, c.u);
-                                c.tangent_v = contact_row(a.id, b.id, point, c.v);
+                                c.tangent_u = std::move(tangent_u);
+                                c.tangent_v = std::move(tangent_v);
                                 c.sliding_metric = friction_metric(c.tangent_u, c.tangent_v);
                             }
                             if (c.time_constant > 0 && c.normal.inverse_effective > 0) {

@@ -1050,6 +1050,91 @@ int main() {
         near(state(*b, j).velocity, .01, "stiff damping reaches the physical terminal speed");
         near(state(*b, j).position, .00999, "stiff damping preserves finite integrated displacement");
     }
+    {
+        // A kinematically carried horizontal prismatic jaw with a slight numerical pitch
+        // grazing a static floor has no real normal mobility and must not invent huge
+        // normal or orthogonal-friction impulses that jam or reverse the jaw drive.
+        auto b = world();
+        auto floor = collider(*b, NKSIM_MOTION_STATIC, 0, {0, 0, 0}, {1, 1, .05});
+        auto carrier = body(*b, false, 0);
+        auto carrier_state = pose(*b, carrier);
+        const double pitch = 2.5e-5, yaw = 1.5e-5;
+        carrier_state.position = {0, 0, .0999993};
+        carrier_state.rotation = {0, std::sin(pitch / 2), std::sin(yaw / 2),
+                                  std::sqrt(1 - std::sin(pitch / 2) * std::sin(pitch / 2) -
+                                            std::sin(yaw / 2) * std::sin(yaw / 2))};
+        ok(b->body_set_state(carrier, carrier_state));
+        auto jaw = collider(*b, NKSIM_MOTION_DYNAMIC, .5, {0, 0, .0999993}, {.05, .05, .05});
+        BackendJointDesc jd;
+        jd.type = NKSIM_JOINT_PRISMATIC;
+        jd.body_a = carrier;
+        jd.body_b = jaw;
+        jd.axis_a = {1, 0, 0};
+        jd.lower_limit = -1;
+        jd.upper_limit = 1;
+        std::uint64_t j;
+        ok(b->joint_create(jd, &j));
+        BackendContactPair pair;
+        pair.body_a = jaw;
+        pair.body_b = floor;
+        pair.surface.friction_dimensions = 3;
+        pair.surface.friction = {1.5, 0, 0};
+        pair.surface.contact_time_constant = .0005;
+        pair.surface.contact_damping_ratio = 1;
+        ok(b->contact_pair_create(pair));
+        effort(*b, j, -100);
+        for (int i = 0; i < 10; ++i)
+            ok(b->step(.001, 2));
+        check(state(*b, j).velocity < -1.5, "grazing floor contact cannot lock or invert a horizontal jaw drive");
+        std::vector<BackendContact> contacts;
+        ok(b->read_contacts(contacts));
+        bool observed = false;
+        for (const auto &c : contacts)
+            if ((c.body_a == jaw && c.body_b == floor) || (c.body_a == floor && c.body_b == jaw)) {
+                observed = true;
+                check(!c.wrench_valid, "orthogonal grazing contact reports geometry without invented wrench");
+            }
+        check(observed, "orthogonal grazing contact remains geometrically observable");
+    }
+    {
+        // A 1-DOF slider resting under gravity on a floor at a slight yaw has rank-1
+        // tangent mobility; friction must oppose sliding along its axis without
+        // amplifying orthogonal impulse noise.
+        auto b = world(0, 0, -9.81);
+        auto floor = collider(*b, NKSIM_MOTION_STATIC, 0, {0, 0, 0}, {1, 1, .05});
+        auto carrier = body(*b, false, 0);
+        auto rail = body(*b, true, .5);
+        BackendJointDesc vz;
+        vz.type = NKSIM_JOINT_PRISMATIC;
+        vz.body_a = carrier;
+        vz.body_b = rail;
+        vz.axis_a = {0, 0, 1};
+        vz.anchor_a = {0, 0, .1};
+        vz.lower_limit = -1;
+        vz.upper_limit = 1;
+        std::uint64_t jz;
+        ok(b->joint_create(vz, &jz));
+        effort(*b, jz, 0);
+        auto slider = collider(*b, NKSIM_MOTION_DYNAMIC, 1, {0, 0, .1}, {.05, .05, .05});
+        BackendJointDesc hx;
+        hx.type = NKSIM_JOINT_PRISMATIC;
+        hx.body_a = rail;
+        hx.body_b = slider;
+        const double yaw = 1.5e-5;
+        hx.axis_a = {std::cos(yaw), std::sin(yaw), 0};
+        hx.lower_limit = -1;
+        hx.upper_limit = 1;
+        std::uint64_t jx;
+        ok(b->joint_create(hx, &jx));
+        ok(b->joint_set_state(jx, 0, 0));
+        effort(*b, jx, 2); // below static friction mu*mg = 0.5 * 1.5 * 9.81 = 7.35 N
+        for (int i = 0; i < 100; ++i)
+            ok(b->step(.001, 1));
+        near_contact(state(*b, jx).velocity, 0, 1e-6, "rank-1 oblique slider holds static friction");
+        const auto f = contact_force(*b, slider);
+        near_contact(f[0], -2 * std::cos(yaw), 1e-3, "rank-1 oblique static friction matches tangential load");
+        check(std::abs(f[1]) < 1e-2, "rank-1 oblique static friction does not invent orthogonal impulse");
+    }
     force_cap_probe();
     rotating_grip_probe();
     grip_probe(false);
