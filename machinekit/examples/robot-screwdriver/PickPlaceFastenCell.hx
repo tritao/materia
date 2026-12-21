@@ -1,6 +1,7 @@
 import RobotArm.ArmTable;
 import machinekit.control.DigitalSensor;
 import machinekit.control.RobotController;
+import machinekit.milling.FixtureBlock;
 import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.DualArmGripperTool;
 import machinekit.robotics.ParallelGripperSpec;
@@ -10,6 +11,10 @@ import materia.assembly.AssemblyFrames;
 
 /** Separate handling and fastening controllers, with fixed tools and sensed tray pockets. */
 class PickPlaceFastenCell extends ScrewdrivingCell {
+  // Both coplanar grippers need clearance below the plate's bottom grasp datum.
+  static inline final FIXTURE_LIFT_MM = 15.0;
+  // Twice the IK position tolerance: release the free body above its CAD seat.
+  static inline final RELEASE_CLEARANCE_MM = 0.2;
   public static inline final HANDLING_CONTROLLER = "handlingController";
   public static inline final FASTENING_CONTROLLER = "fasteningController";
   public static inline final PART_READY = "part-ready";
@@ -34,7 +39,8 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       -450,
       false,
       false,
-      true);
+      true,
+      FIXTURE_LIFT_MM);
     replaceComponent("table", new ArmTable(800, 400, RobotArm.TABLE_TOP));
     var housing = work.flange.housing;
     gripper = new DualArmGripperTool(32,
@@ -55,17 +61,32 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
     group("Material handling");
     addComponent("handlingTable",
       new ArmTable(800, 350, RobotArm.TABLE_TOP), AssemblyFrames.translation(-400, -920, 0));
-    housingTray = new PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20);
-    plateTray = new PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20);
-    outfeedTray = new PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20);
+    housingTray = new PartTray(1, 1, housing.face, housing.face, housing.face + 20, housing.face + 20, 0);
+    plateTray = new PartTray(1, 1, work.plate.width, work.plate.width, work.plate.width + 20, work.plate.width + 20, 4);
+    outfeedTray = new PartTray(1,
+      1,
+      work.plate.width,
+      work.plate.width,
+      work.plate.width + 20,
+      work.plate.width + 20,
+      8);
     include("housingTray", housingTray, AssemblyFrames.translation(-650, -850, RobotArm.TABLE_TOP));
     include("plateTray", plateTray, AssemblyFrames.translation(-400, -850, RobotArm.TABLE_TOP));
     include("outfeedTray", outfeedTray, AssemblyFrames.translation(-150, -850, RobotArm.TABLE_TOP));
     addMemberConnector("work/plate", "grasp", AssemblyFrames.alongY(0, 0, work.plate.thickness, 0, 0, 1));
     addMemberConnector("work/flange/housing", "grasp", AssemblyFrames.alongY(0, 0, housing.depth, 0, 0, 1));
     // The placement targets are bottom datums; the runtime preserves the measured grasp offset.
-    addMemberConnector("table", "plateSeat", AssemblyFrames.translation(0, 20, RobotArm.TABLE_TOP));
+    addMemberConnector("table", "plateSeat", AssemblyFrames.translation(0, 20, workSeatZMm));
     addMemberConnector("work/plate", "housingSeat", AssemblyFrames.alongY(0, 0, work.plate.thickness, 0, 0, 1));
+    // Keep release frames separate from the CAD seats used for measurements.
+    addMemberConnector("table", "plateRelease", AssemblyFrames.translation(0, 20, workSeatZMm + RELEASE_CLEARANCE_MM));
+    addMemberConnector("work/plate",
+      "housingRelease",
+      AssemblyFrames.alongY(0, 0, work.plate.thickness + RELEASE_CLEARANCE_MM, 0, 0, 1));
+    addMemberConnector("outfeedTray/seat-r0-c0-x-1-y-1",
+      "release",
+      AssemblyFrames.compose(AssemblyFrames.translation(0, 0, RELEASE_CLEARANCE_MM),
+      memberConnectorFrame("outfeedTray/seat-r0-c0-x-1-y-1", "seat")));
     group("Controls and services");
     addComponent(HANDLING_CONTROLLER, new RobotController(6, 5, 1, 4), AssemblyFrames.translation(-1100, -450, 0));
     addComponent(FASTENING_CONTROLLER, new RobotController(6, 9, 9, 0), AssemblyFrames.translation(-450, 200, 0));
@@ -88,9 +109,12 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
       "outfeedTray", work.plate.width, work.plate.thickness + 5, 4, gripper.specB.fingerDepth);
     // Leave the middle of the plate edge clear for B's contact pad during unload.
     var fixtureHeadX = gripper.specB.fingerDepth / 2 + DigitalSensor.BODY_WIDTH / 2 + 5;
+    addComponent("fixturePresenceRiser",
+      new FixtureBlock(DigitalSensor.BODY_WIDTH, DigitalSensor.BODY_DEPTH, workSeatZMm - RobotArm.TABLE_TOP),
+      AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, RobotArm.TABLE_TOP));
     addComponent("fixture-present",
       new DigitalSensor("presence"),
-      AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, RobotArm.TABLE_TOP));
+      AssemblyFrames.translation(fixtureHeadX, -500 - work.plate.width / 2 - 9, workSeatZMm));
     addPresence("fixture-present", "table/plateSeat", work.plate.thickness + 5);
     connectPorts("fixture-presence-input", "fixture-present", "signal", HANDLING_CONTROLLER, "input5");
     configureSupplies();

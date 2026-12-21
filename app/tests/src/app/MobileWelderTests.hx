@@ -2,6 +2,7 @@ package app;
 
 import processkit.session.AssemblyRobot;
 import processkit.session.MissionPlayer;
+import processkit.session.MissionWelding;
 import processkit.session.WeldBeads;
 import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
@@ -9,10 +10,17 @@ import robotkit.skill.SkillStatus;
 import robotkit.world.RobotWorld;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.ApplicationSimulation) @:access(processkit.session.MissionPlayer) @:access(processkit.skill
+@:access(app.ApplicationSimulation) @:access(processkit.session.MissionPlayer) @:access(processkit.session
+  .MissionWelding) @:access(processkit.session.MissionEnergyTransfer) @:access(processkit.skill
   .FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception
   .ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power
   .BatterySimulator) class MobileWelderTests {
+  static function torch(mission:MissionPlayer):MissionWelding {
+    var welding = mission.welding;
+    if (welding == null) throw "The mobile welding mission has no torch";
+    return welding;
+  }
+
   /** Derive a physical normal contact from authored CAD without running the expensive probe selector. */
   public static function runWireClearance(root:String):Void {
     var manifest = std.fs.Files.canonical(root
@@ -41,8 +49,7 @@ import robotkit.world.RobotWorld;
       physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
       mission.robot.robot.stop(robotkit.core.StopMode.Normal);
       var job:materia.project.SceneContactRegistration.SceneContactWork = cast authored.steps[1].contactWork;
-      var factory = mission.newRegistration;
-      if (factory == null) throw "Wire-clearance replay has no probe factory";
+      var factory = torch(mission).makeRegistration;
       var registration = factory(job);
       var planner = registration.probe.planner;
       var analytic = new motionkit.robot.EaikKinematics(planner.arm);
@@ -69,7 +76,7 @@ import robotkit.world.RobotWorld;
           .sub(outward.scale(job.measurementError));
         var point = rootInverse.transformPointVec(worldPoint);
         var normal = rootInverse.rotation().rotate(outward);
-        var rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation, 1)[0];
+        var rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation(), 1)[0];
         var candidate = analytic.solvePose(spatialkit.Transform3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
           new motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
@@ -456,6 +463,8 @@ import robotkit.world.RobotWorld;
           beads = processkit.session.MissionSessionProvider.beads(simulation),
           welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
         if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
+        var trips = mission.energy;
+        if (trips == null) throw "Mobile welding mission has no battery model";
         var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
         if (power == null) throw "Mobile welding mission has no CAD pack integration";
         var initialBattery:robotkit.power.BatteryState = cast power.batteryState();
@@ -481,6 +490,7 @@ import robotkit.world.RobotWorld;
         var armJoints = arm.jointIndices();
         var registrationStart:Null<Array<Float>> = null;
         var stowClearance:Null<robotkit.collision.CollisionClearance> = null;
+        var stowJoints:Array<Int> = [];
         while (!mission.finished && simulation.activeSession().simulationTime() < limit) {
           simulation.step();
           tick++;
@@ -494,18 +504,18 @@ import robotkit.world.RobotWorld;
           weldEnergy += power.weldAcWatts * hours;
           armEnergy += power.armMechanicalWatts * hours;
           driveEnergy += power.driveMechanicalWatts * hours;
-          if (mission.energyDockTrips > reportedDockTrips) {
-            var newTrips = mission.energyDockTrips - reportedDockTrips;
-            reportedDockTrips = mission.energyDockTrips;
+          if (trips.dockTrips > reportedDockTrips) {
+            var newTrips = trips.dockTrips - reportedDockTrips;
+            reportedDockTrips = trips.dockTrips;
             limit += 1200 * newTrips;
             Sys.println('mobile welding ($backend): energy dock trip $reportedDockTrips; mission allowance extended to $limit s');
           }
           var energyPhase = mission.energyTransferPhase();
-          var chargeMinute = Std.int(mission.energyChargeSeconds / 60);
+          var chargeMinute = Std.int(trips.chargeSeconds / 60);
           if (energyPhase == "to-dock" && reportedEnergyPhase != "to-dock") {
             var positions = mission.robot.robot.snapshot().positions;
             for (joint in armJoints) if (Math.abs(positions.get(joint))
-              > 0.01) throw 'Energy dock trip ${mission.energyDockTrips} left the torch outside its ready posture';
+              > 0.01) throw 'Energy dock trip ${trips.dockTrips} left the torch outside its ready posture';
             Sys.println('mobile welding ($backend): torch stowed at the checked ready posture before dock travel');
           }
           if (energyPhase != "idle" && (energyPhase != reportedEnergyPhase
@@ -513,7 +523,7 @@ import robotkit.world.RobotWorld;
             reportedEnergyPhase = energyPhase;
             reportedChargeMinute = chargeMinute;
             Sys.println('mobile welding ($backend): energy phase $energyPhase at ${simulation.activeSession().simulationTime()} s; '
-              + '${mission.energyChargedWattHours} Wh charged in ${mission.energyChargeSeconds} s');
+              + '${trips.chargedWattHours} Wh charged in ${trips.chargeSeconds} s');
           }
           var energyProgressAt = simulation.activeSession().simulationTime();
           if (energyPhase != "idle" && energyProgressAt - reportedEnergyProgressAt >= 60) {
@@ -523,13 +533,13 @@ import robotkit.world.RobotWorld;
               : '(${Math.round(state.pose.x * 1000) / 1000},${Math.round(state.pose.y * 1000) / 1000},${Math.round(state.pose.yaw * 1000) / 1000})';
             Sys.println('mobile welding ($backend): energy progress $energyPhase at ${energyProgressAt} s; '
               + 'nav=${mission.navigating()} replans=${mission.replans()} map=$pose, '
-              + '${mission.energyChargedWattHours} Wh charged in ${mission.energyChargeSeconds} s');
+              + '${trips.chargedWattHours} Wh charged in ${trips.chargeSeconds} s');
           }
           if (mission.stepIndex != reportedStep) {
             var previousStep = reportedStep;
             reportedStep = mission.stepIndex;
             stepStartedAt = simulation.activeSession().simulationTime();
-            stepDockTrips = mission.energyDockTrips;
+            stepDockTrips = trips.dockTrips;
             var kind = reportedStep < authored.steps.length ? authored.steps[reportedStep].kind : "done";
             Sys.println('mobile welding ($backend): step $reportedStep $kind at ${simulation.activeSession().simulationTime()} s');
             if (kind == "findWork") {
@@ -545,7 +555,7 @@ import robotkit.world.RobotWorld;
                   2));
                 var headingError = Math.abs(Math.atan2(Math.sin(localized.pose.yaw - target.yaw),
                   Math.cos(localized.pose.yaw - target.yaw)));
-                var positionLimit = Math.min(job.translation()[0], job.translation()[1]) * 0.5 + 1e-6;
+                var positionLimit = Math.min(job.translation[0], job.translation[1]) * 0.5 + 1e-6;
                 var headingLimit = job.rotation[2] * 0.5 + 1e-6;
                 if (positionError > positionLimit || headingError
                   > headingLimit)
@@ -586,7 +596,7 @@ import robotkit.world.RobotWorld;
               && failedStep.kind == "findWork" && lastFinding != null && lastFinding.runner != null) {
               var sequence = lastFinding.runner.sequence;
               var delta = sequence.envelope.nominalWork.inverse().compose(sequence.envelope.estimate());
-              var shift = delta.translation(), rotation = delta.rotation;
+              var shift = delta.translation(), rotation = delta.rotation();
               var joints = [for (joint in armJoints) mission.robot.robot.snapshot().positions.get(joint)];
               var tcp = arm.tcpPose(joints).translation();
               registrationDebug =
@@ -615,13 +625,13 @@ import robotkit.world.RobotWorld;
           }
           if (deratedPack) {
             var elapsedInStep = simulation.activeSession().simulationTime() - stepStartedAt;
-            var stepAllowance = 1200 * (1 + mission.energyDockTrips - stepDockTrips);
+            var stepAllowance = 1200 * (1 + trips.dockTrips - stepDockTrips);
             if (elapsedInStep > stepAllowance) {
               var reading = welder.reading();
               throw 'Mobile mission step ${mission.stepIndex} made no progress for $elapsedInStep/$stepAllowance s: '
                 + 'energy=${mission.energyTransferPhase()}, nav=${mission.navigating()}, weldStep=${mission.weldingStep()}, '
-                + 'arc=${reading.arc}, weldPower=${reading.powerW} W, trips=${mission.energyDockTrips}, '
-                + 'charged=${mission.energyChargedWattHours} Wh, charging=${mission.energyChargeSeconds} s';
+                + 'arc=${reading.arc}, weldPower=${reading.powerW} W, trips=${trips.dockTrips}, '
+                + 'charged=${trips.chargedWattHours} Wh, charging=${trips.chargeSeconds} s';
             }
           }
           var weldStep = mission.weldingStep();
@@ -648,15 +658,16 @@ import robotkit.world.RobotWorld;
             if (stowing != index) {
               stowing = index;
               var tool = session.robotTools[0];
-              stowClearance = mission.weldClearance(mission.toolArm(tool),
-                tool.contact.occurrence,
+              stowJoints = mission.toolArm(tool).jointIndices();
+              stowClearance = mission.collisionScene(mission.toolArm(tool),
                 [for (step in authored.steps) if (step.kind == "weld") cast(step.weld,
-                materia.project.SceneArtifact.SceneArtifactWeld).metal]);
+                materia.project.SceneArtifact.SceneArtifactWeld).metal])
+                .clearance(() -> new collisionkit.native.NativeCollisionWorld());
             }
             if (tick % 5 == 0) {
               var clear:robotkit.collision.CollisionClearance = cast stowClearance;
               var positions = mission.robot.robot.snapshot().positions;
-              var q = [for (joint in mission.clearanceJoints) positions.get(joint)];
+              var q = [for (joint in stowJoints) positions.get(joint)];
               var hit = clear.violation(q);
               if (hit
                 != null)
@@ -671,16 +682,16 @@ import robotkit.world.RobotWorld;
           throw 'Mobile weld incomplete or off seam ($worst m): finished=${mission.finished}, '
             + 'step=${mission.stepIndex}/${authored.steps.length}, completed=${mission.completed}, time=$now/$limit s, '
             + 'phase=${mission.energyTransferPhase()}, nav=${mission.navigating()}, weldStep=${mission.weldingStep()}, '
-            + 'dockTrips=${mission.energyDockTrips}, charged=${mission.energyChargedWattHours} Wh, '
-            + 'charging=${mission.energyChargeSeconds} s';
+            + 'dockTrips=${trips.dockTrips}, charged=${trips.chargedWattHours} Wh, '
+            + 'charging=${trips.chargeSeconds} s';
         }
         if (deratedPack) {
-          if (mission.energyDockTrips == 0 || mission.energyChargedWattHours <= 0 || mission.energyChargeSeconds
-            <= 0) throw 'Derated mobile pack did not dock, charge and resume: ${mission.energyDockTrips} trips, '
-            + '${mission.energyChargedWattHours} Wh, ${mission.energyChargeSeconds} s';
-        } else if (mission.energyDockTrips != 0 || mission.energyChargedWattHours != 0) {
-          throw 'Full mobile pack made an unnecessary charging trip: ${mission.energyDockTrips} trips, '
-            + '${mission.energyChargedWattHours} Wh';
+          if (trips.dockTrips == 0 || trips.chargedWattHours <= 0 || trips.chargeSeconds
+            <= 0) throw 'Derated mobile pack did not dock, charge and resume: ${trips.dockTrips} trips, '
+            + '${trips.chargedWattHours} Wh, ${trips.chargeSeconds} s';
+        } else if (trips.dockTrips != 0 || trips.chargedWattHours != 0) {
+          throw 'Full mobile pack made an unnecessary charging trip: ${trips.dockTrips} trips, '
+            + '${trips.chargedWattHours} Wh';
         }
         var finalBattery:robotkit.power.BatteryState = cast power.batteryState();
         if (finalBattery == null) throw "Mobile pack did not report its final state";
@@ -702,7 +713,7 @@ import robotkit.world.RobotWorld;
           legs.push(Std.string(Math.round(leg * 10000) / 10));
           lengths.push(Std.string(Math.round(bead.extent() * 10000) / 10));
         }
-        Sys.println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${mission.energyDockTrips} dock trips, ${Math.round(mission.energyChargedWattHours * 10) / 10} Wh in ${Math.round(mission.energyChargeSeconds * 10) / 10} s');
+        Sys.println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${Math.round(trips.chargedWattHours * 10) / 10} Wh in ${Math.round(trips.chargeSeconds * 10) / 10} s');
       } catch (error:Dynamic) {
         simulation.clear();
         session.dispose();
@@ -800,7 +811,7 @@ import robotkit.world.RobotWorld;
           body.qz,
           body.qw));
         var after = frame.pose();
-        var reference = mission.referenceFrame(step);
+        var reference = torch(mission).referenceFrame(step);
         var deposited = beads.referenceOf(0).positionArray();
         for (axis in 0...3) {
           var expected = before.position[axis] + [0.012, -0.008, 0.0][axis];
@@ -813,7 +824,8 @@ import robotkit.world.RobotWorld;
         var arm = mission.toolArm(tool);
         var positions = mission.robot.robot.snapshot().positions;
         var q = [for (target in arm.toJointTargets([for (_ in 0...arm.dofCount()) 0.0])) positions.get(target.joint)];
-        var clear = mission.weldClearance(arm, tool.contact.occurrence, [cast step.metal]);
+        var clear = mission.collisionScene(arm, [cast step.metal])
+          .clearance(() -> new collisionkit.native.NativeCollisionWorld());
         var prior = clear.violation(q);
         if (prior != null) throw 'Mobile carrier ready pose is not clear: ${prior.a}/${prior.b}';
         var nozzlePart = mission.assemblyParts.get("project:robot/arm/tool/nozzle");
@@ -821,7 +833,8 @@ import robotkit.world.RobotWorld;
         var rotatedCenter = AssemblyRobot.rotate(nozzlePose.rotation, nozzlePart.center);
         var nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
         object.teleport(new spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
-        var blocked = mission.weldClearance(arm, tool.contact.occurrence, [cast step.metal]).violation(q);
+        var blocked = mission.collisionScene(arm, [cast step.metal])
+          .clearance(() -> new collisionkit.native.NativeCollisionWorld()).violation(q);
         var workpiece = step.frame;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
           throw "External workpiece collision is missing from the weld planner";

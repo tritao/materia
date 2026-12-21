@@ -24,6 +24,7 @@ class TendingReachReuse {
     riser: r.riser,
     placement: frame(r.armPlacement),
     flange: frame(r.armBaseFlange),
+    grasp: frame(r.grasp),
     park: r.parkPose,
     approach: r.handlingApproachMm,
     clearance: r.trayClearanceMm,
@@ -36,7 +37,7 @@ class TendingReachReuse {
       id: t.id,
       at: frame(t.frame), pitchX: t.pitchX, pitchY: t.pitchY, width: t.width, depth: t.depth,
       slots: [for (s in t.slots) {
-        name: s.name, at: frame(s.frame)
+        row: s.row, column: s.column, at: frame(s.frame)
       }]
     }]
   });
@@ -46,9 +47,11 @@ class TendingReachReuse {
     for (v in q) if (!Math.isFinite(v)) return false;
     return true;
   }
-  public static function findPose(r:TendingReachResult, name:String, tool:String):Null<TendingReachPose> {
+  public static function findPose(r:TendingReachResult,
+      pose:TendingPoses.TendingPose,
+      tool:String):Null<TendingReachPose> {
     var result:Null<TendingReachPose> = null;
-    for (p in r.poses) if (p.name == name && p.tool == tool) {
+    for (p in r.poses) if (TendingPoses.same(p.pose, pose) && p.tool == tool) {
       if (result != null) return null;
       result = p;
     }
@@ -69,8 +72,7 @@ class TendingReachReuse {
   }
 
   public static function sameRequest(a:TendingTransferRequest,
-      b:TendingTransferRequest):Bool return a.station == b.station && a.tool == b.tool && a.fromTool == b.fromTool
-    && a.fromPose == b.fromPose && a.toPose == b.toPose && a.door == b.door && a.role == b.role;
+      b:TendingTransferRequest):Bool return TendingCyclePlan.sameRequest(a, b);
   public static function findRoute(r:TendingReachResult, request:TendingTransferRequest):Null<Array<Array<Float>>> {
     var result:Null<Array<Array<Float>>> = null;
     for (t in r.transfers) if (sameRequest(t.request, request)) {
@@ -91,10 +93,11 @@ class TendingReachReuse {
     var problem = SavedPathValidation.failure(space, proposal, from, to);
     if (problem == null) return {positions: [for (q in proposal) q.copy()], reused: true, failure: null};
     var plan = new RrtConnect(space, 17).plan(from, to);
+    var positions = plan.waypoints == null ? null : timing.refine(space, plan.waypoints);
     return {
-      positions: plan.waypoints == null ? null : timing.refine(space, plan.waypoints),
+      positions: positions,
       reused: false,
-      failure: plan.failure
+      failure: plan.waypoints == null ? plan.failure : positions == null ? "uncertified planner edge" : null
     };
   }
 }

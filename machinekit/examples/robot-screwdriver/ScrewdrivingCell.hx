@@ -6,6 +6,7 @@ import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
+import machinekit.milling.FixtureBlock;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.screwdriving.ArmScrewdrivingTool;
 import machinekit.screwdriving.FlangeBearingMount;
@@ -22,6 +23,7 @@ class ScrewdrivingCell extends MachineAssembly {
   public final controller:TighteningController;
   public final presenter:ScrewPresenter;
   public final fieldHeads:Bool;
+  public final workSeatZMm:Float;
   static inline final DATUM_STOP_WIDTH = 80.0;
   @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_RUN = 60.0;
   @:allow(ScrewdrivingDatumStop) static inline final DATUM_BEVEL_DROP = 35.0;
@@ -36,10 +38,13 @@ class ScrewdrivingCell extends MachineAssembly {
       presenterY:Float = -450,
       registrationDatums:Bool = false,
       bearingFitted:Bool = true,
-      fieldHeads:Bool = false) {
+      fieldHeads:Bool = false,
+      workSeatLiftMm:Float = 0) {
     super();
     group("Robot");
     this.fieldHeads = fieldHeads;
+    if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
+    workSeatZMm = RobotArm.TABLE_TOP + workSeatLiftMm;
     work = new FlangeBearingMount(bearing == null ? DeepGrooveBearing.metric("608") : bearing,
       plateEdgeMargin,
       bearingFitted);
@@ -63,10 +68,15 @@ class ScrewdrivingCell extends MachineAssembly {
     group("Workholding");
     include("work", work);
     // The table constrains the tapped plate, not any screw or housing inferred from radius.
-    addMemberConnector("table", "workSeat", AssemblyFrames.axial(workX, 20, RobotArm.TABLE_TOP));
+    addMemberConnector("table", "workSeat", AssemblyFrames.axial(workX, 20, workSeatZMm));
     // Included members are snapshots, so add the cell's base connector explicitly.
     addMemberConnector("work/plate", "base", AssemblyFrames.axial(0, 0, 0));
     addMate("work-mount", "fixed", "table", "workSeat", "work/plate", "base");
+    if (workSeatLiftMm > 0) {
+      addComponent("workSupport", new FixtureBlock(work.flange.housing.face, work.flange.housing.face, workSeatLiftMm));
+      addMemberConnector("table", "supportSeat", AssemblyFrames.axial(workX, 20, RobotArm.TABLE_TOP));
+      addMate("work-support-mount", "fixed", "table", "supportSeat", "workSupport", "mount");
+    }
     if (!Math.isFinite(fixtureHeight)
       || fixtureHeight <= 0) throw "Screwdriving fixture stops need a positive finite height";
     var fixtureWidth = registrationDatums ? DATUM_STOP_WIDTH : 20.0;
@@ -75,12 +85,12 @@ class ScrewdrivingCell extends MachineAssembly {
       var name = side < 0 ? "fixtureLeft" : "fixtureRight";
       var fixture = registrationDatums ? new ScrewdrivingDatumStop(fixtureWidth,
         work.plate.width,
-        fixtureHeight,
+        fixtureHeight + workSeatLiftMm,
         "steel",
         "Fixture",
         side < 0) : new ArmBlock(fixtureWidth,
         work.plate.width,
-        fixtureHeight,
+        fixtureHeight + workSeatLiftMm,
         "steel",
         "Fixture", true);
       addComponent(name, fixture);

@@ -42,14 +42,14 @@ class PickPlaceFastenMission {
     if (!housingOnly) {
       wait("plate-present", true);
       pick("work/plate", plateTool);
-      place("table", "plateSeat", plateTool);
+      place("table", "plateRelease", plateTool);
     }
     // The commissioning variant has a mechanically fixed plate, part of the fixture's rigid body.
     // Presence heads observe dynamic, unheld workpieces; production confirms its newly loaded plate.
     if (!housingOnly) wait("fixture-present", true);
     wait("housing-present", true);
     pick("work/flange/housing", housingTool);
-    place("work/plate", "housingSeat", housingTool);
+    place("work/plate", "housingRelease", housingTool);
     park();
     signal(PickPlaceFastenCell.PART_READY, true);
     wait(PickPlaceFastenCell.FASTENED, true, 300);
@@ -58,7 +58,7 @@ class PickPlaceFastenMission {
     if (!housingOnly) {
       wait("outfeed-present", false);
       pick("work/plate", plateTool);
-      place("outfeedTray/seat-r0-c0-x-1-y-1", "seat", plateTool);
+      place("outfeedTray/seat-r0-c0-x-1-y-1", "release", plateTool);
       park();
       wait("outfeed-present", true);
     }

@@ -1,6 +1,7 @@
 import TendingCyclePlan.TendingTransferDoor;
 import TendingCyclePlan.TendingTransferRequest;
 import TendingCyclePlan.TendingTransferRole;
+import TendingPoses.TendingSite;
 import TendingReach.TendingReachPose;
 import TendingReach.TendingReachResult;
 import TendingReach.TendingReachTransfer;
@@ -31,7 +32,7 @@ import std.text.StringBuilder;
  */
 class TendingReachLayout {
   /** Bump when the study's acceptance rules change without any of its fingerprinted inputs changing. */
-  public static inline var STUDY_VERSION:Int = 1;
+  public static inline var STUDY_VERSION:Int = 4;
   public static inline var FORMAT:String = "materia.tending-reach";
   public static inline var REGENERATE:String =
     "./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.json -- --store";
@@ -40,8 +41,7 @@ class TendingReachLayout {
   public static function certified(production:TendingCyclePlan):TendingReachResult {
     var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(TendingReachCertificate.JSON);
     var storedFingerprint:String = field(root, "fingerprint"), current = fingerprint(production);
-    if (storedFingerprint
-      != current)
+    if (storedFingerprint != current)
       throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
         + 'solve and store it again with `$REGENERATE`';
     return decode(TendingReachCertificate.JSON).result;
@@ -82,19 +82,45 @@ class TendingReachLayout {
       handlingApproachMm: result.handlingApproachMm,
       parkPose: result.parkPose,
       trayClearanceMm: result.trayClearanceMm,
-      poses: [for (pose in result.poses) {
-        name: pose.name, tool: pose.tool, position: pose.position, target: frame(pose.target), toolYaw: pose.toolYaw
-      }],
-      transfers: [for (transfer in result.transfers) {
-        station: transfer.request.station, tool: transfer.request.tool,
-        fromTool: transfer.request.fromTool, fromPose: transfer.request.fromPose, toPose: transfer.request.toPose,
-        door: Std.string(transfer.request.door), role: Std.string(transfer.request.role), positions: transfer.positions
-      }],
-      trays: [for (tray in result.trays) {
-        id: tray.id, frame: frame(tray.frame), slots: [for (slot in tray.slots) {
-          name: slot.name, frame: frame(slot.frame)
-        }], pitchX: tray.pitchX, pitchY: tray.pitchY, width: tray.width, depth: tray.depth
-      }],
+      grasp: frame(result.grasp),
+      poses: [
+        for (pose in result.poses) {
+          name: TendingPoses.name(pose.pose),
+          tool: pose.tool,
+          position: pose.position,
+          target: frame(pose.target),
+          toolYaw: pose.toolYaw
+        }
+      ],
+      transfers: [
+        for (transfer in result.transfers) {
+          role: Std.string(transfer.request.role),
+          site: siteName(transfer.request.site),
+          tool: transfer.request.tool,
+          fromTool: transfer.request.fromTool,
+          fromPose: TendingPoses.name(transfer.request.from),
+          toPose: TendingPoses.name(transfer.request.to),
+          door: Std.string(transfer.request.door),
+          positions: transfer.positions
+        }
+      ],
+      trays: [
+        for (tray in result.trays) {
+          id: tray.id,
+          frame: frame(tray.frame),
+          slots: [
+            for (slot in tray.slots) {
+              row: slot.row,
+              column: slot.column,
+              frame: frame(slot.frame)
+            }
+          ],
+          pitchX: tray.pitchX,
+          pitchY: tray.pitchY,
+          width: tray.width,
+          depth: tray.depth
+        }
+      ],
       tableFrame: frame(result.tableFrame),
       tableOffset: result.tableOffset,
       tableWidth: result.tableWidth,
@@ -107,72 +133,58 @@ class TendingReachLayout {
   public static function decode(json:String):{fingerprint:String, result:TendingReachResult} {
     var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     if (field(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
-    var result:TendingReachResult = {
-      cls: cobotClass(field(root,
-        "cls")),
+    var result:TendingReachResult = {cls: cobotClass(field(root, "cls")),
       riser: number(root, "riser"),
-      armPlacement: frameOf(field(root,
-        "armPlacement")),
-      armBaseFlange: frameOf(field(root,
-        "armBaseFlange")),
-      jointMargin: number(root,
-        "jointMargin"),
-      wristSine: number(root,
-        "wristSine"),
-      handlingApproachMm: number(root,
-        "handlingApproachMm"),
-      parkPose: numbers(field(root,
-        "parkPose")),
-      trayClearanceMm: number(root,
-        "trayClearanceMm"),
-      poses: [for (pose in list(root,
-        "poses"))({
-          name: field(pose, "name"),
+      armPlacement: frameOf(field(root, "armPlacement")),
+      armBaseFlange: frameOf(field(root, "armBaseFlange")),
+      jointMargin: number(root, "jointMargin"),
+      wristSine: number(root, "wristSine"),
+      handlingApproachMm: number(root, "handlingApproachMm"),
+      parkPose: numbers(field(root, "parkPose")),
+      trayClearanceMm: number(root, "trayClearanceMm"),
+      grasp: frameOf(field(root, "grasp")),
+      poses: [for (pose in list(root, "poses")) {
+        var parsedPose = TendingPoses.parse(field(pose, "name"));
+        ({
+          pose: parsedPose,
+          name: TendingPoses.name(parsedPose),
           tool: field(pose, "tool"),
           position: numbers(field(pose, "position")),
           target: frameOf(field(pose, "target")),
           toolYaw: number(pose, "toolYaw")
-        }: TendingReachPose)],
-      transfers: [for (transfer in list(root,
-        "transfers"))({
-          request: {
-            station: field(transfer, "station"),
-            tool: field(transfer, "tool"),
-            fromTool: field(transfer, "fromTool"),
-            fromPose: field(transfer, "fromPose"),
-            toPose: field(transfer, "toPose"),
-            door: door(field(transfer, "door")),
-            role: role(field(transfer, "role"))
-          },
-          positions: [for (position in (field(transfer, "positions"): Array<Dynamic>)) numbers(position)]
-        }: TendingReachTransfer)],
-      trays: [for (tray in list(root,
-        "trays"))({
-          id: field(tray,
-            "id"),
-          frame: frameOf(field(tray,
-            "frame")),
-          slots: [for (slot in (field(tray,
-            "slots"): Array<Dynamic>)) {
-              name: field(slot, "name"), frame: frameOf(field(slot, "frame"))
-            }],
+        }:TendingReachPose);
+      }],
+        transfers: [
+          for (transfer in list(root, "transfers"))({
+            request: {
+              role: role(field(transfer, "role")),
+              site: site(field(transfer, "site")),
+              tool: field(transfer, "tool"),
+              fromTool: field(transfer, "fromTool"),
+              from: TendingPoses.parse(field(transfer, "fromPose")),
+              to: TendingPoses.parse(field(transfer, "toPose")),
+              door: door(field(transfer, "door"))
+            },
+            positions: [for (position in (field(transfer, "positions"): Array<Dynamic>)) numbers(position)]
+          }: TendingReachTransfer)
+        ],
+        trays: [for (tray in list(root, "trays"))({id: field(tray, "id"),
+        frame: frameOf(field(tray, "frame")),
+        slots: [for (slot in (field(tray, "slots"): Array<Dynamic>)) {
+          var row = integer(slot, "row"), column = integer(slot, "column");
+          {
+            name:'slot-$row-$column', row:row, column:column, frame:frameOf(field(slot, "frame"))
+          };
+        }],
           pitchX: number(tray, "pitchX"),
           pitchY: number(tray, "pitchY"),
           width: number(tray, "width"),
-          depth: number(tray,
-            "depth")
-        }: TendingTrayLayout)],
-      tableFrame: frameOf(field(root,
-        "tableFrame")),
-      tableOffset: number(root,
-        "tableOffset"),
-      tableWidth: number(root,
-        "tableWidth"),
-      tableDepth: number(root,
-        "tableDepth"),
-      tableTop: number(root,
-        "tableTop")
-    };
+          depth: number(tray, "depth")}: TendingTrayLayout)],
+          tableFrame: frameOf(field(root, "tableFrame")),
+          tableOffset: number(root, "tableOffset"),
+          tableWidth: number(root, "tableWidth"),
+          tableDepth: number(root, "tableDepth"),
+          tableTop: number(root, "tableTop")};
     var fingerprint:String = field(root, "fingerprint");
     return {fingerprint: fingerprint, result: result};
   }
@@ -185,8 +197,14 @@ class TendingReachLayout {
       + "class TendingReachCertificate {\n  public static final JSON:String = '" + json + "';\n}\n";
   }
 
-  static function requestKey(request:TendingTransferRequest):String return '${request.station}|${request.tool}|${request.fromTool}|${request.fromPose}|${request.toPose}|'
-    + '${request.door}|${request.role}';
+  static function requestKey(request:TendingTransferRequest):String
+    return '${request.role}|${siteName(request.site)}|${request.tool}|${request.fromTool}|${TendingPoses.name(request.from)}|'
+      + '${TendingPoses.name(request.to)}|${request.door}';
+
+  /** A transfer's stored site: its name, or empty for the exchange, which serves no one site. */
+  static function siteName(site:Null<TendingSite>):String return site == null ? "" : TendingPoses.siteName(site);
+
+  static function site(name:String):Null<TendingSite> return name == "" ? null : TendingPoses.parseSite(name);
 
   static function frame(value:AssemblyFrame):Array<Float> return [
     value.x,
@@ -215,7 +233,8 @@ class TendingReachLayout {
   }
 
   static function role(name:String):TendingTransferRole {
-    for (value in [Inventory, TrayApproach, Startup, ViseEntry, Exchange]) if (Std.string(value) == name) return value;
+    for (value in [Inventory, TrayApproach, Startup, ViseEntry, Exchange, TrayLook, Calibration, Reorientation])
+      if (Std.string(value) == name) return value;
     throw 'Tending reach certificate names an unknown transfer role "$name"';
   }
 
@@ -230,16 +249,24 @@ class TendingReachLayout {
     return value;
   }
 
+  static function integer(record:Dynamic, name:String):Int {
+    var value:Dynamic = field(record, name);
+    if (!Std.isOfType(value, Int)) throw 'Tending reach certificate field "$name" is not an integer';
+    return value;
+  }
+
   static function number(record:Dynamic, name:String):Float {
     var value:Dynamic = field(record, name);
-    if (!(Std.isOfType(value,
-      Float) || Std.isOfType(value, Int))) throw 'Tending reach certificate field "$name" is not a number';
+    if (!(Std.isOfType(value, Float) || Std.isOfType(value, Int)))
+      throw 'Tending reach certificate field "$name" is not a number';
     return value;
   }
 
   static function numbers(value:Dynamic):Array<Float> {
     if (!Std.isOfType(value, Array)) throw "Tending reach certificate has a malformed number list";
-    return [for (entry in (value:Array<Dynamic>)) if (Std.isOfType(entry, Float) || Std.isOfType(entry,
-      Int))(entry:Float) else throw "Tending reach certificate has a malformed number list"];
+    return [
+      for (entry in (value:Array<Dynamic>)) if (Std.isOfType(entry, Float) || Std.isOfType(entry, Int))
+        (entry:Float) else throw "Tending reach certificate has a malformed number list"
+    ];
   }
 }

@@ -1,18 +1,29 @@
 import TendingCyclePlan.TendingOperation;
-import cnckit.controller.RobotInterface;
-import cnckit.controller.RobotInterfaceChannels;
+import TendingCyclePlan.TendingTransferRequest;
+import TendingPoses.TendingSite;
+import TendingPoses.TendingStance;
+import TendingPoses.TendingTray;
+import cnckit.controller.RobotCellAlarm;
+import cnckit.controller.RobotInterfaceClient;
+import cnckit.controller.RobotInterfaceClient.RobotInterfaceExchange;
 import machinekit.robotics.DualArmGripperTool;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
+import materia.project.SceneArtifact.SceneArtifactLook;
+import materia.project.SceneArtifact.SceneArtifactLookSite;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneArtifact.SceneArtifactMissionWait;
 import materia.project.SceneArtifact.SceneArtifactMissionWaypoint;
+import materia.project.SceneArtifact.SceneArtifactPlace;
 
 /** Unrolled, signal-interlocked tending cycles from the cell's checked reach poses. */
 class TendingMission {
   public static inline var ROBOT_CONTROLLER:String = "robotController";
   public static inline var CNC_CONTROLLER:String = "mill/cncController";
-  static inline var CNC_SIGNAL_TIMEOUT:Float = RobotInterface.DEFAULT_REQUEST_TIMEOUT_SECONDS + 1.0;
-  static inline var PRESENCE_TIMEOUT:Float = 5.0;
+  /** The wrist camera, as a robot sensor. */
+  public static inline var CAMERA:String = "arm/tool/camera";
   static inline var CYCLE_TIMEOUT:Float = 180.0;
+  /** A look triggers the camera and waits for its frame; the frame itself arrives within MissionPerception's timeout. */
+  static inline var LOOK_TIMEOUT:Float = 10.0;
   // Main CollisionKit's conservative joint-space path through the door and vise
   // is bounded by this per-step simulation-time budget, including planning and settling.
   static inline var MOTION_TIMEOUT:Float = 90.0;
@@ -26,14 +37,30 @@ class TendingMission {
       result.push({kind: "signal", signal: {name: name, value: value}});
       return index;
     }
-    function wait(name:String, value:Bool, timeout:Float, retryStep:Int = -1):Void {
-      var condition:materia.project.SceneArtifact.SceneArtifactMissionWait = {
-        name: name,
-        value: value,
-        timeout: timeout
-      };
+    function wait(name:String, value:Bool, timeout:Float, alarm:RobotCellAlarm, retryStep:Int = -1):Void {
+      var condition:SceneArtifactMissionWait = {name: name, value: value, timeout: timeout, alarm: alarm};
       if (retryStep >= 0) condition.retryStep = retryStep;
       result.push({kind: "waitFor", waitFor: condition});
+    }
+    // Robot interface requests: assert, wait for every confirm (each naming its alarm), release.
+    function request(exchange:RobotInterfaceExchange):Int {
+      var name = exchange.request;
+      if (name == null) throw "A robot interface wait has no request to assert";
+      return signal(name, true);
+    }
+    function confirm(exchange:RobotInterfaceExchange, requestStep:Int):Void
+      for (reply in exchange.confirms) wait(reply.channel, reply.value, exchange.timeoutSeconds, reply.alarm,
+        requestStep);
+    function release(exchange:RobotInterfaceExchange):Void {
+      var name = exchange.request;
+      if (name == null) throw "A robot interface wait has no request to release";
+      signal(name, false);
+    }
+    function exchange(value:RobotInterfaceExchange):Int {
+      var requestStep = request(value);
+      confirm(value, requestStep);
+      release(value);
+      return requestStep;
     }
     function movePath(positions:Array<Array<Float>>, tool:String):Void {
       result.push({
@@ -43,95 +70,118 @@ class TendingMission {
         timeoutSeconds: MOTION_TIMEOUT
       });
     }
-    function moveToVise(tool:String,
-        station:String = "vise"):Void movePath(TendingReach.transferPositions(cell.reach, station, tool, tool).slice(1),
-      tool);
-    function moveFromVise(tool:String, station:String = "vise"):Void {
-      var path = TendingReach.transferPositions(cell.reach, station, tool, tool);
-      path.reverse();
-      movePath(path, tool);
+    function transfer(request:TendingTransferRequest):Array<Array<Float>>
+      return TendingReach.transferPositions(cell.reach, request);
+    function reversed(path:Array<Array<Float>>):Array<Array<Float>> {
+      var copy = path.copy();
+      copy.reverse();
+      return copy;
     }
-    function pick(occurrence:String, station:String, tool:String):Void result.push({
+    function moveToVise(tool:String, site:TendingSite):Void
+      movePath(transfer(TendingCyclePlan.viseEntry(site, tool)).slice(1), tool);
+    function moveFromVise(tool:String, site:TendingSite):Void
+      movePath(reversed(transfer(TendingCyclePlan.viseEntry(site, tool))), tool);
+    // The wrist camera registers a tray by its corner markers, measured from its base plate's frame.
+    function look(tray:TendingTray, purpose:String, ?sites:Array<SceneArtifactLookSite>):Void {
+      var name = tray == InfeedTray ? "infeedTray" : "outfeedTray";
+      var view:SceneArtifactLook = {
+        camera: CAMERA,
+        target: '$name/${PartTray.BASE}',
+        purpose: purpose,
+        markers: [for (index in 0...4) '$name/${PartTray.markerOccurrence(index)}']
+      };
+      if (sites != null) view.sites = sites;
+      result.push({kind: "look", look: view, timeoutSeconds: LOOK_TIMEOUT});
+    }
+    // A slot's search volume is its own pocket, short of its neighbours, up to twice a blank's height.
+    var infeedLayout = [for (tray in cell.reach.trays) if (tray.id == "infeedTray") tray][0];
+    function pocket():Array<Float> return [infeedLayout.pitchX - 4, infeedLayout.pitchY - 4,
+      2 * BenchMill.STOCK_HEIGHT];
+    var grasp = cell.reach.grasp;
+    function pick(occurrence:String, site:TendingSite, tool:String):Void result.push({
       kind: "pick",
       at: {occurrence: occurrence, connector: "grasp"},
       tool: tool,
       timeoutSeconds: MOTION_TIMEOUT,
       approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
-      toolYaw: TendingReach.toolYaw(cell.reach, station, tool)
+      toolYaw: TendingReach.toolYaw(cell.reach, At(site, Contact), tool),
+      grasp: {
+        x: grasp.x / 1000,
+        y: grasp.y / 1000,
+        z: grasp.z / 1000,
+        qx: grasp.qx,
+        qy: grasp.qy,
+        qz: grasp.qz,
+        qw: grasp.qw
+      }
     });
-    function place(target:materia.project.SceneArtifact.SceneArtifactPlace,
-        station:String, tool:String):Void result.push({
-          kind: "place",
-          at: target,
-          tool: tool,
-          timeoutSeconds: MOTION_TIMEOUT,
-          approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
-          toolYaw: TendingReach.toolYaw(cell.reach, station, tool)
-        });
+    function place(target:SceneArtifactPlace, site:TendingSite, tool:String):Void result.push({
+      kind: "place",
+      at: target,
+      tool: tool,
+      timeoutSeconds: MOTION_TIMEOUT,
+      approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
+      toolYaw: TendingReach.toolYaw(cell.reach, At(site, Contact), tool)
+    });
     function rowOf(slot:Int):Int return cell.production.rowOf(slot);
     function columnOf(slot:Int):Int return cell.production.columnOf(slot);
     function blankOf(slot:Int):String return 'infeed/blank-${rowOf(slot)}-${columnOf(slot)}';
-    function waitInfeed(slot:Int):Void wait('infeed/slot-${rowOf(slot)}-${columnOf(slot)}-present',
-      true,
-      PRESENCE_TIMEOUT);
-    function openDoor():Void {
-      var request = signal(RobotInterfaceChannels.REQUEST_DOOR_OPEN, true);
-      wait(RobotInterfaceChannels.DOOR_OPEN, true, CNC_SIGNAL_TIMEOUT, request);
-      signal(RobotInterfaceChannels.REQUEST_DOOR_OPEN, false);
+    function openDoor():Void exchange(RobotInterfaceClient.openDoor());
+    function unclampPart():Void exchange(RobotInterfaceClient.unclamp());
+    function clampPart():Void exchange(RobotInterfaceClient.clamp());
+    function startCycle():Int return exchange(RobotInterfaceClient.startCycle());
+    function calibrate(tool:String):Void {
+      var previous:Null<Int> = null;
+      for (view in TendingCyclePlan.calibrationViews()) {
+        movePath(transfer(TendingCyclePlan.calibration(previous, view, tool)).slice(1), tool);
+        look(InfeedTray, "calibrate");
+        previous = view;
+      }
+      result.push({kind: "solveCamera",
+        look: {camera: CAMERA, target: 'infeedTray/${PartTray.BASE}', purpose: "solve"}});
     }
-
-    function unclampPart():Void {
-      var request = signal(RobotInterfaceChannels.REQUEST_UNCLAMP, true);
-      wait(RobotInterfaceChannels.UNCLAMPED, true, CNC_SIGNAL_TIMEOUT, request);
-      signal(RobotInterfaceChannels.REQUEST_UNCLAMP, false);
-    }
-    function clampPart():Void {
-      var request = signal(RobotInterfaceChannels.REQUEST_CLAMP, true);
-      wait(RobotInterfaceChannels.CLAMPED, true, CNC_SIGNAL_TIMEOUT, request);
-      wait(RobotInterfaceChannels.PART_PRESENT, true, CNC_SIGNAL_TIMEOUT, request);
-      signal(RobotInterfaceChannels.REQUEST_CLAMP, false);
-    }
-    function startCycle():Int {
-      var request = signal(RobotInterfaceChannels.CYCLE_START, true);
-      wait(RobotInterfaceChannels.IN_CYCLE, true, CNC_SIGNAL_TIMEOUT, request);
-      signal(RobotInterfaceChannels.CYCLE_START, false);
-      return request;
-    }
-    function collect(slot:Int, tool:String, fromTool:String, initial:Bool = false):Void {
-      var station = 'infeed-${rowOf(slot)}-${columnOf(slot)}';
-      var transport = TendingReach.transferPositions(cell.reach, station, tool, fromTool);
-      var approach = TendingReach.transferPositions(cell.reach, TendingCyclePlan.approachRoute(station), tool, tool);
-      waitInfeed(slot);
-      var incoming = initial ? TendingReach.transferPositions(cell.reach,
-        TendingCyclePlan.startupRoute(station),
-        tool,
-        tool) : transport;
-      movePath(incoming.slice(1).concat(approach.slice(1)), tool);
-      pick(blankOf(slot), station, tool);
-      approach.reverse();
-      transport.reverse();
-      movePath(approach.slice(1).concat(transport.slice(1)), fromTool);
+    function collect(slot:Int, tool:String, fromTool:String, initial:Bool):Void {
+      var site = cell.production.infeedSite(slot);
+      var arrive = transfer(TendingCyclePlan.trayLook(InfeedTray, tool, fromTool));
+      // Production starts at the infeed look, where the calibration ended.
+      if (!initial) movePath(arrive.slice(1), tool);
+      look(InfeedTray, "measure",
+        [{at: cell.infeedPlace(rowOf(slot), columnOf(slot)), part: blankOf(slot), regionMm: pocket()}]);
+      var inventory = transfer(initial ? TendingCyclePlan.startup(site, tool) : TendingCyclePlan.inventory(site, tool));
+      var approach = transfer(TendingCyclePlan.trayApproachRoute(site, tool));
+      movePath(inventory.slice(1).concat(approach.slice(1)), tool);
+      pick(blankOf(slot), site, tool);
+      // Back through the inventory route and the look to the staging, as `fromTool` stands there.
+      var leave = transfer(TendingCyclePlan.inventory(site, tool));
+      var stage = transfer(TendingCyclePlan.trayLook(InfeedTray, tool, initial ? tool : fromTool));
+      movePath(reversed(approach).slice(1).concat(reversed(leave).slice(1)).concat(reversed(stage).slice(1)),
+        initial ? tool : fromTool);
     }
     function load(tool:String, ?fromTool:String):Void {
-      if (fromTool != null) {
-        movePath(TendingReach.transferPositions(cell.reach, "exchange", tool, fromTool).slice(1), tool);
-      } else moveToVise(tool, "vise-load");
-      place(cell.viseLoadPlace(), "vise-load", tool);
+      if (fromTool != null) movePath(transfer(TendingCyclePlan.exchange(tool, fromTool)).slice(1), tool);
+      else moveToVise(tool, ViseLoad);
+      place(cell.viseLoadPlace(), ViseLoad, tool);
       if (!cell.production.electricProcess) clampPart();
     }
     var cycleRequest = -1, doorCloseRequest = -1;
     for (operation in cell.production.operations()) switch operation {
+      case Calibrate(tool):
+        calibrate(tool);
       case Collect(slot, tool, fromTool, initial):
         collect(slot, tool, fromTool, initial);
       case OpenDoor:
         openDoor();
       case RequestDoorClose:
         if (doorCloseRequest >= 0) throw "Tending production repeats an unfinished door-close request";
-        doorCloseRequest = signal(RobotInterfaceChannels.REQUEST_DOOR_CLOSE, true);
+        doorCloseRequest = request(RobotInterfaceClient.closeDoor());
       case DoorClosed:
         if (doorCloseRequest < 0) throw "Tending production waits without a door-close request";
-        wait(RobotInterfaceChannels.DOOR_CLOSED, true, CNC_SIGNAL_TIMEOUT, doorCloseRequest);
-        signal(RobotInterfaceChannels.REQUEST_DOOR_CLOSE, false);
+        // Reassert after the completed robot exit. A failed confirmation retries
+        // this command, never the already finished retreat between the first request and here.
+        var close = RobotInterfaceClient.closeDoor();
+        var retryClose = request(close);
+        confirm(close, retryClose);
+        release(close);
         doorCloseRequest = -1;
       case Unclamp:
         unclampPart();
@@ -140,35 +190,42 @@ class TendingMission {
       case Load(tool, fromTool):
         load(tool, fromTool);
       case LeaveVise(tool):
-        moveFromVise(tool, "vise-load");
+        moveFromVise(tool, ViseLoad);
       case StartCycle:
         cycleRequest = startCycle();
       case CycleReady:
         if (cycleRequest < 0) throw "Tending production waits without a cycle request";
-        wait(RobotInterfaceChannels.CYCLE_COMPLETE, true, CYCLE_TIMEOUT, cycleRequest);
-        wait(RobotInterfaceChannels.CNC_READY, true, CNC_SIGNAL_TIMEOUT);
+        // A started cut belongs to the machine: the robot only waits for its end and the readiness after it,
+        // and a retry waits again rather than asking for a second cut. A start that never took is the
+        // in-cycle confirm's to retry.
+        for (item in RobotInterfaceClient.cycleFinished(CYCLE_TIMEOUT))
+          for (reply in item.confirms) wait(reply.channel, reply.value, item.timeoutSeconds, reply.alarm);
       case Unload(slot, tool):
-        moveToVise(tool);
+        moveToVise(tool, Vise);
         if (cell.production.electricProcess) {
-          pick(blankOf(slot), "vise", tool);
+          pick(blankOf(slot), Vise, tool);
           unclampPart();
         } else {
           unclampPart();
-          pick(blankOf(slot), "vise", tool);
+          pick(blankOf(slot), Vise, tool);
         }
       case Retreat(tool):
-        moveFromVise(tool);
+        moveFromVise(tool, Vise);
+      case Reorient(tool, fromTool):
+        movePath(transfer(TendingCyclePlan.reorientation(tool, fromTool)).slice(1), tool);
       case Deliver(slot, tool, fromTool, returnToStage):
-        var station = 'outfeed-${rowOf(slot)}-${columnOf(slot)}';
-        var outfeed = TendingReach.transferPositions(cell.reach, station, tool, fromTool);
-        var approach = TendingReach.transferPositions(cell.reach, TendingCyclePlan.approachRoute(station), tool, tool);
-        movePath(outfeed.slice(1).concat(approach.slice(1)), tool);
-        place(cell.outfeedPlace(rowOf(slot), columnOf(slot)), station, tool);
-        if (returnToStage) {
-          approach.reverse();
-          outfeed.reverse();
-          movePath(approach.slice(1).concat(outfeed.slice(1)), fromTool);
-        }
+        var site = cell.production.outfeedSite(slot);
+        var arrive = transfer(TendingCyclePlan.trayLook(OutfeedTray, tool, fromTool));
+        movePath(arrive.slice(1), tool);
+        // A finished part goes only into an empty pocket: an occupied one stops the cell before the place.
+        look(OutfeedTray, "measure", [{at: cell.outfeedPlace(rowOf(slot), columnOf(slot)), regionMm: pocket()}]);
+        var inventory = transfer(TendingCyclePlan.inventory(site, tool));
+        var approach = transfer(TendingCyclePlan.trayApproachRoute(site, tool));
+        movePath(inventory.slice(1).concat(approach.slice(1)), tool);
+        place(cell.outfeedPlace(rowOf(slot), columnOf(slot)), site, tool);
+        if (returnToStage)
+          movePath(reversed(approach).slice(1).concat(reversed(inventory).slice(1)).concat(reversed(arrive).slice(1)),
+            fromTool);
     }
     return result;
   }

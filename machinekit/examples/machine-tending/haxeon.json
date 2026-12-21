@@ -8,6 +8,8 @@
 	"sources": [
 		"TendingReach.hx",
 		"TendingReachInputs.hx",
+		"TendingCameraView.hx",
+		"TendingPoses.hx",
 		"TendingGeometryCache.hx",
 		"TendingReachSetupChecks.hx",
 		"TendingReachReuse.hx",

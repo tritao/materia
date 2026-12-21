@@ -8,7 +8,8 @@ import processkit.session.MissionPlayer;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 
-@:access(app.ProjectSourceTests) @:access(processkit.session.MissionPlayer) class OverheadArmTests {
+@:access(app.ProjectSourceTests) @:access(processkit.session.MissionPlayer) @:access(processkit.session
+  .MissionHandling) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
@@ -89,7 +90,7 @@ import spatialkit.Transform3;
         check(work.length == 1
           && Math.abs(work[0].position[0] - 2.8) < 0.005 && Math.abs(work[0].position[1] - workY - 1.5) < 0.005,
           "The carried part reaches the far table corner");
-        var make = mission.newHandlingByChannel.get(channel);
+        var make = mission.handling.makeRunner.get(channel);
         if (make == null) throw "Overhead arm cannot create coordinated motion";
         coordinated(simulation, mission, make().motion, xyz, channel, backend);
         Sys.println('overhead arm ($backend): $reachChecks table reach witnesses, two stations, checked coordinated XYZ motion');
@@ -156,7 +157,7 @@ import spatialkit.Transform3;
     var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true, [], rule);
     // Fitted gantry hardware has a nominal 3 mm gap. A stated 2 mm planning
     // margin leaves positive room for the continuous displacement certificate.
-    var scene = mission.weldCollisionScene(cast solver.manipulator, "arm/tool/cup", []);
+    var scene = mission.collisionScene(cast solver.manipulator, []);
     scene.description.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
       collisionkit.CollisionMarginClass.Air,
       0.002,

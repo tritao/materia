@@ -1,8 +1,8 @@
 package app;
 
+import cnckit.controller.RobotCellAlarm;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
 import materia.project.SceneScrewInvocation;
-import processkit.session.MissionAlarmCode;
 import robotkit.tool.ScrewdriverContract;
 import robotkit.world.RobotWorld;
 
@@ -49,7 +49,7 @@ class RequiredFasteningTests {
             }
           }
         }
-        if (injected.length != 2 || mission.failure == null || mission.alarmCode != MissionAlarmCode.FasteningFailure
+        if (injected.length != 2 || mission.failure == null || mission.alarmCode != RobotCellAlarm.FasteningFailure
           || mission.finished || mission.completed != 0 || mission.stepIndex != 0 || mission.screwRuns.length
           != 1)
           throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${mission.screwRuns.length}, injected ${injected.length}';

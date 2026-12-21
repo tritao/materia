@@ -12,7 +12,8 @@ class PneumaticGripperFeedback {
   public function new(blueprint:RobotRuntimeBlueprint, graspSensor:String) {
     var sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch") return;
-    var drives = [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
+    var drives =
+      [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
     if (drives.length != 1 || drives[0].channelB == null) return;
     var drive = drives[0];
     var couplings = [for (coupling in blueprint.couplings)

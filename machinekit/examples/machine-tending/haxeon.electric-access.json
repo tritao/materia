@@ -7,6 +7,8 @@
   "entry": "TendingElectricAccess",
   "sources": [
     "TendingReach.hx",
+    "TendingPoses.hx",
+    "TendingCameraView.hx",
     "TendingReachInputs.hx",
     "TendingGeometryCache.hx",
     "TendingReachSetupChecks.hx",

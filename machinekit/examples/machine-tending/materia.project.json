@@ -7,6 +7,11 @@
 		"infeed/blank-1-0", "infeed/blank-1-1", "infeed/blank-1-2"
 	],
 	"defaultEntrypoint": "cell",
+	"defaultVariant": "production",
+	"variants": [
+		{"id": "production", "label": "Four-part production", "summary": "Tends four blanks through the mill.", "entrypoint": "cell", "kind": "configuration"},
+		{"id": "offset-trays", "label": "Trays off their layout", "summary": "The same job with both trays set down off the certified layout, found by the wrist camera.", "entrypoint": "offsetTrays", "kind": "configuration"}
+	],
 	"build": {
 		"system": "haxeon",
 		"manifest": "haxeon.json"
@@ -17,6 +22,11 @@
 			"module": "TendingCell",
 			"function": "preview",
 			"cache": {}
+		},
+		"offsetTrays": {
+			"kind": "cad-preview",
+			"module": "TendingCell",
+			"function": "offsetTraysPreview"
 		}
 	}
 }

@@ -1,6 +1,5 @@
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robotics.CobotArm;
-import machinekit.robotics.CobotClass;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 
@@ -20,7 +19,7 @@ class TendingReachInputs {
     var cache = new TendingGeometryCache(persistent && customCell == null);
     this.cell = customCell == null ? new EnclosedBenchMill() : customCell;
     tool = TendingReach.tendingTool();
-    source = new CobotArm(Reach1300, tool);
+    source = new CobotArm(TendingReach.ARM_CLASS, tool);
     assembly = TendingReach.armAssembly(source);
     var mill = cache.scene("reach-mill", () -> AssemblyPreview.scene(this.cell, "reach-mill"));
     var arm = cache.scene("reach-arm", () -> AssemblyPreview.scene(assembly, "reach-arm"));

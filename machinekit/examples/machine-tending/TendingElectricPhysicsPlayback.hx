@@ -1,6 +1,5 @@
 import TendingSeatPolicy.TendingSeatOrientation;
 import materia.project.SceneArtifact;
-import processkit.session.MissionPlayer;
 import robotkit.runtime.*;
 import std.text.StringBuilder;
 
@@ -504,6 +503,8 @@ class TendingElectricPhysicsPlayback {
               cell.checkPlaced("outfeedTray", slot, deliveredProfile.seating);
               delivered++;
               route(station, selected, true, slot);
+            case Calibrate(_) | Reorient(_, _):
+              throw 'Unexpected pneumatic camera/reorientation operation in electric tending playback: $operation';
           }
           events.push({
             operation: Std.string(operation),

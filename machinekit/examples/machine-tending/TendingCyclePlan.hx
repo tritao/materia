@@ -1,26 +1,38 @@
+import TendingPoses.TendingGuide;
+import TendingPoses.TendingPose;
+import TendingPoses.TendingSite;
+import TendingPoses.TendingStance;
+import TendingPoses.TendingTray;
 import machinekit.robotics.DualArmGripperTool;
 
 /** Production operations before CAD frames and certified paths are resolved. */
 /**
  * The robot never reports itself clear: the machine's robot zone measures it. The door is asked
- * to close as the arm leaves in the legacy pneumatic sequence. The electric sequence returns
- * to park, clamps with the door open, and waits for full door closure before moving again.
+ * to close as the arm starts to leave the vise in the pneumatic sequence, and moves once the zone
+ * reads clear. The electric sequence returns to park, clamps with the door open, and waits for
+ * full door closure before moving again.
  */
 enum TendingOperation {
+  /** Calibrates the wrist camera from its views of the infeed tray, before production. */
+  Calibrate(tool:String);
+  /** Measures the infeed tray (pneumatic) and picks the slot's blank. */
   Collect(slot:Int, tool:String, fromTool:String, initial:Bool);
   OpenDoor;
   RequestDoorClose;
   DoorClosed;
   Unclamp;
   Clamp;
-  /** Places a blank; legacy mode also clamps here. Electric mode uses explicit Clamp after withdrawal. */
+  /** Places a blank; pneumatic mode also clamps here. Electric mode uses explicit Clamp after withdrawal. */
   Load(tool:String, fromTool:Null<String>);
   /** Leaves the vise after loading, through the loading route. */
   LeaveVise(tool:String);
   StartCycle;
   CycleReady;
+  /** Changes the empty tool posture outside the closed enclosure while the final cut runs. */
+  Reorient(tool:String, fromTool:String);
   Unload(slot:Int, tool:String);
   Retreat(tool:String);
+  /** Checks the outfeed slot is empty (pneumatic), then sets the finished part down in it. */
   Deliver(slot:Int, tool:String, fromTool:String, returnToStage:Bool);
 }
 
@@ -29,42 +41,52 @@ class TendingCyclePlanChecks {
     var a = DualArmGripperTool.TOOL_CHANNEL_A, b = DualArmGripperTool.TOOL_CHANNEL_B;
     var plan = TendingCyclePlan.bearingBlocks(), requests = plan.transferRequests();
     var closed = [for (request in requests) if (request.role == TendingTransferRole.Inventory) request];
-    var expected = [
-      {station: "infeed-0-0", tool: a, fromTool: a},
-      {station: "infeed-0-1", tool: b, fromTool: a},
-      {station: "outfeed-0-0", tool: a, fromTool: b},
-      {station: "infeed-0-2", tool: a, fromTool: b},
-      {station: "outfeed-0-1", tool: b, fromTool: a},
-      {station: "infeed-1-0", tool: b, fromTool: a},
-      {station: "outfeed-0-2", tool: a, fromTool: b},
-      {station: "outfeed-1-0", tool: b, fromTool: b}
+    var expected:Array<{site:TendingSite, tool:String}> = [
+      {site: Infeed(0, 0), tool: a},
+      {site: Infeed(0, 1), tool: b},
+      {site: Outfeed(0, 0), tool: a},
+      {site: Infeed(0, 2), tool: a},
+      {site: Outfeed(0, 1), tool: b},
+      {site: Infeed(1, 0), tool: b},
+      {site: Outfeed(0, 2), tool: a},
+      {site: Outfeed(1, 0), tool: a}
     ];
-    if (requests.length != 23 || closed.length
-      != expected.length) throw "Four-part production needs inventory, tray approach, startup and vise routes";
+    if (requests.length != 35 || closed.length != expected.length)
+      throw 'Four-part production needs calibration, look, inventory, tray approach, startup and vise routes, not ${requests.length}';
     for (index in 0...expected.length) {
       var actual = closed[index], fixture = expected[index];
-      if (actual.station != fixture.station || actual.tool != fixture.tool || actual.fromTool != fixture.fromTool)
-        throw 'Wrong tray inventory transition $index: ${actual.station}/${actual.tool}/${actual.fromTool}';
+      if (!TendingPoses.sameOptionalSite(actual.site, fixture.site) || actual.tool != fixture.tool
+        || actual.fromTool != fixture.tool
+        || !TendingPoses.same(actual.from, Look(TendingCyclePlan.trayOf(fixture.site), 0)))
+        throw 'Wrong tray inventory transition $index: ${TendingPoses.name(actual.to)}/${actual.tool}/${actual.fromTool}';
     }
+    var looks = [for (request in requests) if (request.role == TendingTransferRole.TrayLook) request];
+    if (looks.length != 6) throw 'Production needs six staging-to-look routes, not ${looks.length}';
+    var legs = [for (request in requests) if (request.role == TendingTransferRole.Calibration) request];
+    if (legs.length != TendingPoses.CALIBRATION_VIEWS + 1 || !TendingPoses.same(legs[0].from, Ready)
+      || !TendingPoses.same(legs[legs.length - 1].to, Look(InfeedTray, 0)))
+      throw "Calibration must run from the ready posture through every view to the infeed look";
     var cycles = 0, unloads = 0, deliveries = 0, exchanges = 0;
     for (operation in plan.operations()) switch operation {
-      case StartCycle:
-        cycles++;
-      case Unload(_, _):
-        unloads++;
-      case Deliver(_, _, _, _):
-        deliveries++;
-      case Load(_, fromTool):
-        if (fromTool != null) exchanges++;
-      case _:
-        {}
+      case StartCycle: cycles++;
+      case Unload(_, _): unloads++;
+      case Deliver(_, _, _, _): deliveries++;
+      case Load(_, fromTool): if (fromTool != null) exchanges++;
+      case _: {}
     }
-    if (cycles != 4 || unloads != 4 || deliveries != 4
-      || exchanges != 3) throw "Production sequence lost a cut, unload, delivery or dual-gripper exchange";
-    if (plan.exchangeCount(a,
-      b) != 2 || plan.exchangeCount(b, a) != 1) throw "Exchange ranking lost the production frequencies";
-    if (plan.retreatsAfterUnload(a)
-      || !plan.retreatsAfterUnload(b)) throw "Final retreat payload state does not follow the production sequence";
+    if (cycles != 4 || unloads != 4 || deliveries != 4 || exchanges != 3)
+      throw "Production sequence lost a cut, unload, delivery or dual-gripper exchange";
+    if (plan.exchangeCount(a, b) != 2 || plan.exchangeCount(b, a) != 1)
+      throw "Exchange ranking lost the production frequencies";
+    if (!plan.retreatsAfterUnload(a) || plan.retreatsAfterUnload(b))
+      throw "Final retreat payload state does not follow the production sequence";
+    var reorientations:Array<{tool:String, fromTool:String}> = [];
+    for (operation in plan.operations()) switch operation {
+      case Reorient(tool, fromTool): reorientations.push({tool: tool, fromTool: fromTool});
+      case _: {}
+    }
+    if (reorientations.length != 1 || reorientations[0].tool != a || reorientations[0].fromTool != b)
+      throw "Final unload needs one explicit empty-tool staging transition from B to A";
     var closing = false, deliveriesWhileClosing = 0, leavesWhileClosing = 0;
     for (operation in plan.operations()) switch operation {
       case RequestDoorClose:
@@ -83,33 +105,36 @@ class TendingCyclePlanChecks {
           if (returnToStage) throw "Only final delivery overlaps door closure";
           deliveriesWhileClosing++;
         }
-      case _:
-        {}
+      case _: {}
     }
-    if (closing
-      || deliveriesWhileClosing != 1) throw "Final delivery overlaps closure and still confirms the closed door";
+    if (closing || deliveriesWhileClosing != 1)
+      throw "Final delivery overlaps closure and still confirms the closed door";
     if (leavesWhileClosing != 5) throw "Every vise exit overlaps its measured door closure";
     var reordered = new TendingCyclePlan(2, 3, [5, 1]);
-    var alternate = [for (request in reordered.transferRequests()) if (request.role
-      == TendingTransferRole.Inventory) request];
-    var stations = ["infeed-1-2", "infeed-0-1", "outfeed-1-2", "outfeed-0-1"];
-    if (reordered.firstSlot != 5 || alternate.length != stations.length) throw "Reordered job lost its selected slots";
-    for (index in 0...stations.length) if (alternate[index].station
-      != stations[index]) throw "Production routes do not follow the selected row-major slot addresses";
+    var alternate =
+      [for (request in reordered.transferRequests()) if (request.role == TendingTransferRole.Inventory) request];
+    var sites:Array<TendingSite> = [Infeed(1, 2), Infeed(0, 1), Outfeed(1, 2), Outfeed(0, 1)];
+    if (reordered.firstSlot != 5 || alternate.length != sites.length) throw "Reordered job lost its selected slots";
+    for (index in 0...sites.length) if (!TendingPoses.sameOptionalSite(alternate[index].site, sites[index]))
+      throw "Production routes do not follow the selected row-major slot addresses";
     reject(() -> new TendingCyclePlan(2, 3, []));
     reject(() -> new TendingCyclePlan(2, 3, [1, 1]));
     reject(() -> new TendingCyclePlan(2, 3, [6]));
     var approaches = [for (request in requests) if (request.role == TendingTransferRole.TrayApproach) request];
     var starts = [for (request in requests) if (request.role == TendingTransferRole.Startup) request];
-    if (approaches.length != 8 || starts.length != 1 || starts[0].fromPose != "ready"
-      || starts[0].toPose != "infeed-0-0-clearance") throw "Production lost its approach or startup certificates";
+    if (approaches.length != 8 || starts.length != 1 || !TendingPoses.same(starts[0].from, Look(InfeedTray, 0))
+      || !TendingPoses.same(starts[0].to, At(Infeed(0, 0), Clearance)))
+      throw "Production lost its approach or startup certificates";
     for (index in 0...approaches.length) {
       var route = approaches[index], fixture = expected[index];
-      if (route.fromPose != fixture.station + "-clearance" || route.toPose != fixture.station + "-approach"
-        || route.tool != fixture.tool || route.fromTool != fixture.tool || route.door
-        != TendingTransferDoor.Closed) throw "Tray approach certificate does not match its actual tool and endpoints";
+      if (!TendingPoses.same(route.from, At(fixture.site, Clearance))
+        || !TendingPoses.same(route.to, At(fixture.site, Approach)) || route.tool != fixture.tool
+        || route.fromTool != fixture.tool || route.door != TendingTransferDoor.Closed)
+        throw "Tray approach certificate does not match its actual tool and endpoints";
     }
-    trace("Tending production plan passed: 23 requested transfers, 17 closed-door routes");
+    var closedDoor = [for (request in requests) if (request.door == TendingTransferDoor.Closed) request].length;
+    if (closedDoor != 29) throw 'Production needs 29 closed-door routes, not $closedDoor';
+    trace('Tending production plan passed: ${requests.length} requested transfers, $closedDoor closed-door routes');
   }
 
   static function reject(make:Void->TendingCyclePlan):Void {
@@ -126,21 +151,34 @@ enum TendingTransferDoor {
   Closed;
 }
 enum TendingTransferRole {
+  /** Between the two empty-tool staging postures, with the door closed. */
+  Reorientation;
+  /** From a tray's look over it to a slot's clearance. */
   Inventory;
   TrayApproach;
+  /** From the camera's last calibration view, its look over the infeed tray, to the first slot. */
   Startup;
   ViseEntry;
   Exchange;
+  /** From the outside staging to the camera's look over a tray. */
+  TrayLook;
+  /** Between the camera's calibration views, from the ready posture to its look over the infeed tray. */
+  Calibration;
 }
 
+/**
+ * One certified path production needs. Its role, site and both tools identify it: the site is the tray slot or
+ * vise end the path serves, and null only for the exchange between the two grippers.
+ */
 typedef TendingTransferRequest = {
-  var station:String;
+  var role:TendingTransferRole;
+  var site:Null<TendingSite>;
   var tool:String;
   var fromTool:String;
-  var fromPose:String;
-  var toPose:String;
+  /** The pose `fromTool` starts at; `to` is the pose `tool` ends at. */
+  var from:TendingPose;
+  var to:TendingPose;
   var door:TendingTransferDoor;
-  var role:TendingTransferRole;
 }
 
 /** One production sequence owns both mission ordering and the paths it needs. */
@@ -156,8 +194,8 @@ class TendingCyclePlan {
   public static function electricBearingBlocks():TendingCyclePlan return new TendingCyclePlan(2, 3, [0, 1, 2, 3], true);
 
   public function new(rows:Int, columns:Int, slots:Array<Int>, electricProcess:Bool = false) {
-    if (rows < 1 || columns < 1
-      || slots == null || slots.length == 0) throw "Tending production needs a tray grid and at least one infeed slot";
+    if (rows < 1 || columns < 1 || slots == null || slots.length == 0)
+      throw "Tending production needs a tray grid and at least one infeed slot";
     this.electricProcess = electricProcess;
     this.rows = rows;
     this.columns = columns;
@@ -186,7 +224,7 @@ class TendingCyclePlan {
         sequence.push(CycleReady);
         sequence.push(OpenDoor);
         sequence.push(Unload(slot, tool));
-        sequence.push(Retreat(tool)); // Return through the certified common park; no unverified exchange path.
+        sequence.push(Retreat(tool));
         if (hasNext) {
           sequence.push(Load(nextTool, null));
           sequence.push(LeaveVise(nextTool));
@@ -200,6 +238,7 @@ class TendingCyclePlan {
       return;
     }
     sequence = [
+      Calibrate(toolFor(0)),
       Collect(firstSlot, toolFor(0), toolFor(0), true),
       OpenDoor,
       Unclamp,
@@ -211,19 +250,21 @@ class TendingCyclePlan {
     ];
     for (cycle in 0...slots.length) {
       var slot = slots[cycle], tool = toolFor(cycle), hasNext = cycle + 1 < slots.length;
-      var nextTool = hasNext ? toolFor(cycle + 1) : tool;
+      var unloadTool = hasNext ? tool : DualArmGripperTool.TOOL_CHANNEL_A;
+      var nextTool = hasNext ? toolFor(cycle + 1) : unloadTool;
       if (hasNext) sequence.push(Collect(slots[cycle + 1], nextTool, tool, false));
+      else if (unloadTool != tool) sequence.push(Reorient(unloadTool, tool));
       sequence.push(CycleReady);
       sequence.push(OpenDoor);
-      sequence.push(Unload(slot, tool));
+      sequence.push(Unload(slot, unloadTool));
       if (hasNext) sequence.push(Load(nextTool, tool));
       sequence.push(RequestDoorClose);
-      sequence.push(hasNext ? LeaveVise(nextTool) : Retreat(tool));
+      sequence.push(hasNext ? LeaveVise(nextTool) : Retreat(unloadTool));
       if (hasNext) {
         sequence.push(DoorClosed);
         sequence.push(StartCycle);
       }
-      sequence.push(Deliver(slot, tool, nextTool, hasNext));
+      sequence.push(Deliver(slot, unloadTool, nextTool, hasNext));
       if (!hasNext) sequence.push(DoorClosed);
     }
   }
@@ -234,10 +275,8 @@ class TendingCyclePlan {
   public function exchangeCount(fromTool:String, tool:String):Int {
     var count = 0;
     for (operation in sequence) switch operation {
-      case Load(destination, source):
-        if (source == fromTool && destination == tool) count++;
-      case _:
-        {}
+      case Load(destination, source): if (source == fromTool && destination == tool) count++;
+      case _: {}
     }
     return count;
   }
@@ -245,115 +284,157 @@ class TendingCyclePlan {
   /** Only the final unload retreats carrying its finish instead of exchanging it. */
   public function retreatsAfterUnload(tool:String):Bool {
     for (operation in sequence) switch operation {
-      case Retreat(heldTool):
-        if (heldTool == tool) return true;
-      case _:
-        {}
+      case Retreat(heldTool): if (heldTool == tool) return true;
+      case _: {}
     }
     return false;
   }
   public function rowOf(slot:Int):Int return Std.int(slot / columns);
   public function columnOf(slot:Int):Int return slot % columns;
 
-  static function toolFor(cycle:Int):String return cycle % 2
-    == 0 ? DualArmGripperTool.TOOL_CHANNEL_A : DualArmGripperTool.TOOL_CHANNEL_B;
+  static function toolFor(cycle:Int):String return cycle % 2 == 0 ? DualArmGripperTool.TOOL_CHANNEL_A
+    : DualArmGripperTool.TOOL_CHANNEL_B;
 
-  function trayStation(slot:Int,
-      outfeed:Bool):String return (outfeed ? "outfeed-" : "infeed-") + rowOf(slot) + "-" + columnOf(slot);
-  public static function approachRoute(station:String):String return "approach/" + station;
-  public static function startupRoute(station:String):String return "startup/" + station;
+  public function infeedSite(slot:Int):TendingSite return Infeed(rowOf(slot), columnOf(slot));
+  public function outfeedSite(slot:Int):TendingSite return Outfeed(rowOf(slot), columnOf(slot));
+
+  /** Whether two requests name the same certified path. */
+  public static function sameRequest(a:TendingTransferRequest, b:TendingTransferRequest):Bool
+    return a.role == b.role && TendingPoses.sameOptionalSite(a.site, b.site) && a.tool == b.tool
+      && a.fromTool == b.fromTool && TendingPoses.same(a.from, b.from) && TendingPoses.same(a.to, b.to);
+
+  /** The order the camera calibrates in: its tilted views, then its straight-down look, which it measures from too. */
+  public static function calibrationViews():Array<Int>
+    return [for (view in 1...TendingPoses.CALIBRATION_VIEWS + 1) view].concat([0]);
+
+  public static function trayOf(site:TendingSite):TendingTray return switch site {
+    case Infeed(_, _): InfeedTray;
+    case Outfeed(_, _): OutfeedTray;
+    case _: throw "A vise is no tray";
+  };
+
+  /** The staging route to the camera's look over `tray`, from `fromTool`'s staging posture, for `tool`'s work there. */
+  public static function trayLook(tray:TendingTray, tool:String, fromTool:String):TendingTransferRequest return {
+    role: TrayLook,
+    site: null,
+    tool: tool,
+    fromTool: fromTool,
+    from: Guide(OutsideStaging),
+    to: Look(tray, 0),
+    door: Closed
+  };
+
+  /** From the look over a slot's tray to that slot's clearance. */
+  public static function inventory(site:TendingSite, tool:String):TendingTransferRequest return {
+    role: Inventory,
+    site: site,
+    tool: tool,
+    fromTool: tool,
+    from: Look(trayOf(site), 0),
+    to: At(site, Clearance),
+    door: Closed
+  };
+
+  public static function startup(site:TendingSite, tool:String):TendingTransferRequest return {
+    role: Startup,
+    site: site,
+    tool: tool,
+    fromTool: tool,
+    from: Look(InfeedTray, 0),
+    to: At(site, Clearance),
+    door: Closed
+  };
+
+  /** One leg of the calibration views: from the ready posture or view `view`, to view `next`. */
+  public static function calibration(view:Null<Int>, next:Int, tool:String):TendingTransferRequest return {
+    role: Calibration,
+    site: null,
+    tool: tool,
+    fromTool: tool,
+    from: view == null ? Ready : Look(InfeedTray, view),
+    to: Look(InfeedTray, next),
+    door: Closed
+  };
+
+  public static function trayApproachRoute(site:TendingSite, tool:String):TendingTransferRequest return {
+    role: TrayApproach,
+    site: site,
+    tool: tool,
+    fromTool: tool,
+    from: At(site, Clearance),
+    to: At(site, Approach),
+    door: Closed
+  };
+
+  public static function viseEntry(site:TendingSite, tool:String):TendingTransferRequest return {
+    role: ViseEntry,
+    site: site,
+    tool: tool,
+    fromTool: tool,
+    from: Guide(OutsideStaging),
+    to: At(site, Approach),
+    door: Open
+  };
+
+  public static function reorientation(tool:String, fromTool:String):TendingTransferRequest return {
+    role: Reorientation,
+    site: null,
+    tool: tool,
+    fromTool: fromTool,
+    from: Guide(OutsideStaging),
+    to: Guide(OutsideStaging),
+    door: Closed
+  };
+
+  public static function exchange(tool:String, fromTool:String):TendingTransferRequest return {
+    role: Exchange,
+    site: null,
+    tool: tool,
+    fromTool: fromTool,
+    from: At(Vise, Approach),
+    to: At(ViseLoad, Approach),
+    door: Open
+  };
 
   /** Every exported move consumes one of these complete, conservatively checked paths. */
   public function transferRequests():Array<TendingTransferRequest> {
     var result:Array<TendingTransferRequest> = [];
     for (operation in sequence) switch operation {
+      case Calibrate(tool):
+        var previous:Null<Int> = null;
+        for (view in calibrationViews()) {
+          add(result, calibration(previous, view, tool));
+          previous = view;
+        }
       case Collect(slot, tool, fromTool, initial):
-        var station = trayStation(slot, false);
-        add(result,
-          {
-            station: station,
-            tool: tool,
-            fromTool: fromTool,
-            fromPose: "outside staging",
-            toPose: station + "-clearance",
-            door: Closed,
-            role: Inventory
-          });
-        trayApproach(result, station, tool);
-        if (initial) add(result,
-          {
-            station: startupRoute(station),
-            tool: tool,
-            fromTool: tool,
-            fromPose: "ready",
-            toPose: station + "-clearance",
-            door: Closed,
-            role: Startup
-          });
+        var site = infeedSite(slot);
+        if (initial) add(result, startup(site, tool));
+        // Every collection returns through the infeed look to its staging; later ones also arrive that way.
+        add(result, trayLook(InfeedTray, tool, fromTool));
+        add(result, inventory(site, tool));
+        add(result, trayApproachRoute(site, tool));
       case Load(tool, fromTool):
         // Loading always leaves through this route, including after an exchange.
-        vise(result, "vise-load", tool);
-        if (fromTool != null) add(result,
-          {
-            station: "exchange",
-            tool: tool,
-            fromTool: fromTool,
-            fromPose: "vise-approach",
-            toPose: "vise-load-approach",
-            door: Open,
-            role: Exchange
-          });
-      case LeaveVise(tool):
-        vise(result, "vise-load", tool);
-      case Unload(_, tool):
-        vise(result, "vise", tool);
-      case Retreat(tool):
-        vise(result, "vise", tool);
+        add(result, viseEntry(ViseLoad, tool));
+        if (fromTool != null) add(result, exchange(tool, fromTool));
+      case LeaveVise(tool): add(result, viseEntry(ViseLoad, tool));
+      case Unload(_, tool): add(result, viseEntry(Vise, tool));
+      case Retreat(tool): add(result, viseEntry(Vise, tool));
+      case Reorient(tool, fromTool): add(result, reorientation(tool, fromTool));
       case Deliver(slot, tool, fromTool, _):
-        var station = trayStation(slot, true);
-        add(result,
-          {
-            station: station,
-            tool: tool,
-            fromTool: fromTool,
-            fromPose: "outside staging",
-            toPose: station + "-clearance",
-            door: Closed,
-            role: Inventory
-          });
-        trayApproach(result, station, tool);
-      case _:
-        {}
+        var site = outfeedSite(slot);
+        add(result, trayLook(OutfeedTray, tool, fromTool));
+        add(result, inventory(site, tool));
+        add(result, trayApproachRoute(site, tool));
+      case _: {}
     }
     return result;
   }
 
-  static function vise(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(result,
-    {
-      station: station,
-      tool: tool,
-      fromTool: tool,
-      fromPose: "outside staging",
-      toPose: station + "-approach",
-      door: Open,
-      role: ViseEntry
-    });
-  static function trayApproach(result:Array<TendingTransferRequest>, station:String, tool:String):Void add(result,
-    {
-      station: approachRoute(station),
-      tool: tool,
-      fromTool: tool,
-      fromPose: station + "-clearance",
-      toPose: station + "-approach",
-      door: Closed,
-      role: TrayApproach
-    });
-
   static function add(result:Array<TendingTransferRequest>, request:TendingTransferRequest):Void {
-    for (previous in result) if (previous.station == request.station
-      && previous.tool == request.tool && previous.fromTool == request.fromTool) {
-      if (previous.fromPose != request.fromPose || previous.toPose != request.toPose || previous.door != request.door
-        || previous.role != request.role) throw 'Conflicting tending certificate for ${request.station}';
+    for (previous in result) if (sameRequest(previous, request)) {
+      if (previous.door != request.door)
+        throw 'Conflicting tending certificate for ${TendingPoses.name(request.to)}';
       return;
     }
     result.push(request);

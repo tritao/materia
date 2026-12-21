@@ -1,6 +1,6 @@
 package app;
 
-import processkit.session.MissionAlarmCode;
+import cnckit.controller.RobotCellAlarm;
 import robotkit.world.RobotWorld;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
@@ -28,7 +28,7 @@ class RobotOnlyRecoveryTests {
           simulation.step();
           if (mission.failure != null) break;
         }
-        if (mission.failure == null || mission.alarmCode != MissionAlarmCode.EmergencyStop)
+        if (mission.failure == null || mission.alarmCode != RobotCellAlarm.EmergencyStop)
           throw 'Robot-only stop must fail with the emergency alarm: ${mission.failure}, alarm ${mission.alarmCode}';
         var completed = mission.completed, step = mission.stepIndex;
         if (!simulation.retryFailedStep()) throw "Robot-only mission must accept local retry";

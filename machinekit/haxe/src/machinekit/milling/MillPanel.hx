@@ -18,7 +18,9 @@ class MillPanel extends MachineComponent {
   public function new(width:Float, depth:Float, height:Float, material:String = "steel") {
     if (!(width > 0) || !(depth > 0)
       || !(height > 0) || !Math.isFinite(width + depth + height)) throw "Mill panel needs finite positive dimensions";
-    super('MILL-PANEL-${width}x${depth}x${height}-$material', "Fabricated mill panel", material);
+    super('MILL-PANEL-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}-$material',
+      "Fabricated mill panel",
+      material);
     addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;

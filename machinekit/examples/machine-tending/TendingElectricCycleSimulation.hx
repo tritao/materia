@@ -195,6 +195,8 @@ class TendingElectricCycleSimulation {
             held.remove(side(tool));
             delivered.set(slot, true);
             withdraw(row);
+          case Calibrate(_) | Reorient(_, _):
+            throw 'Unexpected pneumatic camera/reorientation operation in electric tending cycle: $operation';
         }
         events.push({
           operation: Std.string(operation),

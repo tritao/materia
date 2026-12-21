@@ -20,6 +20,8 @@ package motionkit.planner;
 class RrtConnect implements MotionPlanner {
   public final space:PlannerSpace;
   public var seed:Int;
+  /** Connect checked guide points first, then bias one sample in four; all collision checks remain active. */
+  public var hints:Array<Array<Float>> = [];
   public var maxIterations:Int = 5000;
   public var step:Float = 0.3;
   public var shortcutRounds:Int = 64;
@@ -64,13 +66,72 @@ class RrtConnect implements MotionPlanner {
     var goalProblem = timed(() -> space.invalid(goal));
     if (goalProblem != null) return failed('goal in collision: $goalProblem', 0, 0, began);
     if (clear([start, goal])[0]) return done([start.copy(), goal.copy()], 0, 2, began);
+    var guided:Array<Array<Float>> = [];
+    for (hint in hints) {
+      var valid = hint != null && hint.length == n;
+      if (valid) for (k in 0...n)
+        if (!Math.isFinite(hint[k]) || hint[k] < lower[k] || hint[k] > upper[k]) valid = false;
+      if (valid && timed(() -> space.invalid(hint)) == null) guided.push(hint.copy());
+    }
     var rng = new PlannerRandom(seed);
+    if (guided.length > 0) {
+      // At most 32 vertices bound this optional visibility pass to 496 edges.
+      // Guides are proposals, not mandatory stops or cached collision answers.
+      var vertices = [start, goal].concat(guided.slice(0, 30));
+      var edges:Array<Float> = [], first:Array<Int> = [], second:Array<Int> = [];
+      for (i in 0...vertices.length) for (j in i + 1...vertices.length) {
+        for (value in vertices[i]) edges.push(value);
+        for (value in vertices[j]) edges.push(value);
+        first.push(i);
+        second.push(j);
+      }
+      edgeChecks += first.length;
+      var checking = Sys.time();
+      var checked = space.edgesClear(edges, first.length);
+      checkSeconds += Sys.time() - checking;
+      var neighbours = [for (_ in vertices) new Array<Int>()];
+      for (i in 0...checked.length) if (checked[i]) {
+        neighbours[first[i]].push(second[i]);
+        neighbours[second[i]].push(first[i]);
+      }
+      var parent = [for (_ in vertices) -1], cost = [for (_ in vertices) Math.POSITIVE_INFINITY];
+      var visited = [for (_ in vertices) false];
+      parent[0] = 0;
+      cost[0] = 0.0;
+      for (_ in 0...vertices.length) {
+        var at = -1, nearest = Math.POSITIVE_INFINITY;
+        for (i in 0...vertices.length) if (!visited[i] && cost[i] < nearest) {
+          at = i;
+          nearest = cost[i];
+        }
+        if (at < 0 || at == 1) break;
+        visited[at] = true;
+        for (neighbour in neighbours[at]) if (!visited[neighbour]) {
+          var proposed = cost[at] + PlannerTree.distance(vertices[at], vertices[neighbour]);
+          if (proposed < cost[neighbour]) {
+            parent[neighbour] = at;
+            cost[neighbour] = proposed;
+          }
+        }
+      }
+      if (parent[1] >= 0) {
+        var proposal = [goal.copy()], at = 1;
+        while (at != 0) {
+          at = parent[at];
+          proposal.push(vertices[at].copy());
+        }
+        proposal.reverse();
+        return done(shortcut(proposal, rng), 0, vertices.length, began);
+      }
+    }
     var a = new PlannerTree(n, kdThreshold), b = new PlannerTree(n, kdThreshold);
     a.add(start, -1);
     b.add(goal, -1);
     var aIsStart = true;
     for (iteration in 0...maxIterations) {
-      var sample = [for (k in 0...n) lower[k] + (upper[k] - lower[k]) * rng.next()];
+      var sample = guided.length > 0 && iteration % 4 == 0
+        ? guided[Std.int(iteration / 4) % guided.length]
+        : [for (k in 0...n) lower[k] + (upper[k] - lower[k]) * rng.next()];
       var near = a.nearest(sample);
       var from = a.node(near);
       var to = steer(from, sample);

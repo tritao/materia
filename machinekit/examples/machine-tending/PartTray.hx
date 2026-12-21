@@ -1,14 +1,15 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.milling.MillPanel;
+import machinekit.vision.FiducialMarker;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef PartTraySlot = {
   var name:String;
+  var row:Int;
+  var column:Int;
   var frame:AssemblyFrame;
 }
 typedef PartTrayPlaceTarget = {
@@ -23,9 +24,21 @@ typedef PartTrayCollisionPiece = {
   var height:Float;
 }
 
-/** A fixed grid tray built from separate seat rails and chamfered corner pads. */
+/**
+ * A fixed grid tray built from separate seat rails and chamfered corner pads. When `firstMarkerId >= 0`,
+ * it sits on a base plate that also carries four fiducial markers beyond the rails' ends, one at each corner,
+ * for a camera to register the tray by; the base plate's top face is z = 0 of the rails.
+ */
 class PartTray extends MachineAssembly {
   public static inline final EDGE_MARGIN:Float = 20;
+  /** The base plate under the rails and markers. */
+  public static inline final BASE_THICKNESS:Float = 3;
+  public static inline final BASE:String = "base";
+  /** ArUco 4x4_50 markers, 20 mm with their border; their labels add a one-cell quiet zone. */
+  public static inline final MARKER_DICTIONARY:Int = 1;
+  public static inline final MARKER_MM:Float = 20;
+  /** Gap between the rails' ends and a marker label. */
+  public static inline final MARKER_GAP:Float = 4;
   public static inline final PAD_HEIGHT:Float = 6;
   public static inline final RAIL_HEIGHT:Float = 8;
   public static inline final SEAT_Z:Float = PAD_HEIGHT + RAIL_HEIGHT;
@@ -41,11 +54,24 @@ class PartTray extends MachineAssembly {
   public final pitchY:Float;
   public final width:Float;
   public final depth:Float;
+  /** The base plate's footprint: the rails' frame plus a marker label and its gap at each end when marked. */
+  public final footprintWidth:Float;
+  public final footprintDepth:Float;
+  /** The marker ids, corner by corner: (-x, -y), (+x, -y), (-x, +y), (+x, +y). Empty when unmarked. */
+  public final markerIds:Array<Int>;
   final pieces:Array<PartTrayCollisionPiece> = [];
 
-  public function new(rows:Int, columns:Int, partWidth:Float, partDepth:Float, pitchX:Float, pitchY:Float) {
+  public function new(rows:Int,
+      columns:Int,
+      partWidth:Float,
+      partDepth:Float,
+      pitchX:Float,
+      pitchY:Float,
+      firstMarkerId:Int = -1) {
     super();
     group("Parts storage");
+    if (firstMarkerId >= 0 && firstMarkerId + 4 > 50)
+      throw "Part tray markers need four ids of the 4x4_50 dictionary";
     if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth)
       || !positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH || pitchY < partDepth
       + PAD_EDGE_DEPTH)
@@ -58,6 +84,27 @@ class PartTray extends MachineAssembly {
     this.pitchY = pitchY;
     width = (columns - 1) * pitchX + partWidth + 2 * EDGE_MARGIN;
     depth = (rows - 1) * pitchY + partDepth + 2 * EDGE_MARGIN;
+    if (firstMarkerId >= 0) {
+      var label = new FiducialMarker(MARKER_DICTIONARY, firstMarkerId, MARKER_MM).sideMm();
+      footprintWidth = width + 2 * (MARKER_GAP + label);
+      footprintDepth = depth;
+      markerIds = [for (index in 0...4) firstMarkerId + index];
+      addBox(BASE, footprintWidth, footprintDepth, BASE_THICKNESS, 0, 0, -BASE_THICKNESS);
+      for (index in 0...4) {
+        var side = index % 2 == 0 ? -1 : 1, end = index < 2 ? -1 : 1;
+        var marker = new FiducialMarker(MARKER_DICTIONARY, markerIds[index], MARKER_MM);
+        var frame = AssemblyFrames.translation(side * (width / 2 + MARKER_GAP + label / 2),
+          end * (depth / 2 - label / 2),
+          0);
+        addComponent(markerOccurrence(index), marker, frame);
+        pieces.push({id: markerOccurrence(index), frame: frame, width: label, depth: label,
+          height: marker.thicknessMm});
+      }
+    } else {
+      footprintWidth = width;
+      footprintDepth = depth;
+      markerIds = [];
+    }
 
     // The cross rails carry the four small seat pads in each pocket. The outer
     // rails tie the rows together into a rigid frame. Every piece remains a
@@ -105,6 +152,9 @@ class PartTray extends MachineAssembly {
     }
   }
 
+  /** The occurrence of the marker at corner `index` (see `markerIds`). */
+  public static function markerOccurrence(index:Int):String return 'marker$index';
+
   public function slot(row:Int, column:Int):String {
     if (row < 0 || row >= rows
       || column < 0 || column >= columns) throw 'Part tray slot $row-$column is outside ${rows}x${columns}';
@@ -133,13 +183,36 @@ class PartTray extends MachineAssembly {
 
   public function seatFrames():Array<PartTraySlot> {
     var result:Array<PartTraySlot> = [];
-    for (row in 0...rows) for (column in 0...columns) result.push({name: slot(row, column), frame: seat(row, column)});
+    for (row in 0...rows) for (column in 0...columns) result.push({
+      name: slot(row, column),
+      row: row,
+      column: column,
+      frame: seat(row, column)
+    });
+    return result;
+  }
+
+  /** Outer corners of the four marker labels on their printed plane, in the tray's frame (mm). */
+  public function markerFootprintCorners():Array<{x:Float, y:Float, z:Float}> {
+    var z = new FiducialMarker(MARKER_DICTIONARY, markerIds.length == 0 ? 0 : markerIds[0], MARKER_MM).thicknessMm;
+    return [for (x in [-footprintWidth / 2, footprintWidth / 2]) for (y in [-footprintDepth / 2, footprintDepth / 2])
+      {x: x, y: y, z: z}];
+  }
+
+  /** The four top corners of each marker label, in tray coordinates (mm). */
+  public function markerLabelCorners():Array<Array<Float>> {
+    var labels = [for (index in 0...4) markerOccurrence(index)], result:Array<Array<Float>> = [];
+    for (piece in pieces) if (labels.indexOf(piece.id) >= 0)
+      for (x in [-piece.width / 2, piece.width / 2]) for (y in [-piece.depth / 2, piece.depth / 2]) {
+      var point = AssemblyFrames.transformPoint(piece.frame, x, y, piece.height);
+      result.push([point.x, point.y, point.z]);
+    }
     return result;
   }
 
   /** Exact convex box hulls for the independent rail and seat members, in tray coordinates. */
-  public function collisionPieces():Array<{id:String,
-    frame:AssemblyFrame, vertices:Array<Float>}> return [for (piece in pieces) {
+  public function collisionPieces():Array<{id:String, frame:AssemblyFrame,
+    vertices:Array<Float>}> return [for (piece in pieces) {
       var vertices:Array<Float> = [];
       for (x in [-piece.width * 0.5, piece.width * 0.5]) for (y in [-piece.depth * 0.5, piece.depth * 0.5]) for (z in [
         0.0,
@@ -213,22 +286,23 @@ class PartTraySeatPad extends MachineComponent {
     }
     return b.label(b.loft([section(0, width, depth), section(height, width - 2 * chamfer, depth)], true), "Seat pad");
   }
-
 }
 
 class PartTrayChecks {
   public static function run():Void {
-    var tray = new PartTray(2, 3, 60, 60, 80, 80);
+    var tray = new PartTray(2, 3, 60, 60, 80, 80, 0);
     if (tray.width != 260 || tray.depth != 180 || tray.connectorNames().length != 6 || tray.collisionPieces().length
-      != 30) throw 'Part tray frame, seats or separate collision pieces changed: ${tray.width}x${tray.depth}, '
+      != 35) throw 'Part tray frame, seats or separate collision pieces changed: ${tray.width}x${tray.depth}, '
       + '${tray.connectorNames().length} seats, ${tray.collisionPieces().length} bodies';
     var first = tray.seat(0, 0), last = tray.seat(1, 2);
     if (first.x != -80 || first.y != -40 || first.z != 14 || last.x != 80
       || last.y != 40 || last.z != 14) throw 'Part tray seat datums do not follow the configured grid: $first / $last';
     for (piece in tray.collisionPieces()) if (piece.vertices.length
       != 24) throw 'Part tray piece "${piece.id}" is not an independent convex box';
+    var unmarked = new PartTray(2, 3, 60, 60, 80, 80);
+    if (unmarked.collisionPieces().length != 30) throw "Unmarked part tray lost its 30 rail/seat bodies";
     var rejected = false;
-    try new PartTray(2, 2, 60, 60, 71, 80) catch (_:Dynamic) rejected = true;
+    try new PartTray(2, 2, 60, 60, 71, 80, 0) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Part tray accepted overlapping seat frames";
   }
 }

@@ -1,8 +1,8 @@
 package app;
 
 import app.ProjectSourceSuite.ProjectSourceCase;
+import cnckit.controller.RobotCellAlarm;
 import materia.assembly.AssemblyFrames;
-import processkit.session.MissionAlarmCode;
 import processkit.session.MissionPlayer;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import robotkit.world.RobotWorld;
@@ -120,7 +120,7 @@ import robotkit.world.RobotWorld;
                 if (fastening.failure != null) break;
               }
               if (fastening.failure == null
-                || fastening.alarmCode != MissionAlarmCode.EmergencyStop || fastening.completed != 1 || handling.failure
+                || fastening.alarmCode != RobotCellAlarm.EmergencyStop || fastening.completed != 1 || handling.failure
                 != null) throw "Interrupted fastening must stop only its controller before completing the screw";
               if (!simulation.retryFailedStep()) throw "Interrupted fastening must accept local retry";
               for (_ in 0...20) {
@@ -297,7 +297,7 @@ import robotkit.world.RobotWorld;
         clock = simulation.activeSession();
       if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
       simulation.stop();
-      var seat = @:privateAccess mission.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
+      var seat = @:privateAccess mission.handling.liveConnectorFrame({occurrence: "table", connector: "plateSeat"});
       var plate = mission.assemblyParts.get("project:work/plate"),
         housing = mission.assemblyParts.get("project:work/flange/housing");
       function stage(part:SimulationAssemblyPart,
@@ -338,7 +338,7 @@ import robotkit.world.RobotWorld;
             name: frame.sensorId, value: frame.values.length == 0 ? -1.0 : frame.values.get(0)
           }];
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
-          if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(gripper.commandChannel,
+          if (tools != null) for (gripper in tools.grippers) if (StringTools.contains(gripper.graspSensor,
             "gripperB")) {
             var contacts = [for (contact in mission.simulation.robotContacts(gripper.runtime)) if (contact.active
               && gripper.contactLinks.indexOf(contact.linkIndex) >= 0) {
@@ -396,7 +396,7 @@ import robotkit.world.RobotWorld;
         simulation.step();
         if (handling.failure != null) break;
       }
-      if (handling.failure == null || handling.alarmCode != MissionAlarmCode.EmergencyStop
+      if (handling.failure == null || handling.alarmCode != RobotCellAlarm.EmergencyStop
         || fastening.failure != null) throw "Targeted handling stop must fail only its own program";
       var completed = handling.completed;
       if (!simulation.retryFailedStep()) throw "Robot-only handling stop must accept local retry";

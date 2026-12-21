@@ -133,7 +133,7 @@ class FixtureExport {
     var pitch:Array<Float> = config.trayPitchMm, centre:Array<Float> = config.trayTableCenterMm;
     var top:Float = config.trayTableTopMm, offset:Float = config.trayBankOffsetMm;
     var rows:Int = config.trayRows, columns:Int = config.trayColumns;
-    var bank = new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1]);
+    var bank = new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], 0);
     trays.include("table",
       new TendingCellTable(bank.width, bank.depth, top, offset),
       AssemblyFrames.translation(centre[0], centre[1], centre[2]));
@@ -141,7 +141,7 @@ class FixtureExport {
       var name = index == 0 ? "infeed" : "outfeed";
       var placement = AssemblyFrames.translation(centre[0] + (index == 0 ? -offset : offset), centre[1], top);
       trays.include(name,
-        new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1]),
+        new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], index * 4),
         placement);
       for (row in 0...rows) for (column in 0...columns) seats.push({
         name: '$name-$row-$column',
@@ -152,8 +152,13 @@ class FixtureExport {
     std.fs.Files.write(directory + "/trays.mtrg", trayBytes).unwrap();
     var production = TendingCyclePlan.bearingBlocks();
     var transfers = [for (request in production.transferRequests()) {
-      station: request.station, tool: request.tool, fromTool: request.fromTool,
-      fromPose: request.fromPose, toPose: request.toPose, door: Std.string(request.door), role: Std.string(request.role)
+      station: request.site == null ? Std.string(request.role) : TendingPoses.siteName(request.site),
+      tool: request.tool,
+      fromTool: request.fromTool,
+      fromPose: TendingPoses.name(request.from),
+      toPose: TendingPoses.name(request.to),
+      door: Std.string(request.door),
+      role: Std.string(request.role)
     }];
     var mass = effector.massPropertiesAtMount();
     var centreZ = AssemblyFrames.transformPoint(AssemblyFrames.fromRotationMatrix(0, 0, 0,

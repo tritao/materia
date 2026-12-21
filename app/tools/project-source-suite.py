@@ -106,6 +106,8 @@ def main() -> int:
     signal.signal(signal.SIGTERM, stop_all)
 
     while pending or running:
+        if failed and args.stop_on_failure and not running:
+            break
         launched = False
         if pending and len(running) < args.jobs and not (failed and args.stop_on_failure):
             name = pending[0]

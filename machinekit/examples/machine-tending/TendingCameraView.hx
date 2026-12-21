@@ -1,0 +1,55 @@
+import materia.project.SceneArtifact.SceneArtifactCameraModel;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
+/** A planned camera view must contain every label and its quiet zone; corners are world metres. */
+class TendingCameraView {
+  public static inline final EDGE_MARGIN_PIXELS:Float = 2.0;
+
+  public static function contains(model:SceneArtifactCameraModel,
+      worldTCamera:Transform3,
+      corners:Array<Vec3>):Bool {
+    var inverse = worldTCamera.inverse();
+    for (corner in corners) {
+      var p = inverse.transformPointVec(corner);
+      if (!Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.z) || p.x < model.nearPlane
+        || p.x > model.farPlane) return false;
+      var u = model.cx - model.fx * p.y / p.x, v = model.cy - model.fy * p.z / p.x;
+      if (u < EDGE_MARGIN_PIXELS || u > model.width - 1 - EDGE_MARGIN_PIXELS || v < EDGE_MARGIN_PIXELS
+        || v > model.height - 1 - EDGE_MARGIN_PIXELS) return false;
+    }
+    return corners.length > 0;
+  }
+}
+
+class TendingCameraViewChecks {
+  public static function run():Void {
+    // A 520 by 280 mm label footprint, 14 mm below the aim plane: its long side cannot fit the old 300 mm / f=500 view.
+    var corners = [for (y in [-0.26, 0.26]) for (z in [-0.14, 0.14]) new Vec3(0.014, y, z)];
+    var model = machinekit.vision.DepthCamera.model();
+    function require(ok:Bool, why:String):Void if (!ok) throw why;
+    function camera(rotation:Quat, distance:Float):Transform3
+      return Transform3.from(rotation.rotate(new Vec3(-distance, 0, 0)), rotation);
+    var old = machinekit.vision.DepthCamera.model();
+    old.fx = old.fy = 500;
+    require(!TendingCameraView.contains(old, camera(Quat.identity(), 0.3), corners),
+      "old camera clips the corner markers");
+    require(TendingCameraView.contains(model, camera(Quat.identity(), 0.35), corners),
+      "the closer straight-down measurement contains every label and quiet zone");
+    for (rotation in [
+      Quat.identity(),
+      Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.20),
+      Quat.fromAxisAngle(new Vec3(0, 1, 0), -0.20),
+      Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.20),
+      Quat.fromAxisAngle(new Vec3(0, 0, 1), -0.20)
+    ]) require(TendingCameraView.contains(model, camera(rotation, 0.43), corners),
+      "the wide view contains labels through both calibration tilts");
+    require(!TendingCameraView.contains(model, camera(Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI / 2), 0.4),
+      corners),
+      "a portrait roll that clips the wide tray is rejected");
+    require(!TendingCameraView.contains(model, camera(Quat.identity(), 0.6), corners),
+      "far depth range remains enforced");
+    Sys.println("Tending camera frustum checks passed (9 assertions)");
+  }
+}

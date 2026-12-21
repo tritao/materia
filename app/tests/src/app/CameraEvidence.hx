@@ -1,0 +1,135 @@
+package app;
+
+import processkit.session.MissionPerception;
+import processkit.session.MissionPlayer;
+import robotkit.simulation.SimulationStepObserver;
+import spatialkit.Quat;
+import spatialkit.Vec3;
+import std.Int64;
+import std.bytes.Bytes;
+
+/**
+ * Evidence that the wrist camera measures what is there (machine tending MT13): after the mission solves the camera's
+ * mount, how far it is from the CAD mount; after each `measure` look, how far each measured part is from where it
+ * really is. Observed on every tick from attachment.
+ */
+@:access(processkit.session.MissionPlayer)
+@:access(processkit.session.MissionPerception)
+class CameraEvidence implements SimulationStepObserver {
+  public var calibrations(default, null) = 0;
+  /** The solved mount's distance and turn from the CAD mount, metres and radians. */
+  public var extrinsicOffset(default, null) = Math.NaN;
+  public var extrinsicTurn(default, null) = Math.NaN;
+  public var registrations(default, null) = 0;
+  /** The largest error of a registered target's position and of its turn, metres and radians. */
+  public var worstTargetPosition(default, null) = 0.0;
+  public var worstTargetTurn(default, null) = 0.0;
+  public var measurements(default, null) = 0;
+  /** The largest error of a measured part's position and of its turn, metres and radians. */
+  public var worstPosition(default, null) = 0.0;
+  public var worstTurn(default, null) = 0.0;
+  public final log:Array<String> = [];
+
+  final mission:MissionPlayer;
+  var lastStep = -1;
+
+  public static function attach(simulation:ApplicationSimulation, mission:MissionPlayer):CameraEvidence {
+    var physics = @:privateAccess simulation.simulation;
+    if (physics == null) throw "Camera evidence needs a running simulation";
+    var evidence = new CameraEvidence(mission);
+    physics.addStepObserver(evidence);
+    return evidence;
+  }
+
+  public function new(mission:MissionPlayer) this.mission = mission;
+
+  /** With MATERIA_CAMERA_DUMP naming a folder, each look's colour and raw float32 depth frames are written there. */
+  function dump(step:Int, camera:String):Void {
+    var folder = Sys.getEnv("MATERIA_CAMERA_DUMP");
+    if (folder == null || folder.length == 0) return;
+    var frame = mission.perception.latest(camera + "/" + SimulatedCameras.COLOR);
+    var sequence = frame == null ? Int64.ofInt(0) : frame.sequence;
+    var image = frame == null ? null : frame.image;
+    if (image == null) return;
+    var header = Bytes.ofString('P6\n${image.width} ${image.height}\n255\n');
+    var pixels = image.bytes();
+    var out = Bytes.alloc(header.length + pixels.length);
+    out.blit(0, header, 0, header.length);
+    out.blit(header.length, pixels, 0, pixels.length);
+    std.fs.Files.write('$folder/look-$step.ppm', out).unwrap();
+    // Retain repeated failed/retried looks separately for exact diagnostic replay.
+    std.fs.Files.write('$folder/frame-$sequence.ppm', out).unwrap();
+    var depth = mission.perception.latest(camera + "/" + SimulatedCameras.DEPTH);
+    if (depth != null && depth.image != null) {
+      std.fs.Files.write('$folder/look-$step.depth32f', depth.image.bytes()).unwrap();
+      std.fs.Files.write('$folder/frame-$sequence.depth32f', depth.image.bytes()).unwrap();
+    }
+  }
+
+  var failureSeen = false;
+
+  public function afterSimulationStep(_sourceTimestampNs:Int64):Void {
+    var index = mission.stepIndex;
+    // A failed look's frame shows why.
+    if (mission.failure != null && !failureSeen) {
+      failureSeen = true;
+      var failed = index < mission.mission.steps.length ? mission.mission.steps[index].look : null;
+      if (failed != null) dump(index, failed.camera);
+    }
+    if (mission.failure == null) failureSeen = false;
+    if (index == lastStep) return;
+    // The step before the current one finished on the previous tick.
+    var finished = lastStep;
+    lastStep = index;
+    if (finished < 0 || finished >= mission.mission.steps.length || mission.failure != null) return;
+    var step = mission.mission.steps[finished];
+    var view = step.look;
+    if (view == null) return;
+    dump(finished, view.camera);
+    if (step.kind == "solveCamera") {
+      var solved = mission.perception.extrinsic(view.camera);
+      if (solved == null) return;
+      var mount = mission.perception.sensor(view.camera);
+      var cad = new Vec3(mount.position.get(0), mount.position.get(1), mount.position.get(2));
+      var cadTurn = new Quat(mount.rotation.get(0),
+        mount.rotation.get(1),
+        mount.rotation.get(2),
+        mount.rotation.get(3));
+      calibrations++;
+      extrinsicOffset = solved.translation().sub(cad).norm();
+      extrinsicTurn = solved.rotation().angularDistance(cadTurn);
+      log.push('camera ${view.camera} calibrated ${extrinsicOffset * 1000} mm, $extrinsicTurn rad from its CAD mount');
+      return;
+    }
+    if (view.purpose != "measure" || view.sites == null) return;
+    var registered = mission.perception.targets.get(view.target);
+    if (registered != null) {
+      var truth = mission.handling.designFrame(view.target);
+      var position = new Vec3(registered.x - truth.x, registered.y - truth.y, registered.z - truth.z).norm();
+      var turn = new Quat(registered.qx, registered.qy, registered.qz, registered.qw)
+        .angularDistance(new Quat(truth.qx, truth.qy, truth.qz, truth.qw));
+      registrations++;
+      worstTargetPosition = Math.max(worstTargetPosition, position);
+      worstTargetTurn = Math.max(worstTargetTurn, turn);
+      log.push('${view.target} registered ${position * 1000} mm, ${turn * 1000} mrad from where it is');
+    }
+    for (site in view.sites) {
+      var part = site.part;
+      if (part == null) continue;
+      var measured = mission.perception.measuredPart(part);
+      if (measured == null) continue;
+      var truth = mission.handling.designFrame(part);
+      var position = new Vec3(measured.x - truth.x, measured.y - truth.y, measured.z - truth.z).norm();
+      var turn = new Quat(measured.qx, measured.qy, measured.qz, measured.qw)
+        .angularDistance(new Quat(truth.qx, truth.qy, truth.qz, truth.qw));
+      // A box measured from its top face is the same box turned half a turn about its normal.
+      turn = Math.min(turn, Math.abs(Math.PI - turn));
+      measurements++;
+      worstPosition = Math.max(worstPosition, position);
+      worstTurn = Math.max(worstTurn, turn);
+      log.push('$part measured ${position * 1000} mm, ${turn * 1000} mrad from where it is; '
+        + 'position error [${(measured.x - truth.x) * 1000}, ${(measured.y - truth.y) * 1000}, '
+        + '${(measured.z - truth.z) * 1000}] mm');
+    }
+  }
+}

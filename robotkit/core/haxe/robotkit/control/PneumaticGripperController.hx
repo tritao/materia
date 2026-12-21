@@ -16,13 +16,15 @@ class PneumaticGripperController {
   public final commandChannel:String;
   final driver:DoubleSolenoidDriver;
 
-  public function new(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, commandChannel:String, graspSensor:String) {
+  public function new(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, commandChannel:String,
+      graspSensor:String) {
     if (runtime == null || blueprint == null || commandChannel == null || commandChannel.length == 0)
       throw "A pneumatic gripper controller needs a runtime and a logical command";
     var sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch" || sensor.joint < 0)
       throw 'Gripper feedback "$graspSensor" must be a joint switch';
-    var drives = [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
+    var drives =
+      [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
     var retract = drives.length == 1 ? drives[0].channelB : null;
     if (retract == null) throw 'Gripper switch "$graspSensor" needs one double-solenoid cylinder on its jaw joint';
     this.runtime = runtime;
