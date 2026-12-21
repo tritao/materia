@@ -148,6 +148,7 @@ impl<'a> OperatorService<'a> {
     /// Call every control tick, before the core's own tick.
     pub fn poll(&mut self, now_us: u64) -> Verdict {
         self.authority.tick(now_us);
+        self.host.tick(now_us);
         let holding = self.authority.holds_authority(now_us);
         let permit = holding || self.host.jog_allowed(now_us);
         // Losing pendant authority stops its jog even if the host would still allow one.

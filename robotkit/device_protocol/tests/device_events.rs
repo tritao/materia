@@ -1,6 +1,6 @@
 #![cfg(feature = "std")]
 use robotkit_device_protocol::device_wire6::{ControllerOutput6, Event6, SessionBegin6};
-use robotkit_device_protocol::{DeviceEvents, Output, StopReason, VirtualBoard};
+use robotkit_device_protocol::{DeviceEvents, Output, ProcessLinkLease, StopReason, VirtualBoard};
 
 fn session() -> SessionBegin6 {
     let mut session = SessionBegin6::decode(&[0; SessionBegin6::SIZE]).unwrap();
@@ -93,9 +93,11 @@ fn a_kept_channel_holds_through_a_commanded_stop_but_not_an_emergency_stop() {
         events.commit(200);
         events.tick(100, &mut board);
         assert_eq!(board.digital(0), Some(true));
-        assert!(!events.requires_link());
+        assert_eq!(events.link_lease(), ProcessLinkLease::Extended);
+        assert!(events.requires_link());
         events.stop(&mut board, reason);
         assert_eq!(board.digital(0), Some(held), "{reason:?}");
+        assert_eq!(events.link_lease(), if held { ProcessLinkLease::Extended } else { ProcessLinkLease::None });
     }
 }
 

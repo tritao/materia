@@ -1,4 +1,4 @@
-use robotkit_device_protocol::{ActuatorLimits, Board, ScheduledCore, ScheduledSegment, QueueError, StopReason};
+use robotkit_device_protocol::{ActuatorLimits, Board, ProcessLinkLease, ScheduledCore, ScheduledSegment, QueueError, StopReason};
 
 fn core_limits(max_acceleration: f32, lower: f64, upper: f64) -> ActuatorLimits<1> {
     ActuatorLimits {
@@ -132,11 +132,29 @@ fn active_process_link_lease_expires_without_motion() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 500);
     let mut board = TestBoard::default();
     core.note_host_frame(0);
-    board.tick = 500; core.tick_with_process(&mut board, true);
+    board.tick = 500; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), None);
-    board.tick = 501; core.tick_with_process(&mut board, true);
+    board.tick = 501; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
     assert!(board.stopped);
+}
+
+#[test]
+fn keep_on_stop_extended_lease_expires_after_bounded_silence() {
+    let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 500);
+    let mut board = TestBoard::default();
+    core.note_host_frame(0);
+    core.stop(StopReason::Stop);
+    board.tick = 1; core.tick_with_process(&mut board, ProcessLinkLease::Extended);
+    assert!(core.is_stopped());
+    assert_eq!(core.stop_reason(), Some(StopReason::Stop));
+    // Survives past the standard 500-tick timeout up to the bounded extended lease (5,000 ticks).
+    board.tick = 500 * ScheduledCore::<1, 4>::KEEP_ON_STOP_LEASE_MULTIPLIER;
+    core.tick_with_process(&mut board, ProcessLinkLease::Extended);
+    assert_eq!(core.stop_reason(), Some(StopReason::Stop));
+    board.tick += 1;
+    core.tick_with_process(&mut board, ProcessLinkLease::Extended);
+    assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
 }
 
 #[test]
@@ -146,9 +164,9 @@ fn completed_rest_segment_does_not_disable_link_lease() {
     core.queue_begin(1, 0).unwrap();
     let dwell = ScheduledSegment::new(1, 0, 100, 0, [[0.0; 6]], true).unwrap();
     core.push_segment(dwell).unwrap(); core.commit(100).unwrap();
-    board.tick = 100; core.tick_with_process(&mut board, true);
+    board.tick = 100; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), None);
-    board.tick = 501; core.tick_with_process(&mut board, true);
+    board.tick = 501; core.tick_with_process(&mut board, ProcessLinkLease::Standard);
     assert_eq!(core.stop_reason(), Some(StopReason::LinkLost));
 }
 

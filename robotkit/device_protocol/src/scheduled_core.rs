@@ -1,5 +1,5 @@
 //! Fixed-capacity RKD6 scheduled segment execution.
-use crate::Board;
+use crate::{Board, ProcessLinkLease};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QueueError { StaleRevision, Committed, BadBoundary, BadExpectedState, Full, InvalidSegment, LimitViolation, InvalidCommit, Stopped }
@@ -463,17 +463,27 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         board.stop_all();
         self.stopped = true;
     }
+    /// Bounded lease multiplier for keep-on-stop process channels when the host stops sending frames.
+    pub const KEEP_ON_STOP_LEASE_MULTIPLIER: u64 = 10;
+
     pub fn tick<B: Board>(&mut self, board: &mut B) {
-        self.tick_with_process(board, false);
+        self.tick_with_process(board, ProcessLinkLease::None);
     }
 
-    /// Process event policy may require the link lease while motion is at rest.
-    pub fn tick_with_process<B: Board>(&mut self, board: &mut B, process_requires_link: bool) {
+    /// Process event policy may require a host link lease while motion is at rest or stopped.
+    pub fn tick_with_process<B: Board>(&mut self, board: &mut B, process_lease: ProcessLinkLease) {
         let now = board.now_ticks();
-        // Controller-owned process outputs still need their lease when the arm is stopped.
-        if process_requires_link && matches!(self.stopping, None | Some(StopReason::Stop | StopReason::Abort)) &&
-            now.saturating_sub(self.last_frame_tick) > self.link_loss_ticks {
-            self.stop(StopReason::LinkLost);
+        let process_limit = match process_lease {
+            ProcessLinkLease::None => None,
+            ProcessLinkLease::Standard => Some(self.link_loss_ticks),
+            ProcessLinkLease::Extended => Some(self.link_loss_ticks.saturating_mul(Self::KEEP_ON_STOP_LEASE_MULTIPLIER)),
+        };
+        // Active process outputs still need a bounded host lease even at rest or after a commanded stop.
+        if let Some(limit) = process_limit {
+            if matches!(self.stopping, None | Some(StopReason::Stop | StopReason::Abort)) &&
+                now.saturating_sub(self.last_frame_tick) > limit {
+                self.stop(StopReason::LinkLost);
+            }
         }
         if self.stopped { return; }
         if now < self.last_device_tick { self.stop(StopReason::LinkLost); }
@@ -485,7 +495,7 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             let last = self.segments[committed_len - 1].as_ref().unwrap();
             self.path_clock < last.end_ticks() || !last.ends_at_rest
         };
-        if self.stopping.is_none() && (active_motion || process_requires_link) &&
+        if self.stopping.is_none() && active_motion &&
            now.saturating_sub(self.last_frame_tick) > self.link_loss_ticks {
             self.stop(StopReason::LinkLost);
         }

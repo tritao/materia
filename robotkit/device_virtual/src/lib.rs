@@ -662,7 +662,7 @@ impl VirtualDevice {
                 }
             }
             if let Some(core) = self.core.as_mut() {
-                core.tick_with_process(&mut self.board, self.events.as_ref().unwrap().requires_link());
+                core.tick_with_process(&mut self.board, self.events.as_ref().unwrap().link_lease());
                 if let Some(reason) = core.stop_reason() {
                     self.events.as_mut().unwrap().stop(&mut self.board, reason);
                     if core.is_stopped() && !self.final_safe_applied {
@@ -1374,6 +1374,27 @@ mod tests {
         assert_eq!(d.board.digital(1),Some(false));
         assert_eq!(d.board.analog(2),Some(0.0));
         assert_eq!(d.board.digital(3),Some(true));
+    }
+    #[test]
+    fn keep_on_stop_channel_safes_when_extended_host_lease_expires() {
+        let controller = [7; 16];
+        let mut d = VirtualDevice::new(1_000_000, 40_000, 0, 0, 1,
+            [1_000.0; ACTUATORS], controller, 1).unwrap();
+        let mut begin = begin_for(controller);
+        begin.channel_count = 1;
+        begin.channel_kind[0] = 1;
+        begin.channel_id[..6].copy_from_slice(b"clamp\0");
+        begin.channel_stop_policy[0] = 1;
+        begin.link_loss_timeout_ns = 10_000_000; // 10 ms standard, 100 ms extended.
+        assert_eq!(ack_to(&mut d, &begin).0.status, 1);
+        assert!(send_controller_output(&mut d, 1, 0, 1, 1, 0.0));
+        assert!(send::<SessionBegin6>(&mut d, 11, &[])); // Commanded Stop keeps clamp on.
+        assert!(d.advance(50_000_000)); // Past standard 10 ms timeout, within 100 ms extended lease.
+        assert_eq!(d.board.digital(0), Some(true));
+        assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::Stop));
+        assert!(d.advance(110_000_000)); // Past 100 ms extended lease -> LinkLost safes clamp.
+        assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::LinkLost));
+        assert_eq!(d.board.digital(0), Some(false));
     }
     #[test]
     fn nutrunner_rejects_unsafe_vacuum_policy() {

@@ -7,6 +7,17 @@ const CHANNELS: usize = 32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventError { BadRevision, Committed, Full, Invalid, OutOfOrder }
 
+/// Host link-lease requirement imposed by active process channels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProcessLinkLease {
+    /// Every channel is at its declared safe value.
+    None,
+    /// Only keep-on-stop channels are away from their safe value; requires a bounded extended lease.
+    Extended,
+    /// At least one safe-on-stop channel is away from its safe value; requires the standard lease.
+    Standard,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FiredEventRecord {
     pub plan_id: u64,
@@ -86,19 +97,28 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn remaining_capacity(&self) -> usize { CAP - self.len }
-    /// A safe-on-stop output away from its safe value still needs a live owner,
-    /// even after the arm reaches rest. Held channels already made safe do not.
-    pub fn requires_link(&self) -> bool {
-        (0..self.channel_count).any(|i| {
-            if self.keep_on_stop[i] { return false; }
+    /// Any channel away from its safe value requires a live host link: safe-on-stop channels
+    /// use the standard link-loss timeout, while keep-on-stop channels use a bounded extended lease.
+    pub fn link_lease(&self) -> ProcessLinkLease {
+        let mut extended = false;
+        for i in 0..self.channel_count {
             let value = self.live[i]; let safe = self.safe[i];
-            match value.kind {
+            let active = match value.kind {
                 1 => value.digital != safe.digital,
                 2 => value.analog != safe.analog,
                 3 => value.command != safe.command || value.argument != safe.argument,
                 _ => false,
+            };
+            if active {
+                if !self.keep_on_stop[i] { return ProcessLinkLease::Standard; }
+                extended = true;
             }
-        })
+        }
+        if extended { ProcessLinkLease::Extended } else { ProcessLinkLease::None }
+    }
+    /// True when any channel (including keep-on-stop) is away from its safe value.
+    pub fn requires_link(&self) -> bool {
+        self.link_lease() != ProcessLinkLease::None
     }
     /// Controller outputs use the live owner clock, independently of committed path events.
     pub fn controller_output<B: Board>(&mut self, output: ControllerOutput6, board: &mut B,

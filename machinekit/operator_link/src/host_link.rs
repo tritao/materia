@@ -16,8 +16,17 @@ impl HostLink {
         HostLink { timeout_us, last_sequence: None, last_seen: 0, jog_allowed: false }
     }
 
+    /// Ends the lease when no fresh frame has arrived within `timeout_us`.
+    pub fn tick(&mut self, now_us: u64) {
+        if self.last_sequence.is_some() && now_us.saturating_sub(self.last_seen) > self.timeout_us {
+            self.last_sequence = None;
+            self.jog_allowed = false;
+        }
+    }
+
     /// False when the state was stale or a duplicate and changed nothing.
     pub fn accept(&mut self, s: &OperatorState, now_us: u64) -> bool {
+        self.tick(now_us);
         if let Some(last) = self.last_sequence {
             let ahead = s.sequence.wrapping_sub(last);
             if ahead == 0 || ahead >= 0x8000 { return false; }
@@ -51,9 +60,9 @@ mod tests {
         assert!(!h.jog_allowed(0));
         let allow = |sequence| OperatorState { sequence, jog_allowed: 1, reserved: 0 };
         assert!(h.accept(&allow(1), 0));
+        assert!(!h.accept(&allow(1), 100_000), "duplicate while lease is live");
         assert!(h.jog_allowed(200_000));
         assert!(!h.jog_allowed(300_000));
-        assert!(!h.accept(&allow(1), 310_000), "duplicate");
         assert!(h.accept(&allow(2), 310_000));
         assert!(h.jog_allowed(320_000));
         assert!(h.accept(&OperatorState { sequence: 3, jog_allowed: 0, reserved: 0 }, 330_000));
@@ -61,5 +70,16 @@ mod tests {
         for (i, sequence) in [30_000u16, 60_000, 0xFFFF, 0].into_iter().enumerate() {
             assert!(h.accept(&allow(sequence), 350_000 + i as u64), "sequence {sequence}");
         }
+    }
+
+    #[test]
+    fn rebooted_host_restarting_at_zero_is_accepted_after_lease_ends() {
+        let mut h = HostLink::new(250_000);
+        let allow = |sequence| OperatorState { sequence, jog_allowed: 1, reserved: 0 };
+        assert!(h.accept(&allow(5_000), 0));
+        assert!(!h.accept(&allow(0), 100_000), "behind while lease is still active");
+        assert!(!h.jog_allowed(300_000));
+        assert!(h.accept(&allow(0), 300_000), "accepted after lease ended");
+        assert!(h.jog_allowed(350_000));
     }
 }

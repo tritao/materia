@@ -16,6 +16,8 @@ pub const BUTTON_HOLD: u8 = 2;
 pub const BUTTON_STOP: u8 = 4;
 pub const BUTTON_F1: u8 = 8;
 pub const UNUSED: u8 = 0xFF;
+/// Maximum wheel detents accepted from a single pendant frame.
+pub const MAX_WHEEL_DELTA_PER_FRAME: i16 = 100;
 
 /// The bit of an OperatorCondition in the active-condition mask the controller builds itself.
 pub const fn condition_bit(c: OperatorCondition) -> u32 { 1 << c as u8 }
@@ -97,6 +99,7 @@ impl Output {
 
 pub struct Authority<'a> {
     cfg: Config<'a>,
+    ever_seen: bool,
     last_sequence: Option<u16>,
     last_seen: u64,
     alive: bool,
@@ -106,7 +109,7 @@ pub struct Authority<'a> {
 
 impl<'a> Authority<'a> {
     pub fn new(cfg: Config<'a>) -> Self {
-        Authority { cfg, last_sequence: None, last_seen: 0, alive: false, needs_release: false, previous: None }
+        Authority { cfg, ever_seen: false, last_sequence: None, last_seen: 0, alive: false, needs_release: false, previous: None }
     }
 
     /// True while a live pendant has its axis switch away from OFF. The HMI must not jog then.
@@ -121,7 +124,7 @@ impl<'a> Authority<'a> {
     pub fn lease(&self, now_us: u64) -> LeaseState {
         if self.alive && now_us.saturating_sub(self.last_seen) <= self.cfg.timeout_us {
             LeaseState::Granted
-        } else if self.last_sequence.is_some() {
+        } else if self.ever_seen {
             LeaseState::Lost
         } else {
             LeaseState::NoLease
@@ -130,10 +133,13 @@ impl<'a> Authority<'a> {
 
     /// Call periodically even without frames; ends the lease when the heartbeat stops.
     pub fn tick(&mut self, now_us: u64) {
-        if self.alive && now_us.saturating_sub(self.last_seen) > self.cfg.timeout_us {
-            self.alive = false;
-            self.needs_release = true;
-            self.previous = None;
+        if self.last_sequence.is_some() && now_us.saturating_sub(self.last_seen) > self.cfg.timeout_us {
+            if self.alive {
+                self.alive = false;
+                self.needs_release = true;
+                self.previous = None;
+            }
+            self.last_sequence = None;
         }
     }
 
@@ -144,6 +150,7 @@ impl<'a> Authority<'a> {
             let ahead = s.sequence.wrapping_sub(last);
             if ahead == 0 || ahead >= 0x8000 { return None; }
         }
+        self.ever_seen = true;
         self.last_sequence = Some(s.sequence);
         self.last_seen = now_us;
         let before = self.previous;
@@ -176,7 +183,9 @@ impl<'a> Authority<'a> {
             } else if let Some(rule) = self.cfg.rules.iter().find(|r| r.axis == axis && active & (1 << r.condition) != 0) {
                 refusal = Refusal::Rule(rule.reason);
             } else if wheel_enable && before.map_or(false, |b| b.flags & FLAG_WHEEL_ENABLE != 0) && s.wheel_delta != 0 {
-                movement = Some(Move { axis, distance: s.wheel_delta as i32 * self.cfg.step_units[s.step as usize] });
+                let clamped_delta = i32::from(s.wheel_delta.clamp(-MAX_WHEEL_DELTA_PER_FRAME, MAX_WHEEL_DELTA_PER_FRAME));
+                let distance = clamped_delta.saturating_mul(self.cfg.step_units[s.step as usize]);
+                movement = Some(Move { axis, distance });
             }
         }
         let spindle_jog = self.cfg.has_spindle && authority && jog_mode && refusal == Refusal::None && s.buttons & spindle_bit != 0;
@@ -306,5 +315,47 @@ mod tests {
         assert_eq!((out.movement, out.refusal, out.spindle_jog), (None, Refusal::Busy, false));
         let f = b.frame(3, 4, true, 0, 1, true);
         assert!(a.accept(&f, b.nx(10), true, 0).unwrap().movement.is_some());
+    }
+
+    #[test]
+    fn wheel_delta_is_capped_and_distance_saturates_without_sign_flip() {
+        let mut cfg = DRILL;
+        cfg.step_units = [1_000_000, 10_000_000, 100_000_000];
+        let (mut a, mut b) = (Authority::new(cfg), Bench::new());
+        let f = b.frame(3, 0, true, 0, 0, true);
+        a.accept(&f, 0, true, 0).unwrap();
+        // Extreme wheel_delta is capped to MAX_WHEEL_DELTA_PER_FRAME.
+        let f = b.frame(3, i16::MAX, true, 0, 0, true);
+        let out = a.accept(&f, b.nx(10), true, 0).unwrap();
+        assert_eq!(out.movement, Some(Move { axis: 2, distance: i32::from(MAX_WHEEL_DELTA_PER_FRAME) * 1_000_000 }));
+        let f = b.frame(3, i16::MIN, true, 0, 0, true);
+        let out = a.accept(&f, b.nx(10), true, 0).unwrap();
+        assert_eq!(out.movement, Some(Move { axis: 2, distance: -i32::from(MAX_WHEEL_DELTA_PER_FRAME) * 1_000_000 }));
+        // Large step_units * capped delta saturates instead of wrapping and flipping sign.
+        let f = b.frame(3, i16::MAX, true, 0, 2, true);
+        let out = a.accept(&f, b.nx(10), true, 0).unwrap();
+        assert_eq!(out.movement, Some(Move { axis: 2, distance: i32::MAX }));
+        let f = b.frame(3, i16::MIN, true, 0, 2, true);
+        let out = a.accept(&f, b.nx(10), true, 0).unwrap();
+        assert_eq!(out.movement, Some(Move { axis: 2, distance: i32::MIN }));
+    }
+
+    #[test]
+    fn rebooted_pendant_restarting_at_zero_is_accepted_after_lease_loss() {
+        let (mut a, mut b) = (Authority::new(DRILL), Bench::new());
+        assert_eq!(a.lease(0), LeaseState::NoLease);
+        b.seq = 5_000;
+        let f = b.frame(3, 0, false, 0, 1, true);
+        a.accept(&f, 0, true, 0).unwrap();
+        assert_eq!(a.lease(10_000), LeaseState::Granted);
+        // Lease expires past timeout_us (50 ms).
+        let after_timeout = DRILL.timeout_us + 10_000;
+        a.tick(after_timeout);
+        assert_eq!(a.lease(after_timeout), LeaseState::Lost);
+        // Pendant reboots and sends sequence 0 (behind 5_001 in 16-bit space).
+        let rebooted = PendantState { sequence: 0, wheel_delta: 0, position: 3, step: 1, buttons: 0, flags: FLAG_CHAIN_CLOSED };
+        let out = a.accept(&rebooted, after_timeout + 10_000, true, 0).unwrap();
+        assert_eq!((out.refusal, out.authority), (Refusal::None, true));
+        assert_eq!(a.lease(after_timeout + 10_000), LeaseState::Granted);
     }
 }
