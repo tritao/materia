@@ -52,7 +52,7 @@ class CanonicalJsonTests {
     var occurrence = scene.parts[0].id;
     scene.recipeDocument = '{"format":"cadkit.document","features":[]}';
     scene.project = {
-      job: null,
+      variant: null,
       histories: [{occurrence: occurrence, document: '{"format":"cadkit.document","version":19,"features":[]}'}],
       dynamicParts: [],
       motions: []

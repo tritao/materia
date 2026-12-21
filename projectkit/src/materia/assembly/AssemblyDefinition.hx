@@ -158,6 +158,11 @@ enum abstract AssemblyMateKind(String) from String to String {
   @:id(14) @:optional var passive:Bool;
   /** Authored mechanical end-stop response; nominal travel remains in `limits`. */
   @:id(15) @:optional var stop:AssemblyJointStop;
+  /**
+		Constant force along the joint's positive coordinate that no controller commands, N (N m on a turning joint): a
+		counterbalance cylinder at regulated pressure. Only movable tree joints carry one; absent is none.
+	*/
+  @:id(16) @:optional var biasForce:Null<Float>;
 }
 
 /**

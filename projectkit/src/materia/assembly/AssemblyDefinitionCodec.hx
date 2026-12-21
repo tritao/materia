@@ -152,6 +152,9 @@ class AssemblyDefinitionCodec {
           >= joint.limits.upper) throw 'Assembly joint "${joint.id}" needs bounded tree travel for its end stops';
         validateStop(joint.stop, joint.id);
       }
+      var bias = joint.biasForce;
+      if (bias != null && (!Math.isFinite(bias) || joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)))
+        throw 'Assembly joint "${joint.id}" can carry a finite bias force only as a movable tree joint';
       joints.set(joint.id, true);
       if (joint.role == AssemblyJointRole.Tree && hasCoordinate(joint.type)) movable.set(joint.id, joint);
       var parent = occurrences.get(joint.parent), child = occurrences.get(joint.child);

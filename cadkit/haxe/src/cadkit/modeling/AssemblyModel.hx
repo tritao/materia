@@ -190,6 +190,23 @@ class AssemblyModel {
     throw 'Missing assembly joint "$jointId"';
   }
 
+  /**
+		Sets the constant force (N, or N m on a turning joint) along movable tree joint `jointId`'s positive coordinate that
+		no controller commands, such as a counterbalance; zero removes it.
+	*/
+  public function setJointBias(jointId:String, force:Float):Void {
+    if (!Math.isFinite(force)) throw 'Assembly joint "$jointId" needs a finite bias force';
+    for (joint in data.joints) if (joint.id == jointId) {
+      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
+        throw 'Assembly joint "$jointId" cannot carry a bias force';
+      if (force == 0) Reflect.deleteField(joint, "biasForce");
+      else joint.biasForce = force;
+      solved = null;
+      return;
+    }
+    throw 'Missing assembly joint "$jointId"';
+  }
+
   /** Records a closure; its residual is checked against solved poses on read. */
   public function constrain(id:String,
       kind:String,

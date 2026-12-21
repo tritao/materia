@@ -831,6 +831,8 @@ typedef SceneArtifactMachining = {
   /** Finished meshes in the named stock's local SI frame. */
   @:optional var targets:Array<{id:String, part:String, stock:String, position:Array<Float>, angle:Float}>;
   var axes:Array<String>;
+  /** A rotary joint the program indexes with its A word (3+1): the stock turns with it under the spindle. */
+  @:optional var rotaryAxis:String;
   var spindle:String;
   /** Process-channel namespace, explicitly selected by the machine generator. */
   var channelScope:String;
@@ -3611,6 +3613,9 @@ class SceneArtifact {
       var axis = machining.axes[index];
       if (!joints.exists(axis) || machining.axes.indexOf(axis) != index) fail('axis "$axis" is not a distinct joint');
     }
+    if (machining.rotaryAxis != null
+      && (!joints.exists(machining.rotaryAxis) || machining.axes.indexOf(machining.rotaryAxis) >= 0))
+      fail('rotary axis "${machining.rotaryAxis}" is not a joint apart from the linear axes');
     if (machining.kinematicPreview == true) for (axis in machining.axes) {
       var limit:materia.assembly.AssemblyDefinition.AssemblyJointLimits = [for (j in definition.joints) if (j.id
         == axis) j.limits][0];
@@ -3737,6 +3742,8 @@ class SceneArtifact {
     if (sacrificial != null) machining.sacrificial = [for (id in list(sacrificial)) text(id)];
     var toolPart:Dynamic = Reflect.field(decoded, "toolPart");
     if (toolPart != null) machining.toolPart = text(toolPart);
+    var rotaryAxis:Dynamic = Reflect.field(decoded, "rotaryAxis");
+    if (rotaryAxis != null) machining.rotaryAxis = text(rotaryAxis);
     var loadedTool:Dynamic = Reflect.field(decoded, "loadedTool");
     if (loadedTool != null) machining.loadedTool = Std.isOfType(loadedTool, Int) ? (loadedTool:Int) : fail();
     var target:Dynamic = Reflect.field(decoded, "target");

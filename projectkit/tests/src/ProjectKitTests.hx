@@ -2095,11 +2095,17 @@ class ProjectKitTests {
         "bed",
         "gantry",
         "carriage",
-        "spindle"
+        "spindle",
+        "rotary"
       ]) {
         id: id, definition: "body", initialPose: frame
       }],
-      joints: [slide("y", "bed", "gantry"), slide("x", "gantry", "carriage"), slide("z", "carriage", "spindle")]
+      joints: [
+        slide("y", "bed", "gantry"),
+        slide("x", "gantry", "carriage"),
+        slide("z", "carriage", "spindle"),
+        slide("a", "bed", "rotary")
+      ]
     };
     var job:materia.project.SceneArtifact.SceneArtifactMachining = {
       program: "G0 X1\nM2\n",
@@ -2118,7 +2124,8 @@ class ProjectKitTests {
       loadedTool: 1,
       target: "finished",
       loop: true,
-      controller: {stepTickHz: 40000}
+      controller: {stepTickHz: 40000},
+      rotaryAxis: "a"
     };
     var data:materia.project.SceneArtifact.SceneArtifactData = {
       lengthUnit: "mm",
@@ -2132,8 +2139,12 @@ class ProjectKitTests {
     check(restored.program == job.program && restored.axes.join(",") == "x,y,z"
       && restored.channelScope == "cabinet/process" && restored.spindle == "spindle" && restored.toolPart == "spindle"
       && restored.loadedTool == 1 && restored.stocks.length == 1 && restored.stocks[0] == "bed"
-      && restored.sacrificial[0] == "gantry" && restored.target == "finished" && restored.loop == true,
+      && restored.sacrificial[0] == "gantry" && restored.target == "finished" && restored.loop == true
+      && restored.rotaryAxis == "a",
       "machining job round trip");
+    job.rotaryAxis = "x";
+    rejects(() -> SceneArtifact.encode(data), "a rotary axis that is one of the linear axes");
+    job.rotaryAxis = "a";
     check(restored.tools.length == 1
       && restored.tools[0].number == 1 && restored.tools[0].length == 0.03 && restored.tools[0].profile[1][5] == 0.02,
       "machining tool table round trip");

@@ -429,6 +429,7 @@ class AssemblyDefinitionFlattener {
         timeConstantSec: joint.stop.timeConstantSec,
         dampingRatio: joint.stop.dampingRatio
       };
+      if (joint.biasForce != null) expanded.biasForce = joint.biasForce;
       flat.joints.push(expanded);
     }
     if (networks != null) {
