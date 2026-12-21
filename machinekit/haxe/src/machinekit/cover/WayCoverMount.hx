@@ -3,6 +3,7 @@ package machinekit.cover;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.BoltedFace.ThreadMaterial;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
@@ -97,6 +98,11 @@ class WayCoverMount extends MachineComponent {
     addFacet(machinekit.component.ManufacturingRoute.milled(attachment == null ? 1 : 2, "fine",
       [{name: "guard interfaces and holes; RFQ shop to confirm fixturing", tolerance: 0.05, roughnessRa: 3.2}],
       Math.max(x1 - x0, Math.max(y1 - y0, z1 - z0))));
+    if (attachment != null && this.cuts.length == 0) {
+      var boxes:Array<Array<Float>> = [[-halfWidth, -below, -thickness, halfWidth, height, 0.0]];
+      for (s in attachment.stock) boxes.push([s.x0, s.y0, s.z0, s.x1, s.y1, s.z1]);
+      addFacet(CollisionHullFacet.fromBoxes(boxes));
+    }
   }
 
   static final recipe = new machinekit.cache.Once<machinekit.component.ComponentType>();

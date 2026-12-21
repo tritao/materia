@@ -3,6 +3,7 @@ package machinekit.cover;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.BoltedFace;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -59,6 +60,34 @@ class WayCoverSection extends MachineComponent {
       selectionRequirements(row.id, width, height, stroke, space, plan.shape.open, plan.shape.reversed)));
     addFacet(machinekit.component.EngineeringMetadata.assumed(row.basis));
     if (role != Fixed) includedInPurchase(purchaseNumber(row, width, height, stroke, space, plan.shape));
+    addFacet(CollisionHullFacet.fromBoxes(collisionBoxes()));
+  }
+
+  /** Convex wall boxes around the hollow opening so nested covers clear each other and enclosed ways. */
+  function collisionBoxes():Array<Array<Float>> {
+    var boxes:Array<Array<Float>> = [];
+    var row = plan.row, w = plan.innerHalfWidth(level);
+    function addRing(outerHalf:Float, oy0:Float, oy1:Float, innerHalf:Float, iy0:Float, iy1:Float,
+        z0:Float, z1:Float):Void {
+      if (!(z1 > z0) || !(oy1 > oy0)) return;
+      if (outerHalf > innerHalf) {
+        boxes.push([-outerHalf, oy0, z0, -innerHalf, oy1, z1]);
+        boxes.push([innerHalf, oy0, z0, outerHalf, oy1, z1]);
+      }
+      var span = Math.min(outerHalf, innerHalf);
+      if (span > 0 && oy1 > iy1) boxes.push([-span, Math.max(oy0, iy1), z0, span, oy1, z1]);
+      if (span > 0 && iy0 > oy0) boxes.push([-span, oy0, z0, span, Math.min(oy1, iy0), z1]);
+    }
+    if (role == Sleeve) {
+      addRing(w + row.wall, plan.outerLow(level), plan.outerHigh(level), w, plan.innerLow(level),
+        plan.innerHigh(level), 0, plan.looseSkin());
+    } else {
+      addRing(plateHalf(), plan.plateLow(), plan.plateHigh(), plan.width / 2, plan.openingLow(),
+        plan.openingHigh(), 0, row.flangeThickness);
+      addRing(w + row.wall, plan.outerLow(level), plan.outerHigh(level), w, plan.innerLow(level),
+        plan.innerHigh(level), row.flangeThickness, row.flangeThickness + plan.flangeSkin());
+    }
+    return boxes;
   }
 
   /** Readable purchase identity; full family and dimensional selection remain structured BOM requirements. */
