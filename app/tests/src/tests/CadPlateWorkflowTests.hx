@@ -31,7 +31,9 @@ class CadPlateWorkflowTests {
   static function artifactRoot():String {
     var repository = std.fs.Files.metadata("cadkit/haxeon.json").isOk() ? "." : "../..";
     if (!std.fs.Files.metadata(repository + "/cadkit/haxeon.json").isOk()) throw "Cannot locate the CAD test worktree";
-    return std.fs.Files.canonical(repository).unwrap().toString() + "/app/build";
+    var root = std.fs.Files.canonical(repository).unwrap().toString() + "/app/build";
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
+    return root;
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
   static function object(scene:EditorScene, id:String):app.EditorScene.EditorSceneObject return scene.object(id);
