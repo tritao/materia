@@ -7301,67 +7301,6 @@
      ]
     },
     {
-     "name": "Pose2",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/mobile/Pose2.hx",
-     "doc": "Immutable planar pose in metres and radians.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "yaw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float = 0.0, y:Float = 0.0, yaw:Float = 0.0)"
-      },
-      {
-       "name": "compose",
-       "kind": "method",
-       "signature": "(local:Pose2):Pose2",
-       "doc": "Applies a pose expressed in this pose's local frame."
-      },
-      {
-       "name": "relativeTo",
-       "kind": "method",
-       "signature": "(origin:Pose2):Pose2",
-       "doc": "Returns this pose expressed relative to `origin`."
-      },
-      {
-       "name": "integrate",
-       "kind": "method",
-       "signature": "(twist:Twist2, durationSeconds:Float):Pose2",
-       "doc": "Integrates a constant body-frame velocity for a positive duration."
-      },
-      {
-       "name": "integrateDisplacement",
-       "kind": "method",
-       "signature": "(distance:Float, headingChange:Float, lateralDistance:Float = 0.0):Pose2",
-       "doc": "Integrates body-frame forward/lateral displacement and heading change exactly."
-      },
-      {
-       "name": "wrapAngle",
-       "kind": "method",
-       "signature": "(value:Float):Float",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "Twist2",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/mobile/Twist2.hx",
@@ -7395,6 +7334,12 @@
        "kind": "method",
        "signature": "():Twist2",
        "static": true
+      },
+      {
+       "name": "integrate",
+       "kind": "method",
+       "signature": "(pose:Pose2, durationSeconds:Float):Pose2",
+       "doc": "Integrates this constant body-frame velocity from `pose` for a non-negative duration."
       }
      ]
     }

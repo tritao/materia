@@ -3718,14 +3718,14 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(path:String):String",
+       "signature": "(path:Null<String>):String",
        "static": true,
        "doc": "`path` as an absolute, normalised path, taking a relative one from the start directory. A path that does not exist still resolves."
       },
       {
        "name": "existing",
        "kind": "method",
-       "signature": "(path:String):String",
+       "signature": "(path:Null<String>):String",
        "static": true,
        "doc": "The real path of `path` when it exists, else what `resolve` gives: never null, so a message about a missing file can name it."
       }

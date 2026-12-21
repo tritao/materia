@@ -163,13 +163,13 @@
       {
        "name": "clearance",
        "kind": "method",
-       "signature": "(p:Point2):Float",
+       "signature": "(p:Vec2):Float",
        "doc": "Signed clearance (mm) of a point in the circular-spline frame. The ring is placed with a tooth *space* centred on +Y,\nwhere the wave generator's major axis starts (theta = 0) and flexspline tooth 0 sits, as in `SweptSpace`."
       },
       {
        "name": "sideClearance",
        "kind": "method",
-       "signature": "(p:Point2, side:Int):Float",
+       "signature": "(p:Vec2, side:Int):Float",
        "doc": "Signed clearance to the one tooth on a given side of the space the point is in: `side` +1 the tooth towards +X\n(the one a flexspline turning in the drive direction runs into), -1 the tooth towards -X. Unlike `clearance` it\ndoes not take the nearer tooth, so it is monotone in a rotation of the point about the axis."
       }
      ]
@@ -183,14 +183,14 @@
       {
        "name": "sweep",
        "kind": "method",
-       "signature": "(boundary:Array<Point2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "signature": "(boundary:Array<Vec2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
        "static": true,
        "doc": "`boundary` is the open tooth outline in the tooth frame (tooth centred on +Y)."
       },
       {
        "name": "derive",
        "kind": "method",
-       "signature": "(boundary:Array<Point2>, refined:Array<Point2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "signature": "(boundary:Array<Vec2>, refined:Array<Vec2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
        "static": true,
        "doc": "Sweep, then again at twice the time, boundary and radial resolution; the second result is\nreturned with `deviationBound` set to four times its largest difference from the first. The\nfactor is a conservative allowance, because the swept union converges more slowly than\nquadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference)."
       }
@@ -230,35 +230,35 @@
       {
        "name": "flankSamples",
        "kind": "method",
-       "signature": "():Array<Point2>",
+       "signature": "():Array<Vec2>",
        "doc": "Copies: callers cannot alter the recovered envelope."
       },
       {
        "name": "cornerSamples",
        "kind": "method",
-       "signature": "():Array<Point2>"
+       "signature": "():Array<Vec2>"
       },
       {
        "name": "rootSamples",
        "kind": "method",
-       "signature": "():Array<Point2>"
+       "signature": "():Array<Vec2>"
       },
       {
        "name": "flankAt",
        "kind": "method",
-       "signature": "(height:Float):Point2",
+       "signature": "(height:Float):Vec2",
        "doc": "Piecewise-linear flank value inside its measured range; extrapolation is rejected."
       },
       {
        "name": "envelopeAt",
        "kind": "method",
-       "signature": "(spec:GearSpec, height:Float):Point2",
+       "signature": "(spec:GearSpec, height:Float):Vec2",
        "doc": "Re-envelope the recovered rack at a normal-plane height onto a new gear.\nThis uses the sample slope, not the target gear's involute formula."
       },
       {
        "name": "cutterRegion",
        "kind": "method",
-       "signature": "(rootHeight:Float):Array<Point2>",
+       "signature": "(rootHeight:Float):Array<Vec2>",
        "doc": "Closed cutter-tooth region in the normal rake plane. Includes the recovered\ncutter-root blend conjugate to the target gear's tip rounding."
       }
      ]
@@ -340,41 +340,41 @@
       {
        "name": "flankAtRadius",
        "kind": "method",
-       "signature": "(radius:Float):Point2",
+       "signature": "(radius:Float):Vec2",
        "doc": "Exact flank point at a radius between the two joins; outside is rejected."
       },
       {
        "name": "flank",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "flankDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "Derivative w.r.t. radius, towards increasing radius."
       },
       {
        "name": "rootFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "t=0: join on the concave arc; t=1: dedendum circle, both tangent."
       },
       {
        "name": "rootDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "t=0: join on the convex arc; t=1: addendum circle, both tangent."
       },
       {
        "name": "tipDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "regionAt",
@@ -390,7 +390,7 @@
       {
        "name": "outline",
        "kind": "method",
-       "signature": "(samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Vec2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
       },
       {
@@ -1031,7 +1031,7 @@
       {
        "name": "profilePoint",
        "kind": "method",
-       "signature": "(phi:Float):Point2",
+       "signature": "(phi:Float):Vec2",
        "doc": "Physical (mean-unremoved) profile point at phi, for checking arc contact."
       }
      ]
@@ -1221,7 +1221,7 @@
       {
        "name": "ballCentres",
        "kind": "var",
-       "signature": ":Array<Point2>",
+       "signature": ":Array<Vec2>",
        "final": true,
        "doc": "Annex E.5 reconstructed ball centres and opposing-ball dimensions, mm.\nExternal: over balls. Internal: between the inward ball surfaces."
       },
@@ -1749,41 +1749,41 @@
       {
        "name": "flankAtRadius",
        "kind": "method",
-       "signature": "(radius:Float):Point2",
+       "signature": "(radius:Float):Vec2",
        "doc": "Exact active involute. Radius outside the unrounded flank is rejected."
       },
       {
        "name": "flank",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "flankDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "Derivative w.r.t. radius, oriented towards increasing radius for either gear kind."
       },
       {
        "name": "rootFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "t=0: involute join; t=1: root circle, both tangent. This is not a circular blend."
       },
       {
        "name": "rootDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
+       "signature": "(t:Float):Vec2",
        "doc": "Circular tip rounding from flank join to the tip-circle land."
       },
       {
        "name": "tipDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "regionAt",
@@ -1799,7 +1799,7 @@
       {
        "name": "outline",
        "kind": "method",
-       "signature": "(samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Vec2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
       }
      ]
@@ -2067,51 +2067,6 @@
      ]
     },
     {
-     "name": "Point2",
-     "kind": "class",
-     "file": "gearkit/haxe/gearkit/Point2.hx",
-     "doc": "Immutable transverse-plane point/vector, in millimetres.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float)"
-      },
-      {
-       "name": "radius",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "rotated",
-       "kind": "method",
-       "signature": "(angle:Float):Point2"
-      },
-      {
-       "name": "scaled",
-       "kind": "method",
-       "signature": "(scale:Float):Point2"
-      },
-      {
-       "name": "distance",
-       "kind": "method",
-       "signature": "(other:Point2):Float"
-      }
-     ]
-    },
-    {
      "name": "Quadrature",
      "kind": "class",
      "file": "gearkit/haxe/gearkit/Quadrature.hx",
@@ -2301,38 +2256,38 @@
       {
        "name": "flankAtRadius",
        "kind": "method",
-       "signature": "(radius:Float):Point2",
+       "signature": "(radius:Float):Vec2",
        "doc": "Exact flank point at a radius between the two joins; outside is rejected."
       },
       {
        "name": "flank",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "flankDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "rootFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "rootDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "regionAt",
@@ -2348,7 +2303,7 @@
       {
        "name": "outline",
        "kind": "method",
-       "signature": "(samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Vec2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
       },
       {
@@ -2645,7 +2600,7 @@
       {
        "name": "boundary",
        "kind": "method",
-       "signature": "(samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Vec2>",
        "doc": "Open tooth boundary in the tooth frame: one pitch of outline without the closing chord."
       },
       {
@@ -2734,7 +2689,7 @@
       {
        "name": "clearance",
        "kind": "method",
-       "signature": "(p:Point2):Float",
+       "signature": "(p:Vec2):Float",
        "doc": "Distance (mm) from a point of the flexspline, in the circular-spline frame, to the circular\nspline: positive in the open space (clearance), negative inside circular-spline material\n(penetration). Valid for radii inside the sampled range; above it the caller owns the root."
       }
      ]
@@ -2892,7 +2847,7 @@
       {
        "name": "of",
        "kind": "method",
-       "signature": "(profile:ToothProfile, samples:Int):Array<Point2>",
+       "signature": "(profile:ToothProfile, samples:Int):Array<Vec2>",
        "static": true,
        "doc": "Closed polygon of one pitch built from a profile's root blend, flank and tip blend."
       },
@@ -2906,7 +2861,7 @@
       {
        "name": "close",
        "kind": "method",
-       "signature": "(spec:GearSpec, side:Array<Point2>, samples:Int):Array<Point2>",
+       "signature": "(spec:GearSpec, side:Array<Vec2>, samples:Int):Array<Vec2>",
        "static": true
       }
      ]
@@ -2943,7 +2898,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(p:Point2):Point2"
+       "signature": "(p:Vec2):Vec2"
       }
      ]
     },
@@ -2972,38 +2927,38 @@
       {
        "name": "flank",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "flankDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "flankAtRadius",
        "kind": "method",
-       "signature": "(radius:Float):Point2",
+       "signature": "(radius:Float):Vec2",
        "doc": "Exact flank point at a radius between the two joins; outside is rejected."
       },
       {
        "name": "rootFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "rootDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "tipDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2"
+       "signature": "(t:Float):Vec2"
       },
       {
        "name": "regionAt",
@@ -3019,7 +2974,7 @@
       {
        "name": "outline",
        "kind": "method",
-       "signature": "(samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Vec2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
       },
       {

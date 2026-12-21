@@ -65,6 +65,129 @@
      ]
     },
     {
+     "name": "Pose2",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/Pose2.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable planar rigid pose `(x, y, yaw)` value struct, with heading `yaw`\nwrapped into `[-pi, pi)` radians.\n`parent.compose(local)` computes `parent · local`, expressing `local` in\n`parent`'s frame.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0.0, y:Float = 0.0, yaw:Float = 0.0)"
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Pose2",
+       "static": true
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(position:Vec2, yaw:Float = 0.0):Pose2",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Pose2, what:String = \"Pose2\"):Pose2",
+       "static": true
+      },
+      {
+       "name": "fromTransform3",
+       "kind": "method",
+       "signature": "(frame:Transform3):Pose2",
+       "static": true,
+       "doc": "Lossy Z-up planar projection of a 3D rigid transform."
+      },
+      {
+       "name": "wrapAngle",
+       "kind": "method",
+       "signature": "(value:Float):Float",
+       "static": true,
+       "doc": "Wraps an angle in radians into `[-pi, pi)`."
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "():Vec2"
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(local:Pose2):Pose2",
+       "doc": "Applies a pose expressed in this pose's local frame (`this · local`)."
+      },
+      {
+       "name": "inverse",
+       "kind": "method",
+       "signature": "():Pose2"
+      },
+      {
+       "name": "relativeTo",
+       "kind": "method",
+       "signature": "(origin:Pose2):Pose2",
+       "doc": "Returns this pose expressed relative to `origin` (`origin^-1 · this`)."
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(point:Vec2):Vec2",
+       "doc": "Maps a point in this pose's local frame into the parent frame."
+      },
+      {
+       "name": "transformVec",
+       "kind": "method",
+       "signature": "(vector:Vec2):Vec2",
+       "doc": "Rotates a free vector (no translation) into the parent frame."
+      },
+      {
+       "name": "distanceTo",
+       "kind": "method",
+       "signature": "(other:Pose2):Float",
+       "doc": "Euclidean distance between the translations of this pose and `other`."
+      },
+      {
+       "name": "toTransform3",
+       "kind": "method",
+       "signature": "(z:Float = 0.0):Transform3",
+       "doc": "Lifts this planar pose into a Z-up `Transform3` at height `z`."
+      },
+      {
+       "name": "integrateDisplacement",
+       "kind": "method",
+       "signature": "(distance:Float, headingChange:Float, lateralDistance:Float = 0.0):Pose2",
+       "doc": "Integrates body-frame forward/lateral displacement and heading change exactly."
+      }
+     ]
+    },
+    {
      "name": "Quat",
      "kind": "class",
      "file": "spatialkit/haxe/spatialkit/Quat.hx",
@@ -450,6 +573,153 @@
        "kind": "method",
        "signature": "(out:Array<Float>, offset:Int):Void",
        "doc": "Writes the seven numbers `(x, y, z, qx, qy, qz, qw)` into `out` starting at `offset`."
+      }
+     ]
+    },
+    {
+     "name": "Vec2",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/Vec2.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable 2D point or vector value struct.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0.0, y:Float = 0.0)"
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Vec2",
+       "static": true
+      },
+      {
+       "name": "unitX",
+       "kind": "method",
+       "signature": "():Vec2",
+       "static": true
+      },
+      {
+       "name": "unitY",
+       "kind": "method",
+       "signature": "():Vec2",
+       "static": true
+      },
+      {
+       "name": "fromArray",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Vec2",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Vec2, what:String = \"Vec2\"):Vec2",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(other:Vec2):Vec2"
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(other:Vec2):Vec2"
+      },
+      {
+       "name": "scale",
+       "kind": "method",
+       "signature": "(factor:Float):Vec2"
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "():Vec2"
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(other:Vec2):Float"
+      },
+      {
+       "name": "cross",
+       "kind": "method",
+       "signature": "(other:Vec2):Float",
+       "doc": "2D scalar cross product (z-component of `this x other`)."
+      },
+      {
+       "name": "normSquared",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "lengthSquared",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "norm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "distanceTo",
+       "kind": "method",
+       "signature": "(other:Vec2):Float"
+      },
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "():Vec2",
+       "doc": "Returns a unit vector; throws for a zero (or near-zero) or non-finite vector."
+      },
+      {
+       "name": "perp",
+       "kind": "method",
+       "signature": "():Vec2",
+       "doc": "Counterclockwise 90-degree perpendicular `(-y, x)`."
+      },
+      {
+       "name": "rotated",
+       "kind": "method",
+       "signature": "(angleRadians:Float):Vec2",
+       "doc": "Rotates counterclockwise by `angleRadians`."
+      },
+      {
+       "name": "lerp",
+       "kind": "method",
+       "signature": "(other:Vec2, t:Float):Vec2"
+      },
+      {
+       "name": "toArray",
+       "kind": "method",
+       "signature": "():Array<Float>"
       }
      ]
     },

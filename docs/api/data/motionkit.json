@@ -1616,7 +1616,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(samples:JointPathSamples, ?nativeOwner:Ownedmk_path_handle)"
+       "signature": "(samples:Null<JointPathSamples>, ?nativeOwner:Ownedmk_path_handle)"
       },
       {
        "name": "retain",
@@ -1829,7 +1829,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stages:Array<PathTimeStage>, ?nativeOwner:Ownedmk_time_law_handle)"
+       "signature": "(stages:Null<Array<PathTimeStage>>, ?nativeOwner:Ownedmk_time_law_handle)"
       },
       {
        "name": "bindingConstraints",

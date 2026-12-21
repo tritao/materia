@@ -2294,7 +2294,7 @@
       {
        "name": "Label",
        "kind": "case",
-       "signature": "(layer:DrawingLayer, position:Point2, height:Float, value:String)"
+       "signature": "(layer:DrawingLayer, position:Vec2, height:Float, value:String)"
       }
      ]
     },
@@ -2505,12 +2505,12 @@
       {
        "name": "nearest",
        "kind": "var",
-       "signature": ":Point2"
+       "signature": ":Vec2"
       },
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Point2"
+       "signature": ":Vec2"
       },
       {
        "name": "reason",
@@ -2542,7 +2542,7 @@
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Point2"
+       "signature": ":Vec2"
       },
       {
        "name": "text",
@@ -2627,7 +2627,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(points:Array<Point2>, weights:Array<Float>, knots:Array<Float>, degree:Int, tolerance:Float):Array<Segment>",
+       "signature": "(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int, tolerance:Float):Array<Segment>",
        "static": true
       }
      ]
@@ -15202,7 +15202,7 @@
       {
        "name": "tool",
        "kind": "method",
-       "signature": "(center:Point2, dx:Float, dy:Float, type:CornerRelief, size:Float):WallOutline",
+       "signature": "(center:Vec2, dx:Float, dy:Float, type:CornerRelief, size:Float):WallOutline",
        "static": true
       }
      ]
@@ -15684,44 +15684,14 @@
       {
        "name": "contains",
        "kind": "method",
-       "signature": "(loop:Array<Segment>, point:Point2):Bool",
+       "signature": "(loop:Array<Segment>, point:Vec2):Bool",
        "static": true
       },
       {
        "name": "intersections",
        "kind": "method",
-       "signature": "(a:Segment, b:Segment):Array<Point2>",
+       "signature": "(a:Segment, b:Segment):Array<Vec2>",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "Point2",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/Point2.hx",
-     "doc": "Immutable wall-local coordinates, in millimetres.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float)"
-      },
-      {
-       "name": "distance",
-       "kind": "method",
-       "signature": "(other:Point2):Float"
       }
      ]
     },
@@ -15850,19 +15820,19 @@
       {
        "name": "start",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
        "name": "end",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
        "name": "center",
        "kind": "var",
-       "signature": ":Null<Point2>",
+       "signature": ":Null<Vec2>",
        "final": true
       },
       {
@@ -15886,13 +15856,13 @@
       {
        "name": "line",
        "kind": "method",
-       "signature": "(start:Point2, end:Point2):Segment",
+       "signature": "(start:Vec2, end:Vec2):Segment",
        "static": true
       },
       {
        "name": "arc",
        "kind": "method",
-       "signature": "(center:Point2, radius:Float, startAngle:Float, sweep:Float):Segment",
+       "signature": "(center:Vec2, radius:Float, startAngle:Float, sweep:Float):Segment",
        "static": true
       },
       {
@@ -15903,7 +15873,7 @@
       {
        "name": "arcCenter",
        "kind": "method",
-       "signature": "():Point2"
+       "signature": "():Vec2"
       },
       {
        "name": "length",
@@ -15919,18 +15889,18 @@
       {
        "name": "point",
        "kind": "method",
-       "signature": "(fraction:Float):Point2"
+       "signature": "(fraction:Float):Vec2"
       },
       {
        "name": "fractionAt",
        "kind": "method",
-       "signature": "(point:Point2):Float",
+       "signature": "(point:Vec2):Float",
        "doc": "Parameter of a point already known to lie on this curve; full-circle endpoints use zero."
       },
       {
        "name": "extrema",
        "kind": "method",
-       "signature": "():Array<Point2>",
+       "signature": "():Array<Vec2>",
        "doc": "Endpoints and cardinal extrema, sufficient for exact projected bounds of this arc."
       }
      ]
@@ -15944,7 +15914,7 @@
       {
        "name": "point",
        "kind": "method",
-       "signature": "(curve:Segment, point:Point2):Float",
+       "signature": "(curve:Segment, point:Vec2):Float",
        "static": true
       },
       {
@@ -15956,7 +15926,7 @@
       {
        "name": "support",
        "kind": "method",
-       "signature": "(curve:Segment, direction:Point2):Float",
+       "signature": "(curve:Segment, direction:Vec2):Float",
        "static": true
       }
      ]
@@ -16396,7 +16366,7 @@
       {
        "name": "BendEnd",
        "kind": "case",
-       "signature": "(bend:Int, position:Point2)"
+       "signature": "(bend:Int, position:Vec2)"
       },
       {
        "name": "Boundary",
@@ -16467,7 +16437,7 @@
       {
        "name": "InteriorPoint",
        "kind": "case",
-       "signature": "(position:Point2)"
+       "signature": "(position:Vec2)"
       }
      ]
     },
@@ -18295,7 +18265,7 @@
       {
        "name": "polygon",
        "kind": "method",
-       "signature": "(points:Array<Point2>):WallOutline",
+       "signature": "(points:Array<Vec2>):WallOutline",
        "static": true
       },
       {
@@ -18333,7 +18303,7 @@
       {
        "name": "contains",
        "kind": "method",
-       "signature": "(point:Point2):Bool",
+       "signature": "(point:Vec2):Bool",
        "doc": "Material membership away from the boundary, accounting for every authored hole."
       },
       {

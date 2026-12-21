@@ -12151,13 +12151,13 @@
       {
        "name": "lineFrom",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
        "name": "lineTo",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
@@ -12223,7 +12223,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, frameId:String, lineFrom:Point2, lineTo:Point2, width:Float, depth:Float, gradeTolerance:Float, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?designMap:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = -1.0)"
+       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, frameId:String, lineFrom:Vec2, lineTo:Vec2, width:Float, depth:Float, gradeTolerance:Float, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?designMap:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = -1.0)"
       },
       {
        "name": "start",
@@ -14786,7 +14786,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(map:HeightMap, from:Point2, to:Point2, halfWidth:Float, edgeHeight:Float, ?design:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = 0.0):BucketSweepResult",
+       "signature": "(map:HeightMap, from:Vec2, to:Vec2, halfWidth:Float, edgeHeight:Float, ?design:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = 0.0):BucketSweepResult",
        "static": true
       }
      ]
@@ -14842,18 +14842,18 @@
       {
        "name": "cellCenter",
        "kind": "method",
-       "signature": "(col:Int, row:Int):Point2"
+       "signature": "(col:Int, row:Int):Vec2"
       },
       {
        "name": "markFootprint",
        "kind": "method",
-       "signature": "(center:Point2, radius:Float):Void",
+       "signature": "(center:Vec2, radius:Float):Void",
        "doc": "Marks every cell whose center lies within `radius` of `center` as covered, regardless of classification."
       },
       {
        "name": "markSweep",
        "kind": "method",
-       "signature": "(from:Point2, to:Point2, radius:Float, stepSize:Float):Void",
+       "signature": "(from:Vec2, to:Vec2, radius:Float, stepSize:Float):Void",
        "doc": "Marks the footprint at evenly-spaced samples (at most `stepSize` apart) along a straight move."
       },
       {
@@ -14870,13 +14870,13 @@
       {
        "name": "excludedCellsTouched",
        "kind": "method",
-       "signature": "():Array<Point2>",
+       "signature": "():Array<Vec2>",
        "doc": "Excluded cell centers a footprint nonetheless touched; should be empty."
       },
       {
        "name": "uncoveredCells",
        "kind": "method",
-       "signature": "():Array<Point2>",
+       "signature": "():Array<Vec2>",
        "doc": "Allowed cell centers that remain uncovered."
       }
      ]
@@ -14954,13 +14954,13 @@
       {
        "name": "sweepFrom",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
        "name": "sweepTo",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
@@ -14978,20 +14978,20 @@
       {
        "name": "cuttingEdgeFrom",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true,
        "doc": "Cutting-edge path used by the engaged toolpath, inset from trench walls."
       },
       {
        "name": "cuttingEdgeTo",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(toolpath:Toolpath, sweepFrom:Point2, sweepTo:Point2, sweepHalfWidth:Float, sweepEdgeHeight:Float, ?cuttingEdgeFrom:Point2, ?cuttingEdgeTo:Point2)"
+       "signature": "(toolpath:Toolpath, sweepFrom:Vec2, sweepTo:Vec2, sweepHalfWidth:Float, sweepEdgeHeight:Float, ?cuttingEdgeFrom:Vec2, ?cuttingEdgeTo:Vec2)"
       }
      ]
     },
@@ -15011,7 +15011,7 @@
       {
        "name": "planCycle",
        "kind": "method",
-       "signature": "(frameId:String, entry:Point2, exit:Point2, groundZ:Float, depth:Float, clearanceZ:Float, dump:Point2, dumpZ:Float, bucketHalfWidth:Float, digPitch:Float, curlPitch:Float, dumpPitch:Float, feedRate:Float, swingSteps:Int = 8):DigCyclePlan",
+       "signature": "(frameId:String, entry:Vec2, exit:Vec2, groundZ:Float, depth:Float, clearanceZ:Float, dump:Vec2, dumpZ:Float, bucketHalfWidth:Float, digPitch:Float, curlPitch:Float, dumpPitch:Float, feedRate:Float, swingSteps:Int = 8):DigCyclePlan",
        "static": true,
        "doc": "`entry`/`exit` are the cutting edge's XY (chain-base frame) at the start\nand end of the cut; `groundZ` the terrain elevation there before this\ncycle; `depth` how far below `groundZ` to cut. The bucket lifts clear at\n`clearanceZ`, swings through `swingSteps` intermediate waypoints (each\nbuilt from `poseAt`, so the swing stays on the reachable manifold) to\n`dump` at `dumpZ`, then opens to `dumpPitch`. Returns both the\n`Toolpath` and the full swept-segment parameters\n(`BucketSweep.apply(heightMap, sweepFrom, sweepTo, sweepHalfWidth,\nsweepEdgeHeight)`) a caller applies once the cycle's execution succeeds.\nThe engaged cutting edge is inset by half the bucket width at each\nlongitudinal trench wall, while the material sweep remains clipped to the\nauthored region. This keeps the tool out of the wall and accounts for the\nwhole bucket footprint in the terrain update."
       }
@@ -15203,31 +15203,6 @@
      ]
     },
     {
-     "name": "Point2",
-     "kind": "class",
-     "file": "processkit/haxe/processkit/work/Point2.hx",
-     "doc": "Immutable x/y coordinate in a WorkSurface's own plane, meters.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float)"
-      }
-     ]
-    },
-    {
      "name": "Polygon2",
      "kind": "class",
      "file": "processkit/haxe/processkit/work/Polygon2.hx",
@@ -15236,12 +15211,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(points:Array<Point2>)"
+       "signature": "(points:Array<Vec2>)"
       },
       {
        "name": "vertices",
        "kind": "method",
-       "signature": "():Array<Point2>"
+       "signature": "():Array<Vec2>"
       },
       {
        "name": "area",
@@ -15262,13 +15237,13 @@
       {
        "name": "contains",
        "kind": "method",
-       "signature": "(point:Point2):Bool",
+       "signature": "(point:Vec2):Bool",
        "doc": "Point-in-polygon test (even-odd rule); boundary points are treated as outside."
       },
       {
        "name": "containsOrWithin",
        "kind": "method",
-       "signature": "(point:Point2, tolerance:Float):Bool",
+       "signature": "(point:Vec2, tolerance:Float):Bool",
        "doc": "Point-in-polygon with a finite distance tolerance around the boundary."
       }
      ]

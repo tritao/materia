@@ -2279,6 +2279,11 @@
        "signature": "()"
       },
       {
+       "name": "preparedSnapshot",
+       "kind": "method",
+       "signature": "():KinematicSnapshot"
+      },
+      {
        "name": "prepare",
        "kind": "method",
        "signature": "(problem:KinematicProblem):Void"

@@ -49903,7 +49903,7 @@
       {
        "name": "center",
        "kind": "var",
-       "signature": ":Point2",
+       "signature": ":Vec2",
        "final": true
       },
       {
@@ -49915,7 +49915,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wall:Int, center:Point2, faceA:Bool)"
+       "signature": "(wall:Int, center:Vec2, faceA:Bool)"
       },
       {
        "name": "frame",
