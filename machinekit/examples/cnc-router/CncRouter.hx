@@ -33,7 +33,7 @@ import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
 /** A cut length of T-slot extrusion, running along local +Z from z=0 with its section centred. */
-class ExtrusionMember extends MachineComponent {
+private class CncRouterExtrusionMember extends MachineComponent {
   public final profile:TSlotExtrusion;
   public final length:Float;
 
@@ -768,7 +768,7 @@ class CncRouter extends AxisBuilder {
       var name = side < 0 ? "Left" : "Right";
       group("Frame");
       place('side$name',
-        new ExtrusionMember(profile, FRAME_LENGTH),
+        new CncRouterExtrusionMember(profile, FRAME_LENGTH),
         AxisBuilder.orient(side * SIDE_X, -halfFrame, 20, up, alongY));
       group("Y axis");
       place('railY$name',
@@ -800,7 +800,7 @@ class CncRouter extends AxisBuilder {
       {id: "crossMiddle", y: 0.0},
       {id: "crossBack", y: halfFrame - 20}
     ]) place(entry.id,
-      new ExtrusionMember(profile, inner),
+      new CncRouterExtrusionMember(profile, inner),
       AxisBuilder.orient(-inner / 2, entry.y, 20, up, alongX));
     group("Workholding");
     place("spoilboard",
@@ -840,11 +840,11 @@ class CncRouter extends AxisBuilder {
     var beamLength = 2 * (SIDE_X - 6);
     var beamZ = [233.0, 163];
     attach("beamUpper",
-      new ExtrusionMember(profile, beamLength),
+      new CncRouterExtrusionMember(profile, beamLength),
       AxisBuilder.orient(-beamLength / 2, yb, beamZ[0], up, alongX),
       "uprightLeft");
     attach("beamLower",
-      new ExtrusionMember(profile, beamLength),
+      new CncRouterExtrusionMember(profile, beamLength),
       AxisBuilder.orient(-beamLength / 2, yb, beamZ[1], up, alongX),
       "uprightLeft");
     // The right upright carries the X motor, so it has the motor's pilot and bolt holes.
