@@ -131,6 +131,14 @@ class RobotScene {
         updateRate: camera.rateHz,
         camera: camera.model
       });
+      var profiler = machinekit.sensing.LaserLineProfilerFacet.of(entry.component);
+      if (profiler != null) result.push({
+        kind: "laser",
+        id: prefix + entry.id,
+        mount: {occurrence: prefix + entry.id, connector: profiler.cameraConnector},
+        updateRate: profiler.rateHz,
+        laser: profiler.configuration()
+      });
       var driver = machinekit.screwdriving.ScrewdriverFacet.of(entry.component);
       if (driver != null) result.push({
         kind: "tool_contact",

@@ -41,6 +41,7 @@ typedef WeldingPassRecipe = {
  * - The travel speed is `wire speed · wire area · efficiency / area`.
  */
 class WeldingRecipe {
+  public static inline var MAX_LEG:Float = 12;
   /** Wire speed, metres per minute. */
   public final wireSpeed:Float;
   /** Voltage setpoint, volts. */
@@ -105,7 +106,7 @@ class WeldingRecipe {
 
   /** Equal-leg fillet area is conserved across root, fill and cap; offsets target the previous bead's surface. */
   public static function passes(leg:Float, wire:RecipeWire, interpassDwell:Float = 0):Array<WeldingPassRecipe> {
-    if (!(leg >= 2 && leg <= 12)) throw 'A fillet recipe covers legs of 2 to 12 mm, not $leg';
+    if (!(leg >= 2 && leg <= MAX_LEG)) throw 'A fillet recipe covers legs of 2 to $MAX_LEG mm, not $leg';
     if (!(interpassDwell >= 0 && interpassDwell <= 10)) throw "Interpass dwell must be between 0 and 10 seconds";
     var fractions = leg <= 8 ? [1.0] : [0.25, 0.375, 0.375];
     var result:Array<WeldingPassRecipe> = [];

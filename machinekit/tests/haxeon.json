@@ -78,7 +78,7 @@
     "../haxe/src/machinekit/welding/WireFeeder.hx",
     "src/AssemblyIntegrityTests.hx",
     "src/AxisBuilderChecks.hx","src/MachineKitSmoke.hx", "src/MachineKitReferenceTests.hx", "src/BomDocumentTests.hx", "src/BomExampleTests.hx", "src/PartNumberKeyTests.hx", "src/ProcurementTests.hx", "../examples/xyz-stage/XyzStage.hx", "../examples/gantry-welder/GantryWelder.hx", "../examples/linear-stage/LinearStage.hx", "../haxe/src/machinekit/assembly/BomDocument.hx", "../haxe/src/machinekit/component/BomReleases.hx", "../haxe/src/machinekit/component/BomRevision.hx", "../haxe/src/machinekit/component/ComponentNumberKey.hx", "../haxe/src/machinekit/component/PartNumberLint.hx", "../haxe/src/machinekit/component/Procurement.hx", "../haxe/src/machinekit/component/ProcurementIntent.hx"],
-	"sourceRoots": ["src", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "tooling/src", "weld-probes", "weld-stations", "../../projectkit/tests/src", "../../machines/flexspline-hobber/tests/hobbing/src", "../../machines/flexspline-hobber/tests/hobber/src", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies", "../examples/box-mold", "../examples/sheet-router", "../examples/press-brake", "../examples", "../examples/robot-arm", "../examples/cnc-router", "../examples/mobile-base", "../examples/robot-welder", "../examples/corexy", "../examples/printer", "../examples/bench-mill", "../../machines/casting-shop", "../examples/cobot-arm", "../examples/machine-tending", "../examples/gantry-picker", "../examples/gantry-welder", "../examples/xyz-stage", "../examples/linear-stage", "../examples/track-arm", "../examples/overhead-arm", "../examples/robot-screwdriver"],
+	"sourceRoots": ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations", "../../projectkit/tests/src", "../../machines/flexspline-hobber/tests/hobbing/src", "../../machines/flexspline-hobber/tests/hobber/src", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies", "../examples/box-mold", "../examples/sheet-router", "../examples/press-brake", "../examples", "../examples/robot-arm", "../examples/cnc-router", "../examples/mobile-base", "../examples/robot-welder", "../examples/corexy", "../examples/printer", "../examples/bench-mill", "../../machines/casting-shop", "../examples/cobot-arm", "../examples/machine-tending", "../examples/gantry-picker", "../examples/gantry-welder", "../examples/xyz-stage", "../examples/linear-stage", "../examples/track-arm", "../examples/overhead-arm", "../examples/robot-screwdriver"],
 	"dependencies": {
 		"stockkit": {"path": "../../stockkit"},
 		"collisionkit-native": {"path": "../../collisionkit/native"},
@@ -90,6 +90,7 @@
 		"cadkit": { "path": "../../cadkit" },
 		"machinekit": { "path": ".." },
 		"machinekit-robot": { "path": "../robot" },
+		"sensorkit-laser": { "path": "../../sensorkit/laser" },
 		"machinekit-picking-station-example": { "path": "../examples/picking-station" },
 		"robotkit": { "path": "../../robotkit" },
 		"robotkit-autonomy": { "path": "../../robotkit/autonomy" },

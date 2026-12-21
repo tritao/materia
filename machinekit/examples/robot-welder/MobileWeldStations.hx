@@ -51,6 +51,7 @@ class MobileWeldStations {
   final cell:MobileWelderCell;
   final scene:SceneArtifactData;
   final arm:Manipulator;
+  final viewRolls:Array<Float>;
   final ready:Array<Float>;
   final homeJoints:Array<Float>;
   final seams:Array<WeldSeam>;
@@ -107,6 +108,20 @@ class MobileWeldStations {
     frame.position = [tcp.x, tcp.y, tcp.z];
     frame.rotation = [tcp.qx, tcp.qy, tcp.qz, tcp.qw];
     arm = new Manipulator(converted.model, converted.model.links[0].id, frame.id, null, null, null, converted.profile);
+    var lasers = scene.robotSensors == null
+      ? [] : [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
+    var opticalRolls:Array<Float> = [0.0];
+    if (cell.robot.tracking) {
+      if (lasers.length != 1) throw "Tracked stations require one CAD laser mount";
+      var sensor = lasers[0];
+      var calibration:materia.project.SceneArtifact.SceneArtifactLaser = cast sensor.laser;
+      var tcpCamera = transform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldConnector(contact.occurrence,
+        contact.connector)), state.worldConnector(sensor.mount.occurrence, sensor.mount.connector)),
+        scene.metresPerUnit);
+      opticalRolls = processkit.WeldLaserView.rolls(tcpCamera, Vec3.fromArray(calibration.sheetNormal),
+        calibration.sheetOffsetMeters);
+    }
+    viewRolls = opticalRolls;
     var torch = tool.torch;
     if (torch == null) throw "Mobile station planning needs the CAD torch wire profile";
     probeLink = converted.model.links[mount.link].id;
@@ -378,9 +393,11 @@ class MobileWeldStations {
   }
 
   function verify(station:WeldStationCandidate, name:String):Null<String> {
+    var matches = [for (seam in seams) if (seam.name() == name) seam];
+    if (matches.length != 1) return 'Expected one CAD seam "$name", found ${matches.length}';
+    var found = matches[0];
     var registration = registrationProblem(station);
     if (registration != null) return 'contact registration: $registration';
-    var found = [for (seam in seams) if (seam.name() == name) seam][0];
     var selected = context(station);
     var where = SpatialOps.fromPose2(station.pose).inverse().compose(work);
     var step = WeldingRecipe.passStep(found.legSize,
@@ -398,7 +415,8 @@ class MobileWeldStations {
     try {
       var q = ready.copy();
       for (pass in weld.passes) {
-        var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q);
+        var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q,
+          cell.robot.tracking ? processkit.TrackedWeldingRunner.ORIENTATION_POLICY : null, viewRolls);
         var last = selection.curves[selection.curves.length - 1];
         q = last.q[last.q.length - 1];
       }
@@ -456,9 +474,18 @@ class MobileWeldStations {
         for (segment in weld.path) if (runNames.indexOf(segment.seam) < 0) runNames.push(segment.seam);
         try {
           for (pass in weld.passes) {
-            var selection = selected.checked(WeldScenePlan.pass(weld, pass, where), q);
-            var last = selection.curves[selection.curves.length - 1];
-            q = last.q[last.q.length - 1];
+            var requested = WeldScenePlan.pass(weld, pass, where);
+            if (cell.robot.tracking) {
+              var parts = selected.checkedRuns(requested, q, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+                viewRolls, null, portion -> processkit.WeldContactPath.interiorEnds(portion, probeWireDiameter));
+              q = parts[parts.length - 1].endJoints.copy();
+              if (parts.length > 1)
+                Sys.println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
+            } else {
+              var selection = selected.checked(requested, q, null, viewRolls);
+              var last = selection.curves[selection.curves.length - 1];
+              q = last.q[last.q.length - 1];
+            }
           }
         } catch (error:Dynamic) {
           return new WeldStationPlanFailure(station.id,

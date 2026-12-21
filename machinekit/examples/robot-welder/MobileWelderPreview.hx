@@ -12,12 +12,24 @@ class MobileWelderPreview {
   public static inline var ASSEMBLY_ID:String = "mobile-welder";
   public static function cell():Bytes return SceneArtifact.encode(design(new MobileWelderCell()));
 
-  public static function plannedCell():Bytes {
-    var cell = new MobileWelderCell();
+  public static function plannedCell(tracking:Bool = false):Bytes {
+    var cell = new MobileWelderCell(tracking);
     var scene = design(cell);
-    scene.missions = [{steps: new MobileWeldStations(cell, scene).mission()}];
+    var steps = new MobileWeldStations(cell, scene).mission();
+    if (tracking) {
+      var lasers = scene.robotSensors == null
+        ? [] : [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
+      if (lasers.length != 1) throw "The tracked mobile welding mission requires one CAD-mounted laser profiler";
+      for (step in steps) if (step.kind == "weld") {
+        var weld:SceneArtifact.SceneArtifactWeld = cast step.weld;
+        weld.trackingSensor = lasers[0].id;
+      }
+    }
+    scene.missions = [{steps: steps}];
     return SceneArtifact.encode(scene);
   }
+
+  public static function trackedCell():Bytes return plannedCell(true);
 
   public static function design(cell:MobileWelderCell):materia.project.SceneArtifact.SceneArtifactData {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);

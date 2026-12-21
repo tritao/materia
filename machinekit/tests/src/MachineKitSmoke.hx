@@ -3269,6 +3269,14 @@ class MachineKitSmoke {
       name: "MobileWeldStationChecks",
       run: MobileWeldStationChecks.main,
       weight: 0.5
+    }, {
+      name: "LaserCadTests",
+      run: LaserCadTests.main,
+      weight: 0.3
+    }, {
+      name: "StationViewTests",
+      run: () -> StationViewTests.run([]),
+      weight: 1.0
     }]);
     if (everything) trace("MachineKit smoke passed");
   }

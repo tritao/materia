@@ -1,0 +1,18 @@
+{
+  "format": "materia.project",
+  "version": 1,
+  "name": "Mobile robot welding with laser seam tracking",
+  "defaultEntrypoint": "tracking",
+  "build": {
+    "system": "haxeon",
+    "manifest": "haxeon.json"
+  },
+  "entrypoints": {
+    "tracking": {
+      "kind": "cad-preview",
+      "module": "MobileWelderPreview",
+      "function": "trackedCell",
+      "cache": {}
+    }
+  }
+}

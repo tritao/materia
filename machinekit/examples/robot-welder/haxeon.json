@@ -14,7 +14,8 @@
 		"projectkit": { "path": "../../../projectkit" },
 		"cadkit": { "path": "../../../cadkit" },
 		"machinekit": { "path": "../../" },
-		"machinekit-robot": { "path": "../../robot" }
+		"machinekit-robot": { "path": "../../robot" },
+		"sensorkit-laser": { "path": "../../../sensorkit/laser" }
 	},
 	"target": "host",
 	"outputDir": "build"

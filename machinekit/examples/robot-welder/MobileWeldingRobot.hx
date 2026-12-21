@@ -21,18 +21,21 @@ class MobileWeldingRobot extends MobileBase {
   public final feeder:WireFeeder;
   public final armSupply:IsolatedDcConverter;
   public final computerSupply:IsolatedDcConverter;
+  public final tracking:Bool;
 
-  public function new(?pack:BatteryPack, ?powerSource:WeldingPowerSource, ?powerInverter:Inverter) {
+  public function new(?pack:BatteryPack, ?powerSource:WeldingPowerSource, ?powerInverter:Inverter,
+      tracking:Bool = false) {
     var storage = pack == null ? new BatteryPack(48, 25000, 1000, 600, 180, 230, 4) : pack;
     var supply = powerSource == null ? new WeldingPowerSource() : powerSource;
     var conversion = powerInverter == null ? new Inverter(48, 230, 10000, 600, 400, 300, 45) : powerInverter;
     if (storage.nominalVolts != conversion.inputVolts
       || storage.outlets < 4) throw "The mobile welding pack must match the inverter and supply four branches";
-    var weldingArm = new RobotArm(false, new ArmWeldingTool());
+    var weldingArm = new RobotArm(false, new ArmWeldingTool(45, tracking));
     // The isolated 48 V branch supports the low-voltage arm windings and regeneration.
     var armConversion = new IsolatedDcConverter(storage.nominalVolts, 48, 75, 6, 120, 60, 30, 0.95, 2, 2500);
     weldingArm.replaceComponent("powerSupply", armConversion);
     super(weldingArm, storage.nominalVolts, payloadLayout(storage, supply, conversion));
+    this.tracking = tracking;
     source = supply;
     inverter = conversion;
     armSupply = armConversion;
