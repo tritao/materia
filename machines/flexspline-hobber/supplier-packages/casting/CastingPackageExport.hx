@@ -350,7 +350,8 @@ class CastingPackageExport {
       insertSteps: steps,
       liftingPoints: lifting,
       sections: sections};
-    std.fs.Files.writeText('$dir/$kind-package.json', haxe.Json.stringify(data, null, " ")).unwrap();
+    std.fs.Files.writeText('$dir/$kind-package.json',
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), " ")).unwrap();
     for (p in closers) p.close();
     cache.close();
     Sys.println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');

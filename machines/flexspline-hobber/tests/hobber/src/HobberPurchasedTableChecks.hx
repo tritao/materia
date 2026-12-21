@@ -154,7 +154,7 @@ class HobberPurchasedTableChecks {
     var q = new HobbingAxes(46, 0, 4, 0, 0, 0);
     near(seal.apply(0, q).c, -0.6 / 200000, 1e-15, "seal mean plus ripple uses torsional stiffness");
     check(errors.length == 21, "all bought-table sources feed HB11");
-    Sys.println("PURCHASED_TABLE_PASS " + haxe.Json.stringify({
+    Sys.println("PURCHASED_TABLE_PASS " + materia.project.CanonicalJson.write({
       assertions: count,
       purchaseFields: bought.specification().report(),
       forms: reports,

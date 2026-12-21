@@ -423,7 +423,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             distanceM: contact.distance
           });
         } catch (ignored:Dynamic) {}
-        Sys.println("HOBBER_TRACE " + haxe.Json.stringify({
+        Sys.println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
           t: traceTime,
           x: axes.x,
           z: axes.z,
@@ -442,7 +442,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         var error = Math.abs(axes.c - axes.b * config.starts / config.teeth - phase);
         if (trace && error > Math.max(1e-8, syncError * 1.2)) {
           var force = stock.forces.last;
-          Sys.println("HOBBER_SYNC " + haxe.Json.stringify({
+          Sys.println("HOBBER_SYNC " + materia.project.CanonicalJson.write({
             t: session.simulationTime(), errorArcsec: error * 648000 / Math.PI,
             x: axes.x, z: axes.z, b: axes.b, c: axes.c,
             bVelocity: snapshot.velocities.get(indices[4]), cVelocity: snapshot.velocities.get(indices[5]),

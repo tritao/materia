@@ -234,7 +234,8 @@ class HobberDrives {
    */
   public static function mountRelief(d:HobberDriveAxis):Array<Float> {
     var mount = d.drive.fixed, pose = poses(d).get("mount");
-    return reliefs.get(mount.geometryKey() + "|" + haxe.Json.stringify(pose), () -> measureRelief(mount, pose));
+    return reliefs.get(mount.geometryKey() + "|" + materia.project.CanonicalJson.write(pose),
+      () -> measureRelief(mount, pose));
   }
 
   /** Reliefs by the mount's geometry and pose: the saddle's pad and pieces ask for the same mount's relief, and each answer

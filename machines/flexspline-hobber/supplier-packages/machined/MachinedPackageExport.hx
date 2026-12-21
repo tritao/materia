@@ -295,7 +295,7 @@ class MachinedPackageExport {
       limits: {maxSetups: ManufacturingRoute.MAX_SETUPS, maxExtent: ManufacturingRoute.MAX_EXTENT},
       parts: parts
     };
-    std.fs.Files.writeText('$dir/machined-package.json', haxe.Json.stringify(data)).unwrap();
+    std.fs.Files.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data)).unwrap();
     Sys.println('wrote $dir/machined-package.json with ${parts.length} parts');
   }
 }

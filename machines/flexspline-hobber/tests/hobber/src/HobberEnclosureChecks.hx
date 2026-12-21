@@ -118,8 +118,8 @@ class HobberEnclosureChecks {
             beam.minY) > 1) contact = true;
         }
         if (!contact) throw "Frame support does not meet lower extrusion: " + m.id + " "
-          + haxe.Json.stringify(box) + " beams "
-          + haxe.Json.stringify([for (p in panels) if (StringTools.startsWith(p.id,
+          + materia.project.CanonicalJson.write(box) + " beams "
+          + materia.project.CanonicalJson.write([for (p in panels) if (StringTools.startsWith(p.id,
           "enclosure/frame/side0")) cache.box(p.component,
           state.worldPose(p.id))]);
         for (p in panels) if (p.id != m.id) {
@@ -260,7 +260,8 @@ class HobberEnclosureChecks {
             var pp = state.worldPose(p.id), mp = state.worldPose(m.id);
             if (PosedParts.apart(cache.box(p.component, pp), cache.box(m.component, mp), 0)) continue;
             // Static contacts recur at every axis sample: verify each exact posed pair once.
-            var key = p.id + "|" + m.id + "|" + haxe.Json.stringify(pp) + "|" + haxe.Json.stringify(mp);
+            var key = p.id + "|" + m.id + "|" + materia.project.CanonicalJson.write(pp) + "|"
+              + materia.project.CanonicalJson.write(mp);
             if (verifiedPairs.exists(key)) continue;
             checked++;
             var volume = cache.overlap(p.component, pp, m.component, mp);
@@ -268,7 +269,7 @@ class HobberEnclosureChecks {
               && m.id == "machine/bed/trayClampSeat" + p.id.substr("enclosureTrayBolt".length);
             if (volume > (ownThread ? 51.841 : 0.001))
               throw 'Enclosure collision ${p.id} / ${m.id}: $volume mm3 at X$x Y$y Z$z A$a door$door; machine bounds '
-                + haxe.Json.stringify(cache.box(m.component,
+                + materia.project.CanonicalJson.write(cache.box(m.component,
                 mp));
             verifiedPairs.set(key, true);
           }
@@ -378,10 +379,12 @@ class HobberEnclosureChecks {
         ].join(","));
       }
       std.fs.Files.writeText(out + "/tray-cut-list.csv", cuts.join("\n") + "\n").unwrap();
-      std.fs.Files.writeText(out + "/guard-checks.json", haxe.Json.stringify(guardReport, null, "  ")).unwrap();
-      std.fs.Files.writeText(out + "/layout.json", haxe.Json.stringify(fitted.report, null, "  ")).unwrap();
+      std.fs.Files.writeText(out + "/guard-checks.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(guardReport), "  ")).unwrap();
+      std.fs.Files.writeText(out + "/layout.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fitted.report), "  ")).unwrap();
       std.fs.Files.writeText(out + "/checks.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           samples: samples,
           exactNearPairs: checked,
           doorTravelSamples: 21,
@@ -400,8 +403,7 @@ class HobberEnclosureChecks {
           traySupportContacts: true,
           loadingCorridorClear: true,
           saveReopen: true
-        },
-        null,
+        }),
         "  ")).unwrap();
     } catch (error:Dynamic) {
       cache.close();

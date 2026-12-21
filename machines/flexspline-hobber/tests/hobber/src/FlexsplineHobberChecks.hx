@@ -386,7 +386,7 @@ class FlexsplineHobberChecks {
     check(rows[0].thicknessChangeUm > rows[1].thicknessChangeUm
       && rows[1].thicknessChangeUm > rows[2].thicknessChangeUm,
       "physical support sensitivity decreases thickness error");
-    Sys.println("WALL_CUT_SENSITIVITY " + haxe.Json.stringify({
+    Sys.println("WALL_CUT_SENSITIVITY " + materia.project.CanonicalJson.write({
       rows: rows,
       forceN: force,
       scope: "m1 z20 face2 coarse integration fixture using reference support estimates; constant conservative force; not reference inspection or complete budget"
@@ -461,7 +461,7 @@ class FlexsplineHobberChecks {
       Math.max(rangeForceBound * 2000 / profileBudget,
       rangeForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / pitchBudget));
     var required = Math.max(0, requiredTotal - bare.ringStiffness);
-    Sys.println("MANDREL_SENSITIVITY " + haxe.Json.stringify({
+    Sys.println("MANDREL_SENSITIVITY " + materia.project.CanonicalJson.write({
       basis: estimate.basis,
       forceBasis: basis,
       forceSettings: forceSettings,
@@ -507,7 +507,7 @@ class FlexsplineHobberChecks {
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
   static function referenceLoads(path:String):Void {
-    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
+    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     function number(key:String):Float {
       var value:Dynamic = Reflect.field(report, key);
       if (value == null || !Math.isFinite(value) || value < 0) throw 'invalid reference load $key';
@@ -550,7 +550,7 @@ class FlexsplineHobberChecks {
       forceStudyValidated: validated,
       acceptanceBasis: Reflect.field(report, "acceptanceBasis")
     };
-    Sys.println("REFERENCE_FORCE_INPUTS " + haxe.Json.stringify({
+    Sys.println("REFERENCE_FORCE_INPUTS " + materia.project.CanonicalJson.write({
       peakTangentialN: number("forceN"),
       peakRadialN: number("radialN"),
       meanRadialN: meanKnown ? mean : null,
@@ -589,7 +589,7 @@ class FlexsplineHobberChecks {
     var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == "Xnut")[0].component;
     var xForce = motor.rating.ratedTorque * 2 * Math.PI / (screw.thread.lead * 0.001) * nut.efficiency() * reserve;
     check(number("radialN") <= xForce, "measured reference radial load retains X continuous thrust reserve");
-    Sys.println("REFERENCE_RATINGS " + haxe.Json.stringify({
+    Sys.println("REFERENCE_RATINGS " + materia.project.CanonicalJson.write({
       spindleTorqueLimitNm: bTorque,
       spindlePowerLimitW: bPower,
       tableTorqueLimitNm: cTorque,
@@ -630,7 +630,7 @@ class FlexsplineHobberChecks {
       return;
     }
     if (Sys.args().indexOf("base-report") >= 0) {
-      Sys.println(haxe.Json.stringify(FlexsplineHobberBaseReport.measure(new FlexsplineHobber())));
+      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberBaseReport.measure(new FlexsplineHobber())));
       return;
     }
     if (Sys.args().indexOf("loading-checks") >= 0) {
@@ -646,7 +646,7 @@ class FlexsplineHobberChecks {
       return;
     }
     if (Sys.args().length > 1 && Sys.args()[0] == "scene-bounds") {
-      Sys.println(haxe.Json.stringify(FlexsplineHobberLayoutReport.sceneBounds(Sys.args()[1])));
+      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberLayoutReport.sceneBounds(Sys.args()[1])));
       return;
     }
     if (Sys.args().length > 0 && Sys.args()[0] == "ge-frame") {
@@ -654,7 +654,7 @@ class FlexsplineHobberChecks {
       return;
     }
     if (Sys.args().length > 0 && Sys.args()[0] == "layout-metrics") {
-      Sys.println(haxe.Json.stringify(FlexsplineHobberLayoutReport.measure(new FlexsplineHobber())));
+      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberLayoutReport.measure(new FlexsplineHobber())));
       return;
     }
     if (Sys.args().length > 0 && Sys.args()[0] == "installation") {

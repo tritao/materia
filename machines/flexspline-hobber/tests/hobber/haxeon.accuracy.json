@@ -30,8 +30,5 @@
     }
   },
   "target": "host",
-  "outputDir": "build/accuracy",
-  "compat": [
-    "haxe"
-  ]
+  "outputDir": "build/accuracy"
 }

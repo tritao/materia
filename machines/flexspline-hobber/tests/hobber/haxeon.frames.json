@@ -27,8 +27,5 @@
     }
   },
   "target": "host",
-  "outputDir": "build/frames",
-  "compat": [
-    "haxe"
-  ]
+  "outputDir": "build/frames"
 }

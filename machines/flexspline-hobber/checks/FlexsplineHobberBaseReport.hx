@@ -27,7 +27,7 @@ class FlexsplineHobberBaseReport {
       if (parent == root || parent.length == 0) throw "Cannot find typed foundation baseline";
       root = parent;
     }
-    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(root
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (raw.format != "machinekit.foundation-baseline"
       || raw.version != 3) throw "Unsupported foundation baseline format/version";

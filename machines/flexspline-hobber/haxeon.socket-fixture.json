@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "compat": ["haxe"],
   "nullSafety": "warn",
   "entry": "HobberSocketFixture",
   "sourceRoots": ["machine", "scenes", "checks", "studies"],

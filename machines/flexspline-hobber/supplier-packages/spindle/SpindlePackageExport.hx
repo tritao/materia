@@ -115,7 +115,8 @@ class SpindlePackageExport {
       members: members,
       bom: bought
     };
-    std.fs.Files.writeText(dir + "/spindle-package.json", haxe.Json.stringify(data, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/spindle-package.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
     Sys.println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
   }
 }

@@ -217,10 +217,14 @@ class HobberSocketFixture {
     }
     std.fs.Files.writeText(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n").unwrap();
     std.fs.Files.writeText(out + "/demolding-steps.json",
-      haxe.Json.stringify({steps: steps, geometry: removal.removal}, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({steps: steps, geometry: removal.removal}),
+      "  ")).unwrap();
     std.fs.Files.writeText(out + "/bom.json",
-      haxe.Json.stringify({permanentSockets: permanent.lines(), mixKg: mix, reusableTooling: reusable.lines()},
-      null,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        permanentSockets: permanent.lines(),
+        mixKg: mix,
+        reusableTooling: reusable.lines()
+      }),
       "  ")).unwrap();
     std.fs.Files.writeText(out + "/fixture.assembly.json", assembly.encode()).unwrap();
     for (member in plan.assembly.members) {
@@ -251,7 +255,7 @@ class HobberSocketFixture {
     check(views.defaultView == "assembled" && views.views.length == 3,
       "Fixture exposes the assembled default and two inspection views");
     check(views.explode.length == assembly.components().length, "All fixture parts have presentation offsets");
-    var engineering = assembly.encode(), bom = haxe.Json.stringify(assembly.billOfMaterials().lines());
+    var engineering = assembly.encode(), bom = materia.project.CanonicalJson.write(assembly.billOfMaterials().lines());
     var cursor = materia.presentation.PresentationEvaluator.reset(views).withExplode(1);
     var shown = materia.presentation.PresentationEvaluator.evaluate(scene.assemblyDefinition,
       assembly.solvedPoses(),
@@ -278,7 +282,8 @@ class HobberSocketFixture {
         && Math.abs(actual.y - source.y - dy) < 1e-8 && Math.abs(actual.z - source.z - dz) < 1e-8,
         "Slider endpoint preserves the former review displacement: " + member.id);
     }
-    check(assembly.encode() == engineering && haxe.Json.stringify(assembly.billOfMaterials().lines()) == bom,
+    check(assembly.encode() == engineering
+      && materia.project.CanonicalJson.write(assembly.billOfMaterials().lines()) == bom,
       "Explode evaluation leaves the engineering recipe and exported BOM unchanged");
     scene.recipeDiagnostics =
       ["REVIEW ONLY: nominal catalogue exterior; fixture accuracy, sealing, wall closure and casting process unqualified."];
@@ -319,7 +324,7 @@ class HobberSocketFixture {
     std.fs.Files.write(out + "/socket-fixture-assembled.mtrg", bytes).unwrap();
 
     std.fs.Files.writeText(out + "/review.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "Geometry review; not fabrication release",
         assertions: assertions,
         initialExactPairs: exactPairs,
@@ -328,8 +333,7 @@ class HobberSocketFixture {
         validation: validation,
         fabrication: ToolingReadiness.evaluate(validation),
         blocking: removal.removal.blocking
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
   }

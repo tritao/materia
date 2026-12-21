@@ -122,7 +122,7 @@ class HobberMountingHoles {
     }
     return new CastInsert(part.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 
   /** Reserve the sole joint's transferred service threads before choosing
@@ -160,7 +160,7 @@ class HobberMountingHoles {
     }
     return new CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
       .setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 
   /** Source threads follow each short bar's clamped joint, not a second list.
@@ -204,7 +204,7 @@ class HobberMountingHoles {
     }
     return new CastInsert(part.values().copy().setToken("holes", InsertHoles.fromNeutral(spec.holes))
       .setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 
   static function addFixture(skeleton:HobberSkeleton, id:String, part:CastInsert):CastInsert {
@@ -230,6 +230,6 @@ class HobberMountingHoles {
     }
     return new CastInsert(part.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 }

@@ -70,8 +70,9 @@ class HobberInstallationChecks {
       scope: "exported reference setup and detailed mesh enclosed by audited conservative cylinder"
     };
     var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) std.fs.Files.writeText(output + "/scene.json", haxe.Json.stringify(report)).unwrap();
-    Sys.println("HOBBER_INSTALLED_SCENE_PASS " + haxe.Json.stringify(report));
+    if (output != null) std.fs.Files.writeText(output + "/scene.json",
+      materia.project.CanonicalJson.write(report)).unwrap();
+    Sys.println("HOBBER_INSTALLED_SCENE_PASS " + materia.project.CanonicalJson.write(report));
   }
   public static function run():Void {
     var input = Sys.args().indexOf("scene");
@@ -213,7 +214,8 @@ class HobberInstallationChecks {
       configurations: rows
     };
     var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) std.fs.Files.writeText(output + "/installation.json", haxe.Json.stringify(report)).unwrap();
-    Sys.println("HOBBER_INSTALLATION_PASS " + haxe.Json.stringify(report));
+    if (output != null) std.fs.Files.writeText(output + "/installation.json",
+      materia.project.CanonicalJson.write(report)).unwrap();
+    Sys.println("HOBBER_INSTALLATION_PASS " + materia.project.CanonicalJson.write(report));
   }
 }

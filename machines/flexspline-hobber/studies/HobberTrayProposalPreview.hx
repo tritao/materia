@@ -45,7 +45,8 @@ class HobberTrayProposalPreview {
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
+      p:Dynamic = cadkit.parametric.DocumentCodec
+        .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     var loops:Array<Array<Array<Float>>> = p.tray.outlineLoopsMm,
       points:Array<Array<Float>> = p.sockets.positionsMm;
     var outer = [for (l in loops) if (area(l) > 0) l][0], inner = [for (l in loops) if (area(l) < 0) l][0];

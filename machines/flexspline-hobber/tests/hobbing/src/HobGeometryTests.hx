@@ -112,11 +112,11 @@ class HobGeometryTests {
         assertions: checks,
         importedStep: input
       };
-      Sys.println("HOB_DETAIL_PASS " + haxe.Json.stringify(report));
+      Sys.println("HOB_DETAIL_PASS " + materia.project.CanonicalJson.write(report));
       Sys.stdout().flush();
       var out = Sys.getEnv("HOB_DETAIL_EVIDENCE");
       if (out != null) {
-        std.fs.Files.writeText(out + "/result.json", haxe.Json.stringify(report)).unwrap();
+        std.fs.Files.writeText(out + "/result.json", materia.project.CanonicalJson.write(report)).unwrap();
         if (input == null) shape.shape.exportStep(out + "/hob.step");
         if (Sys.getEnv("HOB_DETAIL_EXPORT_MESH") == "1") {
           Sys.println("HOB_DETAIL_MESH_START");

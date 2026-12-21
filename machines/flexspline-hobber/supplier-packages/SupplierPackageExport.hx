@@ -124,7 +124,8 @@ class SupplierPackageExport {
       rackTooth: [for (p in region)[p.x, p.y]],
       rackRootHasFold: rack.hasRootFold
     };
-    std.fs.Files.writeText(args[0], haxe.Json.stringify(data, null, "  ")).unwrap();
+    std.fs.Files.writeText(args[0],
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
     Sys.println('wrote ${args[0]}: ${region.length} rack points');
   }
 }

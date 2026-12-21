@@ -17,7 +17,8 @@ class HobberTrayClearanceStudy {
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
+      p:Dynamic = cadkit.parametric.DocumentCodec
+        .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     var blank:Array<Float> = p.tray.blankMm, opening:Array<Float> = p.tray.openingBoundsMm;
     var z = hobber.HobberSkeleton.reference().foundationDimensions("bed")[2];
     var raw = Part.box(blank[0], blank[1], blank[2]),
@@ -55,7 +56,7 @@ class HobberTrayClearanceStudy {
         state.setJoint(FlexsplineHobber.A, a);
         state.forwardKinematics();
         for (row in machine.components()) if (!HobberEnclosureFit.external(row.id)) {
-          var pose = state.worldPose(row.id), key = row.id + haxe.Json.stringify(pose);
+          var pose = state.worldPose(row.id), key = row.id + materia.project.CanonicalJson.write(pose);
           if (verified.exists(key) || PosedParts.apart(box, cache.box(row.component, pose), 0)) continue;
           verified.set(key, true);
           exact++;
@@ -76,16 +77,15 @@ class HobberTrayClearanceStudy {
       throw error;
     }
     std.fs.Files.writeText(folder + "/studies/data/tray-clearance-screen.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         revision: p.revision,
         samples: samples,
         exactPairs: exact,
         conflicts: conflicts,
         scope: "Rectangular sheet vs existing machine at X/Y/Z endpoints and three A positions. No continuous sweep, gasket, frame, supports or sleeve/anchor assembly acceptance."
-      },
-      null,
+      }),
       "  ")).unwrap();
-    if (conflicts.length > 0) throw "Rectangular tray clashes: " + haxe.Json.stringify(conflicts);
+    if (conflicts.length > 0) throw "Rectangular tray clashes: " + materia.project.CanonicalJson.write(conflicts);
     Sys.println('Rectangular tray clears machine in $samples sampled states, $exact unique exact pairs.');
   }
 }

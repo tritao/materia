@@ -27,8 +27,5 @@
     }
   },
   "target": "host",
-  "outputDir": "build/feature-parts",
-  "compat": [
-    "haxe"
-  ]
+  "outputDir": "build/feature-parts"
 }

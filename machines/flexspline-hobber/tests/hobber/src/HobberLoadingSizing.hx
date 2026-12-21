@@ -174,7 +174,7 @@ class HobberLoadingSizing {
     }
     if (frontMax != hobber.HobberSkeleton.reference().xRetract || topMax != hobber.HobberSkeleton.reference()
       .topRetract) throw "loading retract must be the geometry-derived 5 mm round-up for the largest required corridor";
-    Sys.println(haxe.Json.stringify({
+    Sys.println(materia.project.CanonicalJson.write({
       mechanicalFront: hobber.HobberSkeleton.reference().xNominal(),
       mechanicalTopAlternative: hobber.HobberSkeleton.reference()
         .xDimensions(hobber.HobberSkeleton.reference().topRetract),

@@ -70,7 +70,7 @@ class HobberInterferenceChecks {
       a: a
     });
     function save():Void std.fs.Files.writeText(output + "/overlaps.json",
-      haxe.Json.stringify({
+      materia.project.CanonicalJson.write({
         reference: reference,
         scope: sweep
           ? "cutting zone (hob, arbor, outboard support, cup, mandrel, sleeve, table) against every part: exact CAD common volumes on a 3x3x3x3 travel grid plus initial, CAM inspection and pass endpoints; sampled clearance, not continuous swept-volume proof"
@@ -104,7 +104,7 @@ class HobberInterferenceChecks {
           // Identical relative poses reuse the exact solid result; no rounding or tolerance relaxation.
           var relative = materia.assembly.AssemblyFrames.compose(materia.assembly.AssemblyFrames.inverse(poses[a]),
             poses[b]);
-          var relativeKey = key + ":" + haxe.Json.stringify(relative);
+          var relativeKey = key + ":" + materia.project.CanonicalJson.write(relative);
           var prior = rigid ? rigidVolumes.get(key) : relativeVolumes.get(relativeKey);
           var volume:Float = prior == null ? cache.overlap(first.component,
             poses[a], second.component, poses[b]) : prior;
@@ -137,7 +137,10 @@ class HobberInterferenceChecks {
               common.close();
               var bb = PosedParts.boxOf(local);
               local.close();
-              Sys.println("HOBBER_SOLID_OVERLAP " + haxe.Json.stringify({pair: row, workFrameBoundsMm: bb}));
+              Sys.println("HOBBER_SOLID_OVERLAP " + materia.project.CanonicalJson.write({
+                pair: row,
+                workFrameBoundsMm: bb
+              }));
             }
           }
         }

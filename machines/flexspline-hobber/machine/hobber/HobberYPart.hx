@@ -165,7 +165,7 @@ class HobberYPart extends MachineComponent {
         piece.close();
       }
       made.close();
-      throw "Disconnected made Y member: " + role + " " + haxe.Json.stringify(fragments);
+      throw "Disconnected made Y member: " + role + " " + materia.project.CanonicalJson.write(fragments);
     }
     return made;
   }

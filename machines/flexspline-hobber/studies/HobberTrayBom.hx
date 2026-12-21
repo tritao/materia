@@ -19,11 +19,14 @@ class HobberTrayBom {
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber";
-    var data:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-bom.json").unwrap());
+    var data:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/studies/data/tray-bom.json").unwrap());
     var sources:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-anchor-sourcing.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-anchor-sourcing.json").unwrap());
     var proposal:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     if (data.revision != proposal.revision) throw "Stale tray BOM revision";
     var items:Array<Dynamic> = data.items,
       bom = new Bom(),
@@ -41,7 +44,7 @@ class HobberTrayBom {
       if (ids.exists(item.partNumber) || item.quantity <= 0) throw "Tray BOM needs unique positive requirements";
       ids.set(item.partNumber, true);
       materials.set(item.partNumber, item.material);
-      item.fingerprint = machinekit.component.BomRevision.fingerprint(haxe.Json.stringify(item), 1);
+      item.fingerprint = machinekit.component.BomRevision.fingerprint(materia.project.CanonicalJson.write(item), 1);
       item.procurement = item.partNumber == "HOBBER-TRAY-SHEET-RECT-V2" ? Make("routing") : Buy(null, null, null);
       item.maturity = "Assumed";
       item.requirements = [machinekit.component.Procurement.ProcurementCodec.choice("proposalDescription",
@@ -61,7 +64,8 @@ class HobberTrayBom {
     ]) if (bom.quantity(number) != count) throw 'Hardware quantity mismatch: $number';
     if (bom.quantity("HOBBER-TRAY-SHEET-RECT-V2") != 1 || bom.quantity("HOBBER-TRAY-GASKET-TAPE-CANDIDATE")
       != proposal.gasket.suggestedPurchaseLengthM) throw "Sheet/gasket quantity mismatch";
-    var view = machinekit.component.BomJson.parse(haxe.Json.stringify(assembly.bomDocument("tray-proposal",
+    var view =
+      machinekit.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
       "proposal", "2026-01-01T00:00:00Z"))).procurement;
     var plan = new SourcingPlan(), offers:Array<Dynamic> = sources.offers;
     for (raw in offers) {
@@ -91,7 +95,7 @@ class HobberTrayBom {
     var out = folder + "/build/tray-mounting";
     std.fs.Files.createDirectory(out).unwrap();
     std.fs.Files.writeText(out + "/tray-bom-sourced.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         scope: data.scope,
         revision: data.revision,
         status: data.status,
@@ -101,8 +105,7 @@ class HobberTrayBom {
         supplierLeads: sources.supplierLeads,
         openItems: data.openItems,
         availabilityPolicy: sources.availabilityPolicy
-      },
-      null,
+      }),
       "  ")).unwrap();
     var table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];

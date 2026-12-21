@@ -63,7 +63,8 @@ class HobberFemExport {
       baseThickness: s.baseThickness,
       carriageBottom: s.carriageBottom()
     };
-    std.fs.Files.writeText(dir + "/y-module.json", haxe.Json.stringify(data, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/y-module.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
     Sys.println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
@@ -266,7 +267,8 @@ class HobberFemExport {
       deckThicknessMm: machine.skeleton.xCarriageThickness,
       contactFootprints: footprints
     };
-    std.fs.Files.writeText('$dir/hobber-fem-export.json', haxe.Json.stringify(out, null, "  ")).unwrap();
+    std.fs.Files.writeText('$dir/hobber-fem-export.json',
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
     Sys.println("wrote " + dir + "/hobber-fem-export.json");
   }
 }

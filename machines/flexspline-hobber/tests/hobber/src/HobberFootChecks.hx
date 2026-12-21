@@ -150,7 +150,7 @@ class HobberFootChecks {
       base: base
     };
     var output = Sys.getEnv("HOBBER_FOOT_EVIDENCE");
-    if (output != null) std.fs.Files.writeText(output, haxe.Json.stringify(result)).unwrap();
-    Sys.println("HOBBER_FOOT_PASS " + haxe.Json.stringify(result));
+    if (output != null) std.fs.Files.writeText(output, materia.project.CanonicalJson.write(result)).unwrap();
+    Sys.println("HOBBER_FOOT_PASS " + materia.project.CanonicalJson.write(result));
   }
 }

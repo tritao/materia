@@ -136,6 +136,7 @@ class HobberEnclosureGuardChecks {
     var fitted = HobberEnclosurePreview.cell(), report = run(fitted.assembly, fitted.shell.layout.stroke);
     var output = Sys.getCwd() + "/machines/flexspline-hobber/build/enclosure";
     std.fs.Files.createDirectory(output).unwrap();
-    std.fs.Files.writeText(output + "/guard-checks.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "/guard-checks.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
   }
 }

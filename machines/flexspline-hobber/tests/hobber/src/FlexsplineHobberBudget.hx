@@ -42,7 +42,7 @@ class FlexsplineHobberBudget {
   }
   public static function run(args:Array<String>):Void {
     if (args.length != 3) throw "reference-budget INPUTS.json OUTPUT_DIRECTORY pilot|engaged|baseline|SOURCE|all";
-    var inputs:Dynamic = haxe.Json.parse(std.fs.Files.readText(args[0]).unwrap());
+    var inputs:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(args[0]).unwrap());
     var output = args[1],
       mode = args[2],
       machine = new FlexsplineHobber(),
@@ -113,8 +113,8 @@ class FlexsplineHobberBudget {
       scope: "complete HB8 feed stroke; fixed baseline HB10 load history; simulated HB7 servo, assumed plant; m0.3 ISO extrapolation only"
     };
     std.fs.Files.writeText(output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
-      haxe.Json.stringify(metadata)).unwrap();
-    Sys.println("REFERENCE_BUDGET_SETTINGS " + haxe.Json.stringify(metadata));
+      materia.project.CanonicalJson.write(metadata)).unwrap();
+    Sys.println("REFERENCE_BUDGET_SETTINGS " + materia.project.CanonicalJson.write(metadata));
     Sys.stdout().flush();
     if (mode == "geometry-speed") {
       var reference = InspectionRingStock.create(new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth,
@@ -224,8 +224,8 @@ class FlexsplineHobberBudget {
         maxArcDifferenceMm: maxArc,
         scope: "paired interleaved engaged reference-geometry fixture with common coarse-precut seed; all inspected domains and physical ends; not full-stroke acceptance"
       };
-      std.fs.Files.writeText(output + "/" + mode + ".json", haxe.Json.stringify(report)).unwrap();
-      Sys.println("GEOMETRY_SPEED " + haxe.Json.stringify(report));
+      std.fs.Files.writeText(output + "/" + mode + ".json", materia.project.CanonicalJson.write(report)).unwrap();
+      Sys.println("GEOMETRY_SPEED " + materia.project.CanonicalJson.write(report));
       baselineSweep.dispose();
       candidateSweep.dispose();
       for (part in a.stocks.concat(b.stocks)) part.dispose();
@@ -265,13 +265,16 @@ class FlexsplineHobberBudget {
         var label = mode.substr(5),
           ids = label == "baseline" ? [] : label == "combined" ? [for (source in sources) source.id] : [label];
         var lead = endJob.run(ids);
-        std.fs.Files.writeText(output + "/lead-" + label + ".json", haxe.Json.stringify(measurement(lead))).unwrap();
+        std.fs.Files.writeText(output + "/lead-" + label + ".json",
+          materia.project.CanonicalJson.write(measurement(lead))).unwrap();
         return;
       }
       var base = endJob.run([]);
-      std.fs.Files.writeText(output + "/face-end-baseline.json", haxe.Json.stringify(measurement(base))).unwrap();
+      std.fs.Files.writeText(output + "/face-end-baseline.json",
+        materia.project.CanonicalJson.write(measurement(base))).unwrap();
       var combined = endJob.run([for (source in sources) source.id]);
-      std.fs.Files.writeText(output + "/face-end-combined.json", haxe.Json.stringify(measurement(combined))).unwrap();
+      std.fs.Files.writeText(output + "/face-end-combined.json",
+        materia.project.CanonicalJson.write(measurement(combined))).unwrap();
       for (m in [base, combined]) if (m.warnings.indexOf("Face endpoints not sampled; end excess material unchecked")
         >= 0) throw "face-end coverage was not measured";
       var leadKeys = ["Fbeta",
@@ -280,7 +283,7 @@ class FlexsplineHobberBudget {
           key,
           6)) key];
       std.fs.Files.writeText(output + "/face-end-result.json",
-        haxe.Json.stringify({
+        materia.project.CanonicalJson.write({
           baseline: measurement(base),
           combined: measurement(combined),
           failedClass6LeadParameters: failed,
@@ -291,7 +294,7 @@ class FlexsplineHobberBudget {
             s.faceWidth],
           scope: "complete HB8 stroke; lead-only baseline and combined physical inspections with exact face-end samples; profile budget and per-source end superposition are separate"
         })).unwrap();
-      Sys.println("FACE_END_ACCEPTANCE " + haxe.Json.stringify({
+      Sys.println("FACE_END_ACCEPTANCE " + materia.project.CanonicalJson.write({
         failedClass6LeadParameters: failed,
         baselineFbetaUm: base.value("Fbeta"),
         combinedFbetaUm: combined.value("Fbeta"),
@@ -395,8 +398,8 @@ class FlexsplineHobberBudget {
         intervalCount: stock.intervalCount(),
         scope: "common-precut entry band on full fine grid; all endpoints/provenance hashed; performance/equality fixture, not complete-stroke acceptance"
       };
-      std.fs.Files.writeText(output + "/engaged.json", haxe.Json.stringify(report)).unwrap();
-      Sys.println("ENGAGED_RESULT " + haxe.Json.stringify(report));
+      std.fs.Files.writeText(output + "/engaged.json", materia.project.CanonicalJson.write(report)).unwrap();
+      Sys.println("ENGAGED_RESULT " + materia.project.CanonicalJson.write(report));
       if (cross != null) {
         cross.assertOverlap();
         cross.dispose();
@@ -414,7 +417,7 @@ class FlexsplineHobberBudget {
       var pilotKnots = [for (t in knots) if (t >= 0 && t <= passes[99].end) t];
       try {
         for (pass in passes.slice(0, 100)) sweep.cutPass(stock, motion.axesAt, pass, tolerance / 16, 0.001, pilotKnots);
-        Sys.println("REFERENCE_BUDGET_PILOT " + haxe.Json.stringify({
+        Sys.println("REFERENCE_BUDGET_PILOT " + materia.project.CanonicalJson.write({
           windows: 100,
           totalWindows: passes.length,
           wallSeconds: Sys.time() - started,
@@ -449,7 +452,8 @@ class FlexsplineHobberBudget {
       faceEndpoints);
     function runCut(ids:Array<String>):GearMeasurement {
       var label = ids.length == 0 ? "baseline" : ids.length == 1 ? ids[0] : "combined", measured = job.run(ids);
-      std.fs.Files.writeText(output + "/" + label + ".json", haxe.Json.stringify(measurement(measured))).unwrap();
+      std.fs.Files.writeText(output + "/" + label + ".json",
+        materia.project.CanonicalJson.write(measurement(measured))).unwrap();
       Sys.stdout().flush();
       return measured;
     }
@@ -466,7 +470,7 @@ class FlexsplineHobberBudget {
     for (k in budget.interaction.keys()) Reflect.setField(interaction, k, budget.interaction.get(k));
     var failures = [for (k in Iso1328.parameters) if (budget.combined.value(k) > Iso1328.tolerance(s, k, 6)) k];
     std.fs.Files.writeText(output + "/result.json",
-      haxe.Json.stringify({
+      materia.project.CanonicalJson.write({
         additive: budget.additive,
         dominant: dominant,
         interactionUm: interaction,

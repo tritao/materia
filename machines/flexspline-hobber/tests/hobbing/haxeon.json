@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "compat": ["haxe"],
   "format": {"indent": "spaces", "indentWidth": 2, "lineWidth": 120},
   "nullSafety": "warn",
   "package": {"name": "machinekit-hobber-parts-tests"},

@@ -173,8 +173,9 @@ class HobberDriveSupportChecks {
         castingMassKg: machine.bed.castingByWeight().kg,
         scope: "Exact native support continuity and box-intermediate regression; final round-cavity and anchor occupancy box hull/stiffness unsupported. Not structural qualification."
       };
-      if (output != null) std.fs.Files.writeText(output + ".json", haxe.Json.stringify(result)).unwrap();
-      Sys.println("HOBBER_DRIVE_SUPPORT " + haxe.Json.stringify(result));
+      if (output != null) std.fs.Files.writeText(output + ".json",
+        materia.project.CanonicalJson.write(result)).unwrap();
+      Sys.println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
     } catch (error:Dynamic) {
       intermediate.close();
       composite.close();
