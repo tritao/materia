@@ -27,8 +27,8 @@ import haxeon.ui.properties.PropertyValue;
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    if (!scene.kinematicOccurrences.exists(id)) for (axis in 0...2) result.push(scene.positionProperty(id,
-      axis, prefix));
+    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
+      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
     var visibility = new PropertyDescriptorOptions();
     visibility.category = "Rendering";
     result.push(new PropertyDescriptor(prefix + "visible",
@@ -77,8 +77,30 @@ import haxeon.ui.properties.PropertyValue;
           () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
-    var importedShape = scene.requiredObject(id).kind == "cad-step";
+    var importedShape = scene.requiredObject(id).kind == "cad-step"
+      || scene.requiredObject(id).kind == ExtrusionObjectKind.KIND;
     var genericPart = scene.requiredObject(id).kind == "cad-part";
+    if (importedShape) {
+      var model = scene.cadSession(id).model;
+      if (Std.isOfType(model, app.CadImportedModel)) {
+        var product = (cast model:app.CadImportedModel).supplierProduct();
+        if (product != null) {
+          var supplierOptions = new PropertyDescriptorOptions();
+          supplierOptions.category = "Supplier";
+          supplierOptions.readOnly = true;
+          function field(key:String, label:String, text:String):Void result.push(new PropertyDescriptor(prefix + key,
+            label, PropertyType.Text, () -> PropertyValue.Text(text), (_, _) -> {}, supplierOptions));
+          field("supplier-sku", "Motedis SKU", product.sku);
+          field("supplier-article", "Article number", product.articleNumber);
+          field("supplier-url", "Product page", product.productUrl);
+          field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
+            ? "User-selected STEP; not independently verified"
+            : (cast model:app.CadExtrusionModel).supplierHardware() != null
+            ? "Pinned supplier hardware CAD and nominal mounting frames"
+            : "Verified nominal supplier profile section");
+        }
+      }
+    }
     if (!importedShape && !genericPart) {
       result.push(scene.dimensionProperty(id, 0, prefix));
       result.push(scene.dimensionProperty(id, 1, prefix));

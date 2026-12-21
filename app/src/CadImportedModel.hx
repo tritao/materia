@@ -13,7 +13,7 @@ class CadImportedModel implements CadSessionModel {
   var lastTessellationSeconds:Float = 0;
   var lastGeometryConversionSeconds:Float = 0;
 
-  function new(document:Document) this.document = document;
+  public function new(document:Document) this.document = document;
 
   public static function create(path:String):CadImportedModel {
     var stepText = std.fs.Files.readText(path).unwrap();
@@ -29,6 +29,30 @@ class CadImportedModel implements CadSessionModel {
   }
 
   public static function decode(graph:String):CadImportedModel return new CadImportedModel(DocumentCodec.decode(graph));
+
+  static inline var PRODUCT = "supplier.motedis.product";
+
+  public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
+    var element = document.createObject("Supplier product identity");
+    element.setProperty(cadkit.parametric.TypedProperty.text(PRODUCT,
+      haxe.Json.stringify({version: 1, product: product})));
+  }
+
+  public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
+    for (element in document.allElements()) {
+      var property = element.property(PRODUCT);
+      if (property != null) {
+        var payload:Dynamic = haxe.Json.parse(cast property.value);
+        if (Reflect.field(payload, "version") != 1) throw "Unsupported supplier identity snapshot";
+        var product:Dynamic = Reflect.field(payload, "product");
+        if (product == null || !Std.isOfType(Reflect.field(product, "sku"), String)
+          || Reflect.field(product, "id") != "motedis:" + Std.string(Reflect.field(product, "sku")))
+          throw "Invalid supplier identity snapshot";
+        return machinekit.catalog.MotedisProductCodec.decode(product);
+      }
+    }
+    return null;
+  }
 
   public function getDocument():Document return document;
 

@@ -95,7 +95,7 @@ import haxeon.ui.properties.PropertyValue;
       app.cancelActiveDrag();
 
     }, new Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
-      && app.perspectiveViewport.dragging()) || app.scene.hasActiveSketchEdit()));
+      && app.perspectiveViewport.dragging()) || app.extrusionBrowser.picking || app.scene.hasActiveSketchEdit()));
   }
 
   static function registerGridSpacing(app:ReferenceEditorApp, id:String, label:String, spacing:Float):Void {

@@ -647,6 +647,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** The face mate being picked (see `MatePickTool`), or null. */
   var matePick:Null<MatePickTool> = null;
   var matePickRevision:Int = 0;
+  var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
+  var extrusionPickCancelled:Null<Void->Void> = null;
   var sketchRectangleDrag:Null<PerspectiveSketchRectangleDrag> = null;
   /** A sketch draft point is being dragged (navigation mode 6). */
   var sketchPointDragging:Bool = false;
@@ -1286,16 +1288,38 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
   public function beginMatePick(tool:MatePickTool):Void {
+    cancelExtrusionPick();
     matePick = tool;
     matePickRevision++;
     host.requestFrame();
+  }
+
+  public function beginExtrusionPick(pick:(String, Array<Float>) -> Bool, cancelled:Void->Void):Void {
+    cancelExtrusionPick();
+    matePick = null;
+    extrusionPick = pick;
+    extrusionPickCancelled = cancelled;
+    matePickRevision++;
+    host.requestFrame();
+  }
+
+  public function cancelExtrusionPick():Void {
+    var cancelled = extrusionPickCancelled;
+    extrusionPick = null;
+    extrusionPickCancelled = null;
+    if (cancelled != null) {
+      cancelled();
+      matePickRevision++;
+      host.requestFrame();
+    }
   }
 
   /** The face mate being picked, or null. */
   public function activeMatePick():Null<MatePickTool> return matePick;
 
   /** What the mate tool asks for, or what it did; null when no mate is being picked. */
-  public function matePickMessage():Null<String> return matePick == null ? null : matePick.message;
+  public function matePickMessage():Null<String> return extrusionPick != null
+    ? "Pick a profile mounting surface (Esc cancels)" : matePick == null ? null : matePick.message;
 
   /** Hands a clicked face to the mate tool; it ends once the mate is added. */
   function pickMateFace(sceneId:Null<String>, faceIndex:Int):Void {
@@ -1332,6 +1356,10 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   public function cancelDrag():Null<PerspectivePointer> {
+    if (extrusionPick != null) {
+      cancelExtrusionPick();
+      return null;
+    }
     if (offsetOriginal != null) {
       finishPresentationOffsetEdit(false);
       return navigationPointer == null ? null : releaseNavigation();
@@ -1836,6 +1864,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   public function dispose():Void {
+    cancelExtrusionPick();
     clipBounds.truncate(0);
     clipBoundsRevision = "";
     retainedRenderView = null;
@@ -2326,6 +2355,21 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       updateHover(event.localX, event.localY);
+      var slotPick = extrusionPick;
+      if (event.button == 0 && slotPick != null && editingEnabled()) {
+        fitCameraClipRange();
+        var ray = camera.screenRay(event.localX, event.localY, Math.max(1.0, viewportWidth),
+          Math.max(1.0, viewportHeight));
+        var view = sectionView(scene.configureRenderView(new SceneView(), camera.viewProjection(aspect()), null, null,
+          -1, null, cosmeticThreadsVisible));
+        var hit = scene.pickHitRayWithView(view, ray.originX, ray.originY, ray.originZ, ray.directionX, ray.directionY,
+          ray.directionZ);
+        if (slotPick(hit.id, [hit.x, hit.y, hit.z])) cancelExtrusionPick();
+        host.requestFrame();
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.button == 0 && matePick != null) {
         pickMateFace(hoveredObjectId, hoveredFaceIndex);
         event.preventDefault();
@@ -2578,6 +2622,12 @@ class EditorPerspectiveViewport implements View implements Observable {
       clearFlyKeys();
     });
     node.on(UiEventKind.KeyDown, (event:UiEvent) -> {
+      if (event.key == UiKey.Escape && extrusionPick != null) {
+        cancelExtrusionPick();
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (visibilityKey(event)) return;
       if (flying() && event.key == UiKey.Escape) {
         clearFlyKeys();

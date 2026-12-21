@@ -670,7 +670,9 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.AssemblyCommands)
 @:allow(app.editor.EditorDocumentCommands)
 @:allow(app.editor.ExampleCatalog)
+@:allow(app.editor.ExtrusionLibraryPanel)
 @:allow(app.editor.HierarchyPanel)
+@:allow(app.editor.MotedisCatalogPanel)
 @:allow(app.editor.HobberScenePanel)
 @:allow(app.editor.InspectionCameraPanel)
 @:allow(app.editor.InspectorPanel)
@@ -686,6 +688,8 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.DepthCapture)
 @:allow(tests.DocumentPathTests)
 @:allow(tests.EditorSettingsDialogTests)
+@:allow(tests.ExtrusionLibraryTests)
+@:allow(tests.SupplierHardwareEditorTests)
 @:allow(tests.MachineControlTests)
 @:allow(tests.MissionJobsTests)
 @:allow(tests.ObjectNameTests)
@@ -819,6 +823,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuVisible:Bool;
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
+  @:allow(app.editor.ExtrusionLibraryPanel) @:allow(app.editor.MotedisCatalogPanel) @:allow(app.editor
+    .SceneViewCommands) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.SupplierHardwareEditorTests) final extrusionBrowser
+    = new app.editor.ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;
@@ -841,7 +848,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var characterPreview:Null<CharacterPreview> = null;
   @:allow(app.editor.MachineControlPanel) @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor
     .AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor
-    .SceneViewCommands) var perspectiveViewport:Null<EditorPerspectiveViewport> = null;
+    .SceneViewCommands) @:allow(tests.ExtrusionLibraryTests) var perspectiveViewport:Null<EditorPerspectiveViewport> =
+    null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
@@ -1051,6 +1059,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     updateCommandContext();
 
     workspace = makeWorkspace();
+    workspace.listen(() -> {
+      if (!workspace.isOpen("extrusions") && perspectiveViewport != null) perspectiveViewport.cancelExtrusionPick();
+    });
     DockWorkspaceStorage.restoreOrDefault(workspace, storage, WORKSPACE_KEY);
     if (mode != EditorMode.Simulate) workspace.close("inspection-camera");
     // Layouts saved before transient panels existed can still contain them; they open only on request.
@@ -1676,7 +1687,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.SimulationCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor
     .HobberScenePanel) @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor
     .InspectionCameraPanel) @:allow(app.editor
-    .MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function invalidateView():Void {
+    .MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function invalidateView():Void {
     if (hostContext != null) hostContext.requestFrame();
   }
 
@@ -2207,6 +2218,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var result = new DockWorkspaceModel();
     result.register(new DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
+    result.register(new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube));
     result.register(new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building));
     result.register(new DockPanelDescriptor("perspective", "3D", false, true, IconName.Cube));
     result.register(new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect));
@@ -2222,7 +2234,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     workspacePanelContents = [DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
-      context -> HierarchyPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
+      context -> HierarchyPanel.build(this, context)), DockPanelContent.observing("extrusions",
+      context -> app.editor.ExtrusionLibraryPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
       (context, width) -> {
         var editor = bimEditor;
         return editor.atWidth(width);
@@ -2867,6 +2880,47 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function installCommands():Void {
+    commands.register(new Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
+      try {
+        extrusionBrowser.useExisting(scene, scene.selectedId);
+        extrusionBrowser.motedisEnabled = false;
+        extrusionBrowser.scheduleEnabled = false;
+        extrusionBrowser.frameEnabled = false;
+        workspace.open("extrusions", "hierarchy");
+        workspace.activate("extrusions");
+        invalidateView();
+      } catch (failure:Dynamic) log(Std.string(failure));
+    }, null, () -> {
+      if (!canEditObjects()) return false;
+      var model = scene.extrusionPlacement.model(scene.selectedId);
+      return model != null && Std.isOfType(model.component(), machinekit.extrusion.ExtrusionAccessory);
+    }));
+    commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
+      var frame = session.extrusionFrameSettings();
+      if (frame == null) return;
+      extrusionBrowser.loadFrame(frame);
+      extrusionBrowser.frameEnabled = true;
+      extrusionBrowser.motedisEnabled = false;
+      extrusionBrowser.scheduleEnabled = false;
+      extrusionBrowser.mountEnabled = false;
+      workspace.open("extrusions", "hierarchy");
+      workspace.activate("extrusions");
+      invalidateView();
+    }, null, () -> canEditObjects() && session.extrusionFrameSettings() != null));
+    commands.register(new Command("motedis.browse", "Motedis product catalog…", () -> {
+      extrusionBrowser.motedisEnabled = true;
+      workspace.open("extrusions", "hierarchy");
+      workspace.activate("extrusions");
+      invalidateView();
+    }));
+    commands.register(new Command("extrusion.detach", "Detach from slot", () -> {
+      runSceneEdit("Could not detach accessory", () -> scene.detachExtrusion(scene.selectedId));
+    }, null, () -> canEditObjects() && scene.extrusionPlacement.isMounted(scene.selectedId)));
+    commands.register(new Command("extrusion.browse", "Extrusion library…", () -> {
+      workspace.open("extrusions", "hierarchy");
+      workspace.activate("extrusions");
+      invalidateView();
+    }));
     DockWorkspaceCommands.install(workspace, commands, "workspace");
     SceneObjectCommands.install(this);
     EditorDocumentCommands.install(this);
@@ -2913,7 +2967,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.MachineControlPanel) @:allow(app.editor.AssemblyCommands) @:allow(app.editor
-    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) function documentChanged():Void {
+    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
     startFailure = null;
     if (preferences != null && session.path != null && session.path != lastRecordedPath) {
       lastRecordedPath = session.path;
@@ -2923,6 +2977,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (bimEditor.model != session.bim) bimEditor = makeBimEditor();
     cancelActiveDrag();
     if (sceneGeneration != session.generation) {
+      extrusionBrowser.clearDocumentContext();
       if (projectUiExtension != null) projectUiExtension.dispose();
       projectUiExtension = null;
       projectUiReference = null;
@@ -3002,6 +3057,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function cancelActiveDrag():Void {
+    if (perspectiveViewport != null && extrusionBrowser.picking) perspectiveViewport.cancelExtrusionPick();
     machineControlPanel.cancelGesture();
     if (scene.hasActiveSketchEdit()) {
       scene.cancelSelectedSketchEdit();

@@ -171,6 +171,7 @@ class SceneAddMenuDiagnostics {
                 "Empty part",
                 "Mounting plate",
                 "L bracket",
+                "Extrusion library…",
                 "Stock simulation",
                 "Worker",
                 "Import STEP part…"

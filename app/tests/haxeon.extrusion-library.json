@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "compat": ["haxe"],
+  "nullSafety": "warn",
+  "package": {"name": "extrusion-library-editor-tests"},
+  "entry": "tests.ExtrusionLibraryTests",
+  "sourceRoots": ["src"],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "app": {"path": ".."},
+    "machinekit": {"path": "../../machinekit"},
+    "cadkit": {"path": "../../cadkit"},
+    "projectkit": {"path": "../../projectkit"},
+    "haxeon-ui": {"path": "../../haxeon/packages/ui"},
+    "haxeon-platform": {"path": "../../haxeon/packages/platform"}
+  },
+  "target": "host",
+  "outputDir": "../build/extrusion-library"
+}

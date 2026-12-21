@@ -114,7 +114,7 @@ class ExampleBrowser implements Observable {
       "Machining";
     case "printer":
       "3D printing";
-    case "motor-shaft-bearings", "cad-modeling":
+    case "motor-shaft-bearings", "cad-modeling", "extrusion-frame":
       "CAD & design";
     case "two-robot", "worker-rack-to-table", "worker-gallery":
       "People & simulation";

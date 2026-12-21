@@ -1,0 +1,52 @@
+package app.editor;
+
+import app.ProjectDocumentSession;
+import machinekit.document.MachineKitRecipes;
+import machinekit.extrusion.ExtrusionSchedule;
+
+/** Live authored extrusion parts plus present generated MachineKit occurrences.
+ * Meshes and other objects without a component recipe are counted, never guessed.
+ */
+class ExtrusionProjectSchedule {
+  public final schedule:ExtrusionSchedule = new ExtrusionSchedule();
+  public var unitemized(default, null):Int = 0;
+
+  public function new(session:ProjectDocumentSession) {
+    var scene = session.scene, included:Map<String, Bool> = [];
+    for (item in scene.items()) {
+      var model = scene.extrusionPlacement.model(item.id);
+      if (model == null) {
+        if (item.kind == "cad-step") {
+          var imported = scene.cadSession(item.id).model;
+          if (Std.isOfType(imported, app.CadImportedModel)) {
+            var product = (cast imported:app.CadImportedModel).supplierProduct();
+            if (product != null) {
+              schedule.addSupplierProduct(product);
+              included.set(item.id, true);
+            }
+          }
+        }
+        continue;
+      }
+      schedule.add(model.component(), model.supplierProduct());
+      included.set(item.id, true);
+    }
+    var recipe = session.recipeDocument;
+    if (recipe != null) for (element in recipe.allElements()) {
+      if (element.kind != "instance") continue;
+      var occurrence = element.property("machinekit.occurrence");
+      if (occurrence == null) continue;
+      var id = "project:" + Std.string(occurrence.value);
+      if (scene.object(id) == null || included.exists(id)) continue;
+      var component = MachineKitRecipes.component(cast element);
+      var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
+      if (Std.isOfType(component, machinekit.extrusion.ExtrusionMember)) {
+        var member:machinekit.extrusion.ExtrusionMember = cast component;
+        supplier = machinekit.catalog.MotedisCatalog.productForPartId("profile:" + member.section.spec.designation);
+      }
+      schedule.add(component, supplier);
+      included.set(id, true);
+    }
+    for (item in scene.items()) if (!included.exists(item.id)) unitemized++;
+  }
+}

@@ -334,7 +334,8 @@ class SceneCodec {
       var kind = stringField(value, "type");
       if (kind != "rectangle" && kind != "cad-plate" && kind != "cad-bracket"
         && kind != "cad-step" && kind != "cad-part" && kind != "cad-preview" && kind != StockSimulationSession.KIND
-        && kind != "human-worker") throw "Unsupported scene object type: " + kind;
+        && kind != "human-worker" && kind != app.editor.ExtrusionObjectKind.KIND)
+        throw "Unsupported scene object type: " + kind;
       var materialId = stringField(value, "materialId");
       var material = resolveMaterial(materialId, custom);
       var visual:Dynamic = Reflect.field(value, "visualOverrides");
@@ -384,8 +385,11 @@ class SceneCodec {
         try HumanJobSpec.parse(worker.job) catch (_:Dynamic) {}
       } else if (Reflect.hasField(value,
         "worker") && Reflect.field(value, "worker") != null) throw "Worker data belongs only to human-worker objects";
-      if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part")
+      if ((kind == "cad-plate" || kind == "cad-bracket" || kind == "cad-step" || kind == "cad-part"
+        || kind == app.editor.ExtrusionObjectKind.KIND)
         && cadGraph != null && cadGraph.length > 10000000) throw "CAD feature graph is too large";
+      if (kind == app.editor.ExtrusionObjectKind.KIND && cadGraph == null)
+        throw "Library part requires a recipe graph";
       if (kind == "cad-preview" && (meshSnapshot == null
         || meshSnapshot.length > 50000000)) throw "CAD preview object requires a bounded mesh snapshot";
       if (kind != "cad-preview" && meshSnapshot != null) throw "Mesh snapshots are only valid on CAD preview objects";

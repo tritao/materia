@@ -61,6 +61,7 @@
 		{ "path": "app/tests/haxeon.collision.json", "name": "app-collision", "tags": ["cadkit"] },
 		{ "path": "app/tests/haxeon.cosmetic-threads.json", "name": "app-cosmetic-threads", "tags": ["cadkit"] },
 		{ "path": "app/tests/haxeon.document-path.json", "name": "app-document-path", "tags": ["cadkit"] },
+		{ "path": "app/tests/haxeon.extrusion-library.json", "name": "app-extrusion-library", "tags": ["cadkit"] },
 		{ "path": "app/tests/haxeon.feature-edges.json", "name": "app-feature-edges", "tags": ["cadkit"] },
 		{ "path": "app/tests/haxeon.hobbing-report.json", "name": "app-hobbing-report", "tags": ["cadkit"] },
 		{ "path": "app/tests/haxeon.machine-control.json", "name": "app-machine-control", "tags": ["cadkit"] },

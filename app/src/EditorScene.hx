@@ -372,6 +372,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     environmentRevision = nextEnvironmentRevision;
     document = sharedDocument == null ? new EditorDocument("scene") : sharedDocument;
     model = new SceneModel();
+    extrusionPlacement = new app.editor.ExtrusionPlacement(this);
     presentation = new ScenePresentation();
     sketchController = new SketchEditController();
     objects = [];
@@ -413,6 +414,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         throw error;
       }
       profileLoadEnd("spatialIndex", phaseStarted);
+      if (extrusionPlacement.refresh()) publish();
     } catch (error:Dynamic) {
       for (session in cadSessions) session.close();
       cadSessions = new Map();
@@ -630,6 +632,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     profileLoadEnd("applicationBookkeeping", bookkeepingStarted);
   }
+
+  public final extrusionPlacement:app.editor.ExtrusionPlacement;
+  public var extrusionTargetProvider:Null<String->Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
 
   public function canCreate():Bool return objects.length < 10000;
 
@@ -1404,12 +1409,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return sketch;
   }
 
-  public function importStep(path:String):Bool {
+  public function importStep(path:String, ?supplierId:String):Bool {
     if (!canCreate()) return false;
+    var supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
     var model = CadImportedModel.create(path);
     var graph:String;
     var dimensions:CadModelDimensions;
     try {
+      if (supplier != null) model.setSupplierProduct(supplier);
       graph = model.encode();
       dimensions = model.sceneDimensions();
     } catch (error:Dynamic) {
@@ -1421,7 +1428,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var id = allocateId("step");
     var fileName = std.fs.Path.of(path).name();
     var extension = fileName.lastIndexOf(".");
-    var sourceName = extension <= 0 ? fileName : fileName.substr(0, extension);
+    var sourceName = supplier != null ? supplier.name : extension <= 0 ? fileName : fileName.substr(0, extension);
     data.push({
       id: id,
       label: sourceName,
@@ -1442,6 +1449,122 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       cadGraph: graph
     });
     return changeObjects("Import STEP", data, id);
+  }
+
+  /** Insert a library part through the same membership edit used by authored CAD. */
+  public function insertExtrusion(partId:String,
+      length:Float,
+      ?slotMate:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
+    if (!canCreate()) return false;
+    var component = machinekit.extrusion.ExtrusionLibrary.component(partId, length);
+    var pose = materia.assembly.AssemblyFrames.identity();
+    if (slotMate != null) {
+      if (!Std.isOfType(component, machinekit.extrusion.ExtrusionAccessory)) throw "Choose an accessory to mount";
+      pose = extrusionPlacement.frame(cast component, slotMate);
+    }
+    var model = CadExtrusionModel.create(partId, length);
+    var graph:String;
+    var dimensions:CadModelDimensions;
+    try {
+      if (slotMate != null) model.setSlotMate(slotMate);
+      graph = model.encode();
+      dimensions = model.sceneDimensions();
+    } catch (error:Dynamic) {
+      model.close();
+      throw error;
+    }
+    model.close();
+    var data = records(), id = allocateId("extrusion");
+    data.push({
+      id: id,
+      label: component.designation,
+      type: app.editor.ExtrusionObjectKind.KIND,
+      x: pose.x / 1000,
+      y: pose.y / 1000,
+      z: pose.z / 1000,
+      rotation: [pose.qx, pose.qy, pose.qz, pose.qw],
+      width: dimensions.width,
+      height: dimensions.height,
+      depth: dimensions.depth,
+      collisionEnabled: false,
+      dynamicBody: false,
+      mass: 1.0,
+      red: 0.68,
+      green: 0.71,
+      blue: 0.76,
+      visible: true,
+      cadGraph: graph
+    });
+    return changeObjects("Insert extrusion library part", data, id);
+  }
+
+  public function importSupplierHardware(path:String, productId:String):Bool {
+    if (!canCreate()) return false;
+    var imported = CadExtrusionModel.createSupplierHardware(path, productId);
+    var graph:String, dimensions:CadModelDimensions;
+    try {
+      graph = imported.encode();
+      dimensions = imported.sceneDimensions();
+    } catch (failure:Dynamic) {
+      imported.close();
+      throw failure;
+    }
+    imported.close();
+    var data = records(), id = allocateId("supplier-hardware");
+    data.push({
+      id: id,
+      label: machinekit.catalog.MotedisCatalog.product(productId).name,
+      type: app.editor.ExtrusionObjectKind.KIND,
+      x: 0.0,
+      y: 0.0,
+      z: 0.0,
+      width: dimensions.width,
+      height: dimensions.height,
+      depth: dimensions.depth,
+      collisionEnabled: false,
+      dynamicBody: false,
+      mass: 1.0,
+      red: 0.68,
+      green: 0.71,
+      blue: 0.76,
+      visible: true,
+      cadGraph: graph
+    });
+    return changeObjects("Import verified supplier hardware", data, id);
+  }
+
+  public function mountExtrusion(id:String, after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate):Bool {
+    var model = extrusionPlacement.model(id);
+    if (model == null) throw "Select an extrusion accessory";
+    var part = model.component();
+    if (!Std.isOfType(part, machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    extrusionPlacement.frame(cast part, after);
+    var before = model.slotMate();
+    return applyCadEdit(id, "Mount extrusion accessory", session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(after);
+    }, session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(before);
+    });
+  }
+
+  public function setExtrusionLength(id:String, value:Float):Void {
+    if (requiredObject(id).kind != app.editor.ExtrusionObjectKind.KIND) throw "Select a library extrusion";
+    var model:CadExtrusionModel = cast requireCadSession(id).model;
+    var previous = model.length();
+    if (previous == null) throw "This accessory has no cut length";
+    if (previous == value) return;
+    if (!Math.isFinite(value) || value <= 0) throw "Cut length must be finite and positive";
+    extrusionPlacement.validateLength(id, value);
+    applyCadEdit(id, "Change extrusion length", session -> {
+      extrusionPlacement.validateLength(id, value);
+      var target:CadExtrusionModel = cast session.model;
+      target.setLength(value);
+    }, session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setLength(previous);
+    });
   }
 
   public function exportSelectedCad(path:String):Void {
@@ -1516,7 +1639,55 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function duplicateSelected():Bool return model.duplicateSelected(this);
 
-  public function deleteSelected():Bool return model.deleteSelected(this);
+  public function deleteSelected():Bool {
+    if (extrusionPlacement.dependents(selectedId).length > 0)
+      throw "Detach mounted accessories before deleting their profile";
+    return model.deleteSelected(this);
+  }
+
+  public function refreshExtrusionMates():Void {
+    if (extrusionPlacement.refresh()) publish();
+  }
+
+  public function setExtrusionSlotDistance(id:String, distance:Float):Void {
+    var model = extrusionPlacement.model(id);
+    if (model == null) throw "Select a mounted accessory";
+    var before = model.slotMate();
+    if (before == null) throw "This accessory is not mounted";
+    if (before.end != null) throw "End caps follow the selected cut end";
+    var after:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+      parent: before.parent,
+      face: before.face,
+      slot: before.slot,
+      distance: distance
+    };
+    var part = model.component();
+    if (!Std.isOfType(part, machinekit.extrusion.ExtrusionAccessory)) throw "Select an accessory";
+    extrusionPlacement.frame(cast part, after);
+    applyCadEdit(id, "Move accessory along slot", session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(after);
+    }, session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(before);
+    });
+  }
+
+  public function detachExtrusion(id:String):Bool {
+    var model = extrusionPlacement.model(id);
+    if (model == null) return false;
+    var before = model.slotMate();
+    if (before == null) return false;
+    return applyCadEdit(id, "Detach extrusion accessory", session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(null);
+      if (id == selectedId) selection.changed(this);
+    }, session -> {
+      var target:CadExtrusionModel = cast session.model;
+      target.setSlotMate(before);
+      if (id == selectedId) selection.changed(this);
+    });
+  }
 
   function changeObjects(label:String, after:Array<SceneObjectData>,
       selection:String):Bool return model.changeObjects(this,
@@ -1851,7 +2022,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
-  public function canMoveObject(id:String):Bool return object(id) != null && !kinematicOccurrences.exists(id);
+  public function canMoveObject(id:String):Bool return object(id) != null && !kinematicOccurrences.exists(id)
+    && !extrusionPlacement.isMounted(id);
 
   /** Rebuilds selected-object descriptors after project-owned assembly settings change. */
   public function refreshAssemblyProperties():Void {
@@ -2544,7 +2716,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (!finiteCoordinate(fromX) || !finiteCoordinate(fromY)
       || !finiteCoordinate(toX) || !finiteCoordinate(toY)) throw "Move requires finite planar coordinates";
     if (object(id) == null) throw "Unknown scene object: " + id;
-    if (kinematicOccurrences.exists(id)) return false;
+    if (!canMoveObject(id)) return false;
     if (fromX == toX && fromY == toY) return false;
     var recorded = document.record(new EditOperation("Move object",
       () -> setPositionXY(id, toX, toY),
@@ -2561,7 +2733,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function nudgeSelected(deltaX:Float, deltaY:Float):Bool {
     var item = object(selectedId);
     if (item == null || !finiteCoordinate(deltaX) || !finiteCoordinate(deltaY)
-      || (deltaX == 0.0 && deltaY == 0.0) || kinematicOccurrences.exists(selectedId)) return false;
+      || (deltaX == 0.0 && deltaY == 0.0) || !canMoveObject(selectedId)) return false;
     var fromX = item.x;
     var fromY = item.y;
     var toX = Math.max(-1000000.0, Math.min(1000000.0, fromX + deltaX));
@@ -2740,6 +2912,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (!poseOnly) contentRevision++;
     if (changes == null) requireRenderRefresh();
     else queueRenderChanges(changes);
+    if (extrusionPlacement.refresh()) updatedNodes = null;
     nextRevision++;
     revision = nextRevision;
     markVisualChanged();

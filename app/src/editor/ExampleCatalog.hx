@@ -37,6 +37,13 @@ typedef ExampleEntry = {
 @:access(app.Main.ReferenceEditorApp) class ExampleCatalog {
   public static final entries:Array<ExampleEntry> = [
     {
+      id: "extrusion-frame",
+      title: "Aluminium extrusion frame",
+      description: ["Slot profiles, brackets and nuts", "with editable component recipes"],
+      tag: "Editable project",
+      kind: Project("machinekit/examples/extrusion-frame/materia.project.json")
+    },
+    {
       id: "picking-station",
       title: "Picking station",
       description: ["A generated cell with an", "order workflow in the Inspector"],

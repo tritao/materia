@@ -182,8 +182,7 @@ import haxeon.ui.core.UiKey;
     }, new Shortcut(UiKey.D, UiModifier.Control), () -> app.canEditObjects()
       && app.scene.canCreate() && app.scene.object(app.scene.selectedId) != null));
     app.commands.register(new Command("scene.delete", "Delete", () -> {
-      app.scene.deleteSelected();
-
+      app.runSceneEdit("Could not delete object", () -> app.scene.deleteSelected());
     }, null, () -> app.canEditObjects() && app.scene.object(app.scene.selectedId) != null));
   }
 }

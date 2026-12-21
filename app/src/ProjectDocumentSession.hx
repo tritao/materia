@@ -67,6 +67,7 @@ class ProjectDocumentSession implements Observable {
   public var sensors(default, null):SensorConfiguration;
   public var bim(default, null):BimDocument;
   public var recipeDocument(default, null):Null<cadkit.parametric.Document> = null;
+  final retainedFrameRecipes:Array<cadkit.parametric.Document> = [];
   public var path(default, null):Null<String> = null;
   public var generation(default, null):Int = 0;
   public var scriptOwnership(default, null):Null<ScriptOwnership> = null;
@@ -465,6 +466,23 @@ class ProjectDocumentSession implements Observable {
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
       project.variantId);
+    if (savedRecipe != null && generated.assemblyDefinition != null
+      && generated.assemblyDefinition.id == "rectangular-extrusion-frame") {
+      var frameRecipe = decodeRecipe(savedRecipe);
+      if (frameRecipe != null) {
+        try {
+          var settings = machinekit.extrusion.ExtrusionFrameSettings.read(frameRecipe);
+          if (settings != null)
+            generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(settings.artifact()));
+          MachineKitRecipes.forget(frameRecipe);
+          frameRecipe.close();
+        } catch (failure:Dynamic) {
+          MachineKitRecipes.forget(frameRecipe);
+          frameRecipe.close();
+          throw failure;
+        }
+      }
+    }
     if (projectRequirement.reconcilesSavedRecipe) {
       if (generated.recipeDiagnostics
         != null) for (diagnostic in generated.recipeDiagnostics) diagnostics.push(diagnostic);
@@ -569,7 +587,35 @@ class ProjectDocumentSession implements Observable {
     printJob = generated.printJob;
   }
 
+  /** The source CAD frame, before generated preview centring, in millimetres. */
+  public function extrusionTarget(sceneId:String):Null<app.editor.ExtrusionPlacement.ExtrusionTarget> {
+    var recipe = recipeDocument, state = assemblyRuntime;
+    if (recipe == null || state == null || !StringTools.startsWith(sceneId, "project:")) return null;
+    var occurrence = sceneId.substr(8);
+    for (element in recipe.allElements()) {
+      var identity = element.property("machinekit.occurrence");
+      if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
+      var part = MachineKitRecipes.component(cast element);
+      if (!Std.isOfType(part, machinekit.extrusion.ExtrusionMember)) return null;
+      var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
+      return {
+        member: cast part,
+        pose: {
+          x: pose.x * factor,
+          y: pose.y * factor,
+          z: pose.z * factor,
+          qx: pose.qx,
+          qy: pose.qy,
+          qz: pose.qz,
+          qw: pose.qw
+        }
+      };
+    }
+    return null;
+  }
+
   function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void {
+    target.extrusionTargetProvider = extrusionTarget;
     if (definition == null) return;
     var ids:Array<String> = [];
     for (occurrence in definition.occurrences) ids.push(occurrence.id);
@@ -613,6 +659,7 @@ class ProjectDocumentSession implements Observable {
     projectAssemblyState = state.record();
     initialAssemblyState = state.record();
     if (assemblyMates.mates.length > 0 && assemblyMateProblem == null) layMates(state);
+    scene.refreshExtrusionMates();
   }
 
   /**
@@ -912,7 +959,9 @@ class ProjectDocumentSession implements Observable {
 
   function assemblyPropertiesForOccurrence(sceneId:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    if (recipeDocument != null && StringTools.startsWith(sceneId, "project:")) {
+    var wholeFrame = extrusionFrameSettings();
+    if (wholeFrame != null) result = app.editor.ExtrusionFrameEditing.properties(this);
+    else if (recipeDocument != null && StringTools.startsWith(sceneId, "project:")) {
       var occurrenceId = sceneId.substr(8);
       for (element in recipeDocument.allElements()) {
         var identity = element.property("machinekit.occurrence");
@@ -1466,6 +1515,7 @@ class ProjectDocumentSession implements Observable {
     var previousOwnership = scriptOwnership;
     var previousBim = bim;
     var previousRecipe = recipeDocument;
+    releaseFrameRecipes(previousRecipe);
     document = nextDocument;
     edits = new ProjectEditCoordinator(nextDocument);
     scene = next;
@@ -1533,6 +1583,15 @@ class ProjectDocumentSession implements Observable {
     };
     return edits.apply(label, () -> apply(change), () -> apply(undo));
   }
+
+  public function extrusionFrameSettings():Null<machinekit.extrusion.ExtrusionFrameBuilder>
+    return app.editor.ExtrusionFrameEditing.settings(this);
+
+  public function extrusionFrameProblems(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Array<String>
+    return app.editor.ExtrusionFrameEditing.problems(this, proposed);
+
+  public function resizeExtrusionFrame(proposed:machinekit.extrusion.ExtrusionFrameBuilder):Bool
+    return app.editor.ExtrusionFrameEditing.resize(this, proposed);
 
   /** Edit a generated part and rebuild its geometry within the project history. */
   public function applyRecipeEdit(label:String, change:Void->Void):Bool {
@@ -1973,7 +2032,16 @@ class ProjectDocumentSession implements Observable {
     return result.length == 0 ? "." : result.join("/");
   }
 
+  function releaseFrameRecipes(except:Null<cadkit.parametric.Document>):Void {
+    for (recipe in retainedFrameRecipes) if (recipe != except) {
+      MachineKitRecipes.forget(recipe);
+      recipe.close();
+    }
+    retainedFrameRecipes.truncate(0);
+  }
+
   public function dispose():Void {
+    releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();
     if (scriptOwnership != null) scriptOwnership.dispose();
