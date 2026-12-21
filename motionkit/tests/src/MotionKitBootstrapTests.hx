@@ -609,7 +609,10 @@ class MotionKitBootstrapTests {
         name: "sessionTests.testDualMotorAxisChangesStayWithinJointLimits",
         run: () -> sessionTests.testDualMotorAxisChangesStayWithinJointLimits(),
         weight: 0.4
-      }
+      },
+      {name: "ClearanceValidationTests", run: ClearanceValidationTests.main, weight: 2.0},
+      {name: "FreeSpacePlannerTests", run: FreeSpacePlannerTests.main, weight: 2.0},
+      {name: "WeaveTests", run: WeaveTests.main, weight: 0.2}
     ]);
     if (everything) Sys.println('MotionKit bootstrap tests passed (${MotionKitTestSupport.assertions} assertions)');
   }

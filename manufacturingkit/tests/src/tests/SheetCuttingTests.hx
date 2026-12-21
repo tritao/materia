@@ -16,14 +16,19 @@ import materia.sheet.SheetStockSpec;
 class SheetCuttingTests {
   static var assertions = 0;
 
+  public static function run():Void {
+    assertions = 0;
+    codecUnitsAndAreaBalance();
+    planningWithoutPhysicalStock();
+    invalidPlansAndStaleness();
+    requirementRevisionOwnership();
+    inventoryAtomicityAndRemnantReuse();
+    Sys.println('Sheet cutting tests passed ($assertions assertions)');
+  }
+
   static function main():Int {
     try {
-      codecUnitsAndAreaBalance();
-      planningWithoutPhysicalStock();
-      invalidPlansAndStaleness();
-      requirementRevisionOwnership();
-      inventoryAtomicityAndRemnantReuse();
-      Sys.println('Sheet cutting tests passed ($assertions assertions)');
+      run();
       return 0;
     } catch (error:Dynamic) {
       Sys.stderr().writeString("Sheet cutting tests failed: " + Std.string(error) + "\n");

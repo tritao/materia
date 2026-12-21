@@ -31,7 +31,7 @@ class WeaveTests {
   static function near(a:Float, b:Float, tolerance:Float, message:String):Void check(Math.abs(a - b) <= tolerance,
     '$message: $a versus $b');
 
-  static function main():Void {
+  public static function main():Void {
     var a = new PoseWaypoint(new Transform3(), 0.0005, 0.02);
     var b = new PoseWaypoint(new Transform3(0.1), 0.0005, 0.02);
     var c = new PoseWaypoint(new Transform3(0.2), 0.0005, 0.02);

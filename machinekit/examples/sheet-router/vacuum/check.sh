@@ -18,11 +18,11 @@ run_heavy() {
 }
 mkdir -p "$router_output"
 export HAXEON_COMPILER_SERVER=0
-run_heavy --mem 6G --need 1G --label stock-components-build haxeon/scripts/haxeon build --compiler-only --project stockkit/tests/components/haxeon.json --output "$router_output/core.hl"
+run_heavy --mem 6G --need 1G --label stock-components-build haxeon/scripts/haxeon build --compiler-only --project stockkit/tests/core/haxeon.json --output "$router_output/core.hl"
 run_heavy --mem 6G --need 1G --label router-vacuum-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.vacuum.json --output "$router_output/vacuum.hl"
 export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_repo/stockkit/tests/build/host/native/stockkit${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
 done
-run_heavy --mem 3G --need 1G --label stock-components-native haxeon/out/sdk/bin/hl "$router_output/core.hl"
+run_heavy --mem 3G --need 1G --label stock-components-native haxeon/out/sdk/bin/hl "$router_output/core.hl" --only StockComponentsChecks
 run_heavy --mem 3G --need 1G --label router-vacuum-native haxeon/out/sdk/bin/hl "$router_output/vacuum.hl"

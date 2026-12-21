@@ -53,10 +53,8 @@ class HaxeonSmoke {
   }
 
   static function main():Int {
-    // Each smoke is a group: "-- --only NamingSmoke", "-- --list", "-- --keep-going" (std.test.Shards). The checks after
-    // the groups run only when every group ran.
-    if (!Shards.run([
-      {name: "PlanarRegionSmoke", run: PlanarRegionSmoke.run},
+    // Each smoke is a group: "-- --only NamingSmoke", "-- --list", "-- --keep-going" (std.test.Shards).
+    Shards.run([{name: "PlanarRegionSmoke", run: PlanarRegionSmoke.run},
       {name: "AssemblyModelSmoke", run: AssemblyModelSmoke.run},
       {name: "AssemblyNestingSmoke", run: AssemblyNestingSmoke.run},
       {name: "AssemblyDocumentsSmoke", run: AssemblyDocumentsSmoke.run},
@@ -125,8 +123,21 @@ class HaxeonSmoke {
       {name: "ParameterRoleSmoke", run: ParameterRoleSmoke.run},
       {name: "PlacedPrimitivesSmoke", run: PlacedPrimitivesSmoke.run},
       {name: "HolesFeatureSmoke", run: HolesFeatureSmoke.run},
-      {name: "StepNamesSmoke", run: StepNamesSmoke.run}
-    ])) return 0;
+      {name: "StepNamesSmoke", run: StepNamesSmoke.run},
+      {name: "DxfImportChecks", run: DxfImportChecks.run},
+      {name: "SheetDrawingSmoke", run: () -> SheetDrawingSmoke.run()},
+      {name: "EdgeStepSmoke", run: EdgeStepSmoke.main},
+      {name: "RefinementTests", run: RefinementTests.main},
+      {name: "CadKitCoreSmoke",
+      run: () -> {
+        var code = runCoreSmoke();
+        if (code != 0) throw 'CadKitCoreSmoke failed with code $code';
+      }
+    }]);
+    return 0;
+  }
+
+  static function runCoreSmoke():Int {
     var box = Shape.box(10.0, 20.0, 30.0);
     var bounds = box.bounds();
     if (bounds.get_max().get_z() != 30.0) return 1;

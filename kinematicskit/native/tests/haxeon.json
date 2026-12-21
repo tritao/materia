@@ -3,7 +3,7 @@
 	"nullSafety": "warn",
 	"package": { "name": "kinematicskit-native-tests" },
 	"entry": "NativeKinematicsTests",
-	"sourceRoots": ["src"],
+	"sourceRoots": ["src", "step-limits"],
 	"dependencies": { "kinematicskit-native": { "path": ".." } },
 	"target": "host",
 	"outputDir": "build"

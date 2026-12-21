@@ -16,6 +16,7 @@ class StockKitTests {
       {name: "RingMetrologyTests", run: RingMetrologyTests.run, weight: 0.1},
       {name: "HobbingTests", run: HobbingTests.run, weight: 0.3},
       {name: "RingStockTests", run: RingStockTests.run, weight: 0.05},
+      {name: "HobbingForceTests", run: HobbingForceTests.main, weight: 0.5},
       {name: "profiles", run: profiles, weight: 0.05},
       {name: "CutMoveTests", run: CutMoveTests.run, weight: 0.05},
       {name: "SampledReferenceFixtures", run: SampledReferenceFixtures.run, weight: 4}

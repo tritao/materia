@@ -1,6 +1,7 @@
 import cadkit.drawing.*;
 import cadkit.drawing.DxfReader.DxfCurve;
 import cadkit.sheetmetal.*;
+import spatialkit.Vec2;
 
 class DxfImportChecks {
   static var assertions = 0;
@@ -19,22 +20,22 @@ class DxfImportChecks {
     == "" ? "" : '0\nSECTION\n2\nBLOCKS\n'
     + blocks + '0\nENDSEC\n') + '0\nSECTION\n2\nENTITIES\n' + entities + '0\nENDSEC\n0\nEOF\n';
   static function rectangle(x:Float, y:Float, w:Float, h:Float, layer:String):Array<DxfCurve> {
-    var p = [new Point2(x, y), new Point2(x + w, y), new Point2(x + w, y + h), new Point2(x, y + h)];
+    var p = [new Vec2(x, y), new Vec2(x + w, y), new Vec2(x + w, y + h), new Vec2(x, y + h)];
     return [for (i in 0...4) {
       layer: layer, entity: 'e$i', segment: Segment.line(p[i], p[(i + 1) % 4])
     }];
   }
   static function writer():Void {
     var entities:Array<DrawingEntity> = [for (c in rectangle(0, 0, 100, 80, "OUTLINE")) Curve(Outline, c.segment)];
-    entities.push(Curve(Outline, Segment.arc(new Point2(40, 40), 5, 0, 2 * Math.PI)));
-    entities.push(Curve(Etch, Segment.arc(new Point2(20, 20), 3, 0.3, -1.7)));
-    entities.push(Label(Text, new Point2(4, 5), 2, "cabinet"));
+    entities.push(Curve(Outline, Segment.arc(new Vec2(40, 40), 5, 0, 2 * Math.PI)));
+    entities.push(Curve(Etch, Segment.arc(new Vec2(20, 20), 3, 0.3, -1.7)));
+    entities.push(Label(Text, new Vec2(4, 5), 2, "cabinet"));
     var drawing = new Drawing2D(entities), read = Dxf.read(Dxf.write(drawing));
     check(read.curves.length == 6 && read.labels.length == 1 && read.assumedUnits,
       "R12 writer round trip and explicit unitless assumption");
     var output = DxfReader.drawing(read).entities();
     near(read.curves[5].segment.sweep, -1.7, "negative-Z OCS preserves clockwise sweep");
-    near(read.curves[5].segment.start.distanceTo(new Point2(20 + 3 * Math.cos(0.3), 20 + 3 * Math.sin(0.3))),
+    near(read.curves[5].segment.start.distanceTo(new Vec2(20 + 3 * Math.cos(0.3), 20 + 3 * Math.sin(0.3))),
       0,
       "clockwise arc start in WCS");
     check(output.length == entities.length && read.labels[0].text == "cabinet", "annotations survive round trip");
@@ -58,7 +59,7 @@ class DxfImportChecks {
   }
   static function gaps():Void {
     var edges = rectangle(0, 0, 100, 80, "CUT");
-    edges[3].segment = Segment.line(new Point2(0, 80), new Point2(0, 0.02));
+    edges[3].segment = Segment.line(new Vec2(0, 80), new Vec2(0, 0.02));
     var shuffled = [edges[2], edges[0], edges[3], edges[1]];
     var result = DxfContours.assemble(shuffled, 0.05);
     check(result.parts.length == 1 && result.gaps.length == 0, "unordered contour closes its 0.02 mm gap");
@@ -102,7 +103,7 @@ class DxfImportChecks {
     var recursive = '0\nBLOCK\n2\nloop\n0\nINSERT\n2\nloop\n0\nENDBLK\n';
     rejects(() -> Dxf.read(document('0\nINSERT\n2\nloop\n', '', recursive)), "recursive block refused");
   }
-  static function deBoor(points:Array<Point2>, weights:Array<Float>, knots:Array<Float>, degree:Int, t:Float):Point2 {
+  static function deBoor(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int, t:Float):Vec2 {
     var k = degree;
     while (k < points.length - 1 && knots[k + 1] <= t) k++;
     var d = [for (i in k - degree...k + 1)[points[i].x * weights[i], points[i].y * weights[i], weights[i]]];
@@ -110,9 +111,9 @@ class DxfImportChecks {
       var j = degree - step, i = k - degree + j, alpha = (t - knots[i]) / (knots[i + degree - r + 1] - knots[i]);
       for (axis in 0...3) d[j][axis] = (1 - alpha) * d[j - 1][axis] + alpha * d[j][axis];
     }
-    return new Point2(d[degree][0] / d[degree][2], d[degree][1] / d[degree][2]);
+    return new Vec2(d[degree][0] / d[degree][2], d[degree][1] / d[degree][2]);
   }
-  static function splineOracle(points:Array<Point2>, weights:Array<Float>, knots:Array<Float>, degree:Int):Void {
+  static function splineOracle(points:Array<Vec2>, weights:Array<Float>, knots:Array<Float>, degree:Int):Void {
     var segments = DxfSpline.sample(points, weights, knots, degree, 0.001), worst = 0.0;
     for (step in 0...501) {
       var t = knots[degree] + (knots[points.length] - knots[degree]) * step / 500;
@@ -136,7 +137,7 @@ class DxfImportChecks {
     }
     check(d.curves.length > 8 && error <= 0.0005,
       "positive rational spline is within declared tolerance of the exact quarter circle");
-    var points = [new Point2(0, 0), new Point2(1, 1), new Point2(2, 0)];
+    var points = [new Vec2(0, 0), new Vec2(1, 1), new Vec2(2, 0)];
     var samples = DxfSpline.sample(points, [1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.5, 1.0, 1.0], 2, 0.001);
     check(samples.length > 1, "nonuniform spline knots are refined");
     var open = DxfSpline.sample(points, [1.0, 1.0, 1.0], [0.0, 1.0, 2.0, 3.0, 4.0, 5.0], 2, 0.001);
@@ -144,22 +145,23 @@ class DxfImportChecks {
     near(open[open.length - 1].end.x, 1.5, "unclamped spline domain end");
     splineOracle(points, [1.0, 1.0, 1.0], [0.0, 1.0, 2.0, 3.0, 4.0, 5.0], 2);
     splineOracle(points, [1.0, 0.7, 1.0], [0.0, 0.0, 0.0, 0.5, 1.0, 1.0], 2);
-    splineOracle([new Point2(0, 0), new Point2(1, 2), new Point2(3, -1), new Point2(5, 1)],
+    splineOracle([new Vec2(0, 0), new Vec2(1, 2), new Vec2(3, -1), new Vec2(5, 1)],
       [1.0, 0.8, 1.3, 1.0],
       [0.0, 0.0, 0.0, 0.4, 1.0, 1.0, 1.0],
       2);
-    splineOracle([new Point2(0, 0), new Point2(1, 2), new Point2(3, -1), new Point2(5, 1)],
+    splineOracle([new Vec2(0, 0), new Vec2(1, 2), new Vec2(3, -1), new Vec2(5, 1)],
       [1.0, 0.8, 1.3, 1.0],
       [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0],
       3);
-    splineOracle([new Point2(0, 0), new Point2(1, 2), new Point2(3, -1), new Point2(5, 1), new Point2(7, 0)],
+    splineOracle([new Vec2(0, 0), new Vec2(1, 2), new Vec2(3, -1), new Vec2(5, 1), new Vec2(7, 0)],
       [1.0, 0.8, 1.3, 1.0, 1.0],
       [0.0, 0.0, 0.0, 0.0, 0.35, 1.0, 1.0, 1.0, 1.0],
       3);
     rejects(() -> DxfSpline.sample(points, [1.0, -1.0, 1.0], [0.0, 0.0, 0.0, 1.0, 1.0, 1.0], 2, 0.01),
       "nonpositive spline weights refused");
   }
-  static function main():Void {
+  public static function run():Void {
+    assertions = 0;
     writer();
     bulges();
     gaps();
@@ -172,4 +174,5 @@ class DxfImportChecks {
       "nonplanar sheet geometry refused");
     Sys.println('DXF import checks passed ($assertions assertions)');
   }
+  static function main():Void run();
 }

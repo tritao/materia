@@ -1,1 +1,0 @@
-{"version":1,"nullSafety":"warn","package":{"name":"welder-plan-control-regression"},"entry":"PlanControlRegression","sourceRoots":["."],"dependencies":{"processkit":{"path":"../.."}},"target":"host","outputDir":"build"}

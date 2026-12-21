@@ -7,6 +7,14 @@
   "entry": "ProcessKitTests",
   "sourceRoots": [
     "src",
+    "contact-clock",
+    "contact-registration",
+    "contact-search-motion",
+    "device",
+    "guard",
+    "modbus",
+    "planning",
+    "stations",
     "../../robotkit/tests/support"
   ],
   "dependencies": {

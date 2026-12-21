@@ -161,6 +161,7 @@ import spatialkit.Pose2;
 import spatialkit.Transform3;
 import std.Equality;
 import std.Int64;
+import std.test.Shards;
 import std.thread.Mutex;
 import std.thread.Thread;
 import std.wire.MessagePack;
@@ -235,9 +236,6 @@ import std.wire.MessagePack;
   }
 
   public static function main():Void {
-    assertions += SensorStreamTests.run();
-    assertions += ForceTorqueMeasurementTests.run();
-    assertions += RobotAuthorizationTests.run();
     if (Sys.getEnv("ROBOTKIT_REGENERATE_FIXTURES") == "1") {
       var root = Sys.getCwd();
       if (!std.fs.Files.metadata(root + "/robotkit/tests/fixtures").isOk()) root += "/../..";
@@ -268,6 +266,21 @@ import std.wire.MessagePack;
       Sys.println('RobotKit construction skills passed (${ConstructionSkillTests.run()} assertions)');
       return;
     }
+    var everything = Shards.run([
+      {name: "RobotWorldCore", run: runCore, weight: 4.0},
+      {name: "ExcavatorTests", run: () -> assertions += ExcavatorTests.run(), weight: 2.0},
+      {name: "FloorMapTests", run: FloorMapTests.main, weight: 0.5},
+      {name: "JointRouteTests", run: JointRouteTests.main, weight: 0.5},
+      {name: "ClockObservationTests", run: ClockObservationTests.run, weight: 0.5},
+      {name: "ToolCapabilityMain", run: ToolCapabilityMain.main, weight: 1.0}
+    ]);
+    if (everything) Sys.println('RobotKit world tests passed ($assertions assertions)');
+  }
+
+  static function runCore():Void {
+    assertions += SensorStreamTests.run();
+    assertions += ForceTorqueMeasurementTests.run();
+    assertions += RobotAuthorizationTests.run();
     assertions += RuntimeEndpointTests.run();
     testPolynomialExecutionPlan();
     testAttachDetachAndIdentity();
@@ -353,8 +366,6 @@ import std.wire.MessagePack;
     assertions += WallFinishingScenarioTests.run();
     assertions += ConstructionSkillTests.run();
     assertions += TerrainTests.run();
-    assertions += ExcavatorTests.run();
-    Sys.println('RobotKit world tests passed ($assertions assertions)');
   }
 
   static function roundTripRecording(entry:RobotRecordingEntry):RobotRecordingEntry {

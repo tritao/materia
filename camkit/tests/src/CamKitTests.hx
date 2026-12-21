@@ -10,6 +10,7 @@ import camkit.CamJob;
 import camkit.CamSheetProfiles;
 import camkit.MillingForces;
 import spatialkit.Vec3;
+import std.test.Shards;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.MoveKind;
@@ -45,6 +46,20 @@ class CamKitTests {
       Sys.println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
       return;
     }
+    var everything = Shards.run([
+      {name: "CamKitCore", run: runCore},
+      {name: "HobbingCamTests", run: HobbingCamTests.main},
+      {name: "SheetNestingChecks", run: () -> SheetNestingChecks.run(Sys.getEnv("SHEET_NESTING_OUTPUT"))},
+      {name: "SheetOperationsChecks", run: SheetOperationsChecks.main},
+      {
+        name: "SheetLegacyChecks",
+        run: () -> Sys.println('Legacy panel CAM checks passed (${CamToolingPanelTests.run()} assertions)')
+      }
+    ]);
+    if (everything) Sys.println('CamKit tests passed ($assertions assertions)');
+  }
+
+  static function runCore():Void {
     CamToolingPanelTests.run();
     assertions += CamCastingContourTests.run();
     // One tooth of a two-flute 6 mm mill at 8000 rpm and 1200 mm/min removes a 0.075 mm chip; 2 mm deep
@@ -283,7 +298,6 @@ class CamKitTests {
     CamIndexedFixture.run(check);
     CamSurfaceFixture.run(check);
     assertions += AdditiveSlicerTests.run();
-    Sys.println('CamKit tests passed ($assertions assertions)');
   }
 
   static function equalOp(left:ToolpathOp, right:ToolpathOp, index:Int):Void {

@@ -81,13 +81,9 @@ jobs:
             spatialkit/tests/haxeon.json
             projectkit/tests/haxeon.json
             kinematicskit/tests/haxeon.json
-            kinematicskit/tests/step-limits/haxeon.json
             gearkit/tests/haxeon.json
             toolpathkit/tests/haxeon.json
             manufacturingkit/tests/haxeon.json
-            manufacturingkit/tests/foundation/haxeon.json
-            manufacturingkit/tests/tooling/haxeon.json
-            manufacturingkit/tests/tooling/haxeon.assembly-planner.json
             scenekit/scene_interaction/tests/gizmo/haxeon.json
             machinekit/tests/enclosure/haxeon.json
             machinekit/tests/actuator/haxeon.json

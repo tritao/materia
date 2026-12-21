@@ -7,6 +7,10 @@
   "entry": "MotionKitBootstrapTests",
   "sourceRoots": [
     "src",
+    "clearance-validation/src",
+    "planner/src",
+    "weave/src",
+    "../../processkit/tests/src",
     "../../machinekit/examples/corexy",
     "../../robotkit/tests/support",
     "../../machinekit/examples/sheet-router/fem/contour-sampler"

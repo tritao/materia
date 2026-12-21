@@ -295,21 +295,25 @@ class SheetNestingChecks {
     }
     return results;
   }
-  static function main():Void {
-    var args = Sys.args();
-    if (args.length > 0) outputDirectory = ({var _p = std.fs.Path.of(args[0]).parent();
+  public static function run(?outputPath:String):Void {
+    assertions = 0;
+    outputDirectory = outputPath == null ? null : {var _p = std.fs.Path.of(outputPath).parent();
     _p == null ? "" : _p.toString();
-    });
+    };
     legacyFingerprint();
     basic();
     shapes();
     rotationAndSheets();
     var results = cabinet();
-    if (args.length > 0) std.fs.Files.writeText(args[0],
+    if (outputPath != null) std.fs.Files.writeText(outputPath,
       std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("assertions", std.json.JsonValue.Integer(std.Int64.ofInt(assertions))),
         new std.json.JsonField("cabinet", std.json.JsonValue.List(results))
       ])), "  ") + "\n").unwrap();
     Sys.println('Sheet nesting checks passed ($assertions assertions)');
+  }
+  static function main():Void {
+    var args = Sys.args();
+    run(args.length > 0 ? args[0] : null);
   }
 }

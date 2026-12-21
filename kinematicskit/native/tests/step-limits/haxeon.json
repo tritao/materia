@@ -1,1 +1,0 @@
-{"version":1,"nullSafety":"warn","package":{"name":"kinematicskit-native-step-limit-tests"},"entry":"NativeStepLimitTests","sourceRoots":["."],"dependencies":{"kinematicskit-native":{"path":"../.."}},"target":"host","outputDir":"build"}

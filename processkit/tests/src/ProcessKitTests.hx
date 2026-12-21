@@ -16,6 +16,7 @@ import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
 import spatialkit.Transform3;
 import std.Int64;
+import std.test.Shards;
 
 class ProcessKitTests {
   static var assertions = 0;
@@ -27,19 +28,55 @@ class ProcessKitTests {
       ProcessRateScheduleTests.run();
       return;
     }
-    paintFaultRecovery();
-    dispenseAdapt();
-    rejectOverride();
-    pauseOverride();
-    WelderProcessTests.run();
-    WeldPlanningTests.run();
-    ProcessRateScheduleTests.run();
-    WeldWeaveTests.run();
-    WeldPassesTests.run();
-    WeldBeadWorkTests.run();
-    WeldPassPathTests.run();
-    WelderOwnerStopTests.run();
-    Sys.println('ProcessKit tests passed ($assertions assertions)');
+    var everything = Shards.run([{name: "ProcessKitCore",
+      run: () -> {
+        paintFaultRecovery();
+        dispenseAdapt();
+        rejectOverride();
+        pauseOverride();
+      }
+    },
+      {name: "WelderProcessTests", run: WelderProcessTests.run},
+      {name: "WeldPlanningTests", run: WeldPlanningTests.run},
+      {
+        name: "ProcessRateScheduleTests",
+        run: ProcessRateScheduleTests.run
+      },
+      {
+        name: "WeldWeaveTests",
+        run: WeldWeaveTests.run
+      },
+      {name: "WeldPassesTests", run: WeldPassesTests.run},
+      {name: "WeldBeadWorkTests", run: WeldBeadWorkTests.run},
+      {name: "WeldPassPathTests", run: WeldPassPathTests.run},
+      {
+        name: "WelderOwnerStopTests",
+        run: WelderOwnerStopTests.run
+      },
+      {
+        name: "ContactClockTests",
+        run: ContactClockTests.main
+      },
+      {
+        name: "ContactRegistrationTests",
+        run: ContactRegistrationTests.main
+      },
+      {
+        name: "ContactSearchMotionTests",
+        run: ContactSearchMotionTests.main
+      },
+      {
+        name: "PlanControlRegression",
+        run: PlanControlRegression.main
+      },
+      {
+        name: "EnclosureGuardTests",
+        run: EnclosureGuardTests.main
+      },
+      {name: "ModbusTests", run: ModbusTests.main},
+      {name: "WeldPlanningMain", run: WeldPlanningMain.main},
+      {name: "WeldStationTests", run: WeldStationTests.main}]);
+    if (everything) Sys.println('ProcessKit tests passed ($assertions assertions)');
   }
 
   static function paintFaultRecovery():Void {

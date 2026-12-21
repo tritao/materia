@@ -452,7 +452,7 @@ import std.Int64;
       channels,
       "torch",
       () -> new ServoSession(robot, arm));
-    var prepared = Transform3.from(new Vec3(0, 0, 0.01), arm.tcpPose([0.0]).rotation);
+    var prepared = Transform3.from(new Vec3(0, 0, 0.01), arm.tcpPose([0.0]).rotation());
     var requested = new ContactProbeRequest(prepared,
       new Vec3(0, 0, -1),
       0.04,
@@ -617,7 +617,8 @@ import std.Int64;
       channels,
       "torch",
       () -> new ServoSession(robot, fixture.arm));
-    var requested = new ContactProbeRequest(Transform3.from(new Vec3(0, 0, 0.01), fixture.arm.tcpPose([0.0]).rotation),
+    var requested = new ContactProbeRequest(Transform3.from(new Vec3(0, 0, 0.01),
+      fixture.arm.tcpPose([0.0]).rotation()),
       new Vec3(0, 0, -1),
       0.04);
     if (mode == 1) {
@@ -776,7 +777,7 @@ import std.Int64;
       >= Math.cos(compiler.ikTolerance.orientation),
       "Selected roll retains the inward wire axis tolerance");
     check(actual.translation().sub(prepared.approach.translation()).norm() < 1e-9
-      && actual.rotation().angularDistance(prepared.approach.rotation) < 1e-9,
+      && actual.rotation().angularDistance(prepared.approach.rotation()) < 1e-9,
       "Preparation locks the actual checked pose for execution");
     var spin = actual.rotation().multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.3));
     var fixed = new Transform3(actual.translation().x,
@@ -913,12 +914,34 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
     super(motion, planner, channels, sensor, makeServo);
   }
 
+  function recordMeasurement(point:Null<Vec3>):Void {
+    Reflect.setField(this, "contact", point);
+    if (point == null) {
+      Reflect.setField(this, "contactMeasurement", null);
+      return;
+    }
+    var snapshot = motion.robot.snapshot();
+    var stamp = snapshot.sourceTimestampNs + Int64.ofInt(requests);
+    Reflect.setField(this, "contactMeasurement",
+      new processkit.perception.ContactMeasurement(sensor,
+      sensor,
+      sensorKind,
+      coordinateFrame,
+      Int64.ofInt(requests),
+      stamp,
+      snapshot.sourceClockId,
+      stamp,
+      Int64.ofInt(0),
+      point,
+      0.000001));
+  }
+
   override public function start(request:ContactProbeRequest):Void {
     if (fakeRunning) throw "Fake registration probe is already running";
     starts.push(motion.robot.snapshot().positions.get(0));
     requests++;
     measured = request.approach.translation();
-    Reflect.setField(this, "contact", null);
+    recordMeasurement(null);
     Reflect.setField(this, "failure", null);
     fakeCompleted = false;
     if (requests == 1) {
@@ -929,7 +952,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
         motionkit.program.Blend.ExactStop)]));
       fakeRunning = true;
     } else {
-      Reflect.setField(this, "contact", measured);
+      recordMeasurement(measured);
       fakeCompleted = true;
     }
   }
@@ -941,7 +964,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
       Reflect.setField(this, "failure", motion.failure);
       fakeRunning = false;
     } else if (motion.completed) {
-      Reflect.setField(this, "contact", measured);
+      recordMeasurement(measured);
       fakeRunning = false;
       fakeCompleted = true;
     }

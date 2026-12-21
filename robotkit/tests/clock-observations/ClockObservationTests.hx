@@ -135,11 +135,8 @@ class ClockObservationTests {
     harness.dispose();
   }
 
-  public static function main():Void {
-    if (Sys.args().length > 0 && Sys.args()[0] == "--identity") {
-      Sys.println(new SourceClock("device").id());
-      return;
-    }
+  public static function run():Void {
+    checks = 0;
     var a = new SourceClock("device"), b = new SourceClock("device");
     check(a.id() != b.id(), "Independent owners never infer a shared clock from its domain name");
     var old = a.id();
@@ -150,5 +147,13 @@ class ClockObservationTests {
     exercise(true);
     exerciseTripSwitch();
     Sys.println('Clock observations: $checks assertions passed');
+  }
+
+  public static function main():Void {
+    if (Sys.args().length > 0 && Sys.args()[0] == "--identity") {
+      Sys.println(new SourceClock("device").id());
+      return;
+    }
+    run();
   }
 }

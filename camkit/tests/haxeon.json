@@ -3,7 +3,7 @@
   "nullSafety": "warn",
   "package": { "name": "camkit-tests" },
   "entry": "CamKitTests",
-  "sourceRoots": ["src"],
+  "sourceRoots": ["src", "hobbing/src", "nesting", "sheets"],
   "dependencies": {
     "camkit": { "path": ".." },
     "stockkit": { "path": "../../stockkit" }, "stockkit-cad": {"path": "../../stockkit/cad"},

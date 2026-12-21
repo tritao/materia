@@ -3,7 +3,7 @@
 	"nullSafety": "warn",
 	"package": { "name": "kinematicskit-tests" },
 	"entry": "KinematicsKitTests",
-	"sourceRoots": ["src"],
+	"sourceRoots": ["src", "step-limits"],
 	"dependencies": { "kinematicskit": { "path": ".." } },
 	"target": "host",
 	"outputDir": "build"

@@ -6,9 +6,13 @@
   },
   "entry": "tests.WallFinishingMuJoCoRunner",
   "sourceRoots": [
-    "../src"
+    "../src",
+    "../collision-mujoco/src"
   ],
   "dependencies": {
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    },
     "haxeon-platform": {
       "path": "../../../haxeon/packages/platform"
     },

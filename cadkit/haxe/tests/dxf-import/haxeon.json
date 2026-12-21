@@ -1,5 +1,0 @@
-{
- "version":1,"nullSafety":"warn","package":{"name":"dxf-import-checks"},"entry":"DxfImportChecks","sourceRoots":["."],
- "dependencies":{"cadkit":{"path":"../../.."}},"target":"host",
- "outputDir":"../../../../build/sheet-router-work/sr10"
-}

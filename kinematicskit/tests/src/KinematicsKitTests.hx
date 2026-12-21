@@ -22,11 +22,20 @@ import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.test.Shards;
 
 class KinematicsKitTests {
   static var assertions = 0;
 
   public static function main():Void {
+    var everything = Shards.run([
+      {name: "KinematicsKitTests", run: runCore},
+      {name: "StepLimitTests", run: StepLimitTests.main}
+    ]);
+    if (everything) Sys.println('KinematicsKit tests passed ($assertions assertions)');
+  }
+
+  static function runCore():Void {
     testClearanceMotionBounds();
     testTransformAlgebra();
     testPlanar2R();
@@ -54,7 +63,6 @@ class KinematicsKitTests {
     testMobileManipulatorDrivesWhenTheArmCannotReach();
     testFloatingBodyIsPlacedExactly();
     testDampedLeastSquaresChecksItsLastStep();
-    Sys.println('KinematicsKit tests passed ($assertions assertions)');
   }
 
   static function testTransformAlgebra():Void {

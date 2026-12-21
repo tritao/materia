@@ -1,9 +1,9 @@
 {
 	"version": 1,
 	"nullSafety": "warn",
-	"package": { "name": "manufacturingkit-sheet-cutting-tests" },
-	"entry": "tests.SheetCuttingTests",
-	"sourceRoots": ["src"],
+	"package": { "name": "manufacturingkit-tests" },
+	"entry": "ManufacturingKitTests",
+	"sourceRoots": ["src", "foundation/src", "tooling/src"],
 	"dependencies": { "manufacturingkit": { "path": ".." } },
 	"target": "host",
 	"outputDir": "build"

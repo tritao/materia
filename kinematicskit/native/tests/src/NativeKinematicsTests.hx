@@ -20,12 +20,21 @@ import kinematicskit.SolverSupport;
 import kinematicskit.native.DifferentialIk;
 import kinematicskit.native.NativeKinematics;
 import kinematicskit.native.NativeQpStep;
+import std.test.Shards;
 import KinematicsKitNative;
 
 class NativeKinematicsTests {
   static var assertions = 0;
 
   public static function main():Void {
+    var everything = Shards.run([
+      {name: "NativeKinematicsTests", run: runCore},
+      {name: "NativeStepLimitTests", run: NativeStepLimitTests.main}
+    ]);
+    if (everything) Sys.println('KinematicsKit native tests passed ($assertions assertions)');
+  }
+
+  static function runCore():Void {
     testForwardAndJacobianParity();
     testRejectsBadInput();
     testSummedCouplings();
@@ -37,7 +46,6 @@ class NativeKinematicsTests {
     testSwivelPicksTheSevenAxisConfiguration();
     testMinkOracle();
     testMobileBaseTracking();
-    Sys.println('KinematicsKit native tests passed ($assertions assertions)');
   }
 
   static function testForwardAndJacobianParity():Void {

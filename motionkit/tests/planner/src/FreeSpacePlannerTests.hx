@@ -1,6 +1,5 @@
 import TrajectoryCore;
 import collisionkit.CollisionDescription;
-import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
 import collisionkit.kinematics.ModelBodies;
@@ -48,7 +47,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
  * move around a post whose timed path runs along the checked edges and
  * passes validation.
  */
-@:access(WeldPlanningTests) class PlannerTests {
+@:access(WeldPlanningTests) class FreeSpacePlannerTests {
   static inline var D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
