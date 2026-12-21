@@ -49,6 +49,9 @@
     },
     "cnckit": {
       "path": "../../../cnckit"
+    },
+    "toolpathkit-motion": {
+      "path": "../../../toolpathkit/motion"
     }
   },
   "target": "host",

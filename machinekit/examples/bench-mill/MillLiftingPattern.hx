@@ -15,7 +15,8 @@ class MillLiftingPattern {
       existing:Array<CastInsertPlacement>,
       details:MillCastingDetails,
       topFace:{width:Float, depth:Float},
-      rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule):Array<CastInsertPlacement> {
+      rule:materia.casting.InsertAnchorage.InsertAnchorPatternRule,
+      scope:String = "MILL"):Array<CastInsertPlacement> {
     var fixed = machinekit.structural.FoundationSizing.anchors(existing, rule, body);
     var foundation = new MineralFoundation(body.copy().setToken("postCureBonds",
       "[]"), existing),
@@ -96,7 +97,8 @@ class MillLiftingPattern {
                 sy,
                 share,
                 seed,
-                topFace);
+                topFace,
+                scope);
               InsertAnchorGeometry.checkSourceClearance(candidate,
                 neighbours,
                 resin,
@@ -176,7 +178,8 @@ class MillLiftingPattern {
       sy:Int,
       share:Float,
       seed:{x:Float, y:Float, turn:Int},
-      topFace:{width:Float, depth:Float}):CastInsertPlacement {
+      topFace:{width:Float, depth:Float},
+      scope:String = "MILL"):CastInsertPlacement {
     var height = details.liftingPlateThicknessMm;
     if (!Math.isFinite(height) || height <= 0) throw "Invalid source lifting plate thickness";
     var land = seed;
@@ -190,7 +193,7 @@ class MillLiftingPattern {
       InsertHoles.fromNeutral(holes)).setToken("role",
       materia.casting.InsertSpec.InsertRole.LiftingMount).setToken("label",
       "foundation lifting connection").setToken("partId",
-      "MILL-LIFT-ONE").setToken("finish",
+      scope + "-" + id).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied));
     var footprintWidth = seed.turn == 0 ? width : depth, footprintDepth = seed.turn == 0 ? depth : width;
     var x = topFace.width / 2 - footprintWidth / 2 - land.x, y = topFace.depth / 2 - footprintDepth / 2 - land.y;

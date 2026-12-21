@@ -97,7 +97,7 @@ class MillMotorStudy {
     var belt = cast(assembly.components().filter(m -> m.id == "spindle/belt")[0].component, TimingBelt);
     var payload = MillSpindleIntegrity.checkPayload(assembly,
       z),
-      removal = MillSpindleIntegrity.checkMotorRemoval(assembly);
+      removal = MillSpindleIntegrity.checkMotorRemoval(assembly, z.spindle.motorRemoval());
     var relation = machinekit.motion.LeadScrew.relation(z.screw, z.nut, 1);
     return {
       status: "packaging study; hardware and manufacturing qualification pending",

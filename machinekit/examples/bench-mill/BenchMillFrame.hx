@@ -258,13 +258,25 @@ private class MillCastingSizing {
       {name: "centre", low: -(l.yRailSpacing - l.seatWidth) / 2, high: (l.yRailSpacing - l.seatWidth) / 2},
       {name: "right", low: (l.yRailSpacing + l.seatWidth) / 2, high: l.baseWidth / 2 - l.wall}
     ];
-    for (row in 0...2) for (pocket in pockets)
+    var trough = l.yDriveTrough;
+    for (row in 0...2) for (pocket in pockets) {
+      if (trough != null && pocket.name == "centre") continue;
       baseVoids.push(CastingFeaturePatterns.underside('underside-row-$row-${pocket.name}',
-      pocket.high - pocket.low,
-      pocketLength,
-      l.baseHeight - l.roof,
-      (pocket.low + pocket.high) / 2,
-      pocketFront + pocketLength / 2 + row * (pocketLength + l.wall) - l.baseCentreY));
+        pocket.high - pocket.low,
+        pocketLength,
+        l.baseHeight - l.roof,
+        (pocket.low + pocket.high) / 2,
+        pocketFront + pocketLength / 2 + row * (pocketLength + l.wall) - l.baseCentreY));
+    }
+    if (trough != null) baseVoids.push(CastingFeaturePatterns.box("y-drive-trough",
+      ServiceOpening,
+      [CastingPatterns.face("body.y-min"), CastingPatterns.face("body.z-max")],
+      trough.width,
+      trough.rearY - l.front,
+      trough.depth,
+      0,
+      (l.front + trough.rearY) / 2 - l.baseCentreY,
+      l.baseHeight - trough.depth));
     if (xyAxis != null) for (side in [-1, 1]) {
       var shoulderOuter = (l.yRailSpacing + l.seatWidth) / 2 + details.shoulderClearance;
       var width = l.baseWidth / 2 - shoulderOuter;
@@ -377,7 +389,7 @@ private class MillCastingSizing {
           details.columnAnchorThickness),
           InsertHoles.tappedBlind(details.columnAnchorThread, details.columnAnchorThickness)).setToken("role",
           InsertRole.ColumnMount).setToken("label",
-          "column mounting anchor")),
+          "column mounting anchor").setToken("partId", "MILL-column" + id)),
           details.columnAnchorThickness),
         pose: F.translation(x, y - l.baseCentreY, l.railPlane - details.columnAnchorThickness)
       });
@@ -422,7 +434,8 @@ private class MillCastingSizing {
       baseInserts,
       details,
       {width: l.baseWidth, depth: l.baseDepth},
-      anchorRule));
+      anchorRule,
+      "MILL-BASE"));
     baseInserts = machinekit.structural.FoundationSizing.anchors(baseInserts,
       anchorRule,
       body(l.baseWidth, l.baseDepth, l.baseHeight, baseVoids, "bench-mill-base"),
@@ -561,7 +574,8 @@ private class MillCastingSizing {
         servicePose = F.compose(servicePose, turn);
       }
       var offset = F.transformPoint(F.inverse(pose), servicePose.x, servicePose.y, servicePose.z);
-      var part = solePad(details.columnSolePadWidthMm,
+      var part = solePad(id,
+        details.columnSolePadWidthMm,
         details.columnSolePadDepthMm,
         l.insertThickness,
         details,
@@ -669,7 +683,8 @@ private class MillCastingSizing {
       columnInserts,
       details,
       {width: l.columnWidth, depth: l.columnDepth},
-      anchorRule));
+      anchorRule,
+      "MILL-COL"));
     columnInserts = machinekit.structural.FoundationSizing.anchors(columnInserts,
       anchorRule,
       columnValues,
@@ -717,7 +732,8 @@ private class MillCastingSizing {
     z,
     [1, 0, 0, 0, -1, 0, 0, 0, -1]);
 
-  static function solePad(width:Float,
+  static function solePad(id:String,
+      width:Float,
       depth:Float,
       thickness:Float,
       details:MillCastingDetails,
@@ -736,7 +752,7 @@ private class MillCastingSizing {
     return jointSeat(new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, depth, thickness),
       InsertHoles.fromNeutral(holes)).setToken("role",
       InsertRole.ColumnMount).setToken("label",
-      "column sole clamping pad")),
+      "column sole clamping pad").setToken("partId", "MILL-" + id)),
       thickness,
       offsetX,
       offsetY);
@@ -770,7 +786,7 @@ private class MillCastingSizing {
       finishingStock:Float = 0):CastInsertPlacement {
     var part = new CastInsert(CastInsert.boxValues(width,
       depth, thickness + finishingStock).setToken("role", role).setToken("label",
-      label));
+      label).setToken("partId", "MILL-" + id));
     if (finishingStock > 0) {
       var requirement:materia.casting.InterfaceRequirement = {
         id: "finished-seat",

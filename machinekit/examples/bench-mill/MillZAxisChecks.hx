@@ -260,7 +260,8 @@ class MillZAxisChecks {
       "Z motion leaves XY table stationary");
     // DT1: drive and spindle selections are layout inputs; defaults reproduce the installed parts.
     var compact = new MillCapacityLayout(), compactZ = compact.zLayout();
-    check(compactZ.nut.spec.model == "SFU2005" && compactZ.drive.endProfile == "BK15",
+    check(MillZCarriage.nutModel(compactZ.nut) == "SFU2005"
+      && cast(compactZ.drive, MillScrewDrive).drive.endProfile == "BK15",
       "default Z drive is the SFU2005 / BK15 set");
     check(Std.isOfType(compactZ.spindle, MillBeltSpindle), "default spindle package is the belt-driven BT30");
     near(compact.headBottom - compact.gaugeZ,

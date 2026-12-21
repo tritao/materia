@@ -21,7 +21,17 @@
     "BearingBlockJob.hx",
     "BenchMillFrame.hx",
     "MillCastingDetails.hx",
-    "MillLiftingPattern.hx"
+    "MillLiftingPattern.hx",
+    "DrillTapLayout.hx",
+    "DrillTapGuides.hx",
+    "DrillTapStudy.hx",
+    "DrillTapTooling.hx",
+    "ReferenceHousing.hx",
+    "DrillTapScene.hx",
+    "DrillTapHousingProgram.hx",
+    "DrillTapProcessPlan.hx",
+    "DrillTapAtc.hx",
+    "MillAxisSizing.hx"
   ],
   "sourceRoots": ["../../../machines/casting-shop", ".", "../cnc-router", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],
   "dependencies": {
@@ -48,6 +58,9 @@
     },
     "cnckit": {
       "path": "../../../cnckit"
+    },
+    "toolpathkit-motion": {
+      "path": "../../../toolpathkit/motion"
     }
   },
   "target": "host",

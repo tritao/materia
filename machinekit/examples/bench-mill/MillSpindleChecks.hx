@@ -23,7 +23,7 @@ class MillSpindleChecks {
     assembly.validate();
     MillSpindleIntegrity.checkPayload(assembly, l).throwIfErrors();
     check(true, "actual payload and full XYZ stroke are clear");
-    MillSpindleIntegrity.checkMotorRemoval(assembly).throwIfErrors();
+    MillSpindleIntegrity.checkMotorRemoval(assembly, l.spindle.motorRemoval()).throwIfErrors();
     check(true, "motor withdraws upward 50 mm at nominal tension after drive disassembly");
     var zero:Map<String, AssemblyFrame> = assembly.solvedPoses();
     var motorPose:AssemblyFrame = zero.get("spindle/motor");

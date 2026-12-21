@@ -50,11 +50,16 @@ class HousingFeature {
     return z;
   }
 
-  /** The removed material, extended 1 mm outside the entry surface so coincident faces cut cleanly. */
-  public function cutter():Part {
-    var profile = [for (point in section) {
-      r: point.r, z: point.z == 0 ? -1.0 : point.z
-    }];
+  /** The removed material, extended 1 mm outside the entry surface so coincident faces cut cleanly; `radialStock` leaves
+   * that much on every wall (a finish allowance). */
+  public function cutter(radialStock:Float = 0):Part {
+    // The mouth extends 1 mm up at its own width; the section below it keeps its shape (a chamfer its cone).
+    var profile:Array<{r:Float, z:Float}> = [];
+    for (point in section) {
+      var r = point.r > 0 ? point.r - radialStock : 0.0;
+      if (point.z == 0) profile.push({r: r, z: -1.0});
+      if (point.z != 0 || r > 0) profile.push({r: r, z: point.z});
+    }
     var local = Part.revolve(profile);
     var into = approach.scale(-1), reference = Math.abs(into.z) < 0.9 ? Vector.Z() : Vector.X();
     var xDirection = reference.subtract(into.scale(reference.dot(into))).normalized();
@@ -116,7 +121,20 @@ class ReferenceHousing extends MachineComponent {
   public static inline var BAR:Float = 90;
   public static inline var BAR_LENGTH:Float = 155;
   public static inline var GRIP:Float = 20;
+  /** Bar kept between the cuts and the chuck face, where the bar's ends part off and leave with the workholding. It
+   * leaves the Ø16 rougher 18 mm between the drum and the bar end: its diameter, the allowance either side and 1 mm
+   * (`DrillTapHousingProgram` checks it against the rougher). */
+  public static inline var PARTING:Float = 3;
   public static inline var TAB_RADIUS:Float = 15;
+  /** Drilled holes are drawn as drilled: full diameter to the stated depth, then a point of this included angle. */
+  public static inline var DRILL_POINT:Float = 118;
+  /** The M3 form tap's core: the drilled diameter of a tapped hole. */
+  public static inline var FORM_TAP_CORE:Float = 2.8;
+  /** The drum–stem crease's edge state (ISO 13715, internal edge): material may stand this far from the sharp edge, a blend
+   * a ball of this radius leaves. */
+  public static inline var JUNCTION_BLEND:Float = 3;
+  /** How far a through hole's full diameter runs past the wall it breaks into. */
+  public static inline var BREAKTHROUGH:Float = 1;
   public static final BAR_CENTRE = new Vector(0, -6, -2.5);
 
   static inline var STEP = "eRob70H××T.STEP solid 8";
@@ -180,7 +198,7 @@ class ReferenceHousing extends MachineComponent {
         "op1",
         new Vector(29 * Math.cos(a), 29 * Math.sin(a), 26.5),
         front,
-        bore(1.4, 8),
+        tapped(8),
         "M3 6H, 6 full threads",
         ASSUMED + "; axial bolt circle replaces rim screws");
     }
@@ -213,6 +231,15 @@ class ReferenceHousing extends MachineComponent {
       "±0.1",
       ASSUMED + "; socket to rear cavity");
     add("stem-od", "contour", "op1", new Vector(BOSS_RADIUS, SOCKET_FACE, 0), socket, [], "Ø71 / Ø73 ±0.05", STEP);
+    // Two equal cylinders meet in a sharp concave crease no rotating cutter forms; the drawing allows a blend there.
+    add("junction-blend",
+      "blend",
+      "op1",
+      new Vector(0, -RADIUS, 0),
+      socket,
+      [],
+      'internal edge +$JUNCTION_BLEND (ISO 13715), ±0.1',
+      "machinable drum–stem junction");
 
     // Op 1, index 180: rear cavity, cover pilot and cover screws.
     add("rear-face", "face", "op1", new Vector(0, 0, REAR), rear, [], "flat 0.02", STEP);
@@ -232,7 +259,7 @@ class ReferenceHousing extends MachineComponent {
         "op1",
         new Vector(31.75 * Math.cos(a), 31.75 * Math.sin(a), REAR),
         rear,
-        bore(1.4, 8),
+        tapped(8),
         "M3 6H, 5.0 engagement (manual)",
         ASSUMED);
     }
@@ -246,7 +273,7 @@ class ReferenceHousing extends MachineComponent {
         "op2",
         new Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
         out,
-        [{r: 0.0, z: 0.0}, {r: 2.9, z: 0.0}, {r: 2.9, z: 3.4}, {r: 1.65, z: 3.4}, {r: 1.65, z: 7}, {r: 0.0, z: 7}],
+        [{r: 0.0, z: 0.0}, {r: 2.9, z: 0.0}, {r: 2.9, z: 3.4}].concat(drilled(1.65, 3.4, intoSocket(1.65))),
         "Ø3.3 thru, ⌴Ø5.8 × 3.4",
         DRAWING);
     }
@@ -257,7 +284,7 @@ class ReferenceHousing extends MachineComponent {
         "op2",
         new Vector(BOSS_RADIUS * out.x, LINK_ROW, BOSS_RADIUS * out.z),
         out,
-        [{r: 0.0, z: 0.0}, {r: 3.3, z: 0.0}, {r: 1.7, z: 1.6}, {r: 1.7, z: 7}, {r: 0.0, z: 7}],
+        [{r: 0.0, z: 0.0}, {r: 3.3, z: 0.0}].concat(drilled(1.7, 1.6, intoSocket(1.7))),
         "Ø3.4 thru, ⌵Ø6.6 × 90°",
         DRAWING);
     }
@@ -270,6 +297,22 @@ class ReferenceHousing extends MachineComponent {
       "blend to Ø73, ±0.1",
       "stock holding");
   }
+
+  /** An M3 form-tap hole: drilled Ø2.8 to `depth` with a 90° chamfer to Ø3.2 at its mouth. */
+  static function tapped(depth:Float):Array<{r:Float, z:Float}>
+    return [{r: 0.0, z: 0.0}, {r: 1.6, z: 0.0}].concat(drilled(FORM_TAP_CORE / 2, 0.2, depth));
+
+  /** A drilled stretch of `radius` from `from` to `depth`, ending in the drill's point. */
+  static function drilled(radius:Float, from:Float, depth:Float):Array<{r:Float, z:Float}>
+    return [{r: radius, z: from}, {r: radius, z: depth}, {r: 0.0, z: depth + pointLength(radius)}];
+
+  /** The length of a drill point of `radius`. */
+  public static function pointLength(radius:Float):Float return radius / Math.tan(DRILL_POINT / 2 * Math.PI / 180);
+
+  /** A radial hole of `radius` from the boss into the link socket: its full diameter clears the socket wall at the
+   * hole's edge by `BREAKTHROUGH`. */
+  static function intoSocket(radius:Float):Float
+    return BOSS_RADIUS - Math.sqrt(SOCKET_RADIUS * SOCKET_RADIUS - radius * radius) + BREAKTHROUGH;
 
   static function bore(radius:Float, depth:Float):Array<{r:Float, z:Float}> return [
     {r: 0.0, z: 0.0},
@@ -326,12 +369,33 @@ class ReferenceHousing extends MachineComponent {
     return placed;
   }
 
-  public static function tabs():Part {
-    var reach = BAR_LENGTH / 2 - GRIP, c = BAR_CENTRE;
-    return Solids.union([for (side in [1, -1]) Part.cylinderAlong(TAB_RADIUS,
+  /** How far out the part reaches along the bar: the tabs' ends, where it parts from the bar ends. */
+  public static inline function partingReach():Float return BAR_LENGTH / 2 - GRIP - PARTING;
+
+  /** The holding tabs out to the parting planes, each `grow` larger in radius (what a cutter that size leaves round them). */
+  public static function tabs(grow:Float = 0):Part {
+    var reach = partingReach(), c = BAR_CENTRE;
+    return Solids.union([for (side in [1, -1]) Part.cylinderAlong(TAB_RADIUS + grow,
       new Vector(side * (RADIUS - 2), c.y, c.z),
       new Vector(side, 0, 0),
       reach - RADIUS + 2)]);
+  }
+
+  /** The drum–stem crease at `t` radians round the stem from +Z: the two Ø73 cylinders meet where |y| = |z|, y < 0. */
+  public static function crease(t:Float):Vector
+    return new Vector(RADIUS * Math.sin(t), -RADIUS * Math.abs(Math.cos(t)), RADIUS * Math.cos(t));
+
+  /** How far `p` lies from the drum–stem crease, mm: sampled round the stem, then narrowed about the nearest sample. */
+  public static function creaseDistance(p:Vector):Float {
+    var n = 720, best = 0;
+    for (k in 1...n) if (crease(2 * Math.PI * k / n).subtract(p).length()
+      < crease(2 * Math.PI * best / n).subtract(p).length()) best = k;
+    var lo = 2 * Math.PI * (best - 1) / n, hi = 2 * Math.PI * (best + 1) / n;
+    for (_ in 0...40) {
+      var a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
+      if (crease(a).subtract(p).length() < crease(b).subtract(p).length()) hi = b else lo = a;
+    }
+    return crease((lo + hi) / 2).subtract(p).length();
   }
 
   public function featuresIn(setup:String):Array<HousingFeature> return [for (feature in features) if (feature.setup

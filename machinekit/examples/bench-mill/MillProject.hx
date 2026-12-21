@@ -3,7 +3,6 @@ import machinekit.milling.*;
 import machinekit.motion.*;
 import machinekit.assembly.*;
 import machinekit.component.*;
-import cadkit.modeling.AssemblyModel;
 import materia.project.SceneArtifact;
 
 /** Main mill views. Both configurations use the same frame/Z/spindle assembly path.
@@ -77,58 +76,25 @@ class MillProject {
       ["400 x 300 x 380 mm packaging study; XY drives are not fitted. Shared bearing-block mission uses kinematic preview bounds."]);
   }
 
-  /** Shared writer retains each occurrence's hierarchy and cosmetic-thread data.
+  /** The mill views' scene: AssemblyPreview's, so identical parts share one definition and its hulls.
   * Imported bearing mass substitutes are for display only, not sizing.
   */
   public static function scene(assembly:MachineAssembly, id:String, diagnostics:Array<String>):Bytes {
-    assembly.validate();
-    var model = new AssemblyModel("mm");
-    assembly.addTo(model, "");
-    var definition = model.definition(id);
-    AssemblyPreview.preserveOwnership(definition, assembly.definition());
-    var definitions:Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> =
-      [for (component in definition.definitions) component.id => component];
-    var shared = new Map<String, String>(), definitionByOccurrence = new Map<String, String>();
-    var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
-    for (row in assembly.components()) {
-      var mass:MassProperties;
-      if (Std.isOfType(row.component, MotorMount) && cast(row.component, MotorMount).spec.massKg == null) {
-        var geometry = row.component.geometry();
-        var props = geometry.massProperties();
-        geometry.close();
-        mass = new MassProperties(props.volume * 1e-9 * 7850,
-          props.centerOfMass,
-          machinekit.component.MassProperties.MassSource.Computed(Preview));
-      } else mass = row.component.massProperties();
-      var label = Std.isOfType(row.component,
-        LeadshineServo) ? row.component.designation + " — " + row.component.description : row.component.description;
-      var component = definitions.get(row.id);
-      if (component == null) throw 'Mill scene has no definition for "${row.id}"';
-      // Share only identical recipe geometry, physical properties and mechanical interfaces.
-      var key = haxe.Json.stringify({
-        geometry: row.component.geometryKey(),
-        label: label,
-        mass: mass,
-        connectors: component.connectors,
-        collisionHulls: component.collisionHulls,
-        robotFlangeConnector: component.robotFlangeConnector
-      });
-      var owner = shared.get(key);
-      if (owner == null) {
-        owner = row.id;
-        shared.set(key, owner);
-        parts.push(AssemblyPreview.part(owner, label, row.component.geometry(), row.component.materialId, null, mass));
-      }
-      definitionByOccurrence.set(row.id, owner);
-    }
-    AssemblyPreview.shareDefinitions(definition, definitionByOccurrence);
-    return SceneArtifact.encode({
-      lengthUnit: "mm",
-      metresPerUnit: 0.001,
-      parts: parts,
-      assemblyDefinition: definition,
-      recipeDiagnostics: diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."])
-    });
+    var data = AssemblyPreview.scene(assembly, id, 0, displayMass);
+    data.recipeDiagnostics =
+      diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."]);
+    return SceneArtifact.encode(data);
+  }
+
+  /** A motor mount without a published weight shows its drawing's steel volume; every other part its own mass. */
+  static function displayMass(component:MachineComponent):MassProperties {
+    if (!Std.isOfType(component, MotorMount) || cast(component, MotorMount).spec.massKg != null)
+      return component.massProperties();
+    var geometry = component.geometry(), props = geometry.massProperties();
+    geometry.close();
+    return new MassProperties(props.volume * 1e-9 * 7850,
+      props.centerOfMass,
+      machinekit.component.MassProperties.MassSource.Computed(Preview));
   }
 
   public static function main():Void {
@@ -137,7 +103,7 @@ class MillProject {
     var assembly = smallAssembly(), reference = new BenchMill(false, false), f = MillFramePreview.layout(reference);
     var z = MillFramePreview.zLayout(reference, f, LinearRailBlock.metric(BenchMill.RAIL, LinearRailBlock.SUPPLIER));
     MillSpindleIntegrity.checkPayload(assembly, z).throwIfErrors();
-    MillSpindleIntegrity.checkMotorRemoval(assembly).throwIfErrors();
+    MillSpindleIntegrity.checkMotorRemoval(assembly, z.spindle.motorRemoval()).throwIfErrors();
     var bytes = small();
     var decoded = SceneArtifact.decode(bytes);
     for (id in [

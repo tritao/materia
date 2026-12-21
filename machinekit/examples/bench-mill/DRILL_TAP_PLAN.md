@@ -34,6 +34,31 @@ complete.
 mineral-cast frames, and a repeatable design. A bought machine, if there is one,
 is the benchmark it is measured against.
 
+## Status (2026-10-22)
+
+| Phase | State |
+|---|---|
+| DT0 reference housing | done |
+| DT1 selections as layout inputs | done |
+| DT2 configuration and envelope | done |
+| DT3 axis drives | done: SFS 31×32 on BK25/BF25 on all axes, Z counterbalance, Y trough in the base |
+| DT4 direct-drive spindle | done; supplier for the motor/drive open |
+| DT5 tool changer | done for the model; swing cam, actuators and editor run open |
+| DT6 4th axis | done for the model; drive/encoder records wait for DT8's electrical model |
+| DT7 workholding | done for the model; ZPP questions for the owner |
+| DT8 enclosure and services | shell, doors, way covers, lubrication, chips, cabinet and the axis drive records done; spindle record, brake and actuators open |
+| DT9 indexed CAM | DT9a process plan, DT9b programs, headless cut and bore inspection, DT9c finishing to the drawing done (19.4 min); motion timing and the editor run open |
+| DT10 error budget | analytical budget done; FEM and measured thermal map open |
+| DT11 BOM and build gate | parts list from the model done; quotes and the decision are the owner's |
+| DT12 tending cell | planned (DT12-D1–D3, DT12.1–7); starts once this branch lands and main's tending suite is green |
+
+Run the checks with `haxeon/scripts/haxeon run --project=machinekit/examples/bench-mill/<project>`, using
+`haxeon.housing.json`, `haxeon.drill-tap.json` (about 25 min), `haxeon.drill-tap-atc.json`,
+`haxeon.drill-tap-axis-sizing.json`, `haxeon.drill-tap-error-budget.json`,
+`haxeon.drill-tap-process-plan.json`, `haxeon.drill-tap-housing-program.json`, `haxeon.drill-tap-housing-cut.json`,
+`haxeon.drill-tap-bom.json` and `haxeon.drill-tap-enclosure.json`. Each project lists the example
+modules it uses in `sources`, because haxeon's build cache only tracks listed sources.
+
 ## Targets
 
 | | Compact VMC today | Drill-tap target |
@@ -159,7 +184,7 @@ Surveyed 2026-10-21 on local main c667adae4.
 - **Not available:**
   - no tool changer;
   - no 4th axis on a mill;
-  - ToolpathKit defers 4/5-axis tool orientation (`toolpathkit/docs/HISTORY.md`);
+  - ToolpathKit defers 4/5-axis tool orientation (`toolpathkit/docs/PLAN.md`);
   - no indexed rotary in CncKit or the stock cutter.
 
 ## Phases
@@ -263,10 +288,11 @@ should price this against a near-net sawn blank or a 3D-printed sand mould.
 - Ø2.8 and Ø3.3 drills, and a Ø3.4 drill with a countersink;
 - Ø5.8 counterbore;
 - M3 form tap;
-- fine-boring head for Ø42–66, 65 mm reach;
+- four preset fine-boring bars, Ø66, Ø58, Ø50 and Ø42, 65 mm reach (DT9b: a tended cell cannot reset one head
+  between bores);
 - spindle probe.
 
-That is 12 tools, which fits the 21-tool turret with sister tools.
+That is 15 tools, which fits the 21-tool turret with sister tools.
 
 **DT0 leftovers for later phases:**
 - DT6/DT7 check the Op 2 bracket's clearance to the hole tools at 90°.
@@ -289,7 +315,7 @@ Make these layout inputs, defaulting to today's values:
 tests pass unchanged; scene and checks outputs for Small and Compact are identical.
 
 **Status (2026-10-21): done, apart from the guided XY drive set.**
-- **`SupportedScrewDrive`** is one HZMotion-supported screw drive: fixed motor mount,
+- **`MillScrewDrive`** is one HZMotion-supported screw drive: fixed motor mount,
   floating support, servo and coupling. It derives every mounting datum from part
   data instead of literals:
   - screw-end profile and lengths from the mount's end profile;
@@ -339,6 +365,44 @@ tests pass unchanged; scene and checks outputs for Small and Compact are identic
   new configuration;
 - every Op 1 / Op 2 feature is reachable with the real tool lengths.
 
+**Status (2026-10-22): done.** `haxeon.drill-tap.json` runs `DrillTapStudy`: 1,475 assertions,
+115 tool reaches and 30,984 continuous envelope pairs pass. The `drill-tap` configuration
+(`DrillTapScene.scene`) shows the mill with the 4th axis and the Op 1 bar.
+- **4th axis:** `MillIndexer` (library) is a bought 180-class NC rotary, its faceplate on joint A, a
+  Ø160 4-jaw chuck and a tailstock. `MillIndexerSpec` keeps each value's basis. The Nikken PDFs could
+  not be fetched, so centre height (135), face (Ø180), bore (Ø60) and clamp torque (303 N m) come from
+  a CNCZ180 used-unit listing, and the outline is assumed until a vendor drawing replaces it.
+- **Op 2 holding:** a bracket with the same 90 mm square shank as the bar, gripped in the same jaws,
+  with a leg on the front register and a spigot in the output recess. The cobot alternates the two
+  operations without a jaw change; DT7 makes the chuck pneumatic. The leg stops at the widest
+  link-hole holder plus 2 mm.
+- **Tools:** `DrillTapTooling` gives the DT0 list as BT30 assemblies (gauge length, stickout, holder
+  nose), all assumed catalogue-class, and the tools that cut each feature kind. The long Ø16 rougher
+  (70 mm stickout) is needed for the 62.5 mm bore stack.
+- **Z stack, derived in `DrillTapLayout`:**
+
+  | | mm above the table |
+  |---|---|
+  | A axis | 135 |
+  | Swing: Op 1 bar / Op 2 part and bracket / faceplate | 63.6 / 88.5 / 90 |
+  | Rotary body top (the stack top) | 235 |
+  | Gauge range | 250–630 (380 working) |
+  | Cuts need | 251–318 |
+  | Tool change above the stroke | 70 (BT30 shank 55 + 10, rounded) |
+
+  The column grows to 1,340 mm and the Z rails to 810 mm. The rotary sits at the table's −X end on
+  the +40 mm slot (its motor overhangs the front otherwise); the faceplate is at table X −125.
+- **Checks:** the capacity study's checks became `MillCapacityStudy.verify`, which takes what the
+  table carries. The tool and holder may enter the work, because their clearance to the
+  workholding belongs to the toolpath; `MillSpindleIntegrity` takes the same exemption. Every
+  feature and tool is then checked at its index: the gauge it needs lies in the Z range, the cut lies
+  in X travel, the holder clears the part above the stickout, and tool and holder clear the body,
+  faceplate, chuck, tailstock and Op 2 bracket. The longest tool (fine-boring head, 150 mm) parked
+  at the top of the stroke clears the stack while indexing.
+- **Conservatism:** the swept-envelope audit takes the full XY travel, so the lowest nose sits above
+  the rotary body everywhere, not just over the part. A zone limit could lower it later.
+- **Moved on:** the brake air, release and motor ports are optional until DT8 models the services.
+
 ### DT3 — Axis drives
 - Ground C5 screws, 16–20 mm lead. Add catalogue data: TBI or Chinese ground-screw
   makers, with nut and support patterns.
@@ -349,6 +413,62 @@ tests pass unchanged; scene and checks outputs for Small and Compact are identic
 
 **Acceptance:** sizing passes torque, inertia, critical speed and buckling; the
 complete races are in the scene; drives are serviceable.
+
+**Status (2026-10-22): done.** Sizing first, then DT3b placed every drive in the model.
+- **Screw data:** `tools/suppliers/sfs-reference.json` pins the Anaheim Automation L010973 SFS sheet
+  (TBI-style flange nuts; ground C5 is an ordering option) by URL and SHA-256. `sfs.py --emit`
+  generates `SfsFamilyData` (kgf converted to N), and `tests/test_sfs.py` keeps it current.
+- **`DrillTapAxisSizing`** (`haxeon.drill-tap-axis-sizing.json`) reuses `MillAxisSizing`'s torque,
+  inertia and RMS model, now parameterised by an `AxisDuty`: 30 m/min, 5 m/s², 6 m/min feed, 500 N
+  cut, 100 mm moves. It takes the drill-tap's own moving masses from the mate tree. Every SFS row is
+  screened for:
+  - critical speed and d·n ≤ 70,000;
+  - L10 ≥ 20,000 h at the cycle's cubic-mean load;
+  - axial deflection ≤ 0.01 mm under the cut with the nut at the far end (shaft and nut stiffness);
+  - a Leadshine servo with 1.25 reserve, its rated speed and an inertia ratio ≤ 10 (braked on Z).
+- **Result:**
+
+  | Axis | Moving mass | Screw | Screw rpm | Under the cut | Servo |
+  |---|---|---|---|---|---|
+  | X | 220 kg | SFS Ø31 × 32 | 938 | 4 µm | ELM2H-0850 |
+  | Y | 329 kg | SFS Ø31 × 32 | 938 | 4 µm | ELM2H-1300 |
+  | Z | 136 kg | SFS Ø31 × 32 | 938 | 4 µm | ELM2H-0850 with brake |
+
+- **Decision (recommended): counterbalance Z with a pneumatic cylinder.** The direct-drive head and
+  turret-height Z carriage weigh 136 kg. Without a counterbalance, Z needs the 2.9 kW
+  ELM2M-2900LD180ET-H (10.5 N m RMS); with one, 0.85 kW. The brake still holds the residual and power
+  loss.
+- **The 16–20 mm lead target becomes 32 mm.** The Ø15 high-lead screws fail stiffness (13 µm under
+  500 N); Ø31 × 32 passes everything with the smallest servos.
+- **DT3b, the drives in the model:**
+  - **`MillZDrive`.** The Z layout and assembly now take any drive behind this interface. The HZMotion
+    drive moved behind it unchanged: the Small, Compact VMC, Compact Z and motor-study assemblies are
+    byte-identical (recipe and solved poses) before and after.
+  - **`MillSupportedScrewDrive`** is the second drive:
+    - an `SfsDrawingScrew` with ends machined for Vallder BK25/BF25 (pinned STEP). Its seats were
+      audited into `VallderSupportSeats`, which also holds the renamed BK15/BF15 audit;
+    - the `SfsNut`;
+    - the braked servo on a fabricated `MillZMotorChair` (bar on the pads, stem carrying the BK25,
+      shelf and feet above the column top);
+    - a coupling sized from the servo's shaft.
+    The checks prove the screw shoulder meets the BK25's rear sleeve, the floating journal meets the
+    BF25, and shaft and screw grip the coupling without touching.
+  - **Z counterbalance:** two Ø50 cylinders (`MillZCounterbalance`, opt-in on the Z layout) hang from
+    the drive's fixed mount on the carriage's top corners. They carry 139 kg at under 5 bar (checked).
+  - **X (`MillGuidedXDrive`):** BK25/BF25 on the saddle top, the servo off its +X end on a bracket, the
+    nut on a bracket under the table deck. The table riser now derives from the servo's whole envelope,
+    connectors included (`riserFor`): 120 mm instead of 60, so the column grows to 1,400 mm.
+  - **Y (`MillGuidedYDrive`):** the screw runs in a trough down the base casting (a new opt-in
+    `MillFrameLayout` feature with full-height material kept beneath it), the servo outside the
+    base's front face, the nut under the saddle. The trough's depth and length derive from the screw
+    axis (the nut flange plus 10 mm below the saddle) and the nut's travel.
+- **Audits:** the capacity audit takes X and Y motion from the mate tree (identical sets for the Compact
+  VMC). It leaves out pairs that overlap by design (the Y nut and bracket on the screw and in the
+  trough); the drill-tap study checks those, and the table and saddle against every drive part, with
+  exact geometry every 20 mm of travel.
+- **Results:** the study now passes 2,581 assertions and 31,318 swept pairs. `DrillTapAxisSizing`
+  takes the placed bearing spans (X/Y/Z critical speeds 9,393 / 7,793 / 3,994 rpm against 938) and
+  the moving masses with the drives (X 259 kg, Y 389 kg, Z 139 kg); the same servos pass.
 
 ### DT4 — Direct-drive spindle
 - BT30 direct-drive cartridge, 12–15k rpm (Taiwanese/Chinese drill-tap class).
@@ -366,6 +486,33 @@ complete races are in the scene; drives are serviceable.
 - the payload passes `MillSpindleIntegrity`;
 - the spindle-drive screen passes with a named motor/drive pair.
 
+**Status (2026-10-22): done, apart from a named motor/drive pair.**
+- **Decision: hollow-shaft motor with a rear release cylinder.** It keeps a rotary-union position on top
+  for through-spindle coolant (DT-D5), and the coupling needs no ring piston around it. A cylinder in
+  the coupling housing would need a standard motor but give up through-spindle coolant.
+- **`MillDirectSpindle`** is the second `MillSpindlePackage`. It reuses the BT30 cartridge envelope
+  and drawbar internals.
+  - `MillSpindleServo`: an assumed catalogue-class hollow-shaft spindle servo, 3.7 kW S1 from 1,500 to
+    12,000 rpm (constant power above base speed), 180 mm flange, Ø14 bore, 2²⁰-count encoder.
+  - `MillDirectSpindleHead`: adapter on the cartridge, a disc coupling on the rotor (one joint for
+    spindle and motor, so the encoder reads the spindle), the long drawbar through the motor, the
+    release cylinder and piston on its rear, and the reserved union envelope.
+- `MillSpindleHead` and the new head share `MillSpindlePayload` for member placement.
+  `MillSpindleIntegrity.checkMotorRemoval` takes the package's `motorRemoval()` list (the belt list is
+  unchanged), and two threaded joints (adapter and motor bolts) join its engagement list.
+- **Checks (in `DrillTapStudy`):** 12,000 rpm; 3 kW from base speed to 12,000 rpm; release force at
+  6 bar with the 0.8 allowance; release stroke = rod gap + drawbar travel, confirmed on the joints;
+  encoder resolution; the cylinder and union lift 100 mm clear at the top stop; the full capacity audit
+  (payload, Z stroke, motor withdrawal) with the direct head.
+- **Open:** no supplier is named for the motor and drive (DT11). The spindle-drive study still screens
+  the belt head only.
+- **Rigid tapping waits on the same named pair.** The relation is an electronic gear (`ElectronicGear`, as the
+  hobber's): the spindle in position mode follows Z's measured position at 2π per pitch while Z feeds in and out,
+  so depth comes from the path and every turn is locked to it. `GearBinding` builds the follower from its drive
+  record (amplifier position loop and encoder), and the spindle has none yet: its assumed winding cannot reach
+  12,000 rpm on any bus without field weakening, which the drive model does not represent. Until then the program
+  taps with a reversed spindle at pitch × rpm (`CamJob.tap`), which a real control must not run unsynchronised.
+
 ### DT5 — Tool changer
 - Decide DT-D4.
 - Magazine model with real pockets, a tool table for the DT0 tool list, and
@@ -377,6 +524,40 @@ complete races are in the scene; drives are serviceable.
 **Acceptance:** a full tool change runs in the editor; interlocks reject each unsafe
 state; tool-change time is reported.
 
+**Status (2026-10-22): done for the model; the swing cam and the actuators are open.**
+- **`MillToolTurret`** (library) is a 21-pocket BT30 disc on a carrier that swings about a vertical
+  pivot on a bracket beyond the column side. Swung in, pocket 0 meets the spindle at the V-flange
+  plane at the top of the working stroke. Parked, the disc and its tools hang in front of the column,
+  clear of the head's whole Z path. Joints: `swing` (0 parked) and `index`.
+- **Geometry is derived, not tuned:**
+  - The disc centre sits a quarter turn from the pivot-to-spindle line, so the arriving pocket moves
+    along its own mouth.
+  - Each mouth is the Ø46 V-flange swept along its real path relative to the disc (1° steps, 0.5 mm
+    running clearance).
+  - The pitch radius (270 mm) keeps the neighbouring pockets' BT30 shanks clear of the cartridge's
+    Ø125 nose flange at the exchange.
+- **`DrillTapAtc`** is the exchange sequence: stop and orient, swing in, release, pull off, index,
+  lower, clamp, swing out. Each step lists its interlocks: door, zero speed, orientation, air
+  ≥ 5 bar, Z at target, home pocket empty or occupied, next tool present, swung in, indexed,
+  released or clamped with the tool present, parked.
+- **`DrillTapAtcChecks`** (`haxeon.drill-tap-atc.json`): 166 assertions.
+  - Pocket 0 meets the spindle gauge line.
+  - The swing clears the head and its tool at every 7.5°.
+  - The index clears the pulled-off head through a full turn.
+  - The parked turret and tools clear the head every 20 mm of Z.
+  - Neighbouring tools clear each other, and the longest tool hangs clear of the 4th-axis stack.
+  - All 48 interlock conditions reject their unsafe states.
+  - Two changes run on the assembly's joints, each clamping its tool from its own pocket.
+- **Time** (assumed actuator figures, 30 m/min and 5 m/s² on Z): 1.6 s tool to tool to the next
+  pocket, 2.1 s for half a turn; 2.5–3.0 s including the spindle stop and orientation.
+- **Tools** park in pockets 1–13 as `DrillTapToolPart` envelopes. Pocket 0 is the spindle tool's
+  home; the spindle still carries the reference end mill until DT9 gives tools independent
+  ownership, as the sheet router does.
+- **Open:**
+  - the Z-driven swing cam (a production turret's) — the model sequences the swing as its own joint;
+  - swing, index and drawbar actuators, their sensors and their real times;
+  - an editor run of the sequence through the RobotKit runtime (DT9 and DT12 need it).
+
 ### DT6 — 4th axis
 - Bought rotary and tailstock from supplier STEP.
 - A-axis joint with brake and air union.
@@ -386,6 +567,13 @@ state; tool-change time is reported.
 
 **Acceptance:** Op 1 reach at every index angle, with swept clearance against
 head, door and table travel.
+
+**Status (2026-10-22): done for the modelled scope.** `MillIndexer` carries the faceplate on joint A
+with brake air, release and released-signal ports, and the chuck's air goes through the rotary's union
+(clamp, release, seat sense and blow-off channels). DT2's reach checks cover Op 1 and Op 2 at every
+index, with tool and holder clear of body, faceplate, chuck, jaws, tailstock and bracket; indexing
+clears the longest tool parked at the top of the stroke. Door clearance waits for DT8; the drive and
+encoder records wait for the DT8 electrical model.
 
 ### DT7 — Workholding and table layout
 - AR96 pneumatic plates.
@@ -407,6 +595,23 @@ head, door and table travel.
 **Acceptance:** the WORKHOLDING-style Z-stack audit passes for both setups; the
 Op 2 fixture locates on the Op 1 register.
 
+**Status (2026-10-22): done for the modelled scope.**
+- **Chuck:** a pneumatic Ø160 4-jaw (stroke 3 mm per jaw, 18 kN at 6 bar, assumed). Its four jaws
+  are separate members on prismatic joints, coupled to `chuck-jaw0`, with clamped and released
+  switches.
+- **Op 2 bracket:** its 90 mm square shank sits in the same jaws as the bar, so the cobot alternates
+  Op 1 and Op 2 without a jaw change. Checks:
+  - the spigot centres in the output recess (0.2 mm radial);
+  - the leg seats on the front face without cutting into the part;
+  - an M12 draw bolt passes the Ø38 bearing-shoulder bore to a Ø50 washer on the rear-cavity ceiling,
+    which is the shoulder bore's own end.
+- **Clearance to the hole tools at 90°:** the leg stops 2 mm beyond the widest link-hole holder, and the
+  reach checks prove it.
+- **Seat sensing and blow-off:** air channels on the chuck through the union. The bracket's own seat
+  check is still a port to add when it becomes a component.
+- **Open:** the ZPP questions are for the owner to send. The vise station stays an option, and its
+  Z stack (AR155 seat 176 + 60 mm stock) sits well inside the gauge range.
+
 ### DT8 — Enclosure and services
 - Decide DT-D5.
 - Enclosure: extend enclosure-kit or a machine-specific sheet-metal design.
@@ -423,6 +628,58 @@ Op 2 fixture locates on the Op 1 register.
 - the door opening meets the cobot's loading envelope;
 - service access checks pass.
 
+**Status (2026-10-22): shell, doors and services sized; the electrical model open.**
+- **`DrillTapEnclosure`** (`haxeon.drill-tap-enclosure.json`) fits the shared front-loading shell
+  (`EnclosureLayout` / `GeneratedEnclosure`, as the hobber uses) to the drill-tap's swept bounds.
+  - It samples X/Y/Z at their ends (Z including the tool-change stroke) and the turret swing in 10°
+    steps, 80 samples.
+  - Members turning with A are bounded about the A axis; the turret disc and tools are bounded about
+    the index axis.
+  - The loading box is the chuck, jaws and bar at the front stop with an 80 mm gripper reservation
+    and a 150 mm lift.
+- **Result:** 2,023 × 1,862 × 1,837 mm (W × D × H above the base top), opposed leaves with a 530 mm
+  opening. Checks: the shell clears the swept machine by 75 mm, the door admits the loading envelope,
+  and the roof clears the lift.
+- **Flood readiness (DT-D5):** the panels are assessed for wet machining. The 78 issues are the
+  shared shell's open evidence — construction heat, fire and coolant records, sealed seams, the
+  window assembly, a floor-to-trough drain and mist extraction — the same list as the hobber's.
+- **Services, `DrillTapServices`** (`haxeon.drill-tap-services.json`), sized from the built machine:
+  - **Way covers.** The guarded rails and the saddle, table and Z carriage are posed at every travel end.
+    Each cover is a telescopic steel cover where one folds into its gap (`TelescopicCover`), else a
+    bellows (`BellowsCover`); the report says what steel would need. Y front 70–370 mm and Y rear
+    74–374 mm take bellows (steel would need about 75 mm more base), above Z 95–545 mm a bellows, below Z
+    575–1,025 mm two steel sections. The X table already spans its saddle; 210 mm plates under its ends
+    cover the 185 mm it can uncover. The frame leaves room for them: `MillCapacityLayout` takes the base
+    kept clear in front of the saddle (`yFrontReserve`) and the column kept above the Z carriage
+    (`zTopGap`), both derived from the bellows for the drill-tap's strokes.
+  - **Lubrication:** 15 metered points (12 rail blocks, 3 ball nuts), 3 cm³/h, 0.24 L a two-shift week
+    (assumed shot and interval).
+  - **Chips:** 15.9 L loose per housing (assumed bulk 15), 509 L in a full shift of 32; the auger carries
+    3 L/min at the roughing peak into a 600 L skip emptied each shift.
+  - **Cabinet:** the model's 4 servo drives and chuck reeds, the devices DT8 adds (door, presence,
+    scanner, air, lube, auger, beacon, E-stop, safety relay) and the MT-D2 set (7 robot requests,
+    9 mill states) give 19 inputs and 16 outputs, sized 24/20 with 25 % spare in an 800 × 300 × 1,200
+    cabinet.
+- **Open:** chuck and turret valves; the door actuator; covers as moving parts in the model; MQL; door
+  motion in the editor.
+- **Drive records (2026-10-22):** the X, Y and Z servos are recorded on their screw joints (`addMotor`), each read by its
+  own encoder (a servo is now an `EncoderPart`; its built-in encoder is taken as incremental), on Leadshine EL7-EC1500N
+  EtherCAT amplifiers in a `MillDriveCabinet` on the floor beside the shell (the enclosure study checks it stands clear).
+  - **Windings from Leadshine's product pages**, which state what the datasheet PDF does not: ELM2H-0850LD130E/F-HD
+    0.84 N m/A, 64 V/krpm, 1.1 Ω line, 5.2 mH; ELM2H-1300LD130F-HD 0.88 N m/A, 62.5 V/krpm, 0.56 Ω, 3.4 mH
+    (`LeadshineServo.WINDINGS`). Back EMF is read as line-to-line RMS (the pages do not say) and mechanical
+    efficiency is assumed 0.95. Other Leadshine motors keep no winding.
+  - **Amplifier from Leadshine's EL7 catalogue:** EL7-EC1500N, 200–240 VAC, 9.5 A rated, 31.1 A peak, 80 × 175 ×
+    179 mm. The EC1000N's 18.7 A peak is below the 850 W motors' 19.5 A, so all three axes take the 1500. The current
+    limit is what each motor's peak torque takes (19.3 A and 28.6 A).
+  - **Bus:** 230 V three-phase rectified (325 V), the line the 220 V-class drives take: from a 400/230 V transformer
+    in the cabinet on a 400 V shop supply (assumed). One rectifier stands for the drives' own input stages.
+- **Still open:**
+  - the spindle's record. Its assumed winding cannot run 12,000 rpm on any bus without field weakening, which the drive
+    model does not represent; it waits for DT11's named motor and drive;
+  - the Z brake binding. Leadshine publishes no brake torque or timing for the E variant;
+  - the A axis (a bought rotary, drive torque unpublished) and the turret's index drive.
+
 ### DT9 — Indexed 3+1 CAM and cutting
 - A rotary axis in `MachineBinding`, CncKit (A word, rotated work offsets) and the
   stock cutter.
@@ -435,6 +692,98 @@ Op 2 fixture locates on the Op 1 register.
 - the housing machines from the block in the editor;
 - the cycle time is reported against the 20–40 min target.
 
+**Status (2026-10-22): DT9a process plan, DT9b programs, headless cut and bore inspection done; motion
+timing and the editor run open.**
+- **`DrillTapProcessPlan`** (`haxeon.drill-tap-process-plan.json`) turns every feature and tool (DT2's map)
+  into operations by setup, index and tool. It takes the faster order per setup; both operations come
+  out tool first, indexing between holes with one tool. Times come from:
+  - CAD removal volumes, with stock = finished + Op 1 + Op 2 checked;
+  - the spindle's continuous power (270 cm³/min power-limited), capped at an assumed BT30 rigidity
+    of 200 cm³/min until the FEM;
+  - assumed 6061/carbide finishing, boring, drilling and rigid-tapping feeds;
+  - DT5's tool-change sequence (3.5 s chip to chip) and the 4th axis's speed with its brake;
+  - a 15 s probe per setup and a 45 s cobot transfer per part.
+- **Result: 14.8 min per housing** (Op 1 11.4 min with 11 tool changes, Op 2 2.7 min with 5), under
+  the 20–40 min target: about 64 a day on two shifts against the ~9 a day the volume needs.
+- **Programs, `DrillTapHousingProgram`** (`haxeon.drill-tap-housing-program.json`): one per operation,
+  in the plan's order, G54 for Op 1 and G55 for Op 2, each with its origin on A at the setup's
+  centre, so every index is cut in the same offset with the part turned under it (`G0 A…`).
+  - The outside, bores and pockets come from the part's own sections (`CamWaterline`): the Ø50 face
+    mill faces, the Ø16 rougher clears with 0.3 mm allowance, the Ø16 finisher climbs every wall it
+    reaches and leaves 0.1 mm in the precision bores. The workholding (chuck, jaws, tailstock, Op 2
+    bracket, the bar ends) is kept out of by cutter and holder and never finished. Holes, taps and
+    bores are cycles at their feature points.
+  - Op 1: 2,211 cutting moves over 41.8 m; Op 2: 401 over 11.8 m. Both read back from their G-code
+    unchanged, lower onto the machine's axes inside travel, and every hole tip, driven through the
+    machine model (X, Y, Z at the program's machine coordinates, A at its index), lands on its
+    feature: 98 tips.
+- **Cut, `DrillTapHousingCut`** (`haxeon.drill-tap-housing-cut.json`): both programs on one 0.25 mm
+  tri-dexel bar in the part frame, each index's moves turned into it; between the operations the bar
+  ends part off 3 mm from the chuck face and leave.
+  - No rapid touches stock and no holder or shank meets it.
+  - Op 1 removes 648 cm³, the parting 373 cm³, Op 2 37 cm³ (tabs and link holes).
+  - Against the drawing: deepest gouge 0.018 mm (tessellation), 2.1 cm³ left. DT9c measured what
+    that was and finished it (below).
+  - **Bores from the stock's rays:** Ø66, Ø58, Ø50 and Ø42 on size at three depths each; stator
+    bore and bearing seat coaxial to datum A within Ø0 µm (the program's own geometry; the DT10
+    budget covers the machine).
+- **What DT9b changed elsewhere:**
+  - CncKit: the A word indexes a configured rotary joint.
+  - CamKit: `CamWaterline`, and CamJob's `index`, `tap`, `bore` and `waterline`.
+  - StockKit: framed moves (C ABI 6), three-axis motion turned into the stock.
+  - CadKit: planar offsets that keep their winding, fuse what they grow together, handle arcs
+    about −Z and survive MakeOffset failures.
+  - haxeon: guarded catch-all cases in switch expressions.
+- **Tooling:**
+  - T03 moves to an 85 mm shrink holder (140 mm) to finish the bearing shoulder 60 mm down.
+  - The one boring head becomes four preset bars (T12 Ø66, T14 Ø58, T15 Ø50, T16 Ø42): a tended
+    cell cannot reset a head between bores.
+  - The M3 holes carry a Ø3.2 × 90° chamfer.
+  - The tabs end 3 mm short of the chuck face, the parting clearance (`ReferenceHousing.PARTING`).
+- **Open:**
+  - motion timing of the programs through the machine's drives (the app's CNC player);
+  - the run in the editor: `DrillTapScene` shares identical parts' definitions
+    (`AssemblyPreview.scene`) and stays under the scene file's 2 MB cap; the app test
+    (`ProjectSourceTests`, `drill-tap`) is written and waits for a machine with the memory to run it;
+  - parting the tabs while the cobot holds the part (DT12).
+
+#### DT9c — Finishing to the drawing
+
+The 2.1 cm³ was not thin. Measured as the distance from each leftover node to the part (the least of
+its distances along X, Y and Z, a bound from above), Op 2 left up to **3.9 mm**, from four causes:
+
+| Where | Depth | Cause | Fix |
+|---|---|---|---|
+| Drum–stem crease | 3.9 mm, within 7 mm of it | The two Ø73 cylinders meet in a sharp concave crease; the Ø16 finisher's radius stays in it | ISO 13715 internal edge state +3 on the drawing, finished by a Ø6 ball |
+| Socket wall at the link holes | 1.2 mm | Holes drawn with flat bottoms: the drills' points stopped the full diameter 0.5 mm short of the socket | Holes drawn as drilled |
+| Drum round the tabs | 0.7 mm | Op 2 cleared the tab cylinders only, not the corners Op 1's finisher left round them | Op 2's tab stock carries those corners; a ball finishes the blend |
+| Stem above the drum, drum above the tabs | 0.33 mm | The finisher steps 20 mm; where the drum or a tab pushes a lap off, the roughing allowance stays on the wall above | One rest lap per wall |
+
+- **Holes drawn as drilled** (`ReferenceHousing`): full diameter to the stated depth, then a 118° point.
+  Through holes run their full diameter 1 mm past the socket wall at the hole's edge. A drill goes to
+  its section's point, checked against its own point angle. A countersink drill goes where its sink
+  meets the drawn one, checked to take the full diameter as deep; T09's sink moves to 7 mm from the
+  tip so it can.
+- **Junction edge state:** `junction-blend`, internal edge +3 (`ReferenceHousing.JUNCTION_BLEND`). OCCT
+  cannot fillet two equal cylinders that turn tangent where they meet, and a sharp internal crease
+  cannot be cut; the drawing allows the blend a Ø6 ball leaves.
+- **CamKit `CamSurface`:** a drop-cutter over the part's mesh for a ball (facet, edge and vertex
+  contact) and a flat end mill (the highest point under its bottom). Guides drawn in XY are sampled,
+  halved where the surface stands more than 2 µm above the straight move, split where they fall off
+  the surface, and simplified by Douglas–Peucker. Each path starts at its shallower end and comes down
+  above the stock as it lies along the tool there (`CamJob.projection`).
+- **Passes** (`DrillTapGuides`, shared by the program and the plan's times):
+  - Ø6 ball, 50 mm neck (T05): at Op 1's socket index, loops round the stem across the finisher's
+    band over the drum; at Op 2's tab indices, lines along the drum over the tab and its corners.
+    Scallop 0.01 mm.
+  - Ø16 finisher: one rest lap round each contoured wall (drum front and rear, stem). Its bottom rests
+    on what stands below the wall, and its side takes the allowance left above.
+- **Result** (`DrillTapHousingCut`): Op 2 leaves 0.13 cm³. Outside 3.25 mm of the crease (the edge
+  state and one ray spacing) nothing stands more than **0.022 mm** proud; the cut asserts ±0.1 there
+  and at most 0.2 cm³. No rapid or holder contacts. Bores unchanged.
+- **Cost: the cycle goes from 14.8 to 19.4 min** (Op 1 13.0, Op 2 5.7): about 4 min of ball work, the
+  rest laps, and deeper drilling. That is still 49 a day on two shifts.
+
 ### DT10 — Structure, thermal and error budget
 - FEM (per `FEM_PLAN.md`) with the new head, spindle and table loads:
   tool-to-work static compliance, modes, the effect of the column height.
@@ -442,6 +791,32 @@ Op 2 fixture locates on the Op 1 register.
 - An error budget for the bore coaxiality and positioning targets.
 
 **Acceptance:** the budget meets the bore targets, or names what limits them.
+
+**Status (2026-10-22): analytical budget done; FEM and measured thermal map open.**
+`DrillTapErrorBudget` (`haxeon.drill-tap-error-budget.json`) takes travels, screw stiffness, feature
+radii and the bore depth from the model, and labels everything else (JIS C5 lead variation,
+runout, squareness and straightness targets, indexing 20″/4″).
+
+| Target | RSS | Worst case | Verdict |
+|---|---|---|---|
+| Positioning X / Y / Z, ±5 µm | 4.8 / 3.6 / 5.4 µm | 5.7 / 4.5 / 6.3 µm | X statistical, Y met, **Z limited by screw growth (1 K over 450 mm = 5.3 µm)** |
+| Repeatability, ±3 µm | 1.5 µm | 2.1 µm | met |
+| Bore coaxiality, Ø0.01 over the 60 mm stack | 4.1 µm | 7.3 µm | met (one clamping, one index) |
+| Socket floor, ±0.05 | 10.1 µm | 13.8 µm | met |
+| Socket squareness to A, 0.02 | 6.1 µm | 8.7 µm | met |
+
+**Findings:**
+- Positioning is thermally limited, not geometrically. Without a thermal model, X sits at the limit
+  and Z exceeds it. Options are a screw thermal model with a temperature sensor per axis, hollow
+  cooled screws, or linear scales on Z.
+- The C5 lead variation (8 µm per turn) is removable only with a pitch table at ≤ 4 mm spacing
+  (lead/8). Our controller must support that density, or the screws must be C3.
+- The bore targets hold because the stack is cut at one index in one clamping (DT-D3).
+
+**Open:**
+- FEM tool-to-work compliance and modes with the new head, turret and table loads;
+- the spindle's own thermal growth (Z only; the tool setter and probing cover it until measured);
+- the DT3b bearing stiffness.
 
 ### DT11 — BOM, sourcing and build gate
 - Decide DT-D6.
@@ -452,12 +827,71 @@ Op 2 fixture locates on the Op 1 register.
 
 **Acceptance:** a written build or buy decision with costed BOM.
 
+**Status (2026-10-22): the parts list from the model is done; quotes and the decision are open.**
+- DT-D6 is decided (own stack, LinuxCNC fallback).
+- **`DrillTapBom`** (`haxeon.drill-tap-bom.json`) takes the drill-tap model's bill of materials and
+  classes every line by how it is sourced. An unknown type stops the list. Result: 74 lines.
+
+  | Sourcing | Lines | Parts |
+  |---|---|---|
+  | Bought, supplier data pinned (HIWIN, HZMotion, Leadshine, ZPP, SFU) | 10 | 24 |
+  | Bought, catalogue-class: name a supplier and quote | 35 | 41 |
+  | Standard hardware | 11 | 356 |
+  | Made to drawing (castings, inserts, saddle, table, head, carriage, brackets) | 17 | 34 |
+  | Workpiece stock | 1 | 1 |
+
+  The catalogue-class lines are the spindle servo, BT30 cartridge and drawbar parts, the turret, the
+  rotary with chuck and tailstock, the BT30 tool assemblies and the feet.
+- The DT3 selections (SFS 31×32 ×3, BK25/BF25, three Leadshine servos, the Z counterbalance) join the
+  list as selections until DT3b places them.
+- **`parts-list.json`** also lists what still needs a quote: spindle servo and drive, cartridge,
+  turret, rotary, ground screws, probe and setter, MQL, covers, enclosure, EtherCAT drives and the
+  cabinet.
+- **Open:** the quotes themselves and the build-or-buy comparison (DT-D7). Both are the owner's to
+  run with suppliers.
+
 ### DT12 — Tending cell
 Bring the drill-tap configuration into `machine-tending`: the cobot loads blocks
 into Op 1, moves parts to Op 2, and unloads finished housings through the door,
 using the MT-D2 handshake.
 
 **Acceptance:** an unattended multi-part cycle runs in the editor.
+
+**Plan (2026-10-22).** The tending cell (`machine-tending`, MT0–MT14) is built around the enclosed bench mill and its
+vise. Its mechanisms carry over: two controllers, the MT-D2 handshake, signals as wires, pneumatic cylinders as
+actuators, grip and clamp by contact, blanks as free bodies with their own stock, and planned collision checking. The
+drill-tap differs in what holds the part, so DT12 starts with three decisions.
+
+- **DT12-D1. Op 2 clamps itself.** The M12 draw bolt through the drum (DT7) is tightened from inside the rear cavity,
+  which a cobot cannot do. Recommended: a pneumatic expanding draw collet in the bracket's shank, fed through the
+  chuck's union, that enters the Ø38 bearing-shoulder bore, expands under the rear-cavity ceiling and pulls the drum
+  onto the leg. Its clamped and released states are switches, like the chuck's. To check: the force against the
+  cutting loads, and the collet's reach through the bore.
+- **DT12-D2. The tailstock quill is pneumatic,** with an advanced switch, so the mill clamps the bar without an
+  operator. Its thrust against the chuck's jaw grip is checked.
+- **DT12-D3. Batches, not alternation.** The chuck holds the bar or the Op 2 bracket. Recommended: run Op 1 on a tray of
+  bars, then swap to the bracket once and run Op 2 on the tray, so the bracket is swapped once per batch rather than
+  once per part. The bracket parks in a tray slot. Parting: at the end of Op 1 the cobot grips the housing's drum and
+  holds it while the mill parts off the bar ends; the ends drop down the chip chute.
+
+Steps:
+1. **DT12.1 Cell model:** the drill-tap configuration in the tending cell's frame (riser, table, trays), the arm's
+   reach to the chuck at A = 0 through the door, and the door sweep. The bar tray, the bracket slot and the
+   finished-part tray come from the MT trays.
+2. **DT12.2 Actuated workholding:** the pneumatic tailstock and the Op 2 draw collet (D1, D2) as cylinders on valves,
+   with their switches and the chuck's, wired to the mill controller's outputs and inputs.
+3. **DT12.3 Handshake:** the MT-D2 signal set extended with the tailstock, the collet and the operation select. The
+   programs' load position is the A = 0 chuck face nearest the door (`G53`, derived).
+4. **DT12.4 Grasps:** the bar's opposite faces, the housing's drum (for parting and unloading) and the bracket's shank,
+   from the parts' planar and cylindrical faces (MT-D6).
+5. **DT12.5 Op 1 batch:** load, clamp, Op 1, grip, part off, unload, repeated over the bar tray, unattended in the
+   editor.
+6. **DT12.6 Op 2 batch:** the bracket swap, then the housings from the tray through Op 2 and out to the finished tray.
+7. **DT12.7 Cycle and stops:** the measured cell cycle against the process plan's 19.4 min plus transfers, and every
+   interlock refusing an unsafe request (door, clamp, robot clear).
+
+DT12 builds on the tending cell as it stands on main. Its reach certificate is stale there (main-repair owns it), so
+DT12.1 starts after this branch lands and main's tending suite is green.
 
 ## Order
 

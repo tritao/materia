@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "compat": [
+    "haxe"
+  ],
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-mill-drill-tap-axis-sizing"
+  },
+  "entry": "DrillTapAxisSizing",
+  "sources": [
+    "DrillTapAxisSizing.hx",
+    "MillAxisSizing.hx",
+    "MillMotorStudy.hx",
+    "DrillTapStudy.hx",
+    "DrillTapLayout.hx",
+    "DrillTapGuides.hx",
+    "DrillTapTooling.hx",
+    "ReferenceHousing.hx",
+    "MillCapacityStudy.hx",
+    "MillFramePreview.hx",
+    "MillProject.hx",
+    "MillMachiningSetup.hx",
+    "BenchMill.hx",
+    "MillDesignStudy.hx",
+    "MillFemReference.hx",
+    "BearingBlockJob.hx",
+    "BearingBlock.hx",
+    "BenchMillFrame.hx",
+    "MillCastingDetails.hx",
+    "MillLiftingPattern.hx"
+  ],
+  "sourceRoots": [
+    "../../../machines/casting-shop",
+    ".",
+    "../cnc-router",
+    "../../../machines/flexspline-hobber/machine",
+    "../../../machines/flexspline-hobber/scenes",
+    "../../../machines/flexspline-hobber/checks",
+    "../../../machines/flexspline-hobber/studies"
+  ],
+  "dependencies": {
+    "robotkit-autonomy": {
+      "path": "../../../robotkit/autonomy"
+    },
+    "projectkit": {
+      "path": "../../../projectkit"
+    },
+    "cadkit": {
+      "path": "../../../cadkit"
+    },
+    "machinekit": {
+      "path": "../../"
+    },
+    "manufacturingkit": {
+      "path": "../../../manufacturingkit"
+    },
+    "toolpathkit": {
+      "path": "../../../toolpathkit"
+    },
+    "camkit": {
+      "path": "../../../camkit"
+    },
+    "cnckit": {
+      "path": "../../../cnckit"
+    },
+    "toolpathkit-motion": {
+      "path": "../../../toolpathkit/motion"
+    }
+  },
+  "target": "host",
+  "outputDir": "build/drill-tap-axis-sizing"
+}

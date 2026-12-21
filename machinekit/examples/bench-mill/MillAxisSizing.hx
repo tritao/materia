@@ -6,6 +6,14 @@ import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
 import haxe.Json;
 
+/** The move a sizing screen assumes: a cutting traverse at `feed` against `cuttingN`, a rapid return, a powered dwell. */
+typedef AxisDuty = {
+  var rapidMmMin:Float;
+  var feedMmMin:Float;
+  var acceleration:Float;
+  var cuttingN:Float;
+  var guideDragN:Float;
+}
 private typedef DutyPhase = {
   var name:String;
   var seconds:Float;
@@ -13,7 +21,7 @@ private typedef DutyPhase = {
   var acceleration:Float;
   var cuttingN:Float;
 }
-private typedef Demand = {
+typedef Demand = {
   var peakNm:Float;
   var rmsNm:Float;
   var maximumRpm:Float;
@@ -22,7 +30,7 @@ private typedef Demand = {
   var cycleSeconds:Float;
   var phases:Array<PhaseDemand>;
 }
-private typedef PhaseDemand = {
+typedef PhaseDemand = {
   var name:String;
   var seconds:Float;
   var motorRpm:Float;
@@ -53,6 +61,14 @@ class MillAxisSizing {
   public static final RESERVE = 1.25;
   public static final INERTIA_RATIO_TARGET = 10.0;
   static final G = 9.80665;
+  /** The study inputs every existing screen uses. */
+  public static final STUDY:AxisDuty = {
+    rapidMmMin: RAPID_MM_MIN,
+    feedMmMin: FEED_MM_MIN,
+    acceleration: ACCELERATION,
+    cuttingN: CUTTING_N,
+    guideDragN: GUIDE_DRAG_N
+  };
 
   static function member(a:MachineAssembly, id:String):MachineComponent {
     for (m in a.components()) if (m.id == id) return m.component;
@@ -67,19 +83,26 @@ class MillAxisSizing {
     }
     return false;
   }
-  static function cycle(stroke:Float):Array<DutyPhase> {
-    var phases:Array<DutyPhase> = [];
+  /** Mass of every member that moves with `root` through the mate tree. */
+  public static function movingMass(a:MachineAssembly, root:String):Float {
+    var parents = a.mateParents(), mass = 0.0;
+    for (m in a.components()) if (descends(m.id, root, parents)) mass += m.component.massProperties().mass;
+    return mass;
+  }
+  static function cycle(stroke:Float, ?duty:AxisDuty):Array<DutyPhase> {
+    if (duty == null) duty = STUDY;
+    var phases:Array<DutyPhase> = [], a = duty.acceleration;
     for (leg in [
-      {name: "cut", speed: FEED_MM_MIN / 60, force: CUTTING_N},
-      {name: "rapid return", speed: RAPID_MM_MIN / 60, force: 0.0}
+      {name: "cut", speed: duty.feedMmMin / 60, force: duty.cuttingN},
+      {name: "rapid return", speed: duty.rapidMmMin / 60, force: 0.0}
     ]) {
-      var v = Math.min(leg.speed, Math.sqrt(stroke * ACCELERATION * 1000));
-      var ramp = v / (ACCELERATION * 1000), cruise = Math.max(0, stroke / v - ramp);
+      var v = Math.min(leg.speed, Math.sqrt(stroke * a * 1000));
+      var ramp = v / (a * 1000), cruise = Math.max(0, stroke / v - ramp);
       phases.push({
         name: leg.name + " accelerate",
         seconds: ramp,
         speedMmPerSecond: v,
-        acceleration: ACCELERATION,
+        acceleration: a,
         cuttingN: leg.force
       });
       if (cruise > 0) phases.push({
@@ -93,7 +116,7 @@ class MillAxisSizing {
         name: leg.name + " decelerate",
         seconds: ramp,
         speedMmPerSecond: v,
-        acceleration: ACCELERATION,
+        acceleration: a,
         cuttingN: leg.force
       });
     }
@@ -103,21 +126,23 @@ class MillAxisSizing {
   /** q is metres of travel per motor radian; rotary inertia is already referred
   * to the motor. Efficiency penalizes load inertia, not the motor's own rotor.
   */
-  static function demand(mass:Float,
+  public static function demand(mass:Float,
       q:Float,
       efficiency:Float,
       rotary:Float,
       rotor:Float,
       gravity:Float,
       drag:Float,
-      stroke:Float):Demand {
+      stroke:Float,
+      ?duty:AxisDuty):Demand {
+    if (duty == null) duty = STUDY;
     if (!(mass > 0) || !(q > 0) || !(efficiency > 0
       && efficiency <= 1) || !(rotor > 0) || rotary < 0 || !Math.isFinite(mass + q + rotary + rotor + gravity + drag)
       || gravity < 0 || drag < 0 || !(stroke > 0)) throw "Invalid axis sizing input";
     var peak = 0.0, squares = 0.0, time = 0.0, rpm = 0.0, phases:Array<PhaseDemand> = [];
-    for (p in cycle(stroke)) {
+    for (p in cycle(stroke, duty)) {
       var speed = p.speedMmPerSecond / 1000 / q, alpha = p.acceleration / q;
-      var force = gravity + (p.speedMmPerSecond > 0 ? GUIDE_DRAG_N + p.cuttingN : 0) + mass * p.acceleration;
+      var force = gravity + (p.speedMmPerSecond > 0 ? duty.guideDragN + p.cuttingN : 0) + mass * p.acceleration;
       var torque = force * q / efficiency + (rotary / efficiency + rotor) * alpha + (p.speedMmPerSecond > 0 ? drag : 0);
       peak = Math.max(peak, torque);
       squares += torque * torque * p.seconds;

@@ -20,6 +20,12 @@
       "function": "large",
       "cache": {}
     },
+    "drill-tap": {
+      "kind": "cad-preview",
+      "module": "DrillTapScene",
+      "function": "scene",
+      "cache": {}
+    },
     "spindle-drive": {
       "kind": "cad-preview",
       "documentInput": true,
@@ -55,6 +61,13 @@
       "label": "Compact VMC",
       "entrypoint": "compact-vmc",
       "summary": "400 \u00d7 300 \u00d7 380 mm. Shared ribbed cross-slide and T-slot table with HG25 guides, complete Z and spindle. XY drives and sizing remain pending. Includes the bearing-block machining mission (kinematic preview).",
+      "kind": "configuration"
+    },
+    {
+      "id": "drill-tap",
+      "label": "Drill-tap VMC",
+      "entrypoint": "drill-tap",
+      "summary": "Compact VMC frame with the Z stack set by a 180-class 4th axis, direct BT30 spindle, SFS drives and turret; runs Op 1 of the reference housing, indexing A (DRILL_TAP_PLAN.md).",
       "kind": "configuration"
     },
     {
