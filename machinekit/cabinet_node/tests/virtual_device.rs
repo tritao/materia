@@ -53,7 +53,7 @@ fn jogging_device(seconds: u64) -> VirtualDevice {
     begin.encode(&mut body).unwrap();
     send(&mut device, 1, &body);
     let mut queue = vec![0; QueueBegin6::SIZE];
-    QueueBegin6 { queue_revision: 1, replace_after_ticks: 50_000, expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 }
+    QueueBegin6 { queue_revision: 1, replace_after_ticks: 50_000, expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1, clock_required: 0 }
         .encode(&mut queue).unwrap();
     send(&mut device, 5, &queue);
     let mut segment = vec![0; Segment6Header::SIZE + Segment6Coefficients::SIZE];
