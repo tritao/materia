@@ -112,3 +112,14 @@ All bundled assets are CC0; each folder has a `License.txt`.
 - `assets/quaternius/`: Quaternius's construction worker, with 85 joints and
   24 clips.
 - `assets/props/`: CreativeTrio's wrench, used as a held prop.
+
+## Animation viewer
+
+`animkit/viewer` is a small standalone window (not the Materia editor) that plays an animated glTF: a clip list, a 3D view
+with orbit (left-drag), pan (right-drag) and zoom (wheel), and a timeline with play/pause, frame steps and loop.
+
+    ./haxeon/scripts/haxeon build --project animkit/viewer/haxeon.json
+    animkit/viewer/run.sh animkit/assets/quaternius/worker-ual.glb [--clip=NAME]
+
+The 3D view uses `SceneViewport` with Haxeon's shared studio lighting (`haxeon.editor.ViewportLook`), SceneKit's orbit
+camera, and light workplane grid lines for its dark backdrop.
