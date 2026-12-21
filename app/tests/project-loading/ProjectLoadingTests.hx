@@ -259,7 +259,7 @@ class ProjectLoadingTests {
         + 'class ReadsPreview { public static function preview():Bytes {\n'
         + 'Files.writeText(' + Json.stringify(counter) + ', Files.readText(' + Json.stringify(counter)
         + ').unwrap() + "x").unwrap();\n'
-        + 'var text = Files.readText(' + Json.stringify(data) + ').unwrap() + (Files.metadata('
+        + 'var text = Files.readText(' + Json.stringify(data) + ').unwrap() + (Files.readText('
         + Json.stringify(optional)
         + ').isOk() ? "+optional" : "")'
         + ' + [for (e in Files.list(' + Json.stringify(root + "/listed") + ').unwrap()) e.name].join(",");\n'
@@ -592,15 +592,16 @@ class ProjectLoadingTests {
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
       check(std.fs.Files.readText(counter).unwrap() == "x", "warm open skips execution");
       var preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
-      check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
+      var recipeA = '{"recipe":"a"}', recipeB = '{"recipe":"b"}';
+      check(MateriaProjectRunner.loadProject(manifest, recipeA).recipeDocument == recipeA + "-v1",
         "first editable input");
       check(files(preparedDirectory,
         ".mtrp").length > preparedBeforeRecipe, "changed artifact selects new preparation");
-      check(MateriaProjectRunner.loadProject(manifest, "recipe-b").recipeDocument == "recipe-b-v1",
+      check(MateriaProjectRunner.loadProject(manifest, recipeB).recipeDocument == recipeB + "-v1",
         "changed editable input");
       check(std.fs.Files.readText(counter).unwrap() == "xxx", "each new editable input executes once");
-      check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
-        "unchanged editable input reopens");
+      check(MateriaProjectRunner.loadProject(manifest, '{ "recipe": "a" }').recipeDocument == recipeA + "-v1",
+        "unchanged editable input reopens across canonical JSON formatting");
       check(std.fs.Files.readText(counter).unwrap() == "xxx", "unchanged editable input hits the output cache");
       for (path in stored(artifacts, "output")) std.fs.Files.write(path, framed("corrupt")).unwrap();
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "first-v1", "corrupt output regenerates");

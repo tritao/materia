@@ -166,7 +166,7 @@ class SceneTreeHoverTests {
         && node.globalBounds().y < frame.height - 40) rows.push(node);
     });
     check(rows.length >= 8, "not enough scene rows: " + rows.length);
-    var layouts = 0, reused = 0, resolutions = 0;
+    var layouts = 0, layoutReused = 0, resolutions = 0, maxResolutions = 0;
     var samples:Array<Float> = [];
     for (i in 0...160) {
       var bounds = rows[i % 8].globalBounds();
@@ -177,17 +177,21 @@ class SceneTreeHoverTests {
       samples.push((Sys.time() - started) * 1000);
       var metrics = ui.frameMetrics;
       if (metrics == null) throw "missing frame metrics";
-      if (metrics.nativeLayoutSubmitted) layouts++;
-      if (metrics.reusedSubmission) reused++;
+      if (metrics.nativeLayoutSubmitted || metrics.layoutSolves > 0) layouts++;
+      if (metrics.nativeLayoutReused) layoutReused++;
       resolutions += metrics.styleResolutions;
+      if (metrics.styleResolutions > maxResolutions) maxResolutions = metrics.styleResolutions;
     }
     samples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var metrics = ui.frameMetrics;
     if (metrics == null) throw "missing frame metrics";
-    Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts reused=$reused styleResolutions=$resolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
+    Sys.println('SCENE HOVER: nodes=${metrics.nodeCount} layout=$layouts layoutReused=$layoutReused styleResolutions=$resolutions maxStylesPerFrame=$maxResolutions p50_ms=${samples[72]} p95_ms=${samples[136]}');
     if (Sys.args().indexOf("--baseline") < 0) {
       check(layouts == 0, "hovering scene rows submitted native layout");
-      check(reused == samples.length, "hovering scene rows left the paint-only submission path");
+      check(layoutReused == samples.length, "hovering scene rows did not reuse native layout");
+      // Each SceneTreeRow is a Component whose hover updates only the two touched rows, never the full tree.
+      check(maxResolutions <= 16 && maxResolutions * 8 < metrics.nodeCount,
+        'hovering scene rows rebuilt too much of the tree ($maxResolutions style resolutions across ${metrics.nodeCount} nodes)');
     }
     if (editor != null) editor.dispose();
     else ui.dispose();
