@@ -5498,6 +5498,64 @@
      "doc": "Absolute mechanical joint position, in radians or metres."
     },
     {
+     "name": "SceneArtifactLaser",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "deliveryLatencySeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "farMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fovY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nearMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sheetNormal",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sheetOffsetMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "transverseAxis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Calibrated pinhole/laser sheet. Camera +X forward, +Z up; distances in metres."
+    },
+    {
      "name": "SceneArtifactLidarModel",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -6890,6 +6948,12 @@
        "signature": ":String"
       },
       {
+       "name": "laser",
+       "kind": "var",
+       "signature": ":SceneArtifactLaser",
+       "optional": true
+      },
+      {
        "name": "lidar",
        "kind": "var",
        "signature": ":SceneArtifactLidarModel",
@@ -7484,6 +7548,12 @@
        "name": "path",
        "kind": "var",
        "signature": ":Array<SceneArtifactWeldSegment>"
+      },
+      {
+       "name": "trackingSensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       }
      ],
      "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."

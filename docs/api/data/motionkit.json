@@ -11275,6 +11275,20 @@
      ]
     },
     {
+     "name": "ServoChunkClearance",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ServoChunkClearance.hx",
+     "doc": "Certifies each quadratic servo chunk with joint interval bounds and\nper-body displacement inflation and a synchronized abort braking reserve;\nuncertain intervals are subdivided.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(world:ClearanceWorld, submission:ExecutionPlanSubmission, indices:Array<Int>, periodSeconds:Float, contact:Bool = false, ?brakingAcceleration:Array<Float>, ?contactAt:(Array<Float>, Float) -> Bool):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ServoPlan",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ServoPlan.hx",
@@ -11292,6 +11306,13 @@
        "signature": ":Array<Float>",
        "final": true,
        "doc": "A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding."
+      },
+      {
+       "name": "velocityLimits",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Effective velocity cap for each arm joint, clamped to hardware limits."
       },
       {
        "name": "streaming",
@@ -11354,7 +11375,7 @@
       {
        "name": "chunk",
        "kind": "method",
-       "signature": "(velocity:Array<Float>, durationNs:std.Int64, endsAtRest:Bool):ExecutionPlanSubmission",
+       "signature": "(velocity:Array<Float>, durationNs:std.Int64, endsAtRest:Bool, ?events:Array<ProcessTimedEvent>):ExecutionPlanSubmission",
        "doc": "The next chunk: `durationNs` from the end of the queue, ramping the arm\njoints to `velocity` (arm order). The first chunk of a stream starts a\nnew plan; later ones append to it."
       },
       {
@@ -11404,9 +11425,16 @@
        "doc": "The cell's commissioned acceleration limit for each arm joint, as its planners use; null takes each joint's\nmodel limit."
       },
       {
+       "name": "velocityLimits",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Optional planning velocity cap for each arm joint; clamped to each joint's model limit."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(modelRevision:std.Int64, calibrationRevision:std.Int64, leadSeconds:Float = 0.04, ?accelerationLimits:Array<Float>)"
+       "signature": "(modelRevision:std.Int64, calibrationRevision:std.Int64, leadSeconds:Float = 0.04, ?accelerationLimits:Array<Float>, ?velocityLimits:Array<Float>)"
       }
      ]
     },
@@ -11434,6 +11462,24 @@
        "final": true
       },
       {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Null<ClearanceWorld>",
+       "doc": "Optional cell clearance for plan streaming, including the abort braking envelope."
+      },
+      {
+       "name": "clearanceContact",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the owner is inside the tool's allowed contact zone."
+      },
+      {
+       "name": "clearanceContactAt",
+       "kind": "var",
+       "signature": ":Null<(Array<Float>, Float) -> Bool>",
+       "doc": "Contact permission must cover the complete chunk and its braking envelope."
+      },
+      {
        "name": "manipulator",
        "kind": "var",
        "signature": ":Manipulator",
@@ -11458,10 +11504,22 @@
        "doc": "Accepts a tool twist to follow until `deadlineNs` (robot clock), or names\nwhy not. A newer command replaces the current one at once."
       },
       {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(value:(Array<Float>, Float, Float) -> Twist6, sequence:Int, deadlineNs:std.Int64):Null<CommandRejection>",
+       "doc": "Evaluate feedback at the state where its command will execute. The\ncallback receives arm positions, seconds ahead of the current snapshot,\nand the control period. Streamed chunks each receive their own state."
+      },
+      {
        "name": "stop",
        "kind": "method",
        "signature": "():Void",
        "doc": "Drops the live command: the arm brakes to rest from the next tick."
+      },
+      {
+       "name": "queueEvents",
+       "kind": "method",
+       "signature": "(events:Array<ProcessTimedEvent>):Void",
+       "doc": "Schedule generic outputs on the next accepted motion chunk. Times are\nrelative to that chunk. Stop/expiry discards outputs not yet submitted."
       },
       {
        "name": "following",

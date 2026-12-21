@@ -58847,6 +58847,167 @@
      ]
     },
     {
+     "name": "LaserLineProfiler",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/sensing/LaserLineProfiler.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Camera window at the origin, near the housing edge; +X forward, +Z up.",
+     "fields": [
+      {
+       "name": "LENGTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "HEIGHT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MASS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WINDOW_INSET",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Window centre inset from the housing's -Y edge, millimetres."
+      },
+      {
+       "name": "OPTICAL_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?calibration:LaserCalibration)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      },
+      {
+       "name": "housing",
+       "kind": "method",
+       "signature": "():Part",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProfilerFacet",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/sensing/LaserLineProfilerFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Hardware optical calibration and capture timing at a CAD camera connector.",
+     "fields": [
+      {
+       "name": "cameraConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":LaserCalibration",
+       "final": true
+      },
+      {
+       "name": "rateHz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deliveryLatencySeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cameraConnector:String, calibration:LaserCalibration, rateHz:Float, deliveryLatencySeconds:Float)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "configuration",
+       "kind": "method",
+       "signature": "():SceneArtifactLaser"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<LaserLineProfilerFacet>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProjector",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/sensing/LaserLineProjector.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Laser-sheet emitter: +X central ray and +Z sheet normal at its window.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
      "name": "PlanarScannerFacet",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/sensing/PlanarScannerFacet.hx",
@@ -72760,6 +72921,12 @@
      "file": "machinekit/haxe/src/machinekit/welding/WeldingRecipe.hx",
      "doc": "How a weld is run, derived from the seam and the wire: the settings of a MIG fillet in solid steel wire that lay a leg\nof the size the weldment asks for. Nothing in it is a seam's geometry; that comes from the CAD (`WeldSeam`). The\nrecipe is the generator's inverse of what the simulated welder does: it picks a wire speed for the leg, the voltage\nthat goes with it, and the travel speed at which that wire speed deposits the cross-section of an equal-leg fillet,\n`area = leg² / 2`. It assumes the wire's deposition efficiency, which the CAD gives with the wire. The leg the weld then\nreaches is measured, not derived: the player compares the bead the welder laid with the leg asked for, so a wrong\nefficiency, a wire that is not the one assumed, or a torch that does not hold the speed shows as a leg that is off.\n\n- The wire speed grows with the leg (`1.5 · leg + 0.5` metres per minute, clamped), and must be one the feeder can\nfeed: a leg that needs more is refused.\n- The voltage follows the wire speed on a synergic line, `15 + 1.1 · wire speed` volts, rounded to half a volt.\n- The travel speed is `wire speed · wire area · efficiency / area`.",
      "fields": [
+      {
+       "name": "MAX_LEG",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
       {
        "name": "wireSpeed",
        "kind": "var",

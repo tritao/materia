@@ -133,6 +133,37 @@
      ]
     },
     {
+     "name": "CheckedWeldRun",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldRunPlanner.hx",
+     "doc": "A contiguous part of an authored run, with its checked final joint posture.",
+     "fields": [
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "endJoints",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(from:Int, to:Int, endJoints:Array<Float>)"
+      }
+     ]
+    },
+    {
      "name": "ContactProbeRequest",
      "kind": "class",
      "file": "processkit/haxe/processkit/ContactProbeRunner.hx",
@@ -882,6 +913,30 @@
      ]
     },
     {
+     "name": "ProcessMotionState",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/ProcessMotionState.hx",
+     "doc": "Recovery readiness belongs to the active motion owner, not the process device.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ready:() -> Bool)"
+      },
+      {
+       "name": "readyForRecovery",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "planned",
+       "kind": "method",
+       "signature": "(session:MotionSession):ProcessMotionState",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ProcessPathSlice",
      "kind": "class",
      "file": "processkit/haxe/processkit/ProcessPathSlice.hx",
@@ -1061,9 +1116,9 @@
        "final": true
       },
       {
-       "name": "motionSession",
+       "name": "motionState",
        "kind": "var",
-       "signature": ":MotionSession",
+       "signature": ":ProcessMotionState",
        "final": true
       },
       {
@@ -1107,7 +1162,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(recipe:ProcessRecipe, path:PosePath, device:ProcessDevice, channel:String, motionSession:MotionSession)"
+       "signature": "(recipe:ProcessRecipe, path:PosePath, device:ProcessDevice, channel:String, motionState:ProcessMotionState)"
       },
       {
        "name": "start",
@@ -1253,6 +1308,132 @@
      ]
     },
     {
+     "name": "TrackedWeldingRunner",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/TrackedWeldingRunner.hx",
+     "implements": [
+      "WeldRunner"
+     ],
+     "doc": "Checked air motion and measured welding share one exclusive arm owner.\nThe process lifecycle is ProcessRun's; laser failures fail safely, while arc\ninterruptions use its ordinary stopped-state backoff and re-engagement.",
+     "fields": [
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":ManipulatorMotion",
+       "final": true
+      },
+      {
+       "name": "tracking",
+       "kind": "var",
+       "signature": ":WeldTrackingMotion",
+       "final": true
+      },
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":Null<SixAxisConfiguration>"
+      },
+      {
+       "name": "current",
+       "kind": "var",
+       "signature": "(default, null):Null<ProcessRun>"
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "planningSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "planningIkSolves",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "runCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "runIndex",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "ALIGNMENT_TIMEOUT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "ORIENTATION_POLICY",
+       "kind": "var",
+       "signature": ":OrientationPolicy",
+       "static": true,
+       "final": true,
+       "doc": "The mounted profiler must retain its authored transverse sheet orientation."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:Robot, group:Manipulator, sensorFrame:String, capture:() -> Null<LaserProfileCapture>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels, limits:PlanningLimits, wireDiameterMeters:Float, ?clearance:ClearanceWorld, maxRestarts:Int = 3, ?viewRolls:Array<Float>, ?seamLimits:LaserSeamLimits)"
+      },
+      {
+       "name": "running",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "completed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The seam is welded and the torch is clear of it."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "restarts",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many times the arc was lost and the weld restarted."
+      },
+      {
+       "name": "phaseName",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(plan:WeldPlan):Void",
+       "doc": "Starts welding `plan`, in the arm's base frame."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dtSeconds:Float, reading:WeldReading):Void",
+       "doc": "Advances `dtSeconds` with the welder's latest `reading`."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "WeldCollisionPolicy",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldCollisionPolicy.hx",
@@ -1262,6 +1443,20 @@
        "name": "apply",
        "kind": "method",
        "signature": "(scene:CollisionSceneBuilder, work:Array<Int>, airMargin:Float, contactMargin:Float):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WeldContactPath",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldContactPath.hx",
+     "doc": "A finite joint's ends need an interior observed section. Centre the wire\nhalf a projected contact radius inside each run end, retaining contact\ncoverage of the authored boundary and the original CAD root prior.",
+     "fields": [
+      {
+       "name": "interiorEnds",
+       "kind": "method",
+       "signature": "(plan:WeldPlan, wireDiameterMeters:Float):WeldPlan",
        "static": true
       }
      ]
@@ -1370,6 +1565,46 @@
      ]
     },
     {
+     "name": "WeldEngagementPolicy",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldEngagementPolicy.hx",
+     "doc": "One process sequence shared by planned and observed welding motion owners.",
+     "fields": [
+      {
+       "name": "ARC_ESTABLISHED",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "IGNITION_TIMEOUT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "preparation",
+       "kind": "method",
+       "signature": "(parameters:WeldParameters, channels:WelderChannels):Array<MotionOp>",
+       "static": true
+      },
+      {
+       "name": "ignition",
+       "kind": "method",
+       "signature": "(parameters:WeldParameters, channels:WelderChannels, recovering:Bool = false):Array<MotionOp>",
+       "static": true,
+       "doc": "Recovery lights over deposited metal at minimum feed, without another pooling dwell."
+      },
+      {
+       "name": "crater",
+       "kind": "method",
+       "signature": "(parameters:WeldParameters, channels:WelderChannels):Array<MotionOp>",
+       "static": true,
+       "doc": "Fill the crater with the arc up, then stop wire before the motion owner's burnback lift."
+      }
+     ]
+    },
+    {
      "name": "WeldEntry",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldPathPlanner.hx",
@@ -1444,6 +1679,68 @@
        "name": "Complete",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "WeldJointGeometry",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldJointGeometry.hx",
+     "doc": "CAD joint prior, independent of the pass offset or woven torch reference.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "stop",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "faceA",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "faceB",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Vec3, stop:Vec3, faceA:Vec3, faceB:Vec3)"
+      },
+      {
+       "name": "transformed",
+       "kind": "method",
+       "signature": "(frame:Transform3):WeldJointGeometry"
+      },
+      {
+       "name": "reversed",
+       "kind": "method",
+       "signature": "():WeldJointGeometry"
+      }
+     ]
+    },
+    {
+     "name": "WeldLaserView",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldLaserView.hx",
+     "doc": "Optical mounting geometry, independent of the observed surface or IK solver.",
+     "fields": [
+      {
+       "name": "rolls",
+       "kind": "method",
+       "signature": "(tcpCamera:Transform3, cameraNormal:Vec3, sheetOffset:Float):Array<Float>",
+       "static": true,
+       "doc": "A transverse sheet through the wire axis is unchanged by a half-turn.\nOtherwise only the authored viewing side preserves its physical plane."
       }
      ]
     },
@@ -1586,6 +1883,12 @@
        "final": true
       },
       {
+       "name": "orientationPolicy",
+       "kind": "var",
+       "signature": ":OrientationPolicy",
+       "final": true
+      },
+      {
        "name": "seam",
        "kind": "var",
        "signature": ":PosePath",
@@ -1667,7 +1970,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, approachSpeed:Float = 0.05, startDistance:Float = 0.0, airClearance:Float = 0.0)"
+       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, approachSpeed:Float = 0.05, startDistance:Float = 0.0, airClearance:Float = 0.0, ?orientationPolicy:OrientationPolicy)"
       },
       {
        "name": "cornerStyles",
@@ -1769,6 +2072,12 @@
        "kind": "method",
        "signature": "(compiler:ProgramCompiler, group:KinematicGroup, start:Array<Float>, planId:std.Int64, ?clearance:ClearanceWorld, ?configuration:SixAxisConfiguration):CompiledProgram",
        "doc": "One compiler pass, including generated entry, drive/task/clearance checks\nand rates derived from the final timed deposition sections."
+      },
+      {
+       "name": "compileApproach",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, group:KinematicGroup, start:Array<Float>, planId:std.Int64, ?clearance:ClearanceWorld, ?configuration:SixAxisConfiguration):CompiledProgram",
+       "doc": "Retain the checked selection through the approach, ending at rest before\nignition so measured tracking can acquire the arm exclusively."
       }
      ]
     },
@@ -1860,8 +2169,28 @@
       {
        "name": "checked",
        "kind": "method",
-       "signature": "(requested:WeldPlan, start:Array<Float>):WeldPathSelection",
+       "signature": "(requested:WeldPlan, start:Array<Float>, ?orientationPolicy:OrientationPolicy, ?viewRolls:Array<Float>, ?configuration:SixAxisConfiguration):WeldPathSelection",
        "doc": "Offline station verification uses execution's geometric choice and the\nsame retained, timed program checks, without submitting a device command."
+      },
+      {
+       "name": "checkedRuns",
+       "kind": "method",
+       "signature": "(requested:WeldPlan, start:Array<Float>, ?orientationPolicy:OrientationPolicy, ?viewRolls:Array<Float>, ?configuration:SixAxisConfiguration, ?prepareRun:(WeldPlan) -> WeldPlan):Array<CheckedWeldRun>",
+       "doc": "Prove the whole pass and its run-to-run handoffs before any ignition.\nPartition the derived geometry, so cuts cannot regenerate pass offsets."
+      }
+     ]
+    },
+    {
+     "name": "WeldRunPlanner",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldRunPlanner.hx",
+     "doc": "Keep continuous deposition where it is feasible, otherwise prove a complete\npartition with the fewest ignitions. The checker owns geometry, timing,\nprocess passes and clearance; a rejected join does not reject its seams.",
+     "fields": [
+      {
+       "name": "partition",
+       "kind": "method",
+       "signature": "(segments:Int, start:Array<Float>, check:(Int, Int, Array<Float>) -> Array<Float>):Array<CheckedWeldRun>",
+       "static": true
       }
      ]
     },
@@ -1876,6 +2205,46 @@
        "kind": "method",
        "signature": "(weld:SceneArtifactWeld, pass:SceneArtifactWeldPass, frame:Transform3):WeldPlan",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "WeldServoSequence",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldServoSequence.hx",
+     "doc": "Executes the shared welding engagement operations on the active servo stream.\nBarriers begin at acknowledged output execution, on the robot source clock.\nMotion stays with the tracking owner; move operations are deliberately rejected.",
+     "fields": [
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(servo:ServoSession, input:(String) -> Null<EventValue>, acknowledgmentTimeout:Float = 1.0)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(operations:Array<MotionOp>):Void"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "An interrupted motion owner has already discarded unsent events and\nrequested native cutoff. Drop this sequence before recovery acquisition."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(batch:{events:Array<FiredProcessEvent>, overflow:Bool}):Void",
+       "doc": "Drain records before acquisition, then supply this exclusive owner's\nnewly drained batches. Failure propagates to the owner for native abort."
       }
      ]
     },
@@ -2020,6 +2389,259 @@
        "signature": "(arm:Manipulator, compiler:ProgramCompiler, clearance:ClearanceWorld, from:Array<Float>, to:Array<Float>):MotionProgram",
        "static": true,
        "doc": "Plan a stow from the observed joint state to the zero-relative CAD ready posture.\nThe caller supplies clearance built from the current cell poses, including deposited beads."
+      }
+     ]
+    },
+    {
+     "name": "WeldTrackingMotion",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "doc": "Observed Cartesian motion owner used for alignment and deposition.\nReferences and measured capture context are expressed in the arm base frame.\nThe caller owns process phase/progress; this owner never substitutes a nominal\ncorrection when observation fails.",
+     "fields": [
+      {
+       "name": "servo",
+       "kind": "var",
+       "signature": ":ServoSession",
+       "final": true
+      },
+      {
+       "name": "tracker",
+       "kind": "var",
+       "signature": ":LaserSeamTracker",
+       "final": true
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "POSITION_GAIN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "ORIENTATION_GAIN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MAX_FEEDBACK_SPEED",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MAX_FEEDBACK_ANGULAR_SPEED",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MAX_POSITION_ERROR",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "POSITION_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "ORIENTATION_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "COMMAND_LIFETIME",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(servo:ServoSession, tracker:LaserSeamTracker, capture:() -> Null<LaserProfileCapture>)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Acquire only after the previous queued motion is observed stopped."
+      },
+      {
+       "name": "ownsMotion",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "processMotionState",
+       "kind": "method",
+       "signature": "():ProcessMotionState",
+       "doc": "The process can recover only after this logical owner released the arm and it is observed stopped."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release after process shutdown; the same native owner cuts outputs and brakes."
+      },
+      {
+       "name": "beginRelease",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Normal wire-off handoff: finish certified servo braking without issuing a\nstop command that would cut the arc before the checked burnback motion."
+      },
+      {
+       "name": "releaseUpdate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "atRest",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(reference:Transform3, tangent:Vec3, faceA:Vec3, faceB:Vec3, linearFeed:Vec3, angularFeed:Vec3, ?jointReference:Vec3, ?plannedReference:(Float) -> WeldTrackingReference, ?queuedEvents:(Float, Float) -> Array<ProcessTimedEvent>):Null<WeldTrackingTick>",
+       "doc": "Zero feed aligns the measured start; deposition supplies the intended\nfeed and full orientation. MotionKit enforces joint velocity/acceleration."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "(message:String):Void",
+       "doc": "Abort requests tool cutoff on the next native control cycle and leaves braking to that\nsame owner. Do not append servo chunks while its abort brake runs."
+      }
+     ]
+    },
+    {
+     "name": "WeldTrackingReference",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "fields": [
+      {
+       "name": "angular",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "linear",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ]
+    },
+    {
+     "name": "WeldTrackingSchedule",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldTrackingSchedule.hx",
+     "doc": "Retains MotionKit's timing of the checked weld sections, including their\nexact stops. Live transverse correction never replaces this distance law.",
+     "fields": [
+      {
+       "name": "durationSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "startDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>, compiler:ProgramCompiler, arm:Manipulator)"
+      },
+      {
+       "name": "distanceAt",
+       "kind": "method",
+       "signature": "(seconds:Float):Float"
+      },
+      {
+       "name": "referenceAt",
+       "kind": "method",
+       "signature": "(seconds:Float):WeldTrackingReference"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "WeldTrackingTick",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "fields": [
+      {
+       "name": "capture",
+       "kind": "var",
+       "signature": ":LaserProfileCapture",
+       "final": true
+      },
+      {
+       "name": "correction",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "positionErrorMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationErrorRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "atTarget",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(capture:LaserProfileCapture, correction:Vec3, positionErrorMeters:Float, orientationErrorRadians:Float, atTarget:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "WeldWireRate",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/WeldWireRate.hx",
+     "doc": "Deposition follows seam progress, including the checked acceleration law.",
+     "fields": [
+      {
+       "name": "forProgress",
+       "kind": "method",
+       "signature": "(parameters:WeldParameters, from:Float, to:Float, seconds:Float, overlapEnd:Float):Float",
+       "static": true
       }
      ]
     },
@@ -2427,6 +3049,12 @@
        "doc": "The same complete-motion planner used by execution, without a robot or channel owner."
       },
       {
+       "name": "planningWithLimits",
+       "kind": "method",
+       "signature": "(manipulator:KinematicGroup, planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning",
+       "static": true
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels, limits:PlanningLimits, maxRestarts:Int = 3, ?clearance:ClearanceWorld):WeldingPlanRunner",
@@ -2471,7 +3099,7 @@
       {
        "name": "selectWeld",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, clearance:Null<ClearanceWorld>, requested:WeldPlan, start:Array<Float>, ?configuration:SixAxisConfiguration):WeldPathSelection",
+       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, clearance:Null<ClearanceWorld>, requested:WeldPlan, start:Array<Float>, ?configuration:SixAxisConfiguration, ?orientationPolicy:OrientationPolicy):WeldPathSelection",
        "static": true,
        "doc": "Shared geometry and air policy for runtime and offline cell verification."
       },
@@ -2480,6 +3108,12 @@
        "kind": "method",
        "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>):Void",
        "doc": "Execute a global selection without running the legacy roll/entry search.\nThe selected geometry is compiled once before preparing the device."
+      },
+      {
+       "name": "selectProblem",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, clearance:Null<ClearanceWorld>, problem:WeldPathProblem, start:Array<Float>, configuration:Null<SixAxisConfiguration>):WeldPathSelection",
+       "static": true
       },
       {
        "name": "update",
@@ -2501,7 +3135,7 @@
       {
        "name": "pathOf",
        "kind": "method",
-       "signature": "(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:Array<Int>):Array<PosePrimitive>",
+       "signature": "(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:Array<Int>, ?orientationPolicy:OrientationPolicy):Array<PosePrimitive>",
        "static": true,
        "doc": "The path the wire tip follows: a straight line per segment, the torch holding its orientation along it. Where\nthe next segment's orientation differs (a corner), the torch turns as it passes: along the last stretch of one\nsegment and the first of the next it turns half the way each, so that it meets the corner at the orientation midway\nbetween the two and has the next segment's own orientation once past it. The turn is part of the travel, at the\ntravel speed, so the wire feed that keeps the deposit per length constant stays right, and no metal is piled\nwhere the torch would otherwise stand still to turn. How long the stretch is comes from the angle and the wrist's\nlimits (`WeldCorner`), and a corner takes at most `WeldCorner.SHARE` of a segment."
       }
@@ -5302,6 +5936,232 @@
      ]
     },
     {
+     "name": "LaserProfileCapture",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/perception/LaserSeamTracker.hx",
+     "doc": "A delivered profile carries its pose at capture, on the same source clock.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":LaserProfile",
+       "final": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":LaserCalibration",
+       "final": true
+      },
+      {
+       "name": "captureToWork",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "workFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "poseTime",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3, workFrame:String, poseTime:Float, poseClock:String)"
+      }
+     ]
+    },
+    {
+     "name": "LaserSeamEstimator",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "doc": "Fits measured face traces; CAD supplies correspondence directions, not their measured offsets.",
+     "fields": [
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":LaserSeamLimits",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?limits:LaserSeamLimits)"
+      },
+      {
+       "name": "estimate",
+       "kind": "method",
+       "signature": "(profile:LaserProfile, calibration:LaserCalibration, captureToWork:Transform3, nominalPoint:Vec3, tangent:Vec3, faceA:Vec3, faceB:Vec3):LaserSeamObservation"
+      }
+     ]
+    },
+    {
+     "name": "LaserSeamLimits",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "doc": "Acceptance limits for measured two-face correspondence, in metres and radians.",
+     "fields": [
+      {
+       "name": "minFaceSamples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxResidualMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxNormalAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxCorrectionMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ambiguityMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxFaceExtrapolationMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxIntersectionUncertaintyMeters",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minFaceSamples:Int = 6, maxResidualMeters:Float = 0.00015, maxNormalAngle:Float = 0.12, maxCorrectionMeters:Float = 0.005, ambiguityMeters:Float = 0.0005, maxFaceExtrapolationMeters:Float = 0.003, ?maxIntersectionUncertaintyMeters:Float)"
+      },
+      {
+       "name": "forFillet",
+       "kind": "method",
+       "signature": "(legMeters:Float, maxPoolAreaRatio:Float = 4):LaserSeamLimits",
+       "static": true,
+       "doc": "Stationary ignition/crater pools can exceed the travelling cross-section.\nBound their hidden-root footprint by an explicit area ratio; both original\nfaces and the same root-fit quality remain required."
+      }
+     ]
+    },
+    {
+     "name": "LaserSeamObservation",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":LaserProfile",
+       "final": true
+      },
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "correction",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Transverse displacement only: along-seam progress belongs to the motion owner."
+      },
+      {
+       "name": "maxResidualMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:LaserProfile, point:Vec3, correction:Vec3, residual:Float)"
+      }
+     ]
+    },
+    {
+     "name": "LaserSeamTracker",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/perception/LaserSeamTracker.hx",
+     "doc": "Retains stamped measurements; missing or stale observations cannot produce nominal corrections.",
+     "fields": [
+      {
+       "name": "sensorFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "workFrame",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maxAgeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "estimator",
+       "kind": "var",
+       "signature": ":LaserSeamEstimator",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sensorFrame:String, workFrame:String, clock:String, maxAgeSeconds:Float, ?estimator:LaserSeamEstimator)"
+      },
+      {
+       "name": "receive",
+       "kind": "method",
+       "signature": "(capture:LaserProfileCapture, now:Float):Bool",
+       "doc": "Out-of-order packets are ignored; malformed context and undelivered observations fail."
+      },
+      {
+       "name": "measure",
+       "kind": "method",
+       "signature": "(now:Float, nominalPoint:Vec3, tangent:Vec3, faceA:Vec3, faceB:Vec3):LaserSeamObservation"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "A new run needs a new observation, even if the previous run ended moments ago."
+      }
+     ]
+    },
+    {
      "name": "PlaneContact",
      "kind": "class",
      "file": "processkit/haxe/processkit/perception/ContactRegistration.hx",
@@ -7837,7 +8697,7 @@
       {
        "name": "recover",
        "kind": "method",
-       "signature": "(reject:Transform3):Void",
+       "signature": "(reject:Null<Transform3>):Void",
        "doc": "Recover a process NOK with the same held body and program; motion faults are not recoverable here."
       },
       {
@@ -8553,6 +9413,13 @@
        "doc": "The frame of each tool's contact on the robot's model, by the contact's occurrence."
       },
       {
+       "name": "sensorFrames",
+       "kind": "var",
+       "signature": ":Map<String, Frame>",
+       "final": true,
+       "doc": "CAD sensor frames, including image and laser sensors hosted above the joint runtime."
+      },
+      {
        "name": "missionFrames",
        "kind": "var",
        "signature": ":Map<String, Frame>",
@@ -8575,7 +9442,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, parts:Array<AssemblyPart>, shapes:Array<RobotRuntimeLinkShape>, warnings:Array<String>, mobile:Null<MobileBase>, toolFrames:Map<String, Frame>, missionFrames:Map<String, Frame>, heaters:Null<VirtualHeaters>)"
+       "signature": "(robot:SimulatedRobot, runtime:RobotRuntime, model:RobotModel, blueprint:RobotRuntimeBlueprint, parts:Array<AssemblyPart>, shapes:Array<RobotRuntimeLinkShape>, warnings:Array<String>, mobile:Null<MobileBase>, toolFrames:Map<String, Frame>, missionFrames:Map<String, Frame>, heaters:Null<VirtualHeaters>, ?sensorFrames:Map<String, Frame>)"
       },
       {
        "name": "part",
@@ -9147,6 +10014,37 @@
      ]
     },
     {
+     "name": "MissionLaserHost",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/MissionLaserHost.hx",
+     "doc": "Host for rendered laser profile observations consumed by tracked welding missions.",
+     "fields": [
+      {
+       "name": "acquire",
+       "kind": "method",
+       "signature": "(id:String):MissionLaserSubscription"
+      },
+      {
+       "name": "latestObservation",
+       "kind": "method",
+       "signature": "(id:String, workFrame:String, mapToWork:Transform3):Null<LaserProfileCapture>"
+      }
+     ]
+    },
+    {
+     "name": "MissionLaserSubscription",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/MissionLaserHost.hx",
+     "doc": "Active subscription to a simulated laser profiler source.",
+     "fields": [
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "MissionOverlay",
      "kind": "typedef",
      "file": "processkit/session/haxe/processkit/session/MissionPlayer.hx",
@@ -9597,6 +10495,18 @@
        "doc": "Retiring stops what runs, as before a reset."
       },
       {
+       "name": "setLaserHost",
+       "kind": "method",
+       "signature": "(host:Null<MissionLaserHost>):Void",
+       "doc": "Supplies the rendered laser profiler host to the mission's welding torch."
+      },
+      {
+       "name": "trackingRootEstimate",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):Null<Transform3>",
+       "doc": "Capture context uses the synchronized wheel estimate, never workpiece plant truth."
+      },
+      {
        "name": "beforeReset",
        "kind": "method",
        "signature": "():Void",
@@ -9822,6 +10732,14 @@
        "doc": "How the application models a mobile robot's battery."
       },
       {
+       "name": "LASER_HOST",
+       "kind": "var",
+       "signature": ":SessionKey<MissionLaserHost>",
+       "static": true,
+       "final": true,
+       "doc": "Rendered laser profiler host, when a CAD laser profiler is mounted on the cell."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -9888,13 +10806,25 @@
       {
        "name": "runner",
        "kind": "var",
-       "signature": "(default, null):WeldingPlanRunner",
+       "signature": "(default, null):WeldRunner",
        "doc": "The runner of the pass running now, or of the last one."
+      },
+      {
+       "name": "tracked",
+       "kind": "var",
+       "signature": "(default, null):Null<TrackedWeldingRunner>",
+       "doc": "The tracked runner of the pass running now, or null for an offline-planned pass."
+      },
+      {
+       "name": "laserHost",
+       "kind": "var",
+       "signature": ":Null<MissionLaserHost>",
+       "doc": "Rendered laser profiler host supplied by the application session, when mounted."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool, mission:SceneArtifactMission, robot:AssemblyRobot, arm:Manipulator, kinematics:HandlingToolKinematics, acceleration:Float, localization:Localization, wheels:Null<WheelOdometryLocalization>, assemblyParts:SimulationAssemblyParts, services:MissionCellServices, scene:(Manipulator, Array<String>) -> CollisionSceneBuilder)",
+       "signature": "(tool:SceneArtifactRobotTool, mission:SceneArtifactMission, robot:AssemblyRobot, arm:Manipulator, kinematics:HandlingToolKinematics, acceleration:Float, localization:Localization, wheels:Null<WheelOdometryLocalization>, assemblyParts:SimulationAssemblyParts, project:SessionBuildContext, rootEstimate:(RobotSnapshot) -> Null<Transform3>, services:MissionCellServices, scene:(Manipulator, Array<String>) -> CollisionSceneBuilder)",
        "doc": "`tool` is the robot's torch, worked by `arm` with its contact at `kinematics`; `scene` describes the cell's collision\nbodies for an arm, without the occurrences it is given."
       },
       {
@@ -9915,6 +10845,18 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "No registered work, a fresh runner: as at the start."
+      },
+      {
+       "name": "releaseTracked",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases any active tracked servo runner and its optical subscription."
+      },
+      {
+       "name": "releaseLaser",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops acquiring rendered laser profiles while preserving any finished tracked telemetry."
       },
       {
        "name": "leaveStation",
@@ -11037,6 +11979,14 @@
        "doc": "The weld metal a welding program lays."
       },
       {
+       "name": "LASERS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Rendered laser profilers that observe the plant after beads publish geometry."
+      },
+      {
        "name": "WORKFORCE",
        "kind": "var",
        "signature": ":Int",
@@ -12065,6 +13015,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Shows the metal that grew, at most every `REFRESH` seconds."
+      },
+      {
+       "name": "publishGeometry",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes any newly deposited weld bead chunks to the scene immediately."
       },
       {
        "name": "dispose",
@@ -14268,9 +15224,22 @@
        "final": true
       },
       {
+       "name": "weaveStart",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Spatial weave coordinates in the complete derived pass, across run cuts."
+      },
+      {
+       "name": "weaveTotal",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(segments:Array<WeldSegment>, parameters:WeldParameters)"
+       "signature": "(segments:Array<WeldSegment>, parameters:WeldParameters, weaveStart:Float = 0.0, ?weaveTotal:Float)"
       },
       {
        "name": "straight",
@@ -14297,10 +15266,22 @@
        "doc": "The length of the segments together."
       },
       {
+       "name": "portion",
+       "kind": "method",
+       "signature": "(from:Int, to:Int):WeldPlan",
+       "doc": "Separate checked deposition runs after deriving the full pass geometry.\nFace-offset mitres, CAD root priors and every retained segment stay exact."
+      },
+      {
        "name": "reversed",
        "kind": "method",
        "signature": "():WeldPlan",
        "doc": "Reverse travel and its push angle while keeping the wire's component in the faces' cross-section."
+      },
+      {
+       "name": "rolled",
+       "kind": "method",
+       "signature": "(angle:Float):WeldPlan",
+       "doc": "Change the torch's viewing side without moving the authored joint or wire axis."
       },
       {
        "name": "transformed",
@@ -14448,9 +15429,15 @@
        "final": true
       },
       {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":Null<WeldJointGeometry>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3)"
+       "signature": "(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3, ?joint:WeldJointGeometry)"
       },
       {
        "name": "length",
