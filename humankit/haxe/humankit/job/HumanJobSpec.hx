@@ -156,28 +156,47 @@ class HumanJobSpec {
       switch step.action {
         case "walkTo", "press":
           var source = step.target;
+          if (source == null) throw '${step.action} step is missing target';
           var targetFields:Array<JsonField> = [];
-          if (source.object != null) targetFields.push(new JsonField("object", Text(source.object)));
-          else targetFields.push(new JsonField("point", pointJson(source.point)));
-          if (source.anchor != null) targetFields.push(new JsonField("anchor", Text(source.anchor)));
+          var targetObject = source.object;
+          var targetPoint = source.point;
+          if (targetObject != null) targetFields.push(new JsonField("object", Text(targetObject)));
+          else if (targetPoint != null) targetFields.push(new JsonField("point", pointJson(targetPoint)));
+          else throw '${step.action} target needs object or point';
+          var targetAnchor = source.anchor;
+          if (targetAnchor != null) targetFields.push(new JsonField("anchor", Text(targetAnchor)));
           stepFields.push(new JsonField("target", Object(JsonObject.of(targetFields))));
           if (step.action == "walkTo") {
-            if (step.via != null) stepFields.push(new JsonField("via",
-              List([for (p in step.via) pointJson(p)])));
-          } else stepFields.push(new JsonField("hand", Text(step.hand)));
+            var via = step.via;
+            if (via != null) stepFields.push(new JsonField("via", List([for (p in via) pointJson(p)])));
+          } else {
+            var chosenHand = step.hand ?? "right";
+            stepFields.push(new JsonField("hand", Text(chosenHand)));
+          }
         case "pick":
-          stepFields.push(new JsonField("object", Text(step.object)));
-          stepFields.push(new JsonField("hand", Text(step.hand)));
+          var object = step.object;
+          if (object == null) throw "pick step is missing object";
+          stepFields.push(new JsonField("object", Text(object)));
+          stepFields.push(new JsonField("hand", Text(step.hand ?? "right")));
         case "place":
-          stepFields.push(new JsonField("onto", Text(step.onto)));
-          stepFields.push(new JsonField("hand", Text(step.hand)));
-          if (step.offset != null) stepFields.push(new JsonField("offset", pointJson(step.offset)));
-          if (step.retreat != null) stepFields.push(new JsonField("retreat", Text(step.retreat)));
+          var onto = step.onto;
+          if (onto == null) throw "place step is missing onto";
+          stepFields.push(new JsonField("onto", Text(onto)));
+          stepFields.push(new JsonField("hand", Text(step.hand ?? "right")));
+          var offset = step.offset;
+          if (offset != null) stepFields.push(new JsonField("offset", pointJson(offset)));
+          var retreat = step.retreat;
+          if (retreat != null) stepFields.push(new JsonField("retreat", Text(retreat)));
         case "wait":
-          stepFields.push(new JsonField("seconds", Number(step.seconds)));
+          var seconds = step.seconds;
+          if (seconds == null) throw "wait step is missing seconds";
+          stepFields.push(new JsonField("seconds", Number(seconds)));
         case "playClip":
-          stepFields.push(new JsonField("clip", Text(step.clip)));
-          stepFields.push(new JsonField("seconds", Number(step.seconds)));
+          var clip = step.clip;
+          var seconds = step.seconds;
+          if (clip == null || seconds == null) throw "playClip step is missing clip or seconds";
+          stepFields.push(new JsonField("clip", Text(clip)));
+          stepFields.push(new JsonField("seconds", Number(seconds)));
       }
       values.push(Object(JsonObject.of(stepFields)));
     }
@@ -206,7 +225,8 @@ class HumanJobSpec {
           id = step.onto;
         case "playClip":
           var clip = step.clip;
-          if (body.character.asset.clipIndex(clip) < 0) warnings.push('step $index: character lacks clip "$clip"');
+          if (clip != null && body.character.asset.clipIndex(clip) < 0)
+            warnings.push('step $index: character lacks clip "$clip"');
         default:
       }
       if (id != null) {
@@ -216,7 +236,7 @@ class HumanJobSpec {
           var z = box.center[2] + (action
             == "pick" ? box.halfExtents[2] + 0.01 : action == "place" ? box.halfExtents[2] : 0.0);
           if (action == "place") {
-            var chosenHand = step.hand;
+            var chosenHand = step.hand ?? "right";
             var heldId = heldByHand.get(chosenHand == "both" ? "left" : chosenHand);
             var held = heldId == null ? null : targets.box(heldId);
             if (held != null) z += held.halfExtents[2];
@@ -229,14 +249,14 @@ class HumanJobSpec {
           }
         }
       }
-      if (action == "pick") {
-        var chosenHand = step.hand;
+      if (action == "pick" && id != null) {
+        var chosenHand = step.hand ?? "right";
         if (chosenHand == "both") {
           heldByHand.set("left", id);
           heldByHand.set("right", id);
         } else heldByHand.set(chosenHand, id);
       } else if (action == "place") {
-        var chosenHand = step.hand;
+        var chosenHand = step.hand ?? "right";
         if (chosenHand == "both") {
           heldByHand.remove("left");
           heldByHand.remove("right");
@@ -292,7 +312,8 @@ class HumanJobSpec {
   static function hand(value:JsonObject, label:String):String {
     if (!value.has("hand")) return "right";
     var result = value.string("hand");
-    if (result != "right" && result != "left" && result != "both") throw '$label.hand must be right, left, or both';
+    if (result == null
+      || (result != "right" && result != "left" && result != "both")) throw '$label.hand must be right, left, or both';
     return result;
   }
 

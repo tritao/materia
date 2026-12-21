@@ -44,6 +44,7 @@ class Press extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     elapsed += seconds;
     if (stage == 0) {
       var progress = ramp == 0.0 ? 1.0 : Math.min(1.0, elapsed / reachSeconds);

@@ -199,8 +199,9 @@ class MoldRegions {
       }
       BoxAlgebra.subtract(all, []);
     case Intersection(children):
-      var result = orthogonal(children[0]);
-      if (result == null) return null;
+      var initial = orthogonal(children[0]);
+      if (initial == null) return null;
+      var result:Array<Box3> = initial;
       for (index in 1...children.length) {
         var next = orthogonal(children[index]);
         if (next == null) return null;

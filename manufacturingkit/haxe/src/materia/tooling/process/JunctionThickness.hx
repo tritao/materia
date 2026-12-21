@@ -187,7 +187,7 @@ class JunctionThickness {
 
   static function pop(heap:Array<SearchCell>):SearchCell {
     var top = heap[0], last = heap.pop();
-    if (heap.length == 0) return top;
+    if (heap.length == 0 || last == null) return top;
     heap[0] = last;
     var i = 0;
     while (2 * i + 1 < heap.length) {
@@ -246,21 +246,24 @@ class JunctionThickness {
         z: lower[2]
       },
       faces[0]);
-    var heap:Array<SearchCell> = [], best:SearchCell = null, count = 0;
+    var heap:Array<SearchCell> = [], initialBest:Null<SearchCell> = null, count = 0;
     for (b in boxes) {
       var c = cell(b, faces, cap);
       push(heap, c);
       count++;
-      if (best == null || c.radius > best.radius) best = c;
+      var currentBest:SearchCell = initialBest == null || c.radius > initialBest.radius ? c : initialBest;
       if (heatFaces != null) for (x in [b.x, b.x + b.width]) for (y in [b.y, b.y + b.depth]) for (z in [
         b.z,
         b.z + b.height
       ]) {
         var point = {x: x, y: y, z: z}, radius = Math.POSITIVE_INFINITY;
         for (face in faces) radius = Math.min(radius, distance(point, face));
-        if (radius > best.radius) best = {box: b, radius: radius, upper: c.upper, point: point};
+        if (radius > currentBest.radius) currentBest = {box: b, radius: radius, upper: c.upper, point: point};
       }
+      initialBest = currentBest;
     }
+    if (initialBest == null) throw "Thermal thickness search found no cells";
+    var best:SearchCell = initialBest;
     while (heap.length > 0
       && 2 * (heap[0].upper - best.radius) > settings.diameterToleranceMm && count + 2 <= settings.maximumCells) {
       var current = pop(heap);

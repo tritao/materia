@@ -73,6 +73,7 @@ class Place extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     if (stage == 2) {
       // Keep the withdrawn reach until the caller has stepped clear. Releasing
       // IK here lets the idle or walking arm swing into the free part.
@@ -161,12 +162,14 @@ class Place extends HumanActionBase {
 
   /** The point Place puts on target: the held object's point, else the palm. */
   function placedPoint(hand:HumanLimb):Array<Float> {
+    var worker = requireWorker();
     var held = worker.heldPoint(hand);
     return held != null ? held : worker.gripPoint(hand);
   }
 
   /** One hand's target, spread across the object for two hands. */
   function placeGoal(index:Int):Array<Float> {
+    var worker = requireWorker();
     var root = worker.rootTransform();
     var side = hands[index] == ArmL ? 1.0 : -1.0;
     var spread = hands.length == 2 ? worker.posture.handSpread : 0.0;

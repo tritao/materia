@@ -142,7 +142,8 @@ class CastingProfiles {
       var next = (index + 1) % points.length, length = distance(points[index], points[next]);
       var remaining = length - trims[index] - trims[next];
       if (remaining < -1e-9) throw "Corner radius does not fit polygon";
-      if (corners[index] != null) result.push(corners[index]);
+      var corner = corners[index];
+      if (corner != null) result.push(corner);
       if (remaining > 1e-9) result.push(line(ends[index], starts[next]));
     }
     CastingProfileGeometry.validate(result);

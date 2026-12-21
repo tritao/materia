@@ -54,7 +54,7 @@ class ReplicationJigs {
           var key = R.memberKey(member);
           keys.push(key);
           var source = sources.get(key);
-          if (source == null) {
+          if (source == null || context == null) {
             if (context == null) missing.push(key);
             else invalid.push("Unknown source member " + key);
             continue;
@@ -95,7 +95,8 @@ class ReplicationJigs {
           "Process references a jig whose authored inventory is missing: " + choice.jigReference));
       else if (context != null) {
         var bindings = context.inserts.filter(binding -> binding.id == choice.insertId);
-        var keys = coverage.get(found[0].id), insert = input.inserts.filter(insert -> insert.id == choice.insertId);
+        var keys = coverage.get(found[0].id) ?? [],
+          insert = input.inserts.filter(insert -> insert.id == choice.insertId);
         if (bindings.length != 1 || insert.length != 1) throw "Replication jig requires a unique source insert binding";
         for (requirement in insert[0].interfaces) if (requirement.route == InterfaceRoute.Replicated
           && keys.indexOf(R.memberKey(ComponentInterface(bindings[0].member,
@@ -118,7 +119,7 @@ class ReplicationJigs {
       }
       var common:Array<String> = [];
       for (jig in jigs) {
-        var keys = coverage.get(jig.id), complete = true;
+        var keys = coverage.get(jig.id) ?? [], complete = true;
         for (member in instance.relationship.members) {
           if (keys.indexOf(R.memberKey(member)) < 0) complete = false;
           var source = sources.get(R.memberKey(member));

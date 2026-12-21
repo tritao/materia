@@ -263,8 +263,9 @@ class HumanWorker {
 
   /** Zero-based document step currently running, or null for an empty or finished job. */
   public function currentStep():Null<Int> {
-    if (job == null || job.isDone()) return null;
-    var index = job.currentIndex();
+    var activeJob = job;
+    if (activeJob == null || activeJob.isDone()) return null;
+    var index = activeJob.currentIndex();
     return index < actionSteps.length ? actionSteps[index] : null;
   }
 
@@ -294,8 +295,9 @@ class HumanWorker {
 	 */
   public function advance():Void {
     if (disposed) throw "Worker is disposed";
-    if (loopSpec != null && job != null && job.isDone()) {
-      if (job.failure() != null) loopSpec = null;
+    var activeJob = job;
+    if (loopSpec != null && activeJob != null && activeJob.isDone()) {
+      if (activeJob.failure() != null) loopSpec = null;
       else {
         var spec = loopSpec, targets = loopTargets, objects = loopObjects;
         if (spec != null && targets != null && objects != null) runSpec(spec, targets, objects);
@@ -305,7 +307,8 @@ class HumanWorker {
     var dt = session.fixedTimestep();
     // A failed or cancelled job leaves nothing pinned in mid-reach.
     // A job stopped early (failed or cancelled) still has a current action.
-    if (job != null && job.isDone() && job.currentAction() != null && pinned.length > 0) {
+    activeJob = job;
+    if (activeJob != null && activeJob.isDone() && activeJob.currentAction() != null && pinned.length > 0) {
       for (object in pinned) session.releaseObject(object);
       pinned = [];
       releasing = [];

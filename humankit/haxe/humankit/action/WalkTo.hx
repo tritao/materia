@@ -129,6 +129,7 @@ class WalkTo extends HumanActionBase {
     && worker.bentAmount() <= 0.05;
 
   function begin(route:Array<Array<Float>>):Void {
+    var worker = requireWorker();
     waiting = null;
     var step = stepOut;
     if (step != null) {
@@ -140,6 +141,7 @@ class WalkTo extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     var route = waiting;
     if (route != null && standing(worker)) begin(route);
     var next = afterStep;
@@ -149,6 +151,8 @@ class WalkTo extends HumanActionBase {
     }
   }
 
-  override public function isDone():Bool return done
-    || (worker != null && waiting == null && afterStep == null && !worker.walker.isWalking());
+  override public function isDone():Bool {
+    var worker = this.worker;
+    return done || (worker != null && waiting == null && afterStep == null && !worker.walker.isWalking());
+  }
 }

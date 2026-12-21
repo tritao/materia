@@ -56,6 +56,7 @@ class Reach extends HumanActionBase {
   }
 
   function setWeight(weight:Float):Void {
+    var worker = requireWorker();
     if (modelSpace) worker.setReachModel(limb, target, weight, pole);
     else worker.setReachWorld(limb, target, weight, pole);
   }

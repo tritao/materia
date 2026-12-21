@@ -56,9 +56,9 @@ class HumanBody {
       2));
     this.posture = posture == null ? HumanPosture.forStature(description.stature) : posture;
     state = new PostureState(character, this.posture);
-    feet = new FootHold(this);
     limbs = [for (limb in [HumanLimb.ArmL, HumanLimb.ArmR, HumanLimb.LegL, HumanLimb.LegR]) new LimbControl(limb,
       this.posture.relaxedCurl)];
+    feet = new FootHold(this);
     for (hand in [HumanLimb.ArmL, HumanLimb.ArmR]) character.setHandCurl(hand, this.posture.relaxedCurl);
     // Standing at rest is the idle pose: its shoulder line is what a turn is measured from.
     character.probe();
@@ -356,7 +356,7 @@ class HumanBody {
     var result = none;
     if (upright != null && leaned != null && leaned[0] - upright[0] > 1e-4) {
       var angle = Math.min(limit, shift * probe / (leaned[0] - upright[0]));
-      for (round in 0...3) {
+      for (_ in 0...3) {
         var there = at(angle);
         if (there == null) break;
         var made = there[0] - upright[0];
@@ -522,7 +522,7 @@ class HumanBody {
     if (failure != null) return {goal: guess.copy(), error: Math.POSITIVE_INFINITY, failure: failure};
     var best = guess.copy(), bestMiss = [0.0, 0.0, 0.0], bestError = Math.POSITIVE_INFINITY;
     var goal = guess.copy(), gain = 1.0;
-    for (attempt in 0...8) {
+    for (_ in 0...8) {
       if (reachFailure(hand, goal) == null) {
         setReachWorld(hand, goal, 1.0);
         evaluate(false);

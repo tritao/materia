@@ -56,7 +56,7 @@ class SheetProjectCodec {
     if (textField(root,
       "format") != FORMAT || intField(root, "version") != VERSION) throw "Unsupported sheet project format or version";
     var raw = field(root, "project");
-    var customMaterials:Array<MaterialDef> = null;
+    var customMaterials:Null<Array<MaterialDef>> = null;
     if (Reflect.hasField(raw,
       "customMaterials")
       && Reflect.field(raw, "customMaterials") != null) customMaterials = [for (item in arrayField(raw,
@@ -312,9 +312,10 @@ class SheetProjectCodec {
         && rotation != 90) throw "Sheet project has an unsupported allowed rotation";
       if (item.directionConstraint != "free"
         && item.directionConstraint != "width-aligned") throw "Sheet project has an unsupported direction constraint";
-      if (item.shape != null) {
+      var shape = item.shape;
+      if (shape != null) {
         var scale = LengthUnit.metresPerUnit(item.lengthUnit) * 1000;
-        SheetPolygon.validate([for (loop in item.shape)[for (p in loop) SheetPolygon.point(p.x * scale, p.y * scale)]]);
+        SheetPolygon.validate([for (loop in shape)[for (p in loop) SheetPolygon.point(p.x * scale, p.y * scale)]]);
       }
       if (item.allowedAngles != null) {
         if (item.allowedAngles.length == 0 || item.allowedAngles.length > 360) throw "Invalid free-form angles";
@@ -440,13 +441,13 @@ class SheetProjectCodec {
   }
   static function checkUnit(unit:String):Void try LengthUnit.metresPerUnit(unit) catch (_:Dynamic)
     throw 'Unsupported sheet length unit "$unit"';
-  static function validMaterial(id:String, custom:Array<materia.project.MaterialDef>):Bool {
+  static function validMaterial(id:String, custom:Null<Array<materia.project.MaterialDef>>):Bool {
     if (id == null) return false;
     if (MaterialLibrary.get(id) != null) return true;
     if (custom != null) for (item in custom) if (item.id == id) return true;
     return false;
   }
-  static function validText(value:String):Bool return value != null && StringTools.trim(value).length > 0;
+  static function validText(value:Null<String>):Bool return value != null && StringTools.trim(value).length > 0;
   static function positive(value:Float):Bool return Math.isFinite(value) && value > 0;
   static function nonNegative(value:Float):Bool return Math.isFinite(value) && value >= 0;
 }

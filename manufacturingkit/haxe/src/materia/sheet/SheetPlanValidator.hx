@@ -314,10 +314,9 @@ class SheetPlanValidator {
       else retainedIds.set(id, true);
       if (!active.exists(id)) messages.push('Retained region "$id" is not a leaf after the ordered cuts');
     }
-    var leafArea = 0.0, unretainedArea = 0.0;
+    var unretainedArea = 0.0;
     for (id in active.keys()) {
       var rect = active.get(id), placement = regionPlacements.get(id), retained = retainedIds.exists(id);
-      leafArea += rect.width * rect.height;
       if (placement != null) {
         if (retained) messages.push('Placed part region "$id" cannot also be marked as a remnant');
         if (Math.abs(rect.x - placement.x * planScale) > COORDINATE_TOLERANCE_MM
@@ -360,7 +359,7 @@ class SheetPlanValidator {
 
   static function validRequirement(item:SheetPartRequirement,
       messages:Array<String>,
-      customMaterials:Array<MaterialDef>):Bool {
+      customMaterials:Null<Array<MaterialDef>>):Bool {
     if (item == null || !validText(item.id)
       || item.revision < 1 || !validText(item.partId) || item.partRevision < 1 || item.quantity < 1
       || !validMaterial(item.materialId,
@@ -406,7 +405,7 @@ class SheetPlanValidator {
     return true;
   }
 
-  static function validMaterial(id:String, customMaterials:Array<MaterialDef>):Bool {
+  static function validMaterial(id:String, customMaterials:Null<Array<MaterialDef>>):Bool {
     if (!validText(id)) return false;
     try {
       if (MaterialLibrary.get(id) != null) return true;

@@ -38,6 +38,7 @@ class ReleaseLimb extends HumanActionBase {
   }
 
   function begin():Void {
+    var worker = requireWorker();
     waiting = false;
     target = worker.reachTargetWorld(limb);
     pole = worker.reachPole(limb);
@@ -51,6 +52,7 @@ class ReleaseLimb extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     if (done) return;
     if (waiting) {
       if (!worker.downReached()

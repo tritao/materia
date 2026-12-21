@@ -166,7 +166,7 @@ class PanelAssemblyPlan {
           var pending = [start];
           while (pending.length > 0) {
             var current = pending.pop();
-            if (visited.exists(current)) continue;
+            if (current == null || visited.exists(current)) continue;
             visited.set(current, true);
             for (edge in blocking) if (edge.movingId == current) {
               if (edge.blockerId == target) return true;

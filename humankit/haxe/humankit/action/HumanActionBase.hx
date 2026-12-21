@@ -4,7 +4,7 @@ import humankit.HumanBody;
 
 /** Common completion and failure state for concrete actions. */
 class HumanActionBase implements HumanAction {
-  public var worker(default, null):HumanBody;
+  public var worker(default, null):Null<HumanBody> = null;
   var done:Bool = false;
   var error:Null<String> = null;
 
@@ -22,6 +22,12 @@ class HumanActionBase implements HumanAction {
   static function smooth(t:Float):Float {
     var clamped = Math.max(0.0, Math.min(1.0, t));
     return clamped * clamped * (3.0 - 2.0 * clamped);
+  }
+
+  function requireWorker():HumanBody {
+    var body = worker;
+    if (body == null) throw "Action has not been started with a worker";
+    return body;
   }
 
   function fail(message:String):Void {

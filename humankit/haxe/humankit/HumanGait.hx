@@ -121,9 +121,11 @@ class HumanGait {
       instance.evaluate();
       pose.update(instance.readJointMatrices());
       var pelvis = pose.bonePosition(Pelvis);
+      if (pelvis == null) throw 'Clip "${asset.clipNames[clip]}" is missing Pelvis bone';
       var side = 0;
       for (foot in [HumanBone.FootL, HumanBone.FootR]) {
         var position = pose.bonePosition(foot);
+        if (position == null) throw 'Clip "${asset.clipNames[clip]}" is missing foot bone';
         feet[side].push([position[0] - pelvis[0], position[2]]);
         across[side].push([position[0] - pelvis[0], position[1] - pelvis[1]]);
         side++;
@@ -136,8 +138,10 @@ class HumanGait {
       instance.evaluate();
       pose.update(instance.readJointMatrices());
       var pelvis = pose.bonePosition(Pelvis);
+      if (pelvis == null) throw 'Clip "${asset.clipNames[idleClip]}" is missing Pelvis bone';
       standing = [for (foot in [HumanBone.FootL, HumanBone.FootR]) {
         var position = pose.bonePosition(foot);
+        if (position == null) throw 'Clip "${asset.clipNames[idleClip]}" is missing foot bone';
         [position[0] - pelvis[0], position[1] - pelvis[1], position[2]];
       }];
     }

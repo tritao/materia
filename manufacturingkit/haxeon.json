@@ -1,7 +1,7 @@
 {
 	"version": 1,
 	"format": {"indent": "spaces", "indentWidth": 2, "lineWidth": 120},
-	"nullSafety": "warn",
+	"nullSafety": "strict",
 	"scopeSourceRoots": false,
 	"package": { "name": "manufacturingkit" },
 	"sourceRoots": ["haxe/src"],

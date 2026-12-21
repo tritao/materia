@@ -27,15 +27,18 @@ class HumanJobBuilder {
         case "walkTo":
           var target:Dynamic = Reflect.field(step, "target");
           var id:Null<String> = Reflect.field(target, "object");
-          var point:Array<Float> = id == null ? Reflect.field(target, "point") : null;
+          var point:Null<Array<Float>> = id == null ? Reflect.field(target, "point") : null;
           var via:Null<Array<Array<Float>>> = Reflect.field(step, "via");
           if (id != null) {
             var destination = box(targets, id);
             if (via == null || via.length == 0) job.add(WalkTo.deferred(() -> stopAt(destination, body),
               1.0).avoiding(obstacles));
             else job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)).avoiding(obstacles));
-          } else if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0).avoiding(obstacles));
-          else job.add(WalkTo.along(via.concat([point]), 1.0).avoiding(obstacles));
+          } else {
+            if (point == null) throw "walkTo target needs object or point";
+            if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0).avoiding(obstacles));
+            else job.add(WalkTo.along(via.concat([point]), 1.0).avoiding(obstacles));
+          }
         case "pick":
           var id:String = Reflect.field(step, "object");
           var b = box(targets, id);

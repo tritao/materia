@@ -41,7 +41,7 @@ class SkinnedModel {
     this.scene = scene;
     this.instance = instance;
     var asset = instance.asset;
-    var materials = createMaterials(asset);
+    var materials = createMaterials(scene, asset);
     var fallback = scene.createMaterial();
     scene.setMaterialData(fallback, MaterialData.opaque(0.8, 0.8, 0.8));
 
@@ -50,7 +50,8 @@ class SkinnedModel {
       texcoords.push(asset.readTexcoords(index));
     }
     var bounds = instance.bounds();
-    var data = [for (index in 0...asset.primitives.length) geometryData(index, bounds)];
+    var data = [for (index in 0...asset.primitives.length)
+      buildGeometryData(instance, indices[index], texcoords[index], index, bounds)];
     for (geometry in scene.createGeometryBatch(data)) geometries.push(geometry);
 
     var transaction = scene.beginTransaction();
@@ -78,6 +79,14 @@ class SkinnedModel {
   }
 
   function geometryData(index:Int, bounds:Array<Float>):GeometryData {
+    return buildGeometryData(instance, indices[index], texcoords[index], index, bounds);
+  }
+
+  static function buildGeometryData(instance:AnimationInstance,
+      indexBuffer:Bytes,
+      uv:Null<Bytes>,
+      index:Int,
+      bounds:Array<Float>):GeometryData {
     var vertexCount = instance.asset.primitives[index].vertexCount;
     var data = new GeometryData().addStream(NksceneVertexSemantic.Position,
       NksceneVertexFormat.Float32x3,
@@ -88,14 +97,13 @@ class SkinnedModel {
       instance.readNormals(index),
       vertexCount,
       12);
-    var uv = texcoords[index];
     if (uv != null) data.addStream(NksceneVertexSemantic.Texcoord0, NksceneVertexFormat.Float32x2, uv, vertexCount, 8);
-    data.setIndexBuffer(indices[index], instance.asset.primitives[index].indexCount);
+    data.setIndexBuffer(indexBuffer, instance.asset.primitives[index].indexCount);
     // The whole-model bounds contain every primitive and cost no per-vertex Haxe work.
     return data.setBounds(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
   }
 
-  function createMaterials(asset:AnimationAsset):Array<Material> {
+  static function createMaterials(scene:Scene, asset:AnimationAsset):Array<Material> {
     var textures:Array<Null<Texture>> = [];
     var sampler = scene.createSampler();
     scene.setSamplerData(sampler, new SamplerData());
@@ -121,9 +129,8 @@ class SkinnedModel {
         source.emissive[2]).setAlphaMode(source.alphaMode).setDoubleSided(source.doubleSided);
       if (source.alphaMode == ALPHA_MASK) material.setAlphaCutoff(source.alphaCutoff);
       if (source.alphaMode == ALPHA_BLEND) material.setOpaque(false);
-      if (source.baseColorImage >= 0
-        && textures[source.baseColorImage] != null) material.setBaseColorTexture(textures[source.baseColorImage],
-        sampler);
+      var baseTexture = source.baseColorImage >= 0 ? textures[source.baseColorImage] : null;
+      if (baseTexture != null) material.setBaseColorTexture(baseTexture, sampler);
       data.push(material);
     }
     return data.length == 0 ? [] : scene.createMaterialBatch(data);

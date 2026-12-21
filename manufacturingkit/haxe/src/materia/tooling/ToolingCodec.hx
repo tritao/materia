@@ -190,8 +190,9 @@ class ToolingCodec {
     var referenced = new Map<String, Bool>();
     for (f in features) {
       if (f.kind == InsertRecess) {
-        var i = f.owner == null ? null : byId.get(f.owner);
-        if (i == null || referenced.exists(f.owner)) throw 'Invalid insert reference on ${f.id}';
+        var owner = f.owner;
+        var i = owner == null ? null : byId.get(owner);
+        if (i == null || owner == null || referenced.exists(owner)) throw 'Invalid insert reference on ${f.id}';
         if (canonical(f.geometry.solid) != canonical(materia.casting.CastingFeature.CastingGeometrySolid.Insert(i.body))
           || !sameFrame(f.geometry.pose,
           i.pose)) throw 'Insert recess ${f.id} does not match insert ${i.id}';

@@ -130,10 +130,13 @@ class StockPreviewWorker {
           preview = contoured;
         }
         var chunks = contoured.update(revisions);
-        update = new StockPreviewUpdate(chunks,
-          [for (chunk in chunks) contoured.meshes[chunk]],
-          contoured.chunksX,
-          contoured.chunksY);
+        var meshes:Array<StockMesh> = [];
+        for (chunk in chunks) {
+          var mesh = contoured.meshes[chunk];
+          if (mesh == null) throw 'Missing stock preview mesh for chunk $chunk';
+          meshes.push(mesh);
+        }
+        update = new StockPreviewUpdate(chunks, meshes, contoured.chunksX, contoured.chunksY);
       } catch (error:Dynamic) {
         problem = Std.string(error);
       }

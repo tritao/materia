@@ -108,6 +108,7 @@ class ApproachFor extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     var route = waiting;
     if (route != null && worker.downAmount() <= 1e-3) {
       waiting = null;
@@ -127,6 +128,9 @@ class ApproachFor extends HumanActionBase {
     }
   }
 
-  override public function isDone():Bool return done || (turnIssued && !worker.walker.isTurning()
-    && postureIssued && worker.downReached() && worker.leanReached() && worker.walker.settled());
+  override public function isDone():Bool {
+    var worker = this.worker;
+    return done || (worker != null && turnIssued && !worker.walker.isTurning()
+      && postureIssued && worker.downReached() && worker.leanReached() && worker.walker.settled());
+  }
 }

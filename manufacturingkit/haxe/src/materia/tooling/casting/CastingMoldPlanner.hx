@@ -269,7 +269,7 @@ class CastingMoldPlanner {
       geometryChecks:Array<materia.tooling.ToolingValidation>,
       walls:RaisedWalls = RaisedWalls.EastWest):CastingMoldPlan {
     var r = d.recipe;
-    var shell = MoldPanels.box(b, r, walls), panels = shell.panels, bed = panels.members[0];
+    var shell = MoldPanels.box(b, r, walls), panels = shell.panels;
     var openings:Array<MoldOpening> = [for (p in shell.penetrations) {
       panelId: p.panelId,
       operationId: p.operationId, kind: ExteriorOpening, sealingIds: [], protection: null, sealSpec: p.sealMaterial
@@ -416,7 +416,6 @@ class CastingMoldPlanner {
     var sideEPS = new Map<String, Bool>(), epsVolumes = new Map<String, String>();
     var bodies = new Map<String, MoldBox>(), low = e.z, raisedWalls = RaisedWalls.EastWest;
     for (i in d.input.inserts) {
-      var pose = F.compose(d.setup.sourceToMold, i.pose);
       var b = insertStockBounds(d, i.id);
       var face = InsertFixturePlanner.mountingFace(i, d.setup.sourceToMold, r.hardware),
         normal = F.transformVector(face,
@@ -517,9 +516,18 @@ class CastingMoldPlanner {
       }
       var bedPieces = [bedPad];
       if (postHeight > 1e-7) bedPieces.push(BoxAlgebra.copy(post));
-      var bedClear = postObstacles != null
-        && bedPieces.filter(piece -> postObstacles.filter(obstacle -> BoxAlgebra.intersection(piece,
-        obstacle) != null).length > 0).length == 0;
+      var obstacles = postObstacles;
+      var bedClear = false;
+      if (obstacles != null) {
+        bedClear = true;
+        for (piece in bedPieces) {
+          for (obstacle in obstacles) if (BoxAlgebra.intersection(piece, obstacle) != null) {
+            bedClear = false;
+            break;
+          }
+          if (!bedClear) break;
+        }
+      }
       var access = bedClear ? [] : ordered.filter(f -> f.kind != CastingFeatureKind.InsertRecess
         && strategies.filter(s -> s.featureId == f.id
         && (s.strategy == CoreStrategy.ReusableFormer || s.strategy == CoreStrategy.SacrificialEPS)
@@ -808,7 +816,6 @@ class CastingMoldPlanner {
             side,
             cb.y + cb.depth,
             cb.z + cb.height);
-        var x = Math.min(a.x, c.x), y = Math.min(a.y, c.y);
         var op = PanelJoints.operation(materia.tooling.ToolingIds.derive("access-", f.id),
           InsideProfile,
           PanelContours.relievedRectangle((a.x + c.x) / 2,
@@ -1075,10 +1082,11 @@ class CastingMoldPlanner {
       for (group in BoxAlgebra.groups(boxes))
         regions.push(materia.casting.CastingRegion.Union([for (piece in group) MoldRegions.box(piece)]));
     } else {
-      if (geometry == null) throw "Exact envelope tooling kernel required: " + plan.document.input.id;
+      var kernel = geometry;
+      if (kernel == null) throw "Exact envelope tooling kernel required: " + plan.document.input.id;
       var section:Null<materia.casting.CastingSection.CastingPrismSection> = null;
       for (axis in [{x: 1.0, y: 0.0, z: 0.0}, {x: 0.0, y: 1.0, z: 0.0}, {x: 0.0, y: 0.0, z: 1.0}]) {
-        section = geometry.prismaticSection(outside, axis, 1e-5, plan.document.input.id);
+        section = kernel.prismaticSection(outside, axis, 1e-5, plan.document.input.id);
         if (section != null) break;
       }
       if (section == null) throw "Envelope filler is not a straight prism: " + plan.document.input.id;
@@ -1346,10 +1354,11 @@ class CastingMoldPlanner {
         resinPiece) != null) throw "Datum fixture intersects resin: " + volume.id;
     }
     if (exactResin && volumes.length > 0) {
-      if (geometry == null) throw "Exact tooling geometry kernel required: " + p.document.input.id;
+      var kernel = geometry;
+      if (kernel == null) throw "Exact tooling geometry kernel required: " + p.document.input.id;
       var regions = [for (volume in volumes)
         materia.casting.CastingRegion.Union([for (piece in volume.pieces) MoldRegions.box(piece)])];
-      var intersections = geometry.resinIntersections(p.document, regions);
+      var intersections = kernel.resinIntersections(p.document, regions);
       if (intersections.length != volumes.length) throw "Incomplete datum/resin intersection batch";
       for (index in 0...volumes.length) {
         var value = intersections[index];
@@ -1426,7 +1435,7 @@ class CastingMoldPlanner {
         throw "Unsupported non-box anchor occupancy: " + insert.id;
       default:
     }
-    var b = envelope(d), t = r.panel.measuredThickness, c = r.jointClearance, seat = t / 2;
+    var b = envelope(d), t = r.panel.measuredThickness, seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
     var result = seed(d, singlePocketOptions(d), b, b, [], RaisedWalls.NorthSouth);
     result.id = "single-pocket-box";
@@ -1554,8 +1563,7 @@ class CastingMoldPlanner {
         c.id), plan.cavity) != c.support.kind) throw "Core support disagrees with opening";
       var b = c.layers[0].block,
         f = MoldCores.singleBox(c.foamEnvelope, c.id),
-        pose = c.layers[0].stockToMold,
-        v = c.layers[0].wireDirection;
+        pose = c.layers[0].stockToMold;
       for (size in [b.width, b.depth,
         b.height, f.width, f.depth, f.height]) if (!Math.isFinite(size) || size <= 0) throw "Invalid core block";
       if (b.x != 0 || b.y != 0

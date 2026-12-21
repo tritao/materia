@@ -163,7 +163,6 @@ class CastabilityAnalysis {
       var geometry = materia.tooling.casting.CastingSourceRegions.derive(d);
       var ids:Array<String> = [];
       for (check in geometry.validation) if (check.status == Unsupported) for (id in check.affectedIds) {
-        var features = d.input.features.filter(feature -> feature.id == id);
         ids.push(id);
       }
       ids = sources(ids);
@@ -384,12 +383,16 @@ class CastabilityAnalysis {
       parents.sort(Reflect.compare);
       var key = ToolingCodec.canonical(parents);
       geometryOwners.set(key, parents);
-      var messages = geometryMessages.exists(key) ? geometryMessages.get(key) : [];
+      var messages = geometryMessages.get(key);
+      if (messages == null) {
+        messages = [];
+        geometryMessages.set(key, messages);
+      }
       if (messages.indexOf(check.message) < 0) messages.push(check.message);
-      geometryMessages.set(key, messages);
     }
     for (key in geometryOwners.keys()) {
       var parents = geometryOwners.get(key), messages = geometryMessages.get(key);
+      if (parents == null || messages == null) continue;
       messages.sort(Reflect.compare);
       var suffix = parents.length == 1
         ? parents[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
@@ -501,7 +504,7 @@ class CastabilityAnalysis {
             .Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposed,
             dimensions.depth,
             dimensions.height)));
-          try materia.casting.CastingCavities.derive(d.input.envelope, features) catch (error:Dynamic) proposed = null;
+          try materia.casting.CastingCavities.derive(d.input.envelope, features) catch (_:Dynamic) proposed = null;
         }
       }
       finding("process.level1.insert-edge." + insert.id,

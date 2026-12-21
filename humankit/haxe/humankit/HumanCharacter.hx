@@ -357,7 +357,9 @@ class HumanCharacter {
     if (attachments.length == 0) return;
     var transaction = scene.beginTransaction();
     for (attachment in attachments) {
-      var matrix = Mat4.multiply(pose.boneFrame(attachment.bone), attachment.offset);
+      var boneFrame = pose.boneFrame(attachment.bone);
+      if (boneFrame == null) continue;
+      var matrix = Mat4.multiply(boneFrame, attachment.offset);
       var transform = Transform.identity();
       for (i in 0...16) transform.set(i, matrix[i]);
       transaction.setTransform(attachment.node, transform);

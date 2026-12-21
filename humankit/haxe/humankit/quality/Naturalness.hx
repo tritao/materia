@@ -72,7 +72,6 @@ class Naturalness {
     samples++;
     var pose = body.character.pose;
     var feet = [HumanBone.FootL, HumanBone.FootR], toes = [HumanBone.ToeL, HumanBone.ToeR];
-    var forward = body.rootTransform();
     var points:Array<Array<Float>> = [];
     var planted = [false, false];
     for (side in 0...2) {
@@ -87,7 +86,8 @@ class Naturalness {
         || seconds <= 0.0 ? 0.0 : Math.sqrt(Math.pow(world[0] - previous[0], 2) + Math.pow(world[1] - previous[1],
         2)) / seconds;
       var low = world[2] <= restHeight[side] + PLANTED_HEIGHT;
-      if (plantedAt[side] == null) {
+      var origin = plantedAt[side];
+      if (origin == null) {
         lowFor[side] = low && speed < PLANTED_SPEED ? lowFor[side] + 1 : 0;
         if (lowFor[side] >= PLANTED_SAMPLES) {
           plantedAt[side] = world;
@@ -99,7 +99,6 @@ class Naturalness {
         plantedAt[side] = null;
         lowFor[side] = 0;
       } else {
-        var origin = plantedAt[side];
         slideNow[side] = Math.sqrt(Math.pow(world[0] - origin[0], 2) + Math.pow(world[1] - origin[1], 2));
         if (slideNow[side] > maxSlide) {
           maxSlide = slideNow[side];

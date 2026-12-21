@@ -59,6 +59,7 @@ class Pick extends HumanActionBase {
   }
 
   override public function advance(seconds:Float):Void {
+    var worker = requireWorker();
     if (fullTick) {
       worker.setCarry(hands);
       // The grasp is made; stand up straight to carry.
@@ -107,6 +108,7 @@ class Pick extends HumanActionBase {
 
   /** One hand's grasp point: the target, spread across the object for two hands. */
   function graspPoint(index:Int):Array<Float> {
+    var worker = requireWorker();
     var root = worker.rootTransform();
     var side = hands[index] == ArmL ? 1.0 : -1.0;
     var spread = hands.length == 2 ? worker.posture.handSpread : 0.0;
