@@ -1,11 +1,11 @@
 package motionkit.robot;
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Exact compiled-chain inverse with physical geometric labels and periodic turns. */
 class EaikAnalyticIk implements AnalyticIk {
@@ -22,11 +22,11 @@ class EaikAnalyticIk implements AnalyticIk {
   }
   public function family():String return "EAIK";
   public function jointCount():Int return chain.group.group.count();
-  public function forward(q:Array<Float>):Pose3 {
+  public function forward(q:Array<Float>):Transform3 {
     var t = chain.group.tcpPose(q), p = t.translation, r = t.rotation;
-    return new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
+    return new Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
   }
-  public function branches(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> {
+  public function branches(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> {
     if (!ToolFreedom.isFull(freedom)) throw "EAIK requires a sampled fixed tool orientation";
     var result = MotionKitNative.mk_eaik_inverse_labelled(chain.solver,
       configuration.native,

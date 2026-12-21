@@ -3,11 +3,11 @@ import motionkit.kinematics.AffineJointMap;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Compiled 6R exact inverse; the model supplies FK and differential kinematics. */
 class EaikKinematics implements KinematicsSolver implements AnalyticIk {
@@ -23,8 +23,8 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
   public function fork():KinematicsSolver return new EaikKinematics(manipulator);
   public function family():String return analytic.family();
   public function jointCount():Int return analytic.jointCount();
-  public function forward(q:Array<Float>):Pose3 return analytic.forward(q);
-  public function branches(target:Pose3,
+  public function forward(q:Array<Float>):Transform3 return analytic.forward(q);
+  public function branches(target:Transform3,
       seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> return analytic.branches(target,
     seed,
     freedom);
@@ -33,7 +33,7 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
     for (i in 0...q.length) sum += (q[i] - seed[i]) * (q[i] - seed[i]);
     return sum;
   }
-  public function solvePose(target:Pose3,
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (!ToolFreedom.isFull(freedom)) return differential.solvePose(target, seed, tolerance, freedom);
     var candidates = branches(target, seed, freedom);
@@ -43,7 +43,7 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
     });
     return candidates.length == 0 ? null : candidates[0].q;
   }
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (maxCount < 0) throw "EAIK candidate count must be non-negative";
     if (maxCount == 0) return [];

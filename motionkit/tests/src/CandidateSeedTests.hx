@@ -1,5 +1,4 @@
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.ManipulatorKinematics;
 import robotkit.manipulation.KinematicGroup;
@@ -8,6 +7,7 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
+import spatialkit.Transform3;
 
 class CandidateSeedTests {
   static var checks = 0;
@@ -28,7 +28,7 @@ class CandidateSeedTests {
       var solver = new SeedRecorder(new KinematicGroup(model, links[0].id, frame.id));
       var requested = count == 3 ? 1 : 12;
       var limit = count == 3 ? 27 : count == 6 ? 96 : 32;
-      solver.sampleCandidates(new Pose3(0, 0, 0, 0, 0, 0, 1), requested, new IkTolerance());
+      solver.sampleCandidates(new Transform3(0, 0, 0, 0, 0, 0, 1), requested, new IkTolerance());
       check(solver.seeds.length == limit + 2 * count, "the bounded seed budget and near-end probes are applied");
       var unique = new Map<String, Bool>();
       for (i in 0...limit) unique.set(solver.seeds[i].join(":"), true);
@@ -56,7 +56,7 @@ class CandidateSeedTests {
     }
     var sevenFrame = sevenAxis.addFrame(new Frame("seven-tip", sevenLinks[7]));
     var screen = new SeedRecorder(new KinematicGroup(sevenAxis, sevenLinks[0].id, sevenFrame.id));
-    screen.sampleCandidates(new Pose3(0, 0, 0, 0, 0, 0, 1), 1, new IkTolerance());
+    screen.sampleCandidates(new Transform3(0, 0, 0, 0, 0, 0, 1), 1, new IkTolerance());
     check(screen.seeds.length == 8 + 14, "A redundant-arm feasibility screen uses eight seeds and endpoint probes");
     Sys.println('Candidate seed tests passed ($checks assertions)');
   }
@@ -65,7 +65,7 @@ class CandidateSeedTests {
 private class SeedRecorder extends ManipulatorKinematics {
   public final seeds:Array<Array<Float>> = [];
   public function new(group:KinematicGroup) super(group);
-  override public function solvePose(target:Pose3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     seeds.push(seed.copy());
     return null;

@@ -134,7 +134,7 @@ class ReferenceArmsPreview {
         var target = numeric.forward(q);
         var f = source.manifest.flangeOffset == null ? probe.tip : AssemblyFrames.compose(probe.tip,
           source.manifest.flangeOffset);
-        var independent = new motionkit.kinematics.Pose3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+        var independent = new spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
         check(PoseMath.distance(target, independent) < 1e-8 && PoseMath.angle(target, independent) < 1e-7,
           '$id: source URDF FK differs at sample $sample');
         var candidates:Array<motionkit.robot.AnalyticIk.AnalyticBranch> = solver.exact == null

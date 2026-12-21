@@ -3,7 +3,6 @@ package processkit;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
@@ -630,7 +629,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     }
   }
 
-  function prepareWeld(prepared:WeldPlan, path:PosePath, exitPose:Pose3):Void {
+  function prepareWeld(prepared:WeldPlan, path:PosePath, exitPose:spatialkit.Transform3):Void {
     var plan = prepared;
     this.plan = plan;
     var parameters = plan.parameters, stop = pose(plan.stop()), travel = parameters.travelSpeed;
@@ -848,7 +847,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       travel:Float, wrist:WristLimits, styles:Array<Int>):Array<PosePrimitive> {
     var segments = plan.segments;
     var primitives:Array<PosePrimitive> = [];
-    function waypoint(point:Vec3, rotation:Quat):PoseWaypoint return new PoseWaypoint(new Pose3(point.x, point.y,
+    function waypoint(point:Vec3,
+        rotation:Quat):PoseWaypoint return new PoseWaypoint(new spatialkit.Transform3(point.x, point.y,
       point.z, rotation.x, rotation.y, rotation.z, rotation.w),
       PATH_TOLERANCE,
       0.01);
@@ -940,15 +940,15 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   static function directionOf(segment:WeldSegment):Vec3 return segment.stop.translation.sub(segment.start.translation)
     .normalized();
 
-  static function pose(frame:Transform3):Pose3 {
+  static function pose(frame:Transform3):spatialkit.Transform3 {
     var t = frame.translation, r = frame.rotation;
-    return new Pose3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
+    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
   }
 
   /** `from` moved `distance` metres along its +Z, the wire. */
-  static function along(from:Pose3, frame:Transform3, distance:Float):Pose3 {
+  static function along(from:spatialkit.Transform3, frame:Transform3, distance:Float):spatialkit.Transform3 {
     var wire = frame.rotation.rotate(new Vec3(0.0, 0.0, 1.0));
-    return new Pose3(from.x + wire.x * distance,
+    return new spatialkit.Transform3(from.x + wire.x * distance,
       from.y + wire.y * distance,
       from.z + wire.z * distance,
       from.qx,

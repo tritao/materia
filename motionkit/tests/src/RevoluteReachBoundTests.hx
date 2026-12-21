@@ -1,5 +1,4 @@
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.RevoluteReachBound;
@@ -52,11 +51,11 @@ class RevoluteReachBoundTests {
     check(bound.excludes(far, 0.001, 0.001, false), "distant free pose excluded");
     var solver = new ManipulatorKinematics(group);
     var tolerance = new IkTolerance(0.00005, 0.001);
-    check(solver.solvePose(new Pose3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
+    check(solver.solvePose(new spatialkit.Transform3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
       "adapter rejects unreachable pose");
     check(solver.lastFailure == "Tool pose is outside the revolute chain reach bound",
       "adapter reports geometric rejection");
-    check(solver.sampleCandidates(new Pose3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
+    check(solver.sampleCandidates(new spatialkit.Transform3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
       "global discovery rejects impossible seeds");
 
     var simple = new RobotModel("orientation-bound");

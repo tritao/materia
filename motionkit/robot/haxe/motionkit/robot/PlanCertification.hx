@@ -2,7 +2,6 @@ package motionkit.robot;
 
 import TrajectoryCore;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.path.GeometricPath;
 import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
@@ -15,6 +14,7 @@ import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
+import spatialkit.Transform3;
 import std.Int64;
 
 /** Typed settings borrowed for synchronous certification; the stage owns none of these inputs. */
@@ -351,7 +351,7 @@ class PlanCertification {
       checkDistances:Array<Float>,
       checkTimes:Array<Float>,
       index:Int,
-      authoredPolyline:Null<Array<Pose3>>,
+      authoredPolyline:Null<Array<Transform3>>,
       blendTolerance:Float,
       taskSampleDistances:Array<Float>,
       ?certificate:JointCurveTask,
@@ -425,7 +425,8 @@ class PlanCertification {
     if (failure != null) throw failure;
   }
 
-  static function distanceToSegment(point:Pose3, start:Pose3, end:Pose3):Float return pointToSegmentDistance(point.x,
+  static function distanceToSegment(point:Transform3, start:Transform3,
+      end:Transform3):Float return pointToSegmentDistance(point.x,
     point.y,
     point.z,
     start.x,
@@ -455,7 +456,7 @@ class PlanCertification {
     return Math.sqrt(x * x + y * y + z * z);
   }
 
-  static function distanceToGeometry(point:Pose3,
+  static function distanceToGeometry(point:Transform3,
       geometry:GeometricPath):Float return geometry.distanceTo(new motionkit.path.PathPoint(point.x,
     point.y,
     point.z));

@@ -1,8 +1,8 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
+import spatialkit.Transform3;
 
 /** Explicit study waypoints in front of the machine; no fixture/axis changes. */
 class OriginalPortalWaypoints {
@@ -18,7 +18,7 @@ class OriginalPortalWaypoints {
       for (y in [-0.35, -0.5, -0.65]) for (lift in [-0.1, 0.0, 0.1]) {
         var frame = {x: world.x, y: y, z: world.z + lift, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw};
         var local = AssemblyFrames.compose(inverse, frame),
-          wanted = new Pose3(local.x,
+          wanted = new Transform3(local.x,
             local.y,
             local.z,
             local.qx,

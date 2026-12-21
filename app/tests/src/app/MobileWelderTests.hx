@@ -70,7 +70,7 @@ import robotkit.world.RobotWorld;
         var point = rootInverse.transformPoint(worldPoint);
         var normal = rootInverse.rotation.rotate(outward);
         var rotation = processkit.ProbePosePlanner.orientations(normal, seedPose.rotation, 1)[0];
-        var candidate = analytic.solvePose(motionkit.kinematics.Pose3.fromArrays(point.toArray(), rotation.toArray()),
+        var candidate = analytic.solvePose(spatialkit.Transform3.fromArrays(point.toArray(), rotation.toArray()),
           seed,
           new motionkit.kinematics.IkTolerance(job.measurementError / 2, 1e-5));
         var distance = point.sub(seedPose.translation).norm();

@@ -83,7 +83,7 @@ class WeldPlanningTests {
     check(!problem.contact(problem.approach) && !problem.contact(problem.retreat),
       "air endpoints keep the air clearance margin");
     check(problem.contact(problem.seam.poseAt(0.05)), "seam positions permit the contact margin");
-    check(problem.contact(new motionkit.kinematics.Pose3(0.4, 0.2, 0.155)),
+    check(problem.contact(new spatialkit.Transform3(0.4, 0.2, 0.155)),
       "burnback lift remains inside the geometric contact zone");
     for (approach in [WeldPathPlanner.LIFT, WeldPathPlanner.LIFT / 2]) {
       var parameters:WeldParameters = {
@@ -1039,8 +1039,8 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
   public function jointCount():Int return 1;
   public function affineMap():Null<motionkit.kinematics.AffineJointMap> return null;
   public function fork():motionkit.kinematics.KinematicsSolver return this;
-  public function forward(q:Array<Float>):motionkit.kinematics.Pose3 throw "The fixture only solves poses";
-  public function sampleCandidates(target:motionkit.kinematics.Pose3,
+  public function forward(q:Array<Float>):spatialkit.Transform3 throw "The fixture only solves poses";
+  public function sampleCandidates(target:spatialkit.Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return [
@@ -1048,7 +1048,7 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
         [0.5],
         [1.0]
       ];
-  public function solvePose(target:motionkit.kinematics.Pose3,
+  public function solvePose(target:spatialkit.Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed[0] < 1.0
@@ -1064,7 +1064,7 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
 /** The weld poses are reachable, but an approach is available only on the far side of the perimeter. */
 private class EntryCornerFixture extends EntryBranchFixture {
   public function new() super();
-  override public function sampleCandidates(target:motionkit.kinematics.Pose3,
+  override public function sampleCandidates(target:spatialkit.Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return target.x >= 0.4 ? [[1.0]] : [];
@@ -1073,7 +1073,7 @@ private class EntryCornerFixture extends EntryBranchFixture {
 /** Each pose has an IK answer, but reaching the second half requires a discontinuous joint change. */
 private class BranchJumpFixture extends EntryBranchFixture {
   public function new() super();
-  override public function solvePose(target:motionkit.kinematics.Pose3,
+  override public function solvePose(target:spatialkit.Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return [seed[0] + (target.x >= 0.4 ? 1.0 : 0.0)];
@@ -1081,7 +1081,7 @@ private class BranchJumpFixture extends EntryBranchFixture {
 
 private class ContinuousBranchFixture extends EntryBranchFixture {
   public function new() super();
-  override public function solvePose(target:motionkit.kinematics.Pose3,
+  override public function solvePose(target:spatialkit.Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed.copy();
@@ -1090,7 +1090,7 @@ private class ContinuousBranchFixture extends EntryBranchFixture {
 private class CurrentEntryFixture extends ContinuousBranchFixture {
   public var discoveries:Int = 0;
   public function new() super();
-  override public function sampleCandidates(target:motionkit.kinematics.Pose3,
+  override public function sampleCandidates(target:spatialkit.Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> {
@@ -1101,8 +1101,7 @@ private class CurrentEntryFixture extends ContinuousBranchFixture {
 
 private class EntryTrajectorySolver extends ContinuousBranchFixture {
   public function new() super();
-  override public function forward(q:Array<Float>):motionkit.kinematics.Pose3 return new motionkit.kinematics
-    .Pose3(0.35,
+  override public function forward(q:Array<Float>):spatialkit.Transform3 return new spatialkit.Transform3(0.35,
     0.2,
     0.19,
     0,

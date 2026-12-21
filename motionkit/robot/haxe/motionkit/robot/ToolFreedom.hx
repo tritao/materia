@@ -2,26 +2,25 @@ package motionkit.robot;
 
 import kinematicskit.FrameOrientation;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.IkOptions;
 import robotkit.spatial.Quat;
+import spatialkit.Transform3;
 
 /** The hard tool task shared by pose IK, differential IK and path checks. */
 class ToolFreedom {
-  public final target:Pose3;
+  public final target:Transform3;
   public final orientation:FrameOrientation;
   public final orientationTolerance:Float;
 
-  function new(target:Pose3, orientation:FrameOrientation, tolerance:Float) {
+  function new(target:Transform3, orientation:FrameOrientation, tolerance:Float) {
     this.target = target;
     this.orientation = orientation;
     orientationTolerance = tolerance;
   }
 
-  public static function of(target:Pose3, policy:Null<OrientationPolicy>, tolerance:Float):ToolFreedom {
-    if (target == null) throw "Tool freedom needs a target pose";
+  public static function of(target:Transform3, policy:Null<OrientationPolicy>, tolerance:Float):ToolFreedom {
     return switch policy == null ? OrientationPolicy.Interpolated : policy {
       case Fixed | Interpolated:
         new ToolFreedom(target, Full, tolerance);
@@ -39,13 +38,13 @@ class ToolFreedom {
           qw = 0.0;
         }
         var norm = Math.sqrt(qx * qx + qy * qy + qw * qw);
-        new ToolFreedom(new Pose3(target.x, target.y, target.z, qx / norm, qy / norm, 0, qw / norm),
+        new ToolFreedom(new Transform3(target.x, target.y, target.z, qx / norm, qy / norm, 0, qw / norm),
           Axis(0, 0, 1),
           halfAngle);
     };
   }
 
-  public function options(tolerance:IkTolerance, ?preference:Pose3):IkOptions {
+  public function options(tolerance:IkTolerance, ?preference:Transform3):IkOptions {
     var result = new IkOptions(tolerance.position,
       orientationTolerance, tolerance.maxIterations, tolerance.damping).freedom(orientation);
     if (preference != null) switch orientation {
@@ -63,7 +62,7 @@ class ToolFreedom {
       false;
   };
 
-  public static function orientationError(actual:Pose3, desired:Pose3, policy:OrientationPolicy):Float {
+  public static function orientationError(actual:Transform3, desired:Transform3, policy:OrientationPolicy):Float {
     var task = of(desired, policy, 0.0);
     return switch task.orientation {
       case Full:
@@ -76,7 +75,7 @@ class ToolFreedom {
   }
 
   /** Rows that project a six-component twist onto the hard task at this pose. */
-  public static function twistRows(actual:Pose3, policy:Null<OrientationPolicy>):Array<Array<Float>> {
+  public static function twistRows(actual:Transform3, policy:Null<OrientationPolicy>):Array<Array<Float>> {
     var task = of(actual, policy, 0.0);
     var rows = [[1.0, 0, 0, 0, 0, 0], [0.0, 1, 0, 0, 0, 0], [0.0, 0, 1, 0, 0, 0]];
     switch task.orientation {
@@ -103,7 +102,7 @@ class ToolFreedom {
   }
 
   /** Angular path rate that the hard task actually requires, in the path frame. */
-  public static function requiredAngular(actual:Pose3,
+  public static function requiredAngular(actual:Transform3,
       angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float> {
     if (isFull(policy)) return angular;
     switch policy {
@@ -120,7 +119,7 @@ class ToolFreedom {
     return required;
   }
 
-  public static function toolAxis(pose:Pose3):Array<Float> return [
+  public static function toolAxis(pose:Transform3):Array<Float> return [
     2.0 * (pose.qx * pose.qz + pose.qw * pose.qy),
     2.0 * (pose.qy * pose.qz - pose.qw * pose.qx),
     1.0 - 2.0 * (pose.qx * pose.qx + pose.qy * pose.qy)

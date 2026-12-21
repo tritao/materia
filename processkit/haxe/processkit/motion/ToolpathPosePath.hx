@@ -4,7 +4,6 @@ import motionkit.robot.*;
 
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PoseMath;
@@ -43,6 +42,7 @@ class ToolpathPosePath {
 
   static function waypoint(transform:Transform3, positionTolerance:Float, orientationTolerance:Float):PoseWaypoint {
     var p = transform.translation, q = transform.rotation;
-    return new PoseWaypoint(new Pose3(p.x, p.y, p.z, q.x, q.y, q.z, q.w), positionTolerance, orientationTolerance);
+    return new PoseWaypoint(new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w), positionTolerance,
+      orientationTolerance);
   }
 }

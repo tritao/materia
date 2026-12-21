@@ -1,6 +1,7 @@
 package motionkit.path;
 
-import motionkit.kinematics.Pose3;
+import spatialkit.Transform3;
+
 
 /**
   First and second derivatives of a pose with respect to path distance, in the
@@ -71,7 +72,7 @@ class PoseDerivatives {
   }
 
   /** Base-frame rotation vector from `from` to `to`, per unit of `step`. */
-  static function rotationRate(from:Pose3, to:Pose3, step:Float):Array<Float> {
+  static function rotationRate(from:Transform3, to:Transform3, step:Float):Array<Float> {
     // to * conjugate(from): the rotation that carries `from` onto `to` in the base frame.
     var x = to.qw * -from.qx + to.qx * from.qw + to.qy * -from.qz - to.qz * -from.qy;
     var y = to.qw * -from.qy - to.qx * -from.qz + to.qy * from.qw + to.qz * -from.qx;

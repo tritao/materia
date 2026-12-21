@@ -1,14 +1,14 @@
 package motionkit.robot;
 
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** A 7-axis arm's redundancy: its swivel angle (`robotkit.manipulation.ArmSwivel`). */
 class SwivelParameterization implements RedundancyParameterization {
   public final group:KinematicGroup;
-  var orientationPreference:Null<Pose3> = null;
+  var orientationPreference:Null<Transform3> = null;
   var preferTargetOrientation:Bool = false;
   var posturePreference:Null<Array<Float>> = null;
   /** Swivel resolution per metre of path (radians). */
@@ -21,7 +21,7 @@ class SwivelParameterization implements RedundancyParameterization {
     this.rate = rate;
   }
 
-  public function preferringOrientation(preference:Null<Pose3>, ?preferTarget:Bool = false):Void {
+  public function preferringOrientation(preference:Null<Transform3>, ?preferTarget:Bool = false):Void {
     orientationPreference = preference;
     preferTargetOrientation = preferTarget;
   }
@@ -38,7 +38,7 @@ class SwivelParameterization implements RedundancyParameterization {
 
   public function valuesJacobian(q:Array<Float>):Null<Array<Float>> return group.swivelJacobian(q);
 
-  public function solveAt(target:Pose3,
+  public function solveAt(target:Transform3,
       seed:Array<Float>,
       values:Array<Float>,
       tolerance:IkTolerance,
@@ -51,7 +51,7 @@ class SwivelParameterization implements RedundancyParameterization {
     return result.converged ? result.q : null;
   }
 
-  public function solveNear(target:Pose3,
+  public function solveNear(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var angle = group.swivelAngle(seed);
     if (!Math.isFinite(angle)) return null;

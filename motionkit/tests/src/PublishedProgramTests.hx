@@ -4,7 +4,6 @@ import motionkit.kinematics.AffineJointMap;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.CompiledProgram;
@@ -21,6 +20,7 @@ import robotkit.model.JointType;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.SimulationHarness;
+import spatialkit.Transform3;
 import std.Int64;
 
 /** Ownership of a physically consumed prefix is independent of HOLD state. */
@@ -132,10 +132,10 @@ private class PublishedProgramAxisSolver implements KinematicsSolver {
   public function jointCount():Int return 1;
   public function fork():KinematicsSolver return this;
   public function affineMap():Null<AffineJointMap> return null;
-  public function forward(q:Array<Float>):Pose3 return new Pose3(q[0]);
-  public function solvePose(target:Pose3,
+  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0]);
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> return [target.x];
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [[target.x]];
   public function solveDifferential(q:Array<Float>,
       twist:Twist6,

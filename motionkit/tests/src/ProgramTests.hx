@@ -1,37 +1,22 @@
+import MotionKitTestSupport.FaultingArmRobot;
+import MotionKitTestSupport.PlanarSolver;
 import MotionKitTestSupport.SaggingArmRobot;
-import std.bytes.Bytes;
-import std.crypto.Sha256;
-import std.Equality;
-import std.fs.Files;
-import std.Int64;
-import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
+import MotionKitTestSupport.WristBranchSolver;
+import RobotKitRuntime;
+import TrajectoryCore;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.MotionOptions;
 import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.ProgramBlocks;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.ProgramPlanner;
-import motionkit.robot.StartTolerances;
-import motionkit.robot.ManipulatorMotion;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.robot.SessionState;
-import motionkit.robot.StopDisposition;
-import motionkit.robot.MotionSystemBlueprint;
-import motionkit.path.PosePath;
+import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
-import motionkit.path.OrientationPolicy;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
@@ -40,35 +25,49 @@ import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import motionkit.trajectory.Trajectory;
+import motionkit.robot.AxisKinematics;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.ProgramBlocks;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.ProgramPlanner;
+import motionkit.robot.SessionState;
+import motionkit.robot.StartTolerances;
+import motionkit.robot.StopDisposition;
 import motionkit.trajectory.ExecutionPlan;
-import trajectorykit.validation.ValidationGuarantee;
+import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import robotkit.model.JointType;
-import robotkit.simulation.SimulationHarness;
-import robotkit.runtime.RobotRuntimeError;
-import robotkit.runtime.RobotRuntimeCompiler;
-import RobotKitRuntime;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.core.RobotCommand;
-import robotkit.core.RobotStatus;
-import robotkit.runtime.RuntimeRobotAdapter;
-import robotkit.execution.ExecutionPlanSubmission;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.execution.TrajectorySegment;
-
-import MotionKitTestSupport.FaultingArmRobot;
-import MotionKitTestSupport.PlanarSolver;
-import MotionKitTestSupport.WristBranchSolver;
-import TrajectoryCore;
 import processkit.ChannelProcessDevice;
 import processkit.FeedChangePolicy;
 import processkit.ProcessRecipe;
 import processkit.ProcessRun;
 import processkit.ProcessRunState;
+import robotkit.core.RobotCommand;
+import robotkit.core.RobotStatus;
+import robotkit.execution.ExecutionPlanSubmission;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
+import robotkit.execution.TrajectorySegment;
+import robotkit.model.JointType;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.RobotRuntimeError;
+import robotkit.runtime.RuntimeRobotAdapter;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
+import spatialkit.Transform3;
+import std.Equality;
+import std.Int64;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
+import std.fs.Files;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import trajectorykit.validation.ValidationGuarantee;
 
 class ProgramTests extends MotionKitTestSupport {
   public function new() {
@@ -157,7 +156,7 @@ class ProgramTests extends MotionKitTestSupport {
       check(compiler.planCheck.checks(), "compiler stop fixture has active machine drive checks");
       var start = [for (_ in ids) 0.0];
       var pose = solver.forward(start);
-      var goal = new Pose3(pose.x + 0.04, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
+      var goal = new Transform3(pose.x + 0.04, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
       var scheduleCalls = 0;
       if (mode == 3) compiler.pathEventSchedule = (op, offset, last, distances, times, authored) -> {
         scheduleCalls++;
@@ -179,18 +178,19 @@ class ProgramTests extends MotionKitTestSupport {
         [
           line.primitives[0],
           new PoseLine(new PoseWaypoint(goal, 0.005, 0.02),
-            new PoseWaypoint(new Pose3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw), 0.005, 0.02),
+            new PoseWaypoint(new Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw), 0.005,
+            0.02),
             OrientationPolicy.Interpolated,
             0.1,
             0.002)
         ]);
-      var cornerEnd = new Pose3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw);
+      var cornerEnd = new Transform3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw);
       var op = mode == 5 ? MotionOp.MoveL(goal,
         "work", 0.002, Blend.ToleranceBlend(0.002)) : (mode == 0 || mode == 7) ? MotionOp.MoveL(goal,
         "work",
         0.002,
         Blend.ExactStop) : mode == 1
-        ? MotionOp.MoveC(new Pose3(pose.x + 0.02, pose.y + 0.01, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
+        ? MotionOp.MoveC(new Transform3(pose.x + 0.02, pose.y + 0.01, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
         goal,
         "work",
         0.002,
@@ -510,7 +510,7 @@ class ProgramTests extends MotionKitTestSupport {
           "router initial physical pose reaches the ordinary runtime snapshot",
           1e-12);
         var pose = solver.forward(initial);
-        var goal = new Pose3(pose.x
+        var goal = new Transform3(pose.x
           + (curve == null ? 0.04 : curve.placement.entry == "rapid-x" ? 0.3 * curve.placement.xSign : 0),
           pose.y,
           pose.z,
@@ -1046,7 +1046,7 @@ class ProgramTests extends MotionKitTestSupport {
     var startPose = solver.forward(start);
     var q = start, drift = 0.0;
     for (i in 1...21) {
-      var target = new Pose3(startPose.x,
+      var target = new Transform3(startPose.x,
         startPose.y + 0.01 * i,
         startPose.z,
         startPose.qx,
@@ -1061,7 +1061,7 @@ class ProgramTests extends MotionKitTestSupport {
     check(drift < 1e-3, 'point IK keeps the swivel along a 20 cm move ($drift rad)');
 
     // The same line solved point by point, each solve seeded by the last: the baseline.
-    var endPose = new Pose3(startPose.x - 0.1,
+    var endPose = new Transform3(startPose.x - 0.1,
       startPose.y + 0.3,
       startPose.z - 0.15,
       startPose.qx,
@@ -1073,7 +1073,7 @@ class ProgramTests extends MotionKitTestSupport {
       var chain = start;
       for (i in 1...36) {
         var f = i / 35.0;
-        var target = new Pose3(startPose.x - 0.1 * f,
+        var target = new Transform3(startPose.x - 0.1 * f,
           startPose.y + 0.3 * f,
           startPose.z - 0.15 * f,
           startPose.qx,
@@ -1090,10 +1090,10 @@ class ProgramTests extends MotionKitTestSupport {
     // The resolver's rate of its smoothed swivel along the line is the curve's own derivative: it matches the
     // centred difference of the solved swivels (which sit exactly on that curve) to the difference's own accuracy.
     {
-      var distances = [for (i in 0...36) 0.5 * i / 35.0], poses:Array<Pose3> = [];
+      var distances = [for (i in 0...36) 0.5 * i / 35.0], poses:Array<Transform3> = [];
       for (i in 0...36) {
         var f = i / 35.0;
-        poses.push(new Pose3(startPose.x - 0.1 * f,
+        poses.push(new Transform3(startPose.x - 0.1 * f,
           startPose.y + 0.3 * f,
           startPose.z - 0.15 * f,
           startPose.qx,
@@ -1244,10 +1244,11 @@ class ProgramTests extends MotionKitTestSupport {
     // turning with the circle's tangent (as a torch or cutter follows a seam). The far side is out of the
     // arm's reach, so the turntable must bring it round, and in the world the tool then barely turns.
     var radius = 0.3, lines:Array<PosePrimitive> = [];
-    function onCircle(turn:Float):Pose3 {
+    function onCircle(turn:Float):Transform3 {
       var angle = -0.5 * Math.PI + turn, half = 0.5 * turn;
       // Rz(turn) · (pointing down: half a turn about X).
-      return new Pose3(radius * Math.cos(angle), radius * Math.sin(angle), 0.15, Math.cos(half), Math.sin(half), 0, 0);
+      return new Transform3(radius * Math.cos(angle), radius * Math.sin(angle), 0.15, Math.cos(half), Math.sin(half), 0,
+        0);
     }
     var points = [for (k in 0...33) onCircle(2.0 * Math.PI * k / 32)];
     // Enter the circle in the configuration that leaves the turntable nearest home.
@@ -1323,7 +1324,7 @@ class ProgramTests extends MotionKitTestSupport {
       function() return {events: [], overflow: false},
       cell.jointIndices());
     motion.run(new MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]));
-    function offPath(tool:Pose3):Float {
+    function offPath(tool:Transform3):Float {
       var best = Math.POSITIVE_INFINITY;
       for (k in 0...32) {
         var a = points[k], b = points[k + 1];
@@ -1497,7 +1498,7 @@ class ProgramTests extends MotionKitTestSupport {
       jerk,
       [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
-    var poseTarget = new Pose3(0.25);
+    var poseTarget = new Transform3(0.25);
     var seededPoseMove =
       seededPoseCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.PoseTarget(poseTarget, "work", null),
       new MotionOptions(),
@@ -1540,8 +1541,8 @@ class ProgramTests extends MotionKitTestSupport {
       0.05,
       0.5);
     var branchPath = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(new Pose3(0.0), 0.005, 0.02),
-      new PoseWaypoint(new Pose3(1.0), 0.005, 0.02),
+      [new PoseLine(new PoseWaypoint(new Transform3(0.0), 0.005, 0.02),
+      new PoseWaypoint(new Transform3(1.0), 0.005, 0.02),
       OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -1564,8 +1565,8 @@ class ProgramTests extends MotionKitTestSupport {
       null,
       0.05);
     var linearPath = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(new Pose3(0.0), 0.005, 0.02),
-      new PoseWaypoint(new Pose3(0.1), 0.005, 0.02),
+      [new PoseLine(new PoseWaypoint(new Transform3(0.0), 0.005, 0.02),
+      new PoseWaypoint(new Transform3(0.1), 0.005, 0.02),
       OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -1589,13 +1590,13 @@ class ProgramTests extends MotionKitTestSupport {
     // publish the first stretch before completing the second.
     var cornerPath = new PosePath("work",
       [
-        new PoseLine(new PoseWaypoint(new Pose3(0.0), 0.005, 0.02),
-          new PoseWaypoint(new Pose3(0.1), 0.005, 0.02),
+        new PoseLine(new PoseWaypoint(new Transform3(0.0), 0.005, 0.02),
+          new PoseWaypoint(new Transform3(0.1), 0.005, 0.02),
           OrientationPolicy.Fixed,
           0.1,
           0.1),
-        new PoseLine(new PoseWaypoint(new Pose3(0.1), 0.005, 0.02),
-          new PoseWaypoint(new Pose3(0.05), 0.005, 0.02),
+        new PoseLine(new PoseWaypoint(new Transform3(0.1), 0.005, 0.02),
+          new PoseWaypoint(new Transform3(0.05), 0.005, 0.02),
           OrientationPolicy.Fixed,
           0.1,
           0.1)
@@ -1633,9 +1634,9 @@ class ProgramTests extends MotionKitTestSupport {
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Dynamic) limitError = Std.string(error);
     check(limitError.indexOf("op 0 joint limit 0 at path distance") >= 0,
       "path joint-limit diagnostics identify the op, joint, and distance");
-    var yaw = new Pose3(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(Math.PI / 4.0), Math.cos(Math.PI / 4.0));
+    var yaw = new Transform3(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(Math.PI / 4.0), Math.cos(Math.PI / 4.0));
     var freePath = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(new Pose3(), 0.005, 0.02),
+      [new PoseLine(new PoseWaypoint(new Transform3(), 0.005, 0.02),
       new PoseWaypoint(yaw, 0.005, 0.02),
       OrientationPolicy.FreeAboutTool,
       0.1,
@@ -1659,8 +1660,8 @@ class ProgramTests extends MotionKitTestSupport {
       null,
       0.005);
     var blended = planarCompiler.compile(new MotionProgram([
-      MotionOp.MoveL(new Pose3(0.05, 0.0), "work", 0.1, Blend.ToleranceBlend(0.005)),
-      MotionOp.MoveL(new Pose3(0.05, 0.05), "work", 0.1, Blend.ExactStop)
+      MotionOp.MoveL(new Transform3(0.05, 0.0), "work", 0.1, Blend.ToleranceBlend(0.005)),
+      MotionOp.MoveL(new Transform3(0.05, 0.05), "work", 0.1, Blend.ExactStop)
     ]),
       [for (_ in 0...6) 0.0],
       Int64.ofInt(503));
@@ -1681,8 +1682,8 @@ class ProgramTests extends MotionKitTestSupport {
     // A 150 degree authored corner stresses the fillet setback formula.
     var turn = Math.PI / 6.0;
     var shallow = planarCompiler.compile(new MotionProgram([
-      MotionOp.MoveL(new Pose3(0.05, 0.0), "work", 0.1, Blend.ToleranceBlend(0.001)),
-      MotionOp.MoveL(new Pose3(0.05 + 0.05 * Math.cos(turn), 0.05 * Math.sin(turn)), "work", 0.1, Blend.ExactStop)
+      MotionOp.MoveL(new Transform3(0.05, 0.0), "work", 0.1, Blend.ToleranceBlend(0.001)),
+      MotionOp.MoveL(new Transform3(0.05 + 0.05 * Math.cos(turn), 0.05 * Math.sin(turn)), "work", 0.1, Blend.ExactStop)
     ]),
       [for (_ in 0...6) 0.0],
       Int64.ofInt(504));
@@ -2470,10 +2471,10 @@ class ProgramTests extends MotionKitTestSupport {
   }
 
   public function testMotionProgramContracts():Void {
-    var pose = new Pose3(0.2, 0.1, 0.3);
+    var pose = new Transform3(0.2, 0.1, 0.3);
     var path = new PosePath("work",
-      [new PoseLine(new PoseWaypoint(new Pose3(0.0, 0.0, 0.0), 0.005, 0.02),
-      new PoseWaypoint(new Pose3(0.1, 0.0, 0.0), 0.005, 0.02),
+      [new PoseLine(new PoseWaypoint(new Transform3(0.0, 0.0, 0.0), 0.005, 0.02),
+      new PoseWaypoint(new Transform3(0.1, 0.0, 0.0), 0.005, 0.02),
       OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -2484,7 +2485,7 @@ class ProgramTests extends MotionKitTestSupport {
     var program = new MotionProgram([
       MotionOp.MoveJ(MoveTarget.JointTarget([0.1, -0.2]), new MotionOptions(1.0, 2.0), Blend.ExactStop),
       MotionOp.MoveL(pose, "work", 0.2, Blend.ToleranceBlend(0.002)),
-      MotionOp.MoveC(new Pose3(0.25, 0.15, 0.3), new Pose3(0.3, 0.1, 0.3), "work", 0.15, Blend.ExactStop),
+      MotionOp.MoveC(new Transform3(0.25, 0.15, 0.3), new Transform3(0.3, 0.1, 0.3), "work", 0.15, Blend.ExactStop),
       MotionOp.FollowPath(path, "work", 0.1, events),
       MotionOp.SetOutput("sprayer.enabled", EventValue.Digital(false)),
       MotionOp.WaitInput("sprayer.ready", InputPredicate.Equals(EventValue.Digital(true)), 2.0)
@@ -2529,13 +2530,13 @@ private class SeededPoseProbeSolver extends WristBranchSolver {
     this.rejectSeed = rejectSeed;
   }
 
-  override public function solvePose(target:Pose3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     solveCalls++;
     return rejectSeed ? null : super.solvePose(target, seed, tolerance, freedom);
   }
 
-  override public function sampleCandidates(target:Pose3,
+  override public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):Array<Array<Float>> {

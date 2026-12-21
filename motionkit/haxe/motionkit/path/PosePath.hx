@@ -1,8 +1,8 @@
 package motionkit.path;
 
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.program.MotionPath;
+import spatialkit.Transform3;
 
 /** Ordered path in one explicit frame, measured in metres of path progress. */
 class PosePath implements MotionPath {
@@ -107,7 +107,7 @@ class PosePath implements MotionPath {
     return result;
   }
 
-  public function poseAt(distance:Float):Pose3 return waypointAt(distance).pose;
+  public function poseAt(distance:Float):Transform3 return waypointAt(distance).pose;
 
   /** The first primitive that ends at or after `distance` (the last one past the end), by bisection. */
   public function indexAt(distance:Float):Int {

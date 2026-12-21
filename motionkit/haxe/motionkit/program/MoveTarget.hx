@@ -1,6 +1,7 @@
 package motionkit.program;
 
-import motionkit.kinematics.Pose3;
+import spatialkit.Transform3;
+
 
 /** Joint-space or framed Cartesian endpoint for a MoveJ operation. */
 enum MoveTarget {
@@ -12,5 +13,5 @@ enum MoveTarget {
     pair) moving with it. `MotionOptions` limits are the driven joint's; the followers' are in proportion.
   **/
   JointOffset(joint:Int, delta:Float);
-  PoseTarget(pose:Pose3, frameId:String, configurationHint:Null<Array<Float>>);
+  PoseTarget(pose:Transform3, frameId:String, configurationHint:Null<Array<Float>>);
 }

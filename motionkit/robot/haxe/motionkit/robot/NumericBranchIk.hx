@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
@@ -39,18 +38,18 @@ class NumericBranchIk implements AnalyticIk {
   }
   public function family():String return "numeric-fallback";
   public function jointCount():Int return group.group.count();
-  public function forward(q:Array<Float>):Pose3 {
+  public function forward(q:Array<Float>):spatialkit.Transform3 {
     var t = group.tcpPose(q), p = t.translation, r = t.rotation;
-    return new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
+    return new spatialkit.Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
   }
-  public function branches(target:Pose3,
+  public function branches(target:spatialkit.Transform3,
       seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> return branchesFromNeighbours(target,
     [seed],
     seed,
     freedom);
 
   /** Neighbour seeds precede the deterministic fixed set; external coordinates stay held. */
-  public function branchesFromNeighbours(target:Pose3,
+  public function branchesFromNeighbours(target:spatialkit.Transform3,
       neighbours:Array<Array<Float>>,
       cell:Array<Float>,
       ?freedom:OrientationPolicy,

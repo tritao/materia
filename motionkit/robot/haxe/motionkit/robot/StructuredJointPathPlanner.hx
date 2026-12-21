@@ -25,9 +25,9 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   final clearance:Null<ClearanceWorld>;
   final collisionRounds:Int;
   final contact:Bool;
-  final contactPose:Null<motionkit.kinematics.Pose3->Bool>;
+  final contactPose:Null<spatialkit.Transform3->Bool>;
   /** Proves contact permission throughout a TCP position ball. */
-  final contactGuard:Null<(motionkit.kinematics.Pose3, Float) -> Bool>;
+  final contactGuard:Null<(spatialkit.Transform3, Float) -> Bool>;
   final retreat:Null<Array<Float>>;
   final weights:Null<Array<Float>>;
   final rollWeight:Float;
@@ -44,8 +44,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       ?weights:Array<Float>,
       rollWeight:Float = 0,
       ?preferenceSource:ManipulatorKinematics,
-      ?contactPose:motionkit.kinematics.Pose3->Bool,
-      ?contactGuard:(motionkit.kinematics.Pose3, Float) -> Bool) {
+      ?contactPose:spatialkit.Transform3->Bool,
+      ?contactGuard:(spatialkit.Transform3, Float) -> Bool) {
     if (group == null
       || collisionRounds < 1) throw "Joint path planner requires a compiled group and positive collision round budget";
     if (!Math.isFinite(rollWeight) || rollWeight < 0) throw "Roll motion cost must be finite and nonnegative";
@@ -172,7 +172,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   function contactAt(q:Array<Float>):Bool {
     if (contactPose == null) return contact;
     var fk = group.tcpPose(q);
-    return contactPose(new motionkit.kinematics.Pose3(fk.translation.x,
+    return contactPose(new spatialkit.Transform3(fk.translation.x,
       fk.translation.y,
       fk.translation.z,
       fk.rotation.x,
@@ -218,7 +218,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     var neighbourhood:Null<(Array<Float>,
       Float) -> Bool> = guard == null ? null : (q:Array<Float>, reach:Float) -> {
         var fk = group.tcpPose(q);
-        return guard(new motionkit.kinematics.Pose3(fk.translation.x,
+        return guard(new spatialkit.Transform3(fk.translation.x,
           fk.translation.y,
           fk.translation.z,
           fk.rotation.x,

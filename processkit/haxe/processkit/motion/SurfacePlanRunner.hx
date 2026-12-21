@@ -6,7 +6,6 @@ import motionkit.MotionOptions;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
@@ -144,8 +143,8 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public function firedEvents():Array<FiredProcessEvent> return motion.firedEvents();
   public function jointIndices():Array<Int> return motion.jointIndices.copy();
 
-  static function pose(transform:Transform3):Pose3 {
+  static function pose(transform:Transform3):spatialkit.Transform3 {
     var p = transform.translation, q = transform.rotation;
-    return new Pose3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
 }

@@ -3,7 +3,6 @@ import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Quat;
@@ -29,10 +28,10 @@ class ReferenceCartesianReview {
       new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
     var solver = new ReferenceKinematics(arm);
     var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
-    var start = new Pose3(0.45, 0.15, 0.45, 1, 0, 0, 0);
+    var start = new spatialkit.Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial = solver.solvePose(start, [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
     check(initial != null, '$id cannot reach the common comparison start');
-    var poses = [for (i in 0...21) new Pose3(start.x + 0.001 * i,
+    var poses = [for (i in 0...21) new spatialkit.Transform3(start.x + 0.001 * i,
       start.y,
       start.z,
       start.qx,

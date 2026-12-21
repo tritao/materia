@@ -6,6 +6,7 @@
   "sourceRoots": ["src"],
   "dependencies": {
     "cnckit": { "path": ".." },
+    "spatialkit": { "path": "../../spatialkit" },
     "toolpathkit-motion": { "path": "../../toolpathkit/motion" }
   },
   "target": "host",

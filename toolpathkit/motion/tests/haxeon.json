@@ -36,6 +36,9 @@
     },
     "robotkit": {
       "path": "../../../robotkit"
+    },
+    "spatialkit": {
+      "path": "../../../spatialkit"
     }
   },
   "target": "host",

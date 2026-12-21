@@ -1,9 +1,9 @@
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PathPoint;
 import motionkit.path.PathPrimitive;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
+import spatialkit.Transform3;
 
 /** Exact geometric primitive for MotionKit's circular compiler test. */
 class TestCircularPosePrimitive implements PosePrimitive {
@@ -25,7 +25,7 @@ class TestCircularPosePrimitive implements PosePrimitive {
     distance);
   public function waypointAt(distance:Float):PoseWaypoint return waypoint(geometry.pointAt(distance));
 
-  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(new Pose3(point.x, point.y, point.z),
+  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(new Transform3(point.x, point.y, point.z),
     0.0005,
     0.02);
 }

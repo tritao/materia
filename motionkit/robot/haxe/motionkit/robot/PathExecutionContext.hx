@@ -1,11 +1,11 @@
 package motionkit.robot;
 
-import motionkit.kinematics.Pose3;
 import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingSnapshot;
 import motionkit.trajectory.ExecutionPlanContext;
 import motionkit.trajectory.Trajectory;
+import spatialkit.Transform3;
 import std.Int64;
 
 /** Flat progress metadata for one materialized publication. Geometry is owned
@@ -23,7 +23,7 @@ class PathExecutionContext implements ExecutionPlanContext {
   public final shaped:Bool;
   /** Immutable reserved/consumed geometry allowance in each joint's own units. */
   public final retimingBudget:Null<RetimingErrorBudget>;
-  final authoredPolyline:Null<Array<Pose3>>;
+  final authoredPolyline:Null<Array<Transform3>>;
   var disposed = false;
   var checkHistory:Null<PlanCheckHistory>;
 
@@ -35,7 +35,7 @@ class PathExecutionContext implements ExecutionPlanContext {
       feed:Float,
       opIndex:Int,
       shaped:Bool,
-      ?authoredPolyline:Array<Pose3>,
+      ?authoredPolyline:Array<Transform3>,
       blendTolerance:Float = 0.0,
       ?retimingBudget:RetimingErrorBudget) {
     if (distance == null || distance.jointCount() != 1 || (path == null) != (curve == null)
@@ -84,7 +84,7 @@ class PathExecutionContext implements ExecutionPlanContext {
       feed:Float,
       opIndex:Int,
       shaped:Bool,
-      ?authoredPolyline:Array<Pose3>,
+      ?authoredPolyline:Array<Transform3>,
       blendTolerance:Float = 0.0,
       ?retimingBudget:RetimingErrorBudget):PathExecutionContext {
     if (timing == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(lagNs,
@@ -169,7 +169,7 @@ class PathExecutionContext implements ExecutionPlanContext {
       throw error;
     }
   }
-  public function referencePolyline():Null<Array<Pose3>> {
+  public function referencePolyline():Null<Array<Transform3>> {
     live();
     return authoredPolyline == null ? null : authoredPolyline.copy();
   }

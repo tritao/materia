@@ -3,11 +3,11 @@ package processkit.session;
 import collisionkit.CollisionWorld;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.planner.MotionPlan;
 import motionkit.planner.MotionPlanner;
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.RrtConnect;
+import spatialkit.Transform3;
 
 typedef ScrewEscapeMargin = {
   var first:Int;
@@ -51,7 +51,8 @@ class ScrewEscapePlanner implements MotionPlanner {
     var tolerance = new IkTolerance(0.00005, 0.001, 300, 0.03);
     for (i in 1...count + 1) {
       var t = i / count;
-      var target = new Pose3(from.x + dx * t, from.y + dy * t, from.z + dz * t, from.qx, from.qy, from.qz, from.qw);
+      var target = new Transform3(from.x + dx * t, from.y + dy * t, from.z + dz * t, from.qx, from.qy, from.qz,
+        from.qw);
       var next = solver.solvePose(target, previous, tolerance);
       if (next == null) return failed('withdrawal is unreachable at sample $i of $count', began);
       var checkBegan = Sys.time(), invalid = escapeInvalid(next);

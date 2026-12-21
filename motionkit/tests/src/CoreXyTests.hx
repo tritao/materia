@@ -1,34 +1,34 @@
-import motionkit.path.OrientationPolicy;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import std.Int64;
 import materia.project.SceneArtifact;
 import motionkit.MotionOptions;
-import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.AffineJointMap;
+import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
+import motionkit.path.OrientationPolicy;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.PlanCheck;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
+import motionkit.robot.PlanCheck;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import motionkit.trajectory.ValidationLimits;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.PlanDiagnostic;
 import motionkit.trajectory.Trajectory;
+import motionkit.trajectory.ValidationLimits;
 import robotkit.model.Joint;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Transform3;
+import std.Int64;
 
 /** The two axes of a Cartesian machine as a two-joint chain: the pose is where the joints are. */
 class CartesianSolver implements KinematicsSolver {
@@ -36,13 +36,13 @@ class CartesianSolver implements KinematicsSolver {
   public function affineMap():Null<AffineJointMap> return null;
   public function fork():KinematicsSolver return this;
   public function jointCount():Int return 2;
-  public function forward(q:Array<Float>):Pose3 return new Pose3(q[0], q[1]);
-  public function solvePose(target:Pose3,
+  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0], q[1]);
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> return [
         target.x,
         target.y
       ];
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [[
         target.x,
         target.y

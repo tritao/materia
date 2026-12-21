@@ -3,8 +3,8 @@ package motionkit.robot;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.PathSolution;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import spatialkit.Transform3;
 
 /** One configuration in the beam: its cheapest cost from the path's start, and the previous sample's candidate it came from. */
 private class Candidate {
@@ -84,7 +84,7 @@ class RedundancyResolver {
     return new PathSolution(result, refined == null ? null : refined.rates);
   }
 
-  function grow(target:Pose3,
+  function grow(target:Transform3,
       previous:Array<Candidate>,
       steps:Array<Float>,
       weights:Array<Float>,

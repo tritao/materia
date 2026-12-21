@@ -5,7 +5,6 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Quat;
@@ -38,7 +37,7 @@ class ComparisonReview {
       new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
     check(arm.group.count() == 6, "Six joints per comparison arm");
     var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 500, 0.005);
-    var target = new Pose3(0.45, 0.15, 0.45, 1, 0, 0, 0);
+    var target = new spatialkit.Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial:Array<Float> = null;
     for (seed in [
       [0.2, -0.8, 1.0, 0.1, -0.6, 0.2],
@@ -52,7 +51,7 @@ class ComparisonReview {
     check(initial != null, id + " cannot reach comparison task");
     var samples:Array<Array<Float>> = [], maxPosition = 0.0, maxAngle = 0.0, maxJump = 0.0;
     for (i in 0...21) {
-      var wanted = new Pose3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
+      var wanted = new spatialkit.Transform3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
       var q = solver.solvePose(wanted, i == 0 ? initial : samples[i - 1], tolerance);
       check(q != null, id + " lost Cartesian sample " + i);
       var actual = solver.forward(q);

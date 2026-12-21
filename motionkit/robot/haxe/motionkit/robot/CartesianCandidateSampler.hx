@@ -1,12 +1,11 @@
 package motionkit.robot;
 
-import motionkit.kinematics.SixAxisConfiguration;
-
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
+import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.OrientationPolicy;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** One native Cartesian orientation/branch/lift call, with model-derived limits. */
 class CartesianCandidateSampler {
@@ -45,7 +44,7 @@ class CartesianCandidateSampler {
       limits.set_periodic(i, i >= 3 ? 1 : 0);
     }
   }
-  public function sample(target:Pose3,
+  public function sample(target:Transform3,
       seed:Array<Float>,
       freedom:OrientationPolicy,
       rollCount:Int = 12,

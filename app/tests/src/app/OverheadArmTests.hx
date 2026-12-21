@@ -1,12 +1,12 @@
 package app;
 
 
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import processkit.session.MissionPlayer;
 import robotkit.world.RobotWorld;
+import spatialkit.Transform3;
 
 @:access(app.ProjectSourceTests) @:access(processkit.session.MissionPlayer) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {
@@ -56,7 +56,7 @@ import robotkit.world.RobotWorld;
           seed[xyz[0]] = Math.max(0.0, Math.min(3.0, x));
           seed[xyz[1]] = Math.max(0.0, Math.min(1.5, y));
           seed[xyz[2]] = 0.15;
-          var target = new Pose3(x,
+          var target = new Transform3(x,
             workY + y,
             pick.z / 1000 + 0.05,
             reference.qx,
@@ -126,7 +126,7 @@ import robotkit.world.RobotWorld;
     check(motion.completed && motion.failure == null, "Overhead coordinated entry: " + motion.failure);
     var start = solver.forward(entry);
     var delta = [2.6, 1.2, -0.15];
-    var stop = new Pose3(start.x + delta[0],
+    var stop = new Transform3(start.x + delta[0],
       start.y + delta[1],
       start.z + delta[2],
       start.qx,
@@ -143,7 +143,7 @@ import robotkit.world.RobotWorld;
     solver.preferredPosture = entry;
     // A narrow moving external corridor exercises all three axes without a
     // Cartesian product over the whole table at every 2 mm task sample.
-    var rule:(Int, Float, Pose3) -> Array<motionkit.robot.ExternalAxisGrid.ExternalAxisRange> = (sample,
+    var rule:(Int, Float, Transform3) -> Array<motionkit.robot.ExternalAxisGrid.ExternalAxisRange> = (sample,
       distance, pose) -> {
         var fraction = distance / path.length();
         var widths = [0.02, 0.01, 0.005];

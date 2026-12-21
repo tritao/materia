@@ -1,6 +1,5 @@
 package processkit.screwdriving;
 
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
@@ -35,7 +34,7 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
   }
   function startMove(target:Transform3, contact:Bool):Void {
     var p = target.translation, q = target.rotation;
-    var pose = new Pose3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    var pose = new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
     var prepare = prepareTravel;
     if (!contact && prepare != null) {
       var problem = prepare();
@@ -53,7 +52,7 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
         configuration));
       return;
     }
-    motion.run(new MotionProgram([MotionOp.MoveL(new Pose3(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
+    motion.run(new MotionProgram([MotionOp.MoveL(new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
       motion.compiler.frameId,
       contact ? contactSpeed : travelSpeed,
       Blend.ExactStop,

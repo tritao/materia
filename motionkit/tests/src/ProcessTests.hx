@@ -12,7 +12,6 @@ import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
@@ -59,21 +58,21 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testPoseProcessPath():Void {
-    var a = new PoseWaypoint(new Pose3(), 0.001, 0.01);
-    var b = new PoseWaypoint(new Pose3(1.0, 0.0, 0.0), 0.002, 0.02);
+    var a = new PoseWaypoint(new spatialkit.Transform3(), 0.001, 0.01);
+    var b = new PoseWaypoint(new spatialkit.Transform3(1.0, 0.0, 0.0), 0.002, 0.02);
     var path = new PosePath("work", [new PoseLine(a, b, OrientationPolicy.Interpolated, 0.1, 0.2)]);
     near(path.length(), 1.0, "line length", 1e-9);
     near(path.poseAt(0.5).x, 0.5, "line midpoint", 1e-9);
     near(path.waypointAt(1.0).positionTolerance, 0.002, "endpoint tolerance", 1e-9);
-    var arc = new PoseArc(new PoseWaypoint(new Pose3(1, 0, 0), 0.001, 0.01),
-      new PoseWaypoint(new Pose3(0, 1, 0), 0.001, 0.01),
-      new PoseWaypoint(new Pose3(-1, 0, 0), 0.001, 0.01),
+    var arc = new PoseArc(new PoseWaypoint(new spatialkit.Transform3(1, 0, 0), 0.001, 0.01),
+      new PoseWaypoint(new spatialkit.Transform3(0, 1, 0), 0.001, 0.01),
+      new PoseWaypoint(new spatialkit.Transform3(-1, 0, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.2);
     near(arc.length(), Math.PI, "semicircle length", 1e-9);
     near(arc.waypointAt(arc.length() / 2).pose.y, 1.0, "arc through via", 1e-9);
     var rotated = new PoseLine(a,
-      new PoseWaypoint(new Pose3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
+      new PoseWaypoint(new spatialkit.Transform3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.1,
       0.2);
@@ -395,7 +394,7 @@ class ProcessTests extends MotionKitTestSupport {
       [for (scale in scales) 0.5 * scale],
       ids,
       blueprint.model.couplings);
-    var pose = (point:PathPoint) -> new PoseWaypoint(new Pose3(point.x, point.y, point.z), 0.005, 0.02);
+    var pose = (point:PathPoint) -> new PoseWaypoint(new spatialkit.Transform3(point.x, point.y, point.z), 0.005, 0.02);
     var programPath = new PosePath("work",
       [
         new PoseLine(pose(new PathPoint(0.03, 0.02, 0.025)),

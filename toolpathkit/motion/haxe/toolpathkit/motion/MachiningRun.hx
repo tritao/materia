@@ -2,7 +2,6 @@ package toolpathkit.motion;
 
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.program.Blend;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
@@ -10,6 +9,7 @@ import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.SessionState;
 import processkit.ProcessPathSlice;
+import spatialkit.Transform3;
 
 /** Runs a machining program and prepares a safe mid-path continuation. */
 class MachiningRun {
@@ -105,8 +105,8 @@ class MachiningRun {
     var target = continuation.waypointAt(0.0).pose;
     if (clearance != null) {
       var here = motion.compiler.solver.forward(currentJoints());
-      var up = new Pose3(here.x, here.y, clearance);
-      var across = new Pose3(target.x, target.y, clearance);
+      var up = new Transform3(here.x, here.y, clearance);
+      var across = new Transform3(target.x, target.y, clearance);
       if (Math.abs(here.z - clearance) > 1e-9) result.push(MotionOp.MoveL(up,
         frame,
         recipe.approachFeed,

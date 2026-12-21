@@ -1,7 +1,6 @@
 package processkit;
 
 import motionkit.MotionOptions;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
@@ -76,9 +75,9 @@ class ProbeMotionPlanner {
     return clearance == null ? null : clearance.sweep(from, to, contact, jointStep);
   }
 
-  static function pose(frame:Transform3):Pose3 {
+  static function pose(frame:Transform3):spatialkit.Transform3 {
     var t = frame.translation, r = frame.rotation;
-    return new Pose3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
+    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
   }
 
   /** Check actual time-law samples and their short swept edges, not just the requested endpoints. */
@@ -290,7 +289,7 @@ class ProbeMotionPlanner {
     var analytic:Null<motionkit.robot.EaikKinematics> = Std.isOfType(inverse,
       motionkit.robot.EaikKinematics) ? cast inverse : null;
     var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
-    function closest(target:motionkit.kinematics.Pose3, seed:Array<Float>):Null<Array<Float>> {
+    function closest(target:spatialkit.Transform3, seed:Array<Float>):Null<Array<Float>> {
       if (analytic == null) return inverse.solvePose(target, seed, compiler.ikTolerance);
       var best:Null<motionkit.robot.AnalyticIk.AnalyticBranch> = null, bestCost = Math.POSITIVE_INFINITY;
       for (branch in analytic.branches(target, seed)) {

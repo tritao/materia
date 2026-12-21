@@ -3,7 +3,6 @@ package motionkit.robot;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
@@ -14,6 +13,7 @@ import robotkit.execution.FiredProcessEvent;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 
 /**
  * Picks and places with an arm: a motion program that comes to the contact point along an approach
@@ -43,7 +43,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
   /** The arm's home joints, in its chain order, and the tool's pose there in the base frame. */
   public final home:Array<Float>;
-  public final homePose:Pose3;
+  public final homePose:Transform3;
   public final approachHeight:Float;
   public final travelSpeed:Float;
   public final contactSpeed:Float;
@@ -114,7 +114,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public function new(motion:ManipulatorMotion,
       channel:String,
       home:Array<Float>,
-      homePose:Pose3,
+      homePose:Transform3,
       approachHeight:Float,
       travelSpeed:Float,
       contactSpeed:Float,
@@ -122,7 +122,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       pressDepth:Float,
       openBeforePick:Bool = false) {
     if (motion == null || channel == null || channel.length == 0 || home == null
-      || homePose == null || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0)
+      || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0)
       || !(pressDepth >= 0)) throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
     this.motion = motion;
     this.channel = channel;
@@ -149,8 +149,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     var policy = orientation == null ? OrientationPolicy.FreeAboutTool : OrientationPolicy.Fixed;
     var abovePoint = contact.add(lift.scale(approachHeight));
     var atPoint = contact.sub(lift.scale(hold ? pressDepth : 0.0));
-    var above = new Pose3(abovePoint.x, abovePoint.y, abovePoint.z, q.x, q.y, q.z, q.w);
-    var at = new Pose3(atPoint.x, atPoint.y, atPoint.z, q.x, q.y, q.z, q.w);
+    var above = new Transform3(abovePoint.x, abovePoint.y, abovePoint.z, q.x, q.y, q.z, q.w);
+    var at = new Transform3(atPoint.x, atPoint.y, atPoint.z, q.x, q.y, q.z, q.w);
     var ops:Array<MotionOp> = [];
     if (hold && openBeforePick) {
       ops.push(MotionOp.SetOutput(channel, EventValue.Digital(false)));

@@ -95,8 +95,8 @@ class RrtVisibilityTests extends MotionKitTestSupport {
   }
   public function testPoseSampling():Void {
     var angle = 0.23;
-    var start = new motionkit.kinematics.Pose3(0, 0, 0, 0, 0, 0, 1);
-    var end = new motionkit.kinematics.Pose3(0.003, 0, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2));
+    var start = new spatialkit.Transform3(0, 0, 0, 0, 0, 0, 1);
+    var end = new spatialkit.Transform3(0.003, 0, 0, Math.sin(angle / 2), 0, 0, Math.cos(angle / 2));
     var line = new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(start, 1e-4, 1e-4),
       new motionkit.path.PoseWaypoint(end, 1e-4, 1e-4),
       motionkit.path.OrientationPolicy.Interpolated,

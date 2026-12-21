@@ -33,6 +33,9 @@
     },
     "robotkit": {
       "path": "../../robotkit"
+    },
+    "spatialkit": {
+      "path": "../../spatialkit"
     }
   },
   "native": {

@@ -188,8 +188,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       new motionkit.path.PathPoint(0.1, 0.001, 0)
     ]);
     var path = new motionkit.path.PosePath("work",
-      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0), 0.002, 0.02),
-      new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.002, 0.02),
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0), 0.002, 0.02),
+      new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0.1), 0.002, 0.02),
       motionkit.path.OrientationPolicy.Fixed,
       0.02,
       0.02)]);
@@ -303,8 +303,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         0.05);
       compiler.maximumPathPlanSeconds = 0.05;
       var path = new motionkit.path.PosePath("work",
-        [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
-        new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
+        [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0.0), 0.005, 0.02),
+        new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0.1), 0.005, 0.02),
         motionkit.path.OrientationPolicy.Fixed,
         0.1,
         0.1)]);
@@ -416,8 +416,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       limits.jerk(joint, 10);
     }
     var path = new motionkit.path.PosePath("work",
-      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0), 0.005, 0.02),
-      new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(2.0), 0.005, 0.02),
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0), 0.005, 0.02),
+      new motionkit.path.PoseWaypoint(new spatialkit.Transform3(2.0), 0.005, 0.02),
       motionkit.path.OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -475,8 +475,8 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       null,
       0.05);
     var path = new motionkit.path.PosePath("work",
-      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.0), 0.005, 0.02),
-      new motionkit.path.PoseWaypoint(new motionkit.kinematics.Pose3(0.1), 0.005, 0.02),
+      [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0.0), 0.005, 0.02),
+      new motionkit.path.PoseWaypoint(new spatialkit.Transform3(0.1), 0.005, 0.02),
       motionkit.path.OrientationPolicy.Fixed,
       0.1,
       0.1)]);

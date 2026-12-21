@@ -3,11 +3,11 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 import motionkit.robot.ExternalAxisGrid.ExternalAxisRange;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Combined native serial-arm sampling, including model-derived external transforms. */
 class SerialCandidateSampler {
@@ -33,7 +33,7 @@ class SerialCandidateSampler {
     for (candidate in candidates) candidate.labelArm(model.armIndices);
     return candidates;
   }
-  public function sample(target:Pose3,
+  public function sample(target:Transform3,
       seed:Array<Float>,
       freedom:OrientationPolicy,
       ranges:Array<ExternalAxisRange>,

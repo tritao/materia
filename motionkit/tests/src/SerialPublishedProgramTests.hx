@@ -1,9 +1,8 @@
-import std.Int64;
+import RobotKitRuntime;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
@@ -28,10 +27,11 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.simulation.SimulatedRobot;
-import RobotKitRuntime;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Transform3;
+import std.Int64;
 
 /** Referenced Cartesian motion fixture: the real runner, UART and device own
  * publication, HOLD and restart. Synthetic drive/grid claims, no homing claim.
@@ -118,8 +118,8 @@ import RobotKitRuntime;
     }
     try {
       var path = new PosePath("work",
-        [new PoseLine(new PoseWaypoint(new Pose3(), 1e-5, 1e-5),
-        new PoseWaypoint(new Pose3(0.04, 0.01), 1e-5, 1e-5),
+        [new PoseLine(new PoseWaypoint(new Transform3(), 1e-5, 1e-5),
+        new PoseWaypoint(new Transform3(0.04, 0.01), 1e-5, 1e-5),
         OrientationPolicy.Interpolated,
         0.01,
         0.01)]);

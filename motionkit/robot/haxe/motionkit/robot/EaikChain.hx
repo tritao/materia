@@ -2,7 +2,6 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.JointType;
@@ -75,7 +74,7 @@ class EaikChain {
       throw 'EAIK has no supported decomposition for this compiled 6R chain (${made.status})';
     owner = made.out_solver;
   }
-  public function localTarget(target:Pose3, seed:Array<Float>):mk_analytic_pose {
+  public function localTarget(target:spatialkit.Transform3, seed:Array<Float>):mk_analytic_pose {
     if (seed == null
       || seed.length != group.group.count() || target == null) throw "EAIK target requires a complete lattice cell";
     var requested = new Transform3(new Vec3(target.x, target.y, target.z),

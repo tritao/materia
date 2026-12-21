@@ -1,7 +1,6 @@
 import kinematicskit.LinearAlgebra;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
@@ -35,20 +34,20 @@ class ToolFreedomTests extends MotionKitTestSupport {
   }
 
   public function testFreeSpinPath():Void {
-    var rounded = new Pose3(0, 0, 0, 0.1, 0.2, 0.3, Math.sqrt(0.86) * (1 - 1e-15));
+    var rounded = new spatialkit.Transform3(0, 0, 0, 0.1, 0.2, 0.3, Math.sqrt(0.86) * (1 - 1e-15));
     near(motionkit.path.PoseMath.angle(rounded, rounded), 0, "Identical rounded quaternion has zero error", 1e-12);
     near(ToolFreedom.orientationError(rounded, rounded, OrientationPolicy.FreeAboutTool),
       0,
       "Identical rounded tool axis has zero error",
       1e-12);
-    var small = new Pose3(0, 0, 0, 0, 0, Math.sin(5e-10), Math.cos(5e-10));
-    near(motionkit.path.PoseMath.angle(new Pose3(0, 0, 0, 0, 0, 0, 1), small),
+    var small = new spatialkit.Transform3(0, 0, 0, 0, 0, Math.sin(5e-10), Math.cos(5e-10));
+    near(motionkit.path.PoseMath.angle(new spatialkit.Transform3(0, 0, 0, 0, 0, 0, 1), small),
       1e-9,
       "Tiny distinct rotations remain distinguishable",
       1e-15);
     var solver = cartesian(true);
     var seed = [0.0, 0.0, 0.0, 0.0];
-    var target = new Pose3(0.2, 0.1, 0.1, 0, 0, Math.sin(0.5), Math.cos(0.5));
+    var target = new spatialkit.Transform3(0.2, 0.1, 0.1, 0, 0, Math.sin(0.5), Math.cos(0.5));
     var tolerance = new IkTolerance(1e-5, 1e-5, 200, 0.01);
     check(solver.solvePose(target, seed, tolerance, OrientationPolicy.Interpolated) == null,
       "XYZ+C cannot follow spin beyond its C travel");
@@ -65,7 +64,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     near(rate[0], 1, "Differential IK retains the position row", 1e-8);
     near(rate[3], 0, "Differential IK leaves unneeded C still", 1e-12);
     solver.preferredOrientation = target;
-    var preferred = solver.solvePose(new Pose3(target.x, target.y, target.z),
+    var preferred = solver.solvePose(new spatialkit.Transform3(target.x, target.y, target.z),
       seed,
       tolerance,
       OrientationPolicy.FreeAboutTool);
@@ -108,7 +107,8 @@ class ToolFreedomTests extends MotionKitTestSupport {
       Int64.ofInt(21));
     check(line.blocks[0].plans.length == 1, "MoveL carries its explicit freedom into planning");
     line.dispose();
-    var middle = new PoseWaypoint(new Pose3(0.1, 0.05, 0.05, 0, 0, Math.sin(0.2), Math.cos(0.2)), 1e-4, 1e-4);
+    var middle = new PoseWaypoint(new spatialkit.Transform3(0.1, 0.05, 0.05, 0, 0, Math.sin(0.2), Math.cos(0.2)), 1e-4,
+      1e-4);
     var segmented = new PosePath("work",
       [
         new PoseLine(new PoseWaypoint(solver.forward(seed), 1e-4, 1e-4),
@@ -124,8 +124,10 @@ class ToolFreedomTests extends MotionKitTestSupport {
     check(joined.blocks[0].plans.length == 1,
       "Continuous path tolerates a change in the free spin rate at its junction");
     joined.dispose();
-    var fullMiddle = new PoseWaypoint(new Pose3(0.1, 0.05, 0.05, 0, 0, Math.sin(0.01), Math.cos(0.01)), 1e-4, 1e-4);
-    var fullEnd = new PoseWaypoint(new Pose3(0.2, 0.1, 0.1, 0, 0, Math.sin(0.05), Math.cos(0.05)), 1e-4, 1e-4);
+    var fullMiddle = new PoseWaypoint(new spatialkit.Transform3(0.1, 0.05, 0.05, 0, 0, Math.sin(0.01), Math.cos(0.01)),
+      1e-4, 1e-4);
+    var fullEnd = new PoseWaypoint(new spatialkit.Transform3(0.2, 0.1, 0.1, 0, 0, Math.sin(0.05), Math.cos(0.05)), 1e-4,
+      1e-4);
     var hardSpin = new PosePath("work",
       [
         new PoseLine(new PoseWaypoint(solver.forward(seed), 1e-4, 1e-4),
@@ -146,7 +148,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
   public function testNumericalZeroMove():Void {
     var solver = cartesian(true);
     var seed = [0.1, 0.1, 0.1, 0.0];
-    var target = new Pose3(seed[0] + 1e-16, seed[1], seed[2], 0, 0, Math.sin(0.5), Math.cos(0.5));
+    var target = new spatialkit.Transform3(seed[0] + 1e-16, seed[1], seed[2], 0, 0, Math.sin(0.5), Math.cos(0.5));
     var compiled = compilerFor(solver).compile(new MotionProgram([
       MotionOp.SetOutput("torch.enable", motionkit.event.EventValue.Digital(true)),
       MotionOp.MoveL(target, "work", 0.1, Blend.ExactStop, OrientationPolicy.FreeAboutTool)
@@ -158,7 +160,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     var end = plan.evaluate(plan.durationSeconds).positions;
     for (i in 0...seed.length) near(end[i], seed[i], "Free spin at an unchanged tip holds the joints", 1e-12);
     compiled.dispose();
-    var rotated = new Pose3(seed[0] + 1e-16, seed[1], seed[2], 0, 0, Math.sin(0.05), Math.cos(0.05));
+    var rotated = new spatialkit.Transform3(seed[0] + 1e-16, seed[1], seed[2], 0, 0, Math.sin(0.05), Math.cos(0.05));
     var turn = compilerFor(solver).compile(new MotionProgram([MotionOp.MoveL(rotated, "work", 0.1, Blend.ExactStop,
       OrientationPolicy.Interpolated)]),
       seed,
@@ -173,7 +175,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
   public function testUnreachableTilt():Void {
     var solver = cartesian(false);
     var seed = [0.0, 0.0, 0.0];
-    var target = new Pose3(0.2, 0.1, 0.1, Math.sin(0.2), 0, 0, Math.cos(0.2));
+    var target = new spatialkit.Transform3(0.2, 0.1, 0.1, Math.sin(0.2), 0, 0, Math.cos(0.2));
     var compiler = compilerFor(solver);
     check(solver.solvePose(target, seed, new IkTolerance(), OrientationPolicy.Fixed) == null,
       "XYZ rejects a tilted fixed-orientation target");
@@ -186,7 +188,8 @@ class ToolFreedomTests extends MotionKitTestSupport {
       "A fixed-orientation MoveL cannot silently discard a tilted endpoint");
     var path = new PosePath("work",
       [new PoseLine(new PoseWaypoint(target, 1e-4, 1e-4),
-      new PoseWaypoint(new Pose3(0.3, 0.1, 0.1, target.qx, target.qy, target.qz, target.qw), 1e-4, 1e-4),
+      new PoseWaypoint(new spatialkit.Transform3(0.3, 0.1, 0.1, target.qx, target.qy, target.qz, target.qw), 1e-4,
+      1e-4),
       OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -206,8 +209,8 @@ class ToolFreedomTests extends MotionKitTestSupport {
   }
 
   public function testConeAndRedundancy():Void {
-    var actual = new Pose3(0, 0, 0);
-    var spun = new Pose3(0, 0, 0, Math.sin(0.5), 0, 0, Math.cos(0.5));
+    var actual = new spatialkit.Transform3(0, 0, 0);
+    var spun = new spatialkit.Transform3(0, 0, 0, Math.sin(0.5), 0, 0, Math.cos(0.5));
     near(ToolFreedom.orientationError(actual, spun,
       OrientationPolicy.Cone(motionkit.path.Direction3.of([0, 0, 2]), 0.2)),
       0,
@@ -219,10 +222,10 @@ class ToolFreedomTests extends MotionKitTestSupport {
     near(cone.orientationTolerance, 0.3, "Cone aperture becomes the IK orientation tolerance", 1e-12);
     var solver = cartesian(true, true);
     var start = [0.0, 0.0, 0.0, 0.0, 0.0];
-    var poses:Array<Pose3> = [], distances:Array<Float> = [], policies:Array<OrientationPolicy> = [];
+    var poses:Array<spatialkit.Transform3> = [], distances:Array<Float> = [], policies:Array<OrientationPolicy> = [];
     for (i in 0...11) {
       var t = i / 10;
-      poses.push(new Pose3(0.2 * t, 0.1 * t, 0, 0, 0, Math.sin(t * 0.5), Math.cos(t * 0.5)));
+      poses.push(new spatialkit.Transform3(0.2 * t, 0.1 * t, 0, 0, 0, Math.sin(t * 0.5), Math.cos(t * 0.5)));
       distances.push(0.224 * t);
       policies.push(OrientationPolicy.FreeAboutTool);
     }
@@ -348,7 +351,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
         "CA candidate preserves the wire direction",
         tolerance.orientation);
     }
-    var distances:Array<Float> = [], poses:Array<Pose3> = [], policies:Array<OrientationPolicy> = [];
+    var distances:Array<Float> = [], poses:Array<spatialkit.Transform3> = [], policies:Array<OrientationPolicy> = [];
     for (i in 0...11) {
       var q = goal.copy();
       q[1] += i * 0.002;

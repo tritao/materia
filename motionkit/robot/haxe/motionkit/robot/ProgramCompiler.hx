@@ -1,46 +1,46 @@
 package motionkit.robot;
 
-import std.Int64;
 import TrajectoryCore;
-import motionkit.kinematics.Twist6;
-import motionkit.path.PoseDerivatives;
-import robotkit.model.JointCoupling;
+import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
-import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.RedundantPathSolver;
-import motionkit.kinematics.Pose3;
-import motionkit.path.OrientationPolicy;
+import motionkit.kinematics.Twist6;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
+import motionkit.path.OrientationPolicy;
 import motionkit.path.PathPoint;
 import motionkit.path.PoseArc;
+import motionkit.path.PoseDerivatives;
 import motionkit.path.PoseLine;
 import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
 import motionkit.path.PoseWaypoint;
+import motionkit.planner.AffinePathTiming;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.PathTimingLimits;
-import motionkit.planner.ToppraPathTiming;
-import motionkit.planner.AffinePathTiming;
 import motionkit.planner.StreamingPathTimingBackend;
+import motionkit.planner.ToppraPathTiming;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
+import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
+import motionkit.robot.TimedMotionTransforms.TimedMotion;
+import motionkit.robot.TimedMotionTransforms;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import motionkit.trajectory.ExecutionPlan;
-import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.InputShaper;
 import motionkit.trajectory.ShaperImpulses;
-import motionkit.robot.TimedMotionTransforms;
-import motionkit.robot.TimedMotionTransforms.TimedMotion;
-import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
+import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import robotkit.model.JointCoupling;
+import spatialkit.Transform3;
+import std.Int64;
 
 /** Lowers an authored program to validated, exact-stop plans. */
 class ProgramCompiler {
@@ -562,7 +562,7 @@ class ProgramCompiler {
           requireFixedOrientation(solver.forward(q), [pose], freedom, index);
           var blended:Null<PosePath> = null;
           var blendTolerance = 0.0;
-          var blendNextPose:Null<Pose3> = null;
+          var blendNextPose:Null<Transform3> = null;
           switch blend {
             case ToleranceBlend(metres):
               blendTolerance = metres;
@@ -802,7 +802,7 @@ class ProgramCompiler {
       if (k == 0 && c.sections.length > 1 && Std.isOfType(jointPathPlanner, StructuredJointPathPlanner)) {
         var structured:StructuredJointPathPlanner = cast jointPathPlanner;
         var distances:Array<Float> = [],
-          poses:Array<Pose3> = [],
+          poses:Array<Transform3> = [],
           freedoms:Array<OrientationPolicy> = [],
           plannedOffset = 0.0;
         for (part in c.sections) {
@@ -1445,8 +1445,8 @@ class ProgramCompiler {
   }
 
   /** C3's planar corner geometry, retained as a typed pose path for IK. */
-  function blendLinear(start:Pose3,
-      corner:Pose3, end:Pose3, tolerance:Float, firstFeed:Float, secondFeed:Float):Null<PosePath> {
+  function blendLinear(start:Transform3,
+      corner:Transform3, end:Transform3, tolerance:Float, firstFeed:Float, secondFeed:Float):Null<PosePath> {
     if (PoseMath.distance(start, corner) <= 1e-8 || PoseMath.distance(corner,
       end) <= 1e-8 || Math.abs(start.z - corner.z) > 1e-8 || Math.abs(corner.z - end.z) > 1e-8 || PoseMath.angle(start,
       corner) > 1e-8 || PoseMath.angle(corner,
@@ -1624,7 +1624,7 @@ class ProgramCompiler {
       feed:Float,
       authoredEvents:Array<PathEvent>,
       index:Int,
-      ?authoredPolyline:Array<Pose3>,
+      ?authoredPolyline:Array<Transform3>,
       ?blendTolerance:Float = 0.0,
       ?preplannedCurve:JointPathSamples,
       eventOffset:Float = 0.0,
@@ -1821,7 +1821,8 @@ class ProgramCompiler {
     angularResolution,
     solver.affineMap() != null);
 
-  function requireFixedOrientation(start:Pose3, targets:Array<Pose3>, freedom:Null<OrientationPolicy>, index:Int):Void {
+  function requireFixedOrientation(start:Transform3, targets:Array<Transform3>, freedom:Null<OrientationPolicy>,
+      index:Int):Void {
     switch freedom {
       case Fixed:
         for (target in targets) {
@@ -1876,7 +1877,7 @@ class ProgramCompiler {
 
   static function primitiveSpeedAt(path:PosePath,
       distance:Float):Float return path.primitives[path.indexAt(distance)].speedLimit();
-  static function orientationError(actual:Pose3, desired:Pose3, policy:OrientationPolicy):Float {
+  static function orientationError(actual:Transform3, desired:Transform3, policy:OrientationPolicy):Float {
     return ToolFreedom.orientationError(actual, desired, policy);
   }
   function zeros():Array<Float> return [for (_ in 0...solver.jointCount()) 0.0];
@@ -1917,7 +1918,7 @@ class PendingMotion {
   /** Path distances the task-space check inspects, and their exact times. */
   public final checkDistances:Array<Float>;
   public final checkTimes:Array<Float>;
-  public final authoredPolyline:Null<Array<Pose3>>;
+  public final authoredPolyline:Null<Array<Transform3>>;
   public final blendTolerance:Float;
   /** Where this motion starts along its op's path, when the op is split at corners. */
   public var distanceOffset:Float = 0.0;
@@ -1945,7 +1946,7 @@ class PendingMotion {
       path:Null<PosePath>,
       distances:Null<Array<Float>>,
       ?times:Array<Float>,
-      ?authoredPolyline:Array<Pose3>,
+      ?authoredPolyline:Array<Transform3>,
       ?blendTolerance:Float = 0.0,
       ?taskSampleDistances:Array<Float>,
       ?checkDistances:Array<Float>,

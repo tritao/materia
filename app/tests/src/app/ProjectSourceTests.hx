@@ -2385,7 +2385,7 @@ class ProjectSourceTests {
 
   /** PP1: model extraction and all legal branches on the authored gantry examples. */
   static function checkNativeCandidateSet(numeric:motionkit.robot.ManipulatorKinematics,
-      target:motionkit.kinematics.Pose3,
+      target:spatialkit.Transform3,
       q:Array<Float>,
       policy:motionkit.path.OrientationPolicy,
       candidates:Array<motionkit.robot.CartesianCandidateSampler.LatticeCandidate>):Void {
@@ -4322,7 +4322,7 @@ class ProjectSourceTests {
     }
     check(motion.completed && motion.failure == null, "track coordinated entry: " + motion.failure);
     var start = solver.forward(entry);
-    var stop = new motionkit.kinematics.Pose3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
+    var stop = new spatialkit.Transform3(start.x + 2.6, start.y, start.z, start.qx, start.qy, start.qz, start.qw);
     var path = new motionkit.path.PosePath(motionkit.robot.HandlingPlanRunner.FRAME,
       [new motionkit.path.PoseLine(new motionkit.path.PoseWaypoint(start, 0.002, 0.02),
       new motionkit.path.PoseWaypoint(stop, 0.002, 0.02),
@@ -6773,7 +6773,7 @@ class ProjectSourceTests {
       var rotation =
         MissionPlayer.yawRotation(yaw).multiply(mission.placementRotation(at.occurrence).multiply(grasp.toolRotation));
       var pose = new motionkit.robot.ManipulatorKinematics(group, 1e-8).forward(q);
-      var desired = new motionkit.kinematics.Pose3(pose.x,
+      var desired = new spatialkit.Transform3(pose.x,
         pose.y,
         pose.z,
         rotation.x,

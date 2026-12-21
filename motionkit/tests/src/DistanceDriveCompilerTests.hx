@@ -1,15 +1,14 @@
-import std.Int64;
+import MotionKitTestSupport.PlanarSolver;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.DistanceDrive;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
 import motionkit.path.PoseWaypoint;
-import motionkit.planner.JointPathSamples;
 import motionkit.planner.JointPathClearanceProof;
+import motionkit.planner.JointPathSamples;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
@@ -18,14 +17,15 @@ import motionkit.robot.JointPathPlanner;
 import motionkit.robot.PosePathRefinement;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import motionkit.robot.TrajectoryClearanceProof;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import motionkit.robot.TrajectoryClearanceProof;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.model.JointCoupling;
-import MotionKitTestSupport.PlanarSolver;
+import spatialkit.Transform3;
+import std.Int64;
 
 private class OldProcessProof implements JointPathClearanceProof {
   public function new() {}
@@ -100,7 +100,7 @@ private class ProcessGeometryPlanner implements JointPathPlanner {
 
 class DistanceDriveCompilerTests extends MotionKitTestSupport {
   static final START:Array<Float> = [0.0, 0, 0, 0, 2, 6.1];
-  static function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new Pose3(x, y), 1e-5, 1e-5);
+  static function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new Transform3(x, y), 1e-5, 1e-5);
   static function line(x0:Float, y0:Float, x1:Float, y1:Float):PoseLine return new PoseLine(waypoint(x0, y0),
     waypoint(x1, y1),
     OrientationPolicy.Interpolated,

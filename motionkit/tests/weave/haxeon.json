@@ -4,7 +4,7 @@
   "package": {"name": "motionkit-weave-tests"},
   "entry": "WeaveTests",
   "sourceRoots": ["src"],
-  "dependencies": {"motionkit": {"path": "../.."}},
+  "dependencies": {"motionkit": {"path": "../.."}, "spatialkit": {"path": "../../../spatialkit"}},
   "target": "host",
   "outputDir": "build"
 }

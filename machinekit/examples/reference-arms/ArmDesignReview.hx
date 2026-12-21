@@ -3,7 +3,6 @@ import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
@@ -15,8 +14,17 @@ import std.text.StringBuilder;
 /** Standalone arm diagnostics; no cell, trays, production plan or physical gripper. */
 class ArmDesignReview {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/arm-design";
-  static function pose(p:Pose3):Dynamic return {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw};
-  static function wanted(p:Dynamic):Pose3 return new Pose3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
+  static function pose(p:spatialkit.Transform3):Dynamic return {
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    qx: p.qx,
+    qy: p.qy,
+    qz: p.qz,
+    qw: p.qw
+  };
+  static function wanted(p:Dynamic):spatialkit.Transform3 return new spatialkit.Transform3(p.x, p.y, p.z, p.qx, p.qy,
+    p.qz, p.qw);
   static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):Dynamic {
     var zeros = [for (q in path)[for (_ in q) 0.0]],
       curve = new motionkit.planner.JointPathSamples([for (i in 0...path.length) i * 1.0],
@@ -111,7 +119,7 @@ class ArmDesignReview {
           ik: ik
         });
       }
-      function candidates(target:Pose3, seed:Null<Array<Float>>):Array<Array<Float>> {
+      function candidates(target:spatialkit.Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
         var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
           8, tolerance) : [for (b in solver.exact.branches(target,
           seed == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : seed)) b.q];

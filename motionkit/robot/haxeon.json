@@ -9,6 +9,9 @@
   ],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": {
+      "path": "../../spatialkit"
+    },
     "motionkit": {
       "path": ".."
     },

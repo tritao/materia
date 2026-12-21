@@ -1,11 +1,11 @@
 package motionkit.robot;
 
-import motionkit.kinematics.Pose3;
 import motionkit.planner.JointPathClearanceProof;
 import motionkit.planner.JointPathPolynomial;
 import motionkit.planner.JointPathSamples;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
+import spatialkit.Transform3;
 
 /** Continuous quintic-path certificate, with hull displacement reserved for
  * native lowering. Bernstein subdivision bounds every configuration between
@@ -13,8 +13,8 @@ import robotkit.manipulation.ClearanceWorld;
 class JointCurveClearance implements JointPathClearanceProof {
   public final world:ClearanceWorld;
   public final contact:Bool;
-  public final policy:Null<Pose3->Bool>;
-  final guard:Null<(Pose3, Float) -> Bool>;
+  public final policy:Null<Transform3->Bool>;
+  final guard:Null<(Transform3, Float) -> Bool>;
   final tolerance:Array<Float>;
   final snapshot:JointPathSamples;
   final envelope:kinematicskit.ClearanceMotionEnvelope;
@@ -28,8 +28,8 @@ class JointCurveClearance implements JointPathClearanceProof {
       path:JointPathSamples,
       tolerance:Array<Float>,
       contact:Bool,
-      ?policy:Pose3->Bool,
-      ?guard:(Pose3, Float) -> Bool) {
+      ?policy:Transform3->Bool,
+      ?guard:(Transform3, Float) -> Bool) {
     if (world == null || path == null
       || tolerance == null || tolerance.length != path.jointCount || tolerance.filter(value -> !Math.isFinite(value)
       || value <= 0).length != 0) throw "Curve clearance requires a world and finite positive lowering tolerance";
@@ -57,8 +57,8 @@ class JointCurveClearance implements JointPathClearanceProof {
   }
   public function samePolicy(world:ClearanceWorld,
       contact:Bool,
-      policy:Null<Pose3->Bool>,
-      guard:Null<(Pose3, Float) -> Bool>):Bool return this.world == world
+      policy:Null<Transform3->Bool>,
+      guard:Null<(Transform3, Float) -> Bool>):Bool return this.world == world
     && this.contact == contact
     && (this.policy == null ? policy == null : policy != null && Reflect.compareMethods(this.policy,
     policy)) && (this.guard == null ? guard == null : guard != null && Reflect.compareMethods(this.guard,
@@ -131,7 +131,7 @@ class JointCurveClearance implements JointPathClearanceProof {
       ]))));
   }
   function piece(control:Array<Array<Float>>, depth:Int):Bool {
-    var predicate:(Pose3, Float) -> Bool = cast guard;
+    var predicate:(Transform3, Float) -> Bool = cast guard;
     var halves = JointPathPolynomial.split(control), q = [for (row in halves[0]) row[5]];
     var errors = [for (j in 0...q.length) {
       var e = 0.0;
@@ -142,7 +142,7 @@ class JointCurveClearance implements JointPathClearanceProof {
     var contactHere = contact;
     if (policy != null) {
       var tcp = world.group().tcpPose(q);
-      contactHere = predicate(new Pose3(tcp.translation.x,
+      contactHere = predicate(new Transform3(tcp.translation.x,
         tcp.translation.y,
         tcp.translation.z,
         tcp.rotation.x,

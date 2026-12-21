@@ -1,5 +1,7 @@
-import std.Int64;
 import MotionKitNative;
+import RobotKitRuntime;
+import TrajectoryCore;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.Pose;
@@ -7,54 +9,52 @@ import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.TimedEvent;
-import motionkit.kinematics.Pose3;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.robot.MotionSystem;
 import motionkit.path.ArcSegment;
 import motionkit.path.CircularPlane;
 import motionkit.path.CircularSegment;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
-import motionkit.path.PathPoint;
 import motionkit.path.NativeJointPath;
-import motionkit.path.PathTimeLaw;
-import motionkit.path.PathTimeLaw.PathTimeStage;
-import motionkit.path.PosePath;
-import motionkit.path.PoseLine;
-import motionkit.path.PoseWaypoint;
 import motionkit.path.OrientationPolicy;
-import motionkit.planner.PathPlanningOptions;
+import motionkit.path.PathPoint;
+import motionkit.path.PathTimeLaw.PathTimeStage;
+import motionkit.path.PathTimeLaw;
+import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
+import motionkit.path.PoseWaypoint;
+import motionkit.planner.BindingConstraint.BindingConstraintKind;
 import motionkit.planner.JointPathSamples;
+import motionkit.planner.PathPlanningOptions;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.SimplePathTiming;
 import motionkit.planner.ToppraPathTiming;
-import motionkit.planner.BindingConstraint.BindingConstraintKind;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import motionkit.trajectory.MotionLimits;
-import motionkit.trajectory.Trajectory;
+import motionkit.robot.AxisKinematics;
+import motionkit.robot.MotionSystem;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ExecutionPlan;
-import trajectorykit.validation.ValidationGuarantee;
+import motionkit.trajectory.MotionLimits;
 import motionkit.trajectory.PlanLimitError;
+import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.simulation.SimulationHarness;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.runtime.RobotRuntimeCompiler;
-import RobotKitRuntime;
-import robotkit.simulation.SimulatedRobot;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotStatus;
 import robotkit.execution.ProcessEventValue;
-import TrajectoryCore;
+import robotkit.model.Joint;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Transform3;
+import std.Int64;
+import trajectorykit.validation.ValidationGuarantee;
 
 
 class PlannerTests extends MotionKitTestSupport {
@@ -555,7 +555,7 @@ class PlannerTests extends MotionKitTestSupport {
       'a full-travel three-axis rapid and a 200 mm arc are indexed and measured like a scan: $longWorst');
 
     var feed = 0.05;
-    function waypoint(x:Float):PoseWaypoint return new PoseWaypoint(new Pose3(x, 0.0, 0.0), 1e-6, 1e-3);
+    function waypoint(x:Float):PoseWaypoint return new PoseWaypoint(new Transform3(x, 0.0, 0.0), 1e-6, 1e-3);
     var lines:Array<motionkit.path.PosePrimitive> = [for (i in 0...8010) new PoseLine(waypoint(i * 0.001),
       waypoint((i + 1) * 0.001),
       OrientationPolicy.Fixed,
@@ -574,7 +574,7 @@ class PlannerTests extends MotionKitTestSupport {
       'a straight path of ${lines.length} primitives is one section: a path rests where it turns, not where it is long');
     var turning:Array<motionkit.path.PosePrimitive> = lines.slice(0, 5000);
     turning.push(new PoseLine(waypoint(5.0),
-      new PoseWaypoint(new Pose3(5.0, 0.001, 0.0), 1e-6, 1e-3),
+      new PoseWaypoint(new Transform3(5.0, 0.001, 0.0), 1e-6, 1e-3),
       OrientationPolicy.Fixed,
       0.1,
       feed));

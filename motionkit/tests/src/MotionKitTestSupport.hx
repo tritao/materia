@@ -1,44 +1,44 @@
-import motionkit.path.OrientationPolicy;
-import std.Int64;
+import RobotKitRuntime;
 import machinekit.assembly.LinearAxis;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;
-import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.AffineJointMap;
+import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import motionkit.path.OrientationPolicy;
 import motionkit.robot.MotionSystem;
-import motionkit.robot.SessionState;
 import motionkit.robot.MotionSystemBlueprint;
-import motionkit.trajectory.Trajectory;
+import motionkit.robot.SessionState;
 import motionkit.trajectory.ExecutionPlan;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.Frame;
-import robotkit.model.RobotModel;
-import robotkit.manipulation.Manipulator;
-import robotkit.simulation.Simulation;
-import robotkit.simulation.SimulationHarness;
-import robotkit.runtime.RobotRuntimeError;
-import RobotKitRuntime;
-import robotkit.recording.RecordingRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.core.RobotCommand;
+import motionkit.trajectory.Trajectory;
 import robotkit.core.Robot;
 import robotkit.core.RobotCapabilities;
+import robotkit.core.RobotCommand;
 import robotkit.core.RobotDescription;
 import robotkit.core.RobotFault;
 import robotkit.core.RobotId;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.RobotStatus;
-import robotkit.runtime.RuntimeRobotAdapter;
 import robotkit.core.StopMode;
 import robotkit.execution.ExecutionPlanSubmission;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.recording.RecordingRobot;
+import robotkit.recording.RobotRecording;
+import robotkit.runtime.RobotRuntimeError;
+import robotkit.runtime.RuntimeRobotAdapter;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.Simulation;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Transform3;
+import std.Int64;
 
 
 class MotionKitTestSupport {
@@ -145,7 +145,7 @@ class MotionKitTestSupport {
     };
   }
 
-  public function poseRotationDelta(from:Pose3, to:Pose3, scale:Float):Array<Float> {
+  public function poseRotationDelta(from:Transform3, to:Transform3, scale:Float):Array<Float> {
     var x = to.qw * -from.qx + to.qx * from.qw + to.qy * -from.qz - to.qz * -from.qy;
     var y = to.qw * -from.qy - to.qx * -from.qz + to.qy * from.qw + to.qz * -from.qx;
     var z = to.qw * -from.qz + to.qx * -from.qy - to.qy * -from.qx + to.qz * from.qw;
@@ -432,15 +432,15 @@ class WristBranchSolver implements KinematicsSolver {
   final jump:Bool;
   public function new(?jump:Bool = true) this.jump = jump;
   public function jointCount():Int return 6;
-  public function forward(q:Array<Float>):Pose3 return new Pose3(q[0]);
-  public function solvePose(target:Pose3,
+  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0]);
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var q = seed.copy();
     q[0] = target.x;
     q[4] = !jump || target.x < 0.5 ? 0.1 : -2.0;
     return q;
   }
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
     [for (_ in 0...6) 0.0],
     tolerance)];
@@ -465,15 +465,15 @@ class PlanarSolver implements KinematicsSolver {
 
   public function new() {}
   public function jointCount():Int return 6;
-  public function forward(q:Array<Float>):Pose3 return new Pose3(q[0], q[1]);
-  public function solvePose(target:Pose3,
+  public function forward(q:Array<Float>):Transform3 return new Transform3(q[0], q[1]);
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     var q = seed.copy();
     q[0] = target.x;
     q[1] = target.y;
     return q;
   }
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
     [for (_ in 0...6) 0.0],
     tolerance)];

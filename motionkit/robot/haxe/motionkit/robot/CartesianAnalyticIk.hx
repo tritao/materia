@@ -2,7 +2,6 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
@@ -77,13 +76,13 @@ class CartesianAnalyticIk implements AnalyticIk {
   /** Immutable descriptor for native lattice sampling. */
   public function nativeModel():mk_analytic_cartesian_model return native;
 
-  public function forward(q:Array<Float>):Pose3 {
+  public function forward(q:Array<Float>):spatialkit.Transform3 {
     if (q == null || q.length != jointCount()) throw "Cartesian analytic FK needs complete joints";
     var result = MotionKitNative.mk_analytic_cartesian_forward(native, q);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic FK failed with MotionKit error ${result.status}';
     var p = result.out_pose;
-    return new Pose3(p.get_position(0),
+    return new spatialkit.Transform3(p.get_position(0),
       p.get_position(1),
       p.get_position(2),
       p.get_quaternion(0),
@@ -92,7 +91,8 @@ class CartesianAnalyticIk implements AnalyticIk {
       p.get_quaternion(3));
   }
 
-  public function branches(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> {
+  public function branches(target:spatialkit.Transform3, seed:Array<Float>,
+      ?freedom:OrientationPolicy):Array<AnalyticBranch> {
     if (target == null
       || seed == null || seed.length != jointCount()) throw "Cartesian analytic IK needs a target and complete seed";
     var axisOnly = switch freedom {

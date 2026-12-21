@@ -143,7 +143,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
       new std.json.JsonField("primitives",
         std.json.JsonValue.List([for (primitive in path.primitives) geometryPrimitive(primitive)]))
     ])));
-  static function poseJson(p:motionkit.kinematics.Pose3):std.json.JsonValue
+  static function poseJson(p:spatialkit.Transform3):std.json.JsonValue
     return std.json.JsonValue.List([
       std.json.JsonValue.Number(p.x),
       std.json.JsonValue.Number(p.y),

@@ -2,15 +2,15 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 
 /** Native orientation cells, shared by geometric candidate families. */
 class OrientationLattice {
   /** Align the cone axis while preserving the target's spin preference. */
-  public static function centre(target:Pose3, freedom:OrientationPolicy):Pose3 {
+  public static function centre(target:Transform3, freedom:OrientationPolicy):Transform3 {
     var task = ToolFreedom.of(target, freedom, 0.0);
     return switch freedom {
       case Cone(_, _):
@@ -22,7 +22,7 @@ class OrientationLattice {
           0, 0)), Math.PI) : Quat.identity()) : Quat.fromAxisAngle(axis,
           Math.atan2(length, dot));
         var q = turn.multiply(original);
-        new Pose3(target.x, target.y, target.z, q.x, q.y, q.z, q.w);
+        new Transform3(target.x, target.y, target.z, q.x, q.y, q.z, q.w);
       default:
         target;
     };
@@ -55,12 +55,12 @@ class OrientationLattice {
     }
     return lattice;
   }
-  public static function sample(target:Pose3,
+  public static function sample(target:Transform3,
       freedom:OrientationPolicy,
       rollCount:Int = 12,
       tiltRings:Int = 3,
       azimuthCount:Int = 8):Array<OrientationCell> {
-    if (target == null || rollCount <= 0
+    if (rollCount <= 0
       || tiltRings <= 0 || azimuthCount <= 0) throw "Orientation lattice requires a target and positive resolutions";
     var lattice = describe(freedom, rollCount, tiltRings, azimuthCount);
     var count = MotionKitNative.mk_orientation_lattice_count(lattice);
@@ -75,7 +75,7 @@ class OrientationLattice {
     if (result.status != TrajectoryCoreConstants.MK_OK) throw 'Orientation lattice sampling failed: ${result.status}';
     return [for (i in 0...result.out_count) {
       var cell = result.out_samples[i];
-      new OrientationCell(new Pose3(cell.get_position(0),
+      new OrientationCell(new Transform3(cell.get_position(0),
         cell.get_position(1),
         cell.get_position(2),
         cell.get_quaternion(0),
@@ -89,11 +89,11 @@ class OrientationLattice {
   }
 }
 class OrientationCell {
-  public final pose:Pose3;
+  public final pose:Transform3;
   public final roll:Int;
   public final tilt:Int;
   public final azimuth:Int;
-  public function new(pose:Pose3, roll:Int, tilt:Int, azimuth:Int) {
+  public function new(pose:Transform3, roll:Int, tilt:Int, azimuth:Int) {
     this.pose = pose;
     this.roll = roll;
     this.tilt = tilt;

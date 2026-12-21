@@ -779,7 +779,7 @@ import motionkit.robot.ServoSession;
       && actual.rotation.angularDistance(prepared.approach.rotation) < 1e-9,
       "Preparation locks the actual checked pose for execution");
     var spin = actual.rotation.multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.3));
-    var fixed = new motionkit.kinematics.Pose3(actual.translation.x,
+    var fixed = new spatialkit.Transform3(actual.translation.x,
       actual.translation.y,
       actual.translation.z,
       spin.x,
@@ -834,7 +834,7 @@ private class ObservedProbeSolver extends motionkit.robot.ManipulatorKinematics 
     super(arm, 1e-8);
     preferTargetOrientation = true;
   }
-  override public function sampleCandidates(target:motionkit.kinematics.Pose3,
+  override public function sampleCandidates(target:spatialkit.Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> {
@@ -885,7 +885,7 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
     this.arm = arm;
     this.maximumStep = maximumStep;
   }
-  override public function solvePose(target:motionkit.kinematics.Pose3,
+  override public function solvePose(target:spatialkit.Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> {

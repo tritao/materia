@@ -1,14 +1,13 @@
 package motionkit.robot;
 
-import motionkit.path.OrientationPolicy;
-
 import motionkit.axis.MotionAxis;
 import motionkit.kinematics.AffineJointMap;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
+import motionkit.path.OrientationPolicy;
+import spatialkit.Transform3;
 
 /** Exact Cartesian kinematics for an XYZ machine's logical axis mapping. */
 class AxisKinematics implements KinematicsSolver {
@@ -111,16 +110,16 @@ class AxisKinematics implements KinematicsSolver {
     return affine = new AffineJointMap(origin, columns, forwardOrigin, forwardRows);
   }
 
-  public function forward(q:Array<Float>):Pose3 {
+  public function forward(q:Array<Float>):Transform3 {
     requireJoints(q);
-    return new Pose3(x.logicalPosition(q), y.logicalPosition(q), z.logicalPosition(q));
+    return new Transform3(x.logicalPosition(q), y.logicalPosition(q), z.logicalPosition(q));
   }
 
-  public function solvePose(target:Pose3,
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (target == null || tolerance == null) throw "Axis IK needs a pose and tolerance";
     requireJoints(seed);
-    if (ToolFreedom.orientationError(new Pose3(0, 0, 0),
+    if (ToolFreedom.orientationError(new Transform3(0, 0, 0),
       target,
       freedom == null ? OrientationPolicy.Interpolated : freedom) > tolerance.orientation) return null;
     var logical = [target.x, target.y, target.z];
@@ -154,7 +153,7 @@ class AxisKinematics implements KinematicsSolver {
   /** Logical axes have one solution per pose: the path follows point by point. */
   public function solvePath(request:PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
 
-  public function sampleCandidates(target:Pose3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     if (maxCount < 0) throw "Axis IK candidate count must be non-negative";
     if (maxCount == 0) return [];

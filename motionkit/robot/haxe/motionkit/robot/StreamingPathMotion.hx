@@ -41,7 +41,7 @@ class StreamingPathMotion {
   final authored:Array<PathEvent>;
   final mergeBudget:Null<PathMergeBudget>;
   final retimingBudget:Null<RetimingErrorBudget>;
-  final referencePolyline:Null<Array<motionkit.kinematics.Pose3>>;
+  final referencePolyline:Null<Array<spatialkit.Transform3>>;
   final blendTolerance:Float;
   final assigned:Array<Bool>;
   final eventClocks:Array<Null<Int64>>;
@@ -67,7 +67,7 @@ class StreamingPathMotion {
       authored:Array<PathEvent>,
       affine:Bool,
       ?mergeBudget:PathMergeBudget,
-      ?referencePolyline:Array<motionkit.kinematics.Pose3>,
+      ?referencePolyline:Array<spatialkit.Transform3>,
       blendTolerance:Float = 0.0,
       ?retimingBudget:RetimingErrorBudget) {
     this.timing = timing;

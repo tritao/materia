@@ -14,7 +14,6 @@ import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
 import robotkit.collision.CollisionSceneBuilder;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
 
@@ -91,7 +90,8 @@ class CellRegistration {
   };
   static function transform(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x, f.y, f.z),
     new Quat(f.qx, f.qy, f.qz, f.qw));
-  static function pose(f:AssemblyFrame):Pose3 return new Pose3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
+  static function pose(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x, f.y, f.z, f.qx,
+    f.qy, f.qz, f.qw);
   static function pieces(scene:SceneArtifactData, ?overrideDoor:Bool):Array<RegisteredPiece> {
     var definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);

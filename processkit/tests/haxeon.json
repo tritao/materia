@@ -13,7 +13,8 @@
     "collisionkit-native": {"path": "../../collisionkit/native"},
     "processkit": {
       "path": ".."
-    }
+    },
+    "spatialkit": {"path": "../../spatialkit"}
   },
   "native": {
     "cmake": {

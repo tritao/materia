@@ -1,9 +1,9 @@
 package motionkit.robot;
 
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseDerivatives;
 import motionkit.path.PosePath;
 import motionkit.robot.AnalyticPathRefiner.RefinementTarget;
+import spatialkit.Transform3;
 
 /** Task data from authored primitives, retaining both sides of path knots.
  * The path must already be expressed in the group's task reference frame. */
@@ -39,7 +39,7 @@ class PosePathRefinement {
       outgoing.linearSecond.concat(outgoing.angularSecond),
       incoming.linearSecond.concat(incoming.angularSecond));
   }
-  static function centreRates(pose:Pose3,
+  static function centreRates(pose:Transform3,
       policy:motionkit.path.OrientationPolicy, rates:PoseDerivatives):PoseDerivatives {
     return switch policy {
       case Cone(axis, _):

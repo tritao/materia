@@ -1,10 +1,8 @@
-import std.Int64;
 import motionkit.event.EventValue;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
 import motionkit.path.PoseWaypoint;
-import motionkit.kinematics.Pose3;
 import motionkit.program.MotionOp;
 import motionkit.robot.MotionSession;
 import processkit.ChannelProcessDevice;
@@ -12,10 +10,12 @@ import processkit.FeedChangePolicy;
 import processkit.ProcessRecipe;
 import processkit.ProcessRun;
 import processkit.ProcessRunState;
-import robotkit.tool.ChannelToolAdapter;
-import robotkit.tool.SimulatedSprayer;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
+import robotkit.tool.ChannelToolAdapter;
+import robotkit.tool.SimulatedSprayer;
+import spatialkit.Transform3;
+import std.Int64;
 
 class ProcessKitTests {
   static var assertions = 0;
@@ -192,8 +192,8 @@ class ProcessKitTests {
   }
 
   static function straightPath():PosePath {
-    var start = new PoseWaypoint(new Pose3(0.0, 0.0, 0.0), 0.001, 0.001);
-    var end = new PoseWaypoint(new Pose3(1.0, 0.0, 0.0), 0.001, 0.001);
+    var start = new PoseWaypoint(new Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
+    var end = new PoseWaypoint(new Transform3(1.0, 0.0, 0.0), 0.001, 0.001);
     return new PosePath("work", [new PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.1)]);
   }
 

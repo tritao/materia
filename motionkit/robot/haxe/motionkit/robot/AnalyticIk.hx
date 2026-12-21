@@ -1,16 +1,15 @@
 package motionkit.robot;
 
 import motionkit.kinematics.SixAxisConfiguration;
-
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import spatialkit.Transform3;
 
 /** Geometric branch enumeration, independent of timing and process runners. */
 interface AnalyticIk {
   function family():String;
   function jointCount():Int;
-  function forward(q:Array<Float>):Pose3;
-  function branches(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>;
+  function forward(q:Array<Float>):Transform3;
+  function branches(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>;
 }
 
 /** A geometric branch and its legal periodic lift; singularities stay explicit. */

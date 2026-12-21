@@ -1,7 +1,6 @@
 package processkit;
 
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import processkit.ContactProbeRunner.ContactProbeRequest;
 import robotkit.spatial.Quat;
@@ -15,9 +14,9 @@ class ProbePosePlanner {
     if (motion == null) throw "Probe pose preparation needs a checked motion planner";
     this.motion = motion;
   }
-  static function pose(frame:Transform3):Pose3 {
+  static function pose(frame:Transform3):spatialkit.Transform3 {
     var p = frame.translation, q = frame.rotation;
-    return new Pose3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
   static function orientations(outward:Vec3, current:Quat, rolls:Int):Array<Quat> {
     var z = outward.scale(-1);
@@ -105,7 +104,7 @@ class ProbePosePlanner {
     return null;
   }
 
-  function axisGoals(target:Pose3,
+  function axisGoals(target:spatialkit.Transform3,
       start:Array<Float>, discover:Bool, maxCandidates:Int = 12, ?tolerance:IkTolerance):Array<Array<Float>> {
     // EAIK solves fixed orientations. The shared roll grid below supplies
     // that freedom; do not route a supported arm back through numeric IK.

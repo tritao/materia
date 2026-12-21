@@ -2,7 +2,6 @@ package processkit;
 
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.robot.CompiledProgram;
 import robotkit.manipulation.ClearanceWorld;
 import processkit.skill.WeldPlan;
@@ -16,9 +15,9 @@ import processkit.WeldCorner.WristLimits;
 class WeldEntry {
   public final name:String;
   public final joints:Array<Float>;
-  public final moves:Array<Pose3>;
+  public final moves:Array<spatialkit.Transform3>;
 
-  public function new(name:String, joints:Array<Float>, moves:Array<Pose3>) {
+  public function new(name:String, joints:Array<Float>, moves:Array<spatialkit.Transform3>) {
     this.name = name;
     this.joints = joints;
     this.moves = moves;
@@ -34,7 +33,7 @@ class PlannedWeld {
   public final rolls:Array<Float>;
   public final entry:WeldEntry;
   /** Where the torch ends up after the weld, and how it gets there. */
-  public final retreat:Pose3;
+  public final retreat:spatialkit.Transform3;
   public final exitName:String;
   /** How the torch turns into each segment (`WeldCorner.AROUND` and the like); the first segment has no turn. */
   public final styles:Array<Int>;
@@ -47,7 +46,7 @@ class PlannedWeld {
       rolls:Array<Float>,
       styles:Array<Int>,
       entry:WeldEntry,
-      retreat:Pose3,
+      retreat:spatialkit.Transform3,
       exitName:String,
       checked:Int,
       endJoints:Array<Float>,
@@ -66,7 +65,7 @@ class PlannedWeld {
 
 /** A pose of the planned motion, and whether the torch is working the seam there (within the contact zone). */
 private typedef Step = {
-  var pose:Pose3;
+  var pose:spatialkit.Transform3;
   var contact:Bool;
 }
 
@@ -472,7 +471,7 @@ class WeldPathPlanner {
 
   /** How the torch leaves the end of the last segment: the first way that is reachable and clear from the weld's end. */
   function leave(requested:WeldPlan, segment:WeldSegment, from:Array<Float>, label:String):Null<{
-    retreat:Pose3,
+    retreat:spatialkit.Transform3,
     name:String,
     q:Array<Float>
   }> {
@@ -643,9 +642,9 @@ class WeldPathPlanner {
     .ClearanceViolation):String return '${hit.a} is ${Math.round(hit.distance * 10000) / 10} mm from ${hit.b} (needs ${Math.round(hit.required * 10000) / 10} mm)';
 
   static function describe(hit:robotkit.manipulation.ClearanceViolation,
-      pose:Pose3):String return describeHit(hit) + ' with the tip at ' + where(pose);
+      pose:spatialkit.Transform3):String return describeHit(hit) + ' with the tip at ' + where(pose);
 
-  static function where(pose:Pose3):String return '(${Math.round(pose.x * 10000) / 10}, ${Math.round(pose.y * 10000) / 10}, ${Math.round(pose.z * 10000) / 10}) mm';
+  static function where(pose:spatialkit.Transform3):String return '(${Math.round(pose.x * 10000) / 10}, ${Math.round(pose.y * 10000) / 10}, ${Math.round(pose.z * 10000) / 10}) mm';
 
   function cost(q:Array<Float>, from:Array<Float>):Float {
     var sum = 0.0;
@@ -656,7 +655,7 @@ class WeldPathPlanner {
     return sum;
   }
 
-  static function pose(at:Vec3, rotation:Quat):Pose3 return new Pose3(at.x,
+  static function pose(at:Vec3, rotation:Quat):spatialkit.Transform3 return new spatialkit.Transform3(at.x,
     at.y,
     at.z,
     rotation.x,

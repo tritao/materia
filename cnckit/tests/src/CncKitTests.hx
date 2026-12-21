@@ -1,23 +1,23 @@
-import cnckit.CncWriter;
 import CncTestCompiler.CncTestCompileResult;
-import toolpathkit.tool.Tool;
-import cnckit.CncDialect;
 import cnckit.CncDiagnostic.CncSeverity;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.ArcPlane;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.geometry.Point3;
-import toolpathkit.path.Provenance;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
-import toolpathkit.path.ToolpathProgram;
+import cnckit.CncDialect;
+import cnckit.CncWriter;
 import motionkit.path.ArcSegment;
 import motionkit.path.CircularSegment;
-import motionkit.kinematics.Pose3;
 import motionkit.path.PosePrimitive;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
+import spatialkit.Transform3;
+import toolpathkit.geometry.ArcPlane;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.Setup;
+import toolpathkit.setup.SetupStock;
+import toolpathkit.tool.Tool;
 
 class CncKitTests {
   static var assertions = 0;
@@ -38,7 +38,7 @@ class CncKitTests {
     }
     return result;
   }
-  static function endOf(primitive:PosePrimitive):Pose3 return primitive.waypointAt(primitive.length()).pose;
+  static function endOf(primitive:PosePrimitive):Transform3 return primitive.waypointAt(primitive.length()).pose;
   static function rejects(machine:CncTestRig, source:String, expected:String):Void {
     var error = "";
     try new CncTestCompiler(machine).compile(source) catch (caught:Dynamic) error = Std.string(caught);

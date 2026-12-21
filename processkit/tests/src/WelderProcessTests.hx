@@ -1,6 +1,4 @@
-import std.Int64;
 import motionkit.event.EventValue;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
@@ -24,6 +22,8 @@ import processkit.tool.WeldFault;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
+import spatialkit.Transform3;
+import std.Int64;
 
 /**
  * A welder behind the outputs and feedback a process device speaks: RobotKit's arc model stands in for the supply,
@@ -167,7 +167,7 @@ class WelderProcessTests {
   }
 
   /** The motion that closes a program whose exit ends on an output change. */
-  static function closing():MotionOp return MotionOp.MoveL(new Pose3(0.18, 0.0, 0.04),
+  static function closing():MotionOp return MotionOp.MoveL(new Transform3(0.18, 0.0, 0.04),
     "arm-base",
     0.08,
     Blend.ExactStop);
@@ -299,8 +299,8 @@ class WelderProcessTests {
   }
 
   static function seamPath():PosePath {
-    var start = new PoseWaypoint(new Pose3(0.0, 0.0, 0.0), 0.001, 0.001);
-    var end = new PoseWaypoint(new Pose3(0.18, 0.0, 0.0), 0.001, 0.001);
+    var start = new PoseWaypoint(new Transform3(0.0, 0.0, 0.0), 0.001, 0.001);
+    var end = new PoseWaypoint(new Transform3(0.18, 0.0, 0.0), 0.001, 0.001);
     return new PosePath("arm-base", [new PoseLine(start, end, OrientationPolicy.Interpolated, 0.1, 0.0115)]);
   }
 

@@ -1,6 +1,5 @@
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.path.FixedWeaveFrame;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
@@ -11,6 +10,7 @@ import motionkit.path.WeaveFrame;
 import motionkit.path.WeavePath;
 import motionkit.path.WeavePattern;
 import motionkit.path.WeaveProfile;
+import spatialkit.Transform3;
 
 class TurningFrame implements WeaveFrame {
   public function new() {}
@@ -32,9 +32,9 @@ class WeaveTests {
     '$message: $a versus $b');
 
   static function main():Void {
-    var a = new PoseWaypoint(new Pose3(), 0.0005, 0.02);
-    var b = new PoseWaypoint(new Pose3(0.1), 0.0005, 0.02);
-    var c = new PoseWaypoint(new Pose3(0.2), 0.0005, 0.02);
+    var a = new PoseWaypoint(new Transform3(), 0.0005, 0.02);
+    var b = new PoseWaypoint(new Transform3(0.1), 0.0005, 0.02);
+    var c = new PoseWaypoint(new Transform3(0.2), 0.0005, 0.02);
     var event = new PathEvent(0.123, "wire", EventValue.Analog(8.0));
     var base = new PosePath("work",
       [new PoseLine(a, b, OrientationPolicy.Fixed, 0.1, 0.01), new PoseLine(b, c, OrientationPolicy.Fixed, 0.1, 0.01)],

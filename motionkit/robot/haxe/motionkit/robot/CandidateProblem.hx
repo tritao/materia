@@ -1,14 +1,13 @@
 package motionkit.robot;
 
-import motionkit.kinematics.SixAxisConfiguration;
-
 import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.Pose3;
+import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseMath;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 import motionkit.robot.ExternalAxisGrid.ExternalAxisRange;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Candidate ladder construction; discrete selection and timing are separate. */
 class CandidateProblem {
@@ -77,7 +76,7 @@ class CandidateProblem {
           factor * error.y,
           factor * error.z
         ];
-        var rows = ToolFreedom.twistRows(new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w), request.freedoms[i]);
+        var rows = ToolFreedom.twistRows(new Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w), request.freedoms[i]);
         var jacobian = group.tcpJacobian(q), reduced:Array<Float> = [], task:Array<Float> = [];
         for (row in rows) {
           var value = 0.0;
@@ -107,7 +106,7 @@ class CandidateProblem {
   }
 
   /** A pose's spin about the target's lattice centre tool axis; null at an antipodal axis. */
-  static function spinOf(target:Pose3, freedom:OrientationPolicy, predicted:Pose3):Null<Float> {
+  static function spinOf(target:Transform3, freedom:OrientationPolicy, predicted:Transform3):Null<Float> {
     var centre = OrientationLattice.centre(target, freedom);
     var relative = new robotkit.spatial.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
       .multiply(new robotkit.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
@@ -115,10 +114,10 @@ class CandidateProblem {
   }
 
   /** The authored target turned about its own tool axis, which keeps a hard axis exactly. */
-  static function spun(target:Pose3, spin:Float):Pose3 {
+  static function spun(target:Transform3, spin:Float):Transform3 {
     var turned = new robotkit.spatial.Quat(target.qx, target.qy, target.qz, target.qw)
       .multiply(robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1), spin));
-    return new Pose3(target.x, target.y, target.z, turned.x, turned.y, turned.z, turned.w);
+    return new Transform3(target.x, target.y, target.z, turned.x, turned.y, turned.z, turned.w);
   }
 
   /** `ranges`, plus a full-range grid around `seed` for every external axis it leaves out. */
@@ -183,7 +182,7 @@ class CandidateProblem {
       ?options:CandidateSamplingOptions,
       boundedConstruction:Bool = false,
       ?weights:Array<Float>,
-      ?spinPreference:Pose3->Null<Pose3>) {
+      ?spinPreference:Transform3->Null<Transform3>) {
     if (group == null || request == null || request.startQ.length
       != group.group.count()) throw "Candidate problem requires a group and complete path request";
     var planningStart = ExternalAxisGrid.normalizeSeed(group, request.startQ);
@@ -266,7 +265,7 @@ class CandidateProblem {
       // start's frame throughout the path.
       var samplingTarget = switch freedom {
         case Free:
-          new Pose3(target.x,
+          new Transform3(target.x,
             target.y,
             target.z,
             initialPose.qx,
@@ -449,7 +448,7 @@ class CandidateSamplingOptions {
   public final azimuthCount:Int;
   public final pinStart:Bool;
   public final externalRanges:Array<ExternalAxisRange>;
-  public final externalRule:Null<(Int, Float, Pose3) -> Array<ExternalAxisRange>>;
+  public final externalRule:Null<(Int, Float, Transform3) -> Array<ExternalAxisRange>>;
   public final configuration:Null<SixAxisConfiguration>;
   /**
    * What an external axis without an explicit range does: false holds it at
@@ -464,7 +463,7 @@ class CandidateSamplingOptions {
       azimuthCount:Int = 8,
       pinStart:Bool = true,
       ?externalRanges:Array<ExternalAxisRange>,
-      ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>,
+      ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>,
       ?configuration:SixAxisConfiguration,
       searchExternals:Bool = false) {
     if (rollCount <= 0 || tiltRings <= 0 || azimuthCount <= 0) throw "Candidate lattice resolutions must be positive";
@@ -500,17 +499,17 @@ class CandidateSamplingOptions {
 }
 class CandidateLayer {
   public final distance:Float;
-  public final target:Pose3;
+  public final target:Transform3;
   public final freedom:OrientationPolicy;
   public final candidates:Array<LatticeCandidate>;
   /** The orientation lattice's centre: the target, turned to the predicted
    * spin about a hard tool axis or into the start's frame for a free task. */
-  public final lattice:Pose3;
+  public final lattice:Transform3;
   public function new(distance:Float,
-      target:Pose3,
+      target:Transform3,
       freedom:OrientationPolicy,
       candidates:Array<LatticeCandidate>,
-      lattice:Pose3) {
+      lattice:Transform3) {
     this.distance = distance;
     this.target = target;
     this.freedom = freedom;

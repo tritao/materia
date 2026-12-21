@@ -1,8 +1,8 @@
 package motionkit.robot;
 
-import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Immutable request preferences; FK always uses the planning worker's group.
  * A preference is a cost per metre of path, so resampling a path does not
@@ -16,7 +16,7 @@ class JointPathPreferences {
   final posture:Null<Array<Float>>;
   /** Posture is the arm's: external axes stay free to bring the work to it. */
   final external:Array<Bool>;
-  final orientation:Null<Pose3>;
+  final orientation:Null<Transform3>;
   final preferTarget:Bool;
   /** Per arm joint, the positions inside which a limit's clearance falls short; null without clearance. */
   final clearedLower:Null<Array<Float>>;
@@ -30,7 +30,7 @@ class JointPathPreferences {
       for (value in posture) if (!Math.isFinite(value)) throw "Preferred posture must be finite";
     }
     var pose = source.preferredOrientation;
-    orientation = pose == null ? null : new Pose3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
+    orientation = pose == null ? null : new Transform3(pose.x, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
     preferTarget = source.preferTargetOrientation;
     var clearance = source.limitClearance;
     if (clearance == null) {
@@ -61,10 +61,10 @@ class JointPathPreferences {
       : {lower: clearedLower[joint], upper: clearedUpper[joint]};
 
   /** The preferred tool orientation at a task target, if any. */
-  public function orientationAt(target:Pose3):Null<Pose3>
+  public function orientationAt(target:Transform3):Null<Transform3>
     return orientation == null && preferTarget ? target : orientation;
 
-  public function cost(group:KinematicGroup, target:Pose3, q:Array<Float>):Float {
+  public function cost(group:KinematicGroup, target:Transform3, q:Array<Float>):Float {
     return postureCost(q) + orientationCost(group, target, q);
   }
 
@@ -82,12 +82,12 @@ class JointPathPreferences {
     return value;
   }
 
-  function orientationCost(group:KinematicGroup, target:Pose3, q:Array<Float>):Float {
+  function orientationCost(group:KinematicGroup, target:Transform3, q:Array<Float>):Float {
     var value = 0.0;
     var desired = orientation == null && preferTarget ? target : orientation;
     if (desired != null) {
       var fk = group.tcpPose(q);
-      var reached = new Pose3(fk.translation.x,
+      var reached = new Transform3(fk.translation.x,
         fk.translation.y,
         fk.translation.z,
         fk.rotation.x,

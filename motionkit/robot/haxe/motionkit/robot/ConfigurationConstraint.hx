@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.SixAxisConfiguration;
+import spatialkit.Transform3;
 
 /** Verify a physical state using labelled IK, including external-group adapters. */
 class ConfigurationConstraint {
@@ -20,7 +20,7 @@ class ConfigurationConstraint {
       configuration.wrist,
       configuration.turns);
   }
-  public function candidates(pose:Pose3,
+  public function candidates(pose:Transform3,
       seed:Array<Float>):Array<Array<Float>> return [for (branch in backend.branches(pose,
     seed)) if (configuration.accepts(branch.configuration)) branch.q];
   public function accepts(q:Array<Float>):Bool {

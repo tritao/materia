@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import spatialkit.Transform3;
 
 /**
  * Names the motion a group has left once its tool pose is fixed, so
@@ -12,7 +12,7 @@ import motionkit.path.OrientationPolicy;
  */
 interface RedundancyParameterization {
   /** Sets the soft orientation preference; preferTarget uses each target when preference is null. */
-  function preferringOrientation(preference:Null<Pose3>, ?preferTarget:Bool):Void;
+  function preferringOrientation(preference:Null<Transform3>, ?preferTarget:Bool):Void;
   /** Sets the arm posture preference, leaving external axes free to supply the remaining motion. */
   function preferringPosture(preference:Null<Array<Float>>):Void;
   /** How many values name the redundancy. */
@@ -20,13 +20,13 @@ interface RedundancyParameterization {
   /** The values at `q`, or null where they are undefined (e.g. a straight elbow). */
   function valuesAt(q:Array<Float>):Null<Array<Float>>;
   /** IK for the tool target with the redundancy held at `values`, seeded by `seed`; null if it does not solve. */
-  function solveAt(target:Pose3,
+  function solveAt(target:Transform3,
       seed:Array<Float>,
       values:Array<Float>,
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):Null<Array<Float>>;
   /** IK keeping the redundancy as near the seed's as the target allows (where `solveAt` is blocked, e.g. by a limit). */
-  function solveNear(target:Pose3,
+  function solveNear(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>;
   /**
    * The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major

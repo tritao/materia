@@ -1,14 +1,15 @@
 package motionkit.path;
 
-import motionkit.kinematics.Pose3;
+import spatialkit.Transform3;
+
 
 class PoseMath {
-  public static function distance(a:Pose3, b:Pose3):Float {
+  public static function distance(a:Transform3, b:Transform3):Float {
     var x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
     return Math.sqrt(x * x + y * y + z * z);
   }
 
-  public static function angle(a:Pose3, b:Pose3):Float {
+  public static function angle(a:Transform3, b:Transform3):Float {
     // Relative quaternion avoids acos magnifying unit-norm roundoff near zero.
     var x = b.qx * a.qw - b.qw * a.qx + b.qz * a.qy - b.qy * a.qz;
     var y = b.qy * a.qw - b.qw * a.qy + b.qx * a.qz - b.qz * a.qx;
@@ -25,13 +26,13 @@ class PoseMath {
       y:Float,
       z:Float):PoseWaypoint {
     var q = quaternion(a.pose, b.pose, t, policy);
-    return new PoseWaypoint(new Pose3(x, y, z, q[0], q[1], q[2], q[3]),
+    return new PoseWaypoint(new Transform3(x, y, z, q[0], q[1], q[2], q[3]),
       a.positionTolerance + t * (b.positionTolerance - a.positionTolerance),
       a.orientationTolerance + t * (b.orientationTolerance - a.orientationTolerance));
   }
 
   /** Spatial angular derivatives of the exact interpolation used below. */
-  public static function angularRates(a:Pose3, b:Pose3, t:Float, policy:OrientationPolicy, length:Float):{
+  public static function angularRates(a:Transform3, b:Transform3, t:Float, policy:OrientationPolicy, length:Float):{
     first:Array<Float>,
     second:Array<Float>
   } {
@@ -65,7 +66,7 @@ class PoseMath {
       second: [for (value in axis) value * acceleration / sine]};
   }
 
-  static function quaternion(a:Pose3, b:Pose3, t:Float, policy:OrientationPolicy):Array<Float> {
+  static function quaternion(a:Transform3, b:Transform3, t:Float, policy:OrientationPolicy):Array<Float> {
     switch (policy) {
       case Fixed:
         return a.rotationArray();

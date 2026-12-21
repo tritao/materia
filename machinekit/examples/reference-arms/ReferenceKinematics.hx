@@ -1,10 +1,10 @@
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
 import robotkit.manipulation.KinematicGroup;
+import spatialkit.Transform3;
 
 /** Existing EAIK and DLS backends, preserving imperfect vendor geometry.
  * Numerical fallback is local and unlabelled; it does not promise all IK branches.
@@ -28,7 +28,7 @@ class ReferenceKinematics extends ManipulatorKinematics {
 
   override public function fork():KinematicsSolver return new ReferenceKinematics(manipulator);
 
-  override public function solvePose(target:Pose3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     if (exact != null) {
       var solution = exact.solvePose(target, seed, tolerance, freedom);
@@ -38,7 +38,7 @@ class ReferenceKinematics extends ManipulatorKinematics {
     return super.solvePose(target, seed, tolerance, freedom);
   }
 
-  override public function sampleCandidates(target:Pose3,
+  override public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):Array<Array<Float>> {

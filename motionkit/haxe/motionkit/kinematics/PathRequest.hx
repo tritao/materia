@@ -1,6 +1,7 @@
 package motionkit.kinematics;
 
 import motionkit.path.OrientationPolicy;
+import spatialkit.Transform3;
 
 /**
  * What `KinematicsSolver.solvePath` is asked for: one joint configuration
@@ -11,7 +12,7 @@ import motionkit.path.OrientationPolicy;
  */
 class PathRequest {
   public final distances:Array<Float>;
-  public final poses:Array<Pose3>;
+  public final poses:Array<Transform3>;
   public final startQ:Array<Float>;
   public final tolerance:IkTolerance;
   public final maxJump:Array<Float>;
@@ -22,7 +23,7 @@ class PathRequest {
   public final freedoms:Array<OrientationPolicy>;
 
   public function new(distances:Array<Float>,
-      poses:Array<Pose3>,
+      poses:Array<Transform3>,
       startQ:Array<Float>,
       tolerance:IkTolerance,
       maxJump:Array<Float>,

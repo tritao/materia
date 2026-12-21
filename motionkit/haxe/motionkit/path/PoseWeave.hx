@@ -1,6 +1,7 @@
 package motionkit.path;
 
-import motionkit.kinematics.Pose3;
+import spatialkit.Transform3;
+
 
 /** A single smooth span of a weave, measured in the base primitive's seam progress. */
 class PoseWeave implements PosePrimitive {
@@ -73,7 +74,7 @@ class PoseWeave implements PosePrimitive {
     var at = local(distance), s = offset + at;
     var original = base.waypointAt(at), pose = original.pose;
     var w = wave(s, distance >= length()), axis = frame.at(s).axis;
-    return new PoseWaypoint(new Pose3(pose.x + w.offset * axis[0],
+    return new PoseWaypoint(new Transform3(pose.x + w.offset * axis[0],
       pose.y + w.offset * axis[1],
       pose.z + w.offset * axis[2],
       pose.qx,

@@ -2,8 +2,6 @@ package motionkit.robot;
 
 import MotionKitNative;
 import motionkit.kinematics.SixAxisConfiguration;
-
-import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseMath;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
@@ -12,6 +10,7 @@ import motionkit.robot.StructuredLadder.LadderSelection;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 
 /** Analytic refinement on one geometric branch. Branch-transition
  * segmentation is handled separately. */
@@ -533,7 +532,7 @@ class AnalyticPathRefiner {
     return PathDifferential.solve(group, q, taskVelocity, taskAcceleration, known, first, second, 1e-6, freeToolAxis);
   }
   public function orientationMotion(distance:Float,
-      target:Pose3,
+      target:Transform3,
       freedom:OrientationPolicy,
       centreOmega:Array<Float>,
       centreAlpha:Array<Float>):motionkit.robot.OrientationDifferential.OrientationMotion {
@@ -561,7 +560,7 @@ class AnalyticPathRefiner {
    * including any changing cone axis. Spline swing/roll rates are added here. */
   public function refinedDerivatives(distance:Float,
       q:Array<Float>,
-      target:Pose3,
+      target:Transform3,
       freedom:OrientationPolicy,
       centreVelocity:Array<Float>,
       centreAcceleration:Array<Float>):motionkit.robot.PathDifferential.JointDerivatives {
@@ -641,7 +640,7 @@ class AnalyticPathRefiner {
     return new motionkit.planner.JointPathSamples(distances, positions, first, second, before);
   }
   public function sample(distance:Float,
-      target:Pose3,
+      target:Transform3,
       freedom:OrientationPolicy,
       ?seed:Array<Float>,
       allowRelocation:Bool = false):LatticeCandidate {
@@ -659,7 +658,7 @@ class AnalyticPathRefiner {
       if (group.external[j]) ranges.push(new ExternalAxisRange(j, value, value, 1));
     }
     var rotation = orientationMotion(distance, target, freedom, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]).rotation;
-    var refined = new Pose3(target.x, target.y, target.z, rotation.x, rotation.y, rotation.z, rotation.w);
+    var refined = new Transform3(target.x, target.y, target.z, rotation.x, rotation.y, rotation.z, rotation.w);
     if (ToolFreedom.orientationError(refined, target, freedom)
       > problem.request.tolerance.orientation) throw 'Refined orientation exceeds task freedom at distance $distance';
     var best:Null<LatticeCandidate> = null, bestDistance = Math.POSITIVE_INFINITY;
@@ -705,7 +704,7 @@ class AnalyticPathRefiner {
     }
     if (best == null) throw 'Selected analytic branch is unreachable or exceeds joint jumps at distance $distance';
     var actual = group.tcpPose(best.q), p = actual.translation, r = actual.rotation;
-    var checked = new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
+    var checked = new Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
     if (PoseMath.distance(checked, target) > problem.request.tolerance.position || ToolFreedom.orientationError(checked,
       target,
       freedom) > problem.request.tolerance.orientation)
@@ -716,17 +715,17 @@ class AnalyticPathRefiner {
 
 /** Centre rates are six-dimensional spatial derivatives: linear then angular. */
 class RefinementTarget {
-  public final pose:Pose3;
+  public final pose:Transform3;
   public final freedom:OrientationPolicy;
   public final velocity:Array<Float>;
   public final acceleration:Array<Float>;
   public final accelerationBefore:Array<Float>;
-  public function new(pose:Pose3,
+  public function new(pose:Transform3,
       freedom:OrientationPolicy,
       velocity:Array<Float>,
       acceleration:Array<Float>,
       ?accelerationBefore:Array<Float>) {
-    if (pose == null || freedom == null || velocity == null
+    if (freedom == null || velocity == null
       || acceleration == null || velocity.length != 6 || acceleration.length != 6 || accelerationBefore != null
       && accelerationBefore.length != 6) throw "Refinement targets require a pose and spatial derivatives";
     this.pose = pose;

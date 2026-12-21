@@ -27,7 +27,6 @@ import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
 import motionkit.planner.MotionPlanner;
 import motionkit.planner.RrtConnect;
 import motionkit.program.Blend;
@@ -2639,7 +2638,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       } else {
         var pose = waypoint.pose;
         if (pose == null) throw "Via waypoint has no target";
-        ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(Pose3.fromArrays(pose.position, pose.rotation), FRAME, null),
+        ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(spatialkit.Transform3.fromArrays(pose.position, pose.rotation),
+          FRAME, null),
           new MotionOptions(),
           Blend.ExactStop));
       }
