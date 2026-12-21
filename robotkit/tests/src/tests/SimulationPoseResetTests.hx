@@ -14,8 +14,8 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationHarness;
-import robotkit.spatial.Vec3;
 import robotkit.tool.ToolGeometry;
+import spatialkit.Vec3;
 import std.Int64;
 
 class SimulationPoseResetTests {

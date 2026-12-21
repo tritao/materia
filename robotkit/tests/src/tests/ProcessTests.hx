@@ -1,30 +1,30 @@
 package tests;
 
-import std.Int64;
 import motionkit.event.EventValue;
 import processkit.motion.ToolpathPosePath;
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.tool.ChannelToolAdapter;
-import robotkit.tool.SimulatedSprayer;
-import robotkit.tool.SimulatedGripper;
-import robotkit.tool.SimulatedVacuum;
-import robotkit.tool.Tool;
-import robotkit.tool.ToolRuntime;
-import robotkit.tool.ToolRuntimeSelection;
-import robotkit.tool.ToolChangeTransaction;
-import robotkit.tool.ToolChangeTransaction.ToolChangePhase;
-import robotkit.tool.ChangerLock;
-import robotkit.tool.ChangerLockObservation;
-import robotkit.tool.SimulatedChangerLock;
-import robotkit.tool.SimulatedToolSensorAdapter;
-import robotkit.execution.FiredProcessEvent;
-import robotkit.execution.ProcessEventValue;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
+import robotkit.execution.FiredProcessEvent;
+import robotkit.execution.ProcessEventValue;
+import robotkit.tool.ChangerLock;
+import robotkit.tool.ChangerLockObservation;
+import robotkit.tool.ChannelToolAdapter;
+import robotkit.tool.SimulatedChangerLock;
+import robotkit.tool.SimulatedGripper;
+import robotkit.tool.SimulatedSprayer;
+import robotkit.tool.SimulatedToolSensorAdapter;
+import robotkit.tool.SimulatedVacuum;
+import robotkit.tool.Tool;
+import robotkit.tool.ToolChangeTransaction.ToolChangePhase;
+import robotkit.tool.ToolChangeTransaction;
+import robotkit.tool.ToolRuntime;
+import robotkit.tool.ToolRuntimeSelection;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 /** Toolpath authoring and B1 process-path conversion acceptance. */
 class ProcessTests {
@@ -47,10 +47,10 @@ class ProcessTests {
 
   static function testToolpathConversion():Void {
     var identity = Quat.identity();
-    var p0 = new ToolpathPoint(new Transform3(new Vec3(0.0, 0.0, 0.0), identity), 0.1, false);
-    var p1 = new ToolpathPoint(new Transform3(new Vec3(1.0, 0.0, 0.0), identity), 0.1, true);
-    var p2 = new ToolpathPoint(new Transform3(new Vec3(1.0, 2.0, 0.0), identity), 0.1, true);
-    var p3 = new ToolpathPoint(new Transform3(new Vec3(1.0, 2.0, 0.0), identity), 0.1, false);
+    var p0 = new ToolpathPoint(Transform3.from(new Vec3(0.0, 0.0, 0.0), identity), 0.1, false);
+    var p1 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 0.0, 0.0), identity), 0.1, true);
+    var p2 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 2.0, 0.0), identity), 0.1, true);
+    var p3 = new ToolpathPoint(Transform3.from(new Vec3(1.0, 2.0, 0.0), identity), 0.1, false);
     var toolpath = new Toolpath("work", [p0, p1, p2, p3]);
 
     check(approx(toolpath.length(), 3.0, 1e-9), "Toolpath length sums consecutive point distances");

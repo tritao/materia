@@ -3,16 +3,16 @@ package robotkit.collision;
 import collisionkit.CollisionBuild;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
-import collisionkit.CollisionMargins;
 import collisionkit.CollisionMarginClass;
+import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionWorld;
 import collisionkit.kinematics.ModelBodies;
-import robotkit.collision.RobotCollision;
 import robotkit.collision.RobotCollision.RobotCollisionOptions;
+import robotkit.collision.RobotCollision;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** Ownership is independent of a hull's name and its pose in a snapshot. */
 enum CollisionOwner {
@@ -153,9 +153,7 @@ class CollisionSceneBuilder {
     var existing = memberBodies.get(physical);
     if (existing != null) {
       body = existing;
-      var placed = description.bodies[body].pose;
-      var bodyPose = Transform3.fromArrays([placed.x,
-        placed.y, placed.z], [placed.qx, placed.qy, placed.qz, placed.qw]);
+      var bodyPose = description.bodies[body].pose;
       switch owner {
         case Mechanism(controller, _) | Held(controller, _):
           if (controller != this.owner) offset = bodyPose.inverse().compose(offset);
@@ -174,16 +172,16 @@ class CollisionSceneBuilder {
               bodies.follow(index, physical, group);
           };
         } else {
-          body = description.addBody(physical, group, true, pose(offset));
+          body = description.addBody(physical, group, true, offset);
           offset = Transform3.identity();
         }
       case Fixture | Loose:
-        body = description.addBody(physical, group, true, pose(offset));
+        body = description.addBody(physical, group, true, offset);
         offset = Transform3.identity();
     }
     memberBodies.set(physical, body);
     objects.set(id,
-      description.addObject(id, body, pose(offset), geometry, 0, "cell CAD/simulation hull", physical, tool));
+      description.addObject(id, body, offset, geometry, 0, "cell CAD/simulation hull", physical, tool));
     ownership.set(id, {owner: owner});
   }
 
@@ -276,14 +274,4 @@ class CollisionSceneBuilder {
     var articulation = bodies.declare();
     return new robotkit.collision.CollisionClearance(arm, description, reference, makeWorld, bodies);
   }
-
-  public static function pose(value:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(value.translation
-    .x,
-    value.translation.y,
-    value.translation.z,
-    value.rotation.x,
-    value.rotation.y,
-    value.rotation.z,
-    value.rotation.w);
-
 }

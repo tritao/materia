@@ -2,7 +2,7 @@ package robotkit.manipulation;
 
 import robotkit.model.Joint;
 import robotkit.model.LinkId;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 
 /**
  * Where a redundant arm's swivel (elbow) angle is measured: a shoulder, an

@@ -1,20 +1,20 @@
 package tests;
 
-import processkit.skill.WeldPlan;
 import processkit.skill.WeldPlan.WeldParameters;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.tool.ConvexSolid;
+import processkit.skill.WeldPlan;
 import processkit.tool.GroundedWork;
-import processkit.tool.WeldBead;
-import processkit.tool.WeldPathBead;
 import processkit.tool.WeldArcModel.WeldArcConfig;
 import processkit.tool.WeldArcModel;
+import processkit.tool.WeldBead;
 import processkit.tool.WeldChannelPolicy;
 import processkit.tool.WeldFault;
+import processkit.tool.WeldPathBead;
 import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldSensor;
+import robotkit.tool.ConvexSolid;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * The welder's arc model and the geometry it asks, with no physics backend: a steel plate whose top is the plane
@@ -509,20 +509,20 @@ class WeldTests {
       craterDwell: 0.15,
       burnback: 0.1
     };
-    var plan = WeldPlan.straight(new Transform3(new Vec3(0.1, 0.0, 0.0), Quat.identity()),
-      new Transform3(new Vec3(0.1, 0.5, 0.0), Quat.identity()),
+    var plan = WeldPlan.straight(Transform3.from(new Vec3(0.1, 0.0, 0.0), Quat.identity()),
+      Transform3.from(new Vec3(0.1, 0.5, 0.0), Quat.identity()),
       parameters);
     near(plan.length(), 0.5, "a plan's length is the seam's", 1e-12);
     check(plan.segments.length == 1, "a straight seam is a path of one segment");
     // In a frame turned a quarter about Z and shifted 1 m along X, the start (0.1, 0, 0) lands at (1, 0.1, 0), the stop
     // (0.1, 0.5, 0) at (0.5, 0.1, 0), and the torch turns with the frame.
     var quarter = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI / 2);
-    var moved = plan.transformed(new Transform3(new Vec3(1.0, 0.0, 0.0), quarter));
-    near(moved.start().translation.x, 1.0, "the start moves with the frame", 1e-12);
-    near(moved.start().translation.y, 0.1, "and turns with it", 1e-12);
-    near(moved.stop().translation.x, 0.5, "the stop likewise", 1e-12);
+    var moved = plan.transformed(Transform3.from(new Vec3(1.0, 0.0, 0.0), quarter));
+    near(moved.start().translation().x, 1.0, "the start moves with the frame", 1e-12);
+    near(moved.start().translation().y, 0.1, "and turns with it", 1e-12);
+    near(moved.stop().translation().x, 0.5, "the stop likewise", 1e-12);
     near(moved.length(), 0.5, "turning keeps the length", 1e-12);
-    near(moved.start().rotation.angularDistance(quarter), 0.0, "the torch turns with the frame", 1e-9);
+    near(moved.start().rotation().angularDistance(quarter), 0.0, "the torch turns with the frame", 1e-9);
     check(moved.parameters == parameters, "the parameters go along");
     var failed = false;
     try WeldPlan.straight(plan.start(), plan.start(), parameters) catch (_:Dynamic) failed = true;
@@ -554,15 +554,15 @@ class WeldTests {
       }) catch (_:Dynamic) failed = true;
     check(failed, "a plan needs a burnback, or the wire sticks in the pool");
     // A chain: along +Y, then a corner and along -X (the torch turns a quarter about Z at the corner).
-    var turned = new Transform3(new Vec3(0.1, 0.5, 0.0), quarter);
+    var turned = Transform3.from(new Vec3(0.1, 0.5, 0.0), quarter);
     var chain = new WeldPlan([
       new WeldSegment(plan.start(), plan.stop()),
-      new WeldSegment(turned, new Transform3(new Vec3(-0.1, 0.5, 0.0), quarter))
+      new WeldSegment(turned, Transform3.from(new Vec3(-0.1, 0.5, 0.0), quarter))
     ],
       parameters);
     near(chain.length(), 0.7, "a chain's length is the sum of its segments", 1e-12);
-    near(chain.stop().translation.x, -0.1, "a chain ends where its last segment does", 1e-12);
-    near(chain.transformed(new Transform3(new Vec3(1.0, 0.0, 0.0), quarter)).segments[1].start.translation.x,
+    near(chain.stop().translation().x, -0.1, "a chain ends where its last segment does", 1e-12);
+    near(chain.transformed(Transform3.from(new Vec3(1.0, 0.0, 0.0), quarter)).segments[1].start.translation().x,
       0.5,
       "every segment moves with the frame",
       1e-12);

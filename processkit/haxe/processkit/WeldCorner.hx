@@ -1,7 +1,8 @@
 package processkit;
 
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Vec3;
+
 
 /** What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn. */
 typedef WristLimits = {

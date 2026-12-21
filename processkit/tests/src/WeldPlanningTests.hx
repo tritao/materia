@@ -13,9 +13,9 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * The corner turn is derived from the angle and the wrist's limits; and a weld is planned for an arm (a UR5-style 6R arm
@@ -83,7 +83,7 @@ class WeldPlanningTests {
     check(!problem.contact(problem.approach) && !problem.contact(problem.retreat),
       "air endpoints keep the air clearance margin");
     check(problem.contact(problem.seam.poseAt(0.05)), "seam positions permit the contact margin");
-    check(problem.contact(new spatialkit.Transform3(0.4, 0.2, 0.155)),
+    check(problem.contact(new Transform3(0.4, 0.2, 0.155)),
       "burnback lift remains inside the geometric contact zone");
     for (approach in [WeldPathPlanner.LIFT, WeldPathPlanner.LIFT / 2]) {
       var parameters:WeldParameters = {
@@ -530,8 +530,8 @@ class WeldPlanningTests {
     var segments:Array<processkit.skill.WeldPlan.WeldSegment> = [];
     for (i in 0...3) {
       var rotation = Quat.fromAxisAngle(new Vec3(0, 0, 1), i * Math.PI / 2).multiply(lean);
-      segments.push(new processkit.skill.WeldPlan.WeldSegment(new Transform3(points[i], rotation),
-        new Transform3(points[i + 1], rotation),
+      segments.push(new processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
+        Transform3.from(points[i + 1], rotation),
         'side$i',
         new Vec3(0, 0, 1)));
     }
@@ -562,7 +562,7 @@ class WeldPlanningTests {
     }
     var restored = authored.reversed().reversed();
     for (i in 0...segments.length) {
-      near(restored.segments[i].start.rotation.angularDistance(segments[i].start.rotation),
+      near(restored.segments[i].start.rotation().angularDistance(segments[i].start.rotation()),
         0,
         1e-7,
         "reversing twice restores authored orientation");
@@ -601,8 +601,8 @@ class WeldPlanningTests {
       weave: new motionkit.path.WeaveProfile(motionkit.path.WeavePattern.Sine, 0.002, 50.0, 0.01)
     };
     var requested =
-      new WeldPlan([new processkit.skill.WeldPlan.WeldSegment(new Transform3(new Vec3(0.1, 0.2, 0.3), Quat.identity()),
-      new Transform3(new Vec3(0.28, 0.2, 0.3), Quat.identity()),
+      new WeldPlan([new processkit.skill.WeldPlan.WeldSegment(Transform3.from(new Vec3(0.1, 0.2, 0.3), Quat.identity()),
+      Transform3.from(new Vec3(0.28, 0.2, 0.3), Quat.identity()),
       "weave",
       new Vec3(0, 0, 1))],
       parameters);
@@ -855,8 +855,8 @@ class WeldPlanningTests {
   /** A straight seam along +X at height 0.15, the wire pointing down. */
   static function seam():WeldPlan {
     var down = Quat.fromAxisAngle(new Vec3(1.0, 0.0, 0.0), Math.PI);
-    return WeldPlan.straight(new Transform3(new Vec3(0.35, 0.2, 0.15), down),
-      new Transform3(new Vec3(0.45, 0.2, 0.15), down),
+    return WeldPlan.straight(Transform3.from(new Vec3(0.35, 0.2, 0.15), down),
+      Transform3.from(new Vec3(0.45, 0.2, 0.15), down),
       PARAMETERS);
   }
 
@@ -898,15 +898,15 @@ class WeldPlanningTests {
   }
 
   static function testClosedRunChoosesAReachableCorner():Void {
-    var rotation = seam().start().rotation;
+    var rotation = seam().start().rotation();
     var points = [
       new Vec3(0.35, 0.2, 0.15),
       new Vec3(0.45, 0.2, 0.15),
       new Vec3(0.45, 0.3, 0.15),
       new Vec3(0.35, 0.3, 0.15)
     ];
-    var segments = [for (i in 0...4) new processkit.skill.WeldPlan.WeldSegment(new Transform3(points[i], rotation),
-      new Transform3(points[(i + 1) % 4], rotation),
+    var segments = [for (i in 0...4) new processkit.skill.WeldPlan.WeldSegment(Transform3.from(points[i], rotation),
+      Transform3.from(points[(i + 1) % 4], rotation),
       'side$i')];
     var requested = new WeldPlan(segments, PARAMETERS);
     var planner = new WeldPathPlanner(new EntryCornerFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
@@ -960,7 +960,7 @@ class WeldPlanningTests {
     var clearance = new EntryTrajectoryClearance(made.arm);
     var probe = {calls: 0};
     var straight = seam();
-    var middle = new Transform3(new Vec3(0.4, 0.2, 0.15), straight.start().rotation);
+    var middle = Transform3.from(new Vec3(0.4, 0.2, 0.15), straight.start().rotation());
     var requested = new WeldPlan([
       new processkit.skill.WeldPlan.WeldSegment(straight.start(), middle, "first"),
       new processkit.skill.WeldPlan.WeldSegment(middle, straight.stop(), "second")
@@ -1000,23 +1000,23 @@ class WeldPlanningTests {
   }
 
   static function testReverseTravelPreservesThePushAngle():Void {
-    var down = seam().start().rotation;
+    var down = seam().start().rotation();
     var tilted = Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), -0.17453292519943295).multiply(down);
-    var requested = WeldPlan.straight(new Transform3(seam().start().translation, tilted),
-      new Transform3(seam().stop().translation, tilted),
+    var requested = WeldPlan.straight(Transform3.from(seam().start().translation(), tilted),
+      Transform3.from(seam().stop().translation(), tilted),
       PARAMETERS);
     var planner = new WeldPathPlanner(new EntryCornerFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
     var planned = planner.plan(requested, [0.0]);
-    near(planned.plan.start().translation.x,
-      requested.stop().translation.x,
+    near(planned.plan.start().translation().x,
+      requested.stop().translation().x,
       1e-9,
       "a seam may enter from its other reachable endpoint");
-    near(planned.plan.stop().translation.x,
-      requested.start().translation.x,
+    near(planned.plan.stop().translation().x,
+      requested.start().translation().x,
       1e-9,
       "reversed travel deposits the whole seam");
     var before = tilted.rotate(new Vec3(0.0, 0.0, 1.0));
-    var after = planned.plan.start().rotation.rotate(new Vec3(0.0, 0.0, 1.0));
+    var after = planned.plan.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0));
     near(after.x, -before.x, 1e-9, "reversing travel reverses the push component of the wire");
     near(after.z, before.z, 1e-9, "and preserves the wire's work angle in the face cross-section");
   }
@@ -1039,8 +1039,8 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
   public function jointCount():Int return 1;
   public function affineMap():Null<motionkit.kinematics.AffineJointMap> return null;
   public function fork():motionkit.kinematics.KinematicsSolver return this;
-  public function forward(q:Array<Float>):spatialkit.Transform3 throw "The fixture only solves poses";
-  public function sampleCandidates(target:spatialkit.Transform3,
+  public function forward(q:Array<Float>):Transform3 throw "The fixture only solves poses";
+  public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return [
@@ -1048,7 +1048,7 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
         [0.5],
         [1.0]
       ];
-  public function solvePose(target:spatialkit.Transform3,
+  public function solvePose(target:Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed[0] < 1.0
@@ -1064,7 +1064,7 @@ private class EntryBranchFixture implements motionkit.kinematics.KinematicsSolve
 /** The weld poses are reachable, but an approach is available only on the far side of the perimeter. */
 private class EntryCornerFixture extends EntryBranchFixture {
   public function new() super();
-  override public function sampleCandidates(target:spatialkit.Transform3,
+  override public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> return target.x >= 0.4 ? [[1.0]] : [];
@@ -1073,7 +1073,7 @@ private class EntryCornerFixture extends EntryBranchFixture {
 /** Each pose has an IK answer, but reaching the second half requires a discontinuous joint change. */
 private class BranchJumpFixture extends EntryBranchFixture {
   public function new() super();
-  override public function solvePose(target:spatialkit.Transform3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return [seed[0] + (target.x >= 0.4 ? 1.0 : 0.0)];
@@ -1081,7 +1081,7 @@ private class BranchJumpFixture extends EntryBranchFixture {
 
 private class ContinuousBranchFixture extends EntryBranchFixture {
   public function new() super();
-  override public function solvePose(target:spatialkit.Transform3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> return seed.copy();
@@ -1090,7 +1090,7 @@ private class ContinuousBranchFixture extends EntryBranchFixture {
 private class CurrentEntryFixture extends ContinuousBranchFixture {
   public var discoveries:Int = 0;
   public function new() super();
-  override public function sampleCandidates(target:spatialkit.Transform3,
+  override public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> {
@@ -1101,7 +1101,7 @@ private class CurrentEntryFixture extends ContinuousBranchFixture {
 
 private class EntryTrajectorySolver extends ContinuousBranchFixture {
   public function new() super();
-  override public function forward(q:Array<Float>):spatialkit.Transform3 return new spatialkit.Transform3(0.35,
+  override public function forward(q:Array<Float>):Transform3 return new Transform3(0.35,
     0.2,
     0.19,
     0,

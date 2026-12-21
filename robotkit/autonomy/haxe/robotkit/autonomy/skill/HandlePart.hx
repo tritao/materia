@@ -6,9 +6,9 @@ import robotkit.skill.Skill;
 import robotkit.skill.SkillLifecycle;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
+import spatialkit.Quat;
+import spatialkit.Vec3;
 
 /**
  * Picks a part up with a tool, or sets the held part down. `contact` gives, in the map frame,
@@ -87,12 +87,12 @@ class HandlePart implements Skill {
     try {
       var state = localization.state();
       if (state == null) throw "HandlePart has no robot pose";
-      var base_T_map = Transform3.fromPose2(state.pose).inverse();
+      var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
       var requested = orientation;
-      runner.run(base_T_map.transformPoint(contact()),
+      runner.run(base_T_map.transformPointVec(contact()),
         hold,
-        requested == null ? null : base_T_map.rotation.multiply(requested()),
-        approach == null ? null : base_T_map.rotation.rotate(approach()).normalized());
+        requested == null ? null : base_T_map.rotation().multiply(requested()),
+        approach == null ? null : base_T_map.rotation().rotate(approach()).normalized());
     } catch (error:Dynamic) {
       lifecycle.fail(Std.string(error));
     }

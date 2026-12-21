@@ -1,18 +1,18 @@
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
 import machinekit.welding.WeldProbeGeometry;
-import materia.assembly.AssemblyFrames;
+import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
 import machinekit.welding.WeldProbeParkingBounds;
 import machinekit.welding.WeldProbePatterns;
 import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
-import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
+import materia.assembly.AssemblyFrames;
 import processkit.perception.ContactPoseEnvelope;
-import processkit.perception.ContactRegistration;
 import processkit.perception.ContactRegistration.PlaneContact;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import processkit.perception.ContactRegistration;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class WeldProbeTests {
   static var checks = 0;
@@ -162,12 +162,12 @@ class WeldProbeTests {
         "Each first contact contains the full parking uncertainty");
     }
     // Later stages use a measured feasible set, never a fabricated zero-error parking pose.
-    var nominalWork = new Transform3(new Vec3(0.5, 1.7, 0), Quat.identity());
+    var nominalWork = Transform3.from(new Vec3(0.5, 1.7, 0), Quat.identity());
     var measuredEnvelope = new ContactPoseEnvelope(nominalWork,
       new Vec3(0.02, 0.02, 0),
       new Vec3(0, 0, 2 * Math.PI / 180),
       0.00001);
-    var parkingError = new Transform3(new Vec3(0.011, -0.014, 0), Quat.fromRollPitchYaw(0, 0, 0.025));
+    var parkingError = Transform3.from(new Vec3(0.011, -0.014, 0), Quat.fromRollPitchYaw(0, 0, 0.025));
     var measuredWork = parkingError.inverse().compose(nominalWork);
     var measuredContacts:Array<PlaneContact> = [];
     var measuredNormals:Array<Vector> = [];
@@ -179,9 +179,9 @@ class WeldProbeTests {
       for (point in stage.points) {
         var bound = provider.region(stage.face, point);
         var normal = direction(stage.face.normal);
-        var command = measuredEnvelope.estimate().transformPoint(metres(point));
-        var ray = measuredWork.inverse().rotation.rotate(measuredEnvelope.estimate().rotation.rotate(normal));
-        var located = measuredWork.inverse().transformPoint(command);
+        var command = measuredEnvelope.estimate().transformPointVec(metres(point));
+        var ray = measuredWork.inverse().rotation().rotate(measuredEnvelope.estimate().rotation().rotate(normal));
+        var located = measuredWork.inverse().transformPointVec(command);
         var distance = (stage.face.offset() * 0.001 - normal.dot(located)) / normal.dot(ray);
         var delta = located.add(ray.scale(distance)).sub(metres(point));
         check(Math.abs(delta.dot(direction(stage.face.u))) * 1000 <= bound.halfU + 1e-6
@@ -190,7 +190,7 @@ class WeldProbeTests {
           "Measured CAD region encloses the physical probe intersection after recentering");
         measuredContacts.push(new PlaneContact(normal,
           stage.face.offset() * 0.001,
-          measuredWork.transformPoint(metres(point))));
+          measuredWork.transformPointVec(metres(point))));
       }
       measuredNormals.push(stage.face.normal);
       measuredEnvelope.refine(measuredContacts, 4096, 32);
@@ -343,18 +343,18 @@ class WeldProbeTests {
     for (stage in thirdStages) check(Math.abs(firstNormal.cross(secondStages[0].face.normal).dot(stage.face.normal))
       > 1e-3,
       "Third-plane normals observe the remaining translation");
-    var actual = new Transform3(new Vec3(0.02, -0.02, 0), Quat.fromRollPitchYaw(0, 0, 2 * Math.PI / 180));
+    var actual = Transform3.from(new Vec3(0.02, -0.02, 0), Quat.fromRollPitchYaw(0, 0, 2 * Math.PI / 180));
     var observations:Array<PlaneContact> = [];
     for (stage in [firstStages[0], secondStages[0], thirdStages[0]]) for (point in stage.points) {
       var normal = stage.face.normal;
       observations.push(new PlaneContact(new Vec3(normal.x, normal.y, normal.z),
         stage.face.offset() * 0.001,
-        actual.transformPoint(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001))));
+        actual.transformPointVec(new Vec3(point.x * 0.001, point.y * 0.001, point.z * 0.001))));
     }
     var fitted = ContactRegistration.fit(observations, Transform3.identity());
     check(fitted.accepted && fitted.rank == 6, "The CAD-selected 3-2-1 contacts observe all six rigid pose components");
     var testPoint = new Vec3(0.4, -0.1, 0.05);
-    check(fitted.require().transformPoint(testPoint).sub(actual.transformPoint(testPoint)).norm() < 1e-7,
+    check(fitted.require().transformPointVec(testPoint).sub(actual.transformPointVec(testPoint)).norm() < 1e-7,
       "CAD-selected contact constraints recover a displaced rigid work frame");
     var exposed = 0;
     for (face in useful) for (point in face.samples(5, 1)) if (work.exposed(face, point, 100)) exposed++;

@@ -2,7 +2,7 @@ import processkit.ContactSearchRunner;
 import processkit.perception.ContactSearch;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 import std.Int64;
 
 class ContactSearchTests {

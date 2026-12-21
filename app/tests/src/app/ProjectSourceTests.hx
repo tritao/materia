@@ -676,7 +676,7 @@ class ProjectSourceTests {
         authored = Math.max(authored,
           Math.max(Math.abs(got.x - wanted.x), Math.max(Math.abs(got.y - wanted.y), Math.abs(got.z - wanted.z))));
         authoredTurn = Math.max(authoredTurn,
-          new robotkit.spatial.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(new robotkit.spatial.Quat(wanted.qx,
+          new spatialkit.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(new spatialkit.Quat(wanted.qx,
           wanted.qy,
           wanted.qz,
           wanted.qw)));
@@ -718,13 +718,13 @@ class ProjectSourceTests {
           var pose = placement.worldPose(item.id);
           var center = session.assemblyPreviewCenter(item.definition);
           if (center == null) throw 'no preview center for ${item.definition}';
-          var turn = new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
-          var expected = turn.rotate(new robotkit.spatial.Vec3(center[0], center[1], center[2]));
+          var turn = new spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
+          var expected = turn.rotate(new spatialkit.Vec3(center[0], center[1], center[2]));
           var want = [(pose.x + expected.x) * scale, (pose.y + expected.y) * scale, (pose.z + expected.z) * scale];
           var distance = Math.sqrt(Math.pow(visual.position[0] - want[0],
             2) + Math.pow(visual.position[1] - want[1], 2) + Math.pow(visual.position[2] - want[2],
             2));
-          var angle = new robotkit.spatial.Quat(visual.rotation[0],
+          var angle = new spatialkit.Quat(visual.rotation[0],
             visual.rotation[1],
             visual.rotation[2],
             visual.rotation[3]).angularDistance(turn);
@@ -774,9 +774,9 @@ class ProjectSourceTests {
         result.distanceMember = id;
       }
     }
-    function turned(id:String, local:Int):robotkit.spatial.Vec3 {
+    function turned(id:String, local:Int):spatialkit.Vec3 {
       var r = part(id).rotation;
-      return new robotkit.spatial.Quat(r[0], r[1], r[2], r[3]).rotate(new robotkit.spatial.Vec3(local == 0 ? 1 : 0,
+      return new spatialkit.Quat(r[0], r[1], r[2], r[3]).rotate(new spatialkit.Vec3(local == 0 ? 1 : 0,
         local == 1 ? 1 : 0,
         local == 2 ? 1 : 0));
     }
@@ -2348,9 +2348,9 @@ class ProjectSourceTests {
             2));
           check(error <= 0.002, "picker carton is within 2 mm of its slot: " + error);
           var targetYaw:Float = step.yaw == null ? 0.0 : step.yaw;
-          var angle = new robotkit.spatial.Quat(box.rotation[0],
+          var angle = new spatialkit.Quat(box.rotation[0],
             box.rotation[1], box.rotation[2],
-            box.rotation[3]).angularDistance(robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1),
+            box.rotation[3]).angularDistance(spatialkit.Quat.fromAxisAngle(new spatialkit.Vec3(0, 0, 1),
             targetYaw));
           check(angle <= 2 * Math.PI / 180, "picker carton is within 2 degrees of its slot");
           placed++;
@@ -2452,7 +2452,7 @@ class ProjectSourceTests {
           }];
           var target = numeric.forward(q);
           if (sample % 10 == 0) {
-            var axis = group.tcpPose(q).transformVector(new robotkit.spatial.Vec3(0, 0, 1)).toArray();
+            var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
             for (policy in [
               motionkit.path.OrientationPolicy.Fixed,
               motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -2529,7 +2529,7 @@ class ProjectSourceTests {
           }];
           var target = numeric.forward(q), predicted = analytic.forward(q);
           if (sample % 10 == 0) {
-            var axis = group.tcpPose(q).transformVector(new robotkit.spatial.Vec3(0, 0, 1)).toArray();
+            var axis = group.tcpPose(q).transformVectorVec(new spatialkit.Vec3(0, 0, 1)).toArray();
             for (policy in [
               motionkit.path.OrientationPolicy.Fixed,
               motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -2587,17 +2587,17 @@ class ProjectSourceTests {
         group.model,
         null,
         group.profile);
-      var at = robotkit.spatial.Transform3.identity();
+      var at = spatialkit.Transform3.identity();
       var geometry:Array<Dynamic> = [];
       for (joint in arm.pathJoints()) {
-        var frame = at.compose(robotkit.spatial.Transform3.fromArrays(joint.parentFramePosition,
+        var frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
           joint.parentFrameRotation));
         if (joint.type != robotkit.model.JointType.Fixed) geometry.push({
           id: joint.id,
-          origin: frame.translation.toArray(),
-          axis: frame.transformVector(robotkit.spatial.Vec3.fromArray(joint.axis)).toArray()
+          origin: frame.translation().toArray(),
+          axis: frame.transformVectorVec(spatialkit.Vec3.fromArray(joint.axis)).toArray()
         });
-        at = frame.compose(robotkit.spatial.Transform3.fromArrays(joint.childFramePosition,
+        at = frame.compose(spatialkit.Transform3.fromArrays(joint.childFramePosition,
           joint.childFrameRotation).inverse());
       }
       Sys.println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
@@ -2748,12 +2748,12 @@ class ProjectSourceTests {
     var flange = [for (hull in mission.robot.shapes) if (hull.shape.name == "toolFlange") hull];
     if (flange.length != 1) throw "Held-clearance fixture needs one flange hull";
     var link = flange[0].link, pose = mission.simulation.linkPose(mission.robotIndex, link);
-    var carrier = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(pose.position[0], pose.position[1],
+    var carrier = spatialkit.Transform3.from(new spatialkit.Vec3(pose.position[0], pose.position[1],
       pose.position[2]),
-      new robotkit.spatial.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
-    var relative = carrier.inverse().compose(new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(start.x * 0.001,
+      new spatialkit.Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
+    var relative = carrier.inverse().compose(spatialkit.Transform3.from(new spatialkit.Vec3(start.x * 0.001,
       start.y * 0.001, start.z * 0.001),
-      robotkit.spatial.Quat.identity()));
+      spatialkit.Quat.identity()));
     if (nested) {
       var parent = simulation.environmentObject("held-clearance-carrier");
       if (parent == null) throw "Retained clearance fixture lost its independent carrier";
@@ -2771,19 +2771,19 @@ class ProjectSourceTests {
         }, "Retained child collision ownership reaches the plate's actual or planned robot link");
       }
       checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([], forced)));
-      var parentRelative = carrier.inverse().compose(new robotkit.spatial
-        .Transform3(new robotkit.spatial.Vec3(start.x * 0.001 - 0.08, start.y * 0.001, start.z * 0.001),
-        robotkit.spatial.Quat.identity()));
+      var parentRelative = carrier.inverse().compose(spatialkit.Transform3.from(new spatialkit.Vec3(start.x * 0.001
+        - 0.08, start.y * 0.001, start.z * 0.001),
+        spatialkit.Quat.identity()));
       mission.simulation.holdObjectOnLink(parent,
         mission.robotIndex,
         link,
-        new spatialkit.Transform3(parentRelative.translation.x,
-        parentRelative.translation.y,
-        parentRelative.translation.z,
-        parentRelative.rotation.x,
-        parentRelative.rotation.y,
-        parentRelative.rotation.z,
-        parentRelative.rotation.w));
+        new spatialkit.Transform3(parentRelative.translation().x,
+        parentRelative.translation().y,
+        parentRelative.translation().z,
+        parentRelative.rotation().x,
+        parentRelative.rotation().y,
+        parentRelative.rotation().z,
+        parentRelative.rotation().w));
       check(mission.simulation.objectCarrier(object) == mission.simulation.objectBody(parent),
         "The child retains its physical parent instead of being rebound directly to the robot");
       checkLeaf(heldSnapshot(mission.cellCollisionSnapshot([])));
@@ -2791,13 +2791,13 @@ class ProjectSourceTests {
       mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
         link,
-        new spatialkit.Transform3(relative.translation.x,
-        relative.translation.y,
-        relative.translation.z,
-        relative.rotation.x,
-        relative.rotation.y,
-        relative.rotation.z,
-        relative.rotation.w));
+        new spatialkit.Transform3(relative.translation().x,
+        relative.translation().y,
+        relative.translation().z,
+        relative.rotation().x,
+        relative.rotation().y,
+        relative.rotation().z,
+        relative.rotation().w));
       check(mission.simulation.objectCarrier(object) == mission.simulation.linkBody(mission.robotIndex, link),
         "the probe has its physical robot carrier");
     }
@@ -3206,8 +3206,8 @@ class ProjectSourceTests {
       var displaced = new AssemblyState(flat);
       for (coordinate in stateRecord.jointCoordinates) displaced.setJoint(coordinate.joint, coordinate.value);
       for (pose in stateRecord.rootPoses) displaced.setRootPose(pose.occurrence, pose.pose);
-      var turn = robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1), Math.PI / 360);
-      var rotation = turn.multiply(new robotkit.spatial.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
+      var turn = spatialkit.Quat.fromAxisAngle(new spatialkit.Vec3(0, 0, 1), Math.PI / 360);
+      var rotation = turn.multiply(new spatialkit.Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw));
       var roots = materia.assembly.AssemblyDefinitionCodec.rootOccurrences(flat);
       var fixtureRoots = ["work/plate", "fixtureLeft", "fixtureRight"];
       for (rootId in fixtureRoots) if (!roots.exists(rootId))
@@ -3226,9 +3226,9 @@ class ProjectSourceTests {
         AssemblyFrames.compose(delta, original.worldPose(rootId)));
       generated.assemblyState = displaced.record();
       var knownPose = displaced.worldPose(job.frame), scale = generated.metresPerUnit;
-      var knownWork = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(knownPose.x * scale,
+      var knownWork = spatialkit.Transform3.from(new spatialkit.Vec3(knownPose.x * scale,
         knownPose.y * scale, knownPose.z * scale),
-        new robotkit.spatial.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
+        new spatialkit.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
 
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
       simulation.setBackend(backend);
@@ -3259,8 +3259,8 @@ class ProjectSourceTests {
           && measurement.coordinateFrame == mission.robot.rootLink && measurement.unit == "m"
           && measurement.sourceClockId != "unspecified" && measurement.uncertaintyMeters <= job.measurementError,
           "Accepted screwdriver touch retains its identified, fresh metric source record");
-        check(evidence.world.translation.sub(knownWork.translation).norm() < 0.0005
-          && evidence.world.rotation.angularDistance(knownWork.rotation) < 0.002,
+        check(evidence.world.translation().sub(knownWork.translation()).norm() < 0.0005
+          && evidence.world.rotation().angularDistance(knownWork.rotation) < 0.002,
           "Registration follows the known translated and rotated fixture without editing nominal CAD");
         var firstJob = materia.project.SceneScrewInvocation.job(missionDefinition.steps[1].screw,
           missionDefinition.steps);
@@ -3501,17 +3501,17 @@ class ProjectSourceTests {
     var setup:Null<processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     var state = setup.work();
-    var reference = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(state.head.x, state.head.y, state.head.z),
-      new robotkit.spatial.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw));
-    var screwPose = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(state.screwPose.x, state.screwPose.y,
+    var reference = spatialkit.Transform3.from(new spatialkit.Vec3(state.head.x, state.head.y, state.head.z),
+      new spatialkit.Quat(state.head.qx, state.head.qy, state.head.qz, state.head.qw));
+    var screwPose = spatialkit.Transform3.from(new spatialkit.Vec3(state.screwPose.x, state.screwPose.y,
       state.screwPose.z),
-      new robotkit.spatial.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw));
-    var actual = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(pose.x, pose.y, pose.z),
-      new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw));
+      new spatialkit.Quat(state.screwPose.qx, state.screwPose.qy, state.screwPose.qz, state.screwPose.qw));
+    var actual = spatialkit.Transform3.from(new spatialkit.Vec3(pose.x, pose.y, pose.z),
+      new spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw));
     var lead = actual.compose(screwPose.inverse().compose(reference))
-      .transformPoint(reference.inverse().transformPoint(robotkit.spatial.Vec3.fromArray(state.engagementPoint)));
-    var error = lead.sub(robotkit.spatial.Vec3.fromArray(state.hole));
-    var axis = robotkit.spatial.Vec3.fromArray(state.direction).normalized();
+      .transformPointVec(reference.inverse().transformPointVec(spatialkit.Vec3.fromArray(state.engagementPoint)));
+    var error = lead.sub(spatialkit.Vec3.fromArray(state.hole));
+    var axis = spatialkit.Vec3.fromArray(state.direction).normalized();
     var along = error.dot(axis);
     return 'along ${along * 1000} mm radial ${Math.sqrt(Math.max(0, error.dot(error) - along * along)) * 1000} mm';
   }
@@ -3579,9 +3579,9 @@ class ProjectSourceTests {
           if (!searchPrepared && registration != null) {
             var searchWorld = registration.world;
             if (offsetMeters > 0) {
-              var workU = registration.world.transformVector(new robotkit.spatial.Vec3(1, 0, 0)).normalized();
+              var workU = registration.world.transformVectorVec(new spatialkit.Vec3(1, 0, 0)).normalized();
               searchWorld =
-                new robotkit.spatial.Transform3(registration.world.translation.add(workU.scale(offsetMeters)),
+                spatialkit.Transform3.from(registration.world.translation().add(workU.scale(offsetMeters)),
                 registration.world.rotation);
               shifted = true;
             }
@@ -3650,7 +3650,7 @@ class ProjectSourceTests {
                 var snapshot = search.servo.robot.snapshot();
                 var tcp = search.servo.manipulator
                   .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
-                var moved = tcp.translation.sub(origin.translation);
+                var moved = tcp.translation().sub(origin.translation());
                 Sys.println('Force-search ${control.phase} at ${Math.round((clock.simulationTime() - startedAt) * 100) / 100} s: '
                   + 'depth ${moved.dot(control.axisN) * 1000} mm of ${control.entryDepth * 1000}, lateral '
                   + '${moved.dot(control.axisU) * 1000}, ${moved.dot(control.axisV) * 1000} mm, '
@@ -3662,7 +3662,7 @@ class ProjectSourceTests {
                 var snapshot = search.servo.robot.snapshot();
                 var tcp = search.servo.manipulator
                   .tcpPose([for (index in search.servo.manipulator.jointIndices()) snapshot.positions.get(index)]);
-                var moved = tcp.translation.sub(origin.translation);
+                var moved = tcp.translation().sub(origin.translation());
                 var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
                 var driver:Null<processkit.simulation.SimulatedScrewdriver> = null;
                 if (tools != null && tools.screwdrivers.length == 1) driver = tools.screwdrivers[0];
@@ -3725,9 +3725,9 @@ class ProjectSourceTests {
           && Math.abs(result.torqueNm - 16.5) < 1e-8,
           'Force-search entry preserves the unchanged qualified tightening program: ${result.fastening}, '
           + 'outcome ${result.outcome}, torque ${result.torqueNm}');
-        var seated:robotkit.spatial.Transform3 = entry, start:robotkit.spatial.Transform3 = origin;
+        var seated:spatialkit.Transform3 = entry, start:spatialkit.Transform3 = origin;
         var axes:processkit.screwdriving.ScrewEntryController = control;
-        var delta = seated.translation.sub(start.translation);
+        var delta = seated.translation().sub(start.translation());
         var lateral = Math.sqrt(Math.pow(delta.dot(axes.axisU), 2) + Math.pow(delta.dot(axes.axisV), 2));
         // The screw seats on the true hole axis, `offsetMeters` from where registration aimed, within the bore's play.
         check(Math.abs(lateral - offsetMeters) <= 0.0005,
@@ -4595,9 +4595,9 @@ class ProjectSourceTests {
             var desired = seam.poseAt(welding.travelled());
             var actual =
               motion.compiler.solver.forward([for (index in motion.jointIndices) observed.positions.get(index)]);
-            var axis = new robotkit.spatial.Vec3(0, 0, 1);
-            var wanted = new robotkit.spatial.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
-            var seen = new robotkit.spatial.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
+            var axis = new spatialkit.Vec3(0, 0, 1);
+            var wanted = new spatialkit.Quat(desired.qx, desired.qy, desired.qz, desired.qw).rotate(axis);
+            var seen = new spatialkit.Quat(actual.qx, actual.qy, actual.qz, actual.qw).rotate(axis);
             wireError = Math.max(wireError, Math.acos(Math.max(-1.0, Math.min(1.0, wanted.dot(seen)))));
           }
         }
@@ -6101,14 +6101,14 @@ class ProjectSourceTests {
       check(blank.motion == nativekit.sim.MotionType.Dynamic,
         "the workpiece remains a dynamic body throughout physical handling");
       var workpiece = blank;
-      var gripStart:Null<robotkit.spatial.Transform3> = null;
-      var carryStart:Null<robotkit.spatial.Transform3> = null;
+      var gripStart:Null<spatialkit.Transform3> = null;
+      var carryStart:Null<spatialkit.Transform3> = null;
       var fingerLinks = [
         mission.robot.part("project:arm/tool/gripper/fingerLeft").linkIndex,
         mission.robot.part("project:arm/tool/gripper/fingerRight").linkIndex
       ];
       var blankCorners = [for (x in [-0.03,
-        0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) new robotkit.spatial.Vec3(x,
+        0.03]) for (y in [-0.03, 0.03]) for (z in [-0.025, 0.025]) new spatialkit.Vec3(x,
         y,
         z)];
       // Bound seating while the support toes take the blank's load off the table. Start the
@@ -6122,7 +6122,7 @@ class ProjectSourceTests {
       var carryLeftContacts = 0, carryRightContacts = 0;
       var carryContactGapSteps = 0;
       var carryOtherContacts:Array<String> = [];
-      var carryStartTool:Null<robotkit.spatial.Transform3> = null;
+      var carryStartTool:Null<spatialkit.Transform3> = null;
       var carryActive = false;
       var stableGripSeconds = 0.0;
       var carryMotionObserved = false, measuredCarryMotionObserved = false;
@@ -6169,21 +6169,21 @@ class ProjectSourceTests {
             && mission.simulation.objectCarrier(workpiece).rawValue == 0;
           var link = mission.simulation.linkPose(mission.robotIndex, toolKinematics.link);
           var toolTip = toolKinematics.tip;
-          var world_T_link = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(link.position),
-            robotkit.spatial.Quat.fromArray(link.rotation));
-          var link_T_tcp = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(toolTip.x, toolTip.y, toolTip.z),
-            new robotkit.spatial.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw));
+          var world_T_link = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(link.position),
+            spatialkit.Quat.fromArray(link.rotation));
+          var link_T_tcp = spatialkit.Transform3.from(new spatialkit.Vec3(toolTip.x, toolTip.y, toolTip.z),
+            new spatialkit.Quat(toolTip.qx, toolTip.qy, toolTip.qz, toolTip.qw));
           var tcp = world_T_link.compose(link_T_tcp);
           var objectPose = mission.simulation.objectPose(workpiece);
-          var world_T_object = new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(objectPose.x, objectPose.y,
+          var world_T_object = spatialkit.Transform3.from(new spatialkit.Vec3(objectPose.x, objectPose.y,
             objectPose.z),
-            new robotkit.spatial.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw));
+            new spatialkit.Quat(objectPose.qx, objectPose.qy, objectPose.qz, objectPose.qw));
           var relative = tcp.inverse().compose(world_T_object);
           if (gripStart == null) gripStart = relative;
           if (objectPose.z > freeCarryCenterZ && carryStart == null) {
             var initial = gripStart;
             if (initial != null) for (corner in blankCorners) {
-              var seatSlip = relative.transformPoint(corner).sub(initial.transformPoint(corner)).norm();
+              var seatSlip = relative.transformPointVec(corner).sub(initial.transformPointVec(corner)).norm();
               carryPickupSeatSlip = Math.max(carryPickupSeatSlip, seatSlip);
             }
             worstPickupSeatSlip = Math.max(worstPickupSeatSlip, carryPickupSeatSlip);
@@ -6208,16 +6208,16 @@ class ProjectSourceTests {
           } else if (carryStart != null && objectPose.z > freeCarryCenterZ) {
             var start = carryStart;
             var toolStart = carryStartTool;
-            if (toolStart != null && (tcp.translation.sub(toolStart.translation).norm() > 0.001
-              || tcp.rotation.angularDistance(toolStart.rotation) > 0.001)) carryMotionObserved = true;
+            if (toolStart != null && (tcp.translation().sub(toolStart.translation()).norm() > 0.001
+              || tcp.rotation().angularDistance(toolStart.rotation) > 0.001)) carryMotionObserved = true;
             measuredCarryMotionObserved = measuredCarryMotionObserved || carryMotionObserved;
-            var translationDelta = relative.translation.sub(start.translation);
+            var translationDelta = relative.translation().sub(start.translation());
             var translationSlip = translationDelta.norm();
-            var rotationSlip = relative.rotation.angularDistance(start.rotation);
+            var rotationSlip = relative.rotation().angularDistance(start.rotation);
             carryTranslationSlip = Math.max(carryTranslationSlip, translationSlip);
             carryRotationSlip = Math.max(carryRotationSlip, rotationSlip);
             if (start != null) for (corner in blankCorners) {
-              var slip = relative.transformPoint(corner).sub(start.transformPoint(corner)).norm();
+              var slip = relative.transformPointVec(corner).sub(start.transformPointVec(corner)).norm();
               if (slip > carrySlip) {
                 carryPeakTime = simulationTime;
                 carryPeakZ = objectPose.z;
@@ -7030,8 +7030,8 @@ class ProjectSourceTests {
         for (_ in 0...100) nativeSession.step();
         var after = mission.partFrame("infeed/blank-0-0");
         var jawTravel = cnc.robot.runtime.snapshot().q.get(drive.joint) - openJaw;
-        var normal = new robotkit.spatial.Quat(after.qx,
-          after.qy, after.qz, after.qw).conjugate().rotate(new robotkit.spatial.Vec3(0,
+        var normal = new spatialkit.Quat(after.qx,
+          after.qy, after.qz, after.qw).conjugate().rotate(new spatialkit.Vec3(0,
           0,
           1));
         Sys.println('vise contact seating: before=${[before.x,before.y,before.z,before.qx,before.qy,before.qz,before.qw]} '
@@ -7147,8 +7147,8 @@ class ProjectSourceTests {
           && cnc.completedStocks.length == 0,
           "The startup route reaches machining readiness with the door closed and the gripper empty");
         var placed = mission.partFrame("infeed/blank-0-0");
-        var stockAxis = new robotkit.spatial.Quat(placed.qx,
-          placed.qy, placed.qz, placed.qw).conjugate().rotate(new robotkit.spatial.Vec3(0,
+        var stockAxis = new spatialkit.Quat(placed.qx,
+          placed.qy, placed.qz, placed.qw).conjugate().rotate(new spatialkit.Vec3(0,
           0,
           1));
         check(stockAxis.z >= 1 - 1e-6,
@@ -7276,13 +7276,13 @@ class ProjectSourceTests {
       if (gripperFrame == null) throw "The first gripper has no TCP for part-drop recovery";
       var recoveredPhysics = simulation.simulation;
       if (recoveredPhysics == null) throw "Part-drop recovery has no physical simulation";
-      function gripperTcpPose():robotkit.spatial.Transform3 {
+      function gripperTcpPose():spatialkit.Transform3 {
         var link = recoveredPhysics.linkPose(gripperPart.robotIndex, gripperPart.linkIndex);
-        return robotkit.spatial.Transform3.fromArrays(link.position,
-          link.rotation).compose(robotkit.spatial.Transform3.fromArrays(gripperFrame.position,
+        return spatialkit.Transform3.fromArrays(link.position,
+          link.rotation).compose(spatialkit.Transform3.fromArrays(gripperFrame.position,
           gripperFrame.rotation));
       }
-      var blankBeforeDrop = robotkit.spatial.Transform3.fromArrays([beforeDrop.x, beforeDrop.y, beforeDrop.z],
+      var blankBeforeDrop = spatialkit.Transform3.fromArrays([beforeDrop.x, beforeDrop.y, beforeDrop.z],
         [beforeDrop.qx, beforeDrop.qy, beforeDrop.qz, beforeDrop.qw]);
       var gripperToBlank = gripperTcpPose().inverse().compose(blankBeforeDrop);
       mission.robot.runtime.writeDigitalOutput(DualArmGripperTool.TOOL_CHANNEL_A, false);
@@ -7307,13 +7307,13 @@ class ProjectSourceTests {
       // A stopped arm has moved during its controlled stop. Reseat the operator-
       // recovered blank at the current TCP using its measured grasp transform.
       var restoredBlank = gripperTcpPose().compose(gripperToBlank);
-      blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation.x,
-        restoredBlank.translation.y,
-        restoredBlank.translation.z,
-        restoredBlank.rotation.x,
-        restoredBlank.rotation.y,
-        restoredBlank.rotation.z,
-        restoredBlank.rotation.w));
+      blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation().x,
+        restoredBlank.translation().y,
+        restoredBlank.translation().z,
+        restoredBlank.rotation().x,
+        restoredBlank.rotation().y,
+        restoredBlank.rotation().z,
+        restoredBlank.rotation().w));
       mission.robot.runtime.writeDigitalOutput(DualArmGripperTool.TOOL_CHANNEL_A, true);
       var gripRestored = false;
       var settledGripSeconds = 0.0;
@@ -7328,13 +7328,13 @@ class ProjectSourceTests {
       for (_ in 0...150) {
         // The operator supports the recovered blank while closing the jaws.
         // Entering the width switch's band alone does not establish a grasp.
-        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation.x,
-          restoredBlank.translation.y,
-          restoredBlank.translation.z,
-          restoredBlank.rotation.x,
-          restoredBlank.rotation.y,
-          restoredBlank.rotation.z,
-          restoredBlank.rotation.w));
+        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation().x,
+          restoredBlank.translation().y,
+          restoredBlank.translation().z,
+          restoredBlank.rotation().x,
+          restoredBlank.rotation().y,
+          restoredBlank.rotation().z,
+          restoredBlank.rotation().w));
         simulation.step();
         var recoverySnapshot = mission.robot.runtime.snapshot();
         var widthConfirmed = false;

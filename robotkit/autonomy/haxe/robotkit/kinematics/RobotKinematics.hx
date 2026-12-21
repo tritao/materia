@@ -6,9 +6,9 @@ import kinematicskit.KinematicModelBuilder;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled
@@ -40,16 +40,6 @@ class RobotKinematics {
     var model = compile(robot);
     return new kinematicskit.KinematicState(model, [for (dof in 0...model.dofCount()) positions[model.dofJoint[dof]]]);
   }
-
-  public static function toTransform(value:Transform3):spatialkit.Transform3 {
-    var t = value.translation, r = value.rotation;
-    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
-  }
-
-  public static function toTransform3(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
-    value.y,
-    value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw));
 
   static function addJoint(builder:KinematicModelBuilder, joint:Joint, bodies:Map<String, Int>):Void {
     var parent = joint.parent == null ? null : bodies.get(joint.parent.id);
@@ -89,17 +79,17 @@ class RobotKinematics {
     }
   }
 
-  /** Same arithmetic as `Transform3.fromArrays`, whose `Quat` normalizes its input. */
+  /** Builds a rigid transform from raw position and xyzw rotation arrays, normalizing the quaternion. */
   static function transform(position:Array<Float>,
-      rotation:Array<Float>):spatialkit.Transform3 return toTransform(Transform3.fromArrays(position,
-    rotation));
+      rotation:Array<Float>):Transform3 return Transform3.from(Vec3.fromArray(position),
+    Quat.fromArray(rotation).normalized());
 
-  static function unitAxis(joint:Joint):spatialkit.Vec3 {
+  static function unitAxis(joint:Joint):Vec3 {
     if (joint.axis == null || joint.axis.length != 3) throw 'Joint "${joint.id}" has an invalid motion axis';
     var x = joint.axis[0], y = joint.axis[1], z = joint.axis[2];
     var norm = Math.sqrt(x * x + y * y + z * z);
     if (!Math.isFinite(norm)
       || Math.abs(norm - 1.0) > 1e-6) throw 'Joint "${joint.id}" motion axis must be unit length';
-    return new spatialkit.Vec3(x, y, z);
+    return new Vec3(x, y, z);
   }
 }

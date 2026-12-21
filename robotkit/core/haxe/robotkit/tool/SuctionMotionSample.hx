@@ -1,7 +1,8 @@
 package robotkit.tool;
 
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 
 /** One planned pose and acceleration of the workpiece centre in base axes.
  * The caller includes rotational acceleration terms in the COM acceleration. */

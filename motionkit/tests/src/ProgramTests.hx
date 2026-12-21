@@ -1014,9 +1014,9 @@ class ProgramTests extends MotionKitTestSupport {
     var turned = arm.solve(pose, start, new robotkit.manipulation.IkOptions().atSwivel(swivel + 0.5));
     check(turned.converged, "the same tool pose solves at another swivel");
     near(arm.swivelAngle(turned.q), swivel + 0.5, "the arm turns to the asked swivel", 1e-3);
-    var reached = arm.tcpPose(turned.q).translation;
-    near(reached.x, pose.translation.x, "the tool stays put while the elbow turns (x)", 1e-4);
-    near(reached.z, pose.translation.z, "the tool stays put while the elbow turns (z)", 1e-4);
+    var reached = arm.tcpPose(turned.q).translation();
+    near(reached.x, pose.translation().x, "the tool stays put while the elbow turns (x)", 1e-4);
+    near(reached.z, pose.translation().z, "the tool stays put while the elbow turns (z)", 1e-4);
 
     // Point by point, the elbow no longer drifts with each solve.
     var solver = new ManipulatorKinematics(arm, 1e-8);

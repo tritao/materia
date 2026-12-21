@@ -1,8 +1,8 @@
 package robotkit.tool;
 
 import robotkit.spatial.Inertia3;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Mass, centre and optional centroidal inertia in one stated frame. */
 class MassProperties {
@@ -11,8 +11,7 @@ class MassProperties {
   public final inertia:Null<Inertia3>;
 
   public function new(massKg:Float, centerOfMass:Vec3, ?inertia:Inertia3) {
-    if (!Math.isFinite(massKg)
-      || massKg < 0 || centerOfMass == null) throw "Mass properties require non-negative mass and a centre";
+    if (!Math.isFinite(massKg) || massKg < 0) throw "Mass properties require non-negative mass and a centre";
     this.massKg = massKg;
     this.centerOfMass = centerOfMass;
     this.inertia = inertia;
@@ -21,10 +20,9 @@ class MassProperties {
   public static function zero():MassProperties return new MassProperties(0.0, Vec3.zero(), Inertia3.zero());
 
   public function transformed(parent_T_local:Transform3):MassProperties {
-    if (parent_T_local == null) throw "Mass transformation requires a pose";
     return new MassProperties(massKg,
-      parent_T_local.transformPoint(centerOfMass),
-      inertia == null ? null : inertia.rotated(parent_T_local.rotation));
+      parent_T_local.transformPointVec(centerOfMass),
+      inertia == null ? null : inertia.rotated(parent_T_local.rotation()));
   }
 
   /** Combine two masses expressed in the same frame via the parallel-axis theorem. */

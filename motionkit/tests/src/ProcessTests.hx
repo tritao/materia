@@ -1,7 +1,10 @@
-import std.Int64;
+import RobotKitRuntime;
+import kinematicskit.KinematicSnapshot;
+import kinematicskit.KinematicState;
 import machinekit.assembly.LinearAxis;
-import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
+import machinekit.motion.LeadScrewThread;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.AxisTarget;
 import motionkit.Feed;
 import motionkit.MotionOptions;
@@ -12,44 +15,41 @@ import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import machinekit.motionbridge.MachineKitRobotCompiler;
-import motionkit.robot.MotionSystem;
 import motionkit.path.GeometricPath;
-import motionkit.path.PathPoint;
-import motionkit.path.PosePath;
-import motionkit.path.PoseLine;
-import motionkit.path.PoseArc;
-import motionkit.path.PoseWaypoint;
 import motionkit.path.OrientationPolicy;
-import processkit.motion.ToolpathPosePath;
-import processkit.path.Toolpath;
-import processkit.path.ToolpathPoint;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import motionkit.path.PathPoint;
+import motionkit.path.PoseArc;
+import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
+import motionkit.path.PoseWaypoint;
 import motionkit.planner.PathPlanningOptions;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
+import motionkit.robot.AxisKinematics;
+import motionkit.robot.MotionSystem;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
-import robotkit.model.JointType;
-import robotkit.model.Transmission;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
-import robotkit.kinematics.RobotKinematics;
-import robotkit.simulation.SimulationHarness;
-import robotkit.runtime.VirtualDeviceOptions;
+import processkit.motion.ToolpathPosePath;
+import processkit.path.Toolpath;
+import processkit.path.ToolpathPoint;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
-import robotkit.runtime.RobotRuntimeError;
-import robotkit.runtime.RobotRuntimeCompiler;
-import RobotKitRuntime;
-import robotkit.simulation.SimulatedRobot;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.TrajectorySegment;
+import robotkit.kinematics.RobotKinematics;
+import robotkit.model.JointType;
+import robotkit.model.Transmission;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.RobotRuntimeError;
+import robotkit.runtime.VirtualDeviceOptions;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 
 class ProcessTests extends MotionKitTestSupport {
@@ -58,21 +58,21 @@ class ProcessTests extends MotionKitTestSupport {
   }
 
   public function testPoseProcessPath():Void {
-    var a = new PoseWaypoint(new spatialkit.Transform3(), 0.001, 0.01);
-    var b = new PoseWaypoint(new spatialkit.Transform3(1.0, 0.0, 0.0), 0.002, 0.02);
+    var a = new PoseWaypoint(new Transform3(), 0.001, 0.01);
+    var b = new PoseWaypoint(new Transform3(1.0, 0.0, 0.0), 0.002, 0.02);
     var path = new PosePath("work", [new PoseLine(a, b, OrientationPolicy.Interpolated, 0.1, 0.2)]);
     near(path.length(), 1.0, "line length", 1e-9);
     near(path.poseAt(0.5).x, 0.5, "line midpoint", 1e-9);
     near(path.waypointAt(1.0).positionTolerance, 0.002, "endpoint tolerance", 1e-9);
-    var arc = new PoseArc(new PoseWaypoint(new spatialkit.Transform3(1, 0, 0), 0.001, 0.01),
-      new PoseWaypoint(new spatialkit.Transform3(0, 1, 0), 0.001, 0.01),
-      new PoseWaypoint(new spatialkit.Transform3(-1, 0, 0), 0.001, 0.01),
+    var arc = new PoseArc(new PoseWaypoint(new Transform3(1, 0, 0), 0.001, 0.01),
+      new PoseWaypoint(new Transform3(0, 1, 0), 0.001, 0.01),
+      new PoseWaypoint(new Transform3(-1, 0, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.2);
     near(arc.length(), Math.PI, "semicircle length", 1e-9);
     near(arc.waypointAt(arc.length() / 2).pose.y, 1.0, "arc through via", 1e-9);
     var rotated = new PoseLine(a,
-      new PoseWaypoint(new spatialkit.Transform3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
+      new PoseWaypoint(new Transform3(0, 0, 0, 0, 0, 1, 0), 0.001, 0.01),
       OrientationPolicy.Interpolated,
       0.1,
       0.2);
@@ -80,7 +80,7 @@ class ProcessTests extends MotionKitTestSupport {
     var points = [false, true, false, true, false, true, false];
     var toolpoints:Array<ToolpathPoint> = [];
     for (i in 0...points.length)
-      toolpoints.push(new ToolpathPoint(new Transform3(new Vec3(i * 0.1, 0, 0), Quat.identity()),
+      toolpoints.push(new ToolpathPoint(Transform3.from(new Vec3(i * 0.1, 0, 0), Quat.identity()),
         0.2,
         points[i]));
     var converted = ToolpathPosePath.convert(new Toolpath("work", toolpoints), "sprayer.flow");
@@ -394,7 +394,7 @@ class ProcessTests extends MotionKitTestSupport {
       [for (scale in scales) 0.5 * scale],
       ids,
       blueprint.model.couplings);
-    var pose = (point:PathPoint) -> new PoseWaypoint(new spatialkit.Transform3(point.x, point.y, point.z), 0.005, 0.02);
+    var pose = (point:PathPoint) -> new PoseWaypoint(new Transform3(point.x, point.y, point.z), 0.005, 0.02);
     var programPath = new PosePath("work",
       [
         new PoseLine(pose(new PathPoint(0.03, 0.02, 0.025)),

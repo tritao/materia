@@ -117,10 +117,11 @@ import robotkit.skill.SkillLifecycle;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Wrench3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 import std.Observable;
 
@@ -564,8 +565,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       if (footprint == null) throw "A mission that drives needs the robot's footprint";
       var poses = [for (step in drives) floorPose(step)];
       var initial = simulation.linkPose(robotIndex, 0);
-      poses.push(new Transform3(new Vec3(initial.position[0], initial.position[1], initial.position[2]),
-        new Quat(initial.rotation[0], initial.rotation[1], initial.rotation[2], initial.rotation[3])).toPose2());
+      poses.push(SpatialOps.toPose2(Transform3.from(new Vec3(initial.position[0], initial.position[1],
+        initial.position[2]),
+        new Quat(initial.rotation[0], initial.rotation[1], initial.rotation[2], initial.rotation[3]).normalized())));
       var margin = robotkit.navigation.FloorMap.navigationMargin(footprint.radius, 0.3, RESOLUTION);
       var map = new Costmap2(floorPlan(obstacles, poses, margin), footprint.radius, true, 0.3, 1.5, MEMORY_SECONDS);
       costmap = map;
@@ -720,15 +722,15 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var observed = localization.state();
         if (observed == null) throw "Contact registration requires an initialized map pose estimate";
         var nominal = job.nominal;
-        var rootWork = Transform3.fromPose2(observed.pose).inverse()
-          .compose(new Transform3(new Vec3(nominal.x, nominal.y, nominal.z),
+        var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
+          .compose(Transform3.from(new Vec3(nominal.x, nominal.y, nominal.z),
           new Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw)));
         var scene = weldCollisionScene(arm, tool.contact.occurrence, metal);
         var tip = weldKinematics.tip;
         var wire = processkit.ProbeWire.describe(scene,
           arm,
           robot.model.links[weldKinematics.link].id,
-          new Transform3(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw)),
+          Transform3.from(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw)),
           torch.wireDiameterMm * 0.001,
           torch.stickoutMm * 0.001,
           scene.memberObjects(tool.members),
@@ -844,8 +846,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var observed = localization.state();
         if (observed == null) throw "Contact registration requires an initialized map pose estimate";
         var nominal = job.nominal;
-        var rootWork = Transform3.fromPose2(observed.pose).inverse()
-          .compose(new Transform3(new Vec3(nominal.x, nominal.y, nominal.z),
+        var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
+          .compose(Transform3.from(new Vec3(nominal.x, nominal.y, nominal.z),
           new Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw)));
         var planningArm = selectedArm;
         if (selectedTool.kind == "screwdriver") {
@@ -876,7 +878,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           wire = processkit.ProbeWire.describe(scene,
             probeArm,
             robot.model.links[kinematics.link].id,
-            new Transform3(new Vec3(tcp.x, tcp.y, tcp.z), new Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw)),
+            Transform3.from(new Vec3(tcp.x, tcp.y, tcp.z), new Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw)),
             capability.wireDiameterMm * 0.001,
             capability.stickoutMm * 0.001,
             scene.memberObjects(selectedTool.members),
@@ -1010,12 +1012,12 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var half = entry.object.shape.boundingHalfExtents();
         if (half == null) throw 'Joint clearance needs finite geometry for "${entry.id}"';
         vertices = collisionkit.CollisionBounds.of(collisionkit.CollisionGeometry.Box(half.x, half.y, half.z),
-          spatialkit.Transform3.identity()).corners();
+          Transform3.identity()).corners();
       }
       var pose = simulation.objectPose(entry.object);
       captured.object(name,
         [vertices],
-        new Transform3(new Vec3(pose.x, pose.y, pose.z), new Quat(pose.qx, pose.qy, pose.qz, pose.qw)),
+        Transform3.from(new Vec3(pose.x, pose.y, pose.z), new Quat(pose.qx, pose.qy, pose.qz, pose.qw)),
         carrier(entry),
         entry.object.motion == nativekit.sim.MotionType.Static ? CollisionOwner.Fixture : CollisionOwner.Loose);
     }
@@ -2161,7 +2163,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   static function livePart(part:SimulationAssemblyPart):Transform3 {
     var pose = part.pose();
-    return new Transform3(Vec3.fromArray(pose.position),
+    return Transform3.from(Vec3.fromArray(pose.position),
       new Quat(pose.rotation[0], pose.rotation[1], pose.rotation[2], pose.rotation[3]));
   }
 
@@ -2249,10 +2251,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (mountedSensorFrame == null || tcp == null || mountedSensorFrame.link
           != tcp.link) throw 'Fastening "${job.fastening}" force/torque sensor must share the screwdriver TCP link';
         var sensorFrame:Frame = cast mountedSensorFrame;
-        var sensorPose = new Transform3(new Vec3(sensorFrame.position[0], sensorFrame.position[1],
+        var sensorPose = Transform3.from(new Vec3(sensorFrame.position[0], sensorFrame.position[1],
           sensorFrame.position[2]),
           new Quat(sensorFrame.rotation[0], sensorFrame.rotation[1], sensorFrame.rotation[2], sensorFrame.rotation[3]));
-        var tcpPose = new Transform3(new Vec3(tcp.position[0], tcp.position[1], tcp.position[2]),
+        var tcpPose = Transform3.from(new Vec3(tcp.position[0], tcp.position[1], tcp.position[2]),
           new Quat(tcp.rotation[0], tcp.rotation[1], tcp.rotation[2], tcp.rotation[3]));
         var tcpFromSensor = ForceGuidedScrewEntry.sensorTransformAtTcp(sensorPose, tcpPose);
         // The feed slide is a spring while the arm searches; the controller measures the tip through it.
@@ -2290,10 +2292,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           var depthTolerance = profile.maximumLinearSpeed * (profile.maximumAgeSeconds + profile.maximumStepSeconds);
           var evidence = registeredWork.get(job.frame);
           if (evidence != null) {
-            var nominalNormal = nominalEntry.transformVector(new Vec3(0, 0, 1)).normalized();
-            var nominalU = nominalEntry.transformVector(new Vec3(1, 0, 0)).normalized();
-            var nominalV = nominalEntry.transformVector(new Vec3(0, 1, 0)).normalized();
-            var registered = evidence.envelope.region(nominalEntry.translation,
+            var nominalNormal = nominalEntry.transformVectorVec(new Vec3(0, 0, 1)).normalized();
+            var nominalU = nominalEntry.transformVectorVec(new Vec3(1, 0, 0)).normalized();
+            var nominalV = nominalEntry.transformVectorVec(new Vec3(0, 1, 0)).normalized();
+            var registered = evidence.envelope.region(nominalEntry.translation(),
               nominalNormal,
               nominalU,
               nominalV,
@@ -2600,7 +2602,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       > headingEnvelope) throw 'Contact registration map uncertainty exceeds the saved contact envelope: '
       + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
       + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
-    var worldFromRoot = Transform3.fromPose2(estimate.pose);
+    var worldFromRoot = SpatialOps.fromPose2(estimate.pose);
     registeredWork.set(job.frame,
       {world: worldFromRoot.compose(measured), rootWork: measured, envelope: envelope, measurements: measurements});
   }
@@ -2638,7 +2640,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       } else {
         var pose = waypoint.pose;
         if (pose == null) throw "Via waypoint has no target";
-        ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(spatialkit.Transform3.fromArrays(pose.position, pose.rotation),
+        ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(Transform3.fromArrays(pose.position, pose.rotation),
           FRAME, null),
           new MotionOptions(),
           Blend.ExactStop));
@@ -3013,7 +3015,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       return evidence.world;
     }
     var live = assemblyParts.get("project:" + weld.frame).pose();
-    return new Transform3(new Vec3(live.position[0], live.position[1], live.position[2]),
+    return Transform3.from(new Vec3(live.position[0], live.position[1], live.position[2]),
       new Quat(live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]));
   }
 
@@ -3207,7 +3209,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var home = runner.homePose;
         var state = localization.state();
         if (state == null) throw "Handling orientation needs a localized base";
-        var worldHome = Transform3.fromPose2(state.pose).rotation.multiply(new Quat(home.qx, home.qy, home.qz,
+        var worldHome = SpatialOps.fromPose2(state.pose).rotation().multiply(new Quat(home.qx, home.qy, home.qz,
           home.qw));
         var at = step.at;
         if (at == null) throw "Pick needs a mission frame";

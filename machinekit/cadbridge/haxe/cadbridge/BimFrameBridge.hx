@@ -5,9 +5,9 @@ import bimkit.BimSchema;
 import cadkit.parametric.ElementId;
 import robotkit.spatial.FrameTransform3;
 import robotkit.spatial.FrameTree3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Registers a BimKit document's spatial aggregation hierarchy
@@ -40,6 +40,6 @@ class BimFrameBridge {
     var base = bim.storeyBaseLevel(elementId);
     if (base == null) return Transform3.identity();
     var elevationMm = bim.cad.levelElevation(base);
-    return new Transform3(new Vec3(0.0, 0.0, elevationMm / 1000.0), Quat.identity());
+    return Transform3.from(new Vec3(0.0, 0.0, elevationMm / 1000.0), Quat.identity());
   }
 }

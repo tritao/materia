@@ -12,8 +12,8 @@ import robotkit.core.StopMode;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceScene;
 import robotkit.manipulation.ClearanceViolation;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 private enum ProbePhase {
@@ -215,8 +215,8 @@ class ContactProbeRunner {
       var move = goal == null ? planner.approach(request.approach, positions()) : planner.approachJoints(goal,
         positions());
       var at = planner.arm.tcpPose(move.endJoints);
-      if (at.translation.sub(request.approach.translation).norm() > planner.compiler.ikTolerance.position
-        || at.rotation.angularDistance(request.approach.rotation)
+      if (at.translation().sub(request.approach.translation()).norm() > planner.compiler.ikTolerance.position
+        || at.rotation().angularDistance(request.approach.rotation())
         > planner.compiler.ikTolerance.orientation) throw "Prepared probe joint goal does not match its TCP approach";
       if (!planner.corridorReachable(move.endJoints,
         request.direction, request.distance)) throw "Probe sensing corridor leaves the executed IK branch";
@@ -356,8 +356,8 @@ class ContactProbeRunner {
           var current = planner.arm.tcpPose(q);
           var measured:Vec3 = cast pendingContact;
           if (phase == HandoffBackoff) {
-            var withdrawn = new Transform3(measured.sub(requested.direction.scale(requested.backoff)),
-              current.rotation);
+            var withdrawn = Transform3.from(measured.sub(requested.direction.scale(requested.backoff)),
+              current.rotation());
             var move = planner.line(withdrawn, q, requested.coarseSpeed, true);
             motion.run(move.program);
             phase = Backoff;

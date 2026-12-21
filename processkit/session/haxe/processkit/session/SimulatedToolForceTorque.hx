@@ -4,10 +4,11 @@ import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Wrench3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** Publishes the MuJoCo contact wrench transmitted through the sensor's mounted robot link. */
@@ -53,7 +54,7 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
     // sampled time so it stays in the same epoch as the joint observation.
     var jointTime = runtime.jointObservation().sourceTimestampNs;
     var link = simulation.linkPose(robotIndex, sensorLinkIndex);
-    var worldLink = new Transform3(new Vec3(link.position[0], link.position[1], link.position[2]),
+    var worldLink = Transform3.from(new Vec3(link.position[0], link.position[1], link.position[2]),
       new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
     var worldSensor = worldLink.compose(linkFromSensor);
     var forceWorld = Vec3.zero();
@@ -74,7 +75,7 @@ class SimulatedToolForceTorque implements SimulationStepObserver {
     // A missing wrench on any active contact invalidates the whole observation;
     // publishing a partial sum would turn unsupported physics into a false reading.
     if (!supported) return;
-    var wrench = worldSensor.inverse().transformWrench(new Wrench3(forceWorld, torqueWorldOrigin));
+    var wrench = SpatialOps.transformWrench(worldSensor.inverse(), new Wrench3(forceWorld, torqueWorldOrigin));
     contactSequences.push(nextSequence);
     contactSamples.push(contacts);
     wrenchSamples.push(wrench);

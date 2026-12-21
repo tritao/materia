@@ -8,9 +8,9 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class RevoluteReachBoundTests {
   static var assertions = 0;
@@ -36,26 +36,26 @@ class RevoluteReachBoundTests {
       links[0].id,
       flange.id,
       null,
-      new Transform3(new Vec3(0.04, 0.03, 0.02), Quat.fromRollPitchYaw(0.2, -0.1, 0.4)));
+      Transform3.from(new Vec3(0.04, 0.03, 0.02), Quat.fromRollPitchYaw(0.2, -0.1, 0.4)));
     var bound = RevoluteReachBound.of(group);
     check(bound != null, "revolute chain has a bound");
     for (i in 0...41) for (j in 0...41) {
       var pose = group.tcpPose([-Math.PI + i * Math.PI / 20, -Math.PI + j * Math.PI / 20]);
       check(!bound.excludes(pose, 0, 0, true), "fixed spans and rotated joint frames preserve full reach");
       check(!bound.excludes(pose, 0, 0, false), "free orientation never excludes generated TCP");
-      var spun = new Transform3(pose.translation, pose.rotation.multiply(Quat.fromRollPitchYaw(0, 0, 0.7)));
+      var spun = Transform3.from(pose.translation(), pose.rotation().multiply(Quat.fromRollPitchYaw(0, 0, 0.7)));
       check(!bound.excludes(spun, 0, 0, false, true), "free tool spin retains generated TCP");
     }
-    var far = new Transform3(new Vec3(10, 0, 0), Quat.identity());
+    var far = Transform3.from(new Vec3(10, 0, 0), Quat.identity());
     check(bound.excludes(far, 0.001, 0.001, true), "distant full pose excluded");
     check(bound.excludes(far, 0.001, 0.001, false), "distant free pose excluded");
     var solver = new ManipulatorKinematics(group);
     var tolerance = new IkTolerance(0.00005, 0.001);
-    check(solver.solvePose(new spatialkit.Transform3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
+    check(solver.solvePose(new Transform3(10, 0, 0, 0, 0, 0, 1), [0, 0], tolerance) == null,
       "adapter rejects unreachable pose");
     check(solver.lastFailure == "Tool pose is outside the revolute chain reach bound",
       "adapter reports geometric rejection");
-    check(solver.sampleCandidates(new spatialkit.Transform3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
+    check(solver.sampleCandidates(new Transform3(10, 0, 0, 0, 0, 0, 1), 12, tolerance).length == 0,
       "global discovery rejects impossible seeds");
 
     var simple = new RobotModel("orientation-bound");
@@ -69,17 +69,17 @@ class RevoluteReachBoundTests {
     tool.position = [0.4, 0, 0];
     var simpleGroup = new KinematicGroup(simple, base.id, tool.id);
     var simpleBound = RevoluteReachBound.of(simpleGroup);
-    var reversed = new Transform3(new Vec3(1, 0, 0), Quat.fromRollPitchYaw(0, 0, Math.PI));
+    var reversed = Transform3.from(new Vec3(1, 0, 0), Quat.fromRollPitchYaw(0, 0, Math.PI));
     check(simpleBound.excludes(reversed, 0, 0, true), "orientation places wrist outside reach");
     check(!simpleBound.excludes(reversed, 0, 0, false), "free orientation retains reachable TCP");
     check(!simpleBound.excludes(reversed, 0, 0, false, true), "free spin retains perpendicular tool offset");
     check(!simpleBound.excludes(simpleGroup.tcpPose([0, 0]), 0, 0, true), "straight boundary accepted");
-    var outside = new Transform3(new Vec3(1.0001, 0, 0), Quat.identity());
+    var outside = Transform3.from(new Vec3(1.0001, 0, 0), Quat.identity());
     check(!simpleBound.excludes(outside, 0.0002, 0, true), "position tolerance enlarges bound");
     var axialTool = simple.addFrame(new Frame("axial-tool", tip));
     axialTool.position = [0, 0, 0.4];
     var axial = RevoluteReachBound.of(new KinematicGroup(simple, base.id, axialTool.id));
-    var axisAway = new Transform3(new Vec3(0.8, 0, 0), Quat.fromRollPitchYaw(0, -Math.PI / 2, 0));
+    var axisAway = Transform3.from(new Vec3(0.8, 0, 0), Quat.fromRollPitchYaw(0, -Math.PI / 2, 0));
     check(!axial.excludes(axisAway, 0, 0, false), "unrestricted orientation retains TCP sphere");
     check(axial.excludes(axisAway, 0, 0, false, true), "fixed tool axis excludes unreachable wrist");
     var sliding = new RobotModel("sliding");
@@ -128,7 +128,7 @@ class RevoluteReachBoundTests {
         check(!bound.excludes(actual, 0, 0, true), 'Projected prefix retains full FK pose ($variant)');
         check(!bound.excludes(actual, 0, 0, false, true), 'Projected prefix retains axis FK pose ($variant)');
       }
-      if (variant == 0) check(bound.excludes(new Transform3(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
+      if (variant == 0) check(bound.excludes(Transform3.from(new Vec3(1.1, 0.08, 0.1), Quat.identity()), 0, 0, true),
         "Axial offsets cancel: reject a pose inside the old triangle-only sphere");
     }
   }

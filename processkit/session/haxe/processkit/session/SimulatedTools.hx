@@ -1,23 +1,22 @@
 package processkit.session;
 
-import processkit.session.SessionCapabilities.SessionStopSafety;
-import processkit.session.SessionCapabilities.SessionVirtualDevices;
-
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.sim.SimObject;
 import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.SessionCapabilities.SessionStopSafety;
+import processkit.session.SessionCapabilities.SessionVirtualDevices;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.GroundedWork;
 import robotkit.simulation.SimulatedPneumaticGripper;
 import robotkit.simulation.SimulatedSuctionTool;
 import robotkit.simulation.Simulation;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.ConvexSolid;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** A scene object the simulation owns, by scene id. */
 typedef GripObject = {id:String, object:SimObject};
@@ -177,7 +176,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     var toolAxisLocal = AssemblyRobot.rotate([tip.qx, tip.qy, tip.qz, tip.qw], [0.0, 0.0, 1.0]);
     var toolAxisWorld = toolRotation.rotate(Vec3.fromArray(toolAxisLocal));
     var spindleAxisAlignment = spindleAxisWorld.dot(toolAxisWorld);
-    var tcpFrame = new Transform3(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw));
+    var tcpFrame = Transform3.from(new Vec3(tip.x, tip.y, tip.z), new Quat(tip.qx, tip.qy, tip.qz, tip.qw));
     var contactSensors = [for (candidate in project.robotSensors()) if (candidate.kind == "tool_contact"
       && candidate.mount.occurrence == tool.contact.occurrence
       && candidate.mount.connector == tool.contact.connector) candidate];
@@ -223,7 +222,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
         sensorPart.linkIndex,
         contactLinks,
         candidate.id,
-        new Transform3(new Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
+        Transform3.from(new Vec3(sensorFrame.x, sensorFrame.y, sensorFrame.z),
         new Quat(sensorFrame.qx, sensorFrame.qy, sensorFrame.qz, sensorFrame.qw)));
       forceTorqueProbes.push(probe);
       simulation.addStepObserver(probe);

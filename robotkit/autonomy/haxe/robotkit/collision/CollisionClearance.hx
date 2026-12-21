@@ -17,8 +17,8 @@ import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.CollisionShape;
 import robotkit.model.LinkId;
-import robotkit.spatial.Transform3;
 import robotkit.tool.ConvexSolid;
+import spatialkit.Transform3;
 
 private typedef ClearanceWindow = {
   var aName:String;
@@ -65,13 +65,13 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   /** Exact placement clearance against an authored obstacle description. */
   public static function placementClear(description:CollisionDescription,
-      position:robotkit.spatial.Vec3,
+      position:spatialkit.Vec3,
       clearance:Float,
       makeWorld:Void->CollisionWorld):Bool {
     var scene = description.copy();
     var body = scene.addBody("placement probe",
-      1, false, spatialkit.Transform3.fromTranslation(position.x, position.y, position.z));
-    scene.addObject("placement probe", body, spatialkit.Transform3.identity(), Sphere(1e-12));
+      1, false, Transform3.fromTranslation(position.x, position.y, position.z));
+    scene.addObject("placement probe", body, Transform3.identity(), Sphere(1e-12));
     var world = makeWorld();
     try {
       scene.build(world);
@@ -110,7 +110,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       var p = shape.position, q = shape.rotation;
       result.addObject(shape.name == "" ? link + "/shape/" + i : shape.name,
         body,
-        new spatialkit.Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
+        new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]),
         shape.geometry,
         shape.inflation,
         "authored shape",
@@ -134,15 +134,11 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
 
   public static function isTool(object:DescribedObject):Bool return object.tool;
 
-  static function transform(p:spatialkit.Transform3):Transform3 return new Transform3(new robotkit.spatial.Vec3(p.x,
-    p.y, p.z),
-    new robotkit.spatial.Quat(p.qx, p.qy, p.qz, p.qw));
-
   /** Finite, link-local points for motion bounds; queries retain exact geometry. */
   public static function vertices(object:DescribedObject):Array<Float> {
     switch object.geometry {
       case Convex(points) if (object.inflation == 0):
-        return placed(new ConvexSolid(points).cornerPoints(), transform(object.offset));
+        return placed(new ConvexSolid(points).cornerPoints(), object.offset);
       case _:
         var bounds = collisionkit.CollisionBounds.of(object.geometry, object.offset, object.inflation);
         return bounds.corners();
@@ -275,10 +271,10 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     // A carrier's mechanical body cannot be transferred like a workpiece.
     if (source.bodies.indexOf(i) >= 0) throw "A clearance attachment needs an independent part body";
     fill(q);
-    var current = spatialkit.Transform3.readFlat(poses, 7 * i);
+    var current = Transform3.readFlat(poses, 7 * i);
     var target = detached ? current : descriptionSnapshot().bodyPose(carrier);
     var delta = target.inverse().compose(current);
-    corners[i] = placed(corners[i], robotkit.kinematics.RobotKinematics.toTransform3(delta));
+    corners[i] = placed(corners[i], delta);
     descriptionMechanics().transfer(descriptionBuild(),
       i,
       current,
@@ -429,7 +425,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       arm.stateOf(q, mapping.reference.q),
       errors,
       arm.model.frameIndex(arm.flangeFrame),
-      robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
+      arm.flangeTTcp,
       arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
     return [for (i in 0...bodies.length) bounds.hull(arm.model.bodyIndex(bodyLinks[i]), corners[i])];
   }
@@ -443,7 +439,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     [for (link in bodyLinks) arm.model.bodyIndex(link)],
     corners,
     arm.model.frameIndex(arm.flangeFrame),
-    robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
+    arm.flangeTTcp,
     arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
 
   public function tcpDisplacementBound(q:Array<Float>,
@@ -452,7 +448,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     arm.stateOf(q, mapping.reference.q),
     errors,
     arm.model.frameIndex(arm.flangeFrame),
-    robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
+    arm.flangeTTcp,
     arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame)).tcp();
 
   public function auditDisplacement(q:Array<Float>,
@@ -475,7 +471,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
         if (bounds[i] > 0) ratio = Math.max(ratio, moved / bounds[i]);
       }
     }
-    var moved = arm.tcpPose(q).translation.sub(arm.tcpPose(perturbed).translation).norm();
+    var moved = arm.tcpPose(q).translation().sub(arm.tcpPose(perturbed).translation()).norm();
     var tcp = envelope == null ? tcpDisplacementBound(q, errors) : envelope.tcp(errors);
     if (moved > tcp + 1e-10) throw "TCP displacement exceeds described contact neighborhood bound";
     return ratio;
@@ -563,7 +559,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
   public static function placed(points:Array<Float>, pose:Transform3):Array<Float> {
     var out:Array<Float> = [];
     for (i in 0...Std.int(points.length / 3)) {
-      var p = pose.transformPoint(new robotkit.spatial.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
+      var p = pose.transformPointVec(new spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);
       out.push(p.z);

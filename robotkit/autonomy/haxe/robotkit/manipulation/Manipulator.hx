@@ -4,7 +4,7 @@ import kinematicskit.KinematicModel;
 import robotkit.model.FrameId;
 import robotkit.model.LinkId;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /**
  * An arm of a robot: the `KinematicGroup` of the joints from `baseLink` to

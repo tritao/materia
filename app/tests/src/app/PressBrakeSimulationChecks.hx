@@ -14,9 +14,9 @@ import machinekit.process.pressbrake.SimulatedSheet;
 import processkit.session.AssemblyRobot;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.world.RobotWorld;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -122,14 +122,14 @@ class PressBrakeSimulationChecks {
         var measured = robot.robot.snapshot();
         var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
         simulation.stop();
-        stock.teleport(new spatialkit.Transform3(0,
+        stock.teleport(new Transform3(0,
           tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
         for (_ in 0...2) simulation.step();
       }
       for (_ in 0...100) {
         var measured = robot.robot.snapshot();
         simulation.stop();
-        stock.teleport(new spatialkit.Transform3(0,
+        stock.teleport(new Transform3(0,
           gaugeFace + measured.positions.get(gaugeX) - 0.050,
           stockHeight + measured.positions.get(gaugeR) + 0.00075));
         simulation.step();
@@ -203,7 +203,7 @@ class PressBrakeSimulationChecks {
           check(Math.abs(part.measuredAngle(bend.id) - contact.evaluation.bend(bend.id).angle) <= Math.PI / 1800,
             "Physical sheet follows the measured hydraulic depth within 0.1 degrees");
           var expected = contact.wall(bend.wallA).plane.origin;
-          check(part.wallFrame(bend.wallA).translation.sub(new Vec3(expected.x * 0.001,
+          check(part.wallFrame(bend.wallA).translation().sub(new Vec3(expected.x * 0.001,
             expected.y * 0.001,
             expected.z * 0.001)).norm() < 0.00005,
             "Physical wall remains at its die contact placement");
@@ -332,7 +332,7 @@ class PressBrakeSimulationChecks {
       // Teleport establishes the object's reset pose as well as its current pose.
       // Return the scripted fixture off the gauge before resetting the machine.
       simulation.stop();
-      stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
+      stock.teleport(new Transform3(0, -1, stockHeight + 0.00075));
       check(simulation.reset() && player.failure == null, "reset clears the hosted press fault");
       ticks = 0;
       while ((player.outputs == null || !player.outputs.ready) && player.failure == null && ticks++ < 2000) {

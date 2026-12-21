@@ -1,10 +1,11 @@
 import motionkit.robot.CartesianAdmittance;
 import processkit.screwdriving.ForceGuidedScrewEntry;
 import processkit.screwdriving.ScrewEntryController;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Wrench3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class ScrewEntryTests {
   static var checks = 0;
@@ -13,15 +14,15 @@ class ScrewEntryTests {
     if (!value) throw message;
   }
   public static function run():Void {
-    var sensorPose = new Transform3(Vec3.zero(), Quat.identity());
-    var tcpPose = new Transform3(new Vec3(0, 0, 0.03), Quat.identity());
+    var sensorPose = Transform3.from(Vec3.zero(), Quat.identity());
+    var tcpPose = Transform3.from(new Vec3(0, 0, 0.03), Quat.identity());
     var tcpFromSensor = ForceGuidedScrewEntry.sensorTransformAtTcp(sensorPose, tcpPose);
-    var shiftedWrench = tcpFromSensor.transformWrench(new Wrench3(new Vec3(10, 0, 0), Vec3.zero()));
-    check(Math.abs(tcpFromSensor.translation.z + 0.03) < 1e-12 && Math.abs(shiftedWrench.torque.y + 0.3) < 1e-12,
+    var shiftedWrench = SpatialOps.transformWrench(tcpFromSensor, new Wrench3(new Vec3(10, 0, 0), Vec3.zero()));
+    check(Math.abs(tcpFromSensor.translation().z + 0.03) < 1e-12 && Math.abs(shiftedWrench.torque.y + 0.3) < 1e-12,
       "A sensor wrench is shifted from the mounted sensor origin to the screwdriver TCP");
-    var turnedSensor = new Transform3(Vec3.zero(), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2));
-    var rotatedWrench = ForceGuidedScrewEntry.sensorTransformAtTcp(turnedSensor,
-      sensorPose).transformWrench(new Wrench3(new Vec3(1, 0, 0),
+    var turnedSensor = Transform3.from(Vec3.zero(), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2));
+    var rotatedWrench = SpatialOps.transformWrench(ForceGuidedScrewEntry.sensorTransformAtTcp(turnedSensor,
+      sensorPose), new Wrench3(new Vec3(1, 0, 0),
       Vec3.zero()));
     check(Math.abs(rotatedWrench.force.x) < 1e-12 && Math.abs(rotatedWrench.force.y - 1) < 1e-12,
       "A sensor wrench is rotated into the screwdriver TCP frame in the correct direction");

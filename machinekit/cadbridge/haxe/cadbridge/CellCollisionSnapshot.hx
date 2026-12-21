@@ -7,7 +7,7 @@ import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** CAD geometry and its observed world pose remain source facts until description building. */
 typedef CellCadObservation = {
@@ -256,7 +256,7 @@ class CellCollisionSnapshot {
       mechanism.model,
       AssemblySimulationBridge.shapes(mechanism.model),
       [for (link in mechanism.model.links)
-      robotkit.kinematics.RobotKinematics.toTransform3(snapshot.bodyPose(model.bodyIndex(link.id)))],
+      snapshot.bodyPose(model.bodyIndex(link.id))],
       toolMembers);
     var excluded = ignored.copy();
     for (part in mechanism.partLinks.keys()) if (excluded.indexOf(part) < 0) excluded.push(part);
@@ -361,13 +361,13 @@ class CellCollisionSnapshot {
       var at = root.inverse().compose(Transform3.fromArrays([frame.x * scale, frame.y * scale, frame.z * scale],
         [frame.qx, frame.qy, frame.qz, frame.qw]));
       var posed:AssemblyFrame = {
-        x: at.translation.x / scale,
-        y: at.translation.y / scale,
-        z: at.translation.z / scale,
-        qx: at.rotation.x,
-        qy: at.rotation.y,
-        qz: at.rotation.z,
-        qw: at.rotation.w
+        x: at.translation().x / scale,
+        y: at.translation().y / scale,
+        z: at.translation().z / scale,
+        qx: at.rotation().x,
+        qy: at.rotation().y,
+        qz: at.rotation().z,
+        qw: at.rotation().w
       };
       var owner:CollisionOwner = part.owner == null ? Fixture : part.owner;
       var group:Int = switch owner {

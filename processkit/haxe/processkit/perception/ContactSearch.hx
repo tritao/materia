@@ -2,10 +2,10 @@ package processkit.perception;
 
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
-import robotkit.spatial.Vec3;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
 import robotkit.time.MappedTimestamp;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** Bounded contact probing policy. Motion and joint FK remain with the caller. */
@@ -173,7 +173,8 @@ class ContactSearch {
         return;
       }
       if (touching) {
-        contact = point.add(direction.scale(contactOffset));
+        var hit = point.add(direction.scale(contactOffset));
+        contact = hit;
         var lagNs = now - mapped.valueNs;
         var uncertainty = calibratedError + speed * Int64.toFloat(Int64.add(lagNs, mapped.errorBoundNs)) * 1e-9;
         measurement = new ContactMeasurement(frame.sensorId,
@@ -185,7 +186,7 @@ class ContactSearch {
           frame.sourceClockId,
           mapped.valueNs,
           mapped.errorBoundNs,
-          contact,
+          hit,
           uncertainty);
         armed = false;
         return;

@@ -1,11 +1,10 @@
 package processkit.manipulation;
 
-import robotkit.manipulation.*;
-import robotkit.collision.CollisionClearance;
-
 import processkit.path.Toolpath;
+import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.*;
 import robotkit.manipulation.IkOptions.IkMethod;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /**
  * Outcome of `ReachabilityChecker.check`: the fraction of a `Toolpath`'s

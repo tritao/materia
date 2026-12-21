@@ -3,7 +3,7 @@ package processkit.perception;
 import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.perception.ContactRegistration.ContactRegistrationResult;
 import processkit.perception.ContactRegistration.PlaneContact;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 
 /** Prepared probes on one nominal work-frame plane; all lengths are in metres. */
 class ContactRegistrationStage {
@@ -125,7 +125,7 @@ class ContactRegistrationSequence {
     // Fit translation is expressed at the work origin, while saved bounds are
     // chassis-origin motion. Include the rotation lever arm about that origin.
     var translationLimit = Math.max(1e-12,
-      envelope.translationBound.norm() + 2 * envelope.nominalWork.translation.norm() * Math.sin(rotationLimit * 0.5));
+      envelope.translationBound.norm() + 2 * envelope.nominalWork.translation().norm() * Math.sin(rotationLimit * 0.5));
     var fitted = ContactRegistration.fit(contacts,
       envelope.nominalWork,
       envelope.measurementError,

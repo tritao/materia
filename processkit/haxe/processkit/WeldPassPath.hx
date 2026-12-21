@@ -1,9 +1,9 @@
 package processkit;
 
-import processkit.skill.WeldPlan;
 import processkit.skill.WeldPlan.WeldSegment;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import processkit.skill.WeldPlan;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Offsets a CAD seam chain toward its faces and intersects neighbouring offset lines at their shared corner. */
 class WeldPassPath {
@@ -18,11 +18,12 @@ class WeldPassPath {
       var faces = normals[index];
       if (faces == null || faces.length != 2) throw "A pass offset needs two face normals per seam";
       var shift = faces[0].scale(faceA).add(faces[1].scale(faceB));
-      starts.push(segments[index].start.translation.add(shift));
-      stops.push(segments[index].stop.translation.add(shift));
+      starts.push(segments[index].start.translation().add(shift));
+      stops.push(segments[index].stop.translation().add(shift));
     }
     for (index in 1...segments.length) join(segments, starts, stops, index - 1, index);
-    if (segments.length > 1 && segments[0].start.translation.sub(segments[segments.length - 1].stop.translation).norm()
+    if (segments.length > 1
+      && segments[0].start.translation().sub(segments[segments.length - 1].stop.translation()).norm()
       <= WeldPlan.JOIN) join(segments,
       starts,
       stops,
@@ -31,11 +32,11 @@ class WeldPassPath {
     var result:Array<WeldSegment> = [];
     for (index in 0...segments.length) {
       var segment = segments[index];
-      var direction = segment.stop.translation.sub(segment.start.translation).normalized();
+      var direction = segment.stop.translation().sub(segment.start.translation()).normalized();
       if (!(stops[index].sub(starts[index]).dot(direction)
         > WeldPlan.JOIN)) throw 'Pass offset consumes seam "${segment.name}"';
-      result.push(new WeldSegment(new Transform3(starts[index], segment.start.rotation),
-        new Transform3(stops[index], segment.stop.rotation),
+      result.push(new WeldSegment(Transform3.from(starts[index], segment.start.rotation()),
+        Transform3.from(stops[index], segment.stop.rotation()),
         segment.name,
         segment.open));
     }
@@ -45,9 +46,9 @@ class WeldPassPath {
   static function join(segments:Array<WeldSegment>,
       starts:Array<Vec3>, stops:Array<Vec3>, previous:Int, next:Int):Void {
     var a = segments[previous], b = segments[next];
-    if (a.stop.translation.sub(b.start.translation).norm() > WeldPlan.JOIN) throw "CAD seam chain has a gap";
-    var first = a.stop.translation.sub(a.start.translation).normalized();
-    var second = b.stop.translation.sub(b.start.translation).normalized();
+    if (a.stop.translation().sub(b.start.translation()).norm() > WeldPlan.JOIN) throw "CAD seam chain has a gap";
+    var first = a.stop.translation().sub(a.start.translation()).normalized();
+    var second = b.stop.translation().sub(b.start.translation()).normalized();
     var delta = starts[next].sub(stops[previous]);
     var cosine = first.dot(second), denominator = 1 - cosine * cosine;
     if (denominator < 1e-10) {

@@ -1,12 +1,11 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.tool.WeldFault;
 import processkit.tool.WeldSensor;
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
+import robotkit.spatial.SpatialOps;
 
 /**
  * Welds one seam with the robot's torch. `seam` gives the plan in the map frame, read when the skill starts so it
@@ -42,7 +41,7 @@ class WeldSeam implements Skill {
     try {
       var state = localization.state();
       if (state == null) throw "WeldSeam has no robot pose";
-      var base_T_map = Transform3.fromPose2(state.pose).inverse();
+      var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
       runner.run(seam().transformed(base_T_map));
     } catch (error:Dynamic) {
       lifecycle.fail(Std.string(error));

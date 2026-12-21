@@ -3,8 +3,8 @@ package robotkit.tool;
 import collisionkit.CollisionBounds;
 import collisionkit.CollisionGeometry;
 import robotkit.model.CollisionShape;
-import robotkit.spatial.Vec3;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Construction and union bounds for flange-posed tool shapes. */
 class ToolGeometry {

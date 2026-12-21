@@ -1,49 +1,50 @@
-import robotkit.collision.CollisionSceneBuilder;
-import cadbridge.CellCollisionSnapshot;
-import std.Int64;
-import collisionkit.native.NativeCollisionWorld;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadbridge.CellCollisionSnapshot;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
+import collisionkit.native.NativeCollisionWorld;
 import machinekit.assembly.Diagnostics;
+import machinekit.process.welding.WeldContactSelection;
 import machinekit.welding.WeldMetal;
+import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldSeam;
-import machinekit.welding.Weldment.WeldmentSeams;
 import machinekit.welding.WeldingMission;
 import machinekit.welding.WeldingRecipe;
-import materia.assembly.AssemblyFrames;
+import machinekit.welding.Weldment.WeldmentSeams;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneContactRegistration.SceneContactWork;
+import processkit.ContactProbeRunner.ContactProbeRequest;
+import processkit.ProbeMotionPlanner;
+import processkit.ProbeWire;
+import processkit.WeldScenePlan;
 import processkit.WeldStationCandidates;
-import processkit.WeldStationPlanner;
 import processkit.WeldStationPlanner.WeldStationCandidate;
 import processkit.WeldStationPlanner.WeldStationPlan;
 import processkit.WeldStationPlanner.WeldStationPlanFailure;
-import processkit.WeldingPlanRunner;
+import processkit.WeldStationPlanner;
 import processkit.WeldingPlanRunner.WeldPlanning;
-import processkit.WeldScenePlan;
-import processkit.ProbeMotionPlanner;
-import processkit.ProbeWire;
-import processkit.ContactProbeRunner.ContactProbeRequest;
+import processkit.WeldingPlanRunner;
 import processkit.perception.ContactMeasurement;
-import machinekit.process.welding.WeldContactSelection;
-import machinekit.welding.WeldProbeGeometry;
-import robotkit.manipulation.Manipulator;
 import robotkit.collision.CollisionClearance;
+import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.JointRoute;
-import robotkit.model.Frame;
+import robotkit.manipulation.Manipulator;
 import robotkit.mobile.Pose2;
-import robotkit.navigation.FloorMap;
-import robotkit.navigation.FloorMap.FloorBox;
-import robotkit.navigation.Costmap2;
+import robotkit.model.Frame;
 import robotkit.navigation.AStarPlanner;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import robotkit.navigation.Costmap2;
+import robotkit.navigation.FloorMap.FloorBox;
+import robotkit.navigation.FloorMap;
+import robotkit.spatial.SpatialOps;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 /** CAD integration of the ProcessKit station policy and the execution motion checks. */
 class MobileWeldStations {
@@ -109,7 +110,7 @@ class MobileWeldStations {
     var torch = tool.torch;
     if (torch == null) throw "Mobile station planning needs the CAD torch wire profile";
     probeLink = converted.model.links[mount.link].id;
-    probeTip = new Transform3(new Vec3(tcp.x, tcp.y, tcp.z), new Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw));
+    probeTip = Transform3.from(new Vec3(tcp.x, tcp.y, tcp.z), new Quat(tcp.qx, tcp.qy, tcp.qz, tcp.qw));
     probeWireDiameter = torch.wireDiameterMm * 0.001;
     probeStickout = torch.stickoutMm * 0.001;
     // CadBridge bakes the scene's initial mechanical positions into the model frames.
@@ -149,7 +150,7 @@ class MobileWeldStations {
     var origin = base.origin;
     if (origin == null) throw "Mobile station planning needs its floor origin";
     start = new Pose2(origin.x, origin.y, origin.yaw);
-    var chassis = Transform3.fromPose2(start);
+    var chassis = SpatialOps.fromPose2(start);
     var firstJoint = [for (joint in flat.joints) if (joint.id == arm.group.jointIds[0]) joint][0];
     var armMount =
       chassis.inverse().compose(transform(state.worldConnector(firstJoint.parent, firstJoint.parentConnector),
@@ -162,8 +163,8 @@ class MobileWeldStations {
       seam.stop.z * scene.metresPerUnit));
     // Sampling parameters, not authored parking poses: access decides which proposals are usable.
     candidates = WeldStationCandidates.aroundWithHeadings(points,
-      work.toPose2(),
-      armMount.translation,
+      SpatialOps.toPose2(work),
+      armMount.translation(),
       0.45,
       0.85,
       5,
@@ -197,13 +198,13 @@ class MobileWeldStations {
     qw: frame.qw
   };
   static function transform(frame:AssemblyFrame,
-      scale:Float):Transform3 return new Transform3(new Vec3(frame.x * scale, frame.y * scale, frame.z * scale),
+      scale:Float):Transform3 return Transform3.from(new Vec3(frame.x * scale, frame.y * scale, frame.z * scale),
     new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 
   function collisionAt(station:WeldStationCandidate):CollisionSceneBuilder {
     var cached = collisionScenes.get(station.id);
     if (cached != null) return cached;
-    var scene = collision.at(Transform3.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
+    var scene = collision.at(SpatialOps.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
     var work:Array<String> = [];
     for (seam in seams) for (face in [seam.a, seam.b]) if (work.indexOf(face.member) < 0) work.push(face.member);
     for (face in probeFaces) if (work.indexOf(face.member) < 0) work.push(face.member);
@@ -242,13 +243,13 @@ class MobileWeldStations {
     return {
       frame: cell.weldment().reference,
       nominal: {
-        x: work.translation.x,
-        y: work.translation.y,
-        z: work.translation.z,
-        qx: work.rotation.x,
-        qy: work.rotation.y,
-        qz: work.rotation.z,
-        qw: work.rotation.w
+        x: work.translation().x,
+        y: work.translation().y,
+        z: work.translation().z,
+        qx: work.rotation().x,
+        qy: work.rotation().y,
+        qz: work.rotation().z,
+        qw: work.rotation().w
       },
       translation: [0.02, 0.02, 0.0],
       rotation: [0.0, 0.0, 2 * Math.PI / 180],
@@ -267,7 +268,7 @@ class MobileWeldStations {
     try {
       var selected = context(station);
       // Registration adds the physical wire to its own copy; welding keeps the reusable station description.
-      var scene = collision.at(Transform3.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
+      var scene = collision.at(SpatialOps.fromPose2(station.pose)).describe(arm, ready, CollisionClearance.MARGIN);
       var workMembers:Array<String> = [];
       for (seam in seams) for (face in [seam.a,
         seam.b]) if (workMembers.indexOf(face.member) < 0) workMembers.push(face.member);
@@ -288,7 +289,7 @@ class MobileWeldStations {
       var probes = new ProbeMotionPlanner(arm, selected.compiler, clearance, wire);
       registrationJoints = ready.copy();
       var selection = new WeldContactSelection(contactWork(), probes, () -> registrationJoints.copy());
-      var rootWork = Transform3.fromPose2(station.pose).inverse().compose(work);
+      var rootWork = SpatialOps.fromPose2(station.pose).inverse().compose(work);
       var sequence = selection.sequence(rootWork);
       var request:Null<ContactProbeRequest> = sequence.start();
       var selectedStage = sequence.activeStage();
@@ -302,15 +303,15 @@ class MobileWeldStations {
         if (stage == null) throw "CAD registration plan lost its selected plane";
         Sys.println('Mobile station ${station.id} plans registration contact $contacts/6');
         var estimate = sequence.envelope.estimate();
-        var rootNormal = estimate.rotation.rotate(stage.normal);
-        var rootPlanePoint = estimate.transformPoint(stage.normal.scale(stage.offset));
+        var rootNormal = estimate.rotation().rotate(stage.normal);
+        var rootPlanePoint = estimate.transformPointVec(stage.normal.scale(stage.offset));
         var denominator = rootNormal.dot(request.direction);
         if (Math.abs(denominator) < 1e-8) throw "Nominal contact ray is tangent to its selected CAD plane";
-        var travel = rootNormal.dot(rootPlanePoint.sub(request.approach.translation)) / denominator;
+        var travel = rootNormal.dot(rootPlanePoint.sub(request.approach.translation())) / denominator;
         if (!Math.isFinite(travel) || travel < 0
           || travel > request.distance + 1e-8) throw "Nominal contact lies outside the checked sensing corridor";
-        var measured = request.approach.translation.add(request.direction.scale(travel));
-        var workPoint = estimate.inverse().transformPoint(measured);
+        var measured = request.approach.translation().add(request.direction.scale(travel));
+        var workPoint = estimate.inverse().transformPointVec(measured);
         var patch = false;
         for (face in probeGeometry.faces) if (face.target && new Vec3(face.normal.x,
           face.normal.y, face.normal.z).sub(stage.normal).norm() < 1e-8
@@ -381,7 +382,7 @@ class MobileWeldStations {
     if (registration != null) return 'contact registration: $registration';
     var found = [for (seam in seams) if (seam.name() == name) seam][0];
     var selected = context(station);
-    var where = Transform3.fromPose2(station.pose).inverse().compose(work);
+    var where = SpatialOps.fromPose2(station.pose).inverse().compose(work);
     var step = WeldingRecipe.passStep(found.legSize,
       {
         diameterMm: cell.robot.feeder.wireDiameterMm,
@@ -407,8 +408,8 @@ class MobileWeldStations {
   }
 
   function generateSteps(station:WeldStationCandidate, group:Array<WeldSeam>):Array<SceneArtifactMissionStep> {
-    var home = work.inverse().compose(Transform3.fromPose2(station.pose).compose(arm.forwardKinematics(ready)));
-    var wire = home.rotation.rotate(new Vec3(0, 0, 1));
+    var home = work.inverse().compose(SpatialOps.fromPose2(station.pose).compose(arm.forwardKinematics(ready)));
+    var wire = home.rotation().rotate(new Vec3(0, 0, 1));
     return WeldingMission.generate(cell.weldment(),
       new WeldmentSeams(group, new Diagnostics()),
       {
@@ -419,9 +420,9 @@ class MobileWeldStations {
       metal,
       scene.metresPerUnit,
       {
-        position: new Vector(home.translation.x / scene.metresPerUnit,
-          home.translation.y / scene.metresPerUnit,
-          home.translation.z / scene.metresPerUnit),
+        position: new Vector(home.translation().x / scene.metresPerUnit,
+          home.translation().y / scene.metresPerUnit,
+          home.translation().z / scene.metresPerUnit),
         wire: new Vector(wire.x, wire.y, wire.z)
       }).require();
   }
@@ -446,7 +447,7 @@ class MobileWeldStations {
         'CAD mission generation failed for its ordered seam group: ${Std.string(error)}');
 
       var selected = context(station);
-      var where = Transform3.fromPose2(station.pose).inverse().compose(work);
+      var where = SpatialOps.fromPose2(station.pose).inverse().compose(work);
       var q = ready.copy();
       for (step in steps) if (step.kind == "weld") {
         var weld = step.weld;

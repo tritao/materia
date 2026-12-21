@@ -6,8 +6,8 @@ import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.JointType;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Model-derived XYZ and C/A heads, evaluated in the group's fixed reference. */
 class CartesianAnalyticIk implements AnalyticIk {
@@ -30,14 +30,14 @@ class CartesianAnalyticIk implements AnalyticIk {
       if (joint.type != JointType.Fixed) {
         if (index >= count || joint.id
           != group.group.jointIds[index]) throw "Cartesian analytic IK requires independent joints in chain order";
-        var axis = frame.transformVector(Vec3.fromArray(joint.axis)).normalized().toArray();
+        var axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized().toArray();
         if (index < 3) {
           if (joint.type != JointType.Prismatic) throw "Cartesian analytic IK requires three leading prismatic joints";
           for (i in 0...3) native.set_translation_axes(index * 3 + i, axis[i]);
         } else {
           if (joint.type != JointType.Revolute
             && joint.type != JointType.Continuous) throw "Cartesian analytic head requires revolute C/A joints";
-          var origin = frame.translation.toArray();
+          var origin = frame.translation().toArray();
           for (i in 0...3) {
             native.set_rotary_axes((index - 3) * 3 + i, axis[i]);
             native.set_rotary_origins((index - 3) * 3 + i, origin[i]);
@@ -49,8 +49,8 @@ class CartesianAnalyticIk implements AnalyticIk {
     }
     if (index != count) throw "Cartesian analytic joint count does not match the model";
     var home = group.tcpPose([for (_ in 0...count) 0.0]);
-    var position = home.translation.toArray(), r = home.rotation;
-    var rotation = [r.x, r.y, r.z, r.w];
+    var position = home.positionArray();
+    var rotation = home.rotationArray();
     for (i in 0...3) native.set_home_position(i, position[i]);
     for (i in 0...4) native.set_home_quaternion(i, rotation[i]);
     // Verify extraction against compiled FK, including fixed links and the tool.
@@ -58,9 +58,9 @@ class CartesianAnalyticIk implements AnalyticIk {
       var q = [for (i in 0...count) probe == i ? 0.37 : 0.0];
       var actual = group.tcpPose(q), predicted = forward(q);
       var p = new Vec3(predicted.x, predicted.y, predicted.z);
-      var qr = new robotkit.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw);
-      if (p.sub(actual.translation).norm() > 1e-7
-        || qr.angularDistance(actual.rotation) > 1e-7) throw "Cartesian analytic extraction fails model FK agreement";
+      var qr = new spatialkit.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw);
+      if (p.sub(actual.translation()).norm() > 1e-7
+        || qr.angularDistance(actual.rotation()) > 1e-7) throw "Cartesian analytic extraction fails model FK agreement";
     }
   }
 
@@ -76,13 +76,13 @@ class CartesianAnalyticIk implements AnalyticIk {
   /** Immutable descriptor for native lattice sampling. */
   public function nativeModel():mk_analytic_cartesian_model return native;
 
-  public function forward(q:Array<Float>):spatialkit.Transform3 {
+  public function forward(q:Array<Float>):Transform3 {
     if (q == null || q.length != jointCount()) throw "Cartesian analytic FK needs complete joints";
     var result = MotionKitNative.mk_analytic_cartesian_forward(native, q);
     if (result.status
       != TrajectoryCoreConstants.MK_OK) throw 'Cartesian analytic FK failed with MotionKit error ${result.status}';
     var p = result.out_pose;
-    return new spatialkit.Transform3(p.get_position(0),
+    return new Transform3(p.get_position(0),
       p.get_position(1),
       p.get_position(2),
       p.get_quaternion(0),
@@ -91,7 +91,7 @@ class CartesianAnalyticIk implements AnalyticIk {
       p.get_quaternion(3));
   }
 
-  public function branches(target:spatialkit.Transform3, seed:Array<Float>,
+  public function branches(target:Transform3, seed:Array<Float>,
       ?freedom:OrientationPolicy):Array<AnalyticBranch> {
     if (target == null
       || seed == null || seed.length != jointCount()) throw "Cartesian analytic IK needs a target and complete seed";

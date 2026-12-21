@@ -3,10 +3,11 @@ package tests;
 import robotkit.mobile.Pose2;
 import robotkit.spatial.FrameTransform3;
 import robotkit.spatial.FrameTree3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
+import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Twist3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** M1 acceptance tests for robotkit.spatial: Vec3, Quat, Transform3, FrameTree3. */
 class SpatialTests {
@@ -50,8 +51,8 @@ class SpatialTests {
     var samples = [[0.2, -0.4, 0.1], [0.0, 0.0, 0.0], [1.1, 0.3, -0.7], [-0.5, 1.2, 0.6], [0.05, -0.02, 1.4]];
     for (sample in samples) {
       var original = Quat.fromRollPitchYaw(sample[0], sample[1], sample[2]);
-      var matrix = original.toRotationMatrix();
-      var fromMatrix = Quat.fromRotationMatrix(matrix);
+      var matrix = original.toColumnMajorMatrix();
+      var fromMatrix = Quat.fromColumnMajorMatrix(matrix);
       check(original.angularDistance(fromMatrix) < 1e-6, "Quat -> rotation matrix -> Quat preserves the rotation");
 
       var rpy = original.toRollPitchYaw();
@@ -78,12 +79,12 @@ class SpatialTests {
     var samples = sampleTransforms();
     for (t in samples) {
       var roundTrip = t.compose(t.inverse());
-      check(approxVec(roundTrip.translation,
-        Vec3.zero(), 1e-9) && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
+      check(approxVec(roundTrip.translation(),
+        Vec3.zero(), 1e-9) && roundTrip.rotation().angularDistance(Quat.identity()) < 1e-9,
         "Transform3 composed with its inverse is the identity");
       var otherWay = t.inverse().compose(t);
-      check(approxVec(otherWay.translation, Vec3.zero(), 1e-9)
-        && otherWay.rotation.angularDistance(Quat.identity()) < 1e-9,
+      check(approxVec(otherWay.translation(), Vec3.zero(), 1e-9)
+        && otherWay.rotation().angularDistance(Quat.identity()) < 1e-9,
         "Transform3 inverse composed with the transform is the identity");
     }
   }
@@ -93,16 +94,17 @@ class SpatialTests {
     var a = samples[0], b = samples[1], c = samples[2];
     var left = a.compose(b).compose(c);
     var right = a.compose(b.compose(c));
-    check(approxVec(left.translation, right.translation, 1e-9) && left.rotation.angularDistance(right.rotation) < 1e-9,
+    check(approxVec(left.translation(), right.translation(), 1e-9)
+      && left.rotation().angularDistance(right.rotation()) < 1e-9,
       "Transform3 composition is associative");
   }
 
   static function testPose2Bridge():Void {
     var poses = [new Pose2(1.5, -2.25, 0.4), new Pose2(0.0, 0.0, 0.0), new Pose2(-3.1, 4.0, Math.PI * 0.9)];
     for (pose in poses) {
-      var t = Transform3.fromPose2(pose, 0.6);
-      check(approx(t.translation.z, 0.6, 1e-12), "fromPose2 places the transform at the requested height");
-      var back = t.toPose2();
+      var t = SpatialOps.fromPose2(pose, 0.6);
+      check(approx(t.translation().z, 0.6, 1e-12), "fromPose2 places the transform at the requested height");
+      var back = SpatialOps.toPose2(t);
       check(approx(back.x, pose.x, 1e-9) && approx(back.y, pose.y, 1e-9) && approx(Pose2.wrapAngle(back.yaw - pose.yaw),
         0.0,
         1e-9),
@@ -114,68 +116,68 @@ class SpatialTests {
   // reinterpreted in a via a_T_b, should match V_a = a_T_b.transformTwist(V_b)
   // integrated directly in a, to first order in dt. See ARCHITECTURE.md.
   static function testAdjointConsistency():Void {
-    var offset = new Transform3(new Vec3(0.3, -0.1, 0.2), Quat.fromRollPitchYaw(0.1, 0.2, -0.3));
+    var offset = Transform3.from(new Vec3(0.3, -0.1, 0.2), Quat.fromRollPitchYaw(0.1, 0.2, -0.3));
     var twistB = new Twist3(new Vec3(0.5, -0.2, 0.1), new Vec3(0.1, 0.4, -0.3));
-    var twistA = offset.transformTwist(twistB);
+    var twistA = SpatialOps.transformTwist(offset, twistB);
 
-    var worldTB0 = new Transform3(new Vec3(2.0, 1.0, 0.5), Quat.fromRollPitchYaw(-0.2, 0.05, 0.4));
+    var worldTB0 = Transform3.from(new Vec3(2.0, 1.0, 0.5), Quat.fromRollPitchYaw(-0.2, 0.05, 0.4));
     var worldTA0 = worldTB0.compose(offset.inverse());
 
     var dt = 1e-6;
-    var worldTBDt = worldTB0.integrate(twistB, dt);
+    var worldTBDt = SpatialOps.integrate(worldTB0, twistB, dt);
     var worldTADirect = worldTBDt.compose(offset.inverse());
-    var worldTAViaTwistA = worldTA0.integrate(twistA, dt);
+    var worldTAViaTwistA = SpatialOps.integrate(worldTA0, twistA, dt);
 
     var tolerance = 1e-9;
-    check(approxVec(worldTADirect.translation, worldTAViaTwistA.translation, tolerance),
+    check(approxVec(worldTADirect.translation(), worldTAViaTwistA.translation(), tolerance),
       "Adjoint-transformed twist integrates to the same translation as transforming then integrating");
-    check(worldTADirect.rotation.angularDistance(worldTAViaTwistA.rotation) < tolerance,
+    check(worldTADirect.rotation().angularDistance(worldTAViaTwistA.rotation()) < tolerance,
       "Adjoint-transformed twist integrates to the same rotation as transforming then integrating");
   }
 
   static function testFrameTree3TwoBranches():Void {
     var tree = new FrameTree3();
-    tree.add(new FrameTransform3("project", "building", new Transform3(new Vec3(1.0, 0.0, 0.0), Quat.identity())));
-    tree.add(new FrameTransform3("building", "storey", new Transform3(new Vec3(0.0, 1.0, 0.0), Quat.identity())));
-    tree.add(new FrameTransform3("storey", "room", new Transform3(new Vec3(0.0, 0.0, 1.0), Quat.identity())));
+    tree.add(new FrameTransform3("project", "building", Transform3.from(new Vec3(1.0, 0.0, 0.0), Quat.identity())));
+    tree.add(new FrameTransform3("building", "storey", Transform3.from(new Vec3(0.0, 1.0, 0.0), Quat.identity())));
+    tree.add(new FrameTransform3("storey", "room", Transform3.from(new Vec3(0.0, 0.0, 1.0), Quat.identity())));
     tree.add(new FrameTransform3("room",
       "wall",
-      new Transform3(new Vec3(2.0, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5))));
+      Transform3.from(new Vec3(2.0, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5))));
 
-    var projectTMap = new Transform3(new Vec3(5.0, 5.0, 0.0),
+    var projectTMap = Transform3.from(new Vec3(5.0, 5.0, 0.0),
       Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), Math.PI * 0.5));
     tree.add(new FrameTransform3("project", "map", projectTMap));
-    tree.add(new FrameTransform3("map", "base", new Transform3(new Vec3(0.0, 0.0, 0.5), Quat.identity())));
-    tree.add(new FrameTransform3("base", "arm_base", new Transform3(new Vec3(0.0, 0.0, 0.3), Quat.identity())));
+    tree.add(new FrameTransform3("map", "base", Transform3.from(new Vec3(0.0, 0.0, 0.5), Quat.identity())));
+    tree.add(new FrameTransform3("base", "arm_base", Transform3.from(new Vec3(0.0, 0.0, 0.3), Quat.identity())));
     tree.add(new FrameTransform3("arm_base",
       "flange",
-      new Transform3(new Vec3(0.5, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))));
-    tree.add(new FrameTransform3("flange", "tcp", new Transform3(new Vec3(0.0, 0.0, 0.1), Quat.identity())));
+      Transform3.from(new Vec3(0.5, 0.0, 0.0), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))));
+    tree.add(new FrameTransform3("flange", "tcp", Transform3.from(new Vec3(0.0, 0.0, 0.1), Quat.identity())));
 
     check(tree.count() == 9, "Frame tree retains every registered edge");
 
     // Independently hand-compose the same two chains as a reference, exercising
     // the tree's cross-branch traversal against known-good Transform3 math.
-    var projectTWall = new Transform3(new Vec3(1, 0, 0), Quat.identity()).compose(new Transform3(new Vec3(0, 1, 0),
-      Quat.identity())).compose(new Transform3(new Vec3(0, 0, 1),
-      Quat.identity())).compose(new Transform3(new Vec3(2, 0, 0),
+    var projectTWall = Transform3.from(new Vec3(1, 0, 0), Quat.identity()).compose(Transform3.from(new Vec3(0, 1, 0),
+      Quat.identity())).compose(Transform3.from(new Vec3(0, 0, 1),
+      Quat.identity())).compose(Transform3.from(new Vec3(2, 0, 0),
       Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5)));
-    var projectTTcp = projectTMap.compose(new Transform3(new Vec3(0, 0, 0.5),
-      Quat.identity())).compose(new Transform3(new Vec3(0, 0, 0.3),
-      Quat.identity())).compose(new Transform3(new Vec3(0.5, 0, 0),
-      Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))).compose(new Transform3(new Vec3(0, 0, 0.1),
+    var projectTTcp = projectTMap.compose(Transform3.from(new Vec3(0, 0, 0.5),
+      Quat.identity())).compose(Transform3.from(new Vec3(0, 0, 0.3),
+      Quat.identity())).compose(Transform3.from(new Vec3(0.5, 0, 0),
+      Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.3))).compose(Transform3.from(new Vec3(0, 0, 0.1),
       Quat.identity()));
     var expectedWallTTcp = projectTWall.inverse().compose(projectTTcp);
 
     var wallTTcp = tree.lookup("wall", "tcp");
-    check(approxVec(wallTTcp.translation,
-      expectedWallTTcp.translation, 1e-9) && wallTTcp.rotation.angularDistance(expectedWallTTcp.rotation) < 1e-9,
+    check(approxVec(wallTTcp.translation(),
+      expectedWallTTcp.translation(), 1e-9) && wallTTcp.rotation().angularDistance(expectedWallTTcp.rotation()) < 1e-9,
       "FrameTree3 crosses the registration edge from the robot branch to the BIM branch");
 
     var tcpTWall = tree.lookup("tcp", "wall");
     var roundTrip = wallTTcp.compose(tcpTWall);
-    check(approxVec(roundTrip.translation, Vec3.zero(), 1e-9)
-      && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
+    check(approxVec(roundTrip.translation(), Vec3.zero(), 1e-9)
+      && roundTrip.rotation().angularDistance(Quat.identity()) < 1e-9,
       "FrameTree3 lookups in opposite directions are inverses");
 
     throws(() -> tree.lookup("wall", "nowhere"), "FrameTree3 rejects an unknown frame");
@@ -185,10 +187,10 @@ class SpatialTests {
 
   static function sampleTransforms():Array<Transform3> {
     return [
-      new Transform3(new Vec3(1.0, 2.0, -0.5), Quat.fromRollPitchYaw(0.3, -0.1, 0.7)),
-      new Transform3(new Vec3(-2.0, 0.4, 1.1), Quat.fromRollPitchYaw(-0.6, 0.2, -0.4)),
-      new Transform3(new Vec3(0.2, -0.3, 0.05), Quat.fromRollPitchYaw(0.05, 0.9, 1.2)),
-      new Transform3(Vec3.zero(), Quat.identity())
+      Transform3.from(new Vec3(1.0, 2.0, -0.5), Quat.fromRollPitchYaw(0.3, -0.1, 0.7)),
+      Transform3.from(new Vec3(-2.0, 0.4, 1.1), Quat.fromRollPitchYaw(-0.6, 0.2, -0.4)),
+      Transform3.from(new Vec3(0.2, -0.3, 0.05), Quat.fromRollPitchYaw(0.05, 0.9, 1.2)),
+      Transform3.from(Vec3.zero(), Quat.identity())
     ];
   }
 

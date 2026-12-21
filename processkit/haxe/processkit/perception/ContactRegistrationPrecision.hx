@@ -1,6 +1,7 @@
 package processkit.perception;
 
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
+
 
 /** Allocate a rigid-registration error budget over a measured 3-2-1 pattern and its work extent. */
 class ContactRegistrationPrecision {

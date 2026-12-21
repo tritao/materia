@@ -1,11 +1,7 @@
 package tests;
 
-import collisionkit.native.NativeCollisionWorld;
-
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-
 import CollisionFixture;
+import collisionkit.native.NativeCollisionWorld;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.Manipulator;
@@ -15,6 +11,8 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.tool.ConvexDistance;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * `CollisionClearance` on a planar two-link arm in a cell with a post and a table: clear poses, a pose that hits the post, a
@@ -55,7 +53,7 @@ class ClearanceTests {
     shape.inflation = 0.002;
     var scene = CollisionClearance.shapes(tool.id, [shape], true);
     var wall = scene.addFixed("wall",
-      spatialkit.Transform3.fromTranslation(0.03, 0, 0),
+      Transform3.fromTranslation(0.03, 0, 0),
       collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01),
       0);
     var clearance = new CollisionClearance(arm, scene, [0.02], () -> new NativeCollisionWorld());
@@ -335,7 +333,7 @@ class ClearanceTests {
         function placed(points:Array<Float>, pose:Transform3):Array<Float> {
           var result:Array<Float> = [];
           for (i in 0...Std.int(points.length / 3)) {
-            var point = pose.transformPoint(new Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
+            var point = pose.transformPointVec(new Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));
             result.push(point.x);
             result.push(point.y);
             result.push(point.z);

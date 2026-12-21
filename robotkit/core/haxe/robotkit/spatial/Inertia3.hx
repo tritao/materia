@@ -1,5 +1,8 @@
 package robotkit.spatial;
 
+import spatialkit.Quat;
+import spatialkit.Vec3;
+
 /** Symmetric centroidal inertia tensor in kg m². */
 class Inertia3 {
   public final xx:Float;
@@ -54,8 +57,7 @@ class Inertia3 {
 
   /** Shift centroidal inertia to a parallel axis offset by `delta`. */
   public function shifted(massKg:Float, delta:Vec3):Inertia3 {
-    if (!Math.isFinite(massKg)
-      || massKg < 0 || delta == null) throw "Inertia shift requires non-negative mass and an offset";
+    if (!Math.isFinite(massKg) || massKg < 0) throw "Inertia shift requires non-negative mass and an offset";
     return new Inertia3(xx + massKg * (delta.y * delta.y + delta.z * delta.z),
       xy - massKg * delta.x * delta.y,
       xz - massKg * delta.x * delta.z,

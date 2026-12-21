@@ -17,8 +17,8 @@ import processkit.skill.WeldPlan;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Authored geometry for one weld alternative. Construction performs no IK or
  * collision queries. select delegates the complete problem to the shared ladder;
@@ -40,9 +40,9 @@ class WeldPathProblem {
   public final fullSeamLength:Float;
   public final seamEnd:Float;
   public final burnbackEnd:Float;
-  public final lift:spatialkit.Transform3;
-  public final approach:spatialkit.Transform3;
-  public final retreat:spatialkit.Transform3;
+  public final lift:Transform3;
+  public final approach:Transform3;
+  public final retreat:Transform3;
   final contactSegments:Array<{from:Vec3, to:Vec3}>;
 
   public function new(plan:WeldPlan,
@@ -69,9 +69,8 @@ class WeldPathProblem {
     seam = startDistance == 0 ? authored : ProcessPathSlice.from(authored, startDistance);
     seamLength = seam.length();
     var first = plan.start(), last = plan.stop();
-    var start = seam.poseAt(0), stop = pose(last);
-    var restartFrame = new Transform3(new Vec3(start.x, start.y, start.z),
-      new robotkit.spatial.Quat(start.qx, start.qy, start.qz, start.qw));
+    var start = seam.poseAt(0), stop = last;
+    var restartFrame = start;
     var nearEntry = displaced(restartFrame, -plan.parameters.approach);
     var nearExit = displaced(last, -plan.parameters.approach);
     approach = clearAir(nearEntry, startDistance == 0 ? plan.segments[0].open : openAt(start), airClearance);
@@ -115,10 +114,10 @@ class WeldPathProblem {
     }
     path = new PosePath(frame, primitives);
     contactSegments = [for (segment in plan.segments) {
-      from: new Vec3(segment.start.translation.x, segment.start.translation.y, segment.start.translation.z),
-      to: new Vec3(segment.stop.translation.x,
-        segment.stop.translation.y,
-        segment.stop.translation.z)
+      from: new Vec3(segment.start.translation().x, segment.start.translation().y, segment.start.translation().z),
+      to: new Vec3(segment.stop.translation().x,
+        segment.stop.translation().y,
+        segment.stop.translation().z)
     }];
   }
 
@@ -134,11 +133,11 @@ class WeldPathProblem {
     startDistance,
     distance);
 
-  function openAt(pose:spatialkit.Transform3):Null<Vec3> {
+  function openAt(pose:Transform3):Null<Vec3> {
     var point = new Vec3(pose.x, pose.y, pose.z), nearest = Math.POSITIVE_INFINITY, result:Null<Vec3> = null;
     for (segment in plan.segments) {
-      var from = segment.start.translation,
-        direction = segment.stop.translation.sub(from),
+      var from = segment.start.translation(),
+        direction = segment.stop.translation().sub(from),
         length2 = direction.dot(direction);
       var fraction = length2 == 0 ? 0.0 : Math.max(0.0, Math.min(1.0, point.sub(from).dot(direction) / length2));
       var distance = point.sub(from.add(direction.scale(fraction))).norm();
@@ -150,11 +149,11 @@ class WeldPathProblem {
     return result;
   }
 
-  static function clearAir(pose:spatialkit.Transform3, open:Null<Vec3>, distance:Float):spatialkit.Transform3 {
+  static function clearAir(pose:Transform3, open:Null<Vec3>, distance:Float):Transform3 {
     if (distance == 0) return pose;
     if (open == null || open.norm() < 1e-12) throw "Air entry requires a declared seam open side";
     var offset = open.normalized().scale(distance);
-    return new spatialkit.Transform3(pose.x + offset.x, pose.y + offset.y, pose.z + offset.z, pose.qx, pose.qy, pose.qz,
+    return new Transform3(pose.x + offset.x, pose.y + offset.y, pose.z + offset.z, pose.qx, pose.qy, pose.qz,
       pose.qw);
   }
 
@@ -246,10 +245,10 @@ class WeldPathProblem {
 
   /** Geometric contact permission, evaluated at actual TCP poses in the task
    * frame. It also covers the nearby approach and burnback lift. */
-  public function contact(pose:spatialkit.Transform3):Bool return contactNeighborhood(pose, 0.0);
+  public function contact(pose:Transform3):Bool return contactNeighborhood(pose, 0.0);
 
   /** Distance to a fixed seam is 1-Lipschitz in TCP position. */
-  public function contactNeighborhood(pose:spatialkit.Transform3, displacement:Float):Bool {
+  public function contactNeighborhood(pose:Transform3, displacement:Float):Bool {
     if (!Math.isFinite(displacement) || displacement < 0 || displacement > WeldPathPlanner.CONTACT_ZONE) return false;
     var point = new Vec3(pose.x, pose.y, pose.z);
     for (segment in contactSegments) {
@@ -272,7 +271,7 @@ class WeldPathProblem {
       fixedProcessFeed:Bool = true):PathRequest {
     if (!Math.isFinite(resolution) || resolution <= 0) throw "Weld sample resolution must be finite and positive";
     var distances:Array<Float> = [],
-      poses:Array<spatialkit.Transform3> = [],
+      poses:Array<Transform3> = [],
       freedoms:Array<OrientationPolicy> = [],
       feeds:Array<Float> = [],
       fixedFeeds:Array<Bool> = [];
@@ -314,21 +313,13 @@ class WeldPathProblem {
       acceleration == null ? null : new motionkit.kinematics.PathDriveLimits(acceleration, feeds, null, fixedFeeds));
   }
 
-  static function pose(frame:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(frame.translation.x,
-    frame.translation.y,
-    frame.translation.z,
-    frame.rotation.x,
-    frame.rotation.y,
-    frame.rotation.z,
-    frame.rotation.w);
-
-  static function displaced(frame:Transform3, distance:Float):spatialkit.Transform3 {
-    var point = frame.translation.add(frame.rotation.rotate(new Vec3(0, 0, 1)).scale(distance));
-    return new spatialkit.Transform3(point.x, point.y, point.z, frame.rotation.x, frame.rotation.y, frame.rotation.z,
-      frame.rotation.w);
+  static function displaced(frame:Transform3, distance:Float):Transform3 {
+    var point = frame.translation().add(frame.rotation().rotate(new Vec3(0, 0, 1)).scale(distance));
+    return new Transform3(point.x, point.y, point.z, frame.rotation().x, frame.rotation().y, frame.rotation().z,
+      frame.rotation().w);
   }
 
-  static function line(from:spatialkit.Transform3, to:spatialkit.Transform3,
+  static function line(from:Transform3, to:Transform3,
       speed:Float):PoseLine return new PoseLine(new PoseWaypoint(from, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
     new PoseWaypoint(to, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
     OrientationPolicy.FreeAboutTool,

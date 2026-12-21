@@ -103,8 +103,8 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       var jump = 0.0;
       for (joint in 0...previous.length) jump = Math.max(jump, Math.abs(ik.q[joint] - previous[joint]));
       if (jump > maxJointJump) throw 'Toolpath waypoint joint jump $jump exceeds $maxJointJump';
-      var linearDistance = point.work_T_tcp.translation.sub(previousPose.translation).norm();
-      var angularDistance = previousPose.rotation.angularDistance(point.work_T_tcp.rotation) * 0.1;
+      var linearDistance = point.work_T_tcp.translation().sub(previousPose.translation()).norm();
+      var angularDistance = previousPose.rotation().angularDistance(point.work_T_tcp.rotation()) * 0.1;
       var pathDistance = Math.sqrt(linearDistance * linearDistance + angularDistance * angularDistance);
       var jointSpeed = pathDistance > 1e-9 ? jump * point.feedRate / pathDistance : 0.0;
       ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(ik.q), new MotionOptions(jointSpeed), Blend.ExactStop));

@@ -1,5 +1,7 @@
 package robotkit.spatial;
 
+import spatialkit.Transform3;
+
 /**
  * Tree of static 3D frame transforms with explicit parent/child direction.
  * Mirrors `robotkit.localization.FrameTree2` for full rigid poses; unrelated

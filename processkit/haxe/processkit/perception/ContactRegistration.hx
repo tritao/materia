@@ -1,8 +1,9 @@
 package processkit.perception;
 
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 
 /** A nominal work-frame plane and a measured contact point in the observer frame, in metres. */
 class PlaneContact {
@@ -109,7 +110,7 @@ class ContactRegistration {
       || iterations < 1) throw "Contact registration needs observations, a nominal frame and positive finite limits";
     for (contact in contacts) if (contact == null) throw "Contact registration cannot contain a missing observation";
     var inverse = nominal.inverse();
-    var points = [for (contact in contacts) inverse.transformPoint(contact.measured)];
+    var points = [for (contact in contacts) inverse.transformPointVec(contact.measured)];
     var centre = new Vec3();
     for (point in points) centre = centre.add(point.scale(1.0 / points.length));
     var spread = 0.0;
@@ -143,7 +144,7 @@ class ContactRegistration {
         break;
       }
     }
-    var correction = new Transform3(position, rotation);
+    var correction = Transform3.from(position, rotation);
     var worst = 0.0;
     for (index in 0...contacts.length) worst = Math.max(worst,
       Math.abs(rotation.rotate(contacts[index].normal).dot(points[index].sub(position)) - contacts[index].offset));

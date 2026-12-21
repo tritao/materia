@@ -1,31 +1,31 @@
 import CollisionFixture;
 import collisionkit.native.NativeCollisionWorld;
-import std.Int64;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.ServoSession;
+import processkit.ContactProbeRunner.ContactProbeRequest;
+import processkit.ContactProbeRunner;
+import processkit.ContactRegistrationRunner;
 import processkit.ContactSearchRunner;
 import processkit.ProbeMotionPlanner;
-import processkit.ContactProbeRunner;
-import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.ContactRegistrationRunner;
 import processkit.WeldStowPlanner;
-import motionkit.robot.ManipulatorMotion;
 import processkit.WeldingPlanRunner;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Quat;
-import robotkit.collision.CollisionClearance;
-import processkit.tool.WeldSensor;
 import processkit.tool.WeldArcModel;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
+import processkit.tool.WeldSensor;
+import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
-import robotkit.model.Frame;
-import robotkit.manipulation.Manipulator;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
-import robotkit.spatial.Vec3;
-import motionkit.robot.ServoSession;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 @:access(WeldPlanningTests) class ContactSearchMotionTests {
   static var checks = 0;
@@ -90,7 +90,7 @@ import motionkit.robot.ServoSession;
         WeldArcModel.TOUCH_TOLERANCE,
         0.003,
         1);
-      check(Math.abs(preparedProbe.approach.translation.z + 0.043 + probePlanner.airPoseReserve) < 1e-9
+      check(Math.abs(preparedProbe.approach.translation().z + 0.043 + probePlanner.airPoseReserve) < 1e-9
         && Math.abs(preparedProbe.distance - 0.043 - probePlanner.airPoseReserve) < 1e-9,
         "Prepared search covers both signs of uncertainty and the IK air-clearance reserve in metres");
       check(preparedProbe.approachJoints != null, "Preparation retains the checked sensing configuration");
@@ -106,9 +106,9 @@ import motionkit.robot.ServoSession;
         WeldArcModel.TOUCH_TOLERANCE,
         0.003,
         1);
-      check(Math.abs(lifted.approach.translation.z - (minimumZ - 0.005)) < 1e-9,
-        'A blocked minimum standoff selects the next checked clearance height: got ${lifted.approach.translation.z}, expected ${minimumZ - 0.005}');
-      check(Math.abs(lifted.approach.translation.z + lifted.distance) < 1e-9,
+      check(Math.abs(lifted.approach.translation().z - (minimumZ - 0.005)) < 1e-9,
+        'A blocked minimum standoff selects the next checked clearance height: got ${lifted.approach.translation().z}, expected ${minimumZ - 0.005}');
+      check(Math.abs(lifted.approach.translation().z + lifted.distance) < 1e-9,
         "Lifting the probe start preserves the far edge of its CAD uncertainty interval");
       var local = screening.prepareObserved(new Vec3(0, 0, -0.02),
         new Vec3(0, 0, -1),
@@ -138,13 +138,13 @@ import motionkit.robot.ServoSession;
         1) catch (_:Dynamic) globalRejected = true;
       check(globalRejected && solver.discoveries > 0, "Full preparation retains global discovery after local failure");
       var locked = probePlanner.approachJoints(cast preparedProbe.approachJoints, [0.0]);
-      check(arm.tcpPose(locked.endJoints).translation.sub(preparedProbe.approach.translation).norm() < 0.0001,
+      check(arm.tcpPose(locked.endJoints).translation().sub(preparedProbe.approach.translation()).norm() < 0.0001,
         "Joint-goal execution preserves the prepared TCP approach");
       check(!probePlanner.corridorReachable([0.09], new Vec3(0, 0, 1), 0.04),
         "Execution rejects a sensing corridor beyond mechanical travel");
-      var direct = probePlanner.observedApproach(new Transform3(new Vec3(0, 0, 0.03), Quat.identity()), [0.0]);
+      var direct = probePlanner.observedApproach(Transform3.from(new Vec3(0, 0, 0.03), Quat.identity()), [0.0]);
       check(Math.abs(direct.endJoints[0] - 0.03) < 5e-5, "Direct approach reaches the checked goal");
-      check(preparedProbe.approach.rotation.rotate(new Vec3(0, 0, 1)).sub(preparedProbe.direction).norm() < 1e-9,
+      check(preparedProbe.approach.rotation().rotate(new Vec3(0, 0, 1)).sub(preparedProbe.direction).norm() < 1e-9,
         "Prepared torch wire points into the CAD plane");
       var corridorRejected = false;
       try new processkit.ProbePosePlanner(probePlanner).prepare(new Vec3(0, 0, 0.095),
@@ -155,13 +155,13 @@ import motionkit.robot.ServoSession;
         0.003,
         1) catch (error:Dynamic) corridorRejected = Std.string(error).indexOf("corridor") >= 0;
       check(corridorRejected, "A reachable nominal contact cannot hide an unreachable uncertainty corridor");
-      var approach = probePlanner.approach(new Transform3(new Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
+      var approach = probePlanner.approach(Transform3.from(new Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
       check(Math.abs(approach.endJoints[0] - 0.03) < 5e-5,
         'Checked approach ends at the requested search pose (${approach.endJoints[0]})');
       var retreat = probePlanner.line(Transform3.identity(), approach.endJoints, 0.01);
       check(Math.abs(retreat.endJoints[0]) < 5e-5, "Checked straight retreat returns along the probe direction");
       var forbidden = false;
-      try probePlanner.approach(new Transform3(new Vec3(0,
+      try probePlanner.approach(Transform3.from(new Vec3(0,
         0, 0.2), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
       check(forbidden, "Probe approach rejects a target outside the mechanical travel");
       var badStart = false;
@@ -247,7 +247,7 @@ import motionkit.robot.ServoSession;
       rimScene.addGeometry("rim obstacle",
         robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture,
         collisionkit.CollisionGeometry.Sphere(0.000005),
-        new Transform3(new Vec3(0.000499, 0, -0.000001), Quat.identity()));
+        Transform3.from(new Vec3(0.000499, 0, -0.000001), Quat.identity()));
       var cutWire = processkit.ProbeWire.describe(rimScene,
         arm,
         tool.id,
@@ -325,16 +325,16 @@ import motionkit.robot.ServoSession;
         'A rejected deadline brake retains the obstructing CAD bodies: $wireBrakingHit');
       check(!wireGuarded.stoppingClear([0.011], [0.1], 0.02), "Predicted braking also guards the unconsumed wire");
       forbidden = false;
-      try wireGuarded.approach(new Transform3(new Vec3(0,
+      try wireGuarded.approach(Transform3.from(new Vec3(0,
         0, 0.06), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
       check(forbidden, "Clear approach endpoints cannot hide a wire collision between them");
       forbidden = false;
-      try wireGuarded.line(new Transform3(new Vec3(0,
+      try wireGuarded.line(Transform3.from(new Vec3(0,
         0, 0.06), Quat.identity()), [0.0], 0.01) catch (_:Dynamic) forbidden = true;
       check(forbidden, "Compiled straight air motion checks the protruding wire");
       var guarded = new ProbeMotionPlanner(arm, planning.compiler, blocked);
       forbidden = false;
-      try guarded.observedApproach(new Transform3(new Vec3(0,
+      try guarded.observedApproach(Transform3.from(new Vec3(0,
         0, 0.03), Quat.identity()), [0.0]) catch (_:Dynamic) forbidden = true;
       check(forbidden, "Direct preference cannot authorize an intervening fixture collision");
       check(guarded.stoppingClear([0.0], [0.0], 0.02), "A stationary clear probe has a safe braking sweep");
@@ -345,11 +345,11 @@ import motionkit.robot.ServoSession;
       check(!guarded.stoppingClear([0.008], [0.1], 0.02),
         "A clear current posture can still have an obstructed braking sweep");
       forbidden = false;
-      try guarded.approach(new Transform3(new Vec3(0,
+      try guarded.approach(Transform3.from(new Vec3(0,
         0, 0.03), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
       check(forbidden, "A clear approach endpoint does not authorize travel through a fixture");
       forbidden = false;
-      try guarded.line(new Transform3(new Vec3(0,
+      try guarded.line(Transform3.from(new Vec3(0,
         0, 0.03), Quat.identity()), [0.0], 0.01) catch (_:Dynamic) forbidden = true;
       check(forbidden, "Compiled straight probe motion checks intervening clearance");
     }
@@ -452,7 +452,7 @@ import motionkit.robot.ServoSession;
       channels,
       "torch",
       () -> new ServoSession(robot, arm));
-    var prepared = new Transform3(new Vec3(0, 0, 0.01), arm.tcpPose([0.0]).rotation);
+    var prepared = Transform3.from(new Vec3(0, 0, 0.01), arm.tcpPose([0.0]).rotation);
     var requested = new ContactProbeRequest(prepared,
       new Vec3(0, 0, -1),
       0.04,
@@ -562,7 +562,7 @@ import motionkit.robot.ServoSession;
     var start = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
     for (normal in [new Vec3(0, 0, 1), new Vec3(0, 1, 0), new Vec3(1, 0, 0)]) {
       var request = prepared.prepare(new Vec3(0.35, 0.2, 0.15), normal, 0.02, start, 0.0005);
-      check(request.approach.rotation.rotate(new Vec3(0, 0, 1)).sub(normal.scale(-1)).norm() < 1e-8,
+      check(request.approach.rotation().rotate(new Vec3(0, 0, 1)).sub(normal.scale(-1)).norm() < 1e-8,
         "Six-axis preparation aligns the wire with each independent CAD normal");
       var speed = prepared.motion.sensingSpeed(cast request.approachJoints,
         request.direction,
@@ -571,7 +571,7 @@ import motionkit.robot.ServoSession;
         request.contactOffset);
       check(speed > 0 && speed <= 0.01, "Each checked six-axis sensing branch has a positive bounded stopping speed");
       var move = prepared.motion.approachJoints(cast request.approachJoints, start);
-      check(fixture.arm.tcpPose(move.endJoints).translation.sub(request.approach.translation).norm() < 0.0001,
+      check(fixture.arm.tcpPose(move.endJoints).translation().sub(request.approach.translation()).norm() < 0.0001,
         "Six-axis checked approach reaches the prepared uncertain contact pose");
       var near = move.endJoints.copy();
       near[0] += 0.001;
@@ -617,7 +617,7 @@ import motionkit.robot.ServoSession;
       channels,
       "torch",
       () -> new ServoSession(robot, fixture.arm));
-    var requested = new ContactProbeRequest(new Transform3(new Vec3(0, 0, 0.01), fixture.arm.tcpPose([0.0]).rotation),
+    var requested = new ContactProbeRequest(Transform3.from(new Vec3(0, 0, 0.01), fixture.arm.tcpPose([0.0]).rotation),
       new Vec3(0, 0, -1),
       0.04);
     if (mode == 1) {
@@ -697,7 +697,7 @@ import motionkit.robot.ServoSession;
         var normal = normals[3 - count];
         return new processkit.perception.ContactRegistrationSequence.ContactRegistrationStage(normal,
           normal.dot(points[first]),
-          [for (index in first...first + count) new ContactProbeRequest(new Transform3(points[index], Quat.identity()),
+          [for (index in first...first + count) new ContactProbeRequest(Transform3.from(points[index], Quat.identity()),
           new Vec3(0, 0, -1),
           0.1)],
           count == 2 ? [0.03] : null);
@@ -772,16 +772,16 @@ import motionkit.robot.ServoSession;
     var prepared = preparation.prepareObserved(point, outward, 0.01, start, 0.0005, 0.003, 1);
     check(solver.discoveries == 0, "Five-axis preparation uses observed continuation only");
     var actual = arm.tcpPose(cast prepared.approachJoints);
-    check(actual.rotation.rotate(new Vec3(0, 0, 1)).dot(outward.scale(-1))
+    check(actual.rotation().rotate(new Vec3(0, 0, 1)).dot(outward.scale(-1))
       >= Math.cos(compiler.ikTolerance.orientation),
       "Selected roll retains the inward wire axis tolerance");
-    check(actual.translation.sub(prepared.approach.translation).norm() < 1e-9
-      && actual.rotation.angularDistance(prepared.approach.rotation) < 1e-9,
+    check(actual.translation().sub(prepared.approach.translation()).norm() < 1e-9
+      && actual.rotation().angularDistance(prepared.approach.rotation) < 1e-9,
       "Preparation locks the actual checked pose for execution");
-    var spin = actual.rotation.multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.3));
-    var fixed = new spatialkit.Transform3(actual.translation.x,
-      actual.translation.y,
-      actual.translation.z,
+    var spin = actual.rotation().multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.3));
+    var fixed = new Transform3(actual.translation().x,
+      actual.translation().y,
+      actual.translation().z,
       spin.x,
       spin.y,
       spin.z,
@@ -834,7 +834,7 @@ private class ObservedProbeSolver extends motionkit.robot.ManipulatorKinematics 
     super(arm, 1e-8);
     preferTargetOrientation = true;
   }
-  override public function sampleCandidates(target:spatialkit.Transform3,
+  override public function sampleCandidates(target:Transform3,
       maxCount:Int,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Array<Array<Float>> {
@@ -885,11 +885,11 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
     this.arm = arm;
     this.maximumStep = maximumStep;
   }
-  override public function solvePose(target:spatialkit.Transform3,
+  override public function solvePose(target:Transform3,
       seed:Array<Float>,
       tolerance:motionkit.kinematics.IkTolerance,
       ?freedom:motionkit.path.OrientationPolicy):Null<Array<Float>> {
-    var current = arm.tcpPose(seed).translation;
+    var current = arm.tcpPose(seed).translation();
     var requested = new Vec3(target.x, target.y, target.z).sub(current).norm();
     largestRequest = Math.max(largestRequest, requested);
     if (requested > maximumStep + 1e-12) return null;
@@ -917,7 +917,7 @@ private class RegistrationReturnProbe extends ContactProbeRunner {
     if (fakeRunning) throw "Fake registration probe is already running";
     starts.push(motion.robot.snapshot().positions.get(0));
     requests++;
-    measured = request.approach.translation;
+    measured = request.approach.translation();
     Reflect.setField(this, "contact", null);
     Reflect.setField(this, "failure", null);
     fakeCompleted = false;

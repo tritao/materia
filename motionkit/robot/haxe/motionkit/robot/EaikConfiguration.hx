@@ -1,12 +1,11 @@
 package motionkit.robot;
 
 import MotionKitNative;
-
 import robotkit.model.Joint;
 import robotkit.model.JointType;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Geometric labels do not depend on EAIK's solution ordering. */
 class EaikConfiguration {
@@ -47,13 +46,13 @@ class EaikConfiguration {
       g = geometry(reference);
     }
     y = z.cross(x).normalized();
-    base = new Transform3(g.origins[0], Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
+    base = Transform3.from(g.origins[0], Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
     signs = [];
     for (i in 0...6) {
       var expected = spherical ? (i == 0 || i == 3 || i == 5 ? z : y) : i == 0 ? z : i == 4 ? z.scale(-1) : y.scale(-1);
       signs.push(g.axes[i].dot(expected) < 0 ? -1.0 : 1.0);
     }
-    var local = [for (origin in g.origins) base.inverse().transformPoint(origin)];
+    var local = [for (origin in g.origins) base.inverse().transformPointVec(origin)];
     shoulderOffset = local[1].x;
     elbowOffset = spherical ? Math.atan2(local[3].x - local[2].x, local[4].z - local[2].z) : 0;
     native = new mk_eaik_configuration();
@@ -63,7 +62,7 @@ class EaikConfiguration {
       native.set_reference(i, reference[i]);
       native.set_signs(i, signs[i]);
     }
-    var bp = base.translation.toArray(), br = base.rotation.toRotationMatrix();
+    var bp = base.translation().toArray(), br = base.rotation().toColumnMajorMatrix();
     for (i in 0...3) native.set_base_position(i, bp[i]);
     for (i in 0...9) native.set_base_rotation(i, br[i]);
     native.set_shoulder_offset(shoulderOffset);
@@ -80,9 +79,9 @@ class EaikConfiguration {
       var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
       if (joint.type != JointType.Fixed) {
         var axis = Vec3.fromArray(joint.axis).normalized();
-        origins.push(frame.translation);
-        axes.push(frame.transformVector(axis).normalized());
-        frame = frame.compose(new Transform3(new Vec3(0, 0, 0), Quat.fromAxisAngle(axis, q[i++])));
+        origins.push(frame.translation());
+        axes.push(frame.transformVectorVec(axis).normalized());
+        frame = frame.compose(Transform3.from(new Vec3(0, 0, 0), Quat.fromAxisAngle(axis, q[i++])));
       }
       at = frame.compose(Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation).inverse());
     }
@@ -92,7 +91,7 @@ class EaikConfiguration {
     var t = [for (i in 0...6)(q[i] - reference[i]) * signs[i]], g = geometry(q);
     var center = spherical
       ? g.origins[3].add(g.axes[3].scale(g.origins[4].sub(g.origins[3]).dot(g.axes[3]))) : g.origins[5];
-    var wrist = base.inverse().transformPoint(center);
+    var wrist = base.inverse().transformPointVec(center);
     var front = spherical
       ? wrist.x * Math.cos(t[0]) + wrist.y * Math.sin(t[0]) - shoulderOffset >= 0 : Math.sin(t[0] - Math.atan2(wrist.x,
       -wrist.y)) >= 0;

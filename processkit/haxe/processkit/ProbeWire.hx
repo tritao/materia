@@ -3,13 +3,13 @@ package processkit;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import robotkit.collision.CollisionSceneBuilder;
 import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.LinkId;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** The probe's wire in the shared collision description, with dimensions for stopping bounds. */
 class ProbeWire {
@@ -42,7 +42,7 @@ class ProbeWire {
       || diameter <= 0 || !Math.isFinite(stickout) || stickout <= 0 || !Math.isFinite(airMargin)
       || airMargin <= 0) throw "Probe wire needs a matching description, CAD dimensions and its link-local tip";
     var radius = diameter / 2, halfLength = stickout / 2;
-    var offset = tip.compose(new Transform3(new Vec3(0, 0, -stickout / 2), Quat.identity()));
+    var offset = tip.compose(Transform3.from(new Vec3(0, 0, -stickout / 2), Quat.identity()));
     var name = NAME;
     scene.addGeometry(name, Mechanism(scene.owner, link), CollisionGeometry.Cylinder(radius, halfLength), offset, true);
     var index = scene.object(name);
@@ -58,12 +58,12 @@ class ProbeWire {
       0.0);
     scene.description
       .note("Contact sensing wire: exact flat-ended cylinder matches the cut wire diameter and stickout, including the distal rim; no rounded-end assumption or box approximation");
-    return new ProbeWire(arm, link, offset.translation, radius, halfLength, index);
+    return new ProbeWire(arm, link, offset.translation(), radius, halfLength, index);
   }
 
   /** Distal lever bound of the same flat-ended cylinder used by native point and continuous collision queries. */
   public function extentFrom(q:Array<Float>, origin:Vec3):Float {
     var pose = arm.linkPoses(q, [link])[0];
-    return pose.transformPoint(centre).sub(origin).norm() + extent;
+    return pose.transformPointVec(centre).sub(origin).norm() + extent;
   }
 }

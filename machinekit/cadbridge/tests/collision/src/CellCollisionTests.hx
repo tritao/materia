@@ -1,11 +1,10 @@
-import robotkit.collision.CollisionClearance;
 import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
-import cadbridge.CadCollision;
+import cadbridge.AssemblySimulationBridge;
 import cadbridge.CadCollision.CadCollisionMesh;
 import cadbridge.CadCollision.CadDecompositionCache;
 import cadbridge.CadCollision.CadPartCollision;
+import cadbridge.CadCollision;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import collisionkit.CollisionDescription;
@@ -14,26 +13,26 @@ import collisionkit.CollisionPair;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import collisionkit.native.NativeConvexDecomposer;
-import std.bytes.Bytes;
 import materia.assembly.AssemblyFrames;
 import processkit.collision.HeightMapCollision;
 import processkit.work.HeightMap;
-import robotkit.collision.RobotCollision;
+import robotkit.collision.CollisionClearance;
 import robotkit.collision.RobotCollision.RobotCollisionOptions;
-import robotkit.model.CollisionShape;
+import robotkit.collision.RobotCollision;
 import robotkit.model.CollisionShape.ShapeContact;
+import robotkit.model.CollisionShape;
 import robotkit.model.ContactPair;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.Tool;
-import robotkit.model.CollisionShape;
 import robotkit.tool.ToolGeometry;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.bytes.Bytes;
 
 /**
  * A cell's collision geometry (COLLISION.md CL3a): a robot with primitives,
@@ -91,7 +90,7 @@ class CellCollisionTests {
     var options = new RobotCollisionOptions(name);
     options.tool = new Tool("probe",
       "probe",
-      new Transform3(new Vec3(0.1, 0, 0), new Quat(0, 0, 0, 1)),
+      Transform3.from(new Vec3(0.1, 0, 0), new Quat(0, 0, 0, 1)),
       ToolGeometry.box(new Vec3(0.05, 0.05, 0.05), new Vec3(0.05, 0, 0)));
     options.toolFrame = "flange";
     return options;
@@ -146,11 +145,11 @@ class CellCollisionTests {
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
     var mechanismOptions = new RobotCollisionOptions("slider");
     mechanismOptions.linkGroup = 2;
-    mechanismOptions.rootPose = new Transform3(new Vec3(0, 3, 0), new Quat(0, 0, 0, 1));
+    mechanismOptions.rootPose = Transform3.from(new Vec3(0, 3, 0), new Quat(0, 0, 0, 1));
     var mechanism = CadCollision.describeMechanism(description, slider(), mechanismOptions);
     var map = new HeightMap("cell", -2, -2, 0.5, 9, 9);
     var terrain = HeightMapCollision.describe(description,
-      "terrain", map, -3, spatialkit.Transform3.fromTranslation(0, 0, -0.5), 3);
+      "terrain", map, -3, Transform3.fromTranslation(0, 0, -0.5), 3);
     check(description.articulations.length == 2, "the robot and the mechanism are articulations");
     check(robot.toolBody >= 0 && robot.toolObjects.length == 1 && robot.hulls.length == 1, "tool and hull described");
     check(mechanism.hulls.length == 2, 'the mechanism carries its CAD hulls (${mechanism.hulls.length})');
@@ -193,7 +192,7 @@ class CellCollisionTests {
     var description = new CollisionDescription();
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
     var fixture = description.addFixed("fixture",
-      spatialkit.Transform3.fromTranslation(1.5, 0, 0),
+      Transform3.fromTranslation(1.5, 0, 0),
       CollisionGeometry.Box(0.1, 0.1, 0.1),
       3,
       0.0,
@@ -213,7 +212,7 @@ class CellCollisionTests {
     var description = new CollisionDescription();
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
     var fixture = description.addFixed("fixture",
-      spatialkit.Transform3.fromTranslation(1.95, 0.0, 0.3),
+      Transform3.fromTranslation(1.95, 0.0, 0.3),
       CollisionGeometry.Box(0.05, 0.05, 0.05),
       3,
       0.0,
@@ -232,7 +231,7 @@ class CellCollisionTests {
     check(ignored.length == 2, 'the ignored settings are recorded (${ignored.length})');
     var flagged = new RobotCollisionOptions("arm-2");
     flagged.selfCollision = false;
-    flagged.rootPose = new Transform3(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1));
+    flagged.rootPose = Transform3.from(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1));
     RobotCollision.describe(description, arm(), flagged);
     check(description.assumptions.filter(a -> a.indexOf("self-collision") >= 0).length == 1,
       "the self-collision opt-out is recorded as ignored");
@@ -277,18 +276,18 @@ class CellCollisionTests {
     var probeBody = world.addBody(0);
     var objects = [for (i in 0...pieces.length) {
       var object = description.objects[pieces[i]];
-      var id = world.add(-1, spatialkit.Transform3.identity(), object.geometry);
+      var id = world.add(-1, Transform3.identity(), object.geometry);
       world.setInflation(id, object.inflation);
       id;
     }];
-    var probe = world.add(probeBody, spatialkit.Transform3.identity(), CollisionGeometry.Sphere(1e-7));
+    var probe = world.add(probeBody, Transform3.identity(), CollisionGeometry.Sphere(1e-7));
     var worst = Math.NEGATIVE_INFINITY;
     var t = 0;
     while (t + 2 < mesh.indices.length) {
       for (weights in [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.2, 0.1, 0.7]]) {
         var p = [for (k in 0...3) weights[0] * mesh.vertices[3 * mesh.indices[t] + k] + weights[1]
           * mesh.vertices[3 * mesh.indices[t + 1] + k] + weights[2] * mesh.vertices[3 * mesh.indices[t + 2] + k]];
-        world.setBodyPose(probeBody, spatialkit.Transform3.fromTranslation(p[0], p[1], p[2]));
+        world.setBodyPose(probeBody, Transform3.fromTranslation(p[0], p[1], p[2]));
         var nearest = Math.POSITIVE_INFINITY;
         for (d in world.pairDistances([for (o in objects) new CollisionPair(probe,
           o, probeBody, -1)])) nearest = Math.min(nearest,

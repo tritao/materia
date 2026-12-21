@@ -1,10 +1,9 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.manipulation.WorkPatch;
 import robotkit.execution.FiredProcessEvent;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
+import spatialkit.Transform3;
 
 /** Plan execution boundary used by finishing skills without a MotionKit dependency. */
 interface SurfacePlanRunner {

@@ -1,7 +1,8 @@
 package robotkit.manipulation;
 
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Vec3;
+
 
 /** A planar face from the part's local CAD frame. */
 typedef GraspPlane = {
@@ -100,7 +101,7 @@ class Grasp {
       var toolZ = normal.negate();
       var toolY = toolZ.cross(axis).normalized();
       // Quat stores columns. Preserve the tool's X, Y and Z basis as columns.
-      var rotation = Quat.fromRotationMatrix([
+      var rotation = Quat.fromColumnMajorMatrix([
         axis.x,
         axis.y,
         axis.z,

@@ -58,13 +58,13 @@ class CandidateProblem {
     // Columns in time units: a cheap axis is a long lever.
     var scale = [for (j in 0...n) request.velocity[j] / Math.max(1e-3, weights == null ? 1.0 : weights[j])];
     for (i in 0...request.poses.length) {
-      var target = request.poses[i], goal = new robotkit.spatial.Quat(target.qx, target.qy, target.qz, target.qw);
+      var target = request.poses[i], goal = new spatialkit.Quat(target.qx, target.qy, target.qz, target.qw);
       // A pinned start anchors the first grid itself, so it is on it. A free
       // start's first pose is solved fully, so the anchors are continuous
       // from the first sample: lattices only align across samples whose
       // anchors move less than a joint jump.
       if (i > 0 || !pinned) for (_ in 0...(i == 0 ? 100 : 20)) {
-        var actual = group.tcpPose(q), p = actual.translation, r = actual.rotation;
+        var actual = group.tcpPose(q), p = actual.translation(), r = actual.rotation();
         var error = goal.multiply(r.conjugate()), sign = error.w < 0 ? -1.0 : 1.0;
         var length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
         var factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
@@ -76,7 +76,7 @@ class CandidateProblem {
           factor * error.y,
           factor * error.z
         ];
-        var rows = ToolFreedom.twistRows(new Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w), request.freedoms[i]);
+        var rows = ToolFreedom.twistRows(actual, request.freedoms[i]);
         var jacobian = group.tcpJacobian(q), reduced:Array<Float> = [], task:Array<Float> = [];
         for (row in rows) {
           var value = 0.0;
@@ -108,15 +108,15 @@ class CandidateProblem {
   /** A pose's spin about the target's lattice centre tool axis; null at an antipodal axis. */
   static function spinOf(target:Transform3, freedom:OrientationPolicy, predicted:Transform3):Null<Float> {
     var centre = OrientationLattice.centre(target, freedom);
-    var relative = new robotkit.spatial.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
-      .multiply(new robotkit.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
+    var relative = new spatialkit.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
+      .multiply(new spatialkit.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
     return relative.z * relative.z + relative.w * relative.w < 1e-20 ? null : 2 * Math.atan2(relative.z, relative.w);
   }
 
   /** The authored target turned about its own tool axis, which keeps a hard axis exactly. */
   static function spun(target:Transform3, spin:Float):Transform3 {
-    var turned = new robotkit.spatial.Quat(target.qx, target.qy, target.qz, target.qw)
-      .multiply(robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1), spin));
+    var turned = new spatialkit.Quat(target.qx, target.qy, target.qz, target.qw)
+      .multiply(spatialkit.Quat.fromAxisAngle(new spatialkit.Vec3(0, 0, 1), spin));
     return new Transform3(target.x, target.y, target.z, turned.x, turned.y, turned.z, turned.w);
   }
 

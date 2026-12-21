@@ -172,13 +172,13 @@ class StructuredJointPathPlanner implements JointPathPlanner {
   function contactAt(q:Array<Float>):Bool {
     if (contactPose == null) return contact;
     var fk = group.tcpPose(q);
-    return contactPose(new spatialkit.Transform3(fk.translation.x,
-      fk.translation.y,
-      fk.translation.z,
-      fk.rotation.x,
-      fk.rotation.y,
-      fk.rotation.z,
-      fk.rotation.w));
+    return contactPose(new spatialkit.Transform3(fk.translation().x,
+      fk.translation().y,
+      fk.translation().z,
+      fk.rotation().x,
+      fk.rotation().y,
+      fk.rotation().z,
+      fk.rotation().w));
   }
   public function checkPathClearance(path:JointPathSamples, tolerance:Array<Float>):Bool {
     if (clearance == null) return true;
@@ -218,13 +218,13 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     var neighbourhood:Null<(Array<Float>,
       Float) -> Bool> = guard == null ? null : (q:Array<Float>, reach:Float) -> {
         var fk = group.tcpPose(q);
-        return guard(new spatialkit.Transform3(fk.translation.x,
-          fk.translation.y,
-          fk.translation.z,
-          fk.rotation.x,
-          fk.rotation.y,
-          fk.rotation.z,
-          fk.rotation.w),
+        return guard(new spatialkit.Transform3(fk.translation().x,
+          fk.translation().y,
+          fk.translation().z,
+          fk.rotation().x,
+          fk.rotation().y,
+          fk.rotation().z,
+          fk.rotation().w),
           reach);
       };
     return TrajectoryClearanceProof.run(world,
@@ -341,8 +341,8 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     for (i in 0...n) {
       var a = request.poses[i > 0 ? i - 1 : 0], b = request.poses[i + 1 < n ? i + 1 : n - 1];
       var span = request.distances[i + 1 < n ? i + 1 : n - 1] - request.distances[i > 0 ? i - 1 : 0];
-      var turn = new robotkit.spatial.Quat(b.qx, b.qy, b.qz, b.qw)
-        .multiply(new robotkit.spatial.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
+      var turn = new spatialkit.Quat(b.qx, b.qy, b.qz, b.qw)
+        .multiply(new spatialkit.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
       var sign = turn.w < 0 ? -1.0 : 1.0,
         length = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
       var factor = (length > 1e-12 ? sign * 2 * Math.atan2(length, sign * turn.w) / length : 2.0) / span;

@@ -2159,11 +2159,11 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   function paintAnnotationFrame(canvas:Canvas, projection:Transform, position:Array<Float>, rotation:Array<Float>,
       width:Float, height:Float, occlusionView:Null<SceneView>):Void {
-    var frame = robotkit.spatial.Transform3.fromArrays(position, rotation);
+    var frame = spatialkit.Transform3.fromArrays(position, rotation);
     var length = camera.distance * 0.025;
     var colors = [Color.rgba(0.85, 0.25, 0.2, 0.9), Color.rgba(0.2, 0.7, 0.3, 0.9), Color.rgba(0.25, 0.5, 1, 0.9)];
     for (axis in 0...3) {
-      var end = frame.transformPoint(new robotkit.spatial.Vec3(axis == 0 ? length : 0,
+      var end = frame.transformPointVec(new spatialkit.Vec3(axis == 0 ? length : 0,
         axis == 1 ? length : 0, axis == 2 ? length : 0));
       var segment = camera.projectSegmentWithMatrix(projection, position[0], position[1], position[2],
         end.x, end.y, end.z, width, height);

@@ -8,7 +8,7 @@ import processkit.work.Polygon2;
 import processkit.work.RasterToolpathGenerator;
 import processkit.work.WorkSurface;
 import robotkit.spatial.FrameTree3;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** M5 acceptance tests for robotkit.work: WorkSurface, RasterToolpathGenerator, CoverageMap. */
 class WorkTests {
@@ -41,7 +41,8 @@ class WorkTests {
     var tree = new FrameTree3();
     tree.add(surface.frameEdge());
     var lookup = tree.lookup("wall-1/panel", surface.surfaceFrameId);
-    check(approx(lookup.translation.norm(), 0.0, 1e-9), "Identity frame_T_surface registers cleanly into a FrameTree3");
+    check(approx(lookup.translation().norm(), 0.0, 1e-9),
+      "Identity frame_T_surface registers cleanly into a FrameTree3");
     check(surface.provenance.designElementId == "wall-1",
       "Default provenance uses the surface id as the design element id");
   }
@@ -153,8 +154,8 @@ class WorkTests {
       radius:Float,
       stepSize:Float):Void {
     for (i in 0...(toolpath.points.length - 1)) if (toolpath.points[i].processOn) {
-      var from = toolpath.points[i].work_T_tcp.translation;
-      var to = toolpath.points[i + 1].work_T_tcp.translation;
+      var from = toolpath.points[i].work_T_tcp.translation();
+      var to = toolpath.points[i + 1].work_T_tcp.translation();
       coverage.markSweep(new Point2(from.x, from.y), new Point2(to.x, to.y), radius, stepSize);
     }
   }

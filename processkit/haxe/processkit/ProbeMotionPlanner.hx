@@ -13,8 +13,8 @@ import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.JointRoute;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.JointType;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** A complete checked air move; its end state comes from the compiled trajectory. */
@@ -56,7 +56,7 @@ class ProbeMotionPlanner {
     this.wire = wire;
     var zero = [for (_ in 0...arm.group.count()) 0.0];
     airPoseReserve = compiler.ikTolerance.position + (wire == null ? 0.0 : wire.extentFrom(zero,
-      arm.tcpPose(zero).translation) * compiler.ikTolerance.orientation);
+      arm.tcpPose(zero).translation()) * compiler.ikTolerance.orientation);
     var period = Math.POSITIVE_INFINITY, smallest = Math.POSITIVE_INFINITY;
     for (joint in 0...arm.group.count()) {
       var step = arm.robot.joints[arm.jointIndices()[joint]].type == JointType.Prismatic ? 0.001 : 0.02;
@@ -73,11 +73,6 @@ class ProbeMotionPlanner {
 
   function sweep(from:Array<Float>, to:Array<Float>, contact:Bool):Null<ClearanceViolation> {
     return clearance == null ? null : clearance.sweep(from, to, contact, jointStep);
-  }
-
-  static function pose(frame:Transform3):spatialkit.Transform3 {
-    var t = frame.translation, r = frame.rotation;
-    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
   }
 
   /** Check actual time-law samples and their short swept edges, not just the requested endpoints. */
@@ -154,9 +149,9 @@ class ProbeMotionPlanner {
 
   /** Prove continuation from observed joints before requesting any globally discovered branch. */
   public function observedApproach(target:Transform3, start:Array<Float>):CheckedProbeMove {
-    if (target == null || start == null
+    if (start == null
       || start.length != arm.group.count()) throw "Observed probe approach needs a target and matching joint start";
-    var goal = inverse.solvePose(pose(target), start, compiler.ikTolerance);
+    var goal = inverse.solvePose(target, start, compiler.ikTolerance);
     if (goal == null) throw "Probe approach has no checked observed IK configuration";
     return observedApproachJoints(goal, start);
   }
@@ -181,9 +176,8 @@ class ProbeMotionPlanner {
   }
 
   function goalsFor(target:Transform3, start:Array<Float>):Array<Array<Float>> {
-    var requested = pose(target);
-    var goals = inverse.sampleCandidates(requested, 12, compiler.ikTolerance);
-    var continued = inverse.solvePose(requested, start, compiler.ikTolerance);
+    var goals = inverse.sampleCandidates(target, 12, compiler.ikTolerance);
+    var continued = inverse.solvePose(target, start, compiler.ikTolerance);
     if (continued != null) goals.push(continued);
     function cost(q:Array<Float>):Float {
       var result = 0.0;
@@ -289,7 +283,7 @@ class ProbeMotionPlanner {
     var analytic:Null<motionkit.robot.EaikKinematics> = Std.isOfType(inverse,
       motionkit.robot.EaikKinematics) ? cast inverse : null;
     var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
-    function closest(target:spatialkit.Transform3, seed:Array<Float>):Null<Array<Float>> {
+    function closest(target:Transform3, seed:Array<Float>):Null<Array<Float>> {
       if (analytic == null) return inverse.solvePose(target, seed, compiler.ikTolerance);
       var best:Null<motionkit.robot.AnalyticIk.AnalyticBranch> = null, bestCost = Math.POSITIVE_INFINITY;
       for (branch in analytic.branches(target, seed)) {
@@ -312,7 +306,7 @@ class ProbeMotionPlanner {
     }
     // A sensor corridor continues one geometric configuration. Reaching the
     // same pose on another branch is not evidence that the servo can get there.
-    if (analytic != null && closest(pose(from), start) == null) return null;
+    if (analytic != null && closest(from, start) == null) return null;
     var step = Math.min(CORRIDOR_STEP, distance), attempts = 0;
     var maxAttempts = Std.int(Math.ceil(distance / MIN_CORRIDOR_STEP)) * 4 + 4;
     var samples:Array<Array<Float>> = [q.copy()];
@@ -321,8 +315,8 @@ class ProbeMotionPlanner {
       var remaining = distance - traveled;
       var advance = Math.min(step, remaining);
       var nextDistance = advance >= remaining ? distance : traveled + advance;
-      var at = from.translation.add(direction.scale(nextDistance));
-      var next = closest(pose(new Transform3(at, from.rotation)), q);
+      var at = from.translation().add(direction.scale(nextDistance));
+      var next = closest(Transform3.from(at, from.rotation()), q);
       if (next
         != null) for (joint in 0...q.length) if (Math.abs(next[joint] - q[joint]) > compiler.perJointMaxJump[joint]) {
         next = null;
@@ -365,9 +359,9 @@ class ProbeMotionPlanner {
     var children = [for (index in indices) arm.robot.joints[index].child.id];
     var poses = arm.linkPoses(zero, children);
     var origins = [for (i in 0
-      ...indices.length) poses[i].transformPoint(Vec3.fromArray(arm.robot.joints[indices[i]].childFramePosition))];
+      ...indices.length) poses[i].transformPointVec(Vec3.fromArray(arm.robot.joints[indices[i]].childFramePosition))];
     var last = origins.length - 1;
-    var distal = wire == null ? arm.tcpPose(zero).translation.sub(origins[last]).norm() : wire.extentFrom(zero,
+    var distal = wire == null ? arm.tcpPose(zero).translation().sub(origins[last]).norm() : wire.extentFrom(zero,
       origins[last]);
     var levers = [for (_ in indices) 0.0];
     for (i in 0...indices.length) {
@@ -471,7 +465,7 @@ class ProbeMotionPlanner {
       || goal == null || goal.length != arm.group.count()) throw "Probe retreat needs its checked air goal";
     var withdrawn:CheckedProbeMove;
     try {
-      withdrawn = line(new Transform3(target.translation, arm.tcpPose(start).rotation), start, speed, true);
+      withdrawn = line(Transform3.from(target.translation(), arm.tcpPose(start).rotation()), start, speed, true);
     } catch (axialError:Dynamic) {
       // Servo contact can leave a measured pose from which Cartesian IK is marginal even though
       // the proved air joint goal remains reachable. A direct joint return is accepted only after
@@ -508,9 +502,9 @@ class ProbeMotionPlanner {
 
   /** Straight air motion leaves/refines an already measured contact, with the tool contact margin when requested. */
   public function line(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):CheckedProbeMove {
-    if (target == null || start == null || start.length != arm.group.count() || !Math.isFinite(speed)
+    if (start == null || start.length != arm.group.count() || !Math.isFinite(speed)
       || !(speed > 0)) throw "Probe line needs a target, joint start and positive finite speed";
-    var program = new MotionProgram([MotionOp.MoveL(pose(target), compiler.frameId, speed, Blend.ExactStop)]);
+    var program = new MotionProgram([MotionOp.MoveL(target, compiler.frameId, speed, Blend.ExactStop)]);
     return new CheckedProbeMove(program, inspect(program, start, contact));
   }
 }

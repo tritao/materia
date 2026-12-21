@@ -141,15 +141,7 @@ class JointCurveClearance implements JointPathClearanceProof {
     var delta = envelope.bounds(errors);
     var contactHere = contact;
     if (policy != null) {
-      var tcp = world.group().tcpPose(q);
-      contactHere = predicate(new Transform3(tcp.translation.x,
-        tcp.translation.y,
-        tcp.translation.z,
-        tcp.rotation.x,
-        tcp.rotation.y,
-        tcp.rotation.z,
-        tcp.rotation.w),
-        envelope.tcp(errors));
+      contactHere = predicate(world.group().tcpPose(q), envelope.tcp(errors));
     }
     queries++;
     var found = world.violation(q, contactHere, null, delta);

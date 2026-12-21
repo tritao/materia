@@ -5,21 +5,21 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.CobotArm;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.JointType;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Export compiler-derived geometry and independent FK to the native spike. */
 class EaikModelExport {
   static var lines:Array<String> = [];
   static function numbers(values:Array<Float>):Void lines.push(values.join(" "));
   static function pose(value:Transform3):Void numbers([
-    value.translation.x,
-    value.translation.y,
-    value.translation.z,
-    value.rotation.x,
-    value.rotation.y,
-    value.rotation.z,
-    value.rotation.w
+    value.translation().x,
+    value.translation().y,
+    value.translation().z,
+    value.rotation().x,
+    value.rotation().y,
+    value.rotation().z,
+    value.rotation().w
   ]);
   static function fixture(name:String, authored:MachineAssembly, spherical:Bool):Void {
     var scene =
@@ -37,8 +37,8 @@ class EaikModelExport {
       var frame = current.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
       switch (joint.type) {
         case Revolute, Continuous:
-          origins.push(frame.translation);
-          axes.push(frame.transformVector(Vec3.fromArray(joint.axis)).normalized());
+          origins.push(frame.translation());
+          axes.push(frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized());
         case Fixed:
         case _:
           throw "EAIK fixture must be 6R";
@@ -51,8 +51,8 @@ class EaikModelExport {
     for (axis in axes) numbers(axis.toArray());
     numbers(origins[0].toArray());
     for (i in 1...6) numbers(origins[i].sub(origins[i - 1]).toArray());
-    numbers(zero.translation.sub(origins[5]).toArray());
-    numbers(zero.rotation.toRotationMatrix());
+    numbers(zero.translation().sub(origins[5]).toArray());
+    numbers(zero.rotation().toColumnMajorMatrix());
     numbers([for (i in 0...6) arm.group.limitsOf(i).lower]);
     numbers([for (i in 0...6) arm.group.limitsOf(i).upper]);
     lines.push("0"); // Production fixtures no longer embed a retired solver descriptor.

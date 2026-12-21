@@ -16,7 +16,7 @@ import motionkit.trajectory.ValidationReport;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**
@@ -89,7 +89,7 @@ import std.Int64;
     var wrist = arm.linkPoses(q, ["wrist_3_link"])[0];
     var local = WeldPlanningTests.box(x0, x1, y0, y1, z0, z1), out:Array<Float> = [];
     for (i in 0...8) {
-      var p = wrist.transformPoint(new Vec3(local[3 * i], local[3 * i + 1], local[3 * i + 2]));
+      var p = wrist.transformPointVec(new Vec3(local[3 * i], local[3 * i + 1], local[3 * i + 2]));
       out.push(p.x);
       out.push(p.y);
       out.push(p.z);
@@ -159,7 +159,7 @@ import std.Int64;
     var reach = START, farthest = 0.0;
     for (i in 0...16) for (k in 0...16) {
       var q = [0.0, -1.5 + 0.1 * i, 0.1 * k, -1.5708, -1.5708, 0.0];
-      var p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPoint(new Vec3(0, D6, -0.14));
+      var p = arm.linkPoses(q, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
       var r = Math.sqrt(p.x * p.x + p.y * p.y);
       if (r > farthest) {
         farthest = r;
@@ -191,7 +191,7 @@ import std.Int64;
     }
     // The plate: a radial half-plane at that yaw, through the bead's sweep.
     var crossing = shifted(reach, [yawAt, 0, 0, 0, 0, 0]);
-    var centre = arm.linkPoses(crossing, ["wrist_3_link"])[0].transformPoint(new Vec3(0, D6, -0.14));
+    var centre = arm.linkPoses(crossing, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.14));
     var radius = Math.sqrt(centre.x * centre.x + centre.y * centre.y);
     var yaw = Math.atan2(centre.y, centre.x), c = Math.cos(yaw), s = Math.sin(yaw), plate:Array<Float> = [];
     for (x in [radius - 0.05, radius + 0.05]) for (y in [-0.00025, 0.00025]) for (z in [
@@ -361,7 +361,7 @@ import std.Int64;
       bodies.place(build, state);
       return bodies.avoidancePairs(build, world.distances(0.05), 0.005, 0.05);
     };
-    var q = START.copy(), closest = Math.POSITIVE_INFINITY, slid = 0.0, start = arm.tcpPose(q).translation, held = 0;
+    var q = START.copy(), closest = Math.POSITIVE_INFINITY, slid = 0.0, start = arm.tcpPose(q).translation(), held = 0;
     for (_ in 0...1500) {
       var step = servo.step(q, new motionkit.kinematics.Twist6(0.05, 0.0, -0.2, 0, 0, 0), 0.01);
       if (step.avoided.length > 0) held++;
@@ -369,7 +369,7 @@ import std.Int64;
       bodies.place(build, arm.stateOf(q));
       for (d in world.distances(0.05)) closest = Math.min(closest, d.distance);
     }
-    slid = arm.tcpPose(q).translation.x - start.x;
+    slid = arm.tcpPose(q).translation().x - start.x;
     check(held > 0 && closest >= 0.005 - 1e-3, 'the servo stops short of the table (closest ${closest} m)');
     check(slid > 0.2, 'and slides along it (${slid} m)');
     Sys.println('CL5 servo: closest ${closest} m above the table after sliding ${slid} m');

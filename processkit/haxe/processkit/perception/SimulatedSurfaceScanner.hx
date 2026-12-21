@@ -1,11 +1,10 @@
 package processkit.perception;
 
-import robotkit.perception.*;
-
 import processkit.work.Point2;
 import processkit.work.WorkSurface;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.perception.*;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Samples points from a "true" wall that differs from a design `WorkSurface`
@@ -78,7 +77,7 @@ class SimulatedSurfaceScanner {
     var points:Array<Vec3> = [];
     for (i in 0...xs.length) {
       var localZ = (rawBow[i] - meanBow) + rng.nextGaussian() * noiseStdDev;
-      points.push(surface_T_trueSurface.transformPoint(new Vec3(xs[i], ys[i], localZ)));
+      points.push(surface_T_trueSurface.transformPointVec(new Vec3(xs[i], ys[i], localZ)));
     }
     return new PointCloud(design.surfaceFrameId, points, sourceTimestampNs);
   }

@@ -1,14 +1,14 @@
-import std.Int64;
-import processkit.perception.ContactRegistrationSequence;
-import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
-import processkit.perception.ContactRegistration;
-import processkit.perception.ContactRegistration.PlaneContact;
-import processkit.perception.ContactPoseEnvelope;
-import processkit.perception.ContactMeasurement;
 import processkit.ContactProbeRunner.ContactProbeRequest;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Quat;
+import processkit.perception.ContactMeasurement;
+import processkit.perception.ContactPoseEnvelope;
+import processkit.perception.ContactRegistration.PlaneContact;
+import processkit.perception.ContactRegistration;
+import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
+import processkit.perception.ContactRegistrationSequence;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 class ContactRegistrationSequenceTests {
   static var checks = 0;
@@ -16,7 +16,7 @@ class ContactRegistrationSequenceTests {
     checks++;
     if (!ok) throw message;
   }
-  static function request(point:Vec3):ContactProbeRequest return new ContactProbeRequest(new Transform3(point,
+  static function request(point:Vec3):ContactProbeRequest return new ContactProbeRequest(Transform3.from(point,
     Quat.identity()),
     new Vec3(0, 0, -1),
     0.1);
@@ -56,14 +56,14 @@ class ContactRegistrationSequenceTests {
     exposedCheckpoint[0] = 0.05;
     check(checkpointStage.entryJoints != null && checkpointStage.entryJoints[0] == 0.03,
       "A selected stage protects its checked transition target from caller mutation");
-    var nominal = new Transform3(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
-    var error = new Transform3(new Vec3(0.012, -0.009, 0), Quat.fromRollPitchYaw(0, 0, 0.025));
+    var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
+    var error = Transform3.from(new Vec3(0.012, -0.009, 0), Quat.fromRollPitchYaw(0, 0, 0.025));
     var actual = error.inverse().compose(nominal);
     var envelope = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0), new Vec3(0, 0, 0.04), 0.00001);
-    check(envelope.containsWorkFrame(actual) && !envelope.containsWorkFrame(new Transform3(new Vec3(0.03, 0, 0),
+    check(envelope.containsWorkFrame(actual) && !envelope.containsWorkFrame(Transform3.from(new Vec3(0.03, 0, 0),
       Quat.identity()).inverse().compose(nominal)),
       "The retained pose envelope accepts an in-bound work placement and rejects a fitted pose outside it");
-    var smallTilt = new Transform3(new Vec3(), Quat.fromRollPitchYaw(0.000005, 0, 0));
+    var smallTilt = Transform3.from(new Vec3(), Quat.fromRollPitchYaw(0.000005, 0, 0));
     var noisyContacts:Array<PlaneContact> = [];
     var contactNormals = [
       planeNormals[0],
@@ -75,7 +75,7 @@ class ContactRegistrationSequenceTests {
     ];
     for (i in 0...points.length) noisyContacts.push(new PlaneContact(contactNormals[i],
       contactNormals[i].dot(points[i]),
-      smallTilt.transformPoint(points[i])));
+      smallTilt.transformPointVec(points[i])));
     var boundedEnvelope = new ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0.01, 0.01, 0.01),
       new Vec3(),
@@ -114,7 +114,7 @@ class ContactRegistrationSequenceTests {
     for (i in 0...points.length) {
       check(pending != null && sequence.result == null,
         "Every contact remains pending without publishing a work frame");
-      pending = sequence.observeMeasurement(observation(actual.transformPoint(points[i]), i + 1));
+      pending = sequence.observeMeasurement(observation(actual.transformPointVec(points[i]), i + 1));
       if (i == 2) {
         check(pending == null && sequence.stageTransitionPending && sequence.activeStage() == null,
           "A completed plane pauses for its checked return before selecting the next plane");
@@ -140,7 +140,7 @@ class ContactRegistrationSequenceTests {
       "Accepted registration retains all typed observations");
     var fitted:processkit.perception.ContactRegistration.ContactRegistrationResult = cast sequence.result;
     check(fitted.accepted
-      && fitted.rank == 6 && fitted.require().transformPoint(new Vec3()).sub(actual.translation).norm() < 1e-7,
+      && fitted.rank == 6 && fitted.require().transformPointVec(new Vec3()).sub(actual.translation()).norm() < 1e-7,
       "Only the accepted full rigid fit publishes the recovered frame");
     check(calls.length == 3 && calls[0] == 3 && calls[1] == 2 && calls[2] == 1,
       "Stage selection follows the measured 3-2-1 sequence");

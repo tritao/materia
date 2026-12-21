@@ -1,10 +1,10 @@
 package robotkit.core;
 
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
 import robotkit.time.MappedTimestamp;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**

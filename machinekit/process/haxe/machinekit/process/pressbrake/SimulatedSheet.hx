@@ -20,9 +20,9 @@ import nativekit.sim.SimInertialProperties;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it. */
 class SimulatedSheet {
@@ -114,7 +114,7 @@ class SimulatedSheet {
     for (body in bodies) if (body.geometry.wall == id) {
       var center = body.geometry.properties.centerOfMass;
       return observed(body.object)
-        .compose(new Transform3(new Vec3(-center.x * 0.001, -center.y * 0.001, -center.z * 0.001),
+        .compose(Transform3.from(new Vec3(-center.x * 0.001, -center.y * 0.001, -center.z * 0.001),
         Quat.identity()));
     }
     throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall frame", ["wall:" + id]);
@@ -154,11 +154,11 @@ class SimulatedSheet {
     var desired:Array<Transform3> = [];
     for (body in bodies)
       desired.push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
-    var rootPose = desired[0], carrierPose = fromPose(session.bodyPose(active.carrier));
-    session.holdObject(root, active.carrier, toPose(carrierPose.inverse().compose(rootPose)));
+    var rootPose = desired[0], carrierPose = session.bodyPose(active.carrier);
+    session.holdObject(root, active.carrier, carrierPose.inverse().compose(rootPose));
     for (i in 1...bodies.length) session.holdObjectFromObject(bodies[i].object,
       root,
-      toPose(rootPose.inverse().compose(desired[i])));
+      rootPose.inverse().compose(desired[i]));
     actual.set(active.motion.bend, pose.evaluation.bend(active.motion.bend).angle);
   }
 
@@ -167,9 +167,9 @@ class SimulatedSheet {
     ensureLive();
     var bend = sheet.bend(id);
     var a = observed(wallObject(bend.wallA)), b = observed(wallObject(bend.wallB));
-    var normalA = a.rotation.rotate(new Vec3(0, 0, 1)), normalB = b.rotation.rotate(new Vec3(0, 0, 1));
+    var normalA = a.rotation().rotate(new Vec3(0, 0, 1)), normalB = b.rotation().rotate(new Vec3(0, 0, 1));
     var edge = Sheet.edgeFrame(bend.edgeA.span).plane.yDirection;
-    var axis = a.rotation.rotate(new Vec3(edge.x, edge.y, edge.z));
+    var axis = a.rotation().rotate(new Vec3(edge.x, edge.y, edge.z));
     return Math.atan2(-axis.dot(normalA.cross(normalB)), normalA.dot(normalB));
   }
 
@@ -259,29 +259,21 @@ class SimulatedSheet {
       [tensor.xx, tensor.xy, tensor.xz, tensor.xy, tensor.yy, tensor.yz, tensor.xz, tensor.yz, tensor.zz]);
     return session.createObject(MotionType.Dynamic,
       SimShape.compoundConvex(vertices),
-      toPose(placement),
+      placement,
       geometry.properties.mass(density * 1e-9),
       null,
       null,
       inertial);
   }
-  function observed(object:SimObject):Transform3 return fromPose(session.objectPose(object));
+  function observed(object:SimObject):Transform3 return session.objectPose(object);
   function ensureLive():Void {
     if (disposed) throw new SheetDiagnosis("press.sheet-disposed", "Physical sheet has been disposed");
   }
   static function transform(location:Location):Transform3 {
     var p = location.plane, x = p.xDirection, y = p.yDirection, z = p.normal;
-    return new Transform3(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
-      Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
+    return Transform3.from(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
+      Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
   }
-  static function toPose(value:Transform3):spatialkit.Transform3 {
-    var p = value.translation, q = value.rotation;
-    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
-  }
-  static function fromPose(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
-    value.y,
-    value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw));
 }
 
 private class SheetBody {

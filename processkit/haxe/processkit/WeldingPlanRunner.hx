@@ -3,14 +3,13 @@ package processkit;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
+import motionkit.path.FixedWeaveFrame;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
-import motionkit.path.WeavePath;
-import motionkit.path.FixedWeaveFrame;
-import robotkit.spatial.Quat;
 import motionkit.path.PoseWaypoint;
+import motionkit.path.WeavePath;
 import motionkit.program.Blend;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
@@ -18,24 +17,25 @@ import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.ProgramCompiler;
 import motionkit.robot.PlanningLimits;
-import processkit.WelderProcessDevice.WelderChannels;
-import robotkit.manipulation.ClearanceViolation;
-import robotkit.manipulation.ClearanceWorld;
-import robotkit.manipulation.KinematicGroup;
-import processkit.skill.WeldPlan;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import processkit.tool.WeldFault;
-import processkit.tool.WeldArcModel;
-import processkit.tool.WeldSensor;
-import processkit.tool.WeldSensor.WeldReading;
-import robotkit.execution.FiredProcessEvent;
-import robotkit.core.Robot;
+import motionkit.robot.ProgramCompiler;
 import processkit.WeldCorner.WristLimits;
 import processkit.WeldPathPlanner.PlannedWeld;
 import processkit.WeldPathPlanner.WeldEntry;
+import processkit.WelderProcessDevice.WelderChannels;
+import processkit.skill.WeldPlan;
+import processkit.tool.WeldArcModel;
+import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor.WeldReading;
+import processkit.tool.WeldSensor;
+import robotkit.core.Robot;
+import robotkit.execution.FiredProcessEvent;
+import robotkit.manipulation.ClearanceViolation;
+import robotkit.manipulation.ClearanceWorld;
+import robotkit.manipulation.KinematicGroup;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 private enum WeldingPhase {
   Idle;
@@ -172,7 +172,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       APPROACH_SPEED,
       Blend.ExactStop,
       OrientationPolicy.FreeAboutTool));
-    ops.push(MotionOp.MoveL(pose(plan.start()),
+    ops.push(MotionOp.MoveL(plan.start(),
       FRAME, APPROACH_SPEED, Blend.ExactStop, OrientationPolicy.FreeAboutTool));
     if (plan.parameters.startDwell > 0) ops.push(MotionOp.Dwell(plan.parameters.startDwell));
     ops.push(MotionOp.FollowPath(new PosePath(FRAME, pathOf(plan, plan.parameters.travelSpeed, wrist, planned.styles)),
@@ -180,7 +180,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       plan.parameters.travelSpeed,
       []));
     if (plan.parameters.craterDwell > 0) ops.push(MotionOp.Dwell(plan.parameters.craterDwell));
-    ops.push(MotionOp.MoveL(along(pose(plan.stop()), plan.stop(), -LIFT),
+    ops.push(MotionOp.MoveL(along(plan.stop(), plan.stop(), -LIFT),
       FRAME,
       Math.max(LIFT / plan.parameters.burnback, 0.01),
       Blend.ExactStop,
@@ -629,10 +629,10 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     }
   }
 
-  function prepareWeld(prepared:WeldPlan, path:PosePath, exitPose:spatialkit.Transform3):Void {
+  function prepareWeld(prepared:WeldPlan, path:PosePath, exitPose:Transform3):Void {
     var plan = prepared;
     this.plan = plan;
-    var parameters = plan.parameters, stop = pose(plan.stop()), travel = parameters.travelSpeed;
+    var parameters = plan.parameters, stop = plan.stop(), travel = parameters.travelSpeed;
     seam = path;
     // Arc on with the wire at the weld speed, held until the arc is established, then the start dwell.
     var entry:Array<MotionOp> = [
@@ -848,7 +848,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var segments = plan.segments;
     var primitives:Array<PosePrimitive> = [];
     function waypoint(point:Vec3,
-        rotation:Quat):PoseWaypoint return new PoseWaypoint(new spatialkit.Transform3(point.x, point.y,
+        rotation:Quat):PoseWaypoint return new PoseWaypoint(new Transform3(point.x, point.y,
       point.z, rotation.x, rotation.y, rotation.z, rotation.w),
       PATH_TOLERANCE,
       0.01);
@@ -882,13 +882,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     for (index in 0...segments.length) {
       var firstPrimitive = primitives.length;
       var segment = segments[index];
-      var a = segment.start.translation, b = segment.stop.translation;
+      var a = segment.start.translation(), b = segment.stop.translation();
       var length = segment.length();
       var direction = b.sub(a).scale(1.0 / length);
-      var startRotation = segment.start.rotation, stopRotation = segment.stop.rotation;
-      var beforeAngle = index > 0 ? segments[index - 1].stop.rotation.angularDistance(startRotation) : 0.0;
+      var startRotation = segment.start.rotation(), stopRotation = segment.stop.rotation();
+      var beforeAngle = index > 0 ? segments[index - 1].stop.rotation().angularDistance(startRotation) : 0.0;
       var afterAngle = index + 1
-        < segments.length ? stopRotation.angularDistance(segments[index + 1].start.rotation) : 0.0;
+        < segments.length ? stopRotation.angularDistance(segments[index + 1].start.rotation()) : 0.0;
       var before = beforeAngle > WeldCorner.STRAIGHT;
       var after = afterAngle > WeldCorner.STRAIGHT;
       var rampIn = before ? WeldCorner.given(WeldCorner.turnLength(beforeAngle, travel, wrist), length) : 0.0;
@@ -899,7 +899,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         var end = a.add(direction.scale(rampIn));
         turn(a,
           end,
-          segments[index - 1].stop.rotation,
+          segments[index - 1].stop.rotation(),
           startRotation,
           0.5,
           1.0,
@@ -915,7 +915,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       if (after) turn(until,
         b,
         stopRotation,
-        segments[index + 1].start.rotation,
+        segments[index + 1].start.rotation(),
         0.0,
         0.5,
         afterAngle,
@@ -937,18 +937,14 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   /** The unit direction a segment runs in. */
-  static function directionOf(segment:WeldSegment):Vec3 return segment.stop.translation.sub(segment.start.translation)
+  static function directionOf(segment:WeldSegment):Vec3 return segment.stop.translation()
+    .sub(segment.start.translation())
     .normalized();
 
-  static function pose(frame:Transform3):spatialkit.Transform3 {
-    var t = frame.translation, r = frame.rotation;
-    return new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
-  }
-
   /** `from` moved `distance` metres along its +Z, the wire. */
-  static function along(from:spatialkit.Transform3, frame:Transform3, distance:Float):spatialkit.Transform3 {
-    var wire = frame.rotation.rotate(new Vec3(0.0, 0.0, 1.0));
-    return new spatialkit.Transform3(from.x + wire.x * distance,
+  static function along(from:Transform3, frame:Transform3, distance:Float):Transform3 {
+    var wire = frame.rotation().rotate(new Vec3(0.0, 0.0, 1.0));
+    return new Transform3(from.x + wire.x * distance,
       from.y + wire.y * distance,
       from.z + wire.z * distance,
       from.qx,

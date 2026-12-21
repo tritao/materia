@@ -1,7 +1,5 @@
 package processkit.motion;
 
-import motionkit.robot.*;
-
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.path.OrientationPolicy;
@@ -10,8 +8,9 @@ import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
+import motionkit.robot.*;
 import processkit.path.Toolpath;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** Converts RobotKit authoring points into a framed MotionKit process path. */
 class ToolpathPosePath {
@@ -41,8 +40,6 @@ class ToolpathPosePath {
   }
 
   static function waypoint(transform:Transform3, positionTolerance:Float, orientationTolerance:Float):PoseWaypoint {
-    var p = transform.translation, q = transform.rotation;
-    return new PoseWaypoint(new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w), positionTolerance,
-      orientationTolerance);
+    return new PoseWaypoint(transform, positionTolerance, orientationTolerance);
   }
 }

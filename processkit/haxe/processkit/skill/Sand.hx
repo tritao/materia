@@ -1,7 +1,5 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import collisionkit.CollisionDescription;
 import processkit.skill.FinishSurface.FinishSpec;
 import processkit.work.CoverageMap;
@@ -12,9 +10,10 @@ import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.ToolPlanningContext;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.Sander;
+import spatialkit.Transform3;
 
 /**
  * `FinishSurface` bound to a `Sander`: `setProcessOn` commands the

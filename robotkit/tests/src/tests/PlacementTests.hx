@@ -18,10 +18,10 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.ToolGeometry;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** M8 acceptance tests for robotkit.manipulation: ReachabilityChecker, WorkPatchPlanner. */
 class PlacementTests {
@@ -67,7 +67,7 @@ class PlacementTests {
     var referencePose = manipulator.tcpPose(referenceQ);
 
     var reachable = new ToolpathPoint(referencePose, 0.05, true);
-    var unreachable = new ToolpathPoint(new Transform3(new Vec3(100.0, 100.0, 100.0), referencePose.rotation),
+    var unreachable = new ToolpathPoint(Transform3.from(new Vec3(100.0, 100.0, 100.0), referencePose.rotation()),
       0.05,
       true);
     var toolpath = new Toolpath("base", [reachable, unreachable, reachable]);
@@ -121,7 +121,7 @@ class PlacementTests {
       0.02);
     var originalPose = withoutObstacle.patches[0].basePose;
 
-    var obstacles = obstacle(new Transform3(new Vec3(originalPose.x, originalPose.y, 0), Quat.identity()),
+    var obstacles = obstacle(Transform3.from(new Vec3(originalPose.x, originalPose.y, 0), Quat.identity()),
       new Vec3(0.01, 0.01, 1));
     var withObstacle = WorkPatchPlanner.plan(scenario.design,
       scenario.map_T_surface,
@@ -155,11 +155,8 @@ class PlacementTests {
   }
 
   static function obstacle(pose:Transform3, half:Vec3):CollisionDescription {
-    var scene = new CollisionDescription(), p = pose.translation, q = pose.rotation;
-    scene.addFixed("obstacle",
-      new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
-      Box(half.x, half.y, half.z),
-      0);
+    var scene = new CollisionDescription();
+    scene.addFixed("obstacle", pose, Box(half.x, half.y, half.z), 0);
     return scene;
   }
 
@@ -180,12 +177,12 @@ class PlacementTests {
     var manipulator = slidingManipulator();
     var gap = toolClearance(manipulator,
       shape,
-      new Transform3(new Vec3(0.45, 0.0, 0.45), Quat.identity()),
+      Transform3.from(new Vec3(0.45, 0.0, 0.45), Quat.identity()),
       new Vec3(0.04, 0.04, 0.04));
     check(gap.violation([0.0]) == null, "Tool hulls leave the L-shaped empty corner clear");
     var cup = toolClearance(manipulator,
       shape,
-      new Transform3(new Vec3(0.85, 0.0, 0.95), Quat.identity()),
+      Transform3.from(new Vec3(0.85, 0.0, 0.95), Quat.identity()),
       new Vec3(0.04, 0.04, 0.04));
     check(cup.violation([0.0]) != null, "Tool hull detects an obstacle touching the offset cup");
   }
@@ -343,8 +340,8 @@ class PlacementTests {
     // Rotation whose columns send the surface's local X/Y/Z (along-wall,
     // vertical, outward normal) to the map's Y/Z/X axes respectively (a
     // proper rotation: a cyclic axis permutation, determinant +1).
-    var rotation = Quat.fromRotationMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
-    var map_T_surface = new Transform3(new Vec3(-0.47, 0.0, -0.15), rotation);
+    var rotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
+    var map_T_surface = Transform3.from(new Vec3(-0.47, 0.0, -0.15), rotation);
 
     var fixture = buildUR5Fixture();
     var manipulator = fixture.arm;

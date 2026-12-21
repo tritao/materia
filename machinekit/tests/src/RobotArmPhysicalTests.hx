@@ -82,7 +82,7 @@ class RobotArmPhysicalTests {
       var poses = arm.linkPoses(q, links), energy = 0.0;
       for (index in 0...model.links.length) {
         var link = model.links[index];
-        var centre = poses[index].transformPoint(robotkit.spatial.Vec3.fromArray(link.centerOfMass));
+        var centre = poses[index].transformPointVec(spatialkit.Vec3.fromArray(link.centerOfMass));
         energy += link.mass * 9.81 * centre.z;
       }
       return energy;

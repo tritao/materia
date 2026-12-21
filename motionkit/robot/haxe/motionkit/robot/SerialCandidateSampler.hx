@@ -18,7 +18,7 @@ class SerialCandidateSampler {
   public function new(group:KinematicGroup) {
     this.group = group;
     eaik = new EaikAnalyticIk(group);
-    model = new SerialCellModel(group, robotkit.spatial.Transform3.identity(), group.flangeTTcp);
+    model = new SerialCellModel(group, Transform3.identity(), group.flangeTTcp);
     limits = new mk_joint_lift_request();
     limits.set_struct_size(mk_joint_lift_request.byteSize());
     limits.set_joint_count(group.group.count());

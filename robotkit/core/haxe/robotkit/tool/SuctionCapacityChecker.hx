@@ -1,6 +1,7 @@
 package robotkit.tool;
 
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
+
 
 /** Force balance for one sealed cup over sampled workpiece motion. The model
  * treats normal suction and tangential friction separately; it does not model
@@ -23,7 +24,7 @@ class SuctionCapacityChecker {
       var sample = samples[index];
       if (sample == null) throw "Suction motion sample cannot be null";
       var cupPose = sample.baseTFlange.compose(grip.flangeTCup);
-      var normal = cupPose.transformVector(new Vec3(0, 0, 1));
+      var normal = cupPose.transformVectorVec(new Vec3(0, 0, 1));
       var requiredForce = sample.baseAccelerationAtWorkpieceCom.sub(gravity).scale(workpieceAtFlange.massKg);
       var axial = requiredForce.dot(normal);
       var tension = Math.max(0.0, -axial);
@@ -32,7 +33,7 @@ class SuctionCapacityChecker {
       var shearMargin = grip.frictionCoefficient * Math.max(0.0, normalMargin) - shear;
       worstNormal = Math.min(worstNormal, normalMargin);
       worstShear = Math.min(worstShear, shearMargin);
-      var cupToCom = sample.baseTFlange.transformPoint(workpieceAtFlange.centerOfMass).sub(cupPose.translation);
+      var cupToCom = sample.baseTFlange.transformPointVec(workpieceAtFlange.centerOfMass).sub(cupPose.translation());
       var moment = cupToCom.cross(requiredForce).norm();
       if (grip.ratedMomentNm != null) {
         var momentRating:Float = cast grip.ratedMomentNm;

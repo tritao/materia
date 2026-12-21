@@ -6,10 +6,11 @@ import processkit.screwdriving.ScrewEntryController.ScrewEntryLimits;
 import processkit.screwdriving.ScrewEntryController.ScrewEntryPhase;
 import robotkit.core.ForceTorqueMeasurement;
 import robotkit.core.SensorFrame;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Wrench3;
 import robotkit.time.ClockMappings;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**
@@ -127,9 +128,9 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     startNs = snapshot.sourceTimestampNs;
     previousUpdateNs = startNs;
     var start = tip(snapshot);
-    var axisU = entry.transformVector(new Vec3(1, 0, 0)).normalized();
-    var axisV = entry.transformVector(new Vec3(0, 1, 0)).normalized();
-    var depth = entry.translation.sub(start.translation).dot(axisU.cross(axisV));
+    var axisU = entry.transformVectorVec(new Vec3(1, 0, 0)).normalized();
+    var axisV = entry.transformVectorVec(new Vec3(0, 1, 0)).normalized();
+    var depth = entry.translation().sub(start.translation()).dot(axisU.cross(axisV));
     controller = new ScrewEntryController(limits, axisU, axisV, depth, depthTolerance, admittance);
     origin = start;
     active = true;
@@ -183,20 +184,20 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var tcp = tip(snapshot);
       var start = origin, control = controller;
       if (start == null || control == null) throw "screw entry lost its approach origin";
-      var displacement = tcp.translation.sub(start.translation);
+      var displacement = tcp.translation().sub(start.translation());
       var travel = displacement.norm();
       if (travel
         > maximumTravelMeters)
         throw 'screw entry exhausted its measured TCP travel: ${travel} m > ${maximumTravelMeters} m';
-      var angle = tcp.rotation.angularDistance(start.rotation);
+      var angle = tcp.rotation().angularDistance(start.rotation());
       if (angle
         > maximumTravelRadians)
         throw 'screw entry exhausted its measured TCP rotation: ${angle} rad > ${maximumTravelRadians} rad';
       var u = displacement.dot(control.axisU), v = displacement.dot(control.axisV);
       if (Math.abs(u) > regionHalfU
         || Math.abs(v) > regionHalfV) throw 'screw TCP left the registered search region at ${u} m, ${v} m';
-      var wrench = new Transform3(Vec3.zero(),
-        tcp.rotation).transformWrench(tcpFromSensor.transformWrench(measurement.wrench));
+      var wrench = SpatialOps.transformWrench(Transform3.from(Vec3.zero(),
+        tcp.rotation()), SpatialOps.transformWrench(tcpFromSensor, measurement.wrench));
       var force = wrench.force.norm(), torque = wrench.torque.norm();
       if (force > peakForceN) peakForceN = force;
       if (force > maximumForceN) {
@@ -301,7 +302,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     var slide = feed;
     if (slide == null) return tcp;
     var travel = snapshot.positions.get(slide.joint);
-    return new Transform3(tcp.translation.add(tcp.rotation.rotate(slide.axisAtTcp.scale(travel))), tcp.rotation);
+    return Transform3.from(tcp.translation().add(tcp.rotation().rotate(slide.axisAtTcp.scale(travel))), tcp.rotation());
   }
 
   static function sameWrench(left:Wrench3, right:Wrench3):Bool return left.force.x == right.force.x

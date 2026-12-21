@@ -1,6 +1,7 @@
 package robotkit.manipulation;
 
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
+
 
 /** Robot-specific static payload envelope. Return null outside its rated domain. */
 interface RobotLoadChart {

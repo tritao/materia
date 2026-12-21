@@ -1,7 +1,8 @@
 package processkit.screwdriving;
 
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
 
 /** Measured installed socket and retained thread advancement, in the same reference as the plan. */
 typedef ScrewFinalContact = {
@@ -82,6 +83,6 @@ class ScrewPlan {
   }
   /** Offset a socket frame along its +Z without changing its orientation. */
   public static function along(frame:Transform3,
-      distance:Float):Transform3 return new Transform3(frame.transformPoint(new Vec3(0, 0, distance)),
-    frame.rotation);
+      distance:Float):Transform3 return Transform3.from(frame.transformPointVec(new Vec3(0, 0, distance)),
+    frame.rotation());
 }

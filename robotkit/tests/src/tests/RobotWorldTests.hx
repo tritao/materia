@@ -5988,7 +5988,7 @@ import std.wire.MessagePack;
     simulationHarness.step(Int64.ofInt(1));
     simulationHarness.step(Int64.ofInt(2));
     var tool = new robotkit.tool.ToolRuntime(new robotkit.tool.Tool("cup", "cup",
-      robotkit.spatial.Transform3.identity()),
+      Transform3.identity()),
       new robotkit.tool.SimulatedGripper(),
       new robotkit.tool.SimulatedVacuum());
     tool.bindGripper("cup.close");

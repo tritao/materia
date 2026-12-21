@@ -1,9 +1,9 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.text.StringBuilder;
 
 /** Fresh native observations consumed by an independent manufacturer DH implementation. */
@@ -22,7 +22,7 @@ class CommercialManufacturerChecks {
       var arm = new Manipulator(converted.model,
         converted.model.links[0].id,
         frames[0].id,
-        new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
+        Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
       var rows:Array<Dynamic> = [], probes:Array<Array<Float>> = model.probes;
       var solver = new motionkit.robot.ManipulatorKinematics(arm);
       for (q in probes) {

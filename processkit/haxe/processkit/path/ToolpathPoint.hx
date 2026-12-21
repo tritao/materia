@@ -1,8 +1,9 @@
 package processkit.path;
 
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+
 
 /**
  * One waypoint of a `Toolpath`: a TCP pose expressed in the toolpath's own

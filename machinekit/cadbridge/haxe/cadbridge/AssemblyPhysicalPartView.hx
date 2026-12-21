@@ -16,7 +16,7 @@ class AssemblyPhysicalPartView {
     var mass = part.physicalMassKg == null ? part.volume * part.density * Math.pow(metresPerUnit,
       3) : (cast part.physicalMassKg:Float);
     if (!Math.isFinite(mass) || mass < 0) throw "Invalid resolved physical mass";
-    var center = new robotkit.spatial.Vec3(part.centerOfMass[0] * metresPerUnit,
+    var center = new spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
       part.centerOfMass[2] * metresPerUnit);
     if (mass == 0) return new robotkit.tool.MassProperties(0, center, robotkit.spatial.Inertia3.zero());

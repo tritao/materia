@@ -2,7 +2,7 @@ package processkit;
 
 import processkit.WeldStationPlanner.WeldStationCandidate;
 import robotkit.mobile.Pose2;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 
 /**
  * Parking candidates around the bounds of CAD seam endpoints in their work frame.

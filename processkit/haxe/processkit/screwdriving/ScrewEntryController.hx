@@ -2,8 +2,8 @@ package processkit.screwdriving;
 
 import motionkit.kinematics.Twist6;
 import motionkit.robot.CartesianAdmittance;
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
+import spatialkit.Vec3;
 
 enum ScrewEntryPhase {
   /** Free descent at the approach speed, holding the lateral target. */

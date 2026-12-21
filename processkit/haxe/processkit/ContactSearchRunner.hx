@@ -4,7 +4,7 @@ import motionkit.kinematics.Twist6;
 import motionkit.robot.ServoSession;
 import processkit.perception.ContactSearch;
 import robotkit.core.SensorFrame;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** Executes one prepared arc-off probe through the arm's exclusive servo owner. */
@@ -42,7 +42,7 @@ class ContactSearchRunner {
     var snapshot = servo.robot.snapshot();
     sourceClock = snapshot.sourceClockId;
     var joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
-    search = new ContactSearch(servo.manipulator.tcpPose(joints).translation,
+    search = new ContactSearch(servo.manipulator.tcpPose(joints).translation(),
       direction,
       distance,
       speed,
@@ -65,7 +65,7 @@ class ContactSearchRunner {
     try {
       if (snapshot.sourceClockId != sourceClock) throw "Contact search joint clock changed epoch";
       var joints = [for (index in servo.manipulator.jointIndices()) snapshot.positions.get(index)];
-      var point = servo.manipulator.tcpPose(joints).translation;
+      var point = servo.manipulator.tcpPose(joints).translation();
       var frame:Null<SensorFrame> = null;
       for (index in 0...snapshot.sensors.length) {
         var candidate = snapshot.sensors.get(index);

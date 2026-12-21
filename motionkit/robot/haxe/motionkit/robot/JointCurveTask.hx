@@ -7,7 +7,6 @@ import motionkit.path.PosePrimitive;
 import motionkit.planner.JointPathPolynomial;
 import motionkit.planner.JointPathSamples;
 import robotkit.manipulation.KinematicGroup;
-import spatialkit.Transform3;
 
 /** Continuous task bounds for the actual quintic, including native lowering.
  * The linearized FK residual is a Bernstein polynomial. Rigid-chain Taylor
@@ -49,7 +48,7 @@ class JointCurveTask {
       [],
       [],
       arm.model.frameIndex(arm.flangeFrame),
-      robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
+      arm.flangeTTcp,
       arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
   }
 
@@ -90,14 +89,7 @@ class JointCurveTask {
       q = [for (row in halves[0]) row[5]],
       mid = (start + end) * 0.5,
       width = end - start;
-    var desired = primitive.waypointAt(mid), rates = primitive.derivativesAt(mid), pose = arm.tcpPose(q);
-    var actual = new Transform3(pose.translation.x,
-      pose.translation.y,
-      pose.translation.z,
-      pose.rotation.x,
-      pose.rotation.y,
-      pose.rotation.z,
-      pose.rotation.w);
+    var desired = primitive.waypointAt(mid), rates = primitive.derivativesAt(mid), actual = arm.tcpPose(q);
     var jacobian = arm.tcpJacobian(q), n = q.length;
     var errors = [for (j in 0...n) {
       var error = 0.0;

@@ -1,8 +1,8 @@
 import processkit.perception.ContactSearch;
 import robotkit.core.SensorFrame;
-import robotkit.spatial.Vec3;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
+import spatialkit.Vec3;
 import std.Int64;
 
 class ContactClockTests {

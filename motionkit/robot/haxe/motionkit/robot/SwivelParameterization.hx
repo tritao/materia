@@ -47,7 +47,7 @@ class SwivelParameterization implements RedundancyParameterization {
     var options = task.options(tolerance,
       orientationPreference == null && preferTargetOrientation ? target : orientationPreference);
     if (posturePreference != null) options.preferring(posturePreference);
-    var result = group.solve(RedundancyPoses.transform(task.target), seed, options.atSwivel(values[0], true));
+    var result = group.solve(task.target, seed, options.atSwivel(values[0], true));
     return result.converged ? result.q : null;
   }
 
@@ -59,7 +59,7 @@ class SwivelParameterization implements RedundancyParameterization {
     var options = task.options(tolerance,
       orientationPreference == null && preferTargetOrientation ? target : orientationPreference);
     if (posturePreference != null) options.preferring(posturePreference);
-    var result = group.solve(RedundancyPoses.transform(task.target), seed, options.atSwivel(angle, false));
+    var result = group.solve(task.target, seed, options.atSwivel(angle, false));
     return result.converged ? result.q : null;
   }
 

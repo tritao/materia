@@ -5,7 +5,7 @@ import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** Executes checked position programs with a TCP at the uncompressed bit. */
 class ScrewdrivingArmMotion implements ScrewdrivingMotion {
@@ -33,8 +33,7 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
     startMove(target, contact);
   }
   function startMove(target:Transform3, contact:Bool):Void {
-    var p = target.translation, q = target.rotation;
-    var pose = new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    var pose = target;
     var prepare = prepareTravel;
     if (!contact && prepare != null) {
       var problem = prepare();
@@ -52,7 +51,7 @@ class ScrewdrivingArmMotion implements ScrewdrivingMotion {
         configuration));
       return;
     }
-    motion.run(new MotionProgram([MotionOp.MoveL(new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w),
+    motion.run(new MotionProgram([MotionOp.MoveL(target,
       motion.compiler.frameId,
       contact ? contactSpeed : travelSpeed,
       Blend.ExactStop,

@@ -1,9 +1,9 @@
-import processkit.perception.ContactRegistrationPrecision;
-import processkit.perception.ContactRegistration;
-import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.ContactProbeRunner.ContactProbeRequest;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Transform3;
+import processkit.perception.ContactRegistration.PlaneContact;
+import processkit.perception.ContactRegistration;
+import processkit.perception.ContactRegistrationPrecision;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class ContactRegistrationPrecisionTests {
   static var checks = 0;
@@ -39,7 +39,7 @@ class ContactRegistrationPrecisionTests {
         index++;
       }
       var fitted = ContactRegistration.fit(contacts, Transform3.identity()).require();
-      for (target in targets) check(fitted.transformPoint(target).sub(target).norm()
+      for (target in targets) check(fitted.transformPointVec(target).sub(target).norm()
         <= ContactRegistrationPrecision.DEFAULT_WORK_ERROR,
         "Bounded contact errors must preserve the work-point accuracy through the rank-six rigid fit");
     }

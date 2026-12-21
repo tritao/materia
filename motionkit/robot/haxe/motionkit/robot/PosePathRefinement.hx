@@ -43,7 +43,7 @@ class PosePathRefinement {
       policy:motionkit.path.OrientationPolicy, rates:PoseDerivatives):PoseDerivatives {
     return switch policy {
       case Cone(axis, _):
-        var projected = OrientationDifferential.cone(new robotkit.spatial.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
+        var projected = OrientationDifferential.cone(new spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw),
           rates.angular,
           rates.angularSecond,
           axis.components());

@@ -10,8 +10,8 @@ import kinematicskit.KinematicState;
 import robotkit.kinematics.RobotKinematics;
 import robotkit.model.CollisionShape;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Transform3;
 import robotkit.tool.Tool;
+import spatialkit.Transform3;
 
 /** A named source shape on a robot link, using the shared CollisionShape vocabulary. */
 class RobotLinkShape {
@@ -119,7 +119,7 @@ class RobotCollision {
     var model = RobotKinematics.compile(robot);
     var reference = new KinematicState(model, options.reference == null ? zeroWithinLimits(model) : options.reference);
     if (options.rootPose != null) {
-      var root = RobotKinematics.toTransform(options.rootPose);
+      var root = options.rootPose;
       for (body in 0...model.bodyCount()) if (model.bodyParentJoint[body] < 0) reference.setRootPose(body,
         root.compose(model.bodyRootPoses[body]));
     }
@@ -191,7 +191,7 @@ class RobotCollision {
       }
       sourceObjects.push(description.addObject('$name/${hull.name}',
         body,
-        new spatialkit.Transform3(hull.shape.position[0],
+        new Transform3(hull.shape.position[0],
         hull.shape.position[1],
         hull.shape.position[2],
         hull.shape.rotation[0],
@@ -210,7 +210,7 @@ class RobotCollision {
     var toolShape = tool == null ? [] : tool.collision;
     var hasTool = toolShape.length > 0;
     if (hasTool && tool != null) {
-      var flangeBody:Int, flange:spatialkit.Transform3;
+      var flangeBody:Int, flange:Transform3;
       if (options.toolFrame != null) {
         var frame = model.frameIndex(options.toolFrame);
         if (frame < 0) throw 'Robot "$name" has no tool frame "${options.toolFrame}"';
@@ -220,12 +220,12 @@ class RobotCollision {
         var link = options.toolLink == null ? robot.links[robot.links.length - 1].id : options.toolLink;
         flangeBody = model.bodyIndex(link);
         if (flangeBody < 0) throw 'Robot "$name" has no tool link "$link"';
-        flange = spatialkit.Transform3.identity();
+        flange = Transform3.identity();
       }
       toolBody = bodies.follow(flangeBody, 'tool/${tool.id}', options.toolGroup);
       for (i in 0...toolShape.length) {
         var shape = toolShape[i], p = shape.position, q = shape.rotation;
-        var local = new spatialkit.Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]);
+        var local = new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]);
         toolObjects.push(description.addObject('$name/tool/piece$i',
           toolBody,
           flange.compose(local),
@@ -322,10 +322,10 @@ class RobotCollision {
     Math.min(Math.max(0.0, model.dofLower[dof]),
     model.dofUpper[dof])];
 
-  static function offsetOf(shape:CollisionShape):spatialkit.Transform3 {
+  static function offsetOf(shape:CollisionShape):Transform3 {
     var p = shape.position == null ? [0.0, 0.0, 0.0] : shape.position;
     var r = shape.rotation == null ? [0.0, 0.0, 0.0, 1.0] : shape.rotation;
-    return new spatialkit.Transform3(p[0], p[1], p[2], r[0], r[1], r[2], r[3]);
+    return new Transform3(p[0], p[1], p[2], r[0], r[1], r[2], r[3]);
   }
 
 }

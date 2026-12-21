@@ -41,14 +41,7 @@ class PathDifferential {
     var pose = new spatialkit.Transform3();
     var rows:Array<Array<Float>> = [];
     if (freeToolAxis) {
-      var transform = group.tcpPose(q), rotation = transform.rotation;
-      pose = new spatialkit.Transform3(transform.translation.x,
-        transform.translation.y,
-        transform.translation.z,
-        rotation.x,
-        rotation.y,
-        rotation.z,
-        rotation.w);
+      pose = group.tcpPose(q);
       rows = ToolFreedom.twistRows(pose, motionkit.path.OrientationPolicy.FreeAboutTool);
       rows.push([0.0, 0, 0, 0, 0, 0]);
     }

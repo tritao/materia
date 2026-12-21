@@ -11,9 +11,9 @@ import motionkit.program.MoveTarget;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Picks and places with an arm: a motion program that comes to the contact point along an approach

@@ -8,9 +8,9 @@ import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 import motionkit.robot.ExternalAxisGrid.ExternalAxisRange;
 import motionkit.robot.StructuredLadder.LadderSelection;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Analytic refinement on one geometric branch. Branch-transition
  * segmentation is handled separately. */
@@ -53,7 +53,7 @@ class AnalyticPathRefiner {
       throw "Refinement weights must match compiled joints";
     this.weights = weights == null ? null : weights.copy();
     this.preferences = preferences;
-    freeCentre = group.tcpPose(selection.candidates[0].q).rotation;
+    freeCentre = group.tcpPose(selection.candidates[0].q).rotation();
     sampler = isCartesian || isNumeric ? null : new SerialCandidateSampler(group);
     numeric = isNumeric ? new NumericBranchIk(group, problem.diagnostic, problem.request.tolerance) : null;
     diagnostic = problem.diagnostic;
@@ -104,7 +104,7 @@ class AnalyticPathRefiner {
         default:
           new Quat(centre.qx, centre.qy, centre.qz, centre.qw);
       };
-      var relative = reference.conjugate().multiply(actual.rotation),
+      var relative = reference.conjugate().multiply(actual.rotation()),
         length = Math.sqrt(relative.z * relative.z + relative.w * relative.w);
       if (length < 1e-10) throw "Refinement roll is undefined at an antipodal tool axis";
       var spin = 2 * Math.atan2(relative.z, relative.w), twist = Quat.fromAxisAngle(new Vec3(0, 0, 1), spin);
@@ -346,7 +346,7 @@ class AnalyticPathRefiner {
         if (desired != null) {
           // Orientation preference: the reached rotation turns by each
           // coordinate's angular rate, so its rotation-vector error is linear.
-          var reached = group.tcpPose(q).rotation;
+          var reached = group.tcpPose(q).rotation();
           var error = new Quat(desired.qx, desired.qy, desired.qz, desired.qw).multiply(reached.conjugate());
           var sign = error.w < 0 ? -1.0 : 1.0,
             length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
@@ -703,8 +703,7 @@ class AnalyticPathRefiner {
       }
     }
     if (best == null) throw 'Selected analytic branch is unreachable or exceeds joint jumps at distance $distance';
-    var actual = group.tcpPose(best.q), p = actual.translation, r = actual.rotation;
-    var checked = new Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
+    var checked = group.tcpPose(best.q);
     if (PoseMath.distance(checked, target) > problem.request.tolerance.position || ToolFreedom.orientationError(checked,
       target,
       freedom) > problem.request.tolerance.orientation)

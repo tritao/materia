@@ -1,13 +1,12 @@
 package processkit.perception;
 
-import robotkit.perception.*;
-
 import processkit.work.Provenance;
 import processkit.work.SourceKind;
 import processkit.work.WorkSurface;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.perception.*;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Registers a design `WorkSurface` against an observed point cloud: fits a
@@ -44,7 +43,7 @@ class SurfaceRegistration {
 
     var rotation = axisLength < 1e-9 ? Quat.identity() : Quat.fromAxisAngle(axis.normalized(), angle);
     var translation = normal.scale(estimate.offset);
-    var correction = new Transform3(translation, rotation);
+    var correction = Transform3.from(translation, rotation);
 
     var translationMagnitude = translation.norm();
     if (!(translationMagnitude <= maxTranslationCorrection) || !(angle <= maxRotationCorrection)) {

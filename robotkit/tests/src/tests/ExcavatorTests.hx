@@ -1,36 +1,35 @@
 package tests;
 
 import motionkit.robot.PlanningLimits;
-
-import robotkit.manipulation.IkOptions;
-import std.Int64;
 import processkit.motion.ToolpathPlanRunner;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
+import processkit.path.Toolpath;
+import processkit.path.ToolpathPoint;
+import processkit.skill.DigTrench;
+import processkit.skill.DumpAt;
+import processkit.skill.GradeRegion;
+import processkit.work.BucketSweep;
+import processkit.work.DigCyclePlanner;
+import processkit.work.EarthworkRegion;
+import processkit.work.HeightMap;
+import processkit.work.Point2;
+import robotkit.manipulation.IkOptions;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
-import robotkit.model.Frame;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.manipulation.Manipulator;
-import robotkit.tool.Tool;
-import robotkit.tool.ToolGeometry;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.SimulationHarness;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
-import processkit.skill.DigTrench;
-import processkit.skill.GradeRegion;
-import processkit.skill.DumpAt;
-import processkit.work.HeightMap;
-import processkit.work.EarthworkRegion;
-import processkit.work.DigCyclePlanner;
-import processkit.work.Point2;
-import processkit.work.BucketSweep;
-import processkit.path.Toolpath;
-import processkit.path.ToolpathPoint;
-import robotkit.simulation.SimulatedRobot;
+import robotkit.tool.Tool;
+import robotkit.tool.ToolGeometry;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 /**
  * M12 acceptance tests for the simulated excavator: the 4-DOF
@@ -99,7 +98,7 @@ class ExcavatorTests {
       if (cutting) {
         var q = [for (joint in 0...4) snapshot.positions.get(joint)];
         var pose = fixture.manipulator.tcpPose(q);
-        var at = new Point2(pose.translation.x, pose.translation.y);
+        var at = new Point2(pose.translation().x, pose.translation().y);
         if (!active) first = at;
         last = at;
       } else if (active) {
@@ -122,11 +121,12 @@ class ExcavatorTests {
     var fixture = buildExcavatorFixture();
     var zero = [0.0, 0.0, 0.0, 0.0];
     var tcp = fixture.manipulator.tcpPose(zero);
-    check(approx(tcp.translation.x, 6.0, 1e-9) && approx(tcp.translation.y, 0.0, 1e-9) && approx(tcp.translation.z,
+    check(approx(tcp.translation().x, 6.0, 1e-9) && approx(tcp.translation().y, 0.0, 1e-9)
+      && approx(tcp.translation().z,
       0.9,
       1e-9),
       "Excavator zero-pose TCP position matches the summed fixture offsets");
-    check(tcp.rotation.angularDistance(Quat.identity()) < 1e-9, "Excavator zero-pose TCP has no net rotation");
+    check(tcp.rotation().angularDistance(Quat.identity()) < 1e-9, "Excavator zero-pose TCP has no net rotation");
     check(fixture.arm.dofCount() == 4, "Excavator fixture exposes four degrees of freedom");
   }
 
@@ -146,13 +146,13 @@ class ExcavatorTests {
       check(result.converged,
         'Excavator IK converges for manifold target ($sample.x, $sample.y, $sample.z, pitch=$sample.pitch)');
       var achieved = fixture.arm.forwardKinematics(result.q);
-      check(approx(achieved.translation.x, target.translation.x, 1e-3) && approx(achieved.translation.y,
-        target.translation.y,
-        1e-3) && approx(achieved.translation.z,
-        target.translation.z,
+      check(approx(achieved.translation().x, target.translation().x, 1e-3) && approx(achieved.translation().y,
+        target.translation().y,
+        1e-3) && approx(achieved.translation().z,
+        target.translation().z,
         1e-3),
         "Excavator IK solution FK matches the requested position");
-      check(achieved.rotation.angularDistance(target.rotation) < 1e-2,
+      check(achieved.rotation().angularDistance(target.rotation()) < 1e-2,
         "Excavator IK solution FK matches the requested orientation");
       current = result.q;
     }
@@ -182,24 +182,25 @@ class ExcavatorTests {
     check(points[1].processOn, "Cut point is engaged with the ground");
     check(points[2].processOn, "Curl point is engaged with the ground");
     check(!points[3].processOn, "Lift point is not engaged with the ground");
-    check(approx(points[1].work_T_tcp.translation.x, exit.x - 0.4, 1e-9) && approx(points[1].work_T_tcp.translation.z,
+    check(approx(points[1].work_T_tcp.translation().x, exit.x - 0.4, 1e-9)
+      && approx(points[1].work_T_tcp.translation().z,
       -0.3,
       1e-9),
       "Cut point reaches the inward offset from the exit wall at target depth");
     var descend = points[points.length - 2];
     var open = points[points.length - 1];
-    check(approx(descend.work_T_tcp.translation.x,
-      dump.x, 1e-9) && approx(descend.work_T_tcp.translation.y, dump.y, 1e-9)
-      && approx(descend.work_T_tcp.translation.z,
+    check(approx(descend.work_T_tcp.translation().x,
+      dump.x, 1e-9) && approx(descend.work_T_tcp.translation().y, dump.y, 1e-9)
+      && approx(descend.work_T_tcp.translation().z,
       0.4,
       1e-9),
       "Descend point reaches the dump position and elevation, still curled");
-    check(approx(open.work_T_tcp.translation.x,
-      dump.x, 1e-9) && approx(open.work_T_tcp.translation.y, dump.y, 1e-9) && approx(open.work_T_tcp.translation.z,
+    check(approx(open.work_T_tcp.translation().x,
+      dump.x, 1e-9) && approx(open.work_T_tcp.translation().y, dump.y, 1e-9) && approx(open.work_T_tcp.translation().z,
       0.4,
       1e-9),
       "Open point stays at the dump position and elevation");
-    check(descend.work_T_tcp.rotation.angularDistance(open.work_T_tcp.rotation) > 0.1,
+    check(descend.work_T_tcp.rotation().angularDistance(open.work_T_tcp.rotation()) > 0.1,
       "Open point's pitch differs from the descend point's curled pitch");
     check(plan.sweepFrom == entry && plan.sweepTo == exit,
       "Dig cycle plan retains the full authored sweep segment for material accounting");
@@ -473,10 +474,10 @@ class ExcavatorTests {
         false;
     }, 'DumpAt reaches Succeeded (got $status)');
     var achieved = fixture.manipulator.tcpPose(lastQ);
-    check(approx(achieved.translation.x, targetPose.translation.x, 5e-3) && approx(achieved.translation.y,
-      targetPose.translation.y,
-      5e-3) && approx(achieved.translation.z,
-      targetPose.translation.z,
+    check(approx(achieved.translation().x, targetPose.translation().x, 5e-3) && approx(achieved.translation().y,
+      targetPose.translation().y,
+      5e-3) && approx(achieved.translation().z,
+      targetPose.translation().z,
       5e-3),
       "DumpAt drives the TCP to the requested position");
     simulationHarness.dispose();
@@ -522,7 +523,7 @@ class ExcavatorTests {
     var arm = new Manipulator(model, undercarriage.id, flange.id);
     var tool = new Tool("bucket",
       "bucket",
-      new Transform3(new Vec3(0.9, 0.0, -0.1), Quat.identity()),
+      Transform3.from(new Vec3(0.9, 0.0, -0.1), Quat.identity()),
       ToolGeometry.box(new Vec3(0.5, 0.6, 0.4)),
       400.0);
     var manipulator = arm.withTool(tool.flangeTTcp);

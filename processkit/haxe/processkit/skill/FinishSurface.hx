@@ -1,7 +1,5 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import RobotKitRuntime;
 import collisionkit.CollisionDescription;
 import processkit.manipulation.WorkPatch;
@@ -18,8 +16,10 @@ import robotkit.manipulation.ToolPlanningContext;
 import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
+import robotkit.spatial.SpatialOps;
 import robotkit.tool.ChannelToolAdapter;
+import spatialkit.Transform3;
 
 /**
  * Process parameters for one `FinishSurface` run: raster geometry
@@ -119,8 +119,9 @@ class FinishSurface implements Skill {
     this.processChannel = processChannel;
     this.seed = seed.copy();
     this.obstacles = obstacles == null ? new CollisionDescription() : obstacles;
-    if (toolPlanning != null && (toolPlanning.tool.flangeTTcp.translation.sub(manipulator.flangeTTcp.translation).norm()
-      > 1e-6 || toolPlanning.tool.flangeTTcp.rotation.angularDistance(manipulator.flangeTTcp.rotation)
+    if (toolPlanning != null
+      && (toolPlanning.tool.flangeTTcp.translation().sub(manipulator.flangeTTcp.translation()).norm()
+      > 1e-6 || toolPlanning.tool.flangeTTcp.rotation().angularDistance(manipulator.flangeTTcp.rotation())
       > 1e-6)) throw "FinishSurface mounted tool TCP does not match the manipulator TCP";
     this.toolPlanning = toolPlanning;
   }
@@ -244,7 +245,7 @@ class FinishSurface implements Skill {
       var estimate = navigator.navigation.localization.state();
       if (estimate == null) throw "FinishSurface has no localization state to execute a patch from";
       var state:LocalizationState = cast estimate;
-      var baseWorld = Transform3.fromPose2(state.pose, 0.0);
+      var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
       var base_T_work = baseWorld.inverse().compose(map_T_surface);
       runner.runPatch(patch, base_T_work, seed);
       if (runner.failure() != null) throw runner.failure();
@@ -281,9 +282,9 @@ class FinishSurface implements Skill {
       var estimate = navigator.navigation.localization.state();
       if (estimate != null) {
         var state:LocalizationState = cast estimate;
-        var baseWorld = Transform3.fromPose2(state.pose, 0.0);
+        var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
         var tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
-        var local = map_T_surface.inverse().transformPoint(tcpWorld.translation);
+        var local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
         if (coverage != null) coverage.markFootprint(new Point2(local.x, local.y), spec.footprintRadius);
       }
     }

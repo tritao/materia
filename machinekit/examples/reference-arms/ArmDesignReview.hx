@@ -6,15 +6,15 @@ import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
 import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.text.StringBuilder;
 
 /** Standalone arm diagnostics; no cell, trays, production plan or physical gripper. */
 class ArmDesignReview {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/arm-design";
-  static function pose(p:spatialkit.Transform3):Dynamic return {
+  static function pose(p:Transform3):Dynamic return {
     x: p.x,
     y: p.y,
     z: p.z,
@@ -23,7 +23,7 @@ class ArmDesignReview {
     qz: p.qz,
     qw: p.qw
   };
-  static function wanted(p:Dynamic):spatialkit.Transform3 return new spatialkit.Transform3(p.x, p.y, p.z, p.qx, p.qy,
+  static function wanted(p:Dynamic):Transform3 return new Transform3(p.x, p.y, p.z, p.qx, p.qy,
     p.qz, p.qw);
   static function proof(clearance:robotkit.collision.CollisionClearance, path:Array<Array<Float>>):Dynamic {
     var zeros = [for (q in path)[for (_ in q) 0.0]],
@@ -78,7 +78,7 @@ class ArmDesignReview {
       var arm = new Manipulator(converted.model,
         converted.model.links[0].id,
         frames[0].id,
-        new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
+        Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
       var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
       function bounded(q:Array<Float>):Bool {
         if (q == null || q.length != 6) return false;
@@ -119,7 +119,7 @@ class ArmDesignReview {
           ik: ik
         });
       }
-      function candidates(target:spatialkit.Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
+      function candidates(target:Transform3, seed:Null<Array<Float>>):Array<Array<Float>> {
         var options:Array<Array<Float>> = solver.exact == null ? solver.sampleCandidates(target,
           8, tolerance) : [for (b in solver.exact.branches(target,
           seed == null ? [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] : seed)) b.q];

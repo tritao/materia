@@ -1,15 +1,15 @@
 package processkit.skill;
 
-import robotkit.skill.Skill;
-import robotkit.skill.SkillLifecycle;
-import robotkit.skill.SkillStatus;
-import robotkit.skill.SkillResult;
+import processkit.screwdriving.ScrewPlan;
+import processkit.screwdriving.ScrewdriverFrames;
+import processkit.screwdriving.ScrewdrivingRunner;
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
-import robotkit.spatial.Transform3;
-import processkit.screwdriving.ScrewPlan;
-import processkit.screwdriving.ScrewdrivingRunner;
-import processkit.screwdriving.ScrewdriverFrames;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
+import robotkit.spatial.SpatialOps;
 
 /** Drives one CAD fastening, reading the same tool sensor in simulation and on a controller. */
 class DriveScrew implements robotkit.skill.ResumableSkill {
@@ -62,7 +62,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
     try {
       var state = localization.state();
       if (state == null) throw "DriveScrew has no robot pose";
-      runner.run(plan().transformed(Transform3.fromPose2(state.pose).inverse()));
+      runner.run(plan().transformed(SpatialOps.fromPose2(state.pose).inverse()));
     } catch (error:Dynamic) fail(Std.string(error));
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {

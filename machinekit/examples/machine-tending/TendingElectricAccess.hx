@@ -18,9 +18,9 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.bytes.Bytes;
 import std.text.StringBuilder;
 
@@ -73,9 +73,10 @@ class TendingElectricAccess {
     for (i in 0...value.length) out.append(StringTools.hex(value.get(i), 2).toLowerCase());
     return out.toString();
   }
-  static function cp(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x, f.y, f.z, f.qx, f.qy,
+  static function cp(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy,
     f.qz, f.qw);
-  static function metric(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x / 1000, f.y / 1000, f.z / 1000),
+  static function metric(f:AssemblyFrame):Transform3 return Transform3.from(new Vec3(f.x / 1000, f.y / 1000,
+    f.z / 1000),
     new Quat(f.qx, f.qy, f.qz, f.qw));
   static function yaw(a:Float):AssemblyFrame return {
     x: 0,
@@ -488,7 +489,7 @@ class TendingElectricAccess {
         var body = world.addBody(0);
         world.setBodyStatic(body, true);
         for (piece in pieces) {
-          var object = world.add(body, spatialkit.Transform3.identity(), Convex(piece));
+          var object = world.add(body, Transform3.identity(), Convex(piece));
           objects.push(object);
           names.set(object, "cell/" + o.id);
         }
@@ -515,7 +516,7 @@ class TendingElectricAccess {
         world.setBodyStatic(body, true);
         world.setBodyRule(toolBody, body, Allow, Allowed);
         for (piece in pieces) {
-          var object = world.add(body, spatialkit.Transform3.identity(), Convex(piece));
+          var object = world.add(body, Transform3.identity(), Convex(piece));
           objects.push(object);
           names.set(object, "arm/" + o.id);
         }
@@ -704,13 +705,13 @@ class TendingElectricAccess {
             var computed = metric(layout.armPlacement).compose(manipulator.forwardKinematics(q));
             requirePose(actual,
               {
-                x: computed.translation.x * 1000,
-                y: computed.translation.y * 1000,
-                z: computed.translation.z * 1000,
-                qx: computed.rotation.x,
-                qy: computed.rotation.y,
-                qz: computed.rotation.z,
-                qw: computed.rotation.w
+                x: computed.translation().x * 1000,
+                y: computed.translation().y * 1000,
+                z: computed.translation().z * 1000,
+                qx: computed.rotation().x,
+                qy: computed.rotation().y,
+                qz: computed.rotation().z,
+                qw: computed.rotation().w
               },
               "planner/assembly FK");
           }
@@ -1262,7 +1263,7 @@ class TendingElectricAccess {
         seeds.push(elbowBack);
         if (Sys.args().indexOf("--extended-ik-seeds") >= 0) {
           var relative = metric(layout.armPlacement).inverse().compose(metric(candidates[0].wrist));
-          var bearing = Math.atan2(relative.translation.y, relative.translation.x);
+          var bearing = Math.atan2(relative.translation().y, relative.translation().x);
           for (base in [bearing, bearing + Math.PI]) for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2]) for (elbow in [
             -Math.PI / 2,
             Math.PI / 2

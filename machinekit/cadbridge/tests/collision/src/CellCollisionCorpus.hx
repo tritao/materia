@@ -1,20 +1,20 @@
-import robotkit.collision.CollisionSceneBuilder;
 import cadbridge.CellCollisionSnapshot;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.ManipulatorPlannerSpace;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 private typedef CellPairFixture = {
   var name:String;
@@ -155,7 +155,7 @@ class CellCollisionCorpus {
         CellCollisionSnapshot.observation(fixture.second,
           fixture.foreign ? Mechanism("mill", "moving") : Fixture,
           cube(0, 0, 0, 0.01),
-          new Transform3(new Vec3(0.02 + fixture.gap, 0, 0), Quat.identity()))
+          Transform3.from(new Vec3(0.02 + fixture.gap, 0, 0), Quat.identity()))
       ]);
     var scene = captured.describe(arm, [0.0], 0.005);
     if (fixture.touch) processkit.HandlingCollisionPolicy.seatedStock(scene,
@@ -242,7 +242,7 @@ class CellCollisionCorpus {
     captured.mechanism("mill",
       arm.robot,
       linkShapes([{part: "mill/door", link: 1, vertices: cube(0, 0, 0, 0.01)}]),
-      [Transform3.identity(), new Transform3(new Vec3(0.024, 0, 0), Quat.identity())]);
+      [Transform3.identity(), Transform3.from(new Vec3(0.024, 0, 0), Quat.identity())]);
     var scene = captured.describe(arm, [0.0], 0.005);
     var clearance = scene.clearance(() -> new NativeCollisionWorld());
     check(clearance.violation([0.0]) != null, "a foreign controller's door never inherits arm reference exclusions");
@@ -257,15 +257,15 @@ class CellCollisionCorpus {
       }
     }
     check(foreign, "controller ownership survives the collision snapshot");
-    var rebased = captured.at(new Transform3(new Vec3(1, 0, 0), Quat.identity()));
+    var rebased = captured.at(Transform3.from(new Vec3(1, 0, 0), Quat.identity()));
     check(Math.abs(rebased.fixedBounds()[0].minimum[0] - 0.014) < 1e-12,
       "changing a station frame keeps the actual door in its fixed world location");
     rebased.object("new-held-stock",
       [cube(0, 0, 0, 0.01)],
-      new Transform3(new Vec3(1.5, 0, 0), Quat.identity()),
+      Transform3.from(new Vec3(1.5, 0, 0), Quat.identity()),
       "moving");
     var stock = rebased.hulls[rebased.hulls.length - 1];
-    check(stock.id == "new-held-stock" && Math.abs(stock.pose.translation.x - 0.5) < 1e-12 && !stock.tool,
+    check(stock.id == "new-held-stock" && Math.abs(stock.pose.translation().x - 0.5) < 1e-12 && !stock.tool,
       "a rebased snapshot retains observed link poses for new held stock without classifying stock as a tool");
     clearance.world.dispose();
   }
@@ -282,7 +282,7 @@ class CellCollisionCorpus {
     turn.limits.upper = Math.PI;
     var tool = model.addFrame(new Frame("tool", moving));
     var arm = new Manipulator(model, mount.id, tool.id);
-    var one = new Transform3(new Vec3(1, 0, 0), Quat.identity());
+    var one = Transform3.from(new Vec3(1, 0, 0), Quat.identity());
     var captured = new CellCollisionSnapshot("arm", Transform3.identity(), []);
     captured.mechanism("arm",
       model,
@@ -291,7 +291,7 @@ class CellCollisionCorpus {
     captured.mechanism("mill",
       model,
       linkShapes([{part: "foreign-door", link: 2, vertices: cube(0, 0, 0, 0.01)}]),
-      [Transform3.identity(), one, new Transform3(new Vec3(1.024, 0, 0), Quat.identity())]);
+      [Transform3.identity(), one, Transform3.from(new Vec3(1.024, 0, 0), Quat.identity())]);
     var clearance = captured.describe(arm, [0.0], 0.005).clearance(() -> new NativeCollisionWorld());
     var found = clearance.closest([0.0]);
     check(found != null && Math.abs(found.distance - 0.004) < 1e-10 && clearance.violation([0.0]) != null,
@@ -377,7 +377,7 @@ class CellCollisionCorpus {
     captured.mechanism("arm",
       robot,
       linkShapes([{part: "jaw/pad", link: 2, vertices: cube(0, 0, 0, 0.01)}]),
-      [Transform3.identity(), Transform3.identity(), new Transform3(new Vec3(0, 0.02, 0), Quat.identity())],
+      [Transform3.identity(), Transform3.identity(), Transform3.from(new Vec3(0, 0.02, 0), Quat.identity())],
       null,
       robotkit.kinematics.RobotKinematics.observedState(robot, [0.6, 0.02]));
     captured.fixture("door", cube(0, 0.044, 0, 0.01), Transform3.identity());
@@ -416,7 +416,7 @@ class CellCollisionCorpus {
         false;
     };
     check(fixture, "a shared fixed floor belongs to the environment rather than a controller");
-    var rebased = captured.at(new Transform3(new Vec3(1, 0, 0), Quat.identity()));
+    var rebased = captured.at(Transform3.from(new Vec3(1, 0, 0), Quat.identity()));
     rebased.mechanism("mill", arm.robot, linkShapes(floor), poses);
     check(rebased.hulls.length == 1 && Math.abs(rebased.fixedBounds()[0].minimum[0] + 0.1) < 1e-12,
       "rebasing retains shared physical identity and the floor's world pose");

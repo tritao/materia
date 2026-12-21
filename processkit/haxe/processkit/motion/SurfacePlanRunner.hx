@@ -1,7 +1,5 @@
 package processkit.motion;
 
-import motionkit.robot.*;
-
 import motionkit.MotionOptions;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
@@ -10,6 +8,7 @@ import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
+import motionkit.robot.*;
 import processkit.manipulation.ReachabilityChecker;
 import processkit.manipulation.WorkPatch;
 import processkit.path.Toolpath;
@@ -17,8 +16,8 @@ import processkit.path.ToolpathPoint;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Lowers one raster patch into approach, process and retract plans. */
 class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
@@ -77,7 +76,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
 
   public function programForPatch(patch:WorkPatch, base_T_work:Transform3, seed:Array<Float>):MotionProgram {
     if (patch == null
-      || base_T_work == null || patch.toolpath.points.length < 2) throw "Surface patch needs a path and base transform";
+      || patch.toolpath.points.length < 2) throw "Surface patch needs a path and base transform";
     var points:Array<ToolpathPoint> = [];
     for (point in patch.toolpath.points) points.push(new ToolpathPoint(base_T_work.compose(point.work_T_tcp),
       point.feedRate,
@@ -96,13 +95,13 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     var end = points[points.length - 1].work_T_tcp;
     var approach = approachConfiguration(start, seed);
     var localEnd = patch.toolpath.points[patch.toolpath.points.length - 1].work_T_tcp;
-    var retractLocal = new Transform3(localEnd.translation.add(new Vec3(0.0, 0.0, 0.03)), localEnd.rotation);
+    var retractLocal = Transform3.from(localEnd.translation().add(new Vec3(0.0, 0.0, 0.03)), localEnd.rotation());
     var retract = base_T_work.compose(retractLocal);
     return new MotionProgram([
       MotionOp.MoveJ(MoveTarget.JointTarget(approach), new MotionOptions(), Blend.ExactStop),
       MotionOp.Dwell(0.6),
       MotionOp.FollowPath(path, "arm-base", feed, events),
-      MotionOp.MoveL(pose(retract), "arm-base", feed, Blend.ExactStop)
+      MotionOp.MoveL(retract, "arm-base", feed, Blend.ExactStop)
     ]);
   }
 
@@ -118,7 +117,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     // geometric branch rather than pinning a tolerance-sized IK residual.
     var best:Null<Array<Float>> = null;
     var cost = Math.POSITIVE_INFINITY;
-    for (candidate in backend.branches(pose(target), seed, motionkit.path.OrientationPolicy.Fixed)) {
+    for (candidate in backend.branches(target, seed, motionkit.path.OrientationPolicy.Fixed)) {
       var distance = 0.0;
       for (joint in 0...seed.length) {
         var delta = candidate.q[joint] - seed[joint];
@@ -142,9 +141,4 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public function failure():Null<String> return motion.failure;
   public function firedEvents():Array<FiredProcessEvent> return motion.firedEvents();
   public function jointIndices():Array<Int> return motion.jointIndices.copy();
-
-  static function pose(transform:Transform3):spatialkit.Transform3 {
-    var p = transform.translation, q = transform.rotation;
-    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
-  }
 }

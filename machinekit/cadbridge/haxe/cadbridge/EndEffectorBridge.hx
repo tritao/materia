@@ -1,20 +1,20 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
-import machinekit.robotics.EndEffector;
-import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
-import machinekit.robotics.EndEffectorFrames;
-import machinekit.component.ComponentDetail;
-import materia.assembly.AssemblyFrames;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Inertia3;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.tool.Tool;
-import robotkit.tool.MassProperties;
-import robotkit.model.CollisionShape;
-import robotkit.tool.ToolGeometry;
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
+import cadkit.modeling.AssemblyState;
+import machinekit.component.ComponentDetail;
+import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
+import machinekit.robotics.EndEffector;
+import machinekit.robotics.EndEffectorFrames;
+import materia.assembly.AssemblyFrames;
+import robotkit.model.CollisionShape;
+import robotkit.spatial.Inertia3;
+import robotkit.tool.MassProperties;
+import robotkit.tool.Tool;
+import robotkit.tool.ToolGeometry;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Convert one end-effector working frame into a RobotKit tool. */
 class EndEffectorBridge {
@@ -28,7 +28,7 @@ class EndEffectorBridge {
     endEffector.validate();
     var solved = endEffector.solve(state);
     var converted = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
-    var transform = new Transform3(new Vec3(converted.position.x, converted.position.y, converted.position.z),
+    var transform = Transform3.from(new Vec3(converted.position.x, converted.position.y, converted.position.z),
       new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w));
     var properties = endEffector.massPropertiesAtMount(state, solved);
     if (properties.unaccounted.length

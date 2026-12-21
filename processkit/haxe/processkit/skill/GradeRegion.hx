@@ -1,7 +1,5 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.work.BucketSweep;
 import processkit.work.DigCyclePlan;
 import processkit.work.DigCyclePlanner;
@@ -10,7 +8,8 @@ import processkit.work.Point2;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
+import spatialkit.Transform3;
 
 /**
  * Tunable per-cycle parameters for `GradeRegion`; a pure-data anonymous
@@ -187,7 +186,7 @@ class GradeRegion implements Skill {
       var observed = manipulator.tcpPose(q);
       if (firstObservedCut == null) firstObservedCut = observed;
       lastObservedCut = observed;
-      minObservedCutZ = Math.min(minObservedCutZ, observed.translation.z);
+      minObservedCutZ = Math.min(minObservedCutZ, observed.translation().z);
     }
     if (!planRunner.running()) {
       if (!planRunner.completed()) {
@@ -201,8 +200,8 @@ class GradeRegion implements Skill {
         return;
       }
       totalRemovedVolume += BucketSweep.apply(region.existing,
-        new Point2(from.translation.x, from.translation.y),
-        new Point2(to.translation.x, to.translation.y),
+        new Point2(from.translation().x, from.translation().y),
+        new Point2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth,
         minObservedCutZ).removedVolume;
       cyclesCompleted++;

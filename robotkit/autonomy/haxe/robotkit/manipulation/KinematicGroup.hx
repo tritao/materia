@@ -26,8 +26,8 @@ import robotkit.model.Joint;
 import robotkit.model.JointId;
 import robotkit.model.LinkId;
 import robotkit.model.RobotModel;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.thread.ThreadLocal;
 
 /**
@@ -90,11 +90,11 @@ class KinematicGroup {
   final rootBody:Int;
   /** Reference frame: a body and the frame's pose on it. */
   final referenceBody:Int;
-  final referenceOffset:spatialkit.Transform3;
+  final referenceOffset:Transform3;
   final damping:Array<Float>;
   final swivelBodies:Array<Int> = [];
-  final swivelPoints:Array<spatialkit.Vec3> = [];
-  var swivelReference:Null<spatialkit.Vec3> = null;
+  final swivelPoints:Array<Vec3> = [];
+  var swivelReference:Null<Vec3> = null;
 
   /**
    * `externalAxes` names further joints on the flange path to treat as
@@ -145,7 +145,7 @@ class KinematicGroup {
       referenceOffset = model.frameTransform(index);
     } else {
       referenceBody = rootBody;
-      referenceOffset = spatialkit.Transform3.identity();
+      referenceOffset = Transform3.identity();
     }
     if (dofs.length == 0) throw 'Nothing moves the tool of "$flangeFrame" from "$rootLink"';
     layout = new JacobianLayout(model, dofs);
@@ -165,7 +165,7 @@ class KinematicGroup {
         swivelBodies.push(body);
       }
       for (point in [definition.shoulder, definition.elbow, definition.wrist])
-        swivelPoints.push(new spatialkit.Vec3(point.x,
+        swivelPoints.push(new Vec3(point.x,
           point.y,
           point.z));
       // The reference is given in the root link's frame, which the arm does not move.
@@ -173,8 +173,8 @@ class KinematicGroup {
       initial.evaluate(new KinematicState(model));
       var r = definition.reference;
       var root = initial.bodyPose(rootBody);
-      var tip = root.compose(spatialkit.Transform3.fromTranslation(r.x, r.y, r.z));
-      swivelReference = new spatialkit.Vec3(tip.x - root.x, tip.y - root.y, tip.z - root.z);
+      var tip = root.compose(Transform3.fromTranslation(r.x, r.y, r.z));
+      swivelReference = new Vec3(tip.x - root.x, tip.y - root.y, tip.z - root.z);
     }
   }
 
@@ -242,7 +242,7 @@ class KinematicGroup {
   /** The flange's pose in the reference frame. */
   public function forwardKinematics(q:Array<Float>, ?data:KinematicGroupData):Transform3 {
     var d = evaluate(q, data);
-    return RobotKinematics.toTransform3(referencePose(d).inverse().compose(d.snapshot.framePose(flangeFrameIndex)));
+    return referencePose(d).inverse().compose(d.snapshot.framePose(flangeFrameIndex));
   }
 
   /**
@@ -255,7 +255,7 @@ class KinematicGroup {
     return [for (link in links) {
       var body = model.bodyIndex(link);
       if (body < 0) throw 'Link "$link" is not part of the model';
-      RobotKinematics.toTransform3(inverse.compose(d.snapshot.bodyPose(body)));
+      inverse.compose(d.snapshot.bodyPose(body));
     }];
   }
 
@@ -277,7 +277,7 @@ class KinematicGroup {
   /** The work frame's pose in the root link's frame (the root link's own pose without a work frame). */
   public function workPose(q:Array<Float>, ?data:KinematicGroupData):Transform3 {
     var d = evaluate(q, data);
-    return RobotKinematics.toTransform3(d.snapshot.bodyPose(rootBody).inverse().compose(referencePose(d)));
+    return d.snapshot.bodyPose(rootBody).inverse().compose(referencePose(d));
   }
 
   /** Geometric Jacobian at the flange, 6 x n (rows 0..2 linear, 3..5 angular), in the reference frame. */
@@ -306,7 +306,7 @@ class KinematicGroup {
       snapshot.pointJacobianColumns(referenceBody, point.x, point.y, point.z, layout, moving);
       for (i in 0...6 * n) flat[i] -= moving[i];
     }
-    var inverse = new spatialkit.Transform3(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
+    var inverse = new Transform3(0.0, 0.0, 0.0, -reference.qx, -reference.qy, -reference.qz, reference.qw);
     for (block in 0...2) for (c in 0...n) {
       var v = inverse.transformVector(flat[(3 * block) * n + c],
         flat[(3 * block + 1) * n + c],
@@ -320,7 +320,7 @@ class KinematicGroup {
 
   /** The Jacobian of the tool centre point: linear rows at the TCP, in the reference frame. */
   public function tcpJacobian(q:Array<Float>, ?data:KinematicGroupData):Array<Float> return pointJacobian(q,
-    flangeTTcp.translation,
+    flangeTTcp.translation(),
     data);
 
   /**
@@ -387,7 +387,7 @@ class KinematicGroup {
     }
     d.snapshot.evaluate(state);
     var problem = limitedProblem(excluded);
-    problem.add(toolTask(RobotKinematics.toTransform(target), o, d));
+    problem.add(toolTask(target, o, d));
     if (hasExternal()) problem.add(new DofDampingTask(model, damping));
     if (o.swivel != null) problem.add(swivelTask(o.swivel, o.swivelTolerance, !o.swivelExact));
     var method = o.method;
@@ -445,7 +445,7 @@ class KinematicGroup {
 
   /** The tool centre point's twist task, in the reference frame (`FrameVelocityTask.setTwist` sets it). */
   public function toolVelocityTask():FrameVelocityTask {
-    var task = FrameVelocityTask.atFrame(model, flangeFrameIndex, RobotKinematics.toTransform(flangeTTcp));
+    var task = FrameVelocityTask.atFrame(model, flangeFrameIndex, flangeTTcp);
     return workFrame == null ? task.relativeTo(model,
       rootBody) : task.relativeTo(model, referenceBody, referenceOffset);
   }
@@ -480,10 +480,10 @@ class KinematicGroup {
     // The tool task first, so the result reports it.
     problem.add(FrameTask.atFrame(model,
       flangeFrameIndex,
-      RobotKinematics.toTransform(target),
+      target,
       o.positionTolerance,
       o.orientationTolerance,
-      o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp),
+      o.atFlange ? null : flangeTTcp,
       o.positionAxes,
       o.orientation));
     if (hasExternal()) problem.add(new DofDampingTask(model, damping));
@@ -494,7 +494,8 @@ class KinematicGroup {
     }
     var seedState = new KinematicState(model);
     for (i in 0...dofs.length) seedState.q[dofs[i]] = start[i];
-    seedState.setRootPose(root, RobotKinematics.toTransform(o.rootPose));
+    var rootPose = o.rootPose;
+    if (rootPose != null) seedState.setRootPose(root, rootPose);
     problem.clamp(seedState.q);
     if (o.orientationPreference != null) problem.add(orientationPreferenceTask(target, o, d, true));
     var solution = o.orientationPreference == null ? LevenbergMarquardt.solve(problem,
@@ -516,7 +517,7 @@ class KinematicGroup {
       tip.orientationError,
       solution.iterations,
       solution.status,
-      RobotKinematics.toTransform3(solution.state.rootPose(root)));
+      solution.state.rootPose(root));
   }
 
   /**
@@ -524,8 +525,8 @@ class KinematicGroup {
    * with the solve, so the task follows it; the root link does not, so its
    * pose (from the snapshot in `d`) turns the target into a world target.
    */
-  function toolTask(target:spatialkit.Transform3, o:IkOptions, d:KinematicGroupData):FrameTask {
-    var offset = o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp);
+  function toolTask(target:Transform3, o:IkOptions, d:KinematicGroupData):FrameTask {
+    var offset = o.atFlange ? null : flangeTTcp;
     if (workFrame == null) return FrameTask.atFrame(model,
       flangeFrameIndex,
       referencePose(d).compose(target),
@@ -548,16 +549,17 @@ class KinematicGroup {
 
   function orientationPreferenceTask(target:Transform3,
       o:IkOptions, d:KinematicGroupData, ?world:Bool = false):FrameTask {
-    var preferred = new Transform3(target.translation, o.orientationPreference);
+    var pref = o.orientationPreference;
+    var preferred = Transform3.from(target.translation(), pref == null ? target.rotation() : pref);
     var soft = o.copy().freedom(kinematicskit.FrameOrientation.Full, 0);
     var task = world ? FrameTask.atFrame(model,
       flangeFrameIndex,
-      RobotKinematics.toTransform(preferred),
+      preferred,
       o.positionTolerance,
       o.orientationTolerance,
-      o.atFlange ? null : RobotKinematics.toTransform(flangeTTcp),
+      o.atFlange ? null : flangeTTcp,
       0,
-      kinematicskit.FrameOrientation.Full) : toolTask(RobotKinematics.toTransform(preferred),
+      kinematicskit.FrameOrientation.Full) : toolTask(preferred,
       soft,
       d);
     task.orientationWeight = o.orientationPreferenceWeight;
@@ -594,7 +596,7 @@ class KinematicGroup {
     return problem;
   }
 
-  function referencePose(d:KinematicGroupData):spatialkit.Transform3 return d.snapshot.bodyPose(referenceBody)
+  function referencePose(d:KinematicGroupData):Transform3 return d.snapshot.bodyPose(referenceBody)
     .compose(referenceOffset);
 
   function addDof(joint:Joint, isExternal:Bool):Void {

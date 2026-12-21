@@ -10,16 +10,16 @@ import robotkit.simulation.SimulatedSuctionTool;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationObjectFixture;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.ScrewdriverContract;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres. */
 typedef ScrewdriverWorkState = {
-  var head:spatialkit.Transform3;
-  var screwPose:spatialkit.Transform3;
+  var head:Transform3;
+  var screwPose:Transform3;
   var engagementPoint:Array<Float>;
   var hole:Array<Float>;
   var direction:Array<Float>;
@@ -216,7 +216,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       if (carried() != null) throw "Final setup needs a successfully released screw";
       var engagement = retainedFor(setup);
       var continued = engagement.model.retighten(setup.program, setup.joint);
-      var socket = transform(simulation.objectPose(engagement.screw)).compose(engagement.bodyToHead);
+      var socket = simulation.objectPose(engagement.screw).compose(engagement.bodyToHead);
       contact = {socket: socket, advanceMm: continued.advanceMm};
     }
     setups.set(slot, setup);
@@ -337,7 +337,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       null;
   };
   /** Places the anchored screw on its threaded member at the process model's turned pose. */
-  function engage(screw:SimObject, fixture:SimulationObjectFixture, placed:spatialkit.Transform3):Void {
+  function engage(screw:SimObject, fixture:SimulationObjectFixture, placed:Transform3):Void {
     if (suctionScrew() != null) holding.release();
     carriage = Engaged(screw);
     fixture.retain(screw, placed);
@@ -380,21 +380,21 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (state == null || state.hole == null || state.hole.length != 3 || state.direction == null
       || state.direction.length != 3 || state.engagementPoint == null
       || state.engagementPoint.length != 3) throw "Physical thread engagement lost its qualified CAD work frame";
-    var referenceHead = transform(state.head);
-    var actualBody = transform(simulation.objectPose(setup.screw));
-    var bodyToHead = transform(state.screwPose).inverse().compose(referenceHead);
+    var referenceHead = state.head;
+    var actualBody = simulation.objectPose(setup.screw);
+    var bodyToHead = state.screwPose.inverse().compose(referenceHead);
     var actualHead = actualBody.compose(bodyToHead);
-    var leadInHead = referenceHead.inverse().transformPoint(Vec3.fromArray(state.engagementPoint));
-    var lead = actualHead.transformPoint(leadInHead);
+    var leadInHead = referenceHead.inverse().transformPointVec(Vec3.fromArray(state.engagementPoint));
+    var lead = actualHead.transformPointVec(leadInHead);
     var holeAxis = Vec3.fromArray(state.direction).normalized();
     var leadError = lead.sub(Vec3.fromArray(state.hole));
     var along = leadError.dot(holeAxis);
     var radial = Math.sqrt(Math.max(0, leadError.dot(leadError) - along * along)) * 1000;
     var link = simulation.linkPose(robotIndex, linkIndex);
-    var linkFrame = new Transform3(Vec3.fromArray(link.position),
+    var linkFrame = Transform3.from(Vec3.fromArray(link.position),
       new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
-    var toolAxis = linkFrame.transformVector(Vec3.fromArray(axis)).normalized();
-    var headAxis = actualHead.transformVector(new Vec3(0, 0, 1)).normalized();
+    var toolAxis = linkFrame.transformVectorVec(Vec3.fromArray(axis)).normalized();
+    var headAxis = actualHead.transformVectorVec(new Vec3(0, 0, 1)).normalized();
     var pickAlignment = Math.acos(Math.max(-1, Math.min(1, headAxis.dot(toolAxis))));
     var screwAlignment = Math.acos(Math.max(-1, Math.min(1, headAxis.dot(holeAxis))));
     var alignment = Math.max(pickAlignment, screwAlignment);
@@ -408,7 +408,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       holeAxis);
   }
   /** Holds the identified screw by vacuum at `worldPose`. */
-  function grip(screw:SimObject, worldPose:spatialkit.Transform3):Void {
+  function grip(screw:SimObject, worldPose:Transform3):Void {
     if (carried() != null) throw "Screwdriver suction needs an empty bit";
     holding.attach(screw, worldPose);
     carriage = Suction(screw);
@@ -427,7 +427,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     }
   }
   /** Removes a welded or threaded joint at the live pose, optionally regripping by vacuum. */
-  function unjoin(regrip:Bool):spatialkit.Transform3 {
+  function unjoin(regrip:Bool):Transform3 {
     var screw = carried(), joint = jointOf();
     if (screw == null || joint == null) throw "Screwdriver has no jointed screw to release";
     simulation.stopForTopologyChange();
@@ -438,7 +438,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return currentPose;
   }
   /** Lets the screw go by whichever path holds it, returning its live pose. */
-  function letGo():Null<spatialkit.Transform3> {
+  function letGo():Null<Transform3> {
     var engaged = engagedScrew();
     if (engaged != null) {
       // Unfastened, the thread start lets it go free where it stands; a fastened release retains it again.
@@ -500,7 +500,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         threadArmature(lead / (2 * Math.PI))));
       anchoredBody = referenceHead.inverse().compose(actualBody);
     } catch (error:Dynamic) {
-      grip(screw, pose(actualBody));
+      grip(screw, actualBody);
       throw error;
     }
   }
@@ -576,7 +576,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         if (!fixture.carries(threaded))
           throw "Successful physical thread release did not retain its screw on the named fixture";
         retainClamped(oldSetup);
-        var head = transform(state.head);
+        var head = state.head;
         retained.push({
           fastening: connection.fastening,
           member: connection.member,
@@ -585,8 +585,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
           hand: oldSetup.hand,
           model: oldProcess,
           anchor: anchor,
-          bodyToHead: transform(state.screwPose).inverse().compose(head),
-          leadInHead: head.inverse().transformPoint(Vec3.fromArray(state.engagementPoint)),
+          bodyToHead: state.screwPose.inverse().compose(head),
+          leadInHead: head.inverse().transformPointVec(Vec3.fromArray(state.engagementPoint)),
           fixture: fixture
         });
       }
@@ -652,7 +652,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         var connection = setup.connection, anchor = anchoredBody;
         if (connection == null || anchor == null
           || process == null || state == null) throw "Successful release lost its qualified engagement";
-        var head = transform(state.head);
+        var head = state.head;
         retained.push({
           fastening: connection.fastening,
           member: connection.member,
@@ -661,8 +661,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
           hand: setup.hand,
           model: process,
           anchor: anchor,
-          bodyToHead: transform(state.screwPose).inverse().compose(head),
-          leadInHead: head.inverse().transformPoint(Vec3.fromArray(state.engagementPoint)),
+          bodyToHead: state.screwPose.inverse().compose(head),
+          leadInHead: head.inverse().transformPointVec(Vec3.fromArray(state.engagementPoint)),
           fixture: fixture
         });
       }
@@ -671,13 +671,13 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (setup != null && process != null) {
       if (state == null) throw "Screwdriver lost its sampled live work";
       var link = simulation.linkPose(robotIndex, linkIndex);
-      var orientation = new robotkit.spatial.Quat(link.rotation[0],
+      var orientation = new Quat(link.rotation[0],
         link.rotation[1],
         link.rotation[2],
         link.rotation[3]);
-      var localTip = orientation.rotate(new robotkit.spatial.Vec3(tipPosition[0], tipPosition[1], tipPosition[2]));
+      var localTip = orientation.rotate(new Vec3(tipPosition[0], tipPosition[1], tipPosition[2]));
       var tip = [link.position[0] + localTip.x, link.position[1] + localTip.y, link.position[2] + localTip.z];
-      var rotatedAxis = orientation.rotate(new robotkit.spatial.Vec3(axis[0], axis[1], axis[2]));
+      var rotatedAxis = orientation.rotate(new Vec3(axis[0], axis[1], axis[2]));
       var direction = [rotatedAxis.x, rotatedAxis.y, rotatedAxis.z];
       var holeAxis = state.direction;
       var norm = Math.sqrt(dot(holeAxis, holeAxis));
@@ -690,13 +690,13 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       var feed = joints == null ? q.get(feedJoint) : joints.feedPosition;
       var freeTip = [for (i in 0...3) tip[i] - direction[i] * feed];
       var screw = setup.screw;
-      var referenceHead = transform(state.head);
-      var bodyToHead = transform(state.screwPose).inverse().compose(referenceHead);
-      var leadInHead = referenceHead.inverse().transformPoint(Vec3.fromArray(state.engagementPoint));
-      var actualBody = screw == null ? transform(state.screwPose) : transform(simulation.objectPose(screw));
+      var referenceHead = state.head;
+      var bodyToHead = state.screwPose.inverse().compose(referenceHead);
+      var leadInHead = referenceHead.inverse().transformPointVec(Vec3.fromArray(state.engagementPoint));
+      var actualBody = screw == null ? state.screwPose : simulation.objectPose(screw);
       var actualHead = actualBody.compose(bodyToHead);
-      var headAxis = actualHead.transformVector(new Vec3(0, 0, 1));
-      var pickError = actualHead.translation.sub(Vec3.fromArray(tip));
+      var headAxis = actualHead.transformVectorVec(new Vec3(0, 0, 1));
+      var pickError = actualHead.translation().sub(Vec3.fromArray(tip));
       var pickAlignment = Math.acos(Math.max(
         -1,
         Math.min(1, headAxis.x * direction[0] + headAxis.y * direction[1] + headAxis.z * direction[2])));
@@ -706,9 +706,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         && pickError.norm() <= SimulatedSuctionTool.REACH && pickAlignment <= setup.joint.maximumAxisAngle) {
         if (pendingEngagement != null
           && setup.fixture != null && setup.fixture.carries(screw)) setup.fixture.releaseRigid(screw);
-        grip(screw, pose(actualBody));
+        grip(screw, actualBody);
       }
-      var lead = actualHead.transformPoint(leadInHead);
+      var lead = actualHead.transformPointVec(leadInHead);
       var leadError = lead.sub(Vec3.fromArray(state.hole));
       var along = leadError.dot(Vec3.fromArray(holeAxis));
       var radial = Math.sqrt(Math.max(0, leadError.dot(leadError) - along * along)) * 1000;
@@ -718,26 +718,26 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         -1,
         Math.min(1, headAxis.x * holeAxis[0] + headAxis.y * holeAxis[1] + headAxis.z * holeAxis[2])));
       var alignment = Math.max(pickAlignment, screwAlignment);
-      var linkFrame = new Transform3(Vec3.fromArray(link.position),
+      var linkFrame = Transform3.from(Vec3.fromArray(link.position),
         new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
       var anchor = anchoredBody;
       var pending = pendingEngagement;
       if (anchor == null && pending != null && suctionScrew() != null) {
         if (suctionScrew() != pending.screw
-          || bodyToHead.translation.sub(pending.bodyToHead.translation).norm() > 1e-9
-          || Math.abs(quaternionDot(bodyToHead.rotation,
-          pending.bodyToHead.rotation)) < 1 - 1e-12 || leadInHead.sub(pending.leadInHead).norm()
+          || bodyToHead.translation().sub(pending.bodyToHead.translation()).norm() > 1e-9
+          || Math.abs(quaternionDot(bodyToHead.rotation(),
+          pending.bodyToHead.rotation())) < 1 - 1e-12 || leadInHead.sub(pending.leadInHead).norm()
           > 1e-9)
           throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact changed its retained socket or thread-entry geometry';
         var initial = referenceHead.compose(pending.anchor);
-        var expected = transform(turnedPose(initial,
-          initial.compose(bodyToHead).translation,
+        var expected = turnedPose(initial,
+          initial.compose(bodyToHead).translation(),
           holeAxis,
           setup.hand * angle,
-          process.advanceAtAngle(angle) / 1000));
-        if (actualBody.translation.sub(expected.translation).norm() > 1e-6
-          || Math.abs(quaternionDot(actualBody.rotation,
-          expected.rotation)) < 1
+          process.advanceAtAngle(angle) / 1000);
+        if (actualBody.translation().sub(expected.translation()).norm() > 1e-6
+          || Math.abs(quaternionDot(actualBody.rotation(),
+          expected.rotation())) < 1
           - 1e-8)
           throw 'Fastening "${pending.fastening}" on "${pending.member}" face "${pending.face}": final recontact no longer describes the actual retained seated screw';
         anchor = pending.anchor;
@@ -756,8 +756,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       }
       var startingBody = anchor == null ? actualBody : referenceHead.compose(anchor);
       var startingHead = startingBody.compose(bodyToHead);
-      var head = startingHead.translation;
-      var leadStart = startingHead.transformPoint(leadInHead);
+      var head = startingHead.translation();
+      var leadStart = startingHead.transformPointVec(leadInHead);
       var headError = leadStart.sub(Vec3.fromArray(state.hole));
       along = headError.dot(Vec3.fromArray(holeAxis));
       radial = Math.sqrt(Math.max(0, headError.dot(headError) - along * along)) * 1000;
@@ -830,9 +830,9 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
           startingBody = seatedOnPlane(startingBody,
             bodyToHead,
             axis,
-            referenceHead.translation.add(axis.scale(setup.joint.runDownMm / 1000)),
+            referenceHead.translation().add(axis.scale(setup.joint.runDownMm / 1000)),
             process.advanceAtAngle(angle) / 1000);
-          head = startingBody.compose(bodyToHead).translation;
+          head = startingBody.compose(bodyToHead).translation();
           anchoredBody = referenceHead.inverse().compose(startingBody);
         }
       }
@@ -896,31 +896,31 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   /** `body` turned about its head point so the head's +Z lies on `holeAxis`; null when it already does. */
   static function seatedOnAxis(body:Transform3, bodyToHead:Transform3, holeAxis:Vec3):Null<Transform3> {
     var head = body.compose(bodyToHead);
-    var axis = head.transformVector(new Vec3(0, 0, 1)).normalized(), target = holeAxis.normalized();
+    var axis = head.transformVectorVec(new Vec3(0, 0, 1)).normalized(), target = holeAxis.normalized();
     var cross = axis.cross(target), sine = cross.norm(), cosine = axis.dot(target);
     if (sine < 1e-12) return null;
     var turn = Quat.fromAxisAngle(cross.scale(1 / sine), Math.atan2(sine, cosine));
-    var offset = turn.rotate(body.translation.sub(head.translation));
-    return new Transform3(head.translation.add(offset), turn.multiply(body.rotation));
+    var offset = turn.rotate(body.translation().sub(head.translation()));
+    return Transform3.from(head.translation().add(offset), turn.multiply(body.rotation()));
   }
   /** Align a seated head and constrain its advanced bearing point to its seat, preserving lateral offset. */
   static function seatedOnPlane(body:Transform3,
       bodyToHead:Transform3, axis:Vec3, seatPlane:Vec3, advance:Float):Transform3 {
     var aligned = seatedOnAxis(body, bodyToHead, axis);
     var seated = aligned == null ? body : aligned;
-    var reached = seated.compose(bodyToHead).translation.add(axis.scale(advance));
+    var reached = seated.compose(bodyToHead).translation().add(axis.scale(advance));
     var gap = seatPlane.sub(reached).dot(axis);
-    return new Transform3(seated.translation.add(axis.scale(gap)), seated.rotation);
+    return Transform3.from(seated.translation().add(axis.scale(gap)), seated.rotation());
   }
   static function quaternionDot(a:Quat, b:Quat):Float return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   static function turnedPose(startingBody:Transform3,
-      head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):spatialkit.Transform3 {
+      head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):Transform3 {
     var rotation = Quat.fromAxisAngle(new Vec3(holeAxis[0], holeAxis[1], holeAxis[2]), angle);
-    var turned = rotation.multiply(startingBody.rotation);
-    var offset = rotation.rotate(new Vec3(startingBody.translation.x - head.x,
-      startingBody.translation.y - head.y,
-      startingBody.translation.z - head.z));
-    return new spatialkit.Transform3(head.x + offset.x + holeAxis[0] * advance,
+    var turned = rotation.multiply(startingBody.rotation());
+    var offset = rotation.rotate(new Vec3(startingBody.translation().x - head.x,
+      startingBody.translation().y - head.y,
+      startingBody.translation().z - head.z));
+    return new Transform3(head.x + offset.x + holeAxis[0] * advance,
       head.y + offset.y + holeAxis[1] * advance,
       head.z + offset.z + holeAxis[2] * advance,
       turned.x,
@@ -928,17 +928,6 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       turned.z,
       turned.w);
   }
-  static function transform(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
-    value.y,
-    value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw));
-  static function pose(value:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(value.translation.x,
-    value.translation.y,
-    value.translation.z,
-    value.rotation.x,
-    value.rotation.y,
-    value.rotation.z,
-    value.rotation.w);
   function digital(channel:String):Bool return switch runtime.channelValue(channel) {
     case Digital(on):
       on;

@@ -5,8 +5,8 @@ import nativekit.sim.SimObject;
 import robotkit.execution.ProcessEventValue;
 import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
-import robotkit.spatial.Vec3;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**

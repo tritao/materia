@@ -18,9 +18,9 @@ import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Focused physical-adapter checks. Actual hydraulic press integration is a separate acceptance gate. */
 class SheetSimulationChecks {
@@ -77,7 +77,7 @@ class SheetSimulationChecks {
     var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
     var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
     var session = new SimSession(scene, world.nativeHandle());
-    var floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new spatialkit.Transform3(0, 0, -0.1));
+    var floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new Transform3(0, 0, -0.1));
     var diePieces:Array<Array<Float>> = [];
     for (piece in ToolProfiles.collisionSection(ToolProfile.SingleV(die), 0.01).convexPieces()) {
       var vertices:Array<Float> = [];
@@ -90,11 +90,11 @@ class SheetSimulationChecks {
     }
     var carrier = session.createObject(MotionType.Static,
       SimShape.compoundConvex(diePieces),
-      new spatialkit.Transform3(0, 0, 0.4));
+      new Transform3(0, 0, 0.4));
     var part = new SimulatedSheet(session,
       sheet,
       sheet.flat(),
-      new Transform3(new Vec3(0, 0, 0.4), Quat.identity()),
+      Transform3.from(new Vec3(0, 0, 0.4), Quat.identity()),
       density);
     var root = part.root.handle, area = 0.0;
     for (wall in sheet.walls()) area += wall.outline.area();
@@ -125,7 +125,7 @@ class SheetSimulationChecks {
       var time = session.step();
       near(part.measuredAngle(bend.id), angle, Math.PI / 1800, "Native wall angle follows supplied depth");
       var expected = pose.wall(bend.wallA).plane.origin;
-      var measured = part.wallFrame(bend.wallA).translation;
+      var measured = part.wallFrame(bend.wallA).translation();
       near(measured.sub(new Vec3(expected.x * 0.001, expected.y * 0.001, expected.z * 0.001)).norm(),
         0,
         0.00005,
@@ -145,7 +145,7 @@ class SheetSimulationChecks {
     near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");
     // Carry stock clear of the tooling before testing free rest on the table.
     session.stop();
-    session.holdObject(part.root, found.out_body, new spatialkit.Transform3(0.8, 0, 0.2));
+    session.holdObject(part.root, found.out_body, new Transform3(0.8, 0, 0.2));
     var transferTick = session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Transfer preserves the manufactured bend");
     for (_ in 0...10) {
@@ -158,23 +158,23 @@ class SheetSimulationChecks {
     }
     var resting = part.wallFrame(bend.wallA);
     checks++;
-    if (resting.translation.z < -0.01 || resting.translation.z
+    if (resting.translation().z < -0.01 || resting.translation().z
       > 0.15)
-      throw 'The released part must actually reach the table: ${resting.translation.x},${resting.translation.y},${resting.translation.z}';
+      throw 'The released part must actually reach the table: ${resting.translation().x},${resting.translation().y},${resting.translation().z}';
     for (_ in 0...1000) {
       var tick = session.step();
     }
-    near(part.wallFrame(bend.wallA).translation.sub(resting.translation).norm(),
+    near(part.wallFrame(bend.wallA).translation().sub(resting.translation()).norm(),
       0,
       0.00005,
       "A free bent part rests stably on the table");
-    near(part.wallFrame(bend.wallA).rotation.angularDistance(resting.rotation),
+    near(part.wallFrame(bend.wallA).rotation().angularDistance(resting.rotation),
       0,
       Math.PI / 1800,
       "The resting part keeps its orientation");
     // A completed part can transfer to a carrier with its fixed children intact.
     session.stop();
-    session.holdObject(part.root, found.out_body, new spatialkit.Transform3(0.8, 0, 0.2));
+    session.holdObject(part.root, found.out_body, new Transform3(0.8, 0, 0.2));
     var heldTick = session.step();
     near(session.objectPose(part.root).x, 0.8, 0.00005, "Regrip carries the completed rigid tree");
     near(session.objectPose(part.root).z, 0.6, 0.00005, "Regrip follows the carrier frame");

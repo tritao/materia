@@ -5,8 +5,8 @@ import robotkit.manipulation.KinematicGroup;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.LinkId;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Exports external space screws in the group's root frame, once per model. */
 class SerialCellModel {
@@ -52,12 +52,12 @@ class SerialCellModel {
             default:
               throw "External cell joint must be scalar";
           };
-          var axis = frame.transformVector(Vec3.fromArray(joint.axis)).normalized(), prior = entries.get(index);
+          var axis = frame.transformVectorVec(Vec3.fromArray(joint.axis)).normalized(), prior = entries.get(index);
           if (prior != null) {
-            if (prior.kind != kind || prior.axis.sub(axis).norm() > 1e-8 || prior.origin.sub(frame.translation).norm()
+            if (prior.kind != kind || prior.axis.sub(axis).norm() > 1e-8 || prior.origin.sub(frame.translation()).norm()
               > 1e-8) throw "Shared external joint has inconsistent root geometry";
             prior.scope = 2;
-          } else entries.set(index, {axis: axis, origin: frame.translation, scope: scope, kind: kind});
+          } else entries.set(index, {axis: axis, origin: frame.translation(), scope: scope, kind: kind});
         }
         at = frame.compose(Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation).inverse());
       }
@@ -86,9 +86,8 @@ class SerialCellModel {
     }
     var zero = [for (_ in 0...group.group.count()) 0.0], work = group.workPose(zero);
     var armBase = work.compose(group.linkPoses(zero, [armRoot])[0]).compose(base);
-    var bp = armBase.translation.toArray(), br = armBase.rotation, wp = work.translation.toArray(), wr = work.rotation;
-    var tp = tool.translation.toArray(), tr = tool.rotation;
-    var bq = [br.x, br.y, br.z, br.w], wq = [wr.x, wr.y, wr.z, wr.w], tq = [tr.x, tr.y, tr.z, tr.w];
+    var bp = armBase.positionArray(), wp = work.positionArray(), tp = tool.positionArray();
+    var bq = armBase.rotationArray(), wq = work.rotationArray(), tq = tool.rotationArray();
     for (i in 0...3) {
       native.set_base_position(i, bp[i]);
       native.set_work_position(i, wp[i]);

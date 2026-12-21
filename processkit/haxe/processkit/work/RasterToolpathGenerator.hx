@@ -3,9 +3,9 @@ package processkit.work;
 
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Boustrophedon raster over a `WorkSurface`'s boundary minus its exclusions,
@@ -101,7 +101,7 @@ class RasterToolpathGenerator {
   /** TCP at surface-local `(x, y, standoff)`, facing into the surface (tool +Z opposite the surface's +Z normal). */
   static function surfacePose(x:Float, y:Float, standoff:Float):Transform3 {
     var faceSurface = Quat.fromAxisAngle(new Vec3(1.0, 0.0, 0.0), Math.PI);
-    return new Transform3(new Vec3(x, y, standoff), faceSurface);
+    return Transform3.from(new Vec3(x, y, standoff), faceSurface);
   }
 
   /** Returns the horizontal slice of an exclusion expanded by `radius`. */

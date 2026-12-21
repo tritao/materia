@@ -99,6 +99,11 @@ class SpatialKitTests {
     near(back.pitch, -0.3, "rpy pitch", 1e-7);
     near(back.yaw, 0.7, "rpy yaw", 1e-7);
 
+    // Near-zero angular distance stays accurate despite unit-norm floating-point roundoff.
+    var rounded = new Quat(0.1, 0.2, 0.3, Math.sqrt(0.86) * (1.0 - 1e-15));
+    near(rounded.angularDistance(rounded), 0.0, "angularDistance self roundoff", 1e-12);
+    near(rpy.multiply(rpy.conjugate()).angularDistance(id), 0.0, "angularDistance product roundoff", 1e-12);
+
     var checked = Quat.checked(new Quat(0.0, 0.0, 0.0, 1.00001));
     near(checked.w, 1.0, "checked normalizes");
     rejects(() -> Quat.checked(new Quat(0.0, 0.0, 0.0, 2.0)), "checked rejects non-unit");

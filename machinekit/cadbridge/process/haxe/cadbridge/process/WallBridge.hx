@@ -1,16 +1,15 @@
 package cadbridge.process;
 
-import cadbridge.*;
-
 import CadKit;
 import bimkit.BimDocument;
+import cadbridge.*;
 import cadkit.Face;
 import cadkit.parametric.ElementId;
 import processkit.work.Provenance;
 import processkit.work.SourceKind;
 import processkit.work.WorkSurface;
 import processkit.work.WorkSurfaceId;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 
 /**
  * Converts a BimKit wall's side face into a WorkSurface. Hosted

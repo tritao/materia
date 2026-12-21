@@ -3,9 +3,9 @@ package processkit.work;
 
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Plans one excavator dig cycle (entry -> cut -> curl -> lift -> swing ->
@@ -29,7 +29,7 @@ class DigCyclePlanner {
     var rotation = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0),
       slew).multiply(Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0),
       pitch));
-    return new Transform3(new Vec3(x, y, z), rotation);
+    return Transform3.from(new Vec3(x, y, z), rotation);
   }
 
   /**

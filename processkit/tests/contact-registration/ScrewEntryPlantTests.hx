@@ -1,7 +1,7 @@
 import motionkit.robot.CartesianAdmittance;
 import processkit.screwdriving.ScrewEntryController;
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
+import spatialkit.Vec3;
 
 /** A hole in a plate, in hole-plane coordinates (metres); `depth` below the plate top is its seat, or none. */
 private typedef PlantHole = {u:Float, v:Float, radius:Float, chamfer:Float, ?depth:Float};

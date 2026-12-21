@@ -301,20 +301,20 @@ class RobotModel {
   public function turningInertia(joint:Joint):Float {
     if (joint.type == JointType.Prismatic) return carriedMass(joint) + joint.armature;
     var childFrame = jointFrame(joint.childFramePosition, joint.childFrameRotation);
-    var axis = childFrame.transformVector(new robotkit.spatial.Vec3(joint.axis[0],
+    var axis = childFrame.transformVectorVec(new spatialkit.Vec3(joint.axis[0],
       joint.axis[1], joint.axis[2])).normalized();
-    var origin = childFrame.translation;
-    var frontier = [{link: joint.child, pose: robotkit.spatial.Transform3.identity()}];
+    var origin = childFrame.translation();
+    var frontier = [{link: joint.child, pose: spatialkit.Transform3.identity()}];
     var seen:Array<Link> = [], inertia = joint.armature;
     while (frontier.length > 0) {
       var entry = frontier.pop();
       if (entry == null || seen.indexOf(entry.link) >= 0) continue;
       seen.push(entry.link);
-      var localAxis = entry.pose.rotation.conjugate().rotate(axis);
+      var localAxis = entry.pose.rotation().conjugate().rotate(axis);
       var components = [localAxis.x, localAxis.y, localAxis.z], tensor = entry.link.inertiaTensor;
       for (i in 0...3) for (j in 0...3) inertia += components[i] * tensor[i * 3 + j] * components[j];
       var center = entry.link.centerOfMass;
-      var offset = entry.pose.transformPoint(new robotkit.spatial.Vec3(center[0], center[1], center[2])).sub(origin);
+      var offset = entry.pose.transformPointVec(new spatialkit.Vec3(center[0], center[1], center[2])).sub(origin);
       var along = offset.dot(axis);
       inertia += entry.link.mass * Math.max(0.0, offset.dot(offset) - along * along);
       for (next in joints) if (next.parent == entry.link) frontier.push({
@@ -328,9 +328,10 @@ class RobotModel {
   }
 
   static function jointFrame(position:Array<Float>,
-      rotation:Array<Float>):robotkit.spatial.Transform3 return new robotkit.spatial
-    .Transform3(new robotkit.spatial.Vec3(position[0], position[1], position[2]),
-    new robotkit.spatial.Quat(rotation[0], rotation[1], rotation[2], rotation[3]));
+      rotation:Array<Float>):spatialkit.Transform3 return spatialkit.Transform3.from(new spatialkit.Vec3(position[0],
+    position[1],
+    position[2]),
+    new spatialkit.Quat(rotation[0], rotation[1], rotation[2], rotation[3]).normalized());
 
   public function addSensor(sensor:Sensor):Sensor {
     sensors.push(sensor);

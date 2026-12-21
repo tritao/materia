@@ -10,7 +10,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 import std.text.StringBuilder;
 
 /** Current tending fixtures/tool only; never imports or regenerates the generic arm certificate. */

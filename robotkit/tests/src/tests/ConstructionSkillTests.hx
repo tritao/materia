@@ -1,10 +1,9 @@
 package tests;
 
-import motionkit.robot.PlanningLimits;
-
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.native.NativeCollisionWorld;
+import motionkit.robot.PlanningLimits;
 import processkit.motion.SurfacePlanRunner;
 import processkit.perception.SimulatedSurfaceScanner;
 import processkit.skill.FinishSurface;
@@ -51,13 +50,13 @@ import robotkit.simulation.SimulationHarness;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.SimulatedSander;
 import robotkit.tool.SimulatedSprayer;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**
@@ -140,12 +139,12 @@ class ConstructionSkillTests {
       new Point2(0.25, 0.3),
       new Point2(-0.25, 0.3)
     ]);
-    var rotation = Quat.fromRotationMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
-    var map_T_surface = new Transform3(new Vec3(-0.47, 0.0, -0.15), rotation);
+    var rotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
+    var map_T_surface = Transform3.from(new Vec3(-0.47, 0.0, -0.15), rotation);
     var design = new WorkSurface("skill-wall", "odom", map_T_surface, boundary);
 
     // -- ScanSurface --
-    var trueOffset = new Transform3(new Vec3(0.0, 0.0, 0.003), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.004));
+    var trueOffset = Transform3.from(new Vec3(0.0, 0.0, 0.003), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.004));
     var scan = new ScanSurface(() -> {
       return SimulatedSurfaceScanner.scan(design, trueOffset, 0.0015, 0.02, 0.0003, 5, Int64.ofInt(0));
     });
@@ -254,7 +253,7 @@ class ConstructionSkillTests {
       Transform3.identity(),
       ToolGeometry.box(new Vec3(0.05, 0.05, 0.05)));
     var obstacles = new CollisionDescription();
-    obstacles.addFixed("wall", spatialkit.Transform3.identity(), Box(10, 10, 10), 0);
+    obstacles.addFixed("wall", Transform3.identity(), Box(10, 10, 10), 0);
     var worlds = 0;
     var cell = new ToolPlanningContext(mounted, obstacles, () -> {
       worlds++;
@@ -288,7 +287,7 @@ class ConstructionSkillTests {
 
     var wrongTcp = new Tool("wrong-tcp",
       "wrong TCP",
-      new Transform3(new Vec3(0.01, 0.0, 0.0), Quat.identity()),
+      Transform3.from(new Vec3(0.01, 0.0, 0.0), Quat.identity()),
       ToolGeometry.box(new Vec3(0.05, 0.05, 0.05)));
     var rejected = false;
     try {

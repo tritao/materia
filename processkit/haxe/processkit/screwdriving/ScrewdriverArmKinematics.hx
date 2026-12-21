@@ -35,12 +35,12 @@ class ScrewdriverArmKinematics {
     for (frame in model.frames) if (frame.id == id) throw 'Screwdriver planning frame "$id" already exists';
     var compiled = RobotKinematics.compile(model);
     var zero = KinematicSnapshot.of(new KinematicState(compiled));
-    var parent = RobotKinematics.toTransform3(zero.bodyPose(compiled.bodyIndex(feed.parent.id)));
-    var tipPose = RobotKinematics.toTransform3(zero.framePose(compiled.frameIndex(tcp)));
+    var parent = zero.bodyPose(compiled.bodyIndex(feed.parent.id));
+    var tipPose = zero.framePose(compiled.frameIndex(tcp));
     var mount = parent.inverse().compose(tipPose);
     var fixedTip = new Frame(Std.string(id), feed.parent, id);
-    fixedTip.position = mount.translation.toArray();
-    fixedTip.rotation = [mount.rotation.x, mount.rotation.y, mount.rotation.z, mount.rotation.w];
+    fixedTip.position = mount.translation().toArray();
+    fixedTip.rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w];
     model.addFrame(fixedTip);
     return new Manipulator(model, root, fixedTip.id);
   }
@@ -48,15 +48,15 @@ class ScrewdriverArmKinematics {
    * The unit direction, in the uncompressed planning frame, in which the bit tip moves per positive metre of feed: the
    * measured tip is that frame plus this axis times the measured feed position.
    */
-  public static function feedAxisAtTip(model:RobotModel, tcp:FrameId, feedId:JointId):robotkit.spatial.Vec3 {
+  public static function feedAxisAtTip(model:RobotModel, tcp:FrameId, feedId:JointId):spatialkit.Vec3 {
     var compiled = RobotKinematics.compile(model);
-    function tip(feed:Float):robotkit.spatial.Transform3 {
+    function tip(feed:Float):spatialkit.Transform3 {
       var state = new KinematicState(compiled);
       state.q[compiled.dofIndex(Std.string(feedId))] = feed;
-      return RobotKinematics.toTransform3(KinematicSnapshot.of(state).framePose(compiled.frameIndex(tcp)));
+      return KinematicSnapshot.of(state).framePose(compiled.frameIndex(tcp));
     }
     var rest = tip(0.0), moved = tip(-0.001);
-    var axis = rest.rotation.conjugate().rotate(rest.translation.sub(moved.translation));
+    var axis = rest.rotation().conjugate().rotate(rest.translation().sub(moved.translation()));
     if (!(axis.norm() > 1e-6)) throw "Screwdriver feed does not move its bit tip";
     return axis.normalized();
   }
@@ -76,11 +76,11 @@ class ScrewdriverArmKinematics {
     state.q[compiled.dofIndex(Std.string(feedId))] = 0;
     state.q[compiled.dofIndex(Std.string(spindleId))] = shaft;
     var snapshot = KinematicSnapshot.of(state);
-    var parent = RobotKinematics.toTransform3(snapshot.bodyPose(compiled.bodyIndex(feeds[0].parent.id)));
-    var tip = RobotKinematics.toTransform3(snapshot.framePose(compiled.frameIndex(tcp)));
+    var parent = snapshot.bodyPose(compiled.bodyIndex(feeds[0].parent.id));
+    var tip = snapshot.framePose(compiled.frameIndex(tcp));
     var mount = parent.inverse().compose(tip), fixedTip = frames[0];
-    fixedTip.position = mount.translation.toArray();
-    fixedTip.rotation = [mount.rotation.x, mount.rotation.y, mount.rotation.z, mount.rotation.w];
+    fixedTip.position = mount.translation().toArray();
+    fixedTip.rotation = [mount.rotation().x, mount.rotation().y, mount.rotation().z, mount.rotation().w];
     return new Manipulator(model, root, fixedTip.id);
   }
 

@@ -1,8 +1,6 @@
 package processkit.manipulation;
 
 import collisionkit.CollisionDescription;
-import robotkit.manipulation.*;
-
 import collisionkit.CollisionWorld;
 import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
 import processkit.work.Point2;
@@ -12,11 +10,13 @@ import processkit.work.RasterToolpathGenerator;
 import processkit.work.SourceKind;
 import processkit.work.WorkSurface;
 import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.*;
 import robotkit.mobile.Pose2;
+import robotkit.spatial.SpatialOps;
 import robotkit.model.CollisionShape;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Splits a `WorkSurface` into axis-aligned column patches (no wider than
@@ -131,8 +131,8 @@ class WorkPatchPlanner {
           var lateral = lateralSteps
             == 1 ? 0.0 : -patchWidthHalf + (2.0 * patchWidthHalf) * (lateralStep / (lateralSteps - 1));
           var candidateLocal = new Vec3(midX + lateral, patchCenterY, d);
-          var candidatePosMap = map_T_surface.transformPoint(candidateLocal);
-          var wallPointMap = map_T_surface.transformPoint(new Vec3(midX + lateral, patchCenterY, 0.0));
+          var candidatePosMap = map_T_surface.transformPointVec(candidateLocal);
+          var wallPointMap = map_T_surface.transformPointVec(new Vec3(midX + lateral, patchCenterY, 0.0));
 
           if (obstacleList.objects.length > 0 && !CollisionClearance.placementClear(obstacleList,
             candidatePosMap,
@@ -140,8 +140,8 @@ class WorkPatchPlanner {
             cast makeWorld)) continue;
 
           var yaw = Math.atan2(wallPointMap.y - candidatePosMap.y, wallPointMap.x - candidatePosMap.x);
-          var candidateTransform = new Transform3(candidatePosMap, Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), yaw));
-          var candidatePose = candidateTransform.toPose2();
+          var candidateTransform = Transform3.from(candidatePosMap, Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), yaw));
+          var candidatePose = SpatialOps.toPose2(candidateTransform);
           var base_T_work = candidateTransform.inverse().compose(map_T_surface);
           var collisionChecker:Null<CollisionClearance> = null;
           if (toolCollision != null && toolObstacleList.objects.length > 0) {
@@ -152,7 +152,7 @@ class WorkPatchPlanner {
             var prepared:Array<CollisionShape> = [];
             for (i in 0...toolCollision.length) {
               var shape = toolCollision[i], p = shape.position, q = shape.rotation;
-              var at = flange.compose(new spatialkit.Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
+              var at = flange.compose(new Transform3(p[0], p[1], p[2], q[0], q[1], q[2], q[3]));
               var posed = new CollisionShape(shape.geometry, [at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]);
               posed.name = shape.name == "" ? 'tool$i' : shape.name;
               posed.inflation = shape.inflation;
@@ -160,13 +160,7 @@ class WorkPatchPlanner {
             }
             scene.append(CollisionClearance.shapes(manipulator.flangeLink, prepared, true));
             var obstacles = toolObstacleList.copy();
-            for (body in obstacles.bodies) {
-              var p = body.pose;
-              var at = candidateTransform.inverse().compose(new Transform3(new Vec3(p.x, p.y, p.z),
-                new Quat(p.qx, p.qy, p.qz, p.qw)));
-              var t = at.translation, r = at.rotation;
-              body.pose = new spatialkit.Transform3(t.x, t.y, t.z, r.x, r.y, r.z, r.w);
-            }
+            for (body in obstacles.bodies) body.pose = candidateTransform.inverse().compose(body.pose);
             scene.append(obstacles);
             for (first in 0...scene.groupCount()) for (second in first...scene.groupCount())
               scene.setGroupMargins(first,

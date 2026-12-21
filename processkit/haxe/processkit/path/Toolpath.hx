@@ -22,7 +22,7 @@ class Toolpath {
   public function length():Float {
     var total = 0.0;
     for (i in 0...(points.length
-      - 1)) total += points[i + 1].work_T_tcp.translation.sub(points[i].work_T_tcp.translation).norm();
+      - 1)) total += points[i + 1].work_T_tcp.translation().sub(points[i].work_T_tcp.translation()).norm();
     return total;
   }
 
@@ -34,7 +34,7 @@ class Toolpath {
   public function processOnLength():Float {
     var total = 0.0;
     for (i in 0...(points.length - 1)) if (points[i].processOn) total += points[i
-      + 1].work_T_tcp.translation.sub(points[i].work_T_tcp.translation).norm();
+      + 1].work_T_tcp.translation().sub(points[i].work_T_tcp.translation()).norm();
     return total;
   }
 

@@ -26,6 +26,9 @@
     },
     "robotkit-inference": {
       "path": "../inference"
+    },
+    "spatialkit": {
+      "path": "../../spatialkit"
     }
   },
   "native": {

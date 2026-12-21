@@ -1,7 +1,8 @@
 package robotkit.autonomy.skill;
 
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Vec3;
+
 
 /**
  * Arm motion for picking a part up and setting it down. RobotKit names the motion; MotionKit

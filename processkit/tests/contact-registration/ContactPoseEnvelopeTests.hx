@@ -1,8 +1,8 @@
 import processkit.perception.ContactPoseEnvelope;
 import processkit.perception.ContactRegistration.PlaneContact;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class ContactPoseEnvelopeTests {
   static var checks = 0;
@@ -29,13 +29,14 @@ class ContactPoseEnvelopeTests {
     ];
     return [for (i in 0...points.length) new PlaneContact(normals[i],
       normals[i].dot(points[i]),
-      actual.transformPoint(points[i]).add(actual.rotation.rotate(normals[i]).scale(i % 2 == 0 ? noise : -noise)))];
+      actual.transformPointVec(points[i])
+      .add(actual.rotation().rotate(normals[i]).scale(i % 2 == 0 ? noise : -noise)))];
   }
   static function encloses(envelope:ContactPoseEnvelope, actual:Transform3, estimate:Transform3):Void {
     var point = new Vec3(0.29, 0.03, 0.04), normal = new Vec3(0, 1, 0), u = new Vec3(1, 0, 0), v = new Vec3(0, 0, 1);
     var bound = envelope.region(point, normal, u, v, estimate);
-    var located = actual.inverse().transformPoint(estimate.transformPoint(point));
-    var direction = actual.rotation.conjugate().rotate(estimate.rotation.rotate(normal));
+    var located = actual.inverse().transformPointVec(estimate.transformPointVec(point));
+    var direction = actual.rotation().conjugate().rotate(estimate.rotation().rotate(normal));
     var travel = normal.dot(point.sub(located)) / normal.dot(direction);
     var delta = located.add(direction.scale(travel)).sub(point);
     check(Math.abs(delta.dot(u)) <= bound.halfU + 1e-10
@@ -43,9 +44,9 @@ class ContactPoseEnvelopeTests {
       "The measured pose envelope encloses the real plane intersection");
   }
   public static function run():Void {
-    var nominal = new Transform3(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
+    var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
     for (x in [-0.02, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var error = new Transform3(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
+      var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
       var actual = error.inverse().compose(nominal);
       var contacts = samples(actual, 0.000005);
       var envelope = new ContactPoseEnvelope(nominal,
@@ -70,13 +71,13 @@ class ContactPoseEnvelopeTests {
         "Noisy contact registration respects every corner of the authored planar root bounds");
       estimate = envelope.estimate();
       encloses(envelope, actual, estimate);
-      check(estimate.transformPoint(new Vec3(0.2,
-        -0.03, 0.05)).sub(actual.transformPoint(new Vec3(0.2, -0.03, 0.05))).norm() < 0.001,
+      check(estimate.transformPointVec(new Vec3(0.2,
+        -0.03, 0.05)).sub(actual.transformPointVec(new Vec3(0.2, -0.03, 0.05))).norm() < 0.001,
         "Additional independent contacts reduce the provisional pose error");
     }
-    var interiorActual = new Transform3(new Vec3(), Quat.fromRollPitchYaw(0, 0, 0.03)).inverse().compose(nominal);
+    var interiorActual = Transform3.from(new Vec3(), Quat.fromRollPitchYaw(0, 0, 0.03)).inverse().compose(nominal);
     for (x in [-0.02, 0.02]) for (y in [-0.02, 0.02]) for (yaw in [-2.0, 2.0]) {
-      var error = new Transform3(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
+      var error = Transform3.from(new Vec3(x, y, 0), Quat.fromRollPitchYaw(0, 0, yaw * Math.PI / 180));
       var actual = error.inverse().compose(nominal);
       var horizontal = new ContactPoseEnvelope(nominal,
         new Vec3(0.02, 0.02, 0),
@@ -86,7 +87,7 @@ class ContactPoseEnvelopeTests {
       horizontal.refine([for (point in [new Vec3(-0.1,
         -0.1, 0.05), new Vec3(0.1, -0.1, 0.05), new Vec3(0, 0.1, 0.05)]) new PlaneContact(normal,
         0.05,
-        actual.transformPoint(point))]);
+        actual.transformPointVec(point))]);
       check(horizontal.cells == 1, "A horizontal plane does not subdivide unobservable parking yaw");
       encloses(horizontal, actual, horizontal.estimate());
     }
@@ -99,7 +100,7 @@ class ContactPoseEnvelopeTests {
       interior.estimate());
     check(unresolved.halfU > 0.01, "Unobserved in-plane displacement remains bounded rather than assumed absent");
     encloses(interior, interiorActual, interior.estimate());
-    var spatialError = new Transform3(new Vec3(0.01, -0.015, 0.008), Quat.fromRollPitchYaw(0.01, -0.015, 0.025));
+    var spatialError = Transform3.from(new Vec3(0.01, -0.015, 0.008), Quat.fromRollPitchYaw(0.01, -0.015, 0.025));
     var spatialActual = spatialError.inverse().compose(nominal);
     var spatial = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0.02), new Vec3(0.03, 0.03, 0.04), 0.00001);
     encloses(spatial, spatialActual, nominal);
@@ -114,18 +115,19 @@ class ContactPoseEnvelopeTests {
     boundary.refine(samples(nominal, 0.00001));
     encloses(boundary, nominal, boundary.estimate());
     var coarse = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0), new Vec3(0, 0, 0.04), 0.00001);
-    var actual = new Transform3(new Vec3(0.01, -0.02, 0), Quat.fromRollPitchYaw(0, 0, 0.03)).inverse().compose(nominal);
+    var actual = Transform3.from(new Vec3(0.01, -0.02, 0),
+      Quat.fromRollPitchYaw(0, 0, 0.03)).inverse().compose(nominal);
     coarse.refine(samples(actual, 0), 0, 1);
     encloses(coarse, actual, coarse.estimate());
     check(coarse.cells == 1, "An exhausted subdivision budget retains a conservative unsplit cell");
     var bad = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0), new Vec3(0, 0, 0.04), 0.00001);
-    var outside = new Transform3(new Vec3(0, 0, 0.01), Quat.identity()).compose(nominal);
+    var outside = Transform3.from(new Vec3(0, 0, 0.01), Quat.identity()).compose(nominal);
     var rejected = false;
     try bad.refine(samples(outside, 0)) catch (_:Dynamic) rejected = true;
     check(rejected, "Observations inconsistent with the declared chassis error are rejected");
     // Six calibrated contacts can fit exactly by inventing forbidden root tilt.
     // A planar frame still satisfies every observation within its calibrated error.
-    var planarNominal = new Transform3(new Vec3(1.546042238242901, -0.20447724545865004, 0.5780000042915344),
+    var planarNominal = Transform3.from(new Vec3(1.546042238242901, -0.20447724545865004, 0.5780000042915344),
       Quat.fromRollPitchYaw(0, 0, 1.5304526597576116));
     var observations:Array<PlaneContact> = [
       new PlaneContact(new Vec3(0, 1, 0), 0.03, new Vec3(1.5267074166384809, 0.060342180055366866, 0.6113416871420038)),

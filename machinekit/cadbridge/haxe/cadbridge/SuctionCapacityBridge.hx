@@ -6,10 +6,10 @@ import machinekit.pneumatic.VacuumSourceFacet;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.SuctionGrip;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Turn a connected MachineKit cup into a RobotKit holding-force check. */
 class SuctionCapacityBridge {
@@ -57,7 +57,7 @@ class SuctionCapacityBridge {
     var mountTContact = AssemblyFrames.compose(AssemblyFrames.inverse(solved.mountWorld),
       AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(cupInstanceId, contactConnector)));
     var converted = EndEffectorFrames.toRobotFrame(new machinekit.robotics.ConnectorFrame(mountTContact));
-    var flangeTCup = new Transform3(new Vec3(converted.position.x, converted.position.y, converted.position.z),
+    var flangeTCup = Transform3.from(new Vec3(converted.position.x, converted.position.y, converted.position.z),
       new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w));
     return new SuctionGrip(flangeTCup,
       (cast effectiveArea:Float) * 1e-6,

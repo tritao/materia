@@ -63,9 +63,6 @@ import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.SimulationHarness;
 import robotkit.spatial.FrameTree3;
 import robotkit.spatial.Inertia3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.MassProperties;
 import robotkit.tool.SimulatedGripper;
 import robotkit.tool.SimulatedVacuum;
@@ -74,6 +71,9 @@ import robotkit.tool.SuctionMotionSample;
 import robotkit.tool.ToolGeometry;
 import robotkit.tool.ToolRuntimeSelection;
 import robotkit.tool.WorkpieceLoad;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 import std.bytes.Bytes;
 /** M6 acceptance tests for machinekit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
@@ -283,10 +283,10 @@ class CadBridgeTests {
     var grip = SuctionCapacityBridge.toGrip(effector, "cup", 60, 0.5, 2);
     check(approx(grip.normalCapacityN(), 69, 1e-9), "Schmalz theoretical force yields the documented area at 60 kPa");
     var tool = EndEffectorBridge.toTool(effector, "contact");
-    check(tool.mass > 0.038 && tool.flangeTTcp.translation.z > 0.1,
+    check(tool.mass > 0.038 && tool.flangeTTcp.translation().z > 0.1,
       "catalog parts and hose contribute to the robot tool mass and TCP");
     var load = new WorkpieceLoad("panel", new MassProperties(1, Vec3.zero(), Inertia3.zero()), grip.flangeTCup);
-    var down = new Transform3(Vec3.zero(), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
+    var down = Transform3.from(Vec3.zero(), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
     var resting = new SuctionMotionSample(down, Vec3.zero());
     var accelerated = new SuctionMotionSample(down, new Vec3(15, 0, 0));
     check(SuctionCapacityChecker.checkPath(load, grip, [resting]).safe && !SuctionCapacityChecker.checkPath(load,
@@ -304,7 +304,7 @@ class CadBridgeTests {
     effector.connectPorts("vacuum-cup", "generator", "vacuum", "cup", "vacuum");
     effector.exposePort("air", "generator", "air");
     var grip = SuctionCapacityBridge.toGrip(effector, "cup", 50, 0.5, 2);
-    check(approx(grip.effectiveAreaM2, Math.PI * 18 * 18 * 1e-6, 1e-12) && approx(grip.flangeTCup.translation.z,
+    check(approx(grip.effectiveAreaM2, Math.PI * 18 * 18 * 1e-6, 1e-12) && approx(grip.flangeTCup.translation().z,
       0.018,
       1e-9) && approx(grip.normalCapacityN(),
       50 * Math.PI * 18 * 18 * 1e-3,
@@ -334,8 +334,8 @@ class CadBridgeTests {
       Attached(1, "body", new Vector(10, 0, 20)));
 
     var tool = EndEffectorBridge.toTool(endEffector, "contact");
-    check(approx(tool.flangeTTcp.translation.x, 0, 1e-12) && approx(tool.flangeTTcp.translation.z,
-      0.03, 1e-12) && tool.flangeTTcp.rotation.angularDistance(Quat.identity()) < 1e-9,
+    check(approx(tool.flangeTTcp.translation().x, 0, 1e-12) && approx(tool.flangeTTcp.translation().z,
+      0.03, 1e-12) && tool.flangeTTcp.rotation().angularDistance(Quat.identity()) < 1e-9,
       "contact frame converts from connector +Y to robot +Z");
     check(approx(tool.mass, 3, 1e-12), "attached tube contributes to RobotKit tool mass");
     check(tool.massProperties != null && approx(tool.massProperties.massKg, 3, 1e-12),
@@ -369,7 +369,7 @@ class CadBridgeTests {
     check(centredBox[0].position[0] == 0 && centredBox[0].position[1] == 0 && centredBox[0].position[2] == 0,
       "existing flange-centred Box construction remains valid");
     var inspection = EndEffectorBridge.toTool(endEffector, "inspection");
-    check(inspection.id == "inspection" && inspection.flangeTTcp.translation.norm() < 1e-12,
+    check(inspection.id == "inspection" && inspection.flangeTTcp.translation().norm() < 1e-12,
       "each working frame produces a separate RobotKit tool");
 
     var payloadEffector = new EndEffector();
@@ -398,11 +398,11 @@ class CadBridgeTests {
     for (id in ["short", "long"]) {
       var original = EndEffectorBridge.toTool(set.configuration(id), "contact", null, id + "/contact");
       var restored = EndEffectorBridge.toTool(rebuiltSet.configuration(id), "contact", null, id + "/contact");
-      check(approx(original.flangeTTcp.translation.x, restored.flangeTTcp.translation.x, 1e-12)
-        && approx(original.flangeTTcp.translation.y,
-        restored.flangeTTcp.translation.y,
-        1e-12) && approx(original.flangeTTcp.translation.z,
-        restored.flangeTTcp.translation.z,
+      check(approx(original.flangeTTcp.translation().x, restored.flangeTTcp.translation().x, 1e-12)
+        && approx(original.flangeTTcp.translation().y,
+        restored.flangeTTcp.translation().y,
+        1e-12) && approx(original.flangeTTcp.translation().z,
+        restored.flangeTTcp.translation().z,
         1e-12) && approx(original.mass,
         restored.mass,
         1e-12),
@@ -428,9 +428,9 @@ class CadBridgeTests {
       "configuration-qualified RobotKit tool IDs are distinct");
     var hullBounds = ToolGeometry.bounds(shortTool.collision);
     check(hullBounds.centre.z - hullBounds.halfExtents.z >= -0.001
-      && hullBounds.centre.z + hullBounds.halfExtents.z <= shortTool.flangeTTcp.translation.z + 0.001,
+      && hullBounds.centre.z + hullBounds.halfExtents.z <= shortTool.flangeTTcp.translation().z + 0.001,
       "tool pieces stay forward within tessellation clearance");
-    var tcpX = shortTool.flangeTTcp.transformVector(new Vec3(1, 0, 0));
+    var tcpX = shortTool.flangeTTcp.transformVectorVec(new Vec3(1, 0, 0));
     check(approx(tcpX.x, 1, 1e-9) && approx(tcpX.y, 0, 1e-9) && approx(tcpX.z, 0, 1e-9),
       "cup TCP X retains the flange locating-pin direction");
     var shortBox = EndEffectorBridge.toTool(set.configuration("short"),
@@ -446,7 +446,7 @@ class CadBridgeTests {
             shortBox.collision[0].position[1],
             shortBox.collision[0].position[2]);
         centre != null && approx(centre.z - half.z, 0, 1e-6) && approx(centre.z + half.z,
-          shortTool.flangeTTcp.translation.z,
+          shortTool.flangeTTcp.translation().z,
           1e-6);
       case _:
         false;
@@ -467,10 +467,10 @@ class CadBridgeTests {
     var manipulator = fixture.arm.withTool(tool.flangeTTcp);
     var q = [0.2, -0.4, 0.3, 0.1, -0.2, 0.15];
     var flangePose = fixture.arm.forwardKinematics(q);
-    var expected = flangePose.transformPoint(new Vec3(0, 0, 0.03));
+    var expected = flangePose.transformPointVec(new Vec3(0, 0, 0.03));
     var tcp = manipulator.tcpPose(q);
-    check(approx(tcp.translation.x, expected.x, 1e-9) && approx(tcp.translation.y, expected.y, 1e-9)
-      && approx(tcp.translation.z,
+    check(approx(tcp.translation().x, expected.x, 1e-9) && approx(tcp.translation().y, expected.y, 1e-9)
+      && approx(tcp.translation().z,
       expected.z,
       1e-9),
       "Manipulator.tcpPose places the cup contact at the mounted tool offset");
@@ -505,7 +505,7 @@ class CadBridgeTests {
     check(cup.tool.id == "cup/contact" && gripper.tool.id == "gripper/contact" && cup.tool.id != gripper.tool.id,
       "configuration creates a distinct mounted tool ID");
     check(cup.tool.mass < gripper.tool.mass
-      && cup.tool.flangeTTcp.translation.z < gripper.tool.flangeTTcp.translation.z,
+      && cup.tool.flangeTTcp.translation().z < gripper.tool.flangeTTcp.translation().z,
       "configuration selects its own mass and TCP");
     check(cup.vacuum != null && cup.gripper == null && gripper.gripper != null && gripper.vacuum == null,
       "configuration selects only its bound runtime capabilities");
@@ -696,8 +696,8 @@ class CadBridgeTests {
     changer.transaction.confirmAttached(Int64.ofInt(3));
     changer.transaction.confirmLocked(Int64.ofInt(3));
     check(changer.selection.active() == checkedLongBundle.runtime
-      && checkedLongBundle.runtime.tool.flangeTTcp.translation.z
-      != checkedShortBundle.runtime.tool.flangeTTcp.translation.z && simulatedLock.observation().toolId == "long",
+      && checkedLongBundle.runtime.tool.flangeTTcp.translation().z
+      != checkedShortBundle.runtime.tool.flangeTTcp.translation().z && simulatedLock.observation().toolId == "long",
       "confirmed CAD tool exchange switches the live runtime TCP with measured physical identity");
 
     var independentShort = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "short", "contact").runtime;
@@ -1609,7 +1609,7 @@ class CadBridgeTests {
     var surface = FaceBridge.toWorkSurface(top, "top", "world");
     check(approx(surface.boundary.area(), 6.0, 1e-6), "plain box top face area matches width*depth");
     check(surface.exclusions.length == 0, "plain box face has no inner wires");
-    var worldNormal = surface.frame_T_surface.transformVector(new Vec3(0.0, 0.0, 1.0));
+    var worldNormal = surface.frame_T_surface.transformVectorVec(new Vec3(0.0, 0.0, 1.0));
     check(approx(worldNormal.z, 1.0, 1e-6), "surface local +Z matches the face's own outward (+Z) normal");
     check(surface.surfaceFrameId == "top" && surface.frameId == "world",
       "generated surface keeps the requested id and frame id");
@@ -1685,7 +1685,7 @@ class CadBridgeTests {
     check(surface.exclusions.length == 1, "wall side face has exactly one exclusion, matching its one hosted opening");
     check(approx(surface.exclusions[0].area(), 1.8, 1e-3),
       'the exclusion area matches the window opening (1.2m x 1.5m, got ${surface.exclusions[0].area()})');
-    var worldNormal = surface.frame_T_surface.transformVector(new Vec3(0.0, 0.0, 1.0));
+    var worldNormal = surface.frame_T_surface.transformVectorVec(new Vec3(0.0, 0.0, 1.0));
     check(approx(Math.abs(worldNormal.y), 1.0, 1e-6),
       "wall side face normal points along the wall's thickness (Y) axis");
     check(surface.provenance.designElementId == wall.id.value,
@@ -1704,12 +1704,12 @@ class CadBridgeTests {
     var tree = new FrameTree3();
     BimFrameBridge.registerHierarchy(bim, tree);
     var lookup = tree.lookup(BimFrameBridge.frameName(project.id), BimFrameBridge.frameName(storey.id));
-    check(approx(lookup.translation.x, 0.0, 1e-9) && approx(lookup.translation.y, 0.0, 1e-9),
+    check(approx(lookup.translation().x, 0.0, 1e-9) && approx(lookup.translation().y, 0.0, 1e-9),
       "project->storey frame has no horizontal offset");
-    check(approx(lookup.translation.z, 3.5, 1e-9),
-      'project->storey frame carries the storey base level elevation in meters (got ${lookup.translation.z})');
+    check(approx(lookup.translation().z, 3.5, 1e-9),
+      'project->storey frame carries the storey base level elevation in meters (got ${lookup.translation().z})');
     var siteToBuilding = tree.lookup(BimFrameBridge.frameName(site.id), BimFrameBridge.frameName(building.id));
-    check(approx(siteToBuilding.translation.norm(), 0.0, 1e-9),
+    check(approx(siteToBuilding.translation().norm(), 0.0, 1e-9),
       "site->building frame is identity (no geometry of its own)");
     bim.cad.close();
   }

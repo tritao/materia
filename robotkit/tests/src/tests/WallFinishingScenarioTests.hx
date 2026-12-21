@@ -1,9 +1,8 @@
 package tests;
 
-import motionkit.robot.PlanningLimits;
-
 import RobotKitRuntime;
 import motionkit.planner.SimplePathTiming;
+import motionkit.robot.PlanningLimits;
 import motionkit.robot.ProgramCompiler;
 import processkit.manipulation.WorkPatchPlanner;
 import processkit.motion.SurfacePlanRunner;
@@ -53,11 +52,12 @@ import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationTruthLocalization;
 import robotkit.skill.SkillRunner;
 import robotkit.skill.SkillStatus;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.SpatialOps;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /**
@@ -198,8 +198,8 @@ class WallFinishingScenarioTests {
     // (ground-level) chassis actually executes from -- no separate "floor"
     // is modelled in this synthetic map frame, so there is no inconsistency
     // in the wall's local Y range spanning both sides of Z = 0.
-    var mapTSurfaceRotation = Quat.fromRotationMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
-    var mapTSurface = new Transform3(new Vec3(-0.47, 0.0, 0.0), mapTSurfaceRotation);
+    var mapTSurfaceRotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
+    var mapTSurface = Transform3.from(new Vec3(-0.47, 0.0, 0.0), mapTSurfaceRotation);
     var design = new WorkSurface("finish-wall",
       "map",
       mapTSurface,
@@ -210,7 +210,7 @@ class WallFinishingScenarioTests {
       new Provenance("bim:wall-1", SourceKind.Design));
 
     // -- scan --
-    var trueOffset = new Transform3(new Vec3(0.0, 0.0, 0.004), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.005));
+    var trueOffset = Transform3.from(new Vec3(0.0, 0.0, 0.004), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.005));
     var cloud = SimulatedSurfaceScanner.scan(design,
       trueOffset,
       0.002,
@@ -314,7 +314,7 @@ class WallFinishingScenarioTests {
       var localizationState = localization.state();
       if (localizationState == null) throw "Wall-finishing scenario lost localization after navigation";
       var achieved = localizationState.pose;
-      var actualBaseTransform = Transform3.fromPose2(achieved, 0.0);
+      var actualBaseTransform = SpatialOps.fromPose2(achieved, 0.0);
       var baseTWork = actualBaseTransform.inverse().compose(registeredMapTSurface);
 
       if (backend == 0 && !timingCompared) {
@@ -417,12 +417,12 @@ class WallFinishingScenarioTests {
         var basePoseNow = simulation.robotPose(0);
         var baseTransformNow = Transform3.fromArrays(basePoseNow.position, basePoseNow.rotation);
         var tcpFromFk = baseTransformNow.compose(manipulator.tcpPose(reportedQ));
-        var positionError = tcpFromSim.translation.sub(tcpFromFk.translation).norm();
+        var positionError = tcpFromSim.translation().sub(tcpFromFk.translation()).norm();
         trackingErrors.push(positionError);
         maxPositionTrackingError = Math.max(maxPositionTrackingError, positionError);
         if (sprayer.flow() > 0.0) {
           var surfacePoint = registeredMapTSurface.inverse().compose(tcpFromFk);
-          coverage.markFootprint(new Point2(surfacePoint.translation.x, surfacePoint.translation.y), 0.03);
+          coverage.markFootprint(new Point2(surfacePoint.translation().x, surfacePoint.translation().y), 0.03);
         }
         executeTicks++;
       }
@@ -636,8 +636,8 @@ class WallFinishingScenarioTests {
     scanner.rayCount = 16;
     scanner.maxRange = 5.0;
 
-    var flangeTTcp = new Transform3(new Vec3(0.0, 0.0, 0.08), robotkit.spatial.Quat.identity());
-    var linkTFlange = new Transform3(flangeOffset, robotkit.spatial.Quat.identity());
+    var flangeTTcp = Transform3.from(new Vec3(0.0, 0.0, 0.08), Quat.identity());
+    var linkTFlange = Transform3.from(flangeOffset, Quat.identity());
     return {model: model, profile: profile, arm: arm, flangeTTcp: flangeTTcp, linkTFlange: linkTFlange};
   }
 

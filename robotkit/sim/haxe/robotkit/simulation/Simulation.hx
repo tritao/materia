@@ -16,8 +16,8 @@ import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
-import robotkit.spatial.Vec3;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};

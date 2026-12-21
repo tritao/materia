@@ -1,21 +1,21 @@
-import std.text.StringBuilder;
-import std.bytes.Bytes;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinitionFlattener;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyFrames;
-import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactData;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
-import robotkit.collision.CollisionSceneBuilder;
-import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactData;
+import materia.project.SceneArtifact;
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
+import robotkit.collision.CollisionSceneBuilder.CollisionOwner;
+import robotkit.collision.CollisionSceneBuilder;
+import robotkit.manipulation.Manipulator;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 private typedef RegisteredPiece = {
   var name:String;
@@ -88,9 +88,9 @@ class CellRegistration {
     qz: f.qz,
     qw: f.qw
   };
-  static function transform(f:AssemblyFrame):Transform3 return new Transform3(new Vec3(f.x, f.y, f.z),
+  static function transform(f:AssemblyFrame):Transform3 return Transform3.from(new Vec3(f.x, f.y, f.z),
     new Quat(f.qx, f.qy, f.qz, f.qw));
-  static function pose(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x, f.y, f.z, f.qx,
+  static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx,
     f.qy, f.qz, f.qw);
   static function pieces(scene:SceneArtifactData, ?overrideDoor:Bool):Array<RegisteredPiece> {
     var definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);

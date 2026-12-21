@@ -26,6 +26,9 @@
     },
     "cadbridge": {
       "path": ".."
+    },
+    "spatialkit": {
+      "path": "../../../spatialkit"
     }
   },
   "target": "host"

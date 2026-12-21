@@ -2,13 +2,13 @@ import motionkit.path.PosePath;
 import motionkit.path.WeavePattern;
 import motionkit.path.WeaveProfile;
 import processkit.WeldingPlanRunner;
-import processkit.skill.WeldPlan;
 import processkit.skill.WeldPlan.WeldParameters;
 import processkit.skill.WeldPlan.WeldSegment;
+import processkit.skill.WeldPlan;
 import processkit.tool.WeldBead;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class WeldWeaveTests {
   static var assertions:Int = 0;
@@ -27,8 +27,8 @@ class WeldWeaveTests {
     weave: new WeaveProfile(WeavePattern.Sine, 0.002, 50.0, speed)
   };
   static function path(rotation:Quat, speed:Float):PosePath {
-    var segment = new WeldSegment(new Transform3(new Vec3(0.0, 0.0, 0.0), rotation),
-      new Transform3(new Vec3(0.18, 0.0, 0.0), rotation),
+    var segment = new WeldSegment(Transform3.from(new Vec3(0.0, 0.0, 0.0), rotation),
+      Transform3.from(new Vec3(0.18, 0.0, 0.0), rotation),
       "fillet",
       new Vec3(0.0, 0.0, 1.0));
     return new PosePath(WeldingPlanRunner.FRAME,

@@ -111,8 +111,8 @@ class TendingGraspRegistration {
     var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
     var relative = AssemblyFrames.compose(AssemblyFrames.inverse(physical(sim, base.link)), target);
     var answer = scene.graspManipulator
-      .solve(new robotkit.spatial.Transform3(new robotkit.spatial.Vec3(relative.x, relative.y, relative.z),
-      new robotkit.spatial.Quat(relative.qx, relative.qy, relative.qz, relative.qw)),
+      .solve(Transform3.from(new spatialkit.Vec3(relative.x, relative.y, relative.z),
+      new spatialkit.Quat(relative.qx, relative.qy, relative.qz, relative.qw)),
       from,
       new robotkit.manipulation.IkOptions(1e-9, 1e-8, 200).reaching());
     if (!answer.converged || answer.q.length != 6) throw "Observed grasp/extraction IK failed";
@@ -120,7 +120,7 @@ class TendingGraspRegistration {
   }
   public static function wristAt(scene:TendingElectricSimScene, sim:Simulation, q:Array<Float>):AssemblyFrame {
     var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
-    var local = scene.graspManipulator.forwardKinematics(q), p = local.translation, r = local.rotation;
+    var local = scene.graspManipulator.forwardKinematics(q), p = local.translation(), r = local.rotation;
     return AssemblyFrames.compose(physical(sim, base.link),
       {x: p.x, y: p.y, z: p.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w});
   }

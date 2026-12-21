@@ -1,13 +1,12 @@
 package processkit.skill;
 
-import robotkit.skill.*;
-
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Transform3;
+import robotkit.skill.*;
+import spatialkit.Transform3;
 
 /**
  * Moves the bucket to a target TCP `pose` (chain-base frame) and holds it

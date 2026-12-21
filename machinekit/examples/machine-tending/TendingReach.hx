@@ -47,9 +47,9 @@ import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
 import robotkit.model.JointType;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 typedef TendingReachResult = {
   var cls:CobotClass;
@@ -687,16 +687,16 @@ class TendingReach {
     for (part in millPhysical.parts) if (part.id == "mill/stock") stockHull = part.collisionHull;
     if (stockHull == null) throw "Reach study needs the stock's physical collision hull";
     var grasp = Grasp.find([for (face in stockFaces) {
-      origin: new robotkit.spatial.Vec3(face.origin.x, face.origin.y, face.origin.z),
-      normal: new robotkit.spatial.Vec3(face.normal.x,
+      origin: new Vec3(face.origin.x, face.origin.y, face.origin.z),
+      normal: new Vec3(face.normal.x,
         face.normal.y,
         face.normal.z)
-    }], [for (i in 0...Std.int(stockHull.length / 3)) new robotkit.spatial.Vec3(stockHull[3 * i],
+    }], [for (i in 0...Std.int(stockHull.length / 3)) new Vec3(stockHull[3 * i],
       stockHull[3 * i + 1],
-      stockHull[3 * i + 2])], new robotkit.spatial.Vec3(0,
+      stockHull[3 * i + 2])], new Vec3(0,
       0,
       1), gripper.minimumPartWidth(),
-      gripper.expectedPartWidth, gripper.maximumPartWidth(), gripper.fingerLength, new robotkit.spatial.Vec3(1,
+      gripper.expectedPartWidth, gripper.maximumPartWidth(), gripper.fingerLength, new Vec3(1,
       0,
       0));
     var graspLocal:AssemblyFrame = {
@@ -1257,7 +1257,7 @@ class TendingReach {
           var yaws = graspYaws.copy();
           for (yaw in yaws) {
             var pose = graspFrame(point, graspWorld, yaw);
-            var desiredTool = new Transform3(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
+            var desiredTool = Transform3.from(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
               new Quat(pose.qx, pose.qy, pose.qz, pose.qw));
             var target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
             var solution = arm.solve(target, seed, options);
@@ -1288,7 +1288,7 @@ class TendingReach {
           // before rejecting the machine layout.
           if (selected == null || selectedTarget == null) for (yaw in yaws) {
             var pose = graspFrame(point, graspWorld, yaw);
-            var desiredTool = new Transform3(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
+            var desiredTool = Transform3.from(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
               new Quat(pose.qx, pose.qy, pose.qz, pose.qw));
             var target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
             for (pan in [-Math.PI / 2, 0.0, Math.PI / 2, Math.PI]) {
@@ -1705,7 +1705,7 @@ class TendingReach {
               if (selected != null && !rankEntry) break;
               var reportedPairFailure = false;
               var pose = graspFrame(point, graspWorld, yaw);
-              var desiredTool = new Transform3(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
+              var desiredTool = Transform3.from(new Vec3(point[0] / 1000, point[1] / 1000, point[2] / 1000),
                 new Quat(pose.qx, pose.qy, pose.qz, pose.qw));
               var target = inverse.compose(desiredTool.compose(request.toolOffset.inverse()));
               for (routeSeed in routeSeeds) {
@@ -1733,7 +1733,7 @@ class TendingReach {
                     evaluated.push(attempt.q.copy());
                     if (prepareStaging) {
                       var staging = requests[stagingIndex], stagingPose = graspFrame(staging.point, graspWorld, yaw);
-                      var stagingTool = new Transform3(new Vec3(stagingPose.x / 1000, stagingPose.y / 1000,
+                      var stagingTool = Transform3.from(new Vec3(stagingPose.x / 1000, stagingPose.y / 1000,
                         stagingPose.z / 1000),
                         new Quat(stagingPose.qx, stagingPose.qy, stagingPose.qz, stagingPose.qw));
                       var staged = arm.solve(inverse.compose(stagingTool.compose(staging.toolOffset.inverse())),
@@ -1768,7 +1768,7 @@ class TendingReach {
                   if (paired >= 0) {
                     var destination = requests[paired];
                     var seated = graspFrame(destination.point, graspWorld, yaw);
-                    var desired = new Transform3(new Vec3(seated.x / 1000, seated.y / 1000, seated.z / 1000),
+                    var desired = Transform3.from(new Vec3(seated.x / 1000, seated.y / 1000, seated.z / 1000),
                       new Quat(seated.qx, seated.qy, seated.qz, seated.qw));
                     var insertion = arm.solve(inverse.compose(desired.compose(destination.toolOffset.inverse())),
                       attempt.q,
@@ -1929,13 +1929,13 @@ class TendingReach {
                             tool: request.tool,
                             position: holding.position,
                             target: {
-                              x: world.translation.x * 1000,
-                              y: world.translation.y * 1000,
-                              z: world.translation.z * 1000,
-                              qx: world.rotation.x,
-                              qy: world.rotation.y,
-                              qz: world.rotation.z,
-                              qw: world.rotation.w
+                              x: world.translation().x * 1000,
+                              y: world.translation().y * 1000,
+                              z: world.translation().z * 1000,
+                              qx: world.rotation().x,
+                              qy: world.rotation().y,
+                              qz: world.rotation().z,
+                              qw: world.rotation().w
                             },
                             toolYaw: yaw
                           };
@@ -2182,7 +2182,7 @@ class TendingReach {
       for (v in 0...Std.int(hull.length / 3)) {
         var x = hull[3 * v], y = hull[3 * v + 1], z = hull[3 * v + 2];
         var tx = 2.0 * (r.y * z - r.z * y), ty = 2.0 * (r.z * x - r.x * z), tz = 2.0 * (r.x * y - r.y * x);
-        if ((world.translation.y + (y + r.w * ty + r.z * tx - r.x * tz)) * 1000 > frontMm) return false;
+        if ((world.translation().y + (y + r.w * ty + r.z * tx - r.x * tz)) * 1000 > frontMm) return false;
       }
     }
     return true;
@@ -2226,7 +2226,7 @@ class TendingReach {
             var x = hull[3 * vertex], y = hull[3 * vertex + 1], z = hull[3 * vertex + 2], r = world.rotation;
             // Same operations as transformPoint().y without temporary vectors.
             var tx = 2.0 * (r.y * z - r.z * y), ty = 2.0 * (r.z * x - r.x * z), tz = 2.0 * (r.x * y - r.y * x);
-            var worldY = world.translation.y + (y + r.w * ty + r.z * tx - r.x * tz);
+            var worldY = world.translation().y + (y + r.w * ty + r.z * tx - r.x * tz);
             if (worldY * 1000 > frontMm) {
               outside = false;
               break;
@@ -2255,13 +2255,13 @@ class TendingReach {
   static function checkFixtureDoorSweep(sweeps:Array<ReachEnvironmentHull>, fixture:Array<ReachEnvironmentHull>):Void {
     var description = new CollisionDescription();
     var doorObjects = [for (body in sweeps) description.addFixed(body.id,
-      spatialkit.Transform3.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(posedVertices(body)),
       0,
       0,
       "prismatic door sweep")];
     var fixtureObjects = [for (body in fixture) description.addFixed(body.id,
-      spatialkit.Transform3.identity(),
+      Transform3.identity(),
       CollisionGeometry.Convex(posedVertices(body)),
       1,
       0,
@@ -2324,7 +2324,7 @@ class TendingReach {
     var snapshot = new CellCollisionSnapshot("reach-arm", Transform3.identity(), [], raw);
     for (body in data) switch body.owner {
       case Fixture | Loose if (body.id == body.member):
-        var p = body.pose.translation, q = body.pose.rotation;
+        var p = body.pose.translation(), q = body.pose.rotation;
         snapshot.part({
           member: body.member,
           frame: {x: p.x, y: p.y, z: p.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w},
@@ -2338,7 +2338,7 @@ class TendingReach {
   }
 
   static function metricPose(frame:AssemblyFrame,
-      scale:Float):Transform3 return new Transform3(new Vec3(frame.x * scale, frame.y * scale, frame.z * scale),
+      scale:Float):Transform3 return Transform3.from(new Vec3(frame.x * scale, frame.y * scale, frame.z * scale),
     new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 
   static function mechanismObservations(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
@@ -2351,7 +2351,7 @@ class TendingReach {
       converted.model,
       cadbridge.AssemblySimulationBridge.shapes(converted.model),
       [for (link in converted.model.links)
-      robotkit.kinematics.RobotKinematics.toTransform3(poses.bodyPose(model.bodyIndex(link.id)))],
+      poses.bodyPose(model.bodyIndex(link.id))],
       toolMembers);
     return captured.hulls;
   }
@@ -2550,7 +2550,7 @@ class TendingReach {
     if (localBase == null) throw "Cobot arm has no solved base flange";
     return AssemblyFrames.compose(placement, localBase);
   }
-  static function transform(frame:AssemblyFrame):Transform3 return new Transform3(new Vec3(frame.x / 1000,
+  static function transform(frame:AssemblyFrame):Transform3 return Transform3.from(new Vec3(frame.x / 1000,
     frame.y / 1000, frame.z / 1000),
     new Quat(frame.qx, frame.qy, frame.qz, frame.qw));
 }

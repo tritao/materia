@@ -1,19 +1,19 @@
 package processkit.session;
 
-import std.Int64;
-import processkit.feeding.ScrewFeederDevice;
-import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
-import processkit.feeding.BlowFeedModel;
-import processkit.simulation.SimulatedScrewdriver;
-import processkit.screwdriving.ScrewScenePlan;
+import RobotKitRuntime;
 import materia.project.SceneBlowFeed;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import processkit.feeding.BlowFeedModel;
+import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
+import processkit.feeding.ScrewFeederDevice;
+import processkit.screwdriving.ScrewScenePlan;
+import processkit.simulation.SimulatedScrewdriver;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import RobotKitRuntime;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 /** Places the separated identified body at a named live tool socket; receipt and sealing remain physical. */
 class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepObserver {
@@ -43,12 +43,12 @@ class SimulatedBlowFeed implements ScrewFeederDevice implements SimulationStepOb
         if (job == null
           || identity != job.screw) throw 'Blow-feed "${definition.id}" cannot deposit an unselected screw';
         var receiver = parts.get("project:" + definition.receiver).pose(), part = parts.get("project:" + identity);
-        var live = new Transform3(Vec3.fromArray(receiver.position),
+        var live = Transform3.from(Vec3.fromArray(receiver.position),
           new Quat(receiver.rotation[0], receiver.rotation[1], receiver.rotation[2], receiver.rotation[3]));
         var body = live.compose(socket).compose(ScrewScenePlan.frame(job.socket).inverse())
-          .compose(new Transform3(Vec3.fromArray(part.center),
+          .compose(Transform3.from(Vec3.fromArray(part.center),
           Quat.identity()));
-        part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(body));
+        part.freeBody().setPoseForNextTick(body);
       });
   }
   public function select(job:SceneScrew):ScrewFeederDevice {

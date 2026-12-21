@@ -5,9 +5,9 @@ import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.PathRequest;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Common synthetic TCP line: source frames, existing IK, no hardware performance claim. */
 class ReferenceCartesianReview {
@@ -25,13 +25,13 @@ class ReferenceCartesianReview {
     var arm = new Manipulator(converted.model,
       converted.model.links[0].id,
       tip.id,
-      new Transform3(new Vec3(0, 0, 0.15), Quat.identity()));
+      Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
     var solver = new ReferenceKinematics(arm);
     var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
-    var start = new spatialkit.Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
+    var start = new Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial = solver.solvePose(start, [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
     check(initial != null, '$id cannot reach the common comparison start');
-    var poses = [for (i in 0...21) new spatialkit.Transform3(start.x + 0.001 * i,
+    var poses = [for (i in 0...21) new Transform3(start.x + 0.001 * i,
       start.y,
       start.z,
       start.qx,

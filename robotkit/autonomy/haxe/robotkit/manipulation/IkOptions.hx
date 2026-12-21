@@ -1,8 +1,8 @@
 package robotkit.manipulation;
 
 import kinematicskit.FrameOrientation;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
 
 /** How `KinematicGroup.solve` runs. */
 enum abstract IkMethod(String) to String {
@@ -85,7 +85,7 @@ class IkOptions {
 
   /** Prefers an orientation without adding any hard orientation rows. */
   public function preferringOrientation(rotation:Quat, ?weight:Float = 0.05):IkOptions {
-    if (rotation == null || !Math.isFinite(weight)
+    if (!Math.isFinite(weight)
       || weight <= 0) throw "IK orientation preference needs a rotation and positive finite weight";
     orientationPreference = rotation;
     orientationPreferenceWeight = weight;

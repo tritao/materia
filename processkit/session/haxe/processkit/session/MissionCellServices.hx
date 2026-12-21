@@ -4,7 +4,7 @@ import materia.project.SceneContactRegistration.SceneContactWork;
 import processkit.ProbeMotionPlanner;
 import processkit.perception.ContactRegistrationSequence;
 import robotkit.power.BatteryState;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /**
  * What a mission needs from the kits that model the cell: its collision capture and the contact

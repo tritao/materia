@@ -18,9 +18,9 @@ import robotkit.profile.RobotMobileConfiguration;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.SimulationHarness;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** M2 acceptance tests for robotkit.manipulation: Manipulator, Jacobian, IK, Manipulator. */
@@ -51,12 +51,12 @@ class KinematicsTests {
       var q1 = sample[0], q2 = sample[1];
       var expectedX = 1.0 * Math.cos(q1) + 0.7 * Math.cos(q1 + q2);
       var expectedY = 1.0 * Math.sin(q1) + 0.7 * Math.sin(q1 + q2);
-      check(approx(fk.translation.x, expectedX, 1e-9) && approx(fk.translation.y, expectedY, 1e-9)
-        && approx(fk.translation.z,
+      check(approx(fk.translation().x, expectedX, 1e-9) && approx(fk.translation().y, expectedY, 1e-9)
+        && approx(fk.translation().z,
         0.0,
         1e-9),
         "2R planar arm FK matches the closed-form position");
-      var rpy = fk.rotation.toRollPitchYaw();
+      var rpy = fk.rotation().toRollPitchYaw();
       check(approx(Pose2WrapDiff(rpy.yaw, q1 + q2), 0.0, 1e-9), "2R planar arm FK yaw matches q1 + q2");
     }
   }
@@ -67,12 +67,12 @@ class KinematicsTests {
     var fk = fixture.arm.forwardKinematics(zero);
     var expected = Vec3.zero();
     for (offset in fixture.zeroPoseOffsets) expected = expected.add(offset);
-    check(approx(fk.translation.x, expected.x, 1e-9) && approx(fk.translation.y, expected.y, 1e-9)
-      && approx(fk.translation.z,
+    check(approx(fk.translation().x, expected.x, 1e-9) && approx(fk.translation().y, expected.y, 1e-9)
+      && approx(fk.translation().z,
       expected.z,
       1e-9),
       "UR5-style 6R arm FK at zero pose matches the summed published link offsets");
-    check(fk.rotation.angularDistance(Quat.identity()) < 1e-9, "UR5-style 6R arm has no net rotation at zero pose");
+    check(fk.rotation().angularDistance(Quat.identity()) < 1e-9, "UR5-style 6R arm has no net rotation at zero pose");
     check(fixture.arm.dofCount() == 6, "UR5-style fixture exposes six degrees of freedom");
   }
 
@@ -88,8 +88,8 @@ class KinematicsTests {
       minus[i] -= eps;
       var fkPlus = fixture.arm.forwardKinematics(plus);
       var fkMinus = fixture.arm.forwardKinematics(minus);
-      var linear = fkPlus.translation.sub(fkMinus.translation).scale(1.0 / (2.0 * eps));
-      var angular = logMap(fkMinus.rotation, fkPlus.rotation).scale(1.0 / (2.0 * eps));
+      var linear = fkPlus.translation().sub(fkMinus.translation()).scale(1.0 / (2.0 * eps));
+      var angular = logMap(fkMinus.rotation(), fkPlus.rotation()).scale(1.0 / (2.0 * eps));
       check(approx(analytic[0][i], linear.x, 1e-6) && approx(analytic[1][i], linear.y, 1e-6) && approx(analytic[2][i],
         linear.z,
         1e-6),
@@ -117,10 +117,10 @@ class KinematicsTests {
       check(result.positionError < 1e-4, 'IK position error is within tolerance for target $trial');
       check(result.orientationError < 1e-3, 'IK orientation error is within tolerance for target $trial');
       var achieved = fixture.arm.forwardKinematics(result.q);
-      check(approx(achieved.translation.x, target.translation.x, 1e-3) && approx(achieved.translation.y,
-        target.translation.y,
-        1e-3) && approx(achieved.translation.z,
-        target.translation.z,
+      check(approx(achieved.translation().x, target.translation().x, 1e-3) && approx(achieved.translation().y,
+        target.translation().y,
+        1e-3) && approx(achieved.translation().z,
+        target.translation().z,
         1e-3),
         'IK solution forward-kinematics matches the requested target position for trial $trial');
     }
@@ -129,7 +129,7 @@ class KinematicsTests {
   static function testIKReportsNonConvergence():Void {
     var fixture = buildUR5Fixture();
     var group = fixture.arm.group;
-    var unreachable = new Transform3(new Vec3(100.0, 100.0, 100.0), Quat.identity());
+    var unreachable = Transform3.from(new Vec3(100.0, 100.0, 100.0), Quat.identity());
     var seed = [for (_ in 0...6) 0.0];
     var result = fixture.arm.solve(unreachable, seed, new IkOptions(1e-4, 1e-3, 25, 0.02).flange());
     check(!result.converged, "IK reports non-convergence for an unreachable target instead of throwing");
@@ -176,10 +176,10 @@ class KinematicsTests {
       var q = [for (_ in 0...6)(rng.next() - 0.5) * 4.0];
       for (i in 0...6) state.q[i] = q[i];
       snapshot.evaluate(state);
-      var whole = RobotKinematics.toTransform3(snapshot.framePose(flange));
+      var whole = snapshot.framePose(flange);
       var chain = fixture.arm.forwardKinematics(q);
-      check(whole.translation.sub(chain.translation).norm() < 1e-12
-        && whole.rotation.angularDistance(chain.rotation) < 1e-9,
+      check(whole.translation().sub(chain.translation()).norm() < 1e-12
+        && whole.rotation().angularDistance(chain.rotation()) < 1e-9,
         "the compiled whole model and the Manipulator agree at the flange");
     }
   }
@@ -203,8 +203,8 @@ class KinematicsTests {
     var q = [0.3, 0.8];
     var pose = arm.forwardKinematics(q);
     var a1 = 0.3, a2 = 0.3 + 0.8, a3 = a2 - 0.4;
-    check(approx(pose.translation.x, 0.5 * Math.cos(a1) + 0.5 * Math.cos(a2) + 0.5 * Math.cos(a3), 1e-12)
-      && approx(pose.translation.y,
+    check(approx(pose.translation().x, 0.5 * Math.cos(a1) + 0.5 * Math.cos(a2) + 0.5 * Math.cos(a3), 1e-12)
+      && approx(pose.translation().y,
       0.5 * Math.sin(a1) + 0.5 * Math.sin(a2) + 0.5 * Math.sin(a3),
       1e-12),
       "the follower turns by -0.5 x its leader in the arm's FK");
@@ -234,8 +234,8 @@ class KinematicsTests {
     var q = [0.3, 0.8];
     var pose = arm.forwardKinematics(q);
     var a1 = 0.3, a2 = 0.3 + 0.8, a3 = a2 + 0.5 * 0.3 - 0.25 * 0.8 + 0.1;
-    check(approx(pose.translation.x, 0.5 * Math.cos(a1) + 0.5 * Math.cos(a2) + 0.5 * Math.cos(a3), 1e-12)
-      && approx(pose.translation.y,
+    check(approx(pose.translation().x, 0.5 * Math.cos(a1) + 0.5 * Math.cos(a2) + 0.5 * Math.cos(a3), 1e-12)
+      && approx(pose.translation().y,
       0.5 * Math.sin(a1) + 0.5 * Math.sin(a2) + 0.5 * Math.sin(a3),
       1e-12),
       "the follower turns by the sum of its terms in the arm's FK");
@@ -259,11 +259,11 @@ class KinematicsTests {
     var fixture = buildUR5Fixture();
     var arm = fixture.arm;
     var seed = [0.3, -0.8, 1.1, -0.5, 0.4, 0.2];
-    var target = new Transform3(new Vec3(2.0, 0.9, 0.35), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), Math.PI * 0.5));
+    var target = Transform3.from(new Vec3(2.0, 0.9, 0.35), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), Math.PI * 0.5));
     check(arm.baseMotion() == RootMotion.Fixed, "a robot without base flags has a fixed base");
     var fixed = arm.solve(target, seed, new IkOptions(1e-4, 1e-3, 200).movingBase(Transform3.identity()));
     var fixedBase:Null<Transform3> = fixed.rootPose;
-    check(!fixed.converged && fixedBase != null && (cast fixedBase:Transform3).translation.norm() == 0.0,
+    check(!fixed.converged && fixedBase != null && (cast fixedBase:Transform3).translation().norm() == 0.0,
       "from a fixed base the far target is out of reach and the base stays put");
 
     arm.profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("left", "right", 0.1,
@@ -274,12 +274,12 @@ class KinematicsTests {
     var driven = arm.solve(target, seed, new IkOptions(1e-4, 1e-3, 200).movingBase(Transform3.identity()));
     check(driven.converged && driven.rootPose != null, 'a mobile base drives so the arm reaches (${driven.status})');
     var base:Transform3 = cast driven.rootPose;
-    check(Math.abs(base.translation.z) < 1e-12 && Math.abs(base.rotation.x) < 1e-12
-      && Math.abs(base.rotation.y) < 1e-12,
+    check(Math.abs(base.translation().z) < 1e-12 && Math.abs(base.rotation().x) < 1e-12
+      && Math.abs(base.rotation().y) < 1e-12,
       "the mobile base stays on the floor and upright");
     var tool = base.compose(arm.tcpPose(driven.q));
-    check(tool.translation.sub(target.translation).norm() < 1e-4
-      && tool.rotation.angularDistance(target.rotation) < 1e-3,
+    check(tool.translation().sub(target.translation()).norm() < 1e-4
+      && tool.rotation().angularDistance(target.rotation()) < 1e-3,
       "base pose and joints together put the tool on the target");
 
     arm.profile.mobileBase = null;
@@ -288,7 +288,7 @@ class KinematicsTests {
     var floating = arm.solve(target, seed, new IkOptions(1e-4, 1e-3, 200).movingBase(Transform3.identity()));
     var floatingBase = floating.rootPose;
     check(floating.converged && floatingBase != null
-      && floatingBase.compose(arm.tcpPose(floating.q)).translation.sub(target.translation).norm() < 1e-4,
+      && floatingBase.compose(arm.tcpPose(floating.q)).translation().sub(target.translation()).norm() < 1e-4,
       'a floating base reaches it too (${floating.status})');
   }
 

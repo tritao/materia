@@ -1,7 +1,7 @@
 package robotkit.manipulation;
 
 import kinematicskit.KinematicStatus;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 /** Outcome of one `Manipulator` IK solve; never thrown for non-convergence. */
 class IKResult {

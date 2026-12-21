@@ -2,8 +2,8 @@ package motionkit.robot;
 
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.Joint;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** A necessary reach condition, independent of joint limits and IK seeds.
  * Fixed spans between revolute pivots retain their length at every posture.
@@ -48,8 +48,8 @@ class RevoluteReachBound {
       var childFrame = Transform3.fromArrays(joint.childFramePosition, joint.childFrameRotation);
       var pivot = zero.compose(parentFrame);
       if (joint.type != robotkit.model.JointType.Fixed) {
-        pivots.push(pivot.translation);
-        axes.push(pivot.rotation.rotate(Vec3.fromArray(joint.axis).normalized()));
+        pivots.push(pivot.translation());
+        axes.push(pivot.rotation().rotate(Vec3.fromArray(joint.axis).normalized()));
       }
       zero = pivot.compose(childFrame.inverse());
     }
@@ -87,7 +87,7 @@ class RevoluteReachBound {
       var rootToTcp = zero.compose(Transform3.fromArrays(frame.position, frame.rotation)).compose(group.flangeTTcp);
       return new RevoluteReachBound(centre,
         radius,
-        rootToTcp.inverse().transformPoint(pivots[pivots.length - 1]),
+        rootToTcp.inverse().transformPointVec(pivots[pivots.length - 1]),
         path.length + 1);
     }
     return null;
@@ -100,12 +100,12 @@ class RevoluteReachBound {
       fullOrientation:Bool,
       toolAxisFixed:Bool = false):Bool {
     var offset = tcpToPivot.norm();
-    var point = fullOrientation ? target.transformPoint(tcpToPivot) : target.translation;
+    var point = fullOrientation ? target.transformPointVec(tcpToPivot) : target.translation();
     var allowance = positionTolerance + (fullOrientation ? orientationTolerance * offset : offset);
     if (!fullOrientation && toolAxisFixed) {
       // Free spin changes only the perpendicular offset. The axial component
       // stays on the requested tool axis, up to its angular tolerance.
-      point = target.transformPoint(new Vec3(0, 0, tcpToPivot.z));
+      point = target.transformPointVec(new Vec3(0, 0, tcpToPivot.z));
       allowance = positionTolerance + Math.sqrt(tcpToPivot.x
         * tcpToPivot.x + tcpToPivot.y * tcpToPivot.y) + orientationTolerance * Math.abs(tcpToPivot.z);
     }

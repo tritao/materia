@@ -1,8 +1,8 @@
 import processkit.WeldPassPath;
 import processkit.skill.WeldPlan.WeldSegment;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 class WeldPassPathTests {
   static var checks:Int = 0;
@@ -10,7 +10,7 @@ class WeldPassPathTests {
     checks++;
     if (!value) throw message;
   }
-  static function point(x:Float, y:Float):Transform3 return new Transform3(new Vec3(x, y, 0), Quat.identity());
+  static function point(x:Float, y:Float):Transform3 return Transform3.from(new Vec3(x, y, 0), Quat.identity());
   public static function run():Void {
     var corners = [point(0, 0), point(0.04, 0), point(0.04, 0.04), point(0, 0.04)];
     var segments = [for (index in 0...4) new WeldSegment(corners[index],
@@ -25,9 +25,9 @@ class WeldPassPathTests {
     var shifted = WeldPassPath.offset(segments, faces, 0.002, 0.003);
     for (index in 0...4) {
       var segment = shifted[index], next = shifted[(index + 1) % 4];
-      check(segment.stop.translation.sub(next.start.translation).norm() < 1e-10, "offset loop remains connected");
+      check(segment.stop.translation().sub(next.start.translation()).norm() < 1e-10, "offset loop remains connected");
       check(Math.abs(segment.length() - 0.046) < 1e-10, "outward face offset expands perimeter by derived mitres");
-      check(Math.abs(segment.start.translation.z - 0.002) < 1e-10, "first face offset lifts every corner");
+      check(Math.abs(segment.start.translation().z - 0.002) < 1e-10, "first face offset lifts every corner");
       check(segment.name == segments[index].name && segment.open == segments[index].open,
         "CAD seam metadata is retained");
     }

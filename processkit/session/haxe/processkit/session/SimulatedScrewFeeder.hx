@@ -1,19 +1,19 @@
 package processkit.session;
 
-import std.Int64;
-import processkit.feeding.ScrewFeederDevice;
-import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
-import processkit.feeding.ScrewFeederModel;
+import RobotKitRuntime;
 import materia.project.SceneScrewFeeder;
+import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
+import processkit.feeding.ScrewFeederDevice;
+import processkit.feeding.ScrewFeederModel;
+import processkit.screwdriving.ScrewScenePlan;
+import processkit.simulation.SimulatedScrewdriver;
+import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.runtime.RobotRuntime;
-import processkit.simulation.SimulatedScrewdriver;
-import processkit.screwdriving.ScrewScenePlan;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import RobotKitRuntime;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 /** Deposits identified inventory into a supported CAD nest; presence still comes from physical geometry. */
 class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFeederDevice {
@@ -41,12 +41,12 @@ class SimulatedScrewFeeder implements SimulationStepObserver implements ScrewFee
       definition.trackDelay, definition.deliveryDelay, definition.deliveryTimeout, runtime.sourceClockId, present,
       (id) -> {
         var part = parts.get("project:" + id), nest = parts.get("project:" + definition.presenter).pose();
-        var frame = new Transform3(Vec3.fromArray(nest.position),
+        var frame = Transform3.from(Vec3.fromArray(nest.position),
           new Quat(nest.rotation[0], nest.rotation[1], nest.rotation[2], nest.rotation[3]));
         var target =
-          frame.compose(ScrewScenePlan.frame(definition.deposit)).compose(new Transform3(Vec3.fromArray(part.center),
+          frame.compose(ScrewScenePlan.frame(definition.deposit)).compose(Transform3.from(Vec3.fromArray(part.center),
           Quat.identity()));
-        part.freeBody().setPoseForNextTick(ScrewScenePlan.pose(target));
+        part.freeBody().setPoseForNextTick(target);
       });
   }
   public function select(identity:String):ScrewFeederDevice {

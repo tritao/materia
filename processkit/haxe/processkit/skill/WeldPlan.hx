@@ -1,10 +1,10 @@
 package processkit.skill;
 
 import robotkit.skill.*;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 
 /**
  * How a weld is run: the arc (wire speed in metres per minute, voltage in volts), the travel speed along the path
@@ -39,14 +39,14 @@ class WeldSegment {
 
   public function new(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3) {
     if (start == null || stop == null) throw "A weld segment needs a start and a stop";
-    if (!(stop.translation.sub(start.translation).norm() > 1e-6)) throw "A weld segment needs a length";
+    if (!(stop.translation().sub(start.translation()).norm() > 1e-6)) throw "A weld segment needs a length";
     this.start = start;
     this.stop = stop;
     this.name = name == null ? "" : name;
     this.open = open;
   }
 
-  public function length():Float return stop.translation.sub(start.translation).norm();
+  public function length():Float return stop.translation().sub(start.translation()).norm();
 }
 
 /**
@@ -71,8 +71,8 @@ class WeldPlan {
   public function new(segments:Array<WeldSegment>, parameters:WeldParameters) {
     if (segments == null
       || segments.length == 0 || parameters == null) throw "A weld plan needs segments and parameters";
-    for (index in 1...segments.length) if (segments[index].start.translation.sub(segments[index
-      - 1].stop.translation).norm() > JOIN) throw 'Weld segment $index does not start where the one before it ends';
+    for (index in 1...segments.length) if (segments[index].start.translation().sub(segments[index
+      - 1].stop.translation()).norm() > JOIN) throw 'Weld segment $index does not start where the one before it ends';
     if (!(parameters.wireSpeed > 0)
       || !(parameters.voltage > 0) || !(parameters.travelSpeed > 0) || !(parameters.approach > 0)
       || !(parameters.startDwell >= 0) || !(parameters.craterDwell >= 0) || !(parameters.burnback
@@ -103,14 +103,15 @@ class WeldPlan {
     var reversedSegments:Array<WeldSegment> = [];
     for (index in 0...this.segments.length) {
       var segment = this.segments[this.segments.length - index - 1];
-      var travel = segment.stop.translation.sub(segment.start.translation).normalized();
+      var travel = segment.stop.translation().sub(segment.start.translation()).normalized();
       function reversed(rotation:Quat):Quat {
         var wire = rotation.rotate(new Vec3(0.0, 0.0, 1.0));
         var crossSection = wire.sub(travel.scale(wire.dot(travel))).normalized();
         return Quat.fromAxisAngle(crossSection, Math.PI).multiply(rotation);
       }
-      reversedSegments.push(new WeldSegment(new Transform3(segment.stop.translation, reversed(segment.stop.rotation)),
-        new Transform3(segment.start.translation, reversed(segment.start.rotation)),
+      reversedSegments.push(new WeldSegment(Transform3.from(segment.stop.translation(),
+        reversed(segment.stop.rotation())),
+        Transform3.from(segment.start.translation(), reversed(segment.start.rotation())),
         segment.name,
         segment.open));
     }
@@ -122,6 +123,6 @@ class WeldPlan {
     new WeldSegment(frame_T_this.compose(segment.start),
     frame_T_this.compose(segment.stop),
     segment.name,
-    segment.open == null ? null : frame_T_this.transformVector(segment.open))],
+    segment.open == null ? null : frame_T_this.transformVectorVec(segment.open))],
     parameters);
 }

@@ -129,9 +129,12 @@ struct Quat implements Hashable {
 
   /** Angle in radians between the rotations represented by this and `other`. */
   public function angularDistance(other:Quat):Float {
-    var d = Math.abs(dot(other));
-    if (d > 1.0) d = 1.0;
-    return 2.0 * Math.acos(d);
+    // Relative quaternion avoids acos magnifying unit-norm roundoff near zero.
+    var rx = w * other.x - x * other.w - y * other.z + z * other.y;
+    var ry = w * other.y + x * other.z - y * other.w - z * other.x;
+    var rz = w * other.z - x * other.y + y * other.x - z * other.w;
+    var rw = Math.abs(dot(other));
+    return 2.0 * Math.atan2(Math.sqrt(rx * rx + ry * ry + rz * rz), rw);
   }
 
   public function slerp(other:Quat, t:Float):Quat {

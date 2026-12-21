@@ -1,9 +1,9 @@
 package robotkit.manipulation;
 
-import robotkit.spatial.Vec3;
 import robotkit.tool.MassProperties;
 import robotkit.tool.Tool;
 import robotkit.tool.WorkpieceLoad;
+import spatialkit.Vec3;
 
 /** Sample a joint path against a robot's static carried-load chart. Gravity
  * is in base -Z; acceleration and dynamic joint torques are outside this check. */
@@ -19,8 +19,8 @@ class PayloadChecker {
     if (manipulator == null
       || tool == null || chart == null || waypoints == null || waypoints.length == 0 || !Math.isFinite(maxJointStep)
       || maxJointStep <= 0) throw "Payload check requires a manipulator, tool, chart, path and positive joint step";
-    if (tool.flangeTTcp.translation.sub(manipulator.flangeTTcp.translation).norm() > 1e-6
-      || tool.flangeTTcp.rotation.angularDistance(manipulator.flangeTTcp.rotation)
+    if (tool.flangeTTcp.translation().sub(manipulator.flangeTTcp.translation()).norm() > 1e-6
+      || tool.flangeTTcp.rotation().angularDistance(manipulator.flangeTTcp.rotation())
       > 1e-6) throw "Payload check tool TCP does not match the manipulator TCP";
     if (tool.massProperties == null) throw "Payload check requires the tool's centre of mass, not mass alone";
     var load:MassProperties = cast tool.massProperties;
@@ -55,7 +55,7 @@ class PayloadChecker {
           fraction,
           'Carried mass ${load.massKg} kg exceeds ${limit.maxMassKg} kg',
           checked);
-        var offset = pose.transformVector(load.centerOfMass);
+        var offset = pose.transformVectorVec(load.centerOfMass);
         var gravity = new Vec3(0, 0, -GRAVITY * load.massKg);
         var moment = offset.cross(gravity).norm();
         if (moment > limit.maxFlangeMomentNm + 1e-9) return new PayloadCheckResult(false,

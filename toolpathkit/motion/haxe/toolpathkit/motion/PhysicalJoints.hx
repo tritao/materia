@@ -3,8 +3,8 @@ package toolpathkit.motion;
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;
 import robotkit.simulation.Simulation;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Vec3;
 
 /**
  * Where physics has some of a robot's joints, read from its links: a device robot's snapshot is the device's

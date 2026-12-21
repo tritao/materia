@@ -8,9 +8,9 @@ import processkit.work.Polygon2;
 import processkit.work.WorkSurface;
 import robotkit.perception.PlaneFit;
 import robotkit.perception.SeededRandom;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** M7 acceptance tests for robotkit.perception + robotkit.work: PlaneFit, SurfaceRegistration, DeviationMap. */
@@ -31,7 +31,7 @@ class PerceptionTests {
     var design = buildWallSurface();
     var injectedOffset = 0.014;
     var injectedYaw = degToRad(0.3);
-    var trueTransform = new Transform3(new Vec3(0.0, 0.0, injectedOffset),
+    var trueTransform = Transform3.from(new Vec3(0.0, 0.0, injectedOffset),
       Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), injectedYaw));
 
     // A modest bow (a much larger one is exercised in testDeviationMapReflectsBow)
@@ -80,7 +80,7 @@ class PerceptionTests {
 
   static function testOversizeCorrectionRejected():Void {
     var design = buildWallSurface();
-    var trueTransform = new Transform3(new Vec3(0.0, 0.0, 0.5), Quat.identity());
+    var trueTransform = Transform3.from(new Vec3(0.0, 0.0, 0.5), Quat.identity());
     var cloud = SimulatedSurfaceScanner.scan(design, trueTransform, 0.0, 0.1, 0.001, 11, Int64.ofInt(0));
     var result = SurfaceRegistration.register(design, cloud, 3);
 

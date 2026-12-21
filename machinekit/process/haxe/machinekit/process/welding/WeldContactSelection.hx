@@ -1,24 +1,24 @@
 package machinekit.process.welding;
 
 import cadkit.modeling.Vector;
-import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeGeometry.WeldProbeFace;
+import machinekit.welding.WeldProbeGeometry;
 import machinekit.welding.WeldProbeParkingBounds.WeldProbeRegionBounds;
-import machinekit.welding.WeldProbePatterns;
 import machinekit.welding.WeldProbePatterns.WeldProbeStage;
-import machinekit.welding.WeldProbeUncertainty;
+import machinekit.welding.WeldProbePatterns;
 import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
+import machinekit.welding.WeldProbeUncertainty;
 import materia.project.SceneContactRegistration.SceneContactWork;
-import processkit.ContactProbeRunner;
 import processkit.ContactProbeRunner.ContactProbeRequest;
+import processkit.ContactProbeRunner;
 import processkit.ProbeMotionPlanner;
 import processkit.ProbePosePlanner;
 import processkit.perception.ContactPoseEnvelope;
 import processkit.perception.ContactRegistrationPrecision;
-import processkit.perception.ContactRegistrationSequence;
 import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import processkit.perception.ContactRegistrationSequence;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.bytes.BytesBuffer;
 
 /** Bridge saved nominal CAD patches to measured registration and checked arm probe preparation. */
@@ -74,8 +74,8 @@ class WeldContactSelection {
           // Screen nearby points with one inexpensive free-roll branch. Full
           // branch search and its motion/corridor proof belong to selected probes.
           return (face, point, bounds) -> {
-            var lift = prepare.checkedApproachLift(estimate.transformPoint(metres(point)),
-              estimate.rotation.rotate(direction(face.normal)),
+            var lift = prepare.checkedApproachLift(estimate.transformPointVec(metres(point)),
+              estimate.rotation().rotate(direction(face.normal)),
               bounds.normalTravel * 0.001,
               start,
               0.04,
@@ -86,8 +86,8 @@ class WeldContactSelection {
           };
         }
         return (face, point, bounds) -> {
-          var lift = prepare.observedApproachLift(estimate.transformPoint(metres(point)),
-            estimate.rotation.rotate(direction(face.normal)),
+          var lift = prepare.observedApproachLift(estimate.transformPointVec(metres(point)),
+            estimate.rotation().rotate(direction(face.normal)),
             bounds.normalTravel * 0.001,
             start,
             0.01,
@@ -231,8 +231,8 @@ class WeldContactSelection {
             var from = start;
             for (point in stage.points) {
               var bounds = provider.region(stage.face, point);
-              var rootPoint = estimate.transformPoint(metres(point));
-              var rootNormal = estimate.rotation.rotate(normal);
+              var rootPoint = estimate.transformPointVec(metres(point));
+              var rootNormal = estimate.rotation().rotate(normal);
               var screenedLift = screenedLifts.get(pointKey(geometry.faces.indexOf(stage.face), point));
               var initialLift = screenedLift == null ? 0.0 : cast screenedLift;
               var checked = discover ? prepare.prepare(rootPoint,
@@ -252,7 +252,7 @@ class WeldContactSelection {
                 initialLift);
               var denominator = rootNormal.dot(checked.direction);
               if (Math.abs(denominator) < 1e-8) throw "Prepared sensing ray is tangent to its selected CAD plane";
-              var planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation)) / denominator;
+              var planeTravel = rootNormal.dot(rootPoint.sub(checked.approach.translation())) / denominator;
               if (!Math.isFinite(planeTravel) || planeTravel <= 0 || planeTravel
                 > checked.distance + 1e-8) throw "Selected CAD contact plane lies outside its checked sensing corridor";
               // A displaced surface can trigger touch before the nominal CAD plane.

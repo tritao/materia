@@ -1,8 +1,9 @@
 package robotkit.perception;
 
+import spatialkit.Vec3;
 
 
-import robotkit.spatial.Vec3;
+
 
 /**
  * A fitted plane `normal . x = offset` (both expressed in the cloud's own

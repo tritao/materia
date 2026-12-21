@@ -5,7 +5,7 @@ import motionkit.kinematics.IkTolerance;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseMath;
 import robotkit.manipulation.IkOptions;
-import robotkit.spatial.Quat;
+import spatialkit.Quat;
 import spatialkit.Transform3;
 
 /** The hard tool task shared by pose IK, differential IK and path checks. */

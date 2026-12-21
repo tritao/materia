@@ -1,40 +1,34 @@
-import motionkit.robot.PlanningLimits;
-import motionkit.robot.HandlingPlanRunner;
-import robotkit.manipulation.Manipulator;
-import robotkit.model.Frame;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import robotkit.spatial.Vec3;
-import std.Int64;
 import machinekit.assembly.LinearAxis;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
 import motionkit.robot.AxisKinematics;
-import machinekit.motionbridge.MachineKitRobotCompiler;
+import motionkit.robot.HandlingPlanRunner;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.PlanCheck.PlanCheckOptions;
+import motionkit.robot.PlanCheck;
+import motionkit.robot.PlanCheckSummary;
+import motionkit.robot.PlanningLimits;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import motionkit.robot.PlanCheck;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
-import motionkit.robot.PlanCheckSummary;
 import motionkit.robot.StepperSlip;
-import robotkit.core.CoupledJoint;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.PlanDiagnostic;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import motionkit.robot.ManipulatorMotion;
+import robotkit.core.CoupledJoint;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.Actuator;
-import robotkit.model.Encoder;
-import robotkit.model.EncoderKind;
-import robotkit.runtime.EncoderMonitor;
-import robotkit.simulation.SimulationHarness;
-import robotkit.simulation.SimulatedRobot;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.ActuatorDrive.StepperDrive;
+import robotkit.model.Encoder;
+import robotkit.model.EncoderKind;
+import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointCoupling;
 import robotkit.model.JointLimits;
@@ -44,6 +38,12 @@ import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.model.TorqueSpeedCurve;
 import robotkit.model.Transmission;
+import robotkit.runtime.EncoderMonitor;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Vec3;
+import std.Int64;
 
 /**
  * The plan check against a one-axis machine: a 10 kg slide on a Tr10 x 2 screw (pi * 1000 rad per
@@ -544,7 +544,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     }
     var contact = new Vec3(0.04, 0.03, 0.06);
     var free = runner.program(contact, true).ops;
-    var fixed = runner.program(contact, true, robotkit.spatial.Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2)).ops;
+    var fixed = runner.program(contact, true, spatialkit.Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2)).ops;
     switch free[0] {
       case MoveL(_, _, _, _, freedom):
         check(freedom == motionkit.path.OrientationPolicy.FreeAboutTool, "ordinary handling leaves spin free");

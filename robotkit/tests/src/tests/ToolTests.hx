@@ -13,9 +13,6 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.spatial.Inertia3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import robotkit.tool.MassProperties;
 import robotkit.tool.SimulatedSprayer;
 import robotkit.tool.SuctionCapacityChecker;
@@ -23,6 +20,9 @@ import robotkit.tool.SuctionGrip;
 import robotkit.tool.SuctionMotionSample;
 import robotkit.tool.Tool;
 import robotkit.tool.WorkpieceLoad;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** M3 acceptance tests for robotkit.tool: Tool/TCP offsets and simulated capability state. */
@@ -46,21 +46,21 @@ class ToolTests {
     // Single revolute joint about +Z; a tool offset of 0.2m along local +X
     // at the flange should land at +Y once the arm has rotated 90 degrees.
     var fixture = buildSingleJointFixture();
-    var tool = new Tool("probe", "probe", new Transform3(new Vec3(0.2, 0.0, 0.0), Quat.identity()), [], 0.1);
+    var tool = new Tool("probe", "probe", Transform3.from(new Vec3(0.2, 0.0, 0.0), Quat.identity()), [], 0.1);
     var manipulator = fixture.arm.withTool(tool.flangeTTcp);
 
     var zero = manipulator.tcpPose([0.0]);
-    check(approx(zero.translation.x, 1.2, 1e-9) && approx(zero.translation.y, 0.0, 1e-9),
+    check(approx(zero.translation().x, 1.2, 1e-9) && approx(zero.translation().y, 0.0, 1e-9),
       "TCP pose at zero joint angle offsets straight out along the flange's +X");
 
     var rotated = manipulator.tcpPose([Math.PI * 0.5]);
-    check(approx(rotated.translation.x, 0.0, 1e-9) && approx(rotated.translation.y, 1.2, 1e-9),
+    check(approx(rotated.translation().x, 0.0, 1e-9) && approx(rotated.translation().y, 1.2, 1e-9),
       "TCP pose rotates the tool offset with the flange, landing at +Y after a 90deg turn");
   }
 
   static function testIkToTcpTarget():Void {
     var fixture = buildUR5Fixture();
-    var tool = new Tool("sprayer", "sprayer", new Transform3(new Vec3(0.0, 0.0, 0.08), Quat.identity()));
+    var tool = new Tool("sprayer", "sprayer", Transform3.from(new Vec3(0.0, 0.0, 0.08), Quat.identity()));
     var manipulator = fixture.arm.withTool(tool.flangeTTcp);
 
     var qTrue = [0.3, -0.6, 0.9, -0.4, 0.5, -0.2];
@@ -69,13 +69,13 @@ class ToolTests {
     var result = manipulator.solve(target, seed, new IkOptions(1e-4, 1e-3, 100, 0.02));
     check(result.converged, "IK to a TCP target converges");
     var achieved = manipulator.tcpPose(result.q);
-    check(approx(achieved.translation.x, target.translation.x, 1e-3) && approx(achieved.translation.y,
-      target.translation.y,
-      1e-3) && approx(achieved.translation.z,
-      target.translation.z,
+    check(approx(achieved.translation().x, target.translation().x, 1e-3) && approx(achieved.translation().y,
+      target.translation().y,
+      1e-3) && approx(achieved.translation().z,
+      target.translation().z,
       1e-3),
       "IK solution's TCP pose matches the requested TCP target position");
-    check(achieved.rotation.angularDistance(target.rotation) < 1e-3,
+    check(achieved.rotation().angularDistance(target.rotation()) < 1e-3,
       "IK solution's TCP pose matches the requested TCP target orientation");
   }
 
@@ -94,7 +94,7 @@ class ToolTests {
     var flange = model.addFrame(new Frame("flange", parent));
     var group = new Manipulator(model, base.id, flange.id);
     var seed = [0.0, 0.0, 0.0];
-    var spun = new Transform3(new Vec3(0.2, -0.3, 0.1), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.7));
+    var spun = Transform3.from(new Vec3(0.2, -0.3, 0.1), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.7));
     var axisOptions = new IkOptions().freedom(Axis(0, 0, 1));
     var copied = axisOptions.copy();
     axisOptions.freedom(Full, 1);
@@ -102,26 +102,26 @@ class ToolTests {
     var axis = group.solve(spun, seed, copied);
     check(axis.converged && axis.positionError < 1e-4 && axis.orientationError < 1e-3,
       "XYZ follows a tool-Z task while leaving unreachable spin free");
-    check(group.tcpPose(axis.q).rotation.angularDistance(spun.rotation) > 0.6,
+    check(group.tcpPose(axis.q).rotation().angularDistance(spun.rotation()) > 0.6,
       "Free spin is not secretly solved as a full orientation");
     var full = group.solve(spun, seed, new IkOptions());
     check(!full.converged && full.orientationError > 0.6,
       "The same XYZ target fails when spin is a hard orientation row");
-    var tilted = new Transform3(spun.translation, Quat.fromAxisAngle(new Vec3(1, 0, 0), 0.4));
+    var tilted = Transform3.from(spun.translation(), Quat.fromAxisAngle(new Vec3(1, 0, 0), 0.4));
     var free = group.solve(tilted, seed, new IkOptions().freedom(Free));
     check(free.converged && free.positionError < 1e-4 && free.orientationError == 0.0,
       "Position-only XYZ task drops every orientation row");
     var tiltedAxis = group.solve(tilted, seed, copied);
     check(!tiltedAxis.converged && tiltedAxis.orientationError > 0.3,
       "Tool-axis task retains unreachable tilt as an orientation residual");
-    var masked = group.solve(new Transform3(new Vec3(0.25, 0.4, -0.6), Quat.identity()),
+    var masked = group.solve(Transform3.from(new Vec3(0.25, 0.4, -0.6), Quat.identity()),
       seed,
       new IkOptions().freedom(Free, 1));
     check(masked.converged && approx(masked.q[0], 0.25, 1e-4) && approx(masked.q[1], 0, 1e-12) && approx(masked.q[2],
       0,
       1e-12),
       "A selected position axis moves only its constrained XYZ DOF");
-    var worldMasked = group.solve(new Transform3(new Vec3(0.15, -0.4, 0.7), Quat.identity()),
+    var worldMasked = group.solve(Transform3.from(new Vec3(0.15, -0.4, 0.7), Quat.identity()),
       seed,
       new IkOptions().freedom(Free, 1).movingBase(Transform3.identity(), 0));
     check(worldMasked.converged && approx(worldMasked.q[0], 0.15, 1e-4) && approx(worldMasked.q[1], 0, 1e-12)
@@ -129,8 +129,8 @@ class ToolTests {
       0,
       1e-12),
       "World-target moving-base solve receives the selected position and orientation rows");
-    var preference = new IkOptions().freedom(Axis(0, 0, 1)).preferringOrientation(spun.rotation, 0.2).copy();
-    check(preference.orientationPreference == spun.rotation && preference.orientationPreferenceWeight == 0.2,
+    var preference = new IkOptions().freedom(Axis(0, 0, 1)).preferringOrientation(spun.rotation(), 0.2).copy();
+    check(preference.orientationPreference == spun.rotation() && preference.orientationPreferenceWeight == 0.2,
       "Copied IK options preserve their immutable soft orientation preference");
   }
 
@@ -156,7 +156,7 @@ class ToolTests {
     var tool = new MassProperties(2.0, new Vec3(0.1, 0, 0), new Inertia3(0.02, 0, 0, 0.03, 0, 0.04));
     var part = new WorkpieceLoad("pick-a",
       new MassProperties(1.0, new Vec3(0.1, 0, 0), new Inertia3(0.01, 0, 0, 0.02, 0, 0.01)),
-      new Transform3(new Vec3(0, 0.2, 0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5)));
+      Transform3.from(new Vec3(0, 0.2, 0), Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI * 0.5)));
     var combined = tool.combined(part.atFlange());
     check(approx(combined.massKg, 3.0, 1e-12) && approx(combined.centerOfMass.x, 1.0 / 15.0, 1e-12)
       && approx(combined.centerOfMass.y,
@@ -216,7 +216,7 @@ class ToolTests {
 
   static function testSuctionCapacityAcrossMotion():Void {
     var part = new WorkpieceLoad("panel", new MassProperties(2.0, Vec3.zero(), Inertia3.zero()), Transform3.identity());
-    var down = new Transform3(Vec3.zero(), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
+    var down = Transform3.from(Vec3.zero(), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
     var area = Math.PI * 0.02 * 0.02;
     var grip = new SuctionGrip(down, area, 60, 0.5, 2.0);
     var staticSample = new SuctionMotionSample(Transform3.identity(), Vec3.zero());
@@ -242,7 +242,7 @@ class ToolTests {
     var weakVacuum = SuctionCapacityChecker.checkPath(part, new SuctionGrip(down, area, 10, 0.5, 2.0), [staticSample]);
     check(!weakVacuum.safe && weakVacuum.worstNormalMarginN < 0,
       "Low cup vacuum fails even with no commanded acceleration");
-    var sidewaysCup = new Transform3(Vec3.zero(), Quat.fromAxisAngle(new Vec3(0, 1, 0), Math.PI * 0.5));
+    var sidewaysCup = Transform3.from(Vec3.zero(), Quat.fromAxisAngle(new Vec3(0, 1, 0), Math.PI * 0.5));
     var vertical = SuctionCapacityChecker.checkPath(part,
       new SuctionGrip(sidewaysCup, area, 60, 0.5, 2.0),
       [staticSample]);

@@ -401,7 +401,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     goal[0] += 1.2;
     var halfway = START.copy();
     halfway[0] += 0.6;
-    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPoint(new robotkit.spatial.Vec3(0, D6, -0.09));
+    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
     var description = new CollisionDescription();
     var bodies = ModelBodies.describe(description, model, "ur", 0, arm.stateOf(START), "start", true);
     description.addObject("torch",
@@ -514,7 +514,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     // The post stands where the torch passes halfway round.
     var halfway = START.copy();
     halfway[0] += 0.6;
-    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPoint(new robotkit.spatial.Vec3(0, D6, -0.09));
+    var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
     var post:collisionkit.CollisionDescription = CollisionClearance.convex("post",
       "base_link",
       WeldPlanningTests.box(tip.x - 0.03, tip.x + 0.03, tip.y - 0.03, tip.y + 0.03, 0.0, tip.z + 0.05),

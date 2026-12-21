@@ -3,21 +3,21 @@ package processkit;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.robot.CompiledProgram;
-import robotkit.manipulation.ClearanceWorld;
-import processkit.skill.WeldPlan;
-import processkit.skill.WeldPlan.WeldSegment;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
 import processkit.WeldCorner.WristLimits;
+import processkit.skill.WeldPlan.WeldSegment;
+import processkit.skill.WeldPlan;
+import robotkit.manipulation.ClearanceWorld;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose). */
 class WeldEntry {
   public final name:String;
   public final joints:Array<Float>;
-  public final moves:Array<spatialkit.Transform3>;
+  public final moves:Array<Transform3>;
 
-  public function new(name:String, joints:Array<Float>, moves:Array<spatialkit.Transform3>) {
+  public function new(name:String, joints:Array<Float>, moves:Array<Transform3>) {
     this.name = name;
     this.joints = joints;
     this.moves = moves;
@@ -33,7 +33,7 @@ class PlannedWeld {
   public final rolls:Array<Float>;
   public final entry:WeldEntry;
   /** Where the torch ends up after the weld, and how it gets there. */
-  public final retreat:spatialkit.Transform3;
+  public final retreat:Transform3;
   public final exitName:String;
   /** How the torch turns into each segment (`WeldCorner.AROUND` and the like); the first segment has no turn. */
   public final styles:Array<Int>;
@@ -46,7 +46,7 @@ class PlannedWeld {
       rolls:Array<Float>,
       styles:Array<Int>,
       entry:WeldEntry,
-      retreat:spatialkit.Transform3,
+      retreat:Transform3,
       exitName:String,
       checked:Int,
       endJoints:Array<Float>,
@@ -65,7 +65,7 @@ class PlannedWeld {
 
 /** A pose of the planned motion, and whether the torch is working the seam there (within the contact zone). */
 private typedef Step = {
-  var pose:spatialkit.Transform3;
+  var pose:Transform3;
   var contact:Bool;
 }
 
@@ -208,11 +208,11 @@ class WeldPathPlanner {
     entryMotionBlocked = false;
     collisions.splice(0, collisions.length);
     unreachable.splice(0, unreachable.length);
-    path = [for (item in requested.segments)({from: item.start.translation, to: item.stop.translation}:Segment3)];
+    path = [for (item in requested.segments)({from: item.start.translation(), to: item.stop.translation()}:Segment3)];
     var found = search(requested, start, 0, [], [], [], null, 0.0, null);
     // A closed run has no required starting corner. The CAD tour's nearest corner may strand the wrist later in the run.
     if (found == null && requested.segments.length > 1
-      && requested.stop().translation.sub(requested.start().translation).norm() <= WeldPlan.JOIN) {
+      && requested.stop().translation().sub(requested.start().translation()).norm() <= WeldPlan.JOIN) {
       for (corner in 1...requested.segments.length) {
         var segments = requested.segments.slice(corner).concat(requested.segments.slice(0, corner));
         var rotated = new WeldPlan(segments, requested.parameters);
@@ -226,7 +226,7 @@ class WeldPathPlanner {
       budget = BUDGET;
       found = search(reversed, start, 0, [], [], [], null, 0.0, null);
       if (found == null && reversed.segments.length > 1
-        && reversed.stop().translation.sub(reversed.start().translation).norm() <= WeldPlan.JOIN) {
+        && reversed.stop().translation().sub(reversed.start().translation()).norm() <= WeldPlan.JOIN) {
         for (corner in 1...reversed.segments.length) {
           var rotated = new WeldPlan(reversed.segments.slice(corner).concat(reversed.segments.slice(0, corner)),
             reversed.parameters);
@@ -271,7 +271,7 @@ class WeldPathPlanner {
     var candidates = ROLLS.copy();
     candidates.sort((x, y) -> Reflect.compare(Math.abs(x - previous), Math.abs(y - previous)));
     if (index > 0) {
-      var continued = WeldCorner.continuationRoll(rolled[index - 1].stop.rotation, segment.start.rotation);
+      var continued = WeldCorner.continuationRoll(rolled[index - 1].stop.rotation(), segment.start.rotation());
       candidates = [continued].concat([for (roll in candidates) if (Math.abs(roll - continued) > 1e-6) roll]);
     }
     for (roll in candidates) {
@@ -280,8 +280,9 @@ class WeldPathPlanner {
       if (index > 0) budget--;
       attempts++;
       var spin = Quat.fromAxisAngle(new Vec3(0.0, 0.0, 1.0), roll);
-      var turned = new WeldSegment(new Transform3(segment.start.translation, segment.start.rotation.multiply(spin)),
-        new Transform3(segment.stop.translation, segment.stop.rotation.multiply(spin)),
+      var turned = new WeldSegment(Transform3.from(segment.start.translation(),
+        segment.start.rotation().multiply(spin)),
+        Transform3.from(segment.stop.translation(), segment.stop.rotation().multiply(spin)),
         segment.name,
         segment.open);
       var label =
@@ -398,15 +399,15 @@ class WeldPathPlanner {
       start:Array<Float>,
       label:String,
       accept:(WeldEntry, Array<Float>) -> Null<PlannedWeld>):Null<PlannedWeld> {
-    var wireIn = segment.start.rotation.rotate(new Vec3(0.0, 0.0, 1.0));
+    var wireIn = segment.start.rotation().rotate(new Vec3(0.0, 0.0, 1.0));
     var distance = requested.parameters.approach;
     for (way in ways()) {
       var out = way.open ? segment.open : wireIn.negate();
       if (out == null) continue;
-      var approach = segment.start.translation.add(out.scale(distance * way.scale));
+      var approach = segment.start.translation().add(out.scale(distance * way.scale));
       var upright = new Vec3(0.0, 0.0, VIA_HEIGHT);
       var waypoints = way.high ? [approach.add(upright), approach] : [approach];
-      var poses = [for (point in waypoints) pose(point, segment.start.rotation)];
+      var poses = [for (point in waypoints) Transform3.from(point, segment.start.rotation())];
       var continued = solver.solvePose(poses[0], start, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
       // Prove the current branch before paying for global discovery. Failed continuations retain every other sampled goal.
       for (discovery in [false, true]) {
@@ -441,10 +442,10 @@ class WeldPathPlanner {
           var steps:Array<Step> = [{pose: poses[0], contact: false}];
           var from = waypoints[0];
           for (index in 1...waypoints.length) {
-            line(from, segment.start.rotation, waypoints[index], segment.start.rotation, steps, true);
+            line(from, segment.start.rotation(), waypoints[index], segment.start.rotation(), steps, true);
             from = waypoints[index];
           }
-          line(from, segment.start.rotation, segment.start.translation, segment.start.rotation, steps, true);
+          line(from, segment.start.rotation(), segment.start.translation(), segment.start.rotation(), steps, true);
           var done = chain(steps, [goal], '$label, ${way.name}');
           if (done.q != null) {
             entryMotionBlocked = false;
@@ -471,13 +472,13 @@ class WeldPathPlanner {
 
   /** How the torch leaves the end of the last segment: the first way that is reachable and clear from the weld's end. */
   function leave(requested:WeldPlan, segment:WeldSegment, from:Array<Float>, label:String):Null<{
-    retreat:spatialkit.Transform3,
+    retreat:Transform3,
     name:String,
     q:Array<Float>
   }> {
-    var wireOut = segment.stop.rotation.rotate(new Vec3(0.0, 0.0, 1.0));
+    var wireOut = segment.stop.rotation().rotate(new Vec3(0.0, 0.0, 1.0));
     var distance = requested.parameters.approach;
-    var end = segment.stop.translation;
+    var end = segment.stop.translation();
     for (way in ways()) {
       if (way.high) continue;
       var out = way.open ? segment.open : wireOut.negate();
@@ -485,10 +486,10 @@ class WeldPathPlanner {
       var away = end.add(out.scale(distance * way.scale));
       var steps:Array<Step> = [];
       var lift = end.sub(wireOut.scale(LIFT));
-      line(end, segment.stop.rotation, lift, segment.stop.rotation, steps, false);
-      line(lift, segment.stop.rotation, away, segment.stop.rotation, steps, true);
+      line(end, segment.stop.rotation(), lift, segment.stop.rotation(), steps, false);
+      line(lift, segment.stop.rotation(), away, segment.stop.rotation(), steps, true);
       var done = chain(steps, [from], '$label, leaving ${way.name}');
-      if (done.q != null) return {retreat: pose(away, segment.stop.rotation), name: way.name, q: done.q};
+      if (done.q != null) return {retreat: Transform3.from(away, segment.stop.rotation()), name: way.name, q: done.q};
     }
     return null;
   }
@@ -501,35 +502,35 @@ class WeldPathPlanner {
   function weldSteps(requested:WeldPlan,
       index:Int, segment:WeldSegment, rolled:Array<WeldSegment>, style:Int):Array<Step> {
     var steps:Array<Step> = [];
-    var a = segment.start.translation, b = segment.stop.translation;
+    var a = segment.start.translation(), b = segment.stop.translation();
     var length = segment.length();
     var forward = b.sub(a).scale(1.0 / length);
     var last = index == requested.segments.length - 1;
     var travel = requested.parameters.travelSpeed;
     var from = a;
-    var rotation = segment.start.rotation;
+    var rotation = segment.start.rotation();
     if (index > 0) {
       var before = rolled[index - 1];
       var beforeLength = before.length();
-      var back = before.stop.translation.sub(before.start.translation).scale(1.0 / beforeLength);
-      var angle = before.stop.rotation.angularDistance(segment.start.rotation);
+      var back = before.stop.translation().sub(before.start.translation()).scale(1.0 / beforeLength);
+      var angle = before.stop.rotation().angularDistance(segment.start.rotation());
       var turnLength = WeldCorner.turnLength(angle, travel, wrist);
       var outer = WeldCorner.given(turnLength, beforeLength);
       var inner = WeldCorner.given(turnLength, length);
       // The part of the segment before that the corner covers, and what of it is turning.
       var covered = Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * beforeLength);
-      var corner = before.stop.translation;
+      var corner = before.stop.translation();
       line(corner.sub(back.scale(covered)),
-        before.stop.rotation,
+        before.stop.rotation(),
         corner.sub(back.scale(outer)),
-        before.stop.rotation,
+        before.stop.rotation(),
         steps,
         false);
       // The two halves of the turn, the wire swinging along the shortest arc (`WeldCorner.orientationAt`).
       if (outer > 0.0) turn(corner.sub(back.scale(outer)),
         corner,
-        before.stop.rotation,
-        segment.start.rotation,
+        before.stop.rotation(),
+        segment.start.rotation(),
         0.0,
         0.5,
         back,
@@ -540,8 +541,8 @@ class WeldPathPlanner {
       if (inner > 0.0) {
         turn(a,
           a.add(forward.scale(inner)),
-          before.stop.rotation,
-          segment.start.rotation,
+          before.stop.rotation(),
+          segment.start.rotation(),
           0.5,
           1.0,
           back,
@@ -553,7 +554,7 @@ class WeldPathPlanner {
       }
     }
     var until = last ? b : b.sub(forward.scale(Math.min(WeldCorner.MAX_TURN, WeldCorner.SHARE * length)));
-    if (until.sub(from).norm() > 1e-6) line(from, rotation, until, segment.stop.rotation, steps, steps.length > 0);
+    if (until.sub(from).norm() > 1e-6) line(from, rotation, until, segment.stop.rotation(), steps, steps.length > 0);
     return steps;
   }
 
@@ -574,7 +575,7 @@ class WeldPathPlanner {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));
       into.push({
-        pose: pose(at, WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
+        pose: Transform3.from(at, WeldCorner.orientationAt(r1, r2, s0 + (s1 - s0) * fraction, travelA, travelB, style)),
         contact: near(at)
       });
     }
@@ -586,7 +587,7 @@ class WeldPathPlanner {
     for (step in (skipFirst ? 1 : 0)...steps + 1) {
       var fraction = step / steps;
       var at = from.add(to.sub(from).scale(fraction));
-      into.push({pose: pose(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)});
+      into.push({pose: Transform3.from(at, fromRotation.slerp(toRotation, fraction)), contact: near(at)});
     }
   }
 
@@ -642,9 +643,9 @@ class WeldPathPlanner {
     .ClearanceViolation):String return '${hit.a} is ${Math.round(hit.distance * 10000) / 10} mm from ${hit.b} (needs ${Math.round(hit.required * 10000) / 10} mm)';
 
   static function describe(hit:robotkit.manipulation.ClearanceViolation,
-      pose:spatialkit.Transform3):String return describeHit(hit) + ' with the tip at ' + where(pose);
+      pose:Transform3):String return describeHit(hit) + ' with the tip at ' + where(pose);
 
-  static function where(pose:spatialkit.Transform3):String return '(${Math.round(pose.x * 10000) / 10}, ${Math.round(pose.y * 10000) / 10}, ${Math.round(pose.z * 10000) / 10}) mm';
+  static function where(pose:Transform3):String return '(${Math.round(pose.x * 10000) / 10}, ${Math.round(pose.y * 10000) / 10}, ${Math.round(pose.z * 10000) / 10}) mm';
 
   function cost(q:Array<Float>, from:Array<Float>):Float {
     var sum = 0.0;
@@ -654,14 +655,6 @@ class WeldPathPlanner {
     }
     return sum;
   }
-
-  static function pose(at:Vec3, rotation:Quat):spatialkit.Transform3 return new spatialkit.Transform3(at.x,
-    at.y,
-    at.z,
-    rotation.x,
-    rotation.y,
-    rotation.z,
-    rotation.w);
 
   /** Whether `point` is within the contact zone of the weld path. */
   function near(point:Vec3):Bool {

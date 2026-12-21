@@ -1,11 +1,13 @@
 import processkit.screwdriving.*;
-import robotkit.spatial.*;
-import robotkit.tool.ScrewdriverContract;
-import robotkit.skill.*;
-import robotkit.core.RobotSnapshot;
-import processkit.skill.DriveFastening;
-import processkit.screwdriving.FasteningRunReport.ScrewDisposition;
 import processkit.screwdriving.FasteningRunReport.FasteningPass;
+import processkit.screwdriving.FasteningRunReport.ScrewDisposition;
+import processkit.skill.DriveFastening;
+import robotkit.core.RobotSnapshot;
+import robotkit.skill.*;
+import robotkit.tool.ScrewdriverContract;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 private class RecoveryOutputs implements ScrewdriverOutputs {
   public var startOn = false;
@@ -127,7 +129,7 @@ private class RecoverySkillFixture implements Skill {
     this.runner = runner;
     this.outputs = outputs;
   }
-  public function start():Void runner.recover(new Transform3(new Vec3(0.4, 0.1, 0.3), Quat.identity()));
+  public function start():Void runner.recover(Transform3.from(new Vec3(0.4, 0.1, 0.3), Quat.identity()));
   public function update(snapshot:RobotSnapshot, dt:Float):SkillStatus {
     if (outputs.reverseOn) angle = Math.max(0, angle - 0.1);
     var feedback = ScrewdriverSensor.idle();
@@ -160,8 +162,8 @@ class ScrewRecoveryTests {
   static function plan():ScrewPlan return new ScrewPlan("recovery-probe",
     1,
     ScrewdriverProcessTests.program(),
-    new Transform3(new Vec3(0.1, 0, 0.2), Quat.identity()),
-    new Transform3(new Vec3(0.2, 0, 0.2), Quat.identity()),
+    Transform3.from(new Vec3(0.1, 0, 0.2), Quat.identity()),
+    Transform3.from(new Vec3(0.2, 0, 0.2), Quat.identity()),
     1,
     2);
   static function failed(motion:RecoveryMotion, outputs:RecoveryOutputs):ScrewdrivingRunner {
@@ -242,7 +244,7 @@ class ScrewRecoveryTests {
     feedback.angle = 0.4;
     feedback.strokeMm -= 1;
     runner.update(0.01, feedback);
-    var depth = motion.targets[motion.targets.length - 1].translation.z;
+    var depth = motion.targets[motion.targets.length - 1].translation().z;
     runner.abort();
     check(runner.canResume() && outputs.vacuumOn && !outputs.startOn && !outputs.reverseOn,
       "Interrupted driving retains its screw with spindle stopped");
@@ -255,7 +257,7 @@ class ScrewRecoveryTests {
     feedback.vacuum = true;
     runner.update(0.01, feedback);
     check(motion.targets.length == before + 1 && motion.contacts[motion.contacts.length - 1]
-      && Math.abs(motion.targets[motion.targets.length - 1].translation.z - depth) < 1e-12,
+      && Math.abs(motion.targets[motion.targets.length - 1].translation().z - depth) < 1e-12,
       "Resume restores measured feed depth at work instead of returning to pickup");
     check(!outputs.startOn && outputs.vacuumOn && !runner.canResume(),
       "Resume restores feed before restarting the spindle");
@@ -282,7 +284,7 @@ class ScrewRecoveryTests {
     runInterruptedAttempt();
     runEntrySearchFailure();
     var motion = new RecoveryMotion(), outputs = new RecoveryOutputs(), runner = failed(motion, outputs);
-    var reject = new Transform3(new Vec3(0.4, 0.1, 0.3), Quat.identity());
+    var reject = Transform3.from(new Vec3(0.4, 0.1, 0.3), Quat.identity());
     check(runner.failure() != null && outputs.vacuumOn && !outputs.startOn,
       "Failed tightening retains its screw with spindle stopped");
     refuses(() -> runner.recover(null));
@@ -304,7 +306,7 @@ class ScrewRecoveryTests {
     feedback.strokeMm += 1;
     runner.update(0.01, feedback);
     check(Math.abs(motion.targets[motion.targets.length
-      - 1].translation.z - (plan().entry.translation.z + (plan().strokeMm - 1) / 1000)) < 1e-9,
+      - 1].translation().z - (plan().entry.translation().z + (plan().strokeMm - 1) / 1000)) < 1e-9,
       "Reverse withdrawal follows measured compression backwards");
     feedback.angle = 0;
     feedback.speed = -1;
@@ -316,8 +318,8 @@ class ScrewRecoveryTests {
     check(motion.targets.length == beforeStop, "Withdrawal waits for actual reverse spindle stop");
     feedback.speed = 0;
     runner.update(0.01, feedback);
-    check(Math.abs(motion.targets[motion.targets.length - 1].translation.z
-      - (plan().entry.translation.z - plan().approach))
+    check(Math.abs(motion.targets[motion.targets.length - 1].translation().z
+      - (plan().entry.translation().z - plan().approach))
       < 1e-9,
       "A backed-out screw retracts on the qualified work axis");
     runner.update(0.01, feedback);
@@ -393,18 +395,19 @@ class ScrewRecoveryTests {
     var result = runner.tighteningResult;
     check(runner.failure() != null
       && runner.failure().indexOf("registered spiral exhausted") >= 0 && motion.synchronizations == 1
-      && retreat.translation.x == safe.translation.x && retreat.translation.z == safe.translation.z
+      && retreat.translation().x == safe.translation().x && retreat.translation().z == safe.translation().z
       && !motion.contacts[motion.contacts.length - 1] && outputs.vacuumOn && !outputs.startOn && result != null
       && result.outcome == ScrewdriverContract.NO_START && result.diagnostic == "registered spiral exhausted",
       "A stopped force-search failure retracts safely and records a diagnostic no-start result");
-    var reject = new Transform3(new Vec3(0.4, 0.1, 0.3), Quat.identity());
+    var reject = Transform3.from(new Vec3(0.4, 0.1, 0.3), Quat.identity());
     runner.recover(reject);
     feedback.angle = 0;
     feedback.speed = 0;
     runner.update(0.01, feedback);
     var recoveryApproach = motion.targets[motion.targets.length - 1];
     check(!outputs.startOn && !outputs.reverseOn && outputs.vacuumOn
-      && recoveryApproach.translation.x == safe.translation.x && recoveryApproach.translation.z == safe.translation.z,
+      && recoveryApproach.translation().x == safe.translation().x
+      && recoveryApproach.translation().z == safe.translation().z,
       "No-start recovery skips spindle reversal and returns to its safe approach");
     runner.update(0.01, feedback);
     check(motion.targets[motion.targets.length - 1] == reject && outputs.vacuumOn,
@@ -531,8 +534,8 @@ class ScrewRecoveryTests {
     runner.update(0.01, feedback);
     var from = pickup ? requested.pickupPose() : requested.entry;
     var retreat = motion.targets[motion.targets.length - 1];
-    check(retreat.translation.x == from.translation.x
-      && retreat.translation.z == from.translation.z - requested.approach
+    check(retreat.translation().x == from.translation().x
+      && retreat.translation().z == from.translation().z - requested.approach
       && !motion.contacts[motion.contacts.length - 1] && !outputs.reverseOn,
       "Lost-body recovery uses checked travel to the qualified retreat, without reversing an absent screw");
     runner.update(0.01, feedback);

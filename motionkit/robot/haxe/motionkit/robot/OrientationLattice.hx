@@ -3,9 +3,9 @@ package motionkit.robot;
 import MotionKitNative;
 import TrajectoryCore;
 import motionkit.path.OrientationPolicy;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Native orientation cells, shared by geometric candidate families. */
 class OrientationLattice {

@@ -6,19 +6,15 @@ import materia.project.SceneScrewDefinition;
 import processkit.screwdriving.ScrewPlan.ScrewFinalContact;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Interprets a current CAD packet in live occurrence frames; no geometry is guessed. */
 class ScrewScenePlan {
-  public static function frame(value:AssemblyFrame):Transform3 return new Transform3(new Vec3(value.x, value.y,
+  public static function frame(value:AssemblyFrame):Transform3 return Transform3.from(new Vec3(value.x, value.y,
     value.z),
-    new Quat(value.qx, value.qy, value.qz, value.qw));
-  public static function pose(value:Transform3):spatialkit.Transform3 {
-    var p = value.translation, q = value.rotation;
-    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
-  }
+    new Quat(value.qx, value.qy, value.qz, value.qw).normalized());
   public static function plan(job:SceneScrew,
       presenter:Null<Transform3>,
       work:Transform3,
@@ -63,15 +59,15 @@ class ScrewScenePlan {
       live:Transform3, center:Array<Float>, damagedLeadIn:Bool = false):ScrewdriverWorkState {
     if (center == null || center.length != 3) throw 'Fastening "${job.fastening}" needs the screw collision centre';
     var head = live.compose(frame(job.entry));
-    var body = head.compose(frame(job.socket).inverse()).compose(new Transform3(Vec3.fromArray(center),
+    var body = head.compose(frame(job.socket).inverse()).compose(Transform3.from(Vec3.fromArray(center),
       Quat.identity()));
     var hole = live.compose(frame(job.hole));
     return {
-      head: pose(head),
-      screwPose: pose(body),
-      engagementPoint: hole.translation.toArray(),
-      hole: hole.translation.toArray(),
-      direction: hole.transformVector(new Vec3(0, 0, 1)).toArray(),
+      head: head,
+      screwPose: body,
+      engagementPoint: hole.translation().toArray(),
+      hole: hole.translation().toArray(),
+      direction: hole.transformVectorVec(new Vec3(0, 0, 1)).toArray(),
       damagedLeadIn: damagedLeadIn
     };
   }

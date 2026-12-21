@@ -5,9 +5,9 @@ import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 import std.Int64;
 
 /** Publishes fresh digital contact only when the screwdriver bit's front profile touches CAD. */
@@ -43,7 +43,7 @@ class SimulatedToolContact implements SimulationStepObserver {
     // the robot starts a new source-clock epoch at zero.
     var jointTime = runtime.jointObservation().sourceTimestampNs;
     var link = simulation.linkPose(robotIndex, linkIndex);
-    var worldLink = new Transform3(new Vec3(link.position[0], link.position[1], link.position[2]),
+    var worldLink = Transform3.from(new Vec3(link.position[0], link.position[1], link.position[2]),
       new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
     var worldTcp = worldLink.compose(tcp);
     var touching = false;
@@ -64,7 +64,7 @@ class SimulatedToolContact implements SimulationStepObserver {
     if (contact == null
       || !contact.active || contact.linkIndex != linkIndex || (contact.otherKind != RobotContactOtherKind.Object
       && contact.otherKind != RobotContactOtherKind.RobotLink) || contact.position == null) return false;
-    var point = worldTcp.inverse().transformPoint(contact.position);
+    var point = worldTcp.inverse().transformPointVec(contact.position);
     // The CAD bit's front profile is at the declared TCP. Side contact on its
     // shank or sleeve must not masquerade as a touch-probe observation.
     var radius = processkit.tool.ToolContactProfile.FRONT_RADIUS_METERS;

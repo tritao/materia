@@ -1,8 +1,5 @@
 package motionkit.robot;
 
-import motionkit.path.OrientationPolicy;
-import motionkit.path.PoseMath;
-
 import kinematicskit.LinearAlgebra;
 import motionkit.kinematics.AffineJointMap;
 import motionkit.kinematics.IkTolerance;
@@ -11,12 +8,12 @@ import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.PathSolution;
 import motionkit.kinematics.RedundantPathSolver;
 import motionkit.kinematics.Twist6;
+import motionkit.path.OrientationPolicy;
+import motionkit.path.PoseMath;
 import robotkit.manipulation.IKResult;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 
 /**
  * KinematicsSolver adapter over RobotKit's deterministic DLS manipulator.
@@ -39,7 +36,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
    */
   public var preferredPosture:Null<Array<Float>> = null;
   /** Soft tool orientation preference for reduced tasks; hard rows always win. */
-  public var preferredOrientation:Null<spatialkit.Transform3> = null;
+  public var preferredOrientation:Null<Transform3> = null;
   /** Prefer each authored orientation softly while preserving the hard task freedom. */
   public var preferTargetOrientation:Bool = false;
   /**
@@ -115,9 +112,9 @@ class ManipulatorKinematics implements RedundantPathSolver {
 
   public function jointCount():Int return manipulator.dofCount();
 
-  public function forward(q:Array<Float>):spatialkit.Transform3 return fromTransform(manipulator.tcpPose(q));
+  public function forward(q:Array<Float>):Transform3 return manipulator.tcpPose(q);
 
-  public function solvePose(target:spatialkit.Transform3,
+  public function solvePose(target:Transform3,
       seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>> {
     requireTolerance(tolerance);
     lastFailure = null;
@@ -130,7 +127,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
       default:
         false;
     };
-    if (reachBound != null && reachBound.excludes(toTransform(target),
+    if (reachBound != null && reachBound.excludes(target,
       tolerance.position,
       tolerance.orientation,
       ToolFreedom.isFull(freedom),
@@ -141,7 +138,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
     var preference = preferredOrientation;
     if (!ToolFreedom.isFull(freedom) && preference != null) {
       var preferred = PoseMath.angle(target, preference) <= tolerance.orientation
-        ? target : new spatialkit.Transform3(target.x,
+        ? target : new Transform3(target.x,
         target.y,
         target.z,
         preference.qx,
@@ -157,17 +154,17 @@ class ManipulatorKinematics implements RedundantPathSolver {
     if (manipulator.redundant() && seed != null) {
       var swivel = manipulator.swivelAngle(seed);
       if (Math.isFinite(swivel)) {
-        var kept = solveAtSwivel(toTransform(target), seed, swivel, false, tolerance, freedom);
+        var kept = solveAtSwivel(target, seed, swivel, false, tolerance, freedom);
         if (kept.converged) return kept.q.copy();
       }
     }
-    var result = manipulator.solve(toTransform(task.target), seed, options(tolerance, freedom, target));
+    var result = manipulator.solve(task.target, seed, options(tolerance, freedom, target));
     if (!result.converged) lastFailure =
       'tool position residual ${result.positionError} m; orientation residual ${result.orientationError} rad';
     return result.converged ? result.q.copy() : null;
   }
 
-  public function sampleCandidates(target:spatialkit.Transform3,
+  public function sampleCandidates(target:Transform3,
       maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
     requireTolerance(tolerance);
     if (maxCount < 0) throw "Candidate count must be non-negative";
@@ -230,7 +227,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
   }
 
   /** Each branch solved at evenly spaced swivel angles, stepping from its own, each solve seeded by the last. */
-  function sweepSwivel(target:spatialkit.Transform3,
+  function sweepSwivel(target:Transform3,
       branches:Array<Array<Float>>,
       maxCount:Int,
       tolerance:IkTolerance,
@@ -238,7 +235,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
     var candidates = branches.copy();
     if (branches.length == 0) return candidates;
     var steps = Std.int(Math.max(4, Math.floor(maxCount / branches.length)));
-    var goal = toTransform(target);
+    var goal = target;
     for (branch in branches) {
       var start = manipulator.swivelAngle(branch);
       if (!Math.isFinite(start)) continue;
@@ -402,7 +399,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
     return false;
   }
 
-  function options(tolerance:IkTolerance, ?freedom:OrientationPolicy, ?target:spatialkit.Transform3):IkOptions {
+  function options(tolerance:IkTolerance, ?freedom:OrientationPolicy, ?target:Transform3):IkOptions {
     var result = target == null ? new IkOptions(tolerance.position,
       tolerance.orientation,
       tolerance.maxIterations,
@@ -422,27 +419,13 @@ class ManipulatorKinematics implements RedundantPathSolver {
       tolerance:IkTolerance,
       ?freedom:OrientationPolicy):IKResult {
     if (ToolFreedom.isFull(freedom)) return manipulator.solve(goal, seed, options(tolerance).atSwivel(angle, exact));
-    var target = fromTransform(goal);
-    var task = ToolFreedom.of(target, freedom, tolerance.orientation);
-    return manipulator.solve(toTransform(task.target),
-      seed, options(tolerance, freedom, target).atSwivel(angle, exact));
+    var task = ToolFreedom.of(goal, freedom, tolerance.orientation);
+    return manipulator.solve(task.target,
+      seed, options(tolerance, freedom, goal).atSwivel(angle, exact));
   }
 
   static function requireTolerance(tolerance:IkTolerance):Void {
     if (tolerance == null) throw "IK tolerance is required";
-  }
-
-  static function fromTransform(value:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(value.translation
-    .x,
-    value.translation.y,
-    value.translation.z,
-    value.rotation.x,
-    value.rotation.y,
-    value.rotation.z,
-    value.rotation.w);
-
-  static function toTransform(value:spatialkit.Transform3):Transform3 {
-    return new Transform3(new Vec3(value.x, value.y, value.z), new Quat(value.qx, value.qy, value.qz, value.qw));
   }
 
   static function containsNear(candidates:Array<Array<Float>>, value:Array<Float>, separation:Float):Bool {

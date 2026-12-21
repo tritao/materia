@@ -1,8 +1,7 @@
 package cadbridge.process;
 
-import cadbridge.*;
-
 import CadKit;
+import cadbridge.*;
 import cadkit.Face;
 import cadkit.Shape;
 import processkit.work.Point2;
@@ -10,9 +9,9 @@ import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.WorkSurface;
 import processkit.work.WorkSurfaceId;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * Converts a CadKit planar Face into a design WorkSurface: its outer wire
@@ -75,7 +74,7 @@ class FaceBridge {
     var exclusions:Array<Polygon2> = [];
     for (i in 0...polygons.length) if (i != outerIndex) exclusions.push(polygons[i]);
 
-    var rotation = Quat.fromRotationMatrix([
+    var rotation = Quat.fromColumnMajorMatrix([
       basisU.x,
       basisU.y,
       basisU.z,
@@ -86,7 +85,7 @@ class FaceBridge {
       normal.y,
       normal.z
     ]);
-    var frame_T_surface = new Transform3(center, rotation);
+    var frame_T_surface = Transform3.from(center, rotation);
 
     return new WorkSurface(id,
       frameId,

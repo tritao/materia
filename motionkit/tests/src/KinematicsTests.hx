@@ -1,6 +1,6 @@
 import CollisionFixture;
-import robotkit.collision.CollisionClearance;
-import std.Int64;
+import RobotKitRuntime;
+import kinematicskit.LinearAlgebra;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;
@@ -11,27 +11,13 @@ import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Twist6;
-import kinematicskit.LinearAlgebra;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.ManipulatorServo;
-import motionkit.robot.ServoSession;
-import motionkit.robot.ServoPlan.ServoPlanOptions;
-import motionkit.robot.EaikKinematics;
-import motionkit.robot.AxisKinematics;
-import motionkit.robot.ProgramCompiler;
-import motionkit.robot.StartTolerances;
-import motionkit.robot.MotionSystem;
-import motionkit.robot.MotionSystemBlueprint;
 import motionkit.path.LineSegment;
-import motionkit.path.PathPoint;
-import motionkit.path.PosePath;
-import motionkit.path.PoseLine;
-import motionkit.path.PoseArc;
-import motionkit.path.PoseWaypoint;
 import motionkit.path.OrientationPolicy;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
+import motionkit.path.PathPoint;
+import motionkit.path.PoseArc;
+import motionkit.path.PoseLine;
+import motionkit.path.PosePath;
+import motionkit.path.PoseWaypoint;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
@@ -39,28 +25,42 @@ import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import motionkit.trajectory.Trajectory;
+import motionkit.robot.AxisKinematics;
+import motionkit.robot.EaikKinematics;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorServo;
+import motionkit.robot.MotionSystem;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import motionkit.robot.ServoSession;
+import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ExecutionPlan;
+import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Link;
-import robotkit.model.Frame;
-import robotkit.model.RobotModel;
-import robotkit.model.Actuator;
-import robotkit.model.Transmission;
-import robotkit.model.JointCoupling;
-import robotkit.manipulation.Manipulator;
-import robotkit.simulation.SimulationHarness;
-import robotkit.runtime.VirtualDeviceOptions;
-import robotkit.runtime.RobotRuntimeCompiler;
-import RobotKitRuntime;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.core.RobotCommand;
+import robotkit.collision.CollisionClearance;
 import robotkit.core.JointTarget;
+import robotkit.core.RobotCommand;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.TrajectorySegment;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Actuator;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.model.Transmission;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.VirtualDeviceOptions;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
 
 
 class KinematicsTests extends MotionKitTestSupport {
@@ -72,11 +72,11 @@ class KinematicsTests extends MotionKitTestSupport {
   public function testSharedGroupAcrossThreads():Void {
     var arm = buildContractArmFixture().arm;
     var configurations = [for (k in 0...64)[for (j in 0...6) 0.3 * Math.sin(0.7 * k + j)]];
-    var expected = [for (q in configurations) arm.tcpPose(q).translation];
+    var expected = [for (q in configurations) arm.tcpPose(q).translation()];
     var mismatches = [0, 0, 0, 0], done = new std.thread.Semaphore();
     for (t in 0...4) std.thread.Thread.spawn("KinematicsTests", () -> {
       for (round in 0...200) for (k in 0...configurations.length) {
-        var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation;
+        var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation();
         var wanted = expected[(k + t * 7) % configurations.length];
         if (Math.abs(reached.x - wanted.x) + Math.abs(reached.y - wanted.y) + Math.abs(reached.z - wanted.z)
           > 1e-12) mismatches[t]++;
@@ -87,7 +87,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (t in 0...4) check(mismatches[t] == 0,
       'thread $t evaluates the shared arm as one thread does (${mismatches[t]} off)');
     var own = arm.newData();
-    var withOwn = arm.tcpPose(configurations[5], own).translation;
+    var withOwn = arm.tcpPose(configurations[5], own).translation();
     near(withOwn.x, expected[5].x, "a caller's own data evaluates the same", 1e-12);
     check(arm.numericSolveCount() == 0 && arm.numericSolveCount(own) == 0,
       "forward queries do not count as numeric IK");
@@ -179,7 +179,7 @@ class KinematicsTests extends MotionKitTestSupport {
     near(angular[1], requested[4], "differential IK angular y matches a finite difference", 1e-5);
     near(angular[2], requested[5], "differential IK angular z matches a finite difference", 1e-5);
 
-    throws(() -> new PoseWaypoint(new spatialkit.Transform3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0), 1e-3, 1e-3),
+    throws(() -> new PoseWaypoint(new Transform3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0), 1e-3, 1e-3),
       "MotionKit pose rejects a non-unit quaternion");
     throws(() -> new Twist6(Math.NaN, 0.0, 0.0, 0.0, 0.0, 0.0), "MotionKit twist rejects non-finite components");
     throws(() -> new IkTolerance(0.0, 1e-3), "IK tolerance rejects a non-positive position tolerance");
@@ -223,7 +223,7 @@ class KinematicsTests extends MotionKitTestSupport {
     positioner.limits.upper = 2 * Math.PI;
     var workFrame = model.addFrame(new Frame("work-frame", work));
     workFrame.position = [0.07, 0.02, 0.15];
-    var tcp = new Transform3(new Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.2));
+    var tcp = Transform3.from(new Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.2));
     for (withPositioner in [false, true]) {
       var group = new robotkit.manipulation.KinematicGroup(model,
         root.id,
@@ -248,7 +248,7 @@ class KinematicsTests extends MotionKitTestSupport {
         nativeSeed[nativeSeed.length - 1] - 0.03,
         nativeSeed[nativeSeed.length - 1] + 0.03,
         3));
-      var coneAxis = group.tcpPose(nativeSeed).transformVector(new Vec3(0, 0, 1)).toArray();
+      var coneAxis = group.tcpPose(nativeSeed).transformVectorVec(new Vec3(0, 0, 1)).toArray();
       for (policy in [
         motionkit.path.OrientationPolicy.Fixed,
         motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -433,7 +433,7 @@ class KinematicsTests extends MotionKitTestSupport {
     positioner.limits.upper = 2 * Math.PI;
     var workFrame = model.addFrame(new Frame("work-frame", work));
     workFrame.position = [0.07, 0.02, 0.15];
-    var tcp = new Transform3(new Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.2));
+    var tcp = Transform3.from(new Vec3(0.04, 0.02, 0.13), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.2));
     for (withPositioner in [false, true]) {
       var group = new robotkit.manipulation.KinematicGroup(model,
         root.id,
@@ -489,7 +489,7 @@ class KinematicsTests extends MotionKitTestSupport {
         nativeSeed[nativeSeed.length - 1] - 0.03,
         nativeSeed[nativeSeed.length - 1] + 0.03,
         3));
-      var coneAxis = group.tcpPose(nativeSeed).transformVector(new Vec3(0, 0, 1)).toArray();
+      var coneAxis = group.tcpPose(nativeSeed).transformVectorVec(new Vec3(0, 0, 1)).toArray();
       for (policy in [
         motionkit.path.OrientationPolicy.Fixed,
         motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -636,7 +636,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var refiner = new motionkit.robot.AnalyticPathRefiner(group, pathProblem, selected);
     // Independent full-model FK differences supply task rates. Arm joints
     // remain constant while the track and optional work frame move together.
-    function externalPose(s:Float):spatialkit.Transform3 {
+    function externalPose(s:Float):Transform3 {
       var q = nativeSeed.copy();
       for (j in 0...q.length) if (group.external[j]) q[j] += 0.5 * s;
       return numeric.forward(q);
@@ -742,7 +742,7 @@ class KinematicsTests extends MotionKitTestSupport {
       sevenRate = sevenSamples.qPrime[sevenMid],
       sevenCurve = sevenSamples.qDoublePrime[sevenMid];
     var sevenStep = 1e-5;
-    function sevenDerivativePose(offset:Float):spatialkit.Transform3 return sevenSolver.forward([for (j in 0...7)
+    function sevenDerivativePose(offset:Float):Transform3 return sevenSolver.forward([for (j in 0...7)
       sevenQ[j]
       + offset * sevenRate[j] + 0.5 * offset * offset * sevenCurve[j]]);
     var sevenCentre = sevenDerivativePose(0),
@@ -940,7 +940,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var selectedAgain = motionkit.robot.StructuredLadder.search(problem);
     var shiftedSpinTargets = [for (p in request.poses) {
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI));
-      new spatialkit.Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
+      new Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
     }];
     var shiftedSpinProblem = new motionkit.robot.CandidateProblem(fixture.arm,
       new PathRequest(request.distances,
@@ -1037,7 +1037,7 @@ class KinematicsTests extends MotionKitTestSupport {
     freeCompiled.dispose();
     var flippedFreeWaypoints = [for (p in request.poses) {
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
-      new PoseWaypoint(new spatialkit.Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w), 1e-6,
+      new PoseWaypoint(new Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w), 1e-6,
         1e-6);
     }];
     var flippedFreePath = new PosePath("task",
@@ -1772,7 +1772,7 @@ class KinematicsTests extends MotionKitTestSupport {
     copiedRetreat[0] += 0.1;
     near(retreatPlanner.retreatTarget()[0], current[0], "retreat target is protected from caller mutation");
     var coneStartPose = solver.forward(start), coneEndPose = solver.forward(end);
-    var coneAxis = fixture.arm.tcpPose(start).transformVector(new Vec3(0, 0, 1)).toArray();
+    var coneAxis = fixture.arm.tcpPose(start).transformVectorVec(new Vec3(0, 0, 1)).toArray();
     var authoredCone = new motionkit.path.PosePath("task",
       [new PoseLine(new PoseWaypoint(coneStartPose, 1e-6, 1e-6),
       new PoseWaypoint(coneEndPose, 1e-6, 1e-6),
@@ -1842,7 +1842,7 @@ class KinematicsTests extends MotionKitTestSupport {
     near(cornerPath.qPrime[10][0], 0.75, "curvature break retains its continuous tangent", 1e-6);
     var spinTargets = [for (p in request.poses) {
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.17));
-      new spatialkit.Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
+      new Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
     }];
     var spinRequest = new PathRequest(request.distances,
       spinTargets,
@@ -1862,7 +1862,7 @@ class KinematicsTests extends MotionKitTestSupport {
       q[0] += 0.003 * i;
       var p = solver.forward(q);
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.17));
-      var target = new spatialkit.Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
+      var target = new Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w);
       var refined = spinRefiner.sample(0.004 * i, target, motionkit.path.OrientationPolicy.FreeAboutTool, previous);
       near(motionkit.robot.ToolFreedom.orientationError(solver.forward(refined.q),
         target,
@@ -1889,7 +1889,7 @@ class KinematicsTests extends MotionKitTestSupport {
       request,
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 1, 4, false));
     check(free.samples[0].candidates.length > 1, "free-start candidate problem retains the full first layer");
-    var toolAxis = fixture.arm.tcpPose(start).transformVector(new Vec3(0, 0, 1)).toArray();
+    var toolAxis = fixture.arm.tcpPose(start).transformVectorVec(new Vec3(0, 0, 1)).toArray();
     var coneRequest = new PathRequest([0.0],
       [solver.forward(start)],
       start,
@@ -1940,12 +1940,12 @@ class KinematicsTests extends MotionKitTestSupport {
       0.4 + 0.5 * t + 0.06 * t * t,
       0.8 - 0.3 * t + 0.05 * t * t
     ];
-    function target(t:Float):spatialkit.Transform3 {
+    function target(t:Float):Transform3 {
       var physical = solver.forward(joints(t));
       var rotation = new Quat(physical.qx, physical.qy, physical.qz,
         physical.qw).multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1),
         0.7 + 1.2 * t + 0.4 * t * t));
-      return new spatialkit.Transform3(physical.x, physical.y, physical.z, rotation.x, rotation.y, rotation.z,
+      return new Transform3(physical.x, physical.y, physical.z, rotation.x, rotation.y, rotation.z,
         rotation.w);
     }
     for (t in [0.0, 0.3, 0.7, 1.0]) {
@@ -1983,9 +1983,9 @@ class KinematicsTests extends MotionKitTestSupport {
     for (angle in [0.01, 0.06, 0.1, 1.2, 3.0]) {
       var initial = Quat.fromAxisAngle(new Vec3(1, 0, 0), 0.7);
       var finalRotation = Quat.fromAxisAngle(new Vec3(0, 0, 1), angle).multiply(initial);
-      var a = new PoseWaypoint(new spatialkit.Transform3(0, 0, 0, initial.x, initial.y, initial.z, initial.w), 1e-6,
+      var a = new PoseWaypoint(new Transform3(0, 0, 0, initial.x, initial.y, initial.z, initial.w), 1e-6,
         1e-6);
-      var b = new PoseWaypoint(new spatialkit.Transform3(1, 0, 0, finalRotation.x, finalRotation.y, finalRotation.z,
+      var b = new PoseWaypoint(new Transform3(1, 0, 0, finalRotation.x, finalRotation.y, finalRotation.z,
         finalRotation.w),
         1e-6,
         1e-6);
@@ -2002,7 +2002,7 @@ class KinematicsTests extends MotionKitTestSupport {
           rates.angular,
           rates.angularSecond,
           [0.2, 0.3, 1.0]);
-        function projectedPose(s:Float):spatialkit.Transform3 return motionkit.robot.OrientationLattice
+        function projectedPose(s:Float):Transform3 return motionkit.robot.OrientationLattice
           .centre(line.waypointAt(s).pose,
           conePolicy);
         var centre = projectedPose(distance),
@@ -2011,7 +2011,7 @@ class KinematicsTests extends MotionKitTestSupport {
         var centreOmega = poseRotationDelta(centreMinus, centrePlus, 1 / (2 * h));
         var centreBefore = poseRotationDelta(projectedPose(distance - 2 * h), centre, 1 / (2 * h));
         var centreAfter = poseRotationDelta(centre, projectedPose(distance + 2 * h), 1 / (2 * h));
-        near(motionkit.path.PoseMath.angle(new spatialkit.Transform3(centre.x,
+        near(motionkit.path.PoseMath.angle(new Transform3(centre.x,
           centre.y,
           centre.z,
           projected.rotation.x,
@@ -2199,7 +2199,7 @@ class KinematicsTests extends MotionKitTestSupport {
 
   public function testOrientationLattice():Void {
     var rotation = Quat.fromAxisAngle(new Vec3(1, 2, 3).normalized(), 0.73);
-    var target = new spatialkit.Transform3(0.4, -0.1, 0.8, rotation.x, rotation.y, rotation.z, rotation.w);
+    var target = new Transform3(0.4, -0.1, 0.8, rotation.x, rotation.y, rotation.z, rotation.w);
     var ownAxis = rotation.rotate(new Vec3(0, 0, 1)).toArray();
     var kept = motionkit.robot.OrientationLattice.sample(target,
       motionkit.path.OrientationPolicy.Cone(motionkit.path.Direction3.of(ownAxis), 0.2),
@@ -2671,8 +2671,8 @@ class KinematicsTests extends MotionKitTestSupport {
     entryFixture.fixture("entry-post", rollHull(0.2), false);
     var entryWorld = entryFixture.clearance();
     var entryPath = new PosePath("task",
-      [new PoseLine(new PoseWaypoint(new spatialkit.Transform3(0.2, 0.1, 0.0), 1e-6, 1e-6),
-      new PoseWaypoint(new spatialkit.Transform3(0.21, 0.1, 0.0), 1e-6, 1e-6),
+      [new PoseLine(new PoseWaypoint(new Transform3(0.2, 0.1, 0.0), 1e-6, 1e-6),
+      new PoseWaypoint(new Transform3(0.21, 0.1, 0.0), 1e-6, 1e-6),
       OrientationPolicy.FreeAboutTool,
       0.1,
       0.1)]);
@@ -2942,8 +2942,9 @@ class KinematicsTests extends MotionKitTestSupport {
         tipJacobian = coupledGroup.tcpJacobian(q),
         remainderSquared = 0.0;
       for (axis in 0...3) {
-        var residual = axis == 0 ? exactTip.translation.x - initialTip.translation.x : axis
-          == 1 ? exactTip.translation.y - initialTip.translation.y : exactTip.translation.z - initialTip.translation.z;
+        var residual = axis == 0 ? exactTip.translation().x - initialTip.translation().x : axis
+          == 1 ? exactTip.translation().y - initialTip.translation().y : exactTip.translation().z
+          - initialTip.translation().z;
         for (j in 0...q.length) residual -= tipJacobian[axis * q.length + j] * (perturbed[j] - q[j]);
         remainderSquared += residual * residual;
       }
@@ -2989,7 +2990,7 @@ class KinematicsTests extends MotionKitTestSupport {
       "per-call perpendicular shaft bound covers exact coupled hull movement");
     var emptyWorld = new CollisionFixture(clearanceGroup, [0.0]).clearance();
     check(emptyWorld.closest([0.0]) == null, "empty clearance world has no closest pair");
-    function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new spatialkit.Transform3(x, y, 0), 1e-6,
+    function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new Transform3(x, y, 0), 1e-6,
       1e-6);
     var line = new PoseLine(waypoint(-1, 0), waypoint(0, 0), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1);
     var arc = new motionkit.path.PoseArc(waypoint(0, 0),
@@ -3041,7 +3042,7 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       var flange = model.addFrame(new Frame("cartesian-flange", parent));
       flange.position = [0.04, 0.02, 0.07];
-      var tool = new Transform3(new Vec3(0.08, -0.03, 0.14), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.4));
+      var tool = Transform3.from(new Vec3(0.08, -0.03, 0.14), Quat.fromAxisAngle(new Vec3(0, 1, 0), 0.4));
       var group = new robotkit.manipulation.KinematicGroup(model, base.id, flange.id, null, tool);
       var analytic:motionkit.robot.AnalyticIk = new motionkit.robot.CartesianAnalyticIk(group);
       var numeric = new ManipulatorKinematics(group);
@@ -3076,7 +3077,7 @@ class KinematicsTests extends MotionKitTestSupport {
         timed.releaseDistanceMap();
         timed.trajectory.dispose();
         var taskArc = new motionkit.path.PoseArc(new PoseWaypoint(from, 0.0001, 0.001),
-          new PoseWaypoint(new spatialkit.Transform3(from.x + 0.02 * Math.sqrt(0.5),
+          new PoseWaypoint(new Transform3(from.x + 0.02 * Math.sqrt(0.5),
           from.y + 0.02 * (1 - Math.sqrt(0.5)),
           from.z,
           from.qx,
@@ -3085,7 +3086,7 @@ class KinematicsTests extends MotionKitTestSupport {
           from.qw),
           0.0001,
           0.001),
-          new PoseWaypoint(new spatialkit.Transform3(from.x + 0.02, from.y + 0.02, from.z, from.qx, from.qy, from.qz,
+          new PoseWaypoint(new Transform3(from.x + 0.02, from.y + 0.02, from.z, from.qx, from.qy, from.qz,
           from.qw),
           0.0001,
           0.001),
@@ -3273,7 +3274,7 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       var plannerSolver = new ManipulatorKinematics(marked);
       var ignoredRotation = Quat.fromAxisAngle(new Vec3(1, 2, 3).normalized(), 0.73);
-      function freeWaypoint(p:spatialkit.Transform3):PoseWaypoint return new PoseWaypoint(new spatialkit.Transform3(p.x,
+      function freeWaypoint(p:Transform3):PoseWaypoint return new PoseWaypoint(new Transform3(p.x,
         p.y, p.z, ignoredRotation.x,
         ignoredRotation.y, ignoredRotation.z, ignoredRotation.w),
         1e-6,
@@ -3374,7 +3375,7 @@ class KinematicsTests extends MotionKitTestSupport {
       for (sample in 0...40) {
         var q = [for (joint in 0...count) 1.4 * Math.sin((sample + 1) * (joint + 1) * 1.618)];
         var target = numeric.forward(q);
-        var axis = group.tcpPose(q).transformVector(new Vec3(0, 0, 1)).toArray();
+        var axis = group.tcpPose(q).transformVectorVec(new Vec3(0, 0, 1)).toArray();
         for (policy in [
           motionkit.path.OrientationPolicy.Fixed,
           motionkit.path.OrientationPolicy.FreeAboutTool,
@@ -3772,7 +3773,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (sample in 0...30) {
       var q = [for (joint in 0...6) 0.7 * Math.sin(sample * 0.37 + joint * 0.61)];
       var actual = bad.arm.tcpPose(q), predicted = ur.forward(q);
-      near(actual.translation.sub(new Vec3(predicted.x, predicted.y, predicted.z)).norm(),
+      near(actual.translation().sub(new Vec3(predicted.x, predicted.y, predicted.z)).norm(),
         0.0,
         "UR model-derived FK",
         1e-6);
@@ -3844,7 +3845,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var state = q.copy();
     var crossed = false;
     for (_ in 0...1200) {
-      var tcp = arm.tcpPose(state).translation;
+      var tcp = arm.tcpPose(state).translation();
       var yaw = new Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0);
       var tick = servo.step(state, yaw, 0.01, [for (_ in 0...6) 2.0]);
       for (joint in 0...6) {
@@ -3859,7 +3860,7 @@ class KinematicsTests extends MotionKitTestSupport {
     // With a limit gain the base slows into its stop instead of arriving in one tick.
     var soft = q.copy();
     for (_ in 0...1200) {
-      var tcp = arm.tcpPose(soft).translation;
+      var tcp = arm.tcpPose(soft).translation();
       var tick = servo.step(soft,
         new Twist6(-tcp.y, tcp.x, 0.0, 0.0, 0.0, 1.0),
         0.01,
@@ -3992,7 +3993,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (i in 0...150) {
       tickOnce(pull);
       if (i >= 100) {
-        var tool = arm.tcpPose(positions()).translation;
+        var tool = arm.tcpPose(positions()).translation();
         samples.push({t: i * dt, x: tool.x, y: tool.y});
       }
     }
@@ -4027,7 +4028,7 @@ class KinematicsTests extends MotionKitTestSupport {
     first = trace.length - 1;
     var overshoot = 0.0;
     for (_ in 0...400) {
-      var tool = arm.tcpPose(positions()).translation;
+      var tool = arm.tcpPose(positions()).translation();
       tickOnce(new motionkit.kinematics.Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
       overshoot = Math.max(overshoot, positions()[0] - 1.2);
     }
@@ -4111,7 +4112,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (i in 0...150) {
       tickOnce(pull);
       if (i >= 100) {
-        var tool = arm.tcpPose(positions()).translation;
+        var tool = arm.tcpPose(positions()).translation();
         samples.push({t: i * dt, x: tool.x, y: tool.y, z: tool.z});
       }
     }
@@ -4145,7 +4146,7 @@ class KinematicsTests extends MotionKitTestSupport {
     worstJump = 0.0;
     var overshoot = 0.0;
     for (_ in 0...400) {
-      var tool = arm.tcpPose(positions()).translation;
+      var tool = arm.tcpPose(positions()).translation();
       tickOnce(new motionkit.kinematics.Twist6(-tool.y * 1.5, tool.x * 1.5, 0.0, 0.0, 0.0, 1.5));
       overshoot = Math.max(overshoot, positions()[0] - 1.2);
     }
@@ -4241,7 +4242,7 @@ class KinematicsTests extends MotionKitTestSupport {
         new MotionAxisBlueprint("z", ["z"], -0.05, 0.05, 0.1, 0.4)
       ]);
     var solver = new AxisKinematics(blueprint);
-    var target = new spatialkit.Transform3(0.01, 0.02, -0.03);
+    var target = new Transform3(0.01, 0.02, -0.03);
     var q = solver.solvePose(target, [0.0, 0.02, 0.0, 0.0], new IkTolerance(), null);
     check(q != null, "axis IK reaches a pose within logical limits");
     if (q == null) throw "axis IK returned no solution";
@@ -4345,7 +4346,7 @@ class KinematicsTests extends MotionKitTestSupport {
     check(new motionkit.robot.JointKinematics(4).affineMap() == null, "a joint-space solver declares no affine map");
     var path = new PosePath("work",
       [new PoseLine(new PoseWaypoint(target, 1e-6, 1e-6),
-      new PoseWaypoint(new spatialkit.Transform3(0.03, 0.02, -0.03), 1e-6, 1e-6),
+      new PoseWaypoint(new Transform3(0.03, 0.02, -0.03), 1e-6, 1e-6),
       OrientationPolicy.Fixed,
       0.1,
       0.1)]);
@@ -4365,7 +4366,7 @@ class KinematicsTests extends MotionKitTestSupport {
     near(curve.qDoublePrime[1][1], 0.0, "axis line has zero follower curvature");
     var freePath = new PosePath("work",
       [new PoseLine(new PoseWaypoint(target, 1e-6, 1e-6),
-      new PoseWaypoint(new spatialkit.Transform3(0.03, 0.02, -0.03, 0.0, 0.0, Math.sin(0.2), Math.cos(0.2)), 1e-6,
+      new PoseWaypoint(new Transform3(0.03, 0.02, -0.03, 0.0, 0.0, Math.sin(0.2), Math.cos(0.2)), 1e-6,
       1e-6),
       OrientationPolicy.Free,
       0.1,
@@ -4433,17 +4434,17 @@ class KinematicsTests extends MotionKitTestSupport {
       [OrientationPolicy.Fixed, OrientationPolicy.Fixed]));
     near(measuredCurve.q[0][0], measured[0], "axis planner preserves an admissible measured leader start");
     near(measuredCurve.q[0][1], measured[1], "axis planner preserves the measured follower in logical tolerance");
-    var arcStart = new spatialkit.Transform3(0.02, 0.0, 0.0);
+    var arcStart = new Transform3(0.02, 0.0, 0.0);
     var joined = new PosePath("work",
       [
-        new PoseLine(new PoseWaypoint(new spatialkit.Transform3(0.02, -0.01, 0.0), 1e-6, 1e-6),
+        new PoseLine(new PoseWaypoint(new Transform3(0.02, -0.01, 0.0), 1e-6, 1e-6),
           new PoseWaypoint(arcStart, 1e-6, 1e-6),
           OrientationPolicy.Fixed,
           0.1,
           0.1),
         new motionkit.path.PoseArc(new PoseWaypoint(arcStart, 1e-6, 1e-6),
-          new PoseWaypoint(new spatialkit.Transform3(0.02 / Math.sqrt(2.0), 0.02 / Math.sqrt(2.0), 0.0), 1e-6, 1e-6),
-          new PoseWaypoint(new spatialkit.Transform3(0.0, 0.02, 0.0), 1e-6, 1e-6),
+          new PoseWaypoint(new Transform3(0.02 / Math.sqrt(2.0), 0.02 / Math.sqrt(2.0), 0.0), 1e-6, 1e-6),
+          new PoseWaypoint(new Transform3(0.0, 0.02, 0.0), 1e-6, 1e-6),
           OrientationPolicy.Fixed,
           0.1)
       ]);
@@ -4474,7 +4475,7 @@ class KinematicsTests extends MotionKitTestSupport {
       32,
       [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Dynamic) failure = Std.string(error);
     check(failure.indexOf("joint mapping") >= 0, "axis planner rejects an inconsistent pinned follower");
-    check(solver.solvePose(new spatialkit.Transform3(0.06), q, new IkTolerance(), null) == null,
+    check(solver.solvePose(new Transform3(0.06), q, new IkTolerance(), null) == null,
       "axis IK rejects poses beyond logical limits");
   }
 

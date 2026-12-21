@@ -4,9 +4,9 @@ import motionkit.kinematics.IkTolerance;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /** Explicit fallback for geometry without a supported analytic family.
  * Numeric branch IDs identify seeds, not persistent geometric branches.
@@ -38,18 +38,15 @@ class NumericBranchIk implements AnalyticIk {
   }
   public function family():String return "numeric-fallback";
   public function jointCount():Int return group.group.count();
-  public function forward(q:Array<Float>):spatialkit.Transform3 {
-    var t = group.tcpPose(q), p = t.translation, r = t.rotation;
-    return new spatialkit.Transform3(p.x, p.y, p.z, r.x, r.y, r.z, r.w);
-  }
-  public function branches(target:spatialkit.Transform3,
+  public function forward(q:Array<Float>):Transform3 return group.tcpPose(q);
+  public function branches(target:Transform3,
       seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch> return branchesFromNeighbours(target,
     [seed],
     seed,
     freedom);
 
   /** Neighbour seeds precede the deterministic fixed set; external coordinates stay held. */
-  public function branchesFromNeighbours(target:spatialkit.Transform3,
+  public function branchesFromNeighbours(target:Transform3,
       neighbours:Array<Array<Float>>,
       cell:Array<Float>,
       ?freedom:OrientationPolicy,
@@ -94,7 +91,7 @@ class NumericBranchIk implements AnalyticIk {
       var options = task.options(tolerance);
       options.held = held;
       options.heldValues = [for (i in held) cell[i]];
-      var solved = group.solve(new Transform3(new Vec3(task.target.x, task.target.y, task.target.z),
+      var solved = group.solve(Transform3.from(new Vec3(task.target.x, task.target.y, task.target.z),
         new Quat(task.target.qx, task.target.qy, task.target.qz, task.target.qw)),
         q,
         options);

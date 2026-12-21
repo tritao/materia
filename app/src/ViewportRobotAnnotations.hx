@@ -6,7 +6,7 @@ import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import robotkit.core.SensorFrame;
 import robotkit.kinematics.RobotKinematics;
-import robotkit.spatial.Transform3;
+import spatialkit.Transform3;
 
 typedef ViewportSensorAnnotation = {
   var id:String;
@@ -83,7 +83,7 @@ class ViewportRobotAnnotations {
       var base = Transform3.fromArrays(robot.position, robot.rotation);
       for (body in 0...model.bodyCount())
         if (model.bodyParentJoint[body] < 0)
-          state.setRootPose(body, RobotKinematics.toTransform(base));
+          state.setRootPose(body, base);
       var snapshot = KinematicSnapshot.of(state);
       var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
         var pose = snapshot.bodyPose(body);

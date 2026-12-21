@@ -1,8 +1,8 @@
-import processkit.WeldStationPlanner;
 import processkit.WeldStationCandidates;
 import processkit.WeldStationPlanner.WeldStationCandidate;
+import processkit.WeldStationPlanner;
 import robotkit.mobile.Pose2;
-import robotkit.spatial.Vec3;
+import spatialkit.Vec3;
 
 class WeldStationTests {
   static var checks:Int = 0;

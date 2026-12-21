@@ -86,14 +86,7 @@ class JointPathPreferences {
     var value = 0.0;
     var desired = orientation == null && preferTarget ? target : orientation;
     if (desired != null) {
-      var fk = group.tcpPose(q);
-      var reached = new Transform3(fk.translation.x,
-        fk.translation.y,
-        fk.translation.z,
-        fk.rotation.x,
-        fk.rotation.y,
-        fk.rotation.z,
-        fk.rotation.w);
+      var reached = group.tcpPose(q);
       var angle = PoseMath.angle(reached, desired);
       value += angle * angle;
     }

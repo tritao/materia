@@ -16,8 +16,8 @@ import robotkit.profile.RobotForkConfiguration;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
+import spatialkit.Quat;
+import spatialkit.Vec3;
 
 /** Compiles the editable semantic robot model into an execution blueprint. */
 class RobotRuntimeCompiler {
