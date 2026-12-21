@@ -172,10 +172,20 @@ class CamIslandPocketFixture {
     boss.close();
   }
 
+  static function verticesJson(groups:Array<Array<Point3>>):String {
+    return std.json.Json.print(std.json.JsonValue.List([for (group in groups) std.json.JsonValue.List([
+      for (p in group) std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("x", std.json.JsonValue.Number(p.x)),
+        new std.json.JsonField("y", std.json.JsonValue.Number(p.y)),
+        new std.json.JsonField("z", std.json.JsonValue.Number(p.z))
+      ]))
+    ])]));
+  }
+
   static function neutralContours(tool:Tool, machine:CamTestRig, check:Bool->String->Void):Void {
     var outer = CamCastingContours.fromProfile(CastingProfiles.rectangle(0, 0, 40, 30), 0.00005);
     var island = CamCastingContours.fromProfile(CastingProfiles.rectangle(15, 11, 10, 8), 0.00005);
-    var before = haxe.Json.stringify([outer.vertices, island.vertices]);
+    var before = verticesJson([outer.vertices, island.vertices]);
     var program = new CamJob(0.005, 10000).pocketContours(outer,
       [island],
       tool,
@@ -193,7 +203,7 @@ class CamIslandPocketFixture {
       case _:
     }
     check(moves > 0 && source, "neutral island clearing retains its source identity on every move");
-    check(haxe.Json.stringify([outer.vertices, island.vertices]) == before,
+    check(verticesJson([outer.vertices, island.vertices]) == before,
       "island clearing leaves its caller's neutral contour vertices intact");
     var lowered = CamTestLowering.lower(program, machine);
     check(lowered.program != null && lowered.diagnostics.length == 0,

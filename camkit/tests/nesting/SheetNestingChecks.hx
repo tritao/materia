@@ -215,8 +215,8 @@ class SheetNestingChecks {
       "layout does not consume inventory without a qualified free-form cut sequence");
     check(inventory.piece("physical").state == "allocated", "refused layout-only execution preserves inventory");
   }
-  static function cabinet():Array<Dynamic> {
-    var results:Array<Dynamic> = [];
+  static function cabinet():Array<std.json.JsonValue> {
+    var results:Array<std.json.JsonValue> = [];
     for (length in [2600.0, 3150.0]) {
       var count = length > 2800 ? 8 : 6,
         s = stock(1600, length),
@@ -235,25 +235,43 @@ class SheetNestingChecks {
         b = CamSheetNester.nest(requirements,
           [{stock: s, quantity: 3}],
           options);
-      check(haxe.Json.stringify(a.plans) == haxe.Json.stringify(b.plans),
+      var recA = SheetProjectCodec.empty();
+      recA.stockSpecs = [s];
+      recA.requirements = a.requirements;
+      recA.plans = a.plans;
+      var recB = SheetProjectCodec.empty();
+      recB.stockSpecs = [s];
+      recB.requirements = b.requirements;
+      recB.plans = b.plans;
+      var encodedA = SheetProjectCodec.encode(recA);
+      check(encodedA == SheetProjectCodec.encode(recB),
         "same seed yields identical complete polygon plans");
       check(a.guillotineSheets != null && a.plans.length <= a.guillotineSheets,
         "cabinet rectangles are no worse than guillotine candidate");
       check(a.plans.length == 1 && a.utilisation > 0.75, "cabinet set fills one sheet with useful material yield");
       CamSheetNester.validateBatch(a, [s]);
       saveLayout(a, s, 'cabinet-${Std.int(length)}');
-      results.push({
-        workY: length,
-        partCount: count + 6,
-        sheets: a.plans.length,
-        guillotineSheets: a.guillotineSheets,
-        utilisation: a.utilisation,
-        seconds: a.elapsedSeconds,
-        engine: a.engine,
-        stats: a.stats,
-        plans: a.plans,
-        requirements: a.requirements
-      });
+      var projectJson = std.json.Json.parse(encodedA).unwrap().field("project");
+      var plansJson = projectJson == null ? null : projectJson.field("plans");
+      var reqsJson = projectJson == null ? null : projectJson.field("requirements");
+      results.push(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("workY", std.json.JsonValue.Number(length)),
+        new std.json.JsonField("partCount", std.json.JsonValue.Integer(std.Int64.ofInt(count + 6))),
+        new std.json.JsonField("sheets", std.json.JsonValue.Integer(std.Int64.ofInt(a.plans.length))),
+        new std.json.JsonField("guillotineSheets",
+          a.guillotineSheets == null
+          ? std.json.JsonValue.Null : std.json.JsonValue.Integer(std.Int64.ofInt(a.guillotineSheets))),
+        new std.json.JsonField("utilisation", std.json.JsonValue.Number(a.utilisation)),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(a.elapsedSeconds)),
+        new std.json.JsonField("engine", std.json.JsonValue.Text(a.engine)),
+        new std.json.JsonField("stats", std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("pairs", std.json.JsonValue.Integer(std.Int64.ofInt(a.stats.pairs))),
+          new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(a.stats.candidates))),
+          new std.json.JsonField("decompositions", std.json.JsonValue.Integer(std.Int64.ofInt(a.stats.decompositions)))
+        ]))),
+        new std.json.JsonField("plans", plansJson == null ? std.json.JsonValue.Null : plansJson),
+        new std.json.JsonField("requirements", reqsJson == null ? std.json.JsonValue.Null : reqsJson)
+      ])));
       Sys.println('SR12 bed=$length parts=${count+6}, sheets=${a.plans.length}, utilisation=${a.utilisation}, seconds=${a.elapsedSeconds}');
     }
     return results;
@@ -269,7 +287,10 @@ class SheetNestingChecks {
     rotationAndSheets();
     var results = cabinet();
     if (args.length > 0) std.fs.Files.writeText(args[0],
-      haxe.Json.stringify({assertions: assertions, cabinet: results}, null, "  ") + "\n").unwrap();
+      std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("assertions", std.json.JsonValue.Integer(std.Int64.ofInt(assertions))),
+        new std.json.JsonField("cabinet", std.json.JsonValue.List(results))
+      ])), "  ") + "\n").unwrap();
     Sys.println('Sheet nesting checks passed ($assertions assertions)');
   }
 }

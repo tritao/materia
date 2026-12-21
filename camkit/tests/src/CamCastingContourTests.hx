@@ -1,6 +1,11 @@
 import camkit.CamCastingContours;
 import camkit.CamJob;
+import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfiles;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import toolpathkit.geometry.Point3;
 import toolpathkit.tool.Tool;
 
@@ -19,10 +24,25 @@ class CamCastingContourTests {
     check(message.indexOf(expected) >= 0, 'Expected "' + expected + '", got "' + message + '"');
   }
 
+  static function profileJson(profile:Array<CastingSegment>):String {
+    function pt(p:Null<materia.casting.CastingPrism.CastingPoint2>):JsonValue
+      return p == null ? Null : Object(JsonObject.of([
+        new JsonField("x", Number(p.x)),
+        new JsonField("y", Number(p.y))
+      ]));
+    return Json.print(List([for (seg in profile) Object(JsonObject.of([
+      new JsonField("kind", Text(seg.kind)),
+      new JsonField("start", pt(seg.start)),
+      new JsonField("end", pt(seg.end)),
+      new JsonField("center", pt(seg.center)),
+      new JsonField("sweep", Number(seg.sweep))
+    ]))]));
+  }
+
   public static function run():Int {
     assertions = 0;
     var profile = CastingProfiles.roundedRectangle(-7, 3, 40, 25, 5);
-    var original = haxe.Json.stringify(profile), tolerance = 0.00001;
+    var original = profileJson(profile), tolerance = 0.00001;
     var converted = CamCastingContours.fromProfile(profile, tolerance, true, -20, -10, 80, 0.004, 0.0123);
     var exact = converted.exactBoundary;
     check(exact != null && exact.length == profile.length, "conversion retains each exact source line/arc");
@@ -53,7 +73,7 @@ class CamCastingContourTests {
     near(converted.z, 0.0123, "a tooling section keeps its declared work-plane height");
     check(converted.signedArea < 0 && converted.chordTolerance == tolerance,
       "the chordal contour retains reflection and its declared tolerance");
-    check(haxe.Json.stringify(profile) == original, "CAM conversion leaves neutral finished geometry intact");
+    check(profileJson(profile) == original, "CAM conversion leaves neutral finished geometry intact");
 
     var circle = CastingProfiles.circle(30, 40, 10);
     var fine = CamCastingContours.fromProfile(circle, tolerance);
