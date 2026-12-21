@@ -65,7 +65,11 @@ class RobotSnapshot {
       ?activePlanId:Int64,
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
-      ?setpoint:Array<Float>) {
+      ?setpoint:Array<Float>,
+      ?qOwned:ImmutableFloatArray,
+      ?dqOwned:ImmutableFloatArray,
+      ?effortOwned:ImmutableFloatArray,
+      ?setpointOwned:ImmutableFloatArray) {
     this.robotId = robotId;
     this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
     this.calibrationRevision = calibrationRevision == null ? Int64.ofInt(0) : calibrationRevision;
@@ -76,9 +80,9 @@ class RobotSnapshot {
     this.safety = safety;
     this.endpoint = endpoint;
     this.faultCode = faultCode;
-    this.q = new ImmutableFloatArray(q);
-    this.dq = new ImmutableFloatArray(dq);
-    this.effort = new ImmutableFloatArray(effort);
+    this.q = qOwned != null ? qOwned : new ImmutableFloatArray(q);
+    this.dq = dqOwned != null ? dqOwned : new ImmutableFloatArray(dq);
+    this.effort = effortOwned != null ? effortOwned : new ImmutableFloatArray(effort);
     this.sensors = new ImmutableSensorArray(sensors);
     this.trajectoryQueueDepth = trajectoryQueueDepth == null ? 0 : trajectoryQueueDepth;
     this.trajectoryActive = trajectoryActive == true;
@@ -90,23 +94,27 @@ class RobotSnapshot {
     this.activePlanId = activePlanId == null ? Int64.ofInt(0) : activePlanId;
     this.committedUntilNs = committedUntilNs == null ? Int64.ofInt(0) : committedUntilNs;
     this.queueEndTimeNs = queueEndTimeNs == null ? Int64.ofInt(0) : queueEndTimeNs;
-    this.setpoint = new ImmutableFloatArray(setpoint == null ? q : setpoint);
+    this.setpoint = setpointOwned != null ? setpointOwned : new ImmutableFloatArray(setpoint == null ? q : setpoint);
   }
 
   /** Converts the native ABI value while leaving the semantic robot ID unset. */
   @:allow(robotkit.runtime.RobotRuntime) static function fromNative(value:rk_robot_snapshot,
       layout:Array<RobotRuntimeSensorBlueprint>,
       sourceClockId:String):RobotSnapshot {
+    var count = value.get_joint_count();
     var positions:Array<Float> = [];
     var velocities:Array<Float> = [];
     var efforts:Array<Float> = [];
     var setpoint:Array<Float> = [];
-    var count = value.get_joint_count();
+    positions.resize(count);
+    velocities.resize(count);
+    efforts.resize(count);
+    setpoint.resize(count);
     for (index in 0...count) {
-      setpoint.push(value.get_setpoint_position(index));
-      positions.push(value.get_position(index));
-      velocities.push(value.get_velocity(index));
-      efforts.push(value.get_effort(index));
+      setpoint[index] = value.get_setpoint_position(index);
+      positions[index] = value.get_position(index);
+      velocities[index] = value.get_velocity(index);
+      efforts[index] = value.get_effort(index);
     }
     var frames:Array<SensorFrame> = [];
     if (value.get_sensor_count()
@@ -148,16 +156,16 @@ class RobotSnapshot {
       "robotkit.monotonic",
       null,
       config.mount));
-    return new RobotSnapshot(Int64.ofInt(0),
+    return fromOwned(Int64.ofInt(0),
       value.get_sequence(),
       value.get_source_timestamp_ns(),
       value.get_mode(),
       value.get_safety(),
       value.get_endpoint(),
       value.get_fault_code(),
-      positions,
-      velocities,
-      efforts,
+      ImmutableFloatArray.wrapOwned(positions),
+      ImmutableFloatArray.wrapOwned(velocities),
+      ImmutableFloatArray.wrapOwned(efforts),
       value.get_received_timestamp_ns(),
       frames,
       value.get_trajectory_queue_depth(),
@@ -172,20 +180,104 @@ class RobotSnapshot {
       value.get_active_plan_id(),
       value.get_committed_until_ns(),
       value.get_queue_end_time_ns(),
+      ImmutableFloatArray.wrapOwned(setpoint));
+  }
+
+  static function fromOwned(robotId:Int64,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      mode:Int,
+      safety:Int,
+      endpoint:Int,
+      faultCode:Int,
+      q:ImmutableFloatArray,
+      dq:ImmutableFloatArray,
+      effort:ImmutableFloatArray,
+      receivedTimestampNs:Int64,
+      sensors:Array<SensorFrame>,
+      trajectoryQueueDepth:Int,
+      trajectoryActive:Bool,
+      trajectoryTimeNs:Int64,
+      trajectoryDurationNs:Int64,
+      trajectoryTag:Int64,
+      trajectoryTagTimeNs:Int64,
+      modelRevision:Int64,
+      calibrationRevision:Int64,
+      sessionState:Int,
+      activePlanId:Int64,
+      committedUntilNs:Int64,
+      queueEndTimeNs:Int64,
+      setpoint:ImmutableFloatArray):RobotSnapshot {
+    return new RobotSnapshot(robotId,
+      sequence,
+      sourceTimestampNs,
+      mode,
+      safety,
+      endpoint,
+      faultCode,
+      null,
+      null,
+      null,
+      receivedTimestampNs,
+      sensors,
+      trajectoryQueueDepth,
+      trajectoryActive,
+      trajectoryTimeNs,
+      trajectoryDurationNs,
+      trajectoryTag,
+      trajectoryTagTimeNs,
+      modelRevision,
+      calibrationRevision,
+      sessionState,
+      activePlanId,
+      committedUntilNs,
+      queueEndTimeNs,
+      null,
+      q,
+      dq,
+      effort,
       setpoint);
   }
 
-  /** Returns an immutable copy associated with a caller-provided robot ID. */
-  public function withRobotId(value:Int64):RobotSnapshot return new RobotSnapshot(value,
+  /** Returns a snapshot sharing immutable joint arrays with replaced sensor frames. */
+  @:allow(robotkit.runtime.RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return fromOwned(
+    robotId,
     sequence,
     sourceTimestampNs,
     mode,
     safety,
     endpoint,
     faultCode,
-    q.toArray(),
-    dq.toArray(),
-    effort.toArray(),
+    q,
+    dq,
+    effort,
+    receivedTimestampNs,
+    frames,
+    trajectoryQueueDepth,
+    trajectoryActive,
+    trajectoryTimeNs,
+    trajectoryDurationNs,
+    trajectoryTag,
+    trajectoryTagTimeNs,
+    modelRevision,
+    calibrationRevision,
+    sessionState,
+    activePlanId,
+    committedUntilNs,
+    queueEndTimeNs,
+    setpoint);
+
+  /** Returns an immutable copy associated with a caller-provided robot ID. */
+  public function withRobotId(value:Int64):RobotSnapshot return fromOwned(value,
+    sequence,
+    sourceTimestampNs,
+    mode,
+    safety,
+    endpoint,
+    faultCode,
+    q,
+    dq,
+    effort,
     receivedTimestampNs,
     sensors.toArray(),
     trajectoryQueueDepth,
@@ -200,5 +292,6 @@ class RobotSnapshot {
     activePlanId,
     committedUntilNs,
     queueEndTimeNs,
-    setpoint.toArray());
+    setpoint);
+}
 }

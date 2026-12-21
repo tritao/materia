@@ -69,16 +69,20 @@ class RobotSnapshot {
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
       ?setpointPositions:Array<Float>,
-      ?streamSequences:Array<robotkit.streams.StreamSequence>) {
+      ?streamSequences:Array<robotkit.streams.StreamSequence>,
+      ?positionsOwned:ImmutableFloatArray,
+      ?velocitiesOwned:ImmutableFloatArray,
+      ?effortsOwned:ImmutableFloatArray,
+      ?setpointOwned:ImmutableFloatArray) {
     this.id = id;
     this.sourceSequence = sourceSequence;
     this.sourceTimestampNs = sourceTimestampNs;
     this.receivedTimestampNs = receivedTimestampNs == null ? Int64.ofInt(0) : receivedTimestampNs;
     this.sourceClockId = sourceClockId;
     this.receivedClockId = receivedClockId;
-    this.positions = new ImmutableFloatArray(positions);
-    this.velocities = new ImmutableFloatArray(velocities);
-    this.efforts = new ImmutableFloatArray(efforts);
+    this.positions = positionsOwned != null ? positionsOwned : new ImmutableFloatArray(positions);
+    this.velocities = velocitiesOwned != null ? velocitiesOwned : new ImmutableFloatArray(velocities);
+    this.efforts = effortsOwned != null ? effortsOwned : new ImmutableFloatArray(efforts);
     var frames = sensors == null ? [] : sensors;
     this.sensors = new ImmutableSensorArray([for (frame in frames)
       if (robotkit.streams.SensorStreamSample.smallControlFrame(frame)) frame]);
@@ -99,7 +103,8 @@ class RobotSnapshot {
     this.activePlanId = activePlanId == null ? Int64.ofInt(0) : activePlanId;
     this.committedUntilNs = committedUntilNs == null ? Int64.ofInt(0) : committedUntilNs;
     this.queueEndTimeNs = queueEndTimeNs == null ? Int64.ofInt(0) : queueEndTimeNs;
-    this.setpointPositions = new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
+    this.setpointPositions = setpointOwned != null ? setpointOwned
+      : new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
   }
 
   function get_streamSequences():Array<robotkit.streams.StreamSequence> return sequences.copy();

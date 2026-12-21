@@ -370,7 +370,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             restContactGroup,
             virtualNutrunner);
           candidateRobots.push(built.robot);
-          var holding = ServoGravityFeedforward.of(candidate, robotIndex, built.robot, built.model, built.blueprint);
+          var holding = ServoGravityFeedforward.of(candidate, robotIndex, built.runtime, built.model, built.blueprint);
           if (holding != null) build.add("gravity", holding, SessionOrder.GRAVITY);
           candidateLinks.push([for (link in built.model.links) link.id]);
           candidateRobotModels.push(built.model);

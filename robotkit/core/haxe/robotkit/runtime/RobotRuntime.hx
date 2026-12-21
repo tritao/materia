@@ -44,6 +44,10 @@ class RobotRuntime {
   final externalSensorLayout:Array<RobotRuntimeSensorBlueprint>;
   final externalMutex = new Mutex();
   final externalFrames:Map<String, SensorFrame> = new Map();
+  var externalVersion:Int = 0;
+  var cachedSnapshot:Null<RobotSnapshot> = null;
+  var cachedExternalVersion:Int = -1;
+  var cachedNativeSensorCount:Int = 0;
   final sensorPollMutex = new Mutex();
   var sensorPoller:Null<RobotSnapshot->Void> = null;
   final limitJoints:Map<String, Int> = new Map();
@@ -465,7 +469,11 @@ class RobotRuntime {
     referenceMutex.release();
     externalMutex.acquire();
     externalFrames.clear();
+    externalVersion++;
     externalMutex.release();
+    scratchMutex.acquire();
+    cachedSnapshot = null;
+    scratchMutex.release();
   }
 
   /** Latch an actual home edge in endpoint/counter coordinates, never an ordinary move. */
@@ -671,17 +679,47 @@ class RobotRuntime {
   public function snapshot():RobotSnapshot {
     ensureLive();
     var native:RobotSnapshot;
+    var poll = sensorPoller;
+    var version = externalVersion;
     scratchMutex.acquire();
     try {
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.snapshot");
+      var cached = cachedSnapshot;
+      if (poll == null && cached != null && cachedExternalVersion == version
+        && Int64.compare(snapshotScratch.get_sequence(), Int64.ofInt(0)) != 0
+        && Int64.compare(snapshotScratch.get_sequence(), cached.sequence) == 0
+        && Int64.compare(snapshotScratch.get_source_timestamp_ns(), cached.sourceTimestampNs) == 0
+        && snapshotScratch.get_mode() == cached.mode
+        && snapshotScratch.get_safety() == cached.safety
+        && snapshotScratch.get_endpoint() == cached.endpoint
+        && snapshotScratch.get_fault_code() == cached.faultCode
+        && snapshotScratch.get_trajectory_queue_depth() == cached.trajectoryQueueDepth
+        && (snapshotScratch.get_trajectory_active() != 0) == cached.trajectoryActive
+        && Int64.compare(snapshotScratch.get_trajectory_time_ns(), cached.trajectoryTimeNs) == 0
+        && Int64.compare(snapshotScratch.get_trajectory_duration_ns(), cached.trajectoryDurationNs) == 0
+        && Int64.compare(snapshotScratch.get_trajectory_tag(), cached.trajectoryTag) == 0
+        && snapshotScratch.get_session_state() == cached.sessionState
+        && Int64.compare(snapshotScratch.get_active_plan_id(), cached.activePlanId) == 0
+        && Int64.compare(snapshotScratch.get_committed_until_ns(), cached.committedUntilNs) == 0
+        && Int64.compare(snapshotScratch.get_queue_end_time_ns(), cached.queueEndTimeNs) == 0
+        && Int64.compare(snapshotScratch.get_revision(), cached.modelRevision) == 0
+        && Int64.compare(snapshotScratch.get_calibration_revision(), cached.calibrationRevision) == 0
+        && sensorsUnchanged(snapshotScratch, cached, cachedNativeSensorCount)) {
+        scratchMutex.release();
+        return cached;
+      }
       native = RobotSnapshot.fromNative(snapshotScratch, sensorLayout, endpoint.sourceClockId());
+      if (poll == null && externalSensorLayout.length == 0) {
+        cachedSnapshot = native;
+        cachedExternalVersion = version;
+        cachedNativeSensorCount = native.sensors.length;
+      }
     } catch (error:Dynamic) {
       scratchMutex.release();
       throw error;
     }
     scratchMutex.release();
-    var poll = sensorPoller;
     if (poll != null) {
       sensorPollMutex.acquire();
       try poll(native) catch (error:Dynamic) {
@@ -692,37 +730,37 @@ class RobotRuntime {
     }
     if (externalSensorLayout.length == 0) return native;
     var frames = native.sensors.toArray();
+    var nativeCount = frames.length;
     externalMutex.acquire();
+    var currentVersion = externalVersion;
     for (config in externalSensorLayout) {
       var frame = externalFrames.get(config.id);
       if (frame != null) frames.push(frame);
     }
     externalMutex.release();
-    return new RobotSnapshot(native.robotId,
-      native.sequence,
-      native.sourceTimestampNs,
-      native.mode,
-      native.safety,
-      native.endpoint,
-      native.faultCode,
-      native.q.toArray(),
-      native.dq.toArray(),
-      native.effort.toArray(),
-      native.receivedTimestampNs,
-      frames,
-      native.trajectoryQueueDepth,
-      native.trajectoryActive,
-      native.trajectoryTimeNs,
-      native.trajectoryDurationNs,
-      native.trajectoryTag,
-      native.trajectoryTagTimeNs,
-      native.modelRevision,
-      native.calibrationRevision,
-      native.sessionState,
-      native.activePlanId,
-      native.committedUntilNs,
-      native.queueEndTimeNs,
-      native.setpoint.toArray());
+    var combined = native.withSensors(frames);
+    if (poll == null) {
+      scratchMutex.acquire();
+      cachedSnapshot = combined;
+      cachedExternalVersion = currentVersion;
+      cachedNativeSensorCount = nativeCount;
+      scratchMutex.release();
+    }
+    return combined;
+  }
+
+  static function sensorsUnchanged(raw:rk_robot_snapshot, cached:RobotSnapshot, nativeCount:Int):Bool {
+    var count = raw.get_sensor_count();
+    if (count == 0) return nativeCount == 0;
+    var active = 0;
+    for (i in 0...count) {
+      var sample = raw.get_sensors(i);
+      if (Int64.compare(sample.get_sequence(), Int64.ofInt(0)) == 0) continue;
+      if (active >= nativeCount) return false;
+      if (Int64.compare(sample.get_sequence(), cached.sensors.get(active).sequence) != 0) return false;
+      active++;
+    }
+    return active == nativeCount;
   }
 
   /**
@@ -827,6 +865,7 @@ class RobotRuntime {
       throw 'Sensor "$sensorId" received a stale sequence';
     }
     externalFrames.set(sensorId, frame);
+    externalVersion++;
     var limitJoint = limitJoints.get(sensorId);
     if (limitJoint != null) {
       var active = false;
@@ -859,7 +898,11 @@ class RobotRuntime {
     stop();
     externalMutex.acquire();
     externalFrames.clear();
+    externalVersion++;
     externalMutex.release();
+    scratchMutex.acquire();
+    cachedSnapshot = null;
+    scratchMutex.release();
     endpoint.close();
     disposed = true;
   }

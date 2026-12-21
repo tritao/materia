@@ -22,6 +22,15 @@ class GravityTorques {
   final state:KinematicState;
   final snapshot:KinematicSnapshot;
   final runtimeDofs:Array<Int>;
+  final linkBodies:Array<Int>;
+  final jacBuffer:Array<Float> = [];
+  final poseBuffer:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+  final tauBuffer:Array<Float> = [];
+  var cachedDriven:Null<Array<Int>> = null;
+  var cachedRoots:Array<Int> = [];
+  var cachedLoad:Array<Float> = [];
+  var cachedA:Array<Array<Float>> = [];
+  var cachedM:Array<Array<Float>> = [];
   /** Each joint as a combination of root (uncoupled) joints: `coefficients[j]` maps root -> d q_j / d q_root. */
   final coefficients:Array<Map<Int, Float>>;
 
@@ -31,6 +40,7 @@ class GravityTorques {
     state = new KinematicState(model);
     snapshot = new KinematicSnapshot(model);
     runtimeDofs = [for (i in 0...model.dofCount()) identity.jointIndex(robot.joints[model.dofJoint[i]].id)];
+    linkBodies = [for (link in robot.links) model.bodyIndex(link.id)];
     var terms = [for (c in robot.couplings) {
       leader: identity.jointIndex(c.leader),
       follower: identity.jointIndex(c.follower),
@@ -72,23 +82,42 @@ class GravityTorques {
    * `payloads` add point masses carried by links (runtime link index, world point in metres, kg).
    */
   public function torques(q:Array<Float>, ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Array<Float> {
+    var result:Array<Float> = [];
+    result.resize(q.length);
+    torquesInto(q, result, payloads);
+    return result;
+  }
+
+  function torquesInto(q:Array<Float>, result:Array<Float>,
+      ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Void {
     for (i in 0...runtimeDofs.length) state.q[i] = q[runtimeDofs[i]];
     snapshot.evaluate(state);
-    var result = [for (_ in 0...q.length) 0.0], n = model.dofCount();
+    if (result.length != q.length) result.resize(q.length);
+    for (i in 0...q.length) result[i] = 0.0;
+    var n = model.dofCount();
     function add(body:Int, x:Float, y:Float, z:Float, mass:Float):Void {
-      var jac = snapshot.pointJacobian(body, x, y, z);
+      var jac = snapshot.pointJacobian(body, x, y, z, jacBuffer);
       for (i in 0...n) result[runtimeDofs[i]] += mass * G * jac[2 * n + i];
     }
-    for (link in robot.links) if (link.mass > 0) {
-      var body = model.bodyIndex(link.id),
-        c = link.centerOfMass,
-        point = snapshot.bodyPose(body).transformPoint(c[0], c[1], c[2]);
-      add(body, point.x, point.y, point.z, link.mass);
+    for (index in 0...robot.links.length) {
+      var link = robot.links[index];
+      if (link.mass > 0) {
+        var body = linkBodies[index], c = link.centerOfMass;
+        snapshot.bodyPoseInto(body, poseBuffer, 0);
+        var qx = poseBuffer[3], qy = poseBuffer[4], qz = poseBuffer[5], qw = poseBuffer[6];
+        var cx = c[0], cy = c[1], cz = c[2];
+        var tx = 2.0 * (qy * cz - qz * cy);
+        var ty = 2.0 * (qz * cx - qx * cz);
+        var tz = 2.0 * (qx * cy - qy * cx);
+        var px = poseBuffer[0] + cx + qw * tx + (qy * tz - qz * ty);
+        var py = poseBuffer[1] + cy + qw * ty + (qz * tx - qx * tz);
+        var pz = poseBuffer[2] + cz + qw * tz + (qx * ty - qy * tx);
+        add(body, px, py, pz, link.mass);
+      }
     }
     if (payloads != null) for (payload in payloads)
-      add(model.bodyIndex(robot.links[payload.link].id), payload.point[0], payload.point[1], payload.point[2],
+      add(linkBodies[payload.link], payload.point[0], payload.point[1], payload.point[2],
       payload.mass);
-    return result;
   }
 
   /**
@@ -99,30 +128,54 @@ class GravityTorques {
    */
   public function actuated(q:Array<Float>, driven:Array<Int>,
       ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Array<Float> {
-    var tau = torques(q, payloads);
-    var roots:Array<Int> = [];
-    for (d in driven) for (root in coefficients[d].keys()) if (roots.indexOf(root) < 0) roots.push(root);
-    var result = [for (_ in 0...tau.length) 0.0];
-    if (roots.length == 0) return result;
-    var load = [for (r in roots) {
-      var sum = 0.0;
-      for (j in 0...tau.length) if (tau[j] != 0) sum += coefficient(j, r) * tau[j];
-      sum;
-    }];
-    // A (roots x drives): a drive's effort per unit of each root it moves. Solve (A A^T) y = load, efforts = A^T y.
-    var a = [for (r in roots)[for (d in driven) coefficient(d, r)]];
-    var n = roots.length, m = [for (i in 0...n)[for (k in 0...n) {
-      var sum = 0.0;
-      for (c in 0...driven.length) sum += a[i][c] * a[k][c];
-      sum;
-    }]];
-    var y = solve(m, load);
+    var result:Array<Float> = [];
+    result.resize(q.length);
+    actuatedInto(q, driven, result, payloads);
+    return result;
+  }
+
+  /** Like `actuated`, writing into caller-owned `result` without per-tick workspace allocations. */
+  public function actuatedInto(q:Array<Float>, driven:Array<Int>, result:Array<Float>,
+      ?payloads:Array<{link:Int, point:Array<Float>, mass:Float}>):Void {
+    torquesInto(q, tauBuffer, payloads);
+    if (result.length != q.length) result.resize(q.length);
+    for (i in 0...q.length) result[i] = 0.0;
+    var sameDriven = cachedDriven != null && cachedDriven.length == driven.length;
+    if (sameDriven) {
+      var prev:Array<Int> = cast cachedDriven;
+      for (i in 0...driven.length) if (prev[i] != driven[i]) {
+        sameDriven = false;
+        break;
+      }
+    }
+    if (!sameDriven) {
+      cachedDriven = driven.copy();
+      var roots:Array<Int> = [];
+      for (d in driven) for (root in coefficients[d].keys()) if (roots.indexOf(root) < 0) roots.push(root);
+      cachedRoots = roots;
+      cachedLoad = [for (_ in 0...roots.length) 0.0];
+      cachedA = [for (r in roots)[for (d in driven) coefficient(d, r)]];
+      var n = roots.length;
+      cachedM = [for (i in 0...n)[for (k in 0...n) {
+        var sum = 0.0;
+        for (c in 0...driven.length) sum += cachedA[i][c] * cachedA[k][c];
+        sum;
+      }]];
+    }
+    var roots = cachedRoots;
+    var n = roots.length;
+    if (n == 0) return;
+    for (i in 0...n) {
+      var r = roots[i], sum = 0.0;
+      for (j in 0...tauBuffer.length) if (tauBuffer[j] != 0) sum += coefficient(j, r) * tauBuffer[j];
+      cachedLoad[i] = sum;
+    }
+    var y = solve(cachedM, cachedLoad);
     for (c in 0...driven.length) {
       var effort = 0.0;
-      for (i in 0...n) effort += a[i][c] * y[i];
+      for (i in 0...n) effort += cachedA[i][c] * y[i];
       result[driven[c]] = effort;
     }
-    return result;
   }
 
   /** d q_joint / d q_root: how far `joint` moves per unit of `root` (zero when they are not coupled). */

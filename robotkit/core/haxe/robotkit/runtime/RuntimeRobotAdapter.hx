@@ -36,6 +36,8 @@ class RuntimeRobotAdapter implements Robot {
   var observedReceipt:Int64 = Int64.ofInt(-1);
   var observedClock:String = "";
   var currentSensors:Array<SensorFrame> = [];
+  var cachedRuntimeSnapshot:Null<robotkit.runtime.RobotSnapshot> = null;
+  var cachedCoreSnapshot:Null<RobotSnapshot> = null;
   final eventRing = new RobotEventRing();
   final sensorStreams = new robotkit.streams.SensorStreams();
   var closed:Bool = false;
@@ -103,6 +105,7 @@ class RuntimeRobotAdapter implements Robot {
     ensureOpen();
     var value = runtime.snapshot();
     var owner = RobotThreadToken.current() == observationOwner;
+    if (owner && value == cachedRuntimeSnapshot && cachedCoreSnapshot != null) return cachedCoreSnapshot;
     if (owner) observe(value);
     var sensors = owner ? currentSensors : sensorFrames(value);
     var sequences = owner
@@ -110,12 +113,12 @@ class RuntimeRobotAdapter implements Robot {
       frame.kind,
       frame.sequence,
       frame.sourceClockId)];
-    return new RobotSnapshot(logicalId,
+    var snap = new RobotSnapshot(logicalId,
       value.sequence,
       value.sourceTimestampNs,
-      value.q.toArray(),
-      value.dq.toArray(),
-      value.effort.toArray(),
+      null,
+      null,
+      null,
       value.mode,
       value.faultCode,
       value.receivedTimestampNs,
@@ -133,8 +136,17 @@ class RuntimeRobotAdapter implements Robot {
       value.activePlanId,
       value.committedUntilNs,
       value.queueEndTimeNs,
-      value.setpoint.toArray(),
-      sequences);
+      null,
+      sequences,
+      value.q,
+      value.dq,
+      value.effort,
+      value.setpoint);
+    if (owner) {
+      cachedRuntimeSnapshot = value;
+      cachedCoreSnapshot = snap;
+    }
+    return snap;
   }
 
   public function fault():Null<RobotFault> {

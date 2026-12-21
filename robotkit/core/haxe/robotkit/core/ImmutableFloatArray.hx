@@ -8,8 +8,13 @@ class ImmutableFloatArray {
 
   public var length(get, never):Int;
 
-  public function new(source:Null<Array<Float>>) {
-    values = source == null ? [] : source.copy();
+  public function new(source:Null<Array<Float>>, copy:Bool = true) {
+    values = source == null ? [] : (copy ? source.copy() : source);
+  }
+
+  /** Internal zero-copy wrapper for freshly allocated arrays that are never mutated again. */
+  @:allow(robotkit.runtime.RobotSnapshot) static function wrapOwned(owned:Array<Float>):ImmutableFloatArray {
+    return new ImmutableFloatArray(owned, false);
   }
 
   inline function get_length():Int return values.length;

@@ -60,7 +60,7 @@ import toolpathkit.tool.Tool;
  */
 class CncProgramPlayer extends ToolpathPlayer {
   /** Stock geometry goes to the scene at most this often, in simulated seconds. */
-  static inline final STOCK_REFRESH = 0.05;
+  static inline final STOCK_REFRESH = 0.1;
   /** Ray spacing of the simulated stock, in metres. */
   static inline final STOCK_SPACING = 0.0005;
   /** Assumed encoder deadband: the cell treats the spindle as stopped below 5 rpm. */
