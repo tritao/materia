@@ -2436,6 +2436,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       planning.velocity,
       planning.acceleration,
       planning.jerk,
+      planning.jerkProvenance,
       planning.startTolerances(0.005),
       null,
       0.002,
@@ -2692,6 +2693,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         velocities,
         accelerations,
         jerks,
+        [for (_ in jerks) "MissionPlayer configured joint-motion policy jerk input"],
         StartTolerances.uniform(count, 0.005, 0.02, 0.2));
       motion = new ManipulatorMotion(robot.robot,
         compiler,

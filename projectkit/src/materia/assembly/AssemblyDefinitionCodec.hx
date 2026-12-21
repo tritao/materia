@@ -27,7 +27,7 @@ class AssemblyDefinitionCodec {
    */
   public static inline final MAX_CONNECTORS:Int = 4096;
 
-  public static inline var VERSION:Int = 11;
+  public static inline var VERSION:Int = 12;
 
   public static function validateStop(stop:AssemblyJointStop, joint:String):Void {
     if (stop == null
@@ -531,6 +531,8 @@ class AssemblyDefinitionCodec {
       && (!Math.isFinite(limits.rackingTolerance) || limits.rackingTolerance <= 0)) return false;
     if (limits.overtravel != null && (!Math.isFinite(limits.overtravel) || limits.overtravel < 0)) return false;
     if (limits.acceleration != null && (!Math.isFinite(limits.acceleration) || limits.acceleration < 0)) return false;
+    if (limits.jerk != null && (!Math.isFinite(limits.jerk.maximum) || limits.jerk.maximum < 0
+      || limits.jerk.source == null || StringTools.trim(limits.jerk.source).length == 0)) return false;
     if (!JointDetents.valid(limits.detents, limits.lower, limits.upper)) return false;
     if (limits.rest != null && (!Math.isFinite(limits.rest) || !withinLimits(limits, limits.rest))) return false;
     return withinLimits(limits, value);

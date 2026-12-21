@@ -44,6 +44,7 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       planning.velocity,
       planning.acceleration,
       planning.jerk,
+      planning.jerkProvenance,
       planning.startTolerances(positionTolerance),
       null,
       0.01,

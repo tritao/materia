@@ -47,6 +47,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
       planning.velocity,
       planning.acceleration,
       planning.jerk,
+      planning.jerkProvenance,
       planning.startTolerances(0.005),
       null,
       Math.min(cartesianResolution, 0.0075),

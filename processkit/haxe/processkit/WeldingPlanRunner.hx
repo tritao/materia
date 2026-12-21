@@ -211,6 +211,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       planning.velocity,
       planning.acceleration,
       planning.jerk,
+      planning.jerkProvenance,
       planning.startTolerances(0.005),
       null,
       0.002,

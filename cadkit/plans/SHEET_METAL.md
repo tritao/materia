@@ -29,6 +29,20 @@ The work spans kits:
 - planner code under `machinekit/haxe/src/machinekit/pressbrake/planning/` (pure, no app);
 - ProcessKit skills/devices and app players for the cell (phase C); RobotKit remains generic.
 
+## Open drive sourcing: press positioning jerk
+
+The placeholder `GENERIC-LV-SERVO-AMP` states a 1 kHz current-loop bandwidth:
+**engineering assumption, generic drive; replace when a real drive is chosen**.
+This is the conservative end of the assumed 1–3 kHz commercial LV servo class,
+not a measured bandwidth or a selected-product rating. Depth (50 W), X (200 W)
+and R (100 W) use their assembled motor/screw ratios, efficiencies, rotor and
+reflected CAD inertia. For a first-order loop, torque-ramp lag is
+`torqueSlew / (2π bandwidth)`; commissioning allocates 10% of rated torque to
+that lag. `DriveLoads` projects that slew into explicit axis and shaft jerk
+co-limits, with provenance. No other drive receives a bandwidth or jerk default.
+Obtain real amplifier current-loop/slew data and validate the assembled loads
+before commissioning; hydraulic Y1/Y2 ram control is unchanged.
+
 ## What exists
 
 Surveyed 2026-10-03, updated 2026-10-04 on local main 38601ac61, plus the
