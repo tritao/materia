@@ -137,12 +137,11 @@ class WristGeometryInspection {
         assemblyState: model.initialState("supplier-fr5-step-inspection").record()
       })).unwrap();
     std.fs.Files.writeText(directory + "/fr5-step.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         source: file,
         sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         solids: records
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Exported STEP geometry and exact cylindrical face observations");
   }

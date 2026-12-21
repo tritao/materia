@@ -313,13 +313,14 @@ class TendingElectricAccess {
     ]) {
       var path = DhGripperPreview.directory() + "/../machine-tending/build/" + folder + "/report.json";
       if (std.fs.Files.metadata(path).isOk()) {
-        var prior:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
+        var prior:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
         var rows:Array<Dynamic> = cast prior.results;
         for (row in rows) priorRows.push(row);
       }
     }
     if (Sys.args().indexOf("--reuse-endpoints") >= 0 && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
-      var progress:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/progress.json").unwrap());
+      var progress:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/progress.json").unwrap());
       var rows:Array<Dynamic> = cast progress.results;
       for (row in rows) priorRows.unshift(row);
     }
@@ -330,7 +331,7 @@ class TendingElectricAccess {
       + "/build/expert/dual-expert-tool.mtrg").unwrap() : DhExpertToolPreview.preview();
     var reference = DhGripperPreview.referenceFrame;
     if (cachedExpert) {
-      var saved:Dynamic = haxe.Json.parse(std.fs.Files.readText(DhGripperPreview.directory()
+      var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(DhGripperPreview.directory()
         + "/build/reference-frame.json").unwrap());
       function numbers(name:String):Array<Float> {
         var values:Array<Dynamic> = cast Reflect.field(saved, name);
@@ -407,7 +408,8 @@ class TendingElectricAccess {
         () -> AssemblyPreview.scene(arm, "electric-access-bare-arm")).data;
     if (clearanceFirst) {
       var reviewed:Dynamic =
-        haxe.Json.parse(std.fs.Files.readText(snapshotRoot + "electric-cycle-review.json").unwrap());
+        cadkit.parametric.DocumentCodec
+        .parseJson(std.fs.Files.readText(snapshotRoot + "electric-cycle-review.json").unwrap());
       if (digest(toolBytes) != reviewed.provenance.toolSha256 || digest(SceneArtifact.encode(armScene))
         != reviewed.provenance.armSha256 || digest(SceneArtifact.encode(fixtureScene))
         != reviewed.provenance.fixtureSha256) throw "Clearance-first planning needs the exact baseline review geometry";
@@ -595,7 +597,7 @@ class TendingElectricAccess {
       }
       if (Sys.args().indexOf("--plan-saved") >= 0) {
         var sourceBytes = std.fs.Files.read(proposalFile).unwrap(),
-          saved:Dynamic = haxe.Json.parse(sourceBytes.toString());
+          saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(sourceBytes.toString());
         var currentProvenance = {
           toolSha256: digest(toolBytes),
           fixtureSha256: digest(SceneArtifact.encode(fixtureScene)),
@@ -1041,7 +1043,8 @@ class TendingElectricAccess {
         if (clearanceFirst) {
           proposalFile = directory + "/clearance-proposal.json";
           saved.placementStrategy = "clearance-first with bounded end-stop locating";
-          sourceBytes = std.bytes.Bytes.ofString(haxe.Json.stringify(saved, null, "  "));
+          sourceBytes = std.bytes.Bytes.ofString(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(saved),
+            "  "));
           std.fs.Files.write(proposalFile, sourceBytes).unwrap();
         }
         if (Sys.args().indexOf("--audit-process") >= 0) {
@@ -1054,15 +1057,14 @@ class TendingElectricAccess {
             layout.parkPose,
             cell.doorStroke);
           std.fs.Files.writeText(directory + "/process-report.json",
-            haxe.Json.stringify({
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
               provenance: currentProvenance,
               sourceReport: proposalFile,
               sourceReportSha256: digest(sourceBytes),
               traySetbackMm: setback,
               results: planned,
               doorSweep: door
-            },
-            null,
+            }),
             "  ")).unwrap();
           progress('Door full sweep at park: ${door.clear}; ${door.failure}');
           if (exact != null) exact.close();
@@ -1073,7 +1075,7 @@ class TendingElectricAccess {
         if (planned.length == 0) throw "No current solved routes available for automatic planning";
         std.fs.Files.writeText(directory
           + (Sys.args().indexOf("--approaches-only") >= 0 ? "/approach-report.json" : "/planner-report.json"),
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             planner: "RRT-Connect",
             seed: 17,
             vampDeferred: true,
@@ -1094,18 +1096,16 @@ class TendingElectricAccess {
               "Grasp closure, release, contact separation and withdrawal are separate transitions, not certified by an approach",
               "Flexible cable motion, real connector dimensions, grip retention, dynamics and execution remain unqualified"
             ]
-          },
-          null,
+          }),
           "  ")).unwrap();
         if (exact != null) {
           std.fs.Files.writeText(directory + "/planner-stock-targets.json",
-            haxe.Json.stringify({
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
               purpose: "Exact static stock/fixture fit before pickup",
               nativeCadDirectory: "planner-native",
               sources: exact.sources,
               checks: exact.checks
-            },
-            null,
+            }),
             "  ")).unwrap();
           exact.close();
         }
@@ -1217,12 +1217,11 @@ class TendingElectricAccess {
           true,
           null);
         std.fs.Files.writeText(directory + "/geometry-report.json",
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             status: "Tool/fixture screen only; no IK or arm motion approval",
             traySetbackMm: setback,
             results: results
-          },
-          null,
+          }),
           "  ")).unwrap();
         if (exact != null) exact.close();
         world.dispose();
@@ -1471,18 +1470,21 @@ class TendingElectricAccess {
           world.setBodyRule(toolBody, body.body, Allow, Allowed);
         }
         std.fs.Files.writeText(directory + "/progress.json",
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             status: "partial sampled study; proposals only",
             traySetbackMm: setback,
             results: results
-          },
-          null,
+          }),
           "  ")).unwrap();
         progress('$profile ${station.id}/$side: ${selected.geometricClear ? "geometry clear" : selected.hits.length+" conservative clearance flags"}; ${selected.ikStatus}');
       }
       if (exact != null) {
         std.fs.Files.writeText(directory + "/exact-vise-checks.json",
-          haxe.Json.stringify({toolSha256: digest(toolBytes), sources: exact.sources, checks: exact.checks}, null,
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+            toolSha256: digest(toolBytes),
+            sources: exact.sources,
+            checks: exact.checks
+          }),
           "  ")).unwrap();
         exact.close();
       }
@@ -1521,7 +1523,8 @@ class TendingElectricAccess {
         "Cable assembly, connector compatibility, lead fixation and flexible motion remain unverified"
       ]
     };
-    std.fs.Files.writeText(directory + "/report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(directory + "/report.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     progress('Access study exported $directory/report.json');
   }
 }

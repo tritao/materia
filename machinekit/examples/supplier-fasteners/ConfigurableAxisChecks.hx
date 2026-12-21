@@ -20,7 +20,7 @@ class ConfigurableAxisChecks {
   static function bom(axis:MachineAssembly):String {
     var lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    return haxe.Json.stringify(lines);
+    return materia.project.CanonicalJson.write(lines);
   }
   static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT");
@@ -127,9 +127,10 @@ class ConfigurableAxisChecks {
     var output = root + "/build/suppliers/configurable-axis/";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "extended-300.assembly.json", saved).unwrap();
-    std.fs.Files.writeText(output + "extended-300.sourcing.json", haxe.Json.stringify(lines, null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "extended-300.sourcing.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(lines), "  ")).unwrap();
     std.fs.Files.writeText(output + "extended-300.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "extended-300-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
@@ -140,9 +141,11 @@ class ConfigurableAxisChecks {
     std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.bom.json",
-      haxe.Json.stringify(candidate.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(candidate.billOfMaterials().lines()),
+      "  ")).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.sourcing.json",
-      haxe.Json.stringify(new SourcingPlan().lines(SourcingDocuments.procurement(candidate)), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec
+      .toJsonValue(new SourcingPlan().lines(SourcingDocuments.procurement(candidate))), "  ")).unwrap();
     var secondScene = AssemblyPreview.scene(secondLoaded,
       "stepperonline-300-axis"),
       secondDefinition = secondScene.assemblyDefinition;
@@ -168,7 +171,7 @@ class ConfigurableAxisChecks {
     for (part in placed) part.close();
     cache.close();
     std.fs.Files.writeText(output + "checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         clearances: clearances,
         supplierTrial: {
@@ -184,8 +187,7 @@ class ConfigurableAxisChecks {
         railLengthMm: layout.railLength,
         railSpacingMm: layout.railSpacing,
         basis: "Nominal interface and CAD checks; mixed-supplier configuration, not load qualification"
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Configurable axis checks passed: " + checks);
   }

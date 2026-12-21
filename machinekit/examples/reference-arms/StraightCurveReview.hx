@@ -30,7 +30,7 @@ class StraightCurveReview {
     for (i in 0...6) if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
     var configPath = original
       ? directory + "/../original-comparison-config.json" : directory + "/../../revised-engineering-config.json";
-    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
+    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var rows:Array<Array<Float>> = config.missionStudy.waypointsRad;
     var speed:Float = config.application.jointSpeedDegS;
     var acceleration:Float = config.application.jointAccelerationDegS2;
@@ -73,8 +73,9 @@ class StraightCurveReview {
       scope: "Continuous stop-to-stop quintic; enclosing visual hull per part; standard articulation exclusions (adjacent bodies); no tool body, fixtures, flexible cables or exact CAD swept proof",
       hardwareQualified: false
     };
-    std.fs.Files.writeText(directory + "/continuous-clearance.json", haxe.Json.stringify(report, null, "  ")).unwrap();
-    Sys.println(haxe.Json.stringify(report));
+    std.fs.Files.writeText(directory + "/continuous-clearance.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+    Sys.println(materia.project.CanonicalJson.write(report));
     if (error != null) throw error;
   }
 }

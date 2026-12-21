@@ -8,6 +8,11 @@ import robotkit.core.JointTarget;
 import robotkit.model.*;
 import robotkit.runtime.*;
 import robotkit.spatial.Quat;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Physical bilateral-contact, release and stop/hold checks in MuJoCo, without CAD or a mission stub. */
 class TendingElectricGripperPhysicsChecks {
@@ -125,7 +130,7 @@ class TendingElectricGripperPhysicsChecks {
           1000 + i);
         harness.step();
         if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue) < 0) {
-          Sys.println(haxe.Json.stringify({
+          Sys.println(materia.project.CanonicalJson.write({
             tick: i,
             wrist: harness.simulation.jointSample(0, 0).get_position(),
             opening: grip.opening(),
@@ -205,12 +210,27 @@ class TendingElectricGripperPhysicsChecks {
         scope: "Parallel-jaw physics contract; simplified pads, simulation force/friction assumptions"
       };
       std.fs.Files.writeText("build/electric-gripper-physics-checks.json",
-        haxe.Json.stringify(result, null, "  ")).unwrap();
-      Sys.println(haxe.Json.stringify(result));
+        Json.print(toJsonValue(result), "  ")).unwrap();
+      Sys.println(materia.project.CanonicalJson.write(result));
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();
       throw error;
     }
+  }
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) {
+      var n:Float = cast value;
+      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
+    }
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 }

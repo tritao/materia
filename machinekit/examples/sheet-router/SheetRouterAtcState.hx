@@ -21,7 +21,7 @@ class SheetRouterAtcState {
   }
   public static function checkpoint(path:String, controller:CncController):String->Void {
     return json -> {
-      var data:Dynamic = haxe.Json.parse(json);
+      var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
       if (data.version != 1) throw "Unsupported ATC checkpoint";
       applyLengths(data, controller);
       var temporary = path + ".pending";
@@ -35,7 +35,7 @@ class SheetRouterAtcState {
     var state = SheetRouterAtc.fromJson(machine, json, writer);
     // Rehydrate H values before any program segment is compiled. Do not
     // clear the persisted in-progress/recovery marker.
-    applyLengths(haxe.Json.parse(json), controller);
+    applyLengths(cadkit.parametric.DocumentCodec.parseJson(json), controller);
     return state;
   }
 }

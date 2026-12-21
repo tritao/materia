@@ -77,12 +77,14 @@ class FairinoAdapterPreview {
       && selectedBom.quantity("ICACX1500GSCEXP") == 1 && selectedBom.quantity("ICACX1500GSCSTA") == 0,
       "Dual PGC selection must purchase one Expert");
     std.fs.Files.writeText(dir + "/selected-dual-gripper-bom.json",
-      haxe.Json.stringify(selectedBom.lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(selectedBom.lines()), "  ")).unwrap();
     var bom = assembly.billOfMaterials();
     check(bom.lines().length == 2 && bom.quantity("ICACX1500GSCSTA") == 2 && bom.quantity("ICACX1500GSCEXP") == 1,
       "Assembly BOM aggregation");
-    std.fs.Files.writeText(dir + "/bom-check.json", haxe.Json.stringify(bom.lines(), null, "  ")).unwrap();
-    std.fs.Files.writeText(dir + "/products.json", haxe.Json.stringify(records, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/bom-check.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(bom.lines()), "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/products.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(records), "  ")).unwrap();
     Sys.println("Both adapter CAD exports, recipe round trips, power endpoints and assembly BOM aggregation passed: "
       + dir);
   }

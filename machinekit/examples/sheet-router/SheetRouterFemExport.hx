@@ -162,7 +162,8 @@ class SheetRouterFemExport {
         "No damping, servo control, friction or pretension geometric stiffness; first modes are condensed estimates"
       ]
     };
-    std.fs.Files.writeText(path, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
+    std.fs.Files.writeText(path,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     return result;
   }
   public static function main():Void {

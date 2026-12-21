@@ -222,7 +222,8 @@ class DhExpertToolPreview {
     purchases.group("Tool services");
     machinekit.robotics.DhDualGripperServices.addPurchases(purchases);
     std.fs.Files.writeText(directory + "/service-bom.json",
-      haxe.Json.stringify(purchases.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(purchases.billOfMaterials().lines()),
+      "  ")).unwrap();
     var bytes = SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: 0.001,
@@ -237,7 +238,7 @@ class DhExpertToolPreview {
       std.fs.Files.write(directory + "/" + o.id + ".indices", p.indices).unwrap();
       renderRows.push({id: o.id, pose: state.worldPose(o.id), color: [p.red, p.green, p.blue]});
     }
-    std.fs.Files.writeText(directory + "/render.json", haxe.Json.stringify(renderRows)).unwrap();
+    std.fs.Files.writeText(directory + "/render.json", materia.project.CanonicalJson.write(renderRows)).unwrap();
     // Exact solid checks among new static pieces. Contacts/coupled cable ends are reported, not hidden.
     var checks:Array<{a:String, b:String, distanceMm:Float, overlapMm3:Float, expectedAttachment:Bool}> = [];
     var unexpected = 0;
@@ -253,7 +254,7 @@ class DhExpertToolPreview {
       checks.push({a: x.id, b: y.id, distanceMm: distance, overlapMm3: volume, expectedAttachment: attachment});
     }
     std.fs.Files.writeText(directory + "/layout-report.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         sourceSceneSha256: digest(bytes),
         status: "Provisional Expert installed-envelope study; not qualified",
         massBudgetStatus: "New harness and saddle mass not qualified; do not reuse baseline dual-tool payload result",
@@ -281,8 +282,7 @@ class DhExpertToolPreview {
           "Wrist OEM seating datum; this elbow is a planning position",
           "External power dress pack across moving joints; no rigid full-arm cable asserted"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     for (s in solids) s.shape.close();
     if (unexpected > 0) throw 'Unexpected Expert layout interferences: $unexpected; see layout-report.json';

@@ -357,7 +357,8 @@ class MillDesignStudy {
     std.fs.Files.writeText(folder + "/interfaces.csv",
       "interface,pattern,status\nBK12 and BF12 pedestal bolts,2 x M5 x 55 per housing,nominal modeled\nX motor plate anchors,4 x M6 x 25,nominal modeled\nY rear service hatch,4 x M4 x 10 into column steel anchors,nominal modeled\nZ head flange,4 x M6 x 16 with counterbores and blind carriage taps,nominal modeled\nLeveling feet,M16 stem through 18 mm steel bore,concept geometry and supplier rating pending\nY saddle blocks,16 x M4 x 16 with side-entry pockets,nominal modeled; other guide fasteners pending\nY nut adapter,4 x M6 x 25 recessed anchors and 6 x M5 x 16 flange screws,study pattern; registered boss and service passage; supplier drawing pending\nColumn clamps,4 x M12 x 35 into embedded steel pads,nominal modeled; anchorage/preload pending\nSpindle and actuator,nominal cartridge/reaction-frame/cylinder fasteners,concept only; selected supplier drawings required\n")
       .unwrap();
-    std.fs.Files.writeText(folder + "/review.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(folder + "/review.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     Sys.println("Mill concept design review: " + folder + "/review.json");
   }
 }

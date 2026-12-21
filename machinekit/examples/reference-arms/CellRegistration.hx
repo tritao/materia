@@ -126,7 +126,8 @@ class CellRegistration {
     return SceneArtifact.decode(bytes);
   }
   public static function properties():Void {
-    var raw = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(), data:Dynamic = haxe.Json.parse(raw);
+    var raw = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
+      data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(raw);
     var states:Array<Dynamic> = data.toolStates, output:Array<Dynamic> = [];
     for (entry in states) {
       var scene = readScene(Std.string(entry.file), Std.string(entry.sha256));
@@ -159,7 +160,7 @@ class CellRegistration {
     if (stockInertia == null) stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
       5) * stockMass / geometricMass];
     std.fs.Files.writeText(ROOT + "/tool-properties.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(raw)).toHex(),
         states: output,
         stock: {
@@ -168,21 +169,21 @@ class CellRegistration {
           inertiaLocalKgM2: stockInertia
         },
         scope: "Component declared/CAD masses and inertias; external air supply excluded; unmeasured hardware"
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Exported carried dual-tool component mass/inertia in all four jaw states");
   }
   public static function previews():Void {
     var fixtureText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
-      data:Dynamic = haxe.Json.parse(fixtureText);
+      data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(fixtureText);
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap(),
-      config:Dynamic = haxe.Json.parse(configText);
+      config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(configText);
     var prefix = Sys.args().indexOf("--original-reference")
       >= 0 ? "original-" : Sys.args().indexOf("--unrestricted-modified-reference") >= 0 ? "unrestricted-" : "";
     var report:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText(ROOT + "/" + prefix + "registration-planned.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(ROOT + "/" + prefix + "registration-planned.json").unwrap());
     if (Std.string(report.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
       || Std.string(report.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Stale registered cell review";
@@ -280,13 +281,14 @@ class CellRegistration {
     if (original && unrestricted) throw "Choose one isolated reference study";
     var reportStem = original ? (numericOnly ? "/original-numeric-registration"
       : "/original-registration") : unrestricted ? "/unrestricted-registration" : "/registration";
-    var rawText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(), data:Dynamic = haxe.Json.parse(rawText);
+    var rawText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
+      data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(rawText);
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap();
     if (Std.string(data.configSha256)
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Changed candidate registration inputs; rerun fixture export";
-    var config:Dynamic = haxe.Json.parse(configText);
+    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(configText);
     var planning = Sys.args().indexOf("--plan-transfers") >= 0 || refining;
     if (refining && (numericOnly || candidateIndex != null)) throw "Refine the selected original base only";
     if (candidateIndex != null
@@ -302,7 +304,7 @@ class CellRegistration {
     if (selected != null) {
       if (original || unrestricted) throw "Reference studies use isolated reports; omit --registration-model";
       if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
-      reused = haxe.Json.parse(std.fs.Files.readText(ROOT + (planning
+      reused = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(ROOT + (planning
         ? "/registration-planned.json" : "/registration-review.json")).unwrap());
       if (Std.string(reused.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
         || Std.string(reused.configSha256) != std.crypto.Sha256
@@ -311,7 +313,7 @@ class CellRegistration {
     }
     var previous:Dynamic = null;
     if (planning) {
-      previous = haxe.Json.parse(std.fs.Files.readText(ROOT + reportStem + (refining
+      previous = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(ROOT + reportStem + (refining
         ? "-planned.json" : "-review.json")).unwrap());
       if (Std.string(previous.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
         || Std.string(previous.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
@@ -794,8 +796,11 @@ class CellRegistration {
             planner: planner
           });
           if (refining) std.fs.Files.writeText(ROOT + "/original-refinement-progress.json",
-            haxe.Json.stringify({routes: routes, edgeChecks: roadmap.edgeChecks, cacheHits: roadmap.cacheHits},
-            null,
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+              routes: routes,
+              edgeChecks: roadmap.edgeChecks,
+              cacheHits: roadmap.cacheHits
+            }),
             "  ")).unwrap();
         }
         for (value in worlds) value.world.dispose();
@@ -814,14 +819,13 @@ class CellRegistration {
         std.fs.Files.writeText(ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "")
           + (candidateIndex == null
           ? "" : "-candidate" + candidateIndex) + (planning ? "-planned-progress.json" : "-registration-progress.json"),
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             model: id,
             sourceFingerprint: sourceHash,
             fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
             configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
             candidates: modelReports
-          },
-          null,
+          }),
           "  ")).unwrap();
         Sys.println(id + " registration base " + candidate + ": " + report.clearPoses + "/"
           + report.totalPoses + " target poses; " + report.reviewedRoutes + "/" + routes.length + " sampled routes");
@@ -879,7 +883,7 @@ class CellRegistration {
     }
     std.fs.Files.writeText(ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
       == null ? "" : "-candidate" + candidateIndex) + (planning ? "-planned.json" : "-review.json"),
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "candidate_review_not_cell_certificate",
         fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
         configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
@@ -898,8 +902,7 @@ class CellRegistration {
         registrationProducerSha256: refining
           ? digest(std.fs.Files.read(ReferenceAssetLocation.DIRECTORY + "/../CellRegistration.hx").unwrap()) : null,
         scope: "Current CAD fixtures and dual gripper; nine proposed bases, or best per model for planning; source 23 transfer requests; empty/A/B/AB jaw and payload states. 33 quintic route samples; optional continuous proof and bounded RRT. Standard articulation exclusions. All tray pockets and mill stock conservatively present. No physical mount qualification, contact insertion, thermal or hardware qualification."
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
 }

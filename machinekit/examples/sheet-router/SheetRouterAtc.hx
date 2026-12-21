@@ -472,7 +472,7 @@ class SheetRouterAtc {
     }
     return true;
   }
-  public function stateJson():String return haxe.Json.stringify({
+  public function stateJson():String return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
     version: 1,
     loaded: loaded,
     pocketOwner: pocketOwner,
@@ -481,8 +481,7 @@ class SheetRouterAtc {
     target: target,
     requestSerial: requestSerial,
     actionSerial: actionSerial
-  },
-    null,
+  }),
     "  ");
   /** Probe only 1 mm past the coarse nominal trigger. Tools must be preset
      * within ±0.5 mm; even the longest allowed tool retains 1 mm setter stroke.
@@ -492,7 +491,7 @@ class SheetRouterAtc {
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + tool(number).nominalGaugeTipMm - 1)));
   }
   public static function fromJson(machine:SheetRouter, json:String, checkpoint:String->Void):SheetRouterAtc {
-    var saved:Dynamic = haxe.Json.parse(json);
+    var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     if (saved.version != 1 || (saved.recoveryRequired != true
       && saved.recoveryRequired != false)) throw "Unsupported or incomplete router tool-state version";
     var result = new SheetRouterAtc(machine, decodeTools(saved.tools), cast saved.loaded, checkpoint);

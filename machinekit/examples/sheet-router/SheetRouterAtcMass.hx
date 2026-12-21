@@ -4,7 +4,8 @@ import materia.assembly.AssemblyFrames as F;
 class SheetRouterAtcMass {
   public static function main():Void {
     var payload:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText("machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText("machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
     for (bed in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(bed)), tools = SheetRouterAtc.decodeTools(payload.tools);
       var fixture = new SheetRouterAtcAssembly(machine, tools), state = new AssemblyState(fixture.definition);
@@ -60,7 +61,8 @@ class SheetRouterAtcMass {
         }
       }
       std.fs.Files.writeText('build/sheet-router-work/sr7/mass-y${Std.int(bed)}.json',
-        haxe.Json.stringify({workY: bed, parts: rows, guideAllowanceKg: 3}, null, "  ") + "\n").unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({workY: bed, parts: rows, guideAllowanceKg: 3}),
+        "  ") + "\n").unwrap();
       fixture.close();
       Sys.println('SR7 mass Y=$bed: ' + rows.length + ' parts');
     }

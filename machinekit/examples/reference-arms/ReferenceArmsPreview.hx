@@ -70,13 +70,12 @@ class ReferenceArmsPreview {
       check(std.regex.Regex.compile("^[a-zA-Z0-9_]+$").unwrap().isMatch(id), "Invalid model ID");
       var source = new ReferenceRobot(ROOT + id);
       std.fs.Files.writeText(ROOT + id + "/" + id + ".wrist-interfaces.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           model: id,
           catalogSha256: source.manifest.wristInterfaceCatalogSha256,
           profiles: source.wristInterfaces,
           selection: "No hardware revision or power-rating edition automatically selected"
-        },
-        null,
+        }),
         "  ")).unwrap();
       // Exercise the exact saved format consumed by the application.
       var bytes = SceneArtifact.encode(source.scene);
@@ -180,8 +179,9 @@ class ReferenceArmsPreview {
         tipStatus: source.manifest.tipStatus,
         hardwareConnected: false
       };
-      std.fs.Files.writeText(ROOT + id + "/validation.json", haxe.Json.stringify(report, null, "  ")).unwrap();
-      Sys.println(haxe.Json.stringify(report));
+      std.fs.Files.writeText(ROOT + id + "/validation.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+      Sys.println(materia.project.CanonicalJson.write(report));
       if (Sys.args().indexOf("--cartesian") >= 0) ReferenceCartesianReview.run(id);
       var review = ReferenceArmsProject.artifact(id);
       std.fs.Files.write(ROOT + id + "/" + id + "-review.mtrg", review).unwrap();

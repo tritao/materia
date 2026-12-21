@@ -182,7 +182,7 @@ class DrillTapAtcChecks {
     }
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/atc.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/atc.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT5 turret envelope and sequence; swing cam, actuators and sensors not qualified",
       pockets: turret.pockets,
       pitchRadius: turret.pitchRadius,
@@ -192,7 +192,7 @@ class DrillTapAtcChecks {
       timings: timings,
       interlocksRejected: rejected,
       assertions: assertions
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap turret: $assertions assertions, $rejected interlock rejections');
   }
 }

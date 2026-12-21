@@ -15,7 +15,7 @@ class StraightBoundaryReview {
   public static function run():Void {
     var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var configPath = directory + "/clearance-review-config.json";
-    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
+    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var label = "revised";
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--review-label=")) label = arg.substr(15);
     if (["baseline", "revised"].indexOf(label) < 0) throw "Unknown boundary review label";
@@ -25,7 +25,8 @@ class StraightBoundaryReview {
     if (label == "baseline" && digest(bytes) != Std.string(config.baselineArtifactSha256)) throw "Changed baseline arm";
     var scene = SceneArtifact.decode(bytes);
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
-    var current:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
+    var current:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
     var layoutHash = label == "baseline" ? Std.string(config.baselineLayoutSha256)
       : std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex();
@@ -115,6 +116,6 @@ class StraightBoundaryReview {
       scans: scans
     };
     std.fs.Files.writeText(directory + "/build/straight/clearance-boundaries-" + label + ".json",
-      haxe.Json.stringify(report, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
   }
 }

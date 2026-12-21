@@ -119,7 +119,11 @@ class SheetRouterVacuumChecks {
       }
     }
     std.fs.Files.writeText("build/sheet-router-work/sr13/vacuum.json",
-      haxe.Json.stringify({status: "PASS", assertions: assertions, reports: reports}, null, "  ") + "\n").unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        status: "PASS",
+        assertions: assertions,
+        reports: reports
+      }), "  ") + "\n").unwrap();
     Sys.println('SR8: $assertions assertions passed');
   }
 }

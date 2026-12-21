@@ -20,12 +20,14 @@ class SlotHardwareChecks {
     if (root == null) root = Sys.getCwd();
     var dir = root + "/build/suppliers/vallder/";
     var registry = MachineKitComponents.standard();
-    var hardware:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "hardware.json").unwrap());
-    var library = new SupplierRecipeLibrary(haxe.Json.stringify(hardware), registry);
+    var hardware:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "hardware.json").unwrap());
+    var library = new SupplierRecipeLibrary(materia.project.CanonicalJson.write(hardware), registry);
     var recipes:Array<Dynamic> = hardware.recipes;
     var assembly = new MachineAssembly();
     var plan = new SourcingPlan();
-    var catalog:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "catalog.json").unwrap());
+    var catalog:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "catalog.json").unwrap());
     var variants:Array<Dynamic> = catalog.variants;
     for (r in recipes) {
       var nut = library.create("vallder", r.sku), shape = nut.geometry();
@@ -56,8 +58,8 @@ class SlotHardwareChecks {
       shape.close();
     }
     var saved = assembly.encode(), reloaded = MachineAssembly.decode(saved);
-    check(haxe.Json.stringify(assembly.billOfMaterials().lines())
-      == haxe.Json.stringify(reloaded.billOfMaterials().lines()),
+    check(materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())
+      == materia.project.CanonicalJson.write(reloaded.billOfMaterials().lines()),
       "Saved nut assembly preserves BOM identities");
     check(saved.indexOf("vallder") < 0, "Nut assembly geometry has no supplier dependency");
     std.fs.Files.writeText(dir + "slot-nuts.assembly.json", saved).unwrap();
@@ -68,12 +70,13 @@ class SlotHardwareChecks {
         && line.item.requirements.length == 6, "Slot nut exports purchase intent and dimensional requirements");
     }
     std.fs.Files.writeText(dir + "slot-nuts.bom.json",
-      haxe.Json.stringify(plan.lines(procurement), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(plan.lines(procurement)), "  ")).unwrap();
     if (Sys.args().indexOf("--recipes-only") >= 0) {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
     }
-    var sections:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "profiles.json").unwrap());
+    var sections:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "profiles.json").unwrap());
     var profiles:Array<Dynamic> = sections.profiles;
     var results:Array<Dynamic> = [];
     for (section in profiles) {
@@ -138,7 +141,8 @@ class SlotHardwareChecks {
       scope: "Static position only; 0.25 mm depth search from 0 to 5 mm. No seating, insertion motion, tolerances, engagement or strength qualification.",
       results: results
     };
-    std.fs.Files.writeText(dir + "hardware-fit.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "hardware-fit.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     trace('Slot hardware checks passed: ${recipes.length} recipes, ${results.length} measured slots');
   }
 }

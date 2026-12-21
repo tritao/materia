@@ -70,7 +70,7 @@ class SupportFamilyChecks {
       part.close();
     }
     std.fs.Files.writeText(machinekit.catalog.SupplierLibraries.vallder() + "/support-bore-checks.json",
-      haxe.Json.stringify(rows, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
     trace("Support bore probe report written");
   }
 }

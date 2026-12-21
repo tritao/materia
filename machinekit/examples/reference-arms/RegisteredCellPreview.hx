@@ -251,7 +251,7 @@ class RegisteredCellPreview {
         color: [part.red, part.green, part.blue]
       });
     }
-    std.fs.Files.writeText(meshDirectory + "/meshes.json", haxe.Json.stringify(entries)).unwrap();
+    std.fs.Files.writeText(meshDirectory + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
     Sys.println(id + " saved registered CAD review with checked physical tool TCP");
   }
 }

@@ -34,9 +34,12 @@ class BrakedReferencePreview {
 
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY, vendor = root + "/../../zeroerr-arm";
-    var baseline:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/reference-baseline.json").unwrap());
-    var layout:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap());
-    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/original-comparison-config.json").unwrap());
+    var baseline:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(vendor + "/reference-baseline.json").unwrap());
+    var layout:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap());
+    var config:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(vendor + "/original-comparison-config.json").unwrap());
     if (std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap())).toHex()
       != baseline.layoutSha256) throw "Frozen layout changed";
@@ -172,7 +175,8 @@ class BrakedReferencePreview {
       });
     }
     std.fs.Files.writeText(root + "/arm-design/zeroerr-braked-inertials.json",
-      haxe.Json.stringify({totalMassKg: mass, bodies: bodies}, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({totalMassKg: mass, bodies: bodies}),
+      "  ")).unwrap();
     Sys.println("Stationary original preview: "
       + out + "; total mass=" + mass + " kg; brakes=" + converted.model.brakes.length);
   }

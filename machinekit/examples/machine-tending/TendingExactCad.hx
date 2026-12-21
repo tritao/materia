@@ -116,7 +116,7 @@ class TendingExactCad {
       sources.push({id: 'exact-cad/' + id + '.step', sha256: digest(std.fs.Files.read(file).unwrap())});
     }
     var pose = pose(id);
-    var key = haxe.Json.stringify(pose), prior = placed.get(id);
+    var key = materia.project.CanonicalJson.write(pose), prior = placed.get(id);
     if (prior != null && prior.key == key) return prior.shape;
     if (prior != null) prior.shape.close();
     var m = AssemblyFrames.toRotationMatrix(pose);

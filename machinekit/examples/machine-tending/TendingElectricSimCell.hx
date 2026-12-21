@@ -393,7 +393,7 @@ class TendingElectricSimCell {
       }
       if (iteration % 100 == 0) {
         std.fs.Files.writeText(progressPath,
-          haxe.Json.stringify({
+          materia.project.CanonicalJson.write({
             caseReference: profile.caseReference,
             withdrawal: withdrawal,
             edgeIndex: executor.edgeIndex(),
@@ -778,7 +778,7 @@ class TendingElectricSimCell {
         }
       }
       if (iteration % 100 == 0) std.fs.Files.writeText(progressPath,
-        haxe.Json.stringify({
+        materia.project.CanonicalJson.write({
           phase: "contact-search",
           caseReference: profile.caseReference,
           side: sideOf(profile),
@@ -857,7 +857,7 @@ class TendingElectricSimCell {
       var contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
       if (_ % 100 == 0) std.fs.Files.writeText(progressPath,
-        haxe.Json.stringify({
+        materia.project.CanonicalJson.write({
           phase: "grasp",
           side: side,
           slot: slot,

@@ -4,8 +4,6 @@ import machinekit.motion.*;
 import machinekit.milling.*;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
-import haxe.Json;
-
 /** The move a sizing screen assumes: a cutting traverse at `feed` against `cuttingN`, a rapid return, a powered dwell. */
 typedef AxisDuty = {
   var rapidMmMin:Float;
@@ -435,7 +433,8 @@ class MillAxisSizing {
     var dir = Sys.getEnv("MILL_AXIS_SIZING_OUTPUT");
     if (dir == null) dir = Sys.getCwd() + "/build/axis-sizing";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/axis-sizing.json", Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/axis-sizing.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     Sys.println("Axis sizing model checks passed: XYZ loads, nesting, spindle mass alternatives and drive speed");
     Sys.println("Axis sizing report: " + dir + "/axis-sizing.json");
   }

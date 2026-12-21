@@ -250,7 +250,7 @@ class ToolServicePreview {
       }
     }
     std.fs.Files.writeText(directory + "/report.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "provisional interface and mounting study; not commissioned",
         supplyVoltageV: 24,
         sharedDesignCurrentA: 5,
@@ -270,8 +270,7 @@ class ToolServicePreview {
           "Controller supply and serial master; physical harness across joints and wrist motion limits",
           "Junction installation on actual dual adapter and gripper-lead rerouting; previous return cable clashes with arm"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Tool service: circuit/rejection checks, saved module and four-class local CAD mounting checks passed");
   }

@@ -270,7 +270,7 @@ class DhGripperPreview {
         grasp: [194.503081202068 + offset.x, 60 + offset.y, 307.089453582398 + offset.z]
       };
       std.fs.Files.writeText(directory() + "/build/reference-frame.json",
-        haxe.Json.stringify(referenceFrame, null, "  ")).unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(referenceFrame), "  ")).unwrap();
       var parts:Array<SceneArtifactPart> = [];
       var shapes = [body, cableShape];
       var ids = ["pgc-140-50", "electrical-cable", "cable-end-connector"];
@@ -423,22 +423,23 @@ class DhGripperPreview {
       var variant = family.variant(id);
       var bom = [for (side in ["left", "right"]) family.create(id,
         new machinekit.component.ComponentValues().setToken("side", side)).bom];
-      std.fs.Files.writeText(directory() + '/build/$prefix-manufacturing.json', haxe.Json.stringify({
-        family: family.id,
-        interfaceId: family.interfaceId,
-        variant: variant.id,
-        process: variant.process,
-        material: variant.material,
-        status: variant.status,
-        pendingChecks: variant.pendingChecks(),
-        requiredHardwarePerFinger: variant.hardware(),
-        bom: bom,
-        hardwareBom: [for (item in variant.hardware()) {
-          partNumber: item.partNumber, description: item.description, material: item.material,
-          quantity: item.quantity * 2
-        }],
-        fingerStepFiles: ['build/$id/finger-left.step', 'build/$id/finger-right.step']
-      }, null, "  ")).unwrap();
+      std.fs.Files.writeText(directory() + '/build/$prefix-manufacturing.json',
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          family: family.id,
+          interfaceId: family.interfaceId,
+          variant: variant.id,
+          process: variant.process,
+          material: variant.material,
+          status: variant.status,
+          pendingChecks: variant.pendingChecks(),
+          requiredHardwarePerFinger: variant.hardware(),
+          bom: bom,
+          hardwareBom: [for (item in variant.hardware()) {
+            partNumber: item.partNumber, description: item.description, material: item.material,
+            quantity: item.quantity * 2
+          }],
+          fingerStepFiles: ['build/$id/finger-left.step', 'build/$id/finger-right.step']
+        }), "  ")).unwrap();
     }
     var bytes = custom ? (sls ? previewSls() : previewCustom()) : preview();
     std.fs.Files.write(output, bytes).unwrap();

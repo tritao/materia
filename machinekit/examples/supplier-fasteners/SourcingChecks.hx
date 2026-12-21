@@ -16,7 +16,8 @@ class SourcingChecks {
   public static function run():Void {
     var fineAssembly = new MachineAssembly();
     fineAssembly.addComponent("retainingNut", new machinekit.standard.FinePitchNut());
-    var fine = BomJson.parse(haxe.Json.stringify(fineAssembly.bomDocument("fine-nut", "test", "2026-01-01T00:00:00Z")))
+    var fine = BomJson.parse(materia.project.CanonicalJson.write(fineAssembly.bomDocument("fine-nut", "test",
+      "2026-01-01T00:00:00Z")))
       .procurement[0].item;
     check(fine.maturity == "Assumed" && fine.requirements.length == 5,
       "Fine-pitch nut exports dimensions and property class");
@@ -25,7 +26,8 @@ class SourcingChecks {
     var second = new machinekit.standard.Bushing(10, 14, 10);
     assembly.addBomItem(first.bom, 4);
     assembly.addBomItem(second.bom);
-    var json = haxe.Json.stringify(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z"));
+    var json = materia.project.CanonicalJson.write(assembly.bomDocument("sourcing-check", "test",
+      "2026-01-01T00:00:00Z"));
     var view = BomJson.parse(json).procurement;
     var item = SourcingPlan.find(view, first.bom.partNumber);
     var other = SourcingPlan.find(view, second.bom.partNumber);
@@ -55,7 +57,8 @@ class SourcingChecks {
     plan.select(item, candidate.id);
     check(plan.lines(view)[0].status == "unavailable", "Verified out-of-stock offer remains unavailable");
     check(plan.lines(view)[0].offers.length == 2, "Multiple suppliers share one engineering requirement");
-    check(json == haxe.Json.stringify(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z")),
+    check(json
+      == materia.project.CanonicalJson.write(assembly.bomDocument("sourcing-check", "test", "2026-01-01T00:00:00Z")),
       "Sourcing preserves engineering BOM");
     var changed = BomJson.parse(json).procurement;
     changed[0].item.fingerprint = "different-fingerprint";

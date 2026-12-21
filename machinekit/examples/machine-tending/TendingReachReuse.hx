@@ -19,7 +19,7 @@ class TendingReachReuse {
     qz: f.qz,
     qw: f.qw
   };
-  public static function layoutKey(r:TendingReachResult):String return haxe.Json.stringify({
+  public static function layoutKey(r:TendingReachResult):String return materia.project.CanonicalJson.write({
     cls: Std.string(r.cls),
     riser: r.riser,
     placement: frame(r.armPlacement),

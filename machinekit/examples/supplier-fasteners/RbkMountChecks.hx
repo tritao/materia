@@ -141,11 +141,13 @@ class RbkMountChecks {
       shape.close();
       index++;
       std.fs.Files.writeText(dir + "rbk-interface-checks.json",
-        haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")).unwrap();
+        std.json.Json.print(DocumentCodec.toJsonValue({schema_version: 1, checks: report, failures: failures}),
+        "  ")).unwrap();
       trace('Measured interfaces checked: $model; accumulated failures: $failures');
     }
     if (!persistenceOnly) std.fs.Files.writeText(dir + "rbk-interface-checks.json",
-      haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")).unwrap();
+      std.json.Json.print(DocumentCodec.toJsonValue({schema_version: 1, checks: report, failures: failures}),
+      "  ")).unwrap();
     check(failures == 0, "RBK hole/pilot/motor/base checks need review; see rbk-interface-checks.json");
     var saved = assembly.encode(), loaded = MachineAssembly.decode(saved), poses = loaded.solvedPoses();
     for (model in MotorMount.rbkModels()) {

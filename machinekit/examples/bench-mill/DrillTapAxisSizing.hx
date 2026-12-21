@@ -176,7 +176,7 @@ class DrillTapAxisSizing {
       "The counterbalance lets Z use a smaller servo");
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/axis-sizing.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/axis-sizing.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT3 screen; screw supports, nut brackets and motor mounts not yet placed",
       duty: DUTY,
       strokeMm: STROKE,
@@ -190,8 +190,7 @@ class DrillTapAxisSizing {
       source: "tools/suppliers/sfs-reference.json; Leadshine catalogue",
       axes: axes,
       zWithoutCounterbalance: unbalanced
-    },
-      null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap axis sizing: $assertions assertions');
   }
 }

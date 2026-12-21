@@ -44,11 +44,12 @@ class TendingReachReuseChecks {
     var timing = new JointPathTiming([for (_ in 0...2) {
       velocity: 1.0, acceleration: 2.0, jerk: 8.0
     }]);
-    var path = [from, [-0.1, 0.0], [0.1, 0.0], to], before = haxe.Json.stringify(path);
+    var path = [from, [-0.1, 0.0], [0.1, 0.0], to], before = materia.project.CanonicalJson.write(path);
     var good = TendingReachReuse.route(wall, path, from, to, timing);
     require(good.reused && good.positions != null, "valid route is retained");
     require(wall.pointQueries == 4 && wall.edgeQueries == 3, "retained route is checked without invoking path search");
-    require(haxe.Json.stringify(good.positions) == before && haxe.Json.stringify(path) == before,
+    require(materia.project.CanonicalJson.write(good.positions) == before
+      && materia.project.CanonicalJson.write(path) == before,
       "reuse preserves the path and caller data");
     var crossing = [from, to];
     require(SavedPathValidation.failure(wall, crossing, from, to) != null,
@@ -83,9 +84,10 @@ class TendingReachReuseChecks {
     require(repairedCell.transfers.length == count
       && TendingReachReuse.findRoute(repairedCell, removed.request) != null,
       "the real cell repairs its missing route");
-    for (retained in changed.transfers) require(haxe.Json.stringify(TendingReachReuse.findRoute(repairedCell,
-      retained.request)) == haxe.Json.stringify(retained.positions),
-      "repair retains every unaffected real-cell route exactly");
+    for (retained in changed.transfers)
+      require(materia.project.CanonicalJson.write(TendingReachReuse.findRoute(repairedCell,
+        retained.request)) == materia.project.CanonicalJson.write(retained.positions),
+        "repair retains every unaffected real-cell route exactly");
     require(changed.transfers.length == count - 1, "real-cell repair leaves its input certificate untouched");
     Sys.println('Tending reuse checks passed ($assertions assertions)');
   }

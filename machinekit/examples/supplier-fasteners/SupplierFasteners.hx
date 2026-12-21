@@ -24,7 +24,8 @@ class SupplierFasteners {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) root = Sys.getCwd();
     var output = root + "/build/suppliers/vallder";
-    var input:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/fasteners.json").unwrap());
+    var input:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/fasteners.json").unwrap());
     var mappings:Array<Dynamic> = input.mappings;
     var registry = machinekit.component.MachineKitComponents.standard();
     var library = new SupplierRecipeLibrary(std.fs.Files.readText(output + "/recipes.json").unwrap(), registry);
@@ -132,16 +133,19 @@ class SupplierFasteners {
         sourcingStatus: "quote_required",
         note: "Price per metre and cutting charges require separate treatment"
       });
-    var profileInput:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/profiles.json").unwrap());
+    var profileInput:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/profiles.json").unwrap());
     var profiles:Array<Dynamic> = profileInput.profiles, profileResults:Array<Dynamic> = [];
-    var profileOffersInput:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/profile-families.json").unwrap());
+    var profileOffersInput:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/profile-families.json").unwrap());
     var profileOffers:Array<Dynamic> = profileOffersInput.supplier_offers;
     var profileAssembly = new MachineAssembly(), profilePlan = new SourcingPlan();
     profileAssembly.group("Hardware samples");
     for (section in profiles) {
       var dimensions:Array<Float> = section.dimensions_mm;
       var drawing = new DrawingExtrusionProfile(section);
-      var changedSource:Dynamic = haxe.Json.parse(haxe.Json.stringify(section));
+      var changedSource:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write(section));
       changedSource.supplier_id = "another-supplier";
       changedSource.sku = "different-sku";
       changedSource.source_url = "https://example.test/another-source";
@@ -203,8 +207,8 @@ class SupplierFasteners {
     }
     save(output + "/profile-validation.json", profileResults);
     var savedProfiles = profileAssembly.encode(), reloadedProfiles = MachineAssembly.decode(savedProfiles);
-    if (haxe.Json.stringify(profileAssembly.billOfMaterials().lines()) != haxe.Json
-      .stringify(reloadedProfiles.billOfMaterials().lines())) throw "Measured profile BOM changed on reload";
+    if (materia.project.CanonicalJson.write(profileAssembly.billOfMaterials().lines()) != materia.project.CanonicalJson
+      .write(reloadedProfiles.billOfMaterials().lines())) throw "Measured profile BOM changed on reload";
     var originalProfiles = profileAssembly.components(), restoredProfiles = reloadedProfiles.components();
     for (i in 0...originalProfiles.length) {
       var original = originalProfiles[i].component, restored = restoredProfiles[i].component;
@@ -220,7 +224,8 @@ class SupplierFasteners {
     for (line in profileLines) if (line.selected != null || line.offers.length != 1 || line.estimatedLinePriceMinor
       != null) throw "Profile sourcing must remain optional and require a cut-length quote";
     save(output + "/profile-sourcing-bom.json", profileLines);
-    var importedLibrary:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/cad/library.json").unwrap());
+    var importedLibrary:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/cad/library.json").unwrap());
     var assets:Array<Dynamic> = importedLibrary.assets;
     for (asset in assets) if (asset.usable_geometry == true && asset.identity_status == "table_linked") {
       var wrongHashRejected = false;
@@ -248,5 +253,5 @@ class SupplierFasteners {
   }
 
   static function save(path:String, value:Dynamic):Void std.fs.Files.writeText(path,
-    haxe.Json.stringify(value, null, "  ") + "\n").unwrap();
+    std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(value), "  ") + "\n").unwrap();
 }

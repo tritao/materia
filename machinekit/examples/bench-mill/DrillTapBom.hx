@@ -150,7 +150,7 @@ class DrillTapBom {
       'The placed ${drives[i].axis} servo is the screened one');
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/parts-list.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/parts-list.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT11 parts list from the model; quotes and the build-or-buy decision are open",
       groups: [for (group in [Pinned, CatalogueClass, Hardware, Made, Stock]) {
         sourcing: (group: String),
@@ -167,7 +167,7 @@ class DrillTapBom {
         "MQL, way covers, enclosure",
         "EtherCAT drives and control cabinet"
       ]
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap parts list: ${lines.length} lines, $assertions assertions');
   }
 }

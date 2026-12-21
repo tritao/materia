@@ -1,5 +1,4 @@
 import cadkit.modeling.Part;
-import haxe.Json;
 import machinekit.milling.Bt30SpindleMotor;
 import machinekit.motion.LeadshineServo;
 
@@ -39,7 +38,7 @@ class ExportLocalMotors {
         continuous_torque_curve_verified: false
       });
     }
-    var text = Json.stringify({
+    var text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       schema_version: 1,
       source_models: ["machinekit.motion.LeadshineServo", "machinekit.milling.Bt30SpindleMotor"],
       baseline: {
@@ -49,13 +48,14 @@ class ExportLocalMotors {
         basis: baseline.basisToken()
       },
       motors: rows
-    },
-      null,
+    }),
       "  ") + "\n";
     if (Sys.getEnv("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
       // Compare values rather than object-field serialization order.
-      if (!std.fs.Files.metadata(path).isOk() || Json.stringify(Json.parse(std.fs.Files.readText(path).unwrap()))
-        != Json.stringify(Json.parse(text))) throw "Local motor snapshot is stale; regenerate it from MachineKit";
+      if (!std.fs.Files.metadata(path).isOk() || materia.project.CanonicalJson
+        .write(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap()))
+        != materia.project.CanonicalJson.write(cadkit.parametric.DocumentCodec.parseJson(text)))
+        throw "Local motor snapshot is stale; regenerate it from MachineKit";
     } else std.fs.Files.writeText(path, text).unwrap();
     Sys.println('Exported ${rows.length} local motor models and BT30 reference');
   }

@@ -65,15 +65,14 @@ class StepperOnlineMotorChecks {
       f.close();
     }
     std.fs.Files.writeText(root + "/build/suppliers/stepperonline/raw-audit.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         solids: solids,
         planes: planes,
         cylinders: circles,
         volume: s.volume(),
         min: [lo.get_x(), lo.get_y(), lo.get_z()],
         max: [hi.get_x(), hi.get_y(), hi.get_z()]
-      },
-      null,
+      }),
       "  ")).unwrap();
     var raw = new Part(s), reference = raw.translated(new Vector(0, 0, -56));
     raw.close();
@@ -127,7 +126,7 @@ class StepperOnlineMotorChecks {
       "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details");
     generated.shape.exportStep(root + "/build/suppliers/stepperonline/23HS22-2804S-generated.step");
     std.fs.Files.writeText(root + "/build/suppliers/stepperonline/geometry-checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         sourceSha256: hex.toString(),
         sourceVolumeMm3: sourceVolume,
@@ -137,8 +136,7 @@ class StepperOnlineMotorChecks {
         nativeHeadClashesMm3: generatedHeadClashes,
         sourceWasherClashesMm3: washerClashes,
         nativeWasherClashesMm3: generatedWasherClashes
-      },
-      null,
+      }),
       "  ")).unwrap();
     generated.close();
     reference.close();

@@ -5,7 +5,6 @@ import TendingReach.TendingReachPose;
 import TendingReach.TendingReachResult;
 import TendingReach.TendingReachTransfer;
 import TendingReach.TendingTrayLayout;
-import haxe.Json;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
@@ -39,7 +38,7 @@ class TendingReachLayout {
 
   /** The stored layout for `production`, after checking that the study's inputs are unchanged. */
   public static function certified(production:TendingCyclePlan):TendingReachResult {
-    var root:Dynamic = Json.parse(TendingReachCertificate.JSON);
+    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(TendingReachCertificate.JSON);
     var storedFingerprint:String = field(root, "fingerprint"), current = fingerprint(production);
     if (storedFingerprint
       != current)
@@ -102,11 +101,11 @@ class TendingReachLayout {
       tableDepth: result.tableDepth,
       tableTop: result.tableTop
     };
-    return Json.stringify(document, null, "\t");
+    return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(document), "\t");
   }
 
   public static function decode(json:String):{fingerprint:String, result:TendingReachResult} {
-    var root:Dynamic = Json.parse(json);
+    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     if (field(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
     var result:TendingReachResult = {
       cls: cobotClass(field(root,

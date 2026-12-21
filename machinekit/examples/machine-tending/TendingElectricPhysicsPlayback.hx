@@ -31,7 +31,7 @@ class TendingElectricPhysicsPlayback {
     Sys.setCwd(repo);
     var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
     var root = "machinekit/examples/machine-tending/build/",
-      review:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + (clearanceFirst
+      review:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + (clearanceFirst
         ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap());
     var profileRows:Array<Dynamic> = cast review.runtimeProfiles;
     if (review.modelSimulationReady != true || profileRows == null
@@ -59,7 +59,7 @@ class TendingElectricPhysicsPlayback {
     ]).output().unwrap();
     if (!reader.succeeded()) throw "Cannot read reviewed placement metadata";
     var proposalText = reader.stdoutText();
-    var proposal:Dynamic = haxe.Json.parse(proposalText);
+    var proposal:Dynamic = cadkit.parametric.DocumentCodec.parseJson(proposalText);
     if (fileDigest(proposal.path) != proposal.sha) throw "Placement proposal changed";
     Sys.println("Input hashes verified; building the physical electric scene");
     Sys.stdout().flush();
@@ -628,9 +628,10 @@ class TendingElectricPhysicsPlayback {
           "Hardware force/speed limits remain unqualified"
         ]
       };
-    std.fs.Files.writeText(root + reportFile, haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(root + reportFile,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     cell.dispose();
-    Sys.println(haxe.Json.stringify(report));
+    Sys.println(materia.project.CanonicalJson.write(report));
     if (!passed) Sys.exit(1);
   }
 }

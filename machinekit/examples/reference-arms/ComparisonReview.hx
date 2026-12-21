@@ -102,7 +102,7 @@ class ComparisonReview {
       scope: "Sampled source collision hulls plus physical tool envelope; standard articulation exclusions; no fixture or hardware qualification"
     };
     std.fs.Files.writeText(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
-      haxe.Json.stringify(output, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
     Sys.println(id
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
@@ -123,7 +123,7 @@ class ComparisonReview {
         pose: state.worldPose(occurrence.id)
       });
     }
-    std.fs.Files.writeText(stem + "/meshes.json", haxe.Json.stringify(entries)).unwrap();
+    std.fs.Files.writeText(stem + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
   }
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
@@ -235,7 +235,7 @@ class ComparisonReview {
         + " geometries, " + (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length + " occurrences");
     }
     std.fs.Files.writeText(directory + "/validation.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "passed",
         mountings: ["floor",
           "wall", "ceiling"],
@@ -250,8 +250,7 @@ class ComparisonReview {
           "Mesh metre scaling and declared SI masses"
         ],
         scope: "Static geometry and common-task kinematics; sampled hull checks include the tool envelope; no cell or dynamic qualification"
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
 }

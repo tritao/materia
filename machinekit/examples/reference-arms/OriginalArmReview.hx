@@ -10,9 +10,11 @@ class OriginalArmReview {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var probePath = root + "/build/straight/required-probes.json";
-    var probes:Array<Array<Float>> = haxe.Json.parse(std.fs.Files.readText(probePath).unwrap());
+    var probes:Array<Array<Float>> =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(probePath).unwrap());
     var loadProbePath = root + "/build/original-evaluation/load-probes.json";
-    var loadProbes:Array<Array<Float>> = haxe.Json.parse(std.fs.Files.readText(loadProbePath).unwrap());
+    var loadProbes:Array<Array<Float>> =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(loadProbePath).unwrap());
     var reports:Array<Dynamic> = [];
     for (id in ["zeroerr-original", "zeroerr"]) {
       var source = ComparisonProject.source(id), fingerprint = ComparisonReview.fingerprint(source);
@@ -74,7 +76,7 @@ class OriginalArmReview {
       scope: "Same 60 source-zero joint configurations; enclosing visual hulls and standard adjacent-body exclusions. Modified-arm restrictions removed only for this diagnostic. No tool or fixtures."
     };
     std.fs.Files.writeText(root + "/build/original-evaluation/hull-comparison.json",
-      haxe.Json.stringify(result, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
     for (r in reports) Sys.println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
   }
 }

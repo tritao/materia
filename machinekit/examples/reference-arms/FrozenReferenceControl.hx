@@ -9,7 +9,8 @@ import robotkit.model.JointType;
 /** Existing model/timing stack + simulation-only eRob boundary, with explicit commissioning gaps. */
 class FrozenReferenceControl {
   static final DIRECTORY = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
-  static function read(path:String):Dynamic return haxe.Json.parse(std.fs.Files.readText(path).unwrap());
+  static function read(path:String):Dynamic return cadkit.parametric.DocumentCodec
+    .parseJson(std.fs.Files.readText(path).unwrap());
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
@@ -55,7 +56,8 @@ class FrozenReferenceControl {
         stub.close();
       }
       std.fs.Files.writeText(build + "/replay.json",
-        haxe.Json.stringify({commands: total, runs: feedbacks, hardwareConnected: false, stubOnly: true})).unwrap();
+        materia.project.CanonicalJson.write({commands: total, runs: feedbacks, hardwareConnected: false,
+        stubOnly: true})).unwrap();
       Sys.println('Replayed $total approved timed SI commands through eRob stub in four independent runs');
       return;
     }
@@ -105,7 +107,7 @@ class FrozenReferenceControl {
       trajectory.dispose();
     }
     std.fs.Files.writeText(build + "/timed-paths.json",
-      haxe.Json.stringify({
+      materia.project.CanonicalJson.write({
         simulationOnly: true,
         profileSha256: std.crypto.Sha256.digest(std.bytes.Bytes
           .ofString(std.fs.Files.readText(DIRECTORY + "/reference-control-profile.json").unwrap())).toHex(),

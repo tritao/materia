@@ -13,6 +13,6 @@ class SourcingDocuments {
     }
     if (missing.length > 0) throw "Incomplete supplier-example BOM: " + missing.join(", ");
     var document = assembly.bomDocument("supplier-check", "test", "2026-01-01T00:00:00Z");
-    return BomJson.parse(haxe.Json.stringify(document)).procurement;
+    return BomJson.parse(materia.project.CanonicalJson.write(document)).procurement;
   }
 }

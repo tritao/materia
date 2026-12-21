@@ -98,7 +98,7 @@ class HzMotionAxis extends MachineAssembly {
     var before = axis.billOfMaterials().lines(), after = rebuilt.billOfMaterials().lines();
     before.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     after.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    assert(haxe.Json.stringify(before) == haxe.Json.stringify(after),
+    assert(materia.project.CanonicalJson.write(before) == materia.project.CanonicalJson.write(after),
       "Complete drive BOM survives saved reconstruction");
     assert(new LeadScrew(BallScrew.race(), 400).componentType() != null, "Default base screw recipe remains available");
     assert(new LeadScrew(BallScrew.race(), 400, "CUSTOM-END").componentType() == null,
@@ -137,9 +137,9 @@ class HzMotionAxis extends MachineAssembly {
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/y-drive.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "nominal drawing-based geometry checks only; procurement and manufacturing not qualified",
         catalog: catalogRows,
         driveClearances: report,
@@ -171,8 +171,7 @@ class HzMotionAxis extends MachineAssembly {
           "First Y stack has no mill frame attachment or guide/carriage structure",
           "BF12 mass and adapter masses are unknown; no axis sizing result uses guessed masses"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
 }

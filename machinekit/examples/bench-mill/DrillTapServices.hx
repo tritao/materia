@@ -263,7 +263,7 @@ class DrillTapServices {
 
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText('$dir/services.json', haxe.Json.stringify({
+    std.fs.Files.writeText('$dir/services.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT8 services sized from the model",
       covers: rows,
       tableEndPlateMm: plate,
@@ -286,7 +286,7 @@ class DrillTapServices {
         robotInputs: robotIn,
         robotOutputs: robotOut
       }
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap services: $assertions assertions');
   }
 }

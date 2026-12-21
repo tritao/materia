@@ -39,7 +39,7 @@ class MillMotorPreviewChecks {
     MachineKitRecipes.reconcileDocument(fresh, saved, messages);
     var rebuilt = MachineKitRecipes.component(freshInstance);
     if (rebuilt.values().token("motor")
-      != "ELM2M-2000LB130F-H") throw "Motor recipe reconciliation failed: " + haxe.Json.stringify({
+      != "ELM2M-2000LB130F-H") throw "Motor recipe reconciliation failed: " + materia.project.CanonicalJson.write({
         values: rebuilt.values().token("motor"),
         messages: messages
       });
@@ -51,7 +51,8 @@ class MillMotorPreviewChecks {
     var found = false;
     for (part in scene.parts) if (part.name == "ELM2M-2000LB130F-H") found = true;
     if (!found) throw "Saved motor selection did not rebuild the visible model: "
-      + haxe.Json.stringify([for (p in scene.parts) if (p.id.indexOf("motor") >= 0 || p.name.indexOf("ELM") >= 0) {
+      + materia.project.CanonicalJson
+      .write([for (p in scene.parts) if (p.id.indexOf("motor") >= 0 || p.name.indexOf("ELM") >= 0) {
         id: p.id, name: p.name
       }]);
     if (scene.recipeDocument == null || scene.recipeDiagnostics == null

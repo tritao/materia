@@ -24,7 +24,7 @@ class SupportedSfu20AxisChecks {
   static function bom(axis:MachineAssembly):String {
     var lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    return haxe.Json.stringify(lines);
+    return materia.project.CanonicalJson.write(lines);
   }
   static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"), output = root + "/build/suppliers/sfu20-axis/";
@@ -89,16 +89,16 @@ class SupportedSfu20AxisChecks {
     var clearances = axis.installationClearances();
     var conflicts = [for (row in clearances) if (row.intersectionMm3 > 0.001) row];
     std.fs.Files.writeText(output + "clearances.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         count: clearances.length,
         exemptPairs: axis.threadedPairs,
         conflicts: conflicts,
         samples: [0.0, 0.625, 1.25, 1.875, 2.5, 3.125, 3.75, 4.375, 150, 299.375, 300]
-      },
-      null,
+      }),
       "  ")).unwrap();
-    check(conflicts.length == 0, "SFU20 installation clashes: " + haxe.Json.stringify(conflicts));
-    var data:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/build/suppliers/vallder/recipes.json").unwrap()),
+    check(conflicts.length == 0, "SFU20 installation clashes: " + materia.project.CanonicalJson.write(conflicts));
+    var data:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(root + "/build/suppliers/vallder/recipes.json").unwrap()),
       bindings:Array<Dynamic> = data.recipes,
       plan = new SourcingPlan();
     var selections = [
@@ -112,7 +112,7 @@ class SupportedSfu20AxisChecks {
     ];
     var byId:Map<String, MachineComponent> = [];
     for (e in loaded.components()) byId.set(e.id, e.component);
-    var library = new SupplierRecipeLibrary(haxe.Json.stringify(data), registry);
+    var library = new SupplierRecipeLibrary(materia.project.CanonicalJson.write(data), registry);
     for (selection in selections) {
       var source:Dynamic = null;
       for (row in bindings) if (row.sku == selection.sku) source = row;
@@ -155,9 +155,11 @@ class SupportedSfu20AxisChecks {
     std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.bom.json",
-      haxe.Json.stringify(loaded.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(loaded.billOfMaterials().lines()),
+      "  ")).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.sourcing.json",
-      haxe.Json.stringify(plan.lines(SourcingDocuments.procurement(loaded)), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec
+      .toJsonValue(plan.lines(SourcingDocuments.procurement(loaded))), "  ")).unwrap();
     var exportCache = new PosedParts(), parts:Array<Part> = [], shapes:Array<Shape> = [];
     try {
       for (entry in loaded.components()) {
@@ -178,7 +180,7 @@ class SupportedSfu20AxisChecks {
       throw e;
     }
     std.fs.Files.writeText(output + "checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         clearancePairs: clearances.length,
         parts: loaded.components().length,
@@ -189,8 +191,7 @@ class SupportedSfu20AxisChecks {
           "M15x1 SW22 retaining-nut height 6 mm; retention/preload not qualified"
         ],
         supportHashes: [VallderSupportSeats.auditedHash("BK15"), VallderSupportSeats.auditedHash("BF15")]
-      },
-      null,
+      }),
       "  ")).unwrap();
     trace(checks + " SFU20 axis checks passed; " + clearances.length + " pair samples clear");
   }

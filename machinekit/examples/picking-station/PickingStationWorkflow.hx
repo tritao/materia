@@ -1,4 +1,3 @@
-import haxe.Json;
 import materia.sheet.SheetInventory;
 import materia.sheet.SheetPlanExporter;
 import materia.sheet.SheetPlanValidation;
@@ -64,8 +63,9 @@ class PickingStationWorkflow {
         case "check":
           PickingStationChecks.run();
         case "ui-extension":
-          var request = Json.parse(std.fs.Files.readText(required(args, 1)).unwrap());
-          AtomicWrite.text(required(args, 2), Json.stringify(PickingStationUiExtension.render(request)));
+          var request = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(required(args, 1)).unwrap());
+          AtomicWrite.text(required(args, 2),
+            materia.project.CanonicalJson.write(PickingStationUiExtension.render(request)));
         case "demo":
           demo(required(args, 1), required(args, 2));
         default:

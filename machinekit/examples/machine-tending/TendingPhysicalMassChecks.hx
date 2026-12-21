@@ -56,7 +56,7 @@ class TendingPhysicalMassChecks {
       invalidInputsRejected: true
     };
     std.fs.Files.writeText("build/electric-mass-properties-checks.json",
-      haxe.Json.stringify(report, null, "  ")).unwrap();
-    Sys.println(haxe.Json.stringify(report));
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
+    Sys.println(materia.project.CanonicalJson.write(report));
   }
 }

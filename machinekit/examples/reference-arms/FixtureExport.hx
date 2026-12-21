@@ -24,7 +24,7 @@ class FixtureExport {
     var directory = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
     std.fs.Files.createDirectory(directory).unwrap();
     var configPath = ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json";
-    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
+    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var mill = new EnclosedBenchMill();
     var scene = AssemblyPreview.scene(mill, "tending-fixture-reference");
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
@@ -162,7 +162,7 @@ class FixtureExport {
       mass.centreOfMass.y,
       mass.centreOfMass.z);
     std.fs.Files.writeText(directory + "/fixtures.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "current_fixture_geometry_not_registered_arm",
         lengthUnit: "mm",
         millArtifactSha256: digest(bytes),
@@ -190,8 +190,7 @@ class FixtureExport {
         },
         checks: ["Saved fixture/tool frame positions", "MachineKit +Y to URDF +Z tool mount normal"],
         scope: "Current CAD mill loading state and tool; proposed native tray layout; open and held jaw states; source production transfers. No arm mission or reach certificate reused."
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Exported current tending mill and physical dual-tool template to " + directory);
   }

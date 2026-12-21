@@ -299,7 +299,8 @@ class SheetRouterSizing {
         var row = report(machine, axis);
         axes.push(row);
         Sys.println("SR4 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " kg peak="
-          + row.demand.peakNm + " Nm RMS=" + row.demand.rmsNm + " Nm failures=" + haxe.Json.stringify(row.failures));
+          + row.demand.peakNm + " Nm RMS=" + row.demand.rmsNm + " Nm failures="
+          + materia.project.CanonicalJson.write(row.failures));
         Sys.stdout().flush();
       }
       reports.push({workY: length, axes: axes});
@@ -308,7 +309,7 @@ class SheetRouterSizing {
     if (output == null) output = "build/sheet-router-sr4";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/sizing.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         basis: "assumed preliminary screening, not supplier qualification",
         loadSharing: "equal nominal Y motor shares; eccentric guide reactions/yaw loads remain SR5",
         duty: "100 mm loaded out-and-back, triangular/trapezoidal ramps, 1 s powered dwell; conservative magnitudes for acceleration and deceleration",
@@ -327,8 +328,7 @@ class SheetRouterSizing {
         cuttingN: CUTTING_N,
         acceleration: ACCELERATION,
         variants: reports
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
 }

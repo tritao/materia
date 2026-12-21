@@ -82,7 +82,7 @@ class CobotArmPreview {
           });
         }
       }
-      std.fs.Files.writeText(stem + ".mesh.json", haxe.Json.stringify(meshes)).unwrap();
+      std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
       Sys.println('Exported $stem.scene and $stem.mesh.json');
       Sys.stdout().flush();
     }

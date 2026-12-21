@@ -446,7 +446,8 @@ class DrillTapStudy {
       }],
       checks: {assertions: assertions, continuousEnvelopePairs: audited}
     };
-    std.fs.Files.writeText(dir + "/checks.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/checks.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/drill-tap.assembly.json", a.encode()).unwrap();
     Sys.println('Drill-tap envelope: $assertions assertions, ${reaches.length} tool reaches, $audited continuous envelope pairs passed');
   }

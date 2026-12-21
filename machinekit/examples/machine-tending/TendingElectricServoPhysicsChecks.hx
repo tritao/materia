@@ -3,6 +3,10 @@ import robotkit.execution.*;
 import robotkit.model.*;
 import robotkit.runtime.*;
 import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Analytic runtime trajectories with model gravity bias, using real MuJoCo observations. */
 class TendingElectricServoPhysicsChecks {
@@ -148,12 +152,27 @@ class TendingElectricServoPhysicsChecks {
         longDurationNanoseconds: true
       };
       std.fs.Files.writeText("build/electric-servo-physics-checks.json",
-        haxe.Json.stringify(result, null, "  ")).unwrap();
-      Sys.println(haxe.Json.stringify(result));
+        Json.print(toJsonValue(result), "  ")).unwrap();
+      Sys.println(materia.project.CanonicalJson.write(result));
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();
       throw error;
     }
+  }
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) {
+      var n:Float = cast value;
+      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
+    }
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 }

@@ -1,4 +1,3 @@
-import haxe.Json;
 import materia.tooling.casting.CastingMoldPlanner;
 
 class MillMoldPreview {
@@ -39,7 +38,7 @@ class MillMoldPreview {
       std.fs.Files.writeText(reportDir + "/source-document.json",
         materia.tooling.ToolingCodec.encode(document)).unwrap();
       std.fs.Files.writeText(reportDir + "/source-assessment.json",
-        Json.stringify(sourceReview, null, "\t") + "\n").unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(sourceReview), "\t") + "\n").unwrap();
       Sys.println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
@@ -49,18 +48,18 @@ class MillMoldPreview {
       var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
       std.fs.Files.writeText(reportDir + "/review.json",
-        Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           validation: plan.validation,
           diagnostics: assessment.diagnostics.items,
           fabrication: plan.fabrication
-        },
-        null,
+        }),
         "\t")).unwrap();
       Sys.println("Unsupported tooling strategy: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
     std.fs.Files.writeText(dir + "/source-input.json", materia.tooling.ToolingCodec.canonical(input) + "\n").unwrap();
-    std.fs.Files.writeText(dir + "/review.json", Json.stringify(review, null, "\t") + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/review.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(review), "\t") + "\n").unwrap();
     if (casting == MillMoldSetup.MillMoldCasting.Base && Sys.args().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
       plan,
       review);

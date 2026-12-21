@@ -163,11 +163,11 @@ class DrillTapErrorBudget {
       "Bore stack depth agrees with the setup sheet: " + stack);
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/error-budget.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/error-budget.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT10 analytical budget; FEM compliance, modes and measured thermal map pending",
       screw: SCREW,
       budgets: rows
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap error budget: $assertions assertions');
   }
 }

@@ -58,7 +58,8 @@ class MillFramedCoverChecks {
       var other = byId.get(row.id);
       if (other == null) throw "Saved assembly omitted " + row.id;
       check(row.component.bom.fingerprint == other.bom.fingerprint, "saved mount retains its BOM revision");
-      check(haxe.Json.stringify(row.component.machinedCuts()) == haxe.Json.stringify(other.machinedCuts()),
+      check(materia.project.CanonicalJson.write(row.component.machinedCuts())
+        == materia.project.CanonicalJson.write(other.machinedCuts()),
         "saved mount retains its drilling table");
       var a = row.component.geometry(), b = other.geometry(), added = a.subtract(b), removed = b.subtract(a);
       var difference = added.volume() + removed.volume();
@@ -163,7 +164,7 @@ class MillFramedCoverChecks {
       }
     }
     cache.close();
-    Sys.println("FRAMEDCOVERFIT " + haxe.Json.stringify({
+    Sys.println("FRAMEDCOVERFIT " + materia.project.CanonicalJson.write({
       seconds: Sys.time() - start,
       states: 27,
       pairs: pairs,

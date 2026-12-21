@@ -69,7 +69,8 @@ class DhExpertRouteAudit {
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
     var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
     var text = std.fs.Files.readText(sourceReport).unwrap();
-    var report:Dynamic = haxe.Json.parse(text), rows:Array<Dynamic> = cast Reflect.field(report, "results");
+    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
+      rows:Array<Dynamic> = cast Reflect.field(report, "results");
     if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
       var provenance:Dynamic = Reflect.field(report, "provenance");
       if (Std.string(Reflect.field(provenance, "toolSha256")) != hashFile(directory
@@ -88,7 +89,8 @@ class DhExpertRouteAudit {
     var checks:Array<{pose:String,
       service:String, arm:String, distanceMm:Float, distanceKind:String, overlapMm3:Float}> = [];
     if (Sys.args().indexOf("--poses-only") >= 0) {
-      var prior:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
+      var prior:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
       if (Std.string(Reflect.field(prior, "sourceSceneSha256")) != hashFile(directory
         + "/dual-expert-tool.mtrg")) throw "Retained tool audit does not match current Expert scene";
     } else {
@@ -150,12 +152,11 @@ class DhExpertRouteAudit {
       }
       for (raw in toolCad) raw.close();
       std.fs.Files.writeText(directory + "/tool-cad-audit.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
           scope: "Retained tool CAD at three jaw openings; supplier housing is a surface reference",
           checks: toolChecks
-        },
-        null,
+        }),
         "  ")).unwrap();
     }
     if (Sys.args().indexOf("--tool-only") >= 0) {
@@ -187,7 +188,7 @@ class DhExpertRouteAudit {
       if (Sys.args().indexOf("--approved-only") >= 0 && (Std.string(Reflect.field(row,
         "geometricClear")) != "true" || Std.string(Reflect.field(row,
         "ikStatus")) != "sampled route solved and clear")) continue;
-      var key = haxe.Json.stringify(q);
+      var key = materia.project.CanonicalJson.write(q);
       if (used.exists(key)) continue;
       used.set(key, true);
       count++;
@@ -239,7 +240,7 @@ class DhExpertRouteAudit {
     if (count == 0) throw "No solved tending poses to audit";
     std.fs.Files.writeText(directory + (viseAccess ? "/vise-tending-pose-audit.json"
       : currentAccess ? "/current-tending-pose-audit.json" : "/tending-pose-audit.json"),
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
         approvedOnly: Sys.args().indexOf("--approved-only") >= 0,
         sourceReportPath: sourceReport,
@@ -252,8 +253,7 @@ class DhExpertRouteAudit {
         profileSelection: Sys.args().indexOf("--all-profiles") < 0 ? "tending-top-entry" : "all",
         uniquePoses: count,
         checks: checks
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println('Audited $count poses, ${checks.length} CAD pairs');
   }

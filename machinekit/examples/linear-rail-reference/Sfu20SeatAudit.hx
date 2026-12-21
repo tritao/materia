@@ -41,6 +41,6 @@ class Sfu20SeatAudit {
       part.close();
     }
     std.fs.Files.writeText(Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/sfu20-seat-audit.json",
-      haxe.Json.stringify(rows, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows), "  ")).unwrap();
   }
 }

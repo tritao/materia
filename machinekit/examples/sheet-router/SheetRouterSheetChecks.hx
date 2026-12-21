@@ -146,7 +146,8 @@ class SheetRouterSheetChecks {
     }
     var output = {assertions: assertions, reports: reports};
     var args = Sys.args();
-    if (args.length > 0) std.fs.Files.writeText(args[0], haxe.Json.stringify(output, null, "  ") + "\n").unwrap();
+    if (args.length > 0) std.fs.Files.writeText(args[0],
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
     Sys.println('Router cabinet checks passed ($assertions assertions)');
   }
 }

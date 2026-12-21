@@ -4,7 +4,6 @@ import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
-import haxe.Json;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.BoxMoldCad;
@@ -26,7 +25,7 @@ class BoxMoldPreview {
       std.fs.Files.write(dir + "/" + stem + ".indices", mesh.indices).unwrap();
       rows.push({id: stem, pose: poses.get(row.id), color: [mesh.red, mesh.green, mesh.blue]});
     }
-    std.fs.Files.writeText(dir + "/" + prefix + "-meshes.json", Json.stringify(rows)).unwrap();
+    std.fs.Files.writeText(dir + "/" + prefix + "-meshes.json", materia.project.CanonicalJson.write(rows)).unwrap();
   }
 
   public static function main():Void {
@@ -45,14 +44,13 @@ class BoxMoldPreview {
     if (bedCore) dir += "-bed";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/review.json",
-      Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         phase: 3,
         fingerprint: CastingMoldPlanner.fingerprint(p),
         geometry: report,
         qualification: "REVIEW ONLY: physical restraint, datum accuracy, anchorage, compaction, loads and handling pending",
         graphScope: "Assembly includes cores/inserts. Demolding begins after screw/clamp release and adhesive release; core support, EPS withdrawal/breakout and cured casting all participate. Straight translation sweeps only."
-      },
-      null,
+      }),
       "\t") + "\n").unwrap();
     for (m in p.panels.members.concat(p.supportPanels)) {
       var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities();
@@ -75,7 +73,8 @@ class BoxMoldPreview {
       fields.sort(Reflect.compare);
       var cutting:Dynamic = {};
       for (field in fields) Reflect.setField(cutting, field, Reflect.field(record, field));
-      std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json", Json.stringify(cutting, null, "\t") + "\n").unwrap();
+      std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(cutting), "\t") + "\n").unwrap();
       var lines = [
         Curve(Outline, Segment.line(new Point2(0, 0), new Point2(b.width, 0))),
         Curve(Outline, Segment.line(new Point2(b.width, 0), new Point2(b.width, b.height))),
@@ -96,7 +95,7 @@ class BoxMoldPreview {
         fp.shape.exportStep(dir + "/" + c.id + "-foot.step");
         fp.close();
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.cutting.json",
-          Json.stringify(foot, null, "\t") + "\n").unwrap();
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(foot), "\t") + "\n").unwrap();
         var fd = new Drawing2D([
           Curve(Outline, Segment.line(new Point2(0, 0), new Point2(fb.width, 0))),
           Curve(Outline, Segment.line(new Point2(fb.width, 0), new Point2(fb.width, fb.height))),

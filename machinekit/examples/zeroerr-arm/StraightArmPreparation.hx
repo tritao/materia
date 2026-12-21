@@ -11,13 +11,14 @@ class StraightArmPreparation {
     var path = DIRECTORY + "/build/straight/current.json";
     if (!std.fs.Files.metadata(path).isOk())
       throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
-    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     var result:StraightArmPaths = {
       layoutPath: Std.string(raw.layoutPath),
       vendorDirectory: Std.string(raw.vendorDirectory),
       preparationPath: Std.string(raw.preparationPath)
     };
-    var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(result.preparationPath).unwrap());
+    var record:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(result.preparationPath).unwrap());
     if (Std.string(record.inputs.configSha256)
       != std.crypto.Sha256.digest(std.bytes.Bytes
       .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()

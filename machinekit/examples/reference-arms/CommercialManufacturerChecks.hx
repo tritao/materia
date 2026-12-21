@@ -10,7 +10,8 @@ import std.text.StringBuilder;
 class CommercialManufacturerChecks {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/manufacturer-validation";
-    var text = std.fs.Files.readText(root + "/inputs.json").unwrap(), input:Dynamic = haxe.Json.parse(text);
+    var text = std.fs.Files.readText(root + "/inputs.json").unwrap(),
+      input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     var models:Array<Dynamic> = input.models, output:Array<Dynamic> = [];
     for (model in models) {
       var source = new ReferenceRobot(ReferenceAssetLocation.DIRECTORY + "/" + model.id);
@@ -39,7 +40,7 @@ class CommercialManufacturerChecks {
       hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     std.fs.Files.writeText(root + "/native.json",
-      haxe.Json.stringify({
+      materia.project.CanonicalJson.write({
         models: output,
         inputSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
         producerSha256: std.crypto.Sha256

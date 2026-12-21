@@ -482,7 +482,8 @@ class DhDualToolPreview {
       servicePurchases.group("Tool services");
       machinekit.robotics.DhDualGripperServices.addPurchases(servicePurchases);
       std.fs.Files.writeText(directory + "/service-bom.json",
-        haxe.Json.stringify(servicePurchases.billOfMaterials().lines(), null, "  ")).unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(servicePurchases.billOfMaterials().lines()),
+        "  ")).unwrap();
       var report = {
         selectedServiceAdapter: {
           manufacturerPartNumber: serviceAdapter.manufacturerPartNumber,
@@ -524,7 +525,8 @@ class DhDualToolPreview {
           "Machine/vise access and full tending reach/collision certificate"
         ]
       };
-      std.fs.Files.writeText(directory + "/report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+      std.fs.Files.writeText(directory + "/report.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
       var bytes = SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,

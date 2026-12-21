@@ -125,11 +125,11 @@ class MillFemExport {
       if ((path.indexOf(".so") >= 0 || path.indexOf(".hdll") >= 0) && paths.indexOf(path) < 0) paths.push(path);
     }
     var runtime = folder + "/provenance/runtime.json", file = folder + "/provenance/source-build.json";
-    std.fs.Files.writeText(runtime, haxe.Json.stringify(paths)).unwrap();
+    std.fs.Files.writeText(runtime, materia.project.CanonicalJson.write(paths)).unwrap();
     var result = new std.process.Command("python3")
       .args([repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]).output().unwrap();
     if (!result.succeeded()) throw 'Cannot capture source/build provenance: ${result.stdoutText()}';
-    return haxe.Json.parse(std.fs.Files.readText(file).unwrap());
+    return cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
   }
 
 
@@ -276,7 +276,8 @@ class MillFemExport {
         "cutting contact and workpiece attachment"
       ]
     };
-    std.fs.Files.writeText(manifestPath, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
+    std.fs.Files.writeText(manifestPath,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     std.fs.Files.writeText(folder + "/mill-frame-concept.json", referenceText).unwrap();
     return result;
   }
@@ -317,7 +318,8 @@ class MillFemExport {
         "source remains open pending physical joint evidence"
       ]
     };
-    std.fs.Files.writeText(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n").unwrap();
+    std.fs.Files.writeText(folder + "/column.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
     Sys.println("Column torsion packet: " + folder + "/column.json");
   }
 
@@ -379,7 +381,8 @@ class MillFemExport {
           "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
         ]
       };
-      std.fs.Files.writeText(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n").unwrap();
+      std.fs.Files.writeText(folder + "/column.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
       Sys.println("Column foot corner packet: " + folder + "/column.json");
     }
   }
@@ -444,7 +447,8 @@ class MillFemExport {
           folder + "/mill-frame-concept.json");
         Sys.println('FEM pose packet: $target/manifest.json');
       }
-      std.fs.Files.writeText(folder + "/poses.json", haxe.Json.stringify(entries, null, "  ") + "\n").unwrap();
+      std.fs.Files.writeText(folder + "/poses.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(entries), "  ") + "\n").unwrap();
       return;
     }
     var repeatPath = folder + "/repeat-verification.json";
@@ -465,13 +469,12 @@ class MillFemExport {
         != after)
         throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
       std.fs.Files.writeText(repeatPath,
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           passed: true,
           manifestSha256: Sha256.digest(std.bytes.Bytes.ofString(after)).toHex(),
           sourceRevision: result.provenance.revision,
           method: "Two exports from the same loaded build and posed assembly; complete manifest and STEP hashes identical"
-        },
-        null,
+        }),
         "  ") + "\n").unwrap();
       Sys.println("Complete manifest and STEP hash repeat verification passed");
     }

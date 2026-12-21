@@ -119,7 +119,7 @@ class ScrewdrivingAssemblyPreview {
     if (definition == null) throw "Whole screw cell lost its assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
     if (!registered && !bowlFed && !blowFed) for (name in spareNames)
-      Sys.println('Reserve diagnostic $name ${haxe.Json.stringify(state.worldPose(name+"/screw"))}');
+      Sys.println('Reserve diagnostic $name ${materia.project.CanonicalJson.write(state.worldPose(name+"/screw"))}');
     ScrewdrivingExecution.align(cell, state, blowFed ? null : "presenter/screw");
     scene.assemblyState = state.record();
     var jobs:Array<SceneScrew> = [], staging:Array<ScrewdrivingExecution.ScrewStaging> = [];

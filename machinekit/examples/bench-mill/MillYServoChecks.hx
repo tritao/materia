@@ -189,7 +189,7 @@ class MillYServoChecks {
     var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/y-servo";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "nominal CAD integration; not strength or preload qualification",
         clearances: rows,
         motor: l.yMotor.designation,
@@ -212,8 +212,7 @@ class MillYServoChecks {
           "joint loads and preload",
           "retaining ring elasticity and exact installed form"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     std.fs.Files.writeText(dir + "/xy-stage.assembly.json", stage.encode()).unwrap();
     std.fs.Files.write(dir + "/mill-y-servo.mtrg", preview()).unwrap();

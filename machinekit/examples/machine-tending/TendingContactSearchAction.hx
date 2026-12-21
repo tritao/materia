@@ -203,7 +203,7 @@ class TendingContactSearchAction {
     var touch = new TendingContactSearchAction(p);
     touch.observe(0.01, 0.5, [p.contact], 0.2, 0.0001, 0.02, false, 0.03);
     if (touch.stopped || !touch.holding || touch.complete) throw "First loaded contact must request a bounded hold";
-    var support:Dynamic = haxe.Json.parse(haxe.Json.stringify(p));
+    var support:Dynamic = Reflect.copy(p);
     support.expectedContacts = ["parallel/0", "parallel/1"];
     var multiple = new TendingContactSearchAction(support);
     for (_ in 0...10) multiple.observe(0.01, 0.5, ["parallel/1"], 0.2, 0.0001, 0, true);
@@ -228,7 +228,7 @@ class TendingContactSearchAction {
     var rejected = false;
     try contactLoad(forces, 99, [0.0, 0, 1]) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Unrelated-body force was accepted";
-    var datum:Dynamic = haxe.Json.parse(haxe.Json.stringify(p));
+    var datum:Dynamic = Reflect.copy(p);
     datum.restGapLimitMm = 0.01;
     var recoiled = new TendingContactSearchAction(datum);
     recoiled.observe(0.01, 0.5, [p.contact], 0.2, 0.0001, 0.005, false, 0.005, -0.0001);

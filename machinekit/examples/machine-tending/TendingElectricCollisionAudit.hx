@@ -94,7 +94,7 @@ class TendingElectricCollisionAudit {
     Sys.println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
     var reportFile = Sys.args().length > 0 ? Sys.args()[0] : directory + "/report.json";
     var reportText = std.fs.Files.readText(reportFile).unwrap();
-    var report:Dynamic = haxe.Json.parse(reportText);
+    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(reportText);
     var rows:Array<Dynamic> = cast Reflect.field(report, "results");
     var chosen:Dynamic = null, toolName = "", armName = "", reportedDistance = 0.0;
     for (row in rows) {
@@ -171,15 +171,14 @@ class TendingElectricCollisionAudit {
     }
     for (entry in armSolids) entry.shape.close();
     std.fs.Files.writeText(directory + "/service-cad-audit.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
         profile: Reflect.field(chosen, "profile"),
         station: Reflect.field(chosen, "station"),
         side: Reflect.field(chosen, "side"),
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
         pairs: serviceChecks
-      },
-      null,
+      }),
       "  ")).unwrap();
     var cableLocal = Shape.importStep(DhGripperPreview.directory() + "/build/electrical-cable-local.step");
     var cableCheck = new Part(cableLocal.cloneShape());
@@ -204,7 +203,7 @@ class TendingElectricCollisionAudit {
       : exactDistance < 0.01 ? "CAD confirms touch or very small interference; no cable clearance" : exactDistance < 5
       ? "No solid overlap; CAD confirms less than 5 mm clearance" : "Conservative hull flag; actual CAD clears 5 mm";
     std.fs.Files.writeText(directory + "/collision-audit.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         calibration: calibrated,
         sourceReport: reportFile,
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
@@ -217,8 +216,7 @@ class TendingElectricCollisionAudit {
         exactCadDistanceMm: exactDistance,
         exactCadOverlapMm3: overlap,
         conclusion: conclusion
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
   }

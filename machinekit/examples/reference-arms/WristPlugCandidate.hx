@@ -137,7 +137,7 @@ class WristPlugCandidate {
     }
     if (Sys.args().indexOf("--exterior-check-only") >= 0) {
       std.fs.Files.writeText(directory + "/exterior-envelope-check.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           candidate: config.id,
           cutoffZMm: config.externalBodyStartZMm,
           sourceLow: vector(low),
@@ -145,8 +145,7 @@ class WristPlugCandidate {
           exteriorLow: vector(bodyLow),
           exteriorHigh: vector(bodyHigh),
           allExteriorSourceVerticesContained: true
-        },
-        null,
+        }),
         "  ")).unwrap();
       body.close();
       wrist.close();
@@ -270,7 +269,7 @@ class WristPlugCandidate {
     wrist.close();
     step.close();
     std.fs.Files.writeText(directory + "/layout-report.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "Unqualified commercial candidate envelope study",
         candidate: config.id,
         preferredClockDeg: config.preferredClockDeg,
@@ -286,8 +285,7 @@ class WristPlugCandidate {
         flexibleCableModeled: false,
         toolModeled: false,
         matingFrameQualified: false
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Saved candidate/wrist scenes, static supplier-CAD separation checks and "
       + screens.length + " representative-pose mesh screens; mating remains unqualified");
@@ -357,7 +355,7 @@ class WristPlugCandidate {
         assemblyState: model.initialState("binder-plug-candidate").record()
       })).unwrap();
     std.fs.Files.writeText(directory + "/supplier-geometry.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         low: vector(bounds.get_min()),
         high: vector(bounds.get_max()),
@@ -365,8 +363,7 @@ class WristPlugCandidate {
         faces: source.subshapeCount(CadKit.ShapeKind.Face),
         cylinders: cylinders,
         planes: planes
-      },
-      null,
+      }),
       "  ")).unwrap();
     return source;
   }

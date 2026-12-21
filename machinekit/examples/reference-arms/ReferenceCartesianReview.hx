@@ -97,7 +97,8 @@ class ReferenceCartesianReview {
       clearanceScope: "sampled enclosing source collision hulls; articulation pair policy; no tool body, fixtures or swept proof",
       dynamicQualification: false
     };
-    std.fs.Files.writeText(directory + "/cartesian-report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(directory + "/cartesian-report.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     // A prebuilt review artifact plays the checked joint samples slowly. Linear
     // key playback is an illustration, not a jerk-limited hardware trajectory.
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);

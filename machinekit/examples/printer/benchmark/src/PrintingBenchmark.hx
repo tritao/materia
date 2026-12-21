@@ -159,7 +159,7 @@ class TimedSink implements ProgramSink {
       checks.add(checked);
       // A whole print may lower to one source op. Preserve the progress map,
       // rather than treating its op index as a location within that path.
-      if (traceChecks) Sys.println("PRINTING_PLAN_CHECK_TRACE " + haxe.Json.stringify({
+      if (traceChecks) Sys.println("PRINTING_PLAN_CHECK_TRACE " + materia.project.CanonicalJson.write({
         planIndex: run.length - 1,
         opIndex: opIndex,
         durationSeconds: plan.durationSeconds,
@@ -177,7 +177,7 @@ class TimedSink implements ProgramSink {
         }]
       }));
       for (finding in checked.diagnostics) {
-        var key = haxe.Json.stringify([Std.string(finding.kind), finding.subject, finding.axis]);
+        var key = materia.project.CanonicalJson.write([Std.string(finding.kind), finding.subject, finding.axis]);
         var count = findingSubjects.get(key), ratio = findingRatios.get(key);
         findingSubjects.set(key, (count == null ? 0 : count) + 1);
         findingRatios.set(key, Math.max(ratio == null ? 0.0 : ratio, finding.ratio()));
@@ -188,7 +188,7 @@ class TimedSink implements ProgramSink {
       var durationNs = std.Int64.ofInt(0);
       for (index in 0...durations.length()) durationNs += durations.get(index);
       // Exact evidence for matched native-provider runs, without decimal rounding.
-      Sys.println("PRINTING_PLAN_TIME " + haxe.Json.stringify({
+      Sys.println("PRINTING_PLAN_TIME " + materia.project.CanonicalJson.write({
         op: opIndex,
         nanoseconds: std.Int64.toStr(durationNs),
         seconds: plan.durationSeconds
@@ -280,7 +280,7 @@ class PrintingBenchmark {
       if (checker != null) {
         var ids = [for (joint in machine.blueprint.model.joints) joint.id];
         var loads = robotkit.model.DriveLoads.of(machine.blueprint.model, checker.options.steady, ids);
-        Sys.println("PRINTING_CHECK_MODEL " + haxe.Json.stringify({
+        Sys.println("PRINTING_CHECK_MODEL " + materia.project.CanonicalJson.write({
           jointIds: ids,
           axes: [for (load in loads) {
             axis: load.axis, mass: load.mass, friction: load.friction, gravityForce: load.gravityForce,
@@ -366,7 +366,7 @@ class PrintingBenchmark {
       var audit = sink.checks;
       var subjects = [for (key in sink.findingSubjects.keys()) key];
       subjects.sort(Reflect.compare);
-      Sys.println("PRINTING_PLAN_CHECKS " + haxe.Json.stringify({
+      Sys.println("PRINTING_PLAN_CHECKS " + materia.project.CanonicalJson.write({
         plans: audit.plans,
         flagged: audit.flagged,
         sampleStepSeconds: checker.options.sampleStep,
@@ -378,7 +378,7 @@ class PrintingBenchmark {
         worstDeviation: audit.worstDeviation,
         worstAxis: audit.worstAxis,
         bySubject: [for (key in subjects) {
-          identity: haxe.Json.parse(key), findings: sink.findingSubjects.get(key),
+          identity: cadkit.parametric.DocumentCodec.parseJson(key), findings: sink.findingSubjects.get(key),
           worstRatio: sink.findingRatios.get(key)
         }],
         byKind: [for (kind in [
@@ -698,7 +698,7 @@ class PrintingBenchmark {
     // Printer input shaping remains opt-in and off by default. The
     // 5% overhead target remains a measured follow-up; motion,
     // resonance, and complete plan admission checks above remain required.
-    Sys.println("PRINTING_SHAPING_MEASUREMENT " + haxe.Json.stringify({
+    Sys.println("PRINTING_SHAPING_MEASUREMENT " + materia.project.CanonicalJson.write({
       plainSeconds: plainResult.planned,
       shapedSeconds: shapedResult.planned,
       addedPercent: growth * 100,
@@ -984,7 +984,7 @@ class PrintingBenchmark {
       throw error;
     }
     work.dispose();
-    Sys.println("PRINTING_STREAM_ACCEPTANCE " + haxe.Json.stringify({
+    Sys.println("PRINTING_STREAM_ACCEPTANCE " + materia.project.CanonicalJson.write({
       load: Sys.getEnv("PRINTING_BENCHMARK_ONLY"),
       scale: scale,
       bounded: bounded,
@@ -1028,7 +1028,7 @@ class PrintingBenchmark {
       var sliced = Slicer.slice(part, settings, profile, "gear");
       part.close();
       var result = report("printing gate gear measurement", machine, sliced.program, sliced.report.seconds);
-      Sys.println("PRINTING_GEAR_MEASUREMENT " + haxe.Json.stringify(result));
+      Sys.println("PRINTING_GEAR_MEASUREMENT " + materia.project.CanonicalJson.write(result));
       check(result.failure == null, 'Printing gate gear planning failed: ${result.failure}');
       return;
     }
@@ -1038,7 +1038,7 @@ class PrintingBenchmark {
       part.close();
       var selected = only == "cube-shaped" ? new PrinterAxes(0.0, true) : machine;
       var result = report0(only, selected, sliced.program);
-      Sys.println("PRINTING_CUBE_RESULT " + haxe.Json.stringify(result));
+      Sys.println("PRINTING_CUBE_RESULT " + materia.project.CanonicalJson.write(result));
       check(result.failure == null, '$only planning failed: ${result.failure}');
       return;
     }

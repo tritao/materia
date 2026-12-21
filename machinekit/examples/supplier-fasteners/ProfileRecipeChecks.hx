@@ -42,7 +42,7 @@ class ProfileRecipeChecks {
       var c = cases[i], member = new ProfileMember(TSlotExtrusion.forSystem(c.system, c.w, c.h), 125, "aluminium 6061");
       assembly.addComponent("nominal-" + i, member);
     }
-    var raw:Dynamic = haxe.Json.parse(DrawingExtrusionProfile.defaultSectionText());
+    var raw:Dynamic = DocumentCodec.parseJson(DrawingExtrusionProfile.defaultSectionText());
     raw.supplier_id = "supplier-must-not-be-saved";
     raw.source_url = "https://example.test/not-needed.dxf";
     raw.sku = "supplier-only";
@@ -52,8 +52,8 @@ class ProfileRecipeChecks {
     var saved = assembly.encode(), rebuilt = MachineAssembly.decode(saved);
     check(saved.indexOf("supplier-must-not-be-saved") < 0 && saved.indexOf("not-needed.dxf") < 0,
       "Saved sections omit supplier provenance and external paths");
-    check(haxe.Json.stringify(assembly.billOfMaterials().lines())
-      == haxe.Json.stringify(rebuilt.billOfMaterials().lines()),
+    check(materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())
+      == materia.project.CanonicalJson.write(rebuilt.billOfMaterials().lines()),
       "Profile BOM identities and quantities survive assembly reload");
     var before = assembly.components(), after = rebuilt.components();
     check(before.length == after.length, "Profile occurrences survive reload");
@@ -74,32 +74,33 @@ class ProfileRecipeChecks {
     }
     var values = plate.values(), type = plate.componentType();
     check(type != null, "Drawing member has a recipe");
-    check(type.key(values) == type.key(values.copy().setToken("section", haxe.Json.stringify(raw))),
+    check(type.key(values) == type.key(values.copy().setToken("section", materia.project.CanonicalJson.write(raw))),
       "Recipe keys canonicalize section data and exclude supplier provenance");
     var changedLength = type.create(values.copy().setNumber("length", 200));
     var changedMaterial = type.create(values.copy().setToken("material", "steel"));
-    var changedSection:Dynamic = haxe.Json.parse(drawing.sectionText());
+    var changedSection:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
     changedSection.section_id = "TEST-ROUND";
     changedSection.circles = [{x: 0, y: 0, radius: 2}];
     changedSection.area_mm2 = 400 - Math.PI * 4;
-    var otherVariant = type.create(values.copy().setToken("section", haxe.Json.stringify(changedSection)));
+    var otherVariant = type.create(values.copy().setToken("section",
+      materia.project.CanonicalJson.write(changedSection)));
     check(changedLength.bom.partNumber != plate.bom.partNumber
       && changedMaterial.bom.partNumber != plate.bom.partNumber,
       "Length and material changes distinguish stock requirements");
     check(otherVariant.bom.partNumber != plate.bom.partNumber && otherVariant.geometryKey() != plate.geometryKey(),
       "Different section variants retain distinct BOM and geometry identities");
-    var sameIdChanged:Dynamic = haxe.Json.parse(haxe.Json.stringify(changedSection));
+    var sameIdChanged:Dynamic = DocumentCodec.parseJson(materia.project.CanonicalJson.write(changedSection));
     sameIdChanged.section_id = drawing.sectionId;
-    var updated = type.create(values.copy().setToken("section", haxe.Json.stringify(sameIdChanged)));
+    var updated = type.create(values.copy().setToken("section", materia.project.CanonicalJson.write(sameIdChanged)));
     check(updated.bom.partNumber == plate.bom.partNumber && updated.bom.fingerprint != plate.bom.fingerprint
       && updated.geometryKey() != plate.geometryKey(),
       "A revised section keeps its declared number and changes its fingerprint and geometry key");
-    check(haxe.Json.parse(drawing.sectionText()).section_id == drawing.sectionId,
+    check(DocumentCodec.parseJson(drawing.sectionText()).section_id == drawing.sectionId,
       "Declared section identity survives section serialization");
-    var missingId:Dynamic = haxe.Json.parse(drawing.sectionText());
+    var missingId:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
     Reflect.deleteField(missingId, "section_id");
     check(rejected(() -> new DrawingExtrusionProfile(missingId)), "Missing section identity is rejected");
-    var invalidId:Dynamic = haxe.Json.parse(drawing.sectionText());
+    var invalidId:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
     invalidId.section_id = "invalid id";
     check(rejected(() -> new DrawingExtrusionProfile(invalidId)), "Invalid section identity is rejected");
     check(rejected(() -> ProfileMember.drawingRecipeType().create(new ComponentValues().setToken("section", "{}"))),
@@ -139,7 +140,7 @@ class ProfileRecipeChecks {
       new DrawingExtrusionProfile(section)),
       250,
       "aluminium 6061");
-    var anotherSection:Dynamic = haxe.Json.parse(haxe.Json.stringify(section));
+    var anotherSection:Dynamic = DocumentCodec.parseJson(materia.project.CanonicalJson.write(section));
     anotherSection.section_id = "TEST-40-B";
     anotherSection.circles = [{x: 0, y: 0, radius: 2}];
     anotherSection.area_mm2 = 1600 - Math.PI * 4;

@@ -194,7 +194,7 @@ class DrillTapEnclosure {
     for (rule => count in rules) Sys.println('  $count panel(s) — $rule');
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/enclosure.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/enclosure.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT8 shell and doors, drive cabinet beside it",
       dimensionsMm: [layout.width(), layout.depth(), layout.height()],
       doorWidthMm: layout.doorWidth,
@@ -204,7 +204,7 @@ class DrillTapEnclosure {
       samples: fit.samples,
       floodQualificationIssues: [for (i in issues) {rule: i.rule, panel: i.panelId, zone: i.zone, message: i.message}],
       assumptions: '75 mm clearance; 500 mm opening; opposed leaves; ${GRIPPER} mm gripper reservation, ${LIFT} mm lift'
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap enclosure: $assertions assertions');
   }
 }

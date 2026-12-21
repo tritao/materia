@@ -92,7 +92,7 @@ class HgFamilyChecks {
     }
     var output = Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
     std.fs.Files.writeText(output + "family-checks.json",
-      haxe.Json.stringify({checks: checks, models: rows}, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({checks: checks, models: rows}), "  ")).unwrap();
     std.fs.Files.write(output + "family.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(assembly, "HG reference family"))).unwrap();
     trace(checks + " HG family geometry, bore and interface checks passed");

@@ -103,7 +103,7 @@ class DrillTapHousingCut {
     depth:Float,
     at:Vector
   } {
-    var rows = new StringBuf();
+    var rows = new std.text.StringBuilder();
     var deepest = {depth: 0.0, at: new Vector(0, 0, 0)};
     var gx = lattice.grid(X), gy = lattice.grid(Y), gz = lattice.grid(Z);
     var alongX = goal.rays(0, 0, gx.countU, gx.countV, X), alongY = goal.rays(0, 0, gy.countU, gy.countV, Y);
@@ -124,7 +124,7 @@ class DrillTapHousingCut {
           var d = Math.min(along,
             Math.min(reach(alongX[k * gx.countU + j], lattice.x(i)), reach(alongY[k * gy.countU + i], lattice.y(j))));
           if (dump != null
-            && d > 1e-4) rows.add('${lattice.x(i) * 1000} ${lattice.y(j) * 1000} ${z * 1000} ${d * 1000}\n');
+            && d > 1e-4) rows.append('${lattice.x(i) * 1000} ${lattice.y(j) * 1000} ${z * 1000} ${d * 1000}\n');
           var at = new Vector(lattice.x(i) * 1000, lattice.y(j) * 1000, z * 1000);
           if (d * 1000 > deepest.depth && !allowed(at)) deepest = {depth: d * 1000, at: at};
         }
@@ -137,11 +137,13 @@ class DrillTapHousingCut {
   /** Each grid's rays as text, a row per ray with material: u v (its place) and the material's total length, metres. */
   static function dumpRays(stock:Stock, lattice:StockLattice, path:String):Void {
     for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
-      var grid = lattice.grid(axis), out = new StringBuf(), rows = stock.rays(0, 0, grid.countU, grid.countV, axis);
+      var grid = lattice.grid(axis),
+        out = new std.text.StringBuilder(),
+        rows = stock.rays(0, 0, grid.countU, grid.countV, axis);
       for (j in 0...grid.countV) for (i in 0...grid.countU) {
         var length = 0.0;
         for (iv in rows[j * grid.countU + i]) length += iv.hi - iv.lo;
-        if (length > 0) out.add('${grid.originU + i * grid.spacing} ${grid.originV + j * grid.spacing} $length\n');
+        if (length > 0) out.append('${grid.originU + i * grid.spacing} ${grid.originV + j * grid.spacing} $length\n');
       }
       std.fs.Files.writeText('$path-$axis.txt', out.toString()).unwrap();
     }
@@ -265,13 +267,13 @@ class DrillTapHousingCut {
     }
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText('$dir/housing-cut.json', haxe.Json.stringify({
+    std.fs.Files.writeText('$dir/housing-cut.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT9b cut of both programs on one bar, headless",
       spacingMm: SPACING,
       programs: rows,
       bores: bores,
       coaxiality: coaxial
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     bar.close();
     stock.dispose();
     Sys.println('Drill-tap housing cut: $assertions assertions');

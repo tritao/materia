@@ -12,7 +12,8 @@ class SheetRouterAtcChecks {
   }
   static function tools():Array<RouterTool> {
     var payload:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText("machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText("machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
     var result = SheetRouterAtc.decodeTools(payload.tools);
     result[0].measuredGaugeTipMm = 120;
     return result;
@@ -77,7 +78,7 @@ class SheetRouterAtcChecks {
     check(denied, "in-progress disk state needs explicit physical recovery");
     var controller = new CncController(),
       noop = new SheetRouterAtc(machine, tools(), 1, json -> {
-        var data:Dynamic = haxe.Json.parse(json);
+        var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
         for (t in SheetRouterAtc.decodeTools(data.tools)) if (t.measuredGaugeTipMm != null)
           controller.setToolLength(t.number,
           (cast t.measuredGaugeTipMm:Float) / 1000);
@@ -105,8 +106,12 @@ class SheetRouterAtcChecks {
     check(coldResult.ack && cold.loaded == 3 && cold.pocketOwner[0] == 1 && cold.pocketOwner[2] == 0,
       "empty spindle pickup confirms released drawbar before insertion");
     std.fs.Files.writeText("build/sheet-router-work/sr7/faults.json",
-      haxe.Json.stringify({status: "PASS", cases: results, persistenceFailure: disk, assertions: assertions},
-      null,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        status: "PASS",
+        cases: results,
+        persistenceFailure: disk,
+        assertions: assertions
+      }),
       "  ") + "\n").unwrap();
     Sys.println('SR7 policy: $assertions assertions pass');
     Sys.stdout().flush();
@@ -187,7 +192,8 @@ class SheetRouterAtcChecks {
         var empty = new SheetRouterAtc(machine, inventory, 0, json -> {});
         for (cover in [0.0, 150.0, 300.0, 450.0, 600.0]) pose(empty, [0, 0, 0], "filled-rack cover", cover);
         std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${Std.int(bed)}.json',
-          haxe.Json.stringify({status: "PASS", poses: poses}, null, "  ") + "\n").unwrap();
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
+          "  ") + "\n").unwrap();
         Sys.println('SR7 Y=$bed: ' + poses.length + ' filled-rack/pocket poses pass');
         Sys.stdout().flush();
         // First exchange starts at full Z after a representative cut.
@@ -227,14 +233,13 @@ class SheetRouterAtcChecks {
             measuredGaugeTipMm: atc.tool(number).measuredGaugeTipMm
           });
           std.fs.Files.writeText(evidencePath,
-            haxe.Json.stringify({
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
               status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
               reports: reports,
               assertions: assertions
-            },
-            null,
+            }),
             "  ") + "\n").unwrap();
-          Sys.println('SR7 Y=$bed T$number: ' + haxe.Json.stringify(result));
+          Sys.println('SR7 Y=$bed T$number: ' + materia.project.CanonicalJson.write(result));
           Sys.stdout().flush();
         }
         clearance.close();
@@ -247,12 +252,11 @@ class SheetRouterAtcChecks {
     }
     if (Sys.args().indexOf("--transit-only") < 0
       && Sys.args().indexOf("--cutting-only") < 0) std.fs.Files.writeText(evidencePath,
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
         reports: reports,
         assertions: assertions
-      },
-      null,
+      }),
       "  ") + "\n").unwrap();
   }
   static function coverAndSetter():Void {

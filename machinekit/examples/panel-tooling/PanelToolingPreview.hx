@@ -4,7 +4,6 @@ import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.modeling.Part;
 import cadkit.sheetmetal.Point2;
-import haxe.Json;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -177,14 +176,13 @@ class PanelToolingPreview {
     MachineAssembly.decode(saved).validate();
     std.fs.Files.writeText(dir + "/panel-joinery.assembly.json", saved).unwrap();
     std.fs.Files.writeText(dir + "/review.json",
-      Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         phase: 2,
         stock: stock,
         panels: reports,
         couponClearances: coupon.clearances,
         qualification: "Geometry review and calibration specimens; physical fit, material and load qualification pending."
-      },
-      null,
+      }),
       "\t") + "\n").unwrap();
     Sys.println("Panel tooling review: " + dir);
   }

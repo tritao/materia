@@ -58,7 +58,8 @@ class SheetRouterFabrication {
         railPadDatumsMm: [machine.zeroPose("railPadYLeft"), machine.zeroPose("railPadYRight")],
         source: "Frozen SheetRouter envelopes; continuous stringers, coped/intersection-trimmed pieces"
       };
-      std.fs.Files.writeText(report, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
+      std.fs.Files.writeText(report,
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
       Sys.println('SR6 Y=$length: ' + members.length + ' prepared pieces, '
         + prep.joints.length + ' joints, ' + prep.seams.length + ' seams, ' + prep.failures.length + ' findings');
       for (failure in prep.failures) Sys.println("SR6: " + failure);

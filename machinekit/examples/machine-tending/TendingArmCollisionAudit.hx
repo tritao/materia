@@ -34,7 +34,8 @@ class TendingArmCollisionAudit {
     var current = Sys.args().indexOf("--current-adapter") >= 0;
     var sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
       ? directory + "/report-before-extended-seeds.json" : directory + "/report.json";
-    var bytes = std.fs.Files.read(sourceFile).unwrap(), report:Dynamic = haxe.Json.parse(bytes.toString());
+    var bytes = std.fs.Files.read(sourceFile).unwrap(),
+      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(bytes.toString());
     var rows:Array<Dynamic> = cast report.results;
     var chosen = [for (row in rows) if (Std.string(row.ikStatus) == "endpoint solved; conservative clearance flag"
       || Std.string(row.ikStatus) == "sampled route solved and clear") row][0];
@@ -72,17 +73,17 @@ class TendingArmCollisionAudit {
     }
     adapter.close();
     std.fs.Files.writeText(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
         checks: checks
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
   static function tableAudit(source:CobotArm):Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
     var witnessFile = directory + "/table-collision-witness.json";
-    var bytes = std.fs.Files.read(witnessFile).unwrap(), report:Dynamic = haxe.Json.parse(bytes.toString());
+    var bytes = std.fs.Files.read(witnessFile).unwrap(),
+      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(bytes.toString());
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     var tables = new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
     var armComponent = [for (e in source.components()) if (e.id == "link2") e.component][0];
@@ -134,20 +135,21 @@ class TendingArmCollisionAudit {
     armPart.close();
     top.close();
     std.fs.Files.writeText(directory + "/table-collision-audit.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         witnessFile: witnessFile,
         witnessSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
         scope: "Exact CAD at failed continuous-edge endpoint; not a swept-edge certificate",
         checks: checks
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
   public static function main():Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
-    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/report.json").unwrap());
+    var report:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/report.json").unwrap());
     var prior:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap());
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("refined-arm-audit"), placement = frame(report.armPlacement);
@@ -284,6 +286,7 @@ class TendingArmCollisionAudit {
     tableAudit(source);
     for (shape in locals) shape.close();
     std.fs.Files.writeText(directory + "/arm-collision-audit.json",
-      haxe.Json.stringify({coverage: coverage, checks: checks}, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({coverage: coverage, checks: checks}),
+      "  ")).unwrap();
   }
 }

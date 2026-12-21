@@ -74,7 +74,7 @@ class WristCableQualification {
     var directory = root + "/wrist-cable-qualification";
     std.fs.Files.createDirectory(directory).unwrap();
     std.fs.Files.writeText(directory + "/report.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "Awaiting dimensioned mating cable evidence",
         sourceStepSha256: first.sourceStepSha256,
         sourceUrdfSha256: robot.manifest.urdfSha256,
@@ -86,8 +86,7 @@ class WristCableQualification {
         clearanceStatus: "Not evaluated: no qualified plug envelope, seating transform or cable specification",
         motionStatus: "No cable route or moving harness has been certified",
         automaticCablePlacementRejected: rejected
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
       + gaps.length + " missing evidence items; no clearance claim emitted.");

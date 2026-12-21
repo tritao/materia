@@ -214,7 +214,7 @@ class TendingReach {
   static function memory(stage:String):Void {
     if (Sys.args().indexOf("--profile-memory") < 0) return;
     #if (haxeon || hl)
-    Sys.println("Reach memory " + haxe.Json.stringify({
+    Sys.println("Reach memory " + materia.project.CanonicalJson.write({
       stage: stage,
       time: Sys.time(),
       heapBytes: hl.Gc.heapBytes(),

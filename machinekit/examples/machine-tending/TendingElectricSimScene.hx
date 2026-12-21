@@ -47,7 +47,8 @@ class TendingElectricSimScene {
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(toolScene);
     var inflation:Map<String, Float> = [];
     var reference:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText("machinekit/examples/dh-gripper/build/reference-frame.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText("machinekit/examples/dh-gripper/build/reference-frame.json").unwrap());
     var offset:Array<Float> = cast reference.offset;
     for (d in definition.definitions) {
       var part = [for (p in physical.parts) if (p.id == d.id) p][0];
@@ -82,7 +83,7 @@ class TendingElectricSimScene {
         var cache = "machinekit/examples/machine-tending/build/electric-simulation-inputs/convex-v1-"
           + toolSha256 + "-" + d.id + ".json";
         if (std.fs.Files.metadata(cache).isOk()) {
-          var saved:Dynamic = haxe.Json.parse(std.fs.Files.readText(cache).unwrap());
+          var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(cache).unwrap());
           d.collisionHulls = cast saved.pieces;
           inflation.set(d.id, saved.inflationMm);
         } else {
@@ -91,7 +92,8 @@ class TendingElectricSimScene {
           d.collisionHulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);
           std.fs.Files.writeText(cache,
-            haxe.Json.stringify({pieces: decomposed.pieces, inflationMm: decomposed.inflation})).unwrap();
+            materia.project.CanonicalJson.write({pieces: decomposed.pieces, inflationMm: decomposed.inflation}))
+            .unwrap();
         }
       } else {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];

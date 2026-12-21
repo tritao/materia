@@ -92,7 +92,7 @@ class PickingStationChecks {
       "Shortage should be clear and leave stock untouched");
     check(scenario.apply(ResetFixture).accepted && scenario.quantityAt(source) == initial,
       "Reset should recover from shortage");
-    var request:Dynamic = haxe.Json.parse(haxe.Json.stringify({
+    var request:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write({
       protocol: "materia.project-ui.v1",
       actions: [
         {kind: "action", id: "start-order"},
@@ -109,7 +109,7 @@ class PickingStationChecks {
     var green:Float = Reflect.field(uiColours[1], "g");
     check(uiColours.length == positions.length * 2 && green > 0.9,
       "Project UI extension should illuminate the active indicator");
-    var completedRequest:Dynamic = haxe.Json.parse(haxe.Json.stringify({
+    var completedRequest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write({
       protocol: "materia.project-ui.v1",
       actions: [
         {kind: "action", id: "start-order"},
@@ -126,7 +126,8 @@ class PickingStationChecks {
     var completedRows:Array<Dynamic> = Reflect.field(Reflect.field(completedUi, "panel"), "rows");
     check(Reflect.field(completedRows[0],
       "text") == "Status: Complete" && Reflect.field(completedRows[4], "text") == "Progress: 3/3 lines · 6 units"
-      && haxe.Json.stringify(completedUi) == haxe.Json.stringify(PickingStationUiExtension.render(completedRequest)),
+      && materia.project.CanonicalJson.write(completedUi)
+      == materia.project.CanonicalJson.write(PickingStationUiExtension.render(completedRequest)),
       "Project UI extension should complete and replay deterministically");
     var completeActions:Array<Dynamic> = Reflect.field(completedRequest, "actions");
     completeActions.push({kind: "action", id: "reset-fixture"});

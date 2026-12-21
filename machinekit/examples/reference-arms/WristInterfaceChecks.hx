@@ -222,17 +222,16 @@ class WristInterfaceChecks {
       check(savedDiagnostics.length == originalDiagnostics.length, "Saved scene lost wrist qualification diagnostics");
       std.fs.Files.write(output + "/" + robot.manifest.id + ".mtrg", bytes).unwrap();
       std.fs.Files.writeText(output + "/" + robot.manifest.id + ".wrist-interfaces.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           model: robot.manifest.id,
           catalogSha256: robot.manifest.wristInterfaceCatalogSha256,
           profiles: robot.wristInterfaces,
           selection: "No hardware revision/power-rating edition selected; connector mating poses not qualified"
-        },
-        null,
+        }),
         "  ")).unwrap();
     }
     std.fs.Files.writeText(output + "/report.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "documented electrical profiles checked; physical socket pose/key orientation unqualified",
         models: ["ur5e", "fairino5_v6"],
         profiles: 3,
@@ -241,8 +240,7 @@ class WristInterfaceChecks {
         geometryChanged: false,
         custom5ARatingApplied: false,
         qualifiedSocketMatingFrames: 0
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("UR5e/FR5 wrist interfaces: pinouts, source-specific power limits, multiplexing, provenance, save/load and unchanged source FK passed");
   }

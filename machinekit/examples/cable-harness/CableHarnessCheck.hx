@@ -27,7 +27,7 @@ class CableHarnessCheck {
       }
       roundtrip.close();
       // Moving both connector and route endpoints must change geometry without changing volume.
-      var moved:Dynamic = haxe.Json.parse(text);
+      var moved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
       var wires:Array<Dynamic> = moved.wires, ends:Array<Dynamic> = moved.ends;
       for (wire in wires) {
         var route:Array<Array<Float>> = wire.route;
@@ -37,7 +37,7 @@ class CableHarnessCheck {
         var p:Array<Float> = end.origin;
         p[2] += 20;
       }
-      var shifted = new CableHarness(haxe.Json.stringify(moved)).geometry();
+      var shifted = new CableHarness(materia.project.CanonicalJson.write(moved)).geometry();
       try {
         require(shifted.valid() && Math.abs(shifted.volume() - expected) < 1e-5, "Placement changed cable volume");
         var before = part.shape.bounds(), after = shifted.shape.bounds();
@@ -50,18 +50,18 @@ class CableHarnessCheck {
         throw error;
       }
       shifted.close();
-      var invalid:Dynamic = haxe.Json.parse(text);
+      var invalid:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
       var invalidWires:Array<Dynamic> = invalid.wires;
       invalidWires[0].diameter_mm = -1;
       var rejected = false;
       try {
-        new CableHarness(haxe.Json.stringify(invalid));
+        new CableHarness(materia.project.CanonicalJson.write(invalid));
       } catch (error:Dynamic) {
         rejected = true;
       }
       require(rejected, "Invalid wire diameter accepted");
       std.fs.Files.writeText(directory + "cad-checks.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           valid: true,
           solids: 4,
           volume_mm3: part.volume(),
@@ -69,8 +69,7 @@ class CableHarnessCheck {
           placement_check: true,
           geometry_status: "nominal_envelopes",
           manufacturing_qualified: false
-        },
-        null,
+        }),
         "  ") + "\n").unwrap();
       Sys.println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
     } catch (error:Dynamic) {

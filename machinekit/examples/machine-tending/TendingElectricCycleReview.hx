@@ -138,8 +138,8 @@ class TendingElectricCycleReview {
       geometry:Null<String> = null,
       park:Array<Float> = [];
     for (file in files) {
-      var text = std.fs.Files.readText(file).unwrap(), report:Dynamic = haxe.Json.parse(text);
-      var key = haxe.Json.stringify(report.provenance);
+      var text = std.fs.Files.readText(file).unwrap(), report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
+      var key = materia.project.CanonicalJson.write(report.provenance);
       if (geometry != null && geometry != key) throw "Cycle review requires one current collision geometry";
       geometry = key;
       if (report.traySetbackMm != 50) throw "Cycle review requires the common 50 mm layout";
@@ -147,13 +147,13 @@ class TendingElectricCycleReview {
       if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(proposal)).toHex()
         != report.sourceReportSha256) throw "Proposal report changed after validation";
       sources.push({path: file, sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()});
-      var raw:Dynamic = haxe.Json.parse(proposal), rawRows:Array<Dynamic> = cast raw.results;
+      var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(proposal), rawRows:Array<Dynamic> = cast raw.results;
       var processFile = ({var _p = std.fs.Path.of(file).parent();
       _p == null ? "" : _p.toString();
       }) + "/process-report.json",
         processText = std.fs.Files.readText(processFile).unwrap(),
-        process:Dynamic = haxe.Json.parse(processText);
-      if (haxe.Json.stringify(process.provenance) != geometry || process.sourceReportSha256
+        process:Dynamic = cadkit.parametric.DocumentCodec.parseJson(processText);
+      if (materia.project.CanonicalJson.write(process.provenance) != geometry || process.sourceReportSha256
         != report.sourceReportSha256) throw "Process checks and route checks do not share geometry/proposals";
       sources.push({path: processFile,
         sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(processText)).toHex()});
@@ -309,7 +309,7 @@ class TendingElectricCycleReview {
       accessAndFreeWithdrawalReady: blocked.length == 0,
       machiningCycles: cuts,
       sources: sources,
-      provenance: haxe.Json.parse(geometry),
+      provenance: cadkit.parametric.DocumentCodec.parseJson(geometry),
       park: park,
       connectionPolicy: "Reverse the validated transfer after withdrawal to its entry; connect subsequent transfers through the common park, retaining each door-state policy",
       accessBlockers: blocked,
@@ -324,7 +324,7 @@ class TendingElectricCycleReview {
     };
     std.fs.Files.writeText(root
       + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
-      haxe.Json.stringify(report, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     Sys.println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
   }
 }

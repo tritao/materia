@@ -17,7 +17,12 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import std.Int64;
-import sys.io.File;
+import std.fs.Files;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import std.text.StringBuilder;
 
 /** Source-timing ablation only. These variants are not executor policies and
  * do not claim that a hold or override can execute without its certificate.
@@ -75,7 +80,7 @@ class RouterContourSampler {
     return value;
   }
   static function peakRssKiB():Int {
-    for (line in File.getContent("/proc/self/status").split("\n")) if (StringTools.startsWith(line, "VmHWM:")) {
+    for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (StringTools.startsWith(line, "VmHWM:")) {
       var value = Std.parseInt(StringTools.trim(line.substr(6).split("kB")[0]));
       if (value != null && value > 0) return value;
     }
@@ -84,7 +89,7 @@ class RouterContourSampler {
   static function main():Void {
     var args = Sys.args();
     if (args.length != 2) throw "RouterContourSampler config.json output-prefix";
-    var raw:Dynamic = haxe.Json.parse(File.getContent(args[0]));
+    var raw:Dynamic = fromJson(Json.parse(Files.readText(args[0]).unwrap()).unwrap());
     if (Reflect.field(raw,
       "control") != null) throw "Controlled router histories require the published executor producer";
     var shape:Dynamic = Reflect.field(raw, "shaping");
@@ -240,8 +245,8 @@ class RouterContourSampler {
         != TrajectoryCoreConstants.MK_CHECK_PASSED) throw "Contour jerk certificate missing";
     }
     if (plans.length == 0) throw "Contour compiler emitted no plans";
-    var output = new StringBuf();
-    output.add("t,x,y,vx,vy,ax,ay,jx,jy\n");
+    var output = new StringBuilder();
+    output.append("t,x,y,vx,vy,ax,ay,jx,jy\n");
     var planIndex = 0, begin = 0.0, count = Std.int(Math.ceil(duration / config.dt));
     var processStart = 0.0, foundEntry = config.entry == "none";
     function positionAt(time:Float):Array<Float> {
@@ -270,7 +275,7 @@ class RouterContourSampler {
         processStart = hi / 1e9;
         foundEntry = true;
       }
-      output.add([
+      output.append([
         time,
         state.positions[0],
         state.positions[1],
@@ -283,7 +288,7 @@ class RouterContourSampler {
       ].join(",") + "\n");
     }
     if (!foundEntry) throw "Rapid entry did not reach the cutting contour";
-    File.saveContent(args[1] + ".csv", output.toString());
+    Files.writeText(args[1] + ".csv", output.toString()).unwrap();
     var metadata = {
       fixture: "notched-panel-circular-corners",
       units: "metres-seconds",
@@ -326,8 +331,36 @@ class RouterContourSampler {
       jerkCertified: config.backend == "affine",
       hardware: "assumed class; no drive selected or measured; replace after SR6-C"
     };
-    File.saveContent(args[1] + ".json", haxe.Json.stringify(metadata, null, "  "));
+    Files.writeText(args[1] + ".json", Json.print(toJsonValue(metadata), "  ")).unwrap();
     compiled.dispose();
-    Sys.println("ROUTER_CONTOUR " + haxe.Json.stringify(metadata));
+    Sys.println("ROUTER_CONTOUR " + Json.print(toJsonValue(metadata)));
+  }
+
+  static function fromJson(value:JsonValue):Dynamic return switch value {
+    case Null: null;
+    case Bool(b): b;
+    case Integer(v): v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
+    case Number(v): v;
+    case Text(s): s;
+    case List(items): [for (item in items) fromJson(item)];
+    case Object(obj):
+      var result:Dynamic = {};
+      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
+      result;
+  };
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) {
+      var n:Float = cast value;
+      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
+    }
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 }

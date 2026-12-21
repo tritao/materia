@@ -43,7 +43,8 @@ class RbkSfuAxisChecks {
     var before = axis.billOfMaterials().lines(), after = loaded.billOfMaterials().lines();
     before.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     after.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    check(haxe.Json.stringify(before) == haxe.Json.stringify(after), "Complete axis BOM survives reload");
+    check(materia.project.CanonicalJson.write(before) == materia.project.CanonicalJson.write(after),
+      "Complete axis BOM survives reload");
     var state = new AssemblyState(loaded.definition());
     var prototypes:Map<String, Part> = [], entries = loaded.components();
     for (entry in entries) {
@@ -146,9 +147,10 @@ class RbkSfuAxisChecks {
       check(status == "nominal_dimensions_pass", "Nominal screw engagement " + h.id);
     }
     std.fs.Files.writeText(dir + "rbk-sfu1605-axis.assembly.json", saved).unwrap();
-    std.fs.Files.writeText(dir + "rbk-sfu1605-axis.bom.json", haxe.Json.stringify(before, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "rbk-sfu1605-axis.bom.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(before), "  ")).unwrap();
     std.fs.Files.writeText(dir + "rbk-sfu1605-axis-checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         schema_version: 2,
         compatibility_basis: "supplier_intended",
         custom_end_machining: false,
@@ -165,8 +167,7 @@ class RbkSfuAxisChecks {
           "HGH15CA mounting threads use the Vallder M4x5 table; detailed CAD is the pinned HIWIN distributor reference, not Vallder CAD; fabricated aluminium taps use 1.5D nominal minimum engagement",
           "Small screw end fillets/chamfers and grease fitting are not modeled"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     for (p in prototypes) p.close();
     check(failures == 0, "Axis model clashes require review; see rbk-sfu1605-axis-checks.json");

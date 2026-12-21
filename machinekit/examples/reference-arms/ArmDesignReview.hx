@@ -41,7 +41,8 @@ class ArmDesignReview {
     };
   }
   public static function run():Void {
-    var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(), input:Dynamic = haxe.Json.parse(inputText);
+    var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(),
+      input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(inputText);
     var rows:Array<Dynamic> = input.models, targets:Array<Dynamic> = input.targets, tasks:Array<Dynamic> = input.paths;
     var moduleHash = std.crypto.Sha256.digest(std.fs.Files.read(Sys.programPath()).unwrap()),
       moduleHex = new StringBuilder();
@@ -224,7 +225,8 @@ class ArmDesignReview {
         ikBackend: solver.exact == null ? "numeric_fallback" : "analytic_with_numeric_fallback",
         scope: "Standalone arm with common 40x40x150 mm tool box, configured margin, standard articulation exclusions. No fixtures, gripper, cell or hardware qualification."
       };
-      std.fs.Files.writeText(ROOT + "/" + id + "-native.json", haxe.Json.stringify(result, null, "  ")).unwrap();
+      std.fs.Files.writeText(ROOT + "/" + id + "-native.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
       Sys.println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear
         == true) q].length + "/" + queries.length + " target solutions; " + [for (p in paths) if (p.continuous.clear
         == true) p].length + "/" + paths.length + " continuous basic paths");

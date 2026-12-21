@@ -431,7 +431,8 @@ class MillCapacityStudy {
       ]
     };
     std.fs.Files.writeText(dir + "/dimensions.svg", drawing(l)).unwrap();
-    std.fs.Files.writeText(dir + "/checks.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/checks.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/mill-capacity.assembly.json", a.encode()).unwrap();
     std.fs.Files.write(dir + "/mill-capacity.mtrg", previewBytes).unwrap();
     Sys.println('Mill capacity: $assertions assertions; $audited continuous envelope pairs passed');

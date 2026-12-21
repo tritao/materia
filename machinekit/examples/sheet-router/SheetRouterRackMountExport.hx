@@ -53,7 +53,8 @@ class SheetRouterRackMountExport {
         case Unset:
           null;
       };
-      if (name == "holes" || name == "mountingRequirements") value = haxe.Json.parse(cast value);
+      if (name == "holes"
+        || name == "mountingRequirements") value = cadkit.parametric.DocumentCodec.parseJson(cast value);
       Reflect.setField(result, name, value);
     }
     return result;
@@ -214,7 +215,8 @@ class SheetRouterRackMountExport {
         "Replay existing J6 histories with nominal stop only; final executed reduced-stop SR5/SR6 campaign remains held"
       ]
     };
-    std.fs.Files.writeText(folder + "/mount-input.json", haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
+    std.fs.Files.writeText(folder + "/mount-input.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     Sys.println('Built rack mount inputs ' + machine.routerSpec.workY
       + ': ' + bodies.totalMassKg + ' kg carried-body ledger; ' + floorMass + ' kg independent floor equipment');
     Sys.stdout().flush();

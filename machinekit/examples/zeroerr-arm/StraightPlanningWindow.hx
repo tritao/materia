@@ -3,7 +3,7 @@ class StraightPlanningWindow {
   public static function apply(definition:materia.assembly.AssemblyDefinition, layoutPath:String):String {
     var directory = ZeroErrArmPreview.DIRECTORY;
     var path = directory + "/straight-planning-window.json";
-    var text = std.fs.Files.readText(path).unwrap(), config:Dynamic = haxe.Json.parse(text);
+    var text = std.fs.Files.readText(path).unwrap(), config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (config.schema != 1 || config.status != "simulation_planning_restriction_only"
       || config.hardwareQualified != false || config.requiresPoseAndContinuousCollisionChecks != true
       || Std.string(config.layoutSha256)

@@ -286,7 +286,8 @@ class MillFramePreview {
         "material qualification and static/modal analysis"
       ]
     };
-    std.fs.Files.writeText(directory + "/mill-frame-concept.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(directory + "/mill-frame-concept.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     return report;
   }
 

@@ -47,7 +47,7 @@ class SheetRouterCuttingChecks {
       tooHeavy = Std.string(e).indexOf("acrylic profile") >= 0;
     }
     check(tooHeavy, "full-depth acrylic rejected by process force limit");
-    var output = haxe.Json.stringify({
+    var output = materia.project.CanonicalJson.write({
       checks: 6,
       cut: c,
       forceEnvelopeN: SheetRouterCutting.forceEnvelopeN(),

@@ -11,7 +11,8 @@ class HzMotionCadAudit {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
     var records:Array<Dynamic> =
-      haxe.Json.parse(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
     var out:Array<Dynamic> = [];
     for (r in records) {
       var path = root + "/build/suppliers/hzmotion/cad/assets/" + Std.string(r.sha256) + ".step";
@@ -161,7 +162,7 @@ class HzMotionCadAudit {
       s.close();
     }
     std.fs.Files.writeText(root + "/build/suppliers/hzmotion/cad/import-audit.json",
-      haxe.Json.stringify(out, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
     Sys.println("Imported " + out.length + " HZMotion STEP files");
   }
 }

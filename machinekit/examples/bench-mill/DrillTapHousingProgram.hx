@@ -471,12 +471,13 @@ class DrillTapHousingProgram {
         + '$indexes index moves, $cuts cutting moves over ${Math.round(length * 10) / 10} m, ${p.source.split("\n").length} lines');
     }
     checkOnMachine(l, programs, tips);
-    std.fs.Files.writeText('$dir/housing-program.json', haxe.Json.stringify({
-      status: "DT9b indexed programs; motion timing and the editor cut follow",
-      joint: A_JOINT,
-      programs: summary,
-      holeTips: tips.length
-    }, null, "  ")).unwrap();
+    std.fs.Files.writeText('$dir/housing-program.json',
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        status: "DT9b indexed programs; motion timing and the editor cut follow",
+        joint: A_JOINT,
+        programs: summary,
+        holeTips: tips.length
+      }), "  ")).unwrap();
     Sys.println('Drill-tap housing programs: $assertions assertions, ${tips.length} hole tips checked on the machine model');
   }
 

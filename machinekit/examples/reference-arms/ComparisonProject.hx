@@ -38,7 +38,8 @@ class ComparisonProject {
     if (id == "zeroerr-original") {
       var directory = ROOT + "/../../zeroerr-arm", stem = directory + "/build/zeroerr5";
       var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(stem + ".provenance.json").unwrap());
+      var record:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
@@ -54,9 +55,12 @@ class ComparisonProject {
       var directory = ROOT + "/../../zeroerr-arm";
       var stem = directory + "/build/straight/zeroerr5-straight80";
       var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(stem + ".provenance.json").unwrap());
-      var current:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
-      var preparation:Dynamic = haxe.Json.parse(std.fs.Files.readText(Std.string(current.preparationPath)).unwrap());
+      var record:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
+      var current:Dynamic = cadkit.parametric.DocumentCodec
+        .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
+      var preparation:Dynamic =
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(Std.string(current.preparationPath)).unwrap());
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
@@ -83,7 +87,8 @@ class ComparisonProject {
     return new ReferenceRobot(ROOT + "/" + id).scene;
   }
   public static function taskSamples(id:String):Array<Array<Float>> {
-    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(ROOT + "/comparison/" + id + "-task.json").unwrap());
+    var raw:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + id + "-task.json").unwrap());
     var rows:Array<Array<Float>> = raw.samples;
     if (rows == null || rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
@@ -320,7 +325,8 @@ class ComparisonProject {
     for (i in 0...ids.length) {
       var raw = source(ids[i]);
       var report:Dynamic =
-        haxe.Json.parse(std.fs.Files.readText(ROOT + "/comparison/" + ids[i] + "-task.json").unwrap());
+        cadkit.parametric.DocumentCodec
+        .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + ids[i] + "-task.json").unwrap());
       if (Std.string(report.sourceFingerprint)
         != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
       var source = withTool(raw);

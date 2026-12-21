@@ -1,5 +1,4 @@
 import std.bytes.Bytes;
-import haxe.Json;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TypedProperty;
@@ -187,12 +186,14 @@ class MillMotorStudy {
       assembly.validate();
       var result = report(assembly, c.frame, drive, baselineMass);
       reports.push(result);
-      std.fs.Files.writeText(directory + "/motor-" + p.id + ".json", Json.stringify(result, null, "  ")).unwrap();
+      std.fs.Files.writeText(directory + "/motor-" + p.id + ".json",
+        std.json.Json.print(DocumentCodec.toJsonValue(result), "  ")).unwrap();
       std.fs.Files.write(directory + "/mill-motor-" + p.id + ".mtrg",
         SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id))).unwrap();
       Sys.println('Motor study ${p.id}: added Z mass ${result.addedMovingMassKg} kg');
     }
-    std.fs.Files.writeText(directory + "/motor-study.json", Json.stringify({candidates: reports}, null, "  ")).unwrap();
+    std.fs.Files.writeText(directory + "/motor-study.json",
+      std.json.Json.print(DocumentCodec.toJsonValue({candidates: reports}), "  ")).unwrap();
     Sys.println('Motor study written to $directory');
   }
 }

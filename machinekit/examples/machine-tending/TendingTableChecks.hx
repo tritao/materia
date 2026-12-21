@@ -304,16 +304,17 @@ class TendingTableChecks {
     for (i in 0...tables.length) sizing.include('size-$i', tables[i], AssemblyFrames.translation(i * 2000, 0, 0));
     std.fs.Files.write(output + "tslot-table-sizing.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(sizing, "tslot-table-sizing"))).unwrap();
-    std.fs.Files.writeText(output + "tslot-table-manufacturing.json", haxe.Json.stringify([for (table in tables) {
-      profile: table.profile.designation, width: table.width, depth: table.depth, height: table.height, base: {
-        width: table.baseWidth,
-        depth: table.baseDepth,
-        offsetX: table.baseOffsetX,
-        offsetY: table.baseOffsetY
-      }, cuts: table.memberCuts(), topHoles: table.topMounts(),
-      footMountMachining: table.machining(), footAdjustment: table.footAdjustment(),
-      bom: table.billOfMaterials().lines()
-    }], null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "tslot-table-manufacturing.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue([for (table in tables) {
+        profile: table.profile.designation, width: table.width, depth: table.depth, height: table.height, base: {
+          width: table.baseWidth,
+          depth: table.baseDepth,
+          offsetX: table.baseOffsetX,
+          offsetY: table.baseOffsetY
+        }, cuts: table.memberCuts(), topHoles: table.topMounts(),
+        footMountMachining: table.machining(), footAdjustment: table.footAdjustment(),
+        bom: table.billOfMaterials().lines()
+      }]), "  ")).unwrap();
     Sys.println('TendingTableChecks: $assertions assertions passed; seven size/footprint/hardware variants');
   }
 }

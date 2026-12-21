@@ -259,7 +259,7 @@ class ZeroErrArmPreview {
     var custom = false, poseFile:Null<String> = null;
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--pose-file=")) {
       poseFile = arg.substr(12);
-      var rows:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(poseFile).unwrap());
+      var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
       custom = true;
       samples = [];
       for (row in rows) {
@@ -294,7 +294,8 @@ class ZeroErrArmPreview {
         poses: samples.length
       };
       std.fs.Files.writeText(reportPath, "[]\n").unwrap();
-      std.fs.Files.writeText(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  ")).unwrap();
+      std.fs.Files.writeText(reportPath + ".provenance.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(provenance), "  ")).unwrap();
     }
     // Cache fixed-body pair results; moving pairs remain checked at every pose.
     var roots:Map<String, String> = [];
@@ -364,17 +365,20 @@ class ZeroErrArmPreview {
         for (p in placed) if (p != null) p.close();
         report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
         // Preserve completed observations even if a subsequent pose fails.
-        std.fs.Files.writeText(reportPath, haxe.Json.stringify(report, null, "  ")).unwrap();
+        std.fs.Files.writeText(reportPath,
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
         Sys.println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
         Sys.stdout().flush();
       }
     });
-    std.fs.Files.writeText(reportPath, haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(reportPath,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     if (coversOnly) {
       provenance.status = "complete";
       provenance.observationsSha256 =
         std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex();
-      std.fs.Files.writeText(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  ")).unwrap();
+      std.fs.Files.writeText(reportPath + ".provenance.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(provenance), "  ")).unwrap();
     }
   }
 
@@ -406,7 +410,7 @@ class ZeroErrArmPreview {
     var tool:AssemblyFrame = arm.referencePoses.get("toolFlange");
     var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
     std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
         solids: records,
@@ -414,8 +418,7 @@ class ZeroErrArmPreview {
         axes: axes,
         toolFaceMm: [tool.x, tool.y, tool.z],
         toolNormal: [normal.x, normal.y, normal.z]
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println("Exported exterior engineering properties; supplier actuator masses must replace CAD mass");
   }
@@ -456,15 +459,14 @@ class ZeroErrArmPreview {
     var hash = std.crypto.Sha256.digest(artifact), hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     std.fs.Files.writeText(stem + ".provenance.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
         planningWindowSha256: planningHash,
         exporterSha256: std.crypto.Sha256
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex()
-      },
-      null,
+      }),
       "  ")).unwrap();
     var meshes:Array<Dynamic> = [];
     for (occurrence in definition.occurrences) {
@@ -488,7 +490,7 @@ class ZeroErrArmPreview {
         });
       }
     }
-    std.fs.Files.writeText(stem + ".mesh.json", haxe.Json.stringify(meshes)).unwrap();
+    std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
     Sys.println('Exported $stem.scene and $stem.mesh.json');
   }
 
@@ -496,7 +498,8 @@ class ZeroErrArmPreview {
   static function applyPlanningWindow():Void {
     var directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
     var bytes = std.fs.Files.read(directory + "-geometry.mtrg").unwrap();
-    var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
+    var record:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     var layout = StraightArmPreparation.paths().layoutPath;
@@ -521,13 +524,12 @@ class ZeroErrArmPreview {
     std.fs.Files.write(directory + ".mtrg", bytes).unwrap();
     std.fs.Files.write(directory + ".scene", bytes).unwrap();
     std.fs.Files.writeText(directory + ".provenance.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
         layoutSha256: Std.string(record.layoutSha256),
         planningWindowSha256: planningHash,
         exporterSha256: Std.string(record.exporterSha256)
-      },
-      null,
+      }),
       "  ")).unwrap();
     std.fs.Files.write(directory + ".mesh.json",
       std.fs.Files.read(directory + "-geometry.mesh.json").unwrap()).unwrap();

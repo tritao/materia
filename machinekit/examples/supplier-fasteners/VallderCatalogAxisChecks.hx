@@ -16,7 +16,7 @@ class VallderCatalogAxisChecks {
   static function bom(axis:MachineAssembly):String {
     var lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    return haxe.Json.stringify(lines);
+    return materia.project.CanonicalJson.write(lines);
   }
   static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"),
@@ -25,7 +25,7 @@ class VallderCatalogAxisChecks {
     var text = std.fs.Files.readText(directory + "recipes.json").unwrap(),
       bindings = new SupplierRecipeLibrary(text,
         registry),
-      data:Dynamic = haxe.Json.parse(text),
+      data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
       rows:Array<Dynamic> = data.recipes;
     var bound = 0;
     for (row in rows) if ([
@@ -103,11 +103,15 @@ class VallderCatalogAxisChecks {
     var output = root + "/build/suppliers/configurable-axis/";
     std.fs.Files.writeText(output + "vallder-catalog.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.sourcing.json",
-      haxe.Json.stringify(sourcing, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(sourcing), "  ")).unwrap();
     std.fs.Files.writeText(output + "vallder-catalog.checks.json",
-      haxe.Json.stringify({checks: checks, boundRecipes: bound, clearances: clearances}, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        checks: checks,
+        boundRecipes: bound,
+        clearances: clearances
+      }), "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing axis definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;

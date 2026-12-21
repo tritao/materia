@@ -203,7 +203,7 @@ class RailReferenceChecks {
       envelope.close();
     }
     std.fs.Files.writeText(output + "comparison.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         sizes: report,
         checkedLengths: [150,
           237, 440, 600],
@@ -211,8 +211,7 @@ class RailReferenceChecks {
           "Reference STEP exteriors are not load, preload or mass qualifications; masses and ratings come from the catalogue rows.",
           "Supplier carriages reach below the rail-top datum; the nominal carriage outline omits that volume."
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     trace("One rail and one carriage recipe: measured sections, supplier exteriors, bores, tapped holes, envelopes and comparison export passed");
   }

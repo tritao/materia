@@ -1,7 +1,43 @@
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** Headless driver-contract check; reads the electric review's bound profiles. */
 class TendingElectricRuntimeChecksMain {
+  static function fromJson(value:JsonValue):Dynamic return switch value {
+    case Null: null;
+    case Bool(b): b;
+    case Integer(v): v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
+    case Number(v): v;
+    case Text(s): s;
+    case List(items): [for (item in items) fromJson(item)];
+    case Object(obj):
+      var result:Dynamic = {};
+      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
+      result;
+  };
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) {
+      var n:Float = cast value;
+      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
+    }
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
+  }
+
   public static function main():Void {
-    var file = Sys.args()[0], text = std.fs.Files.readText(file).unwrap(), report:Dynamic = haxe.Json.parse(text);
+    var file = Sys.args()[0],
+      text = std.fs.Files.readText(file).unwrap(),
+      report:Dynamic = fromJson(Json.parse(text).unwrap());
     var sources:Array<Dynamic> = cast report.sources;
     for (source in sources)
       if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
@@ -76,14 +112,13 @@ class TendingElectricRuntimeChecksMain {
     std.fs.Files.writeText(({var _p = std.fs.Path.of(file).parent();
     _p == null ? "" : _p.toString();
     }) + "/electric-runtime-checks.json",
-      haxe.Json.stringify({
+      Json.print(toJsonValue({
         checks: checks,
         reviewSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
         hardwareReady: false,
         physicsPlayback: false
-      },
-      null,
+      }),
       "  ")).unwrap();
-    Sys.println(haxe.Json.stringify(checks));
+    Sys.println(Json.print(toJsonValue(checks)));
   }
 }

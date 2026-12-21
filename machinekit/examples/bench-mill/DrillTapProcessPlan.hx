@@ -233,7 +233,7 @@ class DrillTapProcessPlan {
     check(minutes <= TARGET_HIGH, 'The cycle meets the ${TARGET_HIGH} min target: ${round(minutes)} min');
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    std.fs.Files.writeText(dir + "/process-plan.json", haxe.Json.stringify({
+    std.fs.Files.writeText(dir + "/process-plan.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT9a process plan; toolpaths and the editor cut are DT9b",
       cycleMinutes: minutes,
       partsPerTwoShiftDay: perDay,
@@ -245,7 +245,7 @@ class DrillTapProcessPlan {
       transferSeconds: TRANSFER_SECONDS,
       setups: p.setups,
       operations: ops
-    }, null, "  ")).unwrap();
+    }), "  ")).unwrap();
     Sys.println('Drill-tap process plan: $assertions assertions, ${ops.length} operations');
   }
 }

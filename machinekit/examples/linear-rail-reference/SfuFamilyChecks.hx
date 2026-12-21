@@ -19,7 +19,7 @@ class SfuFamilyChecks {
   static function bom(axis:MachineAssembly):String {
     var lines = axis.billOfMaterials().lines();
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    return haxe.Json.stringify(lines);
+    return materia.project.CanonicalJson.write(lines);
   }
   static function main():Void {
     var rows:Array<Dynamic> = [], assembly = new MachineAssembly(), registry = MachineKitComponents.standard();
@@ -132,15 +132,14 @@ class SfuFamilyChecks {
       "SFU family recipes and engineering BOM survive reload");
     var output = Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/";
     std.fs.Files.writeText(output + "sfu-family-checks.json",
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,
         models: rows,
         limits: [
           "Explicit root and blind thread depths are modelling assumptions",
           "Support centre probes do not qualify axial bearing seating/preload"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     std.fs.Files.writeText(output + "sfu-family.assembly.json", encoded).unwrap();
     std.fs.Files.write(output + "sfu-family.mtrg",

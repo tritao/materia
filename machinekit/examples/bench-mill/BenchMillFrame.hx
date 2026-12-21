@@ -672,7 +672,7 @@ private class MillCastingSizing {
       });
     }
     columnValues.setToken("postCureBonds",
-      haxe.Json.stringify(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
+      materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
     this.columnPostCure = postCure;
     if (zAxis != null) columnInserts = mountRails(columnInserts,
       MillRailPlacement.z(zAxis),
@@ -772,7 +772,8 @@ private class MillCastingSizing {
     };
     return new CastInsert(part.values().copy().setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
   }
 
   static function insert(id:String,
@@ -800,7 +801,8 @@ private class MillCastingSizing {
         relationshipIds: []
       };
       part = new CastInsert(part.values().copy().setToken("interfaces",
-        haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
+        materia.project.CanonicalJson
+        .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
     }
     return {id: id, purpose: role, part: part, pose: pose, openings: openings};
   }
@@ -825,6 +827,6 @@ private class MillCastingSizing {
     return new ComponentValues().setNumber("width",
       width).setNumber("depth", depth).setNumber("height", height).setToken("features",
       CastingPatterns.encode(voids)).setToken("datumScheme",
-      haxe.Json.stringify(materia.casting.FoundationDatumScheme.FoundationDatums.record(scheme)));
+      materia.project.CanonicalJson.write(materia.casting.FoundationDatumScheme.FoundationDatums.record(scheme)));
   }
 }
