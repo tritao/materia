@@ -28,7 +28,7 @@ import toolpathkit.path.ToolpathProgram;
  */
 class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   final session:SimSession;
-  @:allow(app.ProjectSourceTests) final robot:AssemblyRobot;
+  final robot:AssemblyRobot;
   final source:String;
   final loop:Bool;
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */

@@ -111,7 +111,8 @@ typedef CubeRun = {
 @:access(app.MissionPlayer) @:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot
   .PlanExecutor) @:access(processkit.WeldingPlanRunner) @:access(app.ApplicationSimulation) @:access(app.Main
   .ReferenceEditorApp) @:access(app.CellSignals) @:access(robotkit.runtime
-  .RuntimeRobotAdapter) class ProjectSourceTests {
+  .RuntimeRobotAdapter) @:access(toolpathkit.motion.ToolpathPlayer)
+class ProjectSourceTests {
   /** The CAD bridge snapshot behind a mission's collision capture. */
   static function heldSnapshot(capture:processkit.session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
     return (cast capture:CellCollisionSnapshotCapture).snapshot;
