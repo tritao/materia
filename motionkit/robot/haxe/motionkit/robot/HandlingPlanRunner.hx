@@ -73,14 +73,12 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     // A positioning axis stays at its current station while the arm returns
     // to its home posture. Arm coordinates remain relative to the saved pose.
     var home = [for (index in 0...count) manipulator.external[index] ? positions.get(indices[index]) : 0.0];
-    // The authored poses use the home orientation. Prefer its spin softly in the
-    // geometric ladder; omitted external ranges hold independent station axes.
-    var preferred = solver.forward(home);
-    var pathPlanner = new StructuredJointPathPlanner(manipulator, null, null, null, 8, false, (sample, candidate) -> {
-      // Numeric fallback candidates do not carry discrete roll indices.
-      var angle = motionkit.path.PoseMath.angle(solver.forward(candidate.q), preferred);
-      return angle * angle;
-    });
+    // The authored poses use the home orientation. Prefer it softly where the
+    // task leaves the tool free, in the ladder and its refinement alike;
+    // omitted external ranges hold independent station axes.
+    solver.preferredOrientation = solver.forward(home);
+    var pathPlanner = new StructuredJointPathPlanner(manipulator, null, null, null, 8, false, null, null, null, 0,
+      solver);
     var compiler = new ProgramCompiler(solver,
       limits,
       FRAME,

@@ -35,9 +35,123 @@ class CandidateProblem {
    *   most their angles; each orientation cell's rotation divides that budget.
    */
   public final externalRadius:Array<Int>;
+  /** Each sample's lattice cell per external coordinate; zero where it holds. */
+  public final externalCells:Array<Array<Float>>;
   public final rollRadius:Int;
   public final tiltRadius:Int;
   public final azimuthRadius:Int;
+
+  /**
+   * Where the redundancy goes if the path is followed with the least
+   * weighted, time-like joint motion: a weighted damped least-squares
+   * continuation from the start, solving only the task's hard rows. A grid
+   * fixed in joint space makes a smoothly moving external axis a staircase,
+   * which the arm would absorb at every step. Centring each sample's external
+   * grids here makes one grid index a smooth motion, so the grid only
+   * measures departures from it.
+   */
+  static function continuation(group:KinematicGroup,
+      request:PathRequest,
+      start:Array<Float>,
+      weights:Null<Array<Float>>,
+      pinned:Bool):Array<Array<Float>> {
+    var n = start.length, q = start.copy(), result:Array<Array<Float>> = [], columns = [for (j in 0...n) j];
+    // Columns in time units: a cheap axis is a long lever.
+    var scale = [for (j in 0...n) request.velocity[j] / Math.max(1e-3, weights == null ? 1.0 : weights[j])];
+    for (i in 0...request.poses.length) {
+      var target = request.poses[i], goal = new robotkit.spatial.Quat(target.qx, target.qy, target.qz, target.qw);
+      // A pinned start anchors the first grid itself, so it is on it. A free
+      // start's first pose is solved fully, so the anchors are continuous
+      // from the first sample: lattices only align across samples whose
+      // anchors move less than a joint jump.
+      if (i > 0 || !pinned) for (_ in 0...(i == 0 ? 100 : 20)) {
+        var actual = group.tcpPose(q), p = actual.translation, r = actual.rotation;
+        var error = goal.multiply(r.conjugate()), sign = error.w < 0 ? -1.0 : 1.0;
+        var length = Math.sqrt(error.x * error.x + error.y * error.y + error.z * error.z);
+        var factor = length > 1e-12 ? sign * 2 * Math.atan2(length, sign * error.w) / length : 2.0;
+        var residual = [
+          target.x - p.x,
+          target.y - p.y,
+          target.z - p.z,
+          factor * error.x,
+          factor * error.y,
+          factor * error.z
+        ];
+        var rows = ToolFreedom.twistRows(new Pose3(p.x, p.y, p.z, r.x, r.y, r.z, r.w), request.freedoms[i]);
+        var jacobian = group.tcpJacobian(q), reduced:Array<Float> = [], task:Array<Float> = [];
+        for (row in rows) {
+          var value = 0.0;
+          for (a in 0...6) value += row[a] * residual[a];
+          task.push(value);
+          for (j in 0...n) {
+            var c = 0.0;
+            for (a in 0...6) c += row[a] * jacobian[a * n + j];
+            reduced.push(c * scale[j]);
+          }
+        }
+        var step = kinematicskit.LinearAlgebra.dampedRowStep(reduced, rows.length, n, columns, task, 1e-3);
+        if (step == null) break;
+        var moved = 0.0;
+        for (j in 0...n) {
+          var delta = Math.max(-request.maxJump[j], Math.min(request.maxJump[j], step[j] * scale[j]));
+          var limits = group.group.limitsOf(j);
+          q[j] += delta;
+          if (limits.lower < limits.upper) q[j] = Math.max(limits.lower, Math.min(limits.upper, q[j]));
+          moved = Math.max(moved, Math.abs(delta));
+        }
+        if (moved < 1e-9) break;
+      }
+      result.push(q.copy());
+    }
+    return result;
+  }
+
+  /** A pose's spin about the target's lattice centre tool axis; null at an antipodal axis. */
+  static function spinOf(target:Pose3, freedom:OrientationPolicy, predicted:Pose3):Null<Float> {
+    var centre = OrientationLattice.centre(target, freedom);
+    var relative = new robotkit.spatial.Quat(centre.qx, centre.qy, centre.qz, centre.qw).conjugate()
+      .multiply(new robotkit.spatial.Quat(predicted.qx, predicted.qy, predicted.qz, predicted.qw));
+    return relative.z * relative.z + relative.w * relative.w < 1e-20 ? null : 2 * Math.atan2(relative.z, relative.w);
+  }
+
+  /** The authored target turned about its own tool axis, which keeps a hard axis exactly. */
+  static function spun(target:Pose3, spin:Float):Pose3 {
+    var turned = new robotkit.spatial.Quat(target.qx, target.qy, target.qz, target.qw)
+      .multiply(robotkit.spatial.Quat.fromAxisAngle(new robotkit.spatial.Vec3(0, 0, 1), spin));
+    return new Pose3(target.x, target.y, target.z, turned.x, turned.y, turned.z, turned.w);
+  }
+
+  /** `ranges`, plus a full-range grid around `seed` for every external axis it leaves out. */
+  static function searchedRanges(group:KinematicGroup,
+      ranges:Array<ExternalAxisRange>,
+      seed:Array<Float>,
+      jump:Array<Float>):Array<ExternalAxisRange> {
+    var result = ranges.copy();
+    for (joint in 0...group.group.count()) if (group.external[joint]) {
+      var named = false;
+      for (range in ranges) if (range.joint == joint) named = true;
+      if (named) continue;
+      var limits = group.group.limitsOf(joint), lower = limits.lower, upper = limits.upper;
+      if (!(lower < upper) || !Math.isFinite(lower) || !Math.isFinite(upper)) {
+        var type = group.robot.joints[group.jointIndices()[joint]].type;
+        if (type != robotkit.model.JointType.Revolute && type != robotkit.model.JointType.Continuous)
+          throw 'External axis $joint has no finite planning range to search';
+        lower = seed[joint] - Math.PI;
+        upper = seed[joint] + Math.PI;
+      }
+      // Anchor the grid at the seed, half a jump apart; the first sample's
+      // seed is the start, so a pinned start is a lattice point. The limits
+      // bound it.
+      var step = jump[joint] * 0.5, from = seed[joint];
+      var below = Std.int(Math.floor((from - lower) / step + 1e-9)),
+        above = Std.int(Math.floor((upper - from) / step + 1e-9));
+      if (below < 0) below = 0;
+      if (above < 0) above = 0;
+      result.push(below + above == 0 ? new ExternalAxisRange(joint, from, from, 1) : new ExternalAxisRange(joint,
+        from - below * step, from + above * step, below + above + 1));
+    }
+    return result;
+  }
 
   /** Conservative forward reachability bounds. A state outside any joint's
    * predecessor envelope cannot belong to a legal complete route. */
@@ -61,10 +175,15 @@ class CandidateProblem {
     }
   }
 
+  /** `weights` are the search's joint motion weights; searched external grids
+   * follow them. `spinPreference` gives the preferred tool orientation at a
+   * target, which centres a free spin's lattice. */
   public function new(group:KinematicGroup,
       request:PathRequest,
       ?options:CandidateSamplingOptions,
-      boundedConstruction:Bool = false) {
+      boundedConstruction:Bool = false,
+      ?weights:Array<Float>,
+      ?spinPreference:Pose3->Null<Pose3>) {
     if (group == null || request == null || request.startQ.length
       != group.group.count()) throw "Candidate problem requires a group and complete path request";
     var planningStart = ExternalAxisGrid.normalizeSeed(group, request.startQ);
@@ -108,17 +227,21 @@ class CandidateProblem {
           SixAxisConfiguration).label()))
       ]))));
     samples = [];
+    externalCells = [];
     var radius = [for (_ in externalJoints) 1],
       previousCells:Null<Array<ExternalSpacing>> = null,
       maxPoints = [for (_ in externalJoints) 1];
     var firstRing = Math.POSITIVE_INFINITY, wideCone = false;
     var initialPose = backend.forward(planningStart);
     var neighbours = [planningStart.copy()];
+    var searched = settings.searchExternals && externalJoints.length > 0;
+    var anchors = searched ? continuation(group, request, planningStart, weights, settings.pinStart) : null;
     for (index in 0...request.poses.length) {
       var target = request.poses[index], freedom = request.freedoms[index];
       var rule = settings.externalRule;
       var ranges = rule == null ? settings.externalRanges : rule(index, request.distances[index], target);
       if (ranges == null) throw "External rule must return ranges for every sample";
+      if (anchors != null && searched) ranges = searchedRanges(group, ranges, anchors[index], request.maxJump);
       var cells = [for (joint in externalJoints) ExternalSpacing.of(joint, ranges, planningStart)];
       for (e in 0...cells.length) {
         if (cells[e].points > maxPoints[e]) maxPoints[e] = cells[e].points;
@@ -128,6 +251,7 @@ class CandidateProblem {
         }
       }
       previousCells = cells;
+      externalCells.push([for (cell in cells) cell.cell]);
       switch freedom {
         case Cone(_, half):
           firstRing = Math.min(firstRing, half / settings.tiltRings);
@@ -137,20 +261,29 @@ class CandidateProblem {
           wideCone = true;
         default:
       }
-      var samplingTarget = target, samplingFreedom = freedom;
-      switch freedom {
+      // Authored rotations inside the task's freedom remain available for
+      // state costs. A fully free rotation lattice covers SO(3) in the
+      // start's frame throughout the path.
+      var samplingTarget = switch freedom {
         case Free:
-          // Keep the unconstrained rotation lattice in one frame throughout
-          // the path. Authored rotations remain available for state costs.
-          samplingTarget = new Pose3(target.x,
+          new Pose3(target.x,
             target.y,
             target.z,
             initialPose.qx,
             initialPose.qy,
             initialPose.qz,
             initialPose.qw);
+        // A free spin about a hard tool axis is centred on the preferred
+        // spin: the process states where it wants the tool, and the lattice
+        // measures departures from that. Without one, the authored spin.
+        case FreeAboutTool | Cone(_, _) if (spinPreference != null):
+          var preferred = spinPreference(target);
+          var spin = preferred == null ? null : spinOf(target, freedom, preferred);
+          spin == null ? target : spun(target, spin);
         default:
-      }
+          target;
+      };
+      var samplingFreedom = freedom;
       var gridTarget = samplingTarget;
       if (index == 0 && settings.pinStart) {
         samplingTarget = initialPose;
@@ -261,7 +394,7 @@ class CandidateProblem {
         }
         candidates = selected;
       }
-      samples.push(new CandidateLayer(request.distances[index], target, freedom, candidates));
+      samples.push(new CandidateLayer(request.distances[index], target, freedom, candidates, gridTarget));
       if (profile) {
         totalCandidates += candidates.length;
         var now = Sys.time();
@@ -318,13 +451,22 @@ class CandidateSamplingOptions {
   public final externalRanges:Array<ExternalAxisRange>;
   public final externalRule:Null<(Int, Float, Pose3) -> Array<ExternalAxisRange>>;
   public final configuration:Null<SixAxisConfiguration>;
+  /**
+   * What an external axis without an explicit range does: false holds it at
+   * the seed (station-holding moves); true searches its whole planning range
+   * on a grid half its per-sample jump apart, or one turn for an unlimited
+   * rotary axis, anchored at each sample on the least-motion continuation
+   * from the start. A prismatic axis without finite limits needs a range.
+   */
+  public final searchExternals:Bool;
   public function new(rollCount:Int = 12,
       tiltRings:Int = 3,
       azimuthCount:Int = 8,
       pinStart:Bool = true,
       ?externalRanges:Array<ExternalAxisRange>,
       ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>,
-      ?configuration:SixAxisConfiguration) {
+      ?configuration:SixAxisConfiguration,
+      searchExternals:Bool = false) {
     if (rollCount <= 0 || tiltRings <= 0 || azimuthCount <= 0) throw "Candidate lattice resolutions must be positive";
     this.rollCount = rollCount;
     this.tiltRings = tiltRings;
@@ -333,18 +475,47 @@ class CandidateSamplingOptions {
     this.externalRanges = externalRanges == null ? [] : externalRanges.copy();
     this.externalRule = externalRule;
     this.configuration = configuration;
+    this.searchExternals = searchExternals;
   }
+  /** The same options with a different pinned start. */
+  public function withPinStart(pin:Bool):CandidateSamplingOptions
+    return new CandidateSamplingOptions(rollCount,
+      tiltRings,
+      azimuthCount,
+      pin,
+      externalRanges,
+      externalRule,
+      configuration,
+      searchExternals);
+  /** The same options with a configuration pin. */
+  public function withConfiguration(pin:Null<SixAxisConfiguration>):CandidateSamplingOptions
+    return new CandidateSamplingOptions(rollCount,
+      tiltRings,
+      azimuthCount,
+      pinStart,
+      externalRanges,
+      externalRule,
+      pin,
+      searchExternals);
 }
 class CandidateLayer {
   public final distance:Float;
   public final target:Pose3;
   public final freedom:OrientationPolicy;
   public final candidates:Array<LatticeCandidate>;
-  public function new(distance:Float, target:Pose3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>) {
+  /** The orientation lattice's centre: the target, turned to the predicted
+   * spin about a hard tool axis or into the start's frame for a free task. */
+  public final lattice:Pose3;
+  public function new(distance:Float,
+      target:Pose3,
+      freedom:OrientationPolicy,
+      candidates:Array<LatticeCandidate>,
+      lattice:Pose3) {
     this.distance = distance;
     this.target = target;
     this.freedom = freedom;
     this.candidates = candidates;
+    this.lattice = lattice;
   }
 }
 

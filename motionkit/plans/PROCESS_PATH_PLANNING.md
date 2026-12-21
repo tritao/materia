@@ -302,6 +302,79 @@ candidate ordering and tie-breaks.
 **PP-D11. Refinement behind an interface** (2026-10-06). Spline plus exact re-solve first; a
 constrained optimizer can replace it without touching search, timing or callers.
 
+**PP-D13. Lattices where the solution lies; refinement minimizes the ladder's objective** (2026-10-14).
+- **External grids in a moving chart.** A joint-space grid fixed at the seed turns a smoothly moving
+  external axis into a staircase that the arm absorbs at every step.
+  - At 2.5 mm samples a turntable needs 0.008 rad per sample against 0.25 rad cells, so the ladder
+    drifted the arm instead.
+  - Each sample's searched external grid is centred on one least-motion continuation: weighted damped
+    least squares on the task's hard rows, iterated to convergence, from the start (a free start's
+    first pose is solved fully). External motion uses the ladder's weights.
+  - One grid index is then a smooth motion. Grids still span each axis's whole range; the
+    continuation only places them.
+  - `ExternalSpacing.radiusFrom` uses the floor of (jump + origin shift + spread) / cell. Pairs
+    further apart always exceed the jump, and the ceiling added a never-legal index ring wherever the
+    origin moved (G17 search 2.6 → 4.4 s).
+- **Free spin centred on the preferred spin.** For a free spin about a hard tool axis (FreeAboutTool,
+  Cone), the lattice is centred on the spin the process prefers: the stated preferred orientation, or
+  the authored target. PP-D8: the process states where it wants the tool; cells measure departures.
+  - A machine whose spin window is narrower than a cell (a ±0.2 rad C axis, 30° cells) then finds
+    its preferred spin when one is stated.
+  - Two alternatives were tried and rejected:
+    - **Centring on the continuation's spin.** Near a wrist singularity the spin about the tool axis
+      moves fast, so adjacent lattices no longer align within a joint jump. Rate-limiting the centre
+      made it lag. The robot welder failed at step 3, and G17 took 170 s.
+    - **Parallel-transporting the start's spin.** A constant index then means no spin about the tool
+      axis, but an arm following a seam spins naturally. Following it needs whole-cell roll switches
+      that exceed the jump, so the robot welder failed at step 0.
+  - A fully free rotation keeps its SO(3) lattice in the start's frame.
+- **One objective.** The ladder minimizes weighted time-like motion, Σ w|Δq|/v, plus state costs.
+  - Soft posture and orientation preferences are a cost per metre of path
+    (`JointPathPreferences.PER_METRE` = 500, equal to the former per-sample cost at the weld planners'
+    2 mm step). A resampled path is preferred equally.
+  - Posture is the arm's: external axes are free to bring the work to it.
+  - External motion costs a tenth of the arm's by default (`StructuredJointPathPlanner.forGroup`),
+    the rule `RedundancyResolver` used.
+  - `HandlingPlanRunner` states its spin preference as the solver's preferred orientation, not a
+    state-cost lambda, so refinement honours it too.
+- **One refinement** (PP-D11's second implementation; replaces PP-D12's separate drive-aware mode).
+  The banded QP keeps each coordinate within half a lattice cell of the route.
+  - Inside the bands it minimizes the ladder's own objective: the squared linearized joint rates at
+    the ladder's weights and the linearized preferences, plus a little curvature
+    (`mk_refinement_cost`).
+  - A timed process adds its drive limits: linearized arm rate rows at 0.8 of each limit, and the
+    external drives' own limits. The exact recheck holds the full limits. An untimed path has no rate
+    rows; the native QP treats an infinite limit as free.
+  - The arm is linearized at the ladder's interpolating curves, which meet every sample. Where the
+    exact recheck fails between knots, that sample becomes a knot. Where a knot's pose is
+    unreachable, the bands (also the trust region) are halved, down to 1/64 of a cell. Where a fit
+    meets every pose but a knot breaks a drive limit, the arm is linearized again at that fit (at
+    most three sequential QP steps).
+  - The native QP takes only bounds, costs, curvature and optional rate limits. Route and seed
+    pulls, the linear posture gradient and their weights are gone.
+  - Deleted from PP-D12: the straight-section track-follows-tool seed, its posture floor, the seed
+    weight and the joint-range-centring gradient. The moving chart gives the track its motion.
+- **Limit clearance** (2026-10-15). An arm keeps margin from its stops through a stated preference,
+  not a special-case seed.
+  - `ManipulatorKinematics.limitClearance` gives a clearance per joint. Only a shortfall costs:
+    Σ max(0, d − margin)² on each side, weighted `JointPathPreferences.CLEARANCE` = 10 times a posture
+    departure, per metre like every preference. A stop outranks comfort, so the planner raises the
+    smallest margins first, which approximates the max-min margin where it matters.
+  - The ladder adds it to its state cost. Refinement states it exactly as one-sided costs: the native
+    QP's `MK_COST_BELOW_TARGET` / `MK_COST_ABOVE_TARGET`, one nonnegative slack each.
+  - Welds state `WeldPathPlanner.LIMIT_CLEARANCE` = 1 rad on revolute arm joints.
+  - Why it is needed: without the seed G17's margin fell to 0.646 rad. Joints 3 and 5 trade against
+    each other, and the preferred posture (home) itself has only 0.60 rad on joint 5. A sum-of-squares
+    range-centring cost balanced them and gave 0.416 rad. Clearance at equal weight gave 0.687 rad;
+    at 10 it gives 0.879 rad (the seed gave 0.790).
+- **Check what is executed.** Entry and exit motions are first checked against the route's end
+  states. If refinement moves a free end, the check is repeated on the refined state, and a failure
+  blocks that route state. Pinning the ends instead made the drive QP infeasible on G17 (one QP ran
+  117,102 iterations, 129 s).
+- **One entry for discrete poses.** `StructuredJointPathPlanner.planSamples` runs the same problem,
+  ladder and refinement with task rates from central differences. `solvePath` uses it for every
+  non-swivel group with external axes and for EAIK; a single pose is solved by IK.
+
 **PP-D9. No legacy paths.** When a runner moves to the new planner, its old search code is deleted in
 the same step. `RedundancyResolver` and `PathConfigurationSelector` are deleted once nothing uses them
 (repo policy: no compatibility code).
@@ -700,20 +773,20 @@ Submodules come from the main checkout's stores, not from other worktrees (which
 
 | Step | State | Commits |
 |------|-------|---------|
-| PP0 | in progress: harness and diagnostics; baseline completion pending | `0d43b32c0` (partial) |
+| PP0 | closed: handling, robot/gantry welder and track baselines recorded and used as the PP8 targets; the surface checked-pose diagnostic was never added and can no longer be measured (the old planner is deleted) | `0d43b32c0` |
 | PP0a | complete: industrial geometry/zero, configuration pins, all-size analytic/physical acceptance, all-user re-baselines and phase gate passed | see progress |
 | PP1a | complete: compiled-model/singularity/browser gates pass; historical worst median R=1.27263; production timing report non-gating | see EAIK_SPIKE_RESULTS.md |
 | PP1 | complete: production EAIK chain/base adapter, labels/turns, Cartesian backends and explicit numeric fallback; OPW/UR deleted; adoption gate passes | see EAIK_SPIKE_RESULTS.md |
-| PP2 | in progress: native family samplers and Haxe problem construction implemented; close-out pending | `601fff4ba`, `8569a2a98`, `e28f1092e` |
-| PP3 | in progress: structured/coarse search and Descartes dispatch implemented; authored gate pending | `7cb639434`, `489f2c360`, `f8e88ad4d`, `09cb60fbb` |
+| PP2 | samplers, problem construction, external grids and spin lattices done (PP-D13); open: segmentation at antipodal orientation-chart transitions, and reachable-orientation lattices for underactuated groups | `601fff4ba`, `8569a2a98`, `e28f1092e`; PP-D13 |
+| PP3 | complete: physical step radii, Descartes removed, corridor kept as opt-in filter (production searches are exact) | see "PP3 close-out and gantry welder speed" |
 | PP4 | drive-aware revision 7 implemented: native banded QP, exact rechecks and strict process timing; G17 cycle/posture and phase gates pass; broader transition close-out remains | drive-aware evidence below |
 | PP5 | revision 7 continuous quintic certificate, lowering displacement and timed-pass removal complete; phase gate passes | original phase: `e1435022f`, `e5336893f`, `bfd03d585`; revision 7 evidence below |
-| PP6 | in progress: planner argument, axis/standalone OPW defaults, class removal and free entry verified; remaining defaults and joined approach/retreat pending | `46f29f74f`, `4edacf8af`, `fc0efe042` |
+| PP6 | complete: the structured planner is the default for every non-swivel group (external axes and positioners included); de-quantizing refinement; `ExternalAxesParameterization` deleted (PP-D13) | `46f29f74f`, `4edacf8af`, `fc0efe042`; see "PP6 default planner for external axes" |
 | PP7 | complete: generated entry/retreat selection, retries and emission; full MotionKit/native gate passed | `92b8c69ee`, `093e65a46`, `e41bdfffa`; retreat gate below |
-| PP8 | in progress: robot weldment tenfold targets met against PP0; G17 five-run median 14.387 s on non-quiet host; both revision-8 savings and boundary gate pass; gantry speed regression, quiet acceptance and migration remain open | per-step profiles below |
-| PP9 | in progress: handling and surface use the structured planner and authored missions pass; toolpaths/deletions/remaining mission gate pending | runner migrations below |
+| PP8 | targets met: robot welder 1.33 s, gantry welder 6.84 s (≤ 9.63), G17 6.65 s (single non-quiet run); weld-planner migration close-out remains | see "PP3 close-out and gantry welder speed" |
+| PP9 | in progress: handling and surface use the planner, `ExternalAxesParameterization` deleted; `ToolpathPlanRunner` waits on an orientation policy for position-coupled yaw (see "PP9 toolpath runner and remaining deletions") | runner migrations below |
 | PP10 | complete: `ArmClearance` deleted; process planning runs on collisionkit with identical quality and faster planning | PP10 evidence below |
-| PP11 | planned | — |
+| PP11 | docs updated (motionkit README, Lane C C4/C5/LC-D4 and KINEMATICS K6d/K6e marked superseded; robotkit ARCHITECTURE has no planner text); final benchmark table below | see "Final benchmark table" |
 
 ### PP0 setup (2026-10-06)
 
@@ -3434,4 +3507,224 @@ Every quality record is identical. G17's geometry certificate takes 0.168 s
 four steps) passes on collisionkit; it was not rerun on the baseline. With
 `PROCESS_PATH_PROFILE=1` the runner can fail to parse a record when two
 threads print at once (seen on the welder); the runs above are without it.
+
+
+### PP3 close-out and gantry welder speed (2026-10-14)
+
+Worked directly (no Codex), in the `gantries` worktree on branch `process-paths`, fast-forwarded to
+local main `b190f9126`.
+
+**Physical step radii instead of a fixed one cell.**
+- What was wrong:
+  - A same-branch ladder edge could move each external coordinate and the roll by at most one
+    lattice cell per sample.
+  - The weld planner spaces its track grid at half the joint-jump limit, so that rule let the track
+    move only half as far per sample as the exact jump check allows.
+  - The cone axis (tilt 0) connected only to azimuths 0, 1 and n−1 of the first ring, although every
+    azimuth there is the same tilt step away.
+- The fix: `mk_ladder_request` carries `external_radius[]`, `roll_radius`, `tilt_radius` and
+  `azimuth_radius`, each at least 1. `CandidateProblem` derives them from the joint jumps the search
+  already enforces, so the lattice never excludes a pair the jump check accepts:
+  - an external coordinate moves at most its jump plus any per-sample range shift:
+    ⌊(jump + |Δlower| + points·|Δcell|) ÷ min cell⌋;
+  - two configurations within their jumps differ in tool orientation by at most the sum of the
+    revolute jumps (composed rotations add at most their angles). Roll and tilt radii divide that
+    budget by their cell angle. Azimuth uses the chord between axes on the first ring, with every
+    azimuth past a right-angle cone.
+  - The cone axis connects to every azimuth of the first ring.
+  - The coarse corridor scales the radii with its lattice and sample strides.
+  - Decision: the earlier close-out text said v_max × Δt. The joint jump is the limit the search
+    actually enforces (and is itself drive-derived), so deriving the radii from it is exact. A
+    separate speed rule would either duplicate it or exclude pairs the jump check accepts.
+- Native tests:
+  - the brute-force oracle uses the radii, and its 100 random trials alternate radius 1 and 2;
+  - new cases: a two-cell track move (rejected at radius 1, found at radius 2, and kept by the coarse
+    pass), the pole rule both ways, the azimuth radius away from the pole, and radius 0 rejected.
+
+**Descartes removed.**
+- `small_ladder` already ran the structured DP first and then Descartes, so it is gone and every
+  search is the structured DP.
+- Deleted: `descartes_instantiations.cpp`, `motionkit_descartes_core`, `vendor/shims`, OpenMP
+  lookup, and the `descartes_light` submodule.
+- `mk_ladder_result.backend` is 1 (structured) or 2 (corridor).
+- `motionkit/haxeon.json` now lists `native/src` as one input so header-only edits trigger rebuilds.
+
+**Corridor gap: not applicable.**
+- No production caller passes `CoarseSearchOptions`. Every production search is the exact
+  full-graph DP, so the corridor's gap affects no weld.
+- The corridor is kept as an opt-in candidate filter feeding the same DP, not a second search. Its
+  radii now scale correctly.
+- The one approximate production step is the welder's sparse direction ranking, already audited
+  (`PROCESS_PATH_VERIFY_DIRECTIONS`, 29 of 29 agree).
+
+**Gantry welder.** Three causes, each fixed at its root:
+1. **Direction screening repeated a settled direction.**
+   - When one direction had a disconnected or unreachable sparse ladder, both were re-ranked at every
+     density.
+   - Now each direction densifies alone, and only while a jump or sweep disconnects it. A feasible
+     ranking is kept.
+   - A path point with no candidate before jump pruning ends that direction's densification, because
+     the candidate options do not depend on spacing.
+   - When both are feasible at different densities, the sparser one is re-ranked at the finer
+     spacing, so the costs compare.
+   - Run 4's screening fell to 0.32 s; it was about 52 s in the revision-8 profile.
+2. **Trajectory clearance proofs bounded each interval by the whole motion's peak joint speed.**
+   - `TrajectoryClearanceProof` now also takes each joint's true range over the interval (the
+     Bernstein hull of the polynomial segments restricted to it) and uses the smaller bound.
+   - Test: 200 random polynomials of degree 1–7 lie inside their hulls, and sub-interval hulls never
+     widen.
+   - The depth-limit test now uses a 2.4 rad base swing, because the exact range closes the old
+     0.4 rad move in one interval.
+3. **Per-call displacement bounds used the hull's distance from the link origin as the rotary
+   lever.**
+   - Found with a temporary trace: the deepest intervals were `switchTriggerYRight` against
+     `screwYRight`. The Y screws are coupled at about 2,000 rad/m, and their half-length served as
+     the lever, reserving about 16 mm for micrometre motion.
+   - PP8 had fixed this for `ClearanceMotionEnvelope` only.
+   - `ClearanceMotionBounds.hull` now applies the same rule (perpendicular lever to the first rotary
+     axis below fixed attachments; upstream joints keep their reach), and
+     `CollisionClearance.displacementBounds` uses it.
+   - Tests: the per-call bound for the 2 m shaft coupled at 2,000 rad/m is below 12 µm, and 50
+     audits against exact hull motion pass. The existing 100 coupled audits run through it too.
+- `PROCESS_PATH_TRAJECTORY_CLEARANCE` profile records report each proof's queries, seconds and
+  whether it closed.
+
+**Numbers** (same host, one run each, not quiet):
+
+| Case | main `b190f9126` (collisionkit) | Now | Quality |
+|---|---:|---:|---|
+| Gantry welder, MuJoCo, runs 1–4 | 4.09 / 14.53 / 11.33 / 33.41 s (63.4 s) | 0.54 / 0.96 / 1.99 / 3.35 s (**6.84 s**) | identical: ten seams, 159.7 s cycle, 5 mm legs, no clearance violation |
+| G17 track weld, MuJoCo | 7.48 s | **6.65 s** | identical: 232.5 s cycle, 0.778094 rad margin, 2.5576 m travel, 5 mm leg |
+| Robot welder, MuJoCo, runs 1–4 | 0.72 / 0.74 / 1.41 / 2.07 s | 0.29 / 0.13 / 0.31 / 0.60 s (**1.33 s**) | ten seams, legs 4.9–5.0 mm; cycle **98.2 s** (was 99.9 s) |
+| Robot welder, test backend | 0.77 / 0.62 / 1.56 / 2.15 s | 0.28 / 0.12 / 0.27 / 0.55 s (**1.22 s**) | same |
+
+- The robot welder's cycle moved from 99.9 to 98.2 s because the wider step radii admit routes the
+  one-cell rule excluded.
+- Targets met:
+  - gantry welder ≤ 9.63 s (now 6.84 s);
+  - robot welder ≤ 29.37 s / ≤ 22.92 s (now 1.33 / 1.22 s, about 220× PP0);
+  - G17 < 15 s (now 6.65 s, single non-quiet run).
+
+### PP6 external-axis search option; default-planner blocker found (2026-10-14)
+
+`CandidateSamplingOptions.searchExternals`.
+- An external axis without an explicit range searches its whole planning range on a grid anchored at
+  the seed, half a jump apart, or one turn for an unlimited rotary axis. Holding at the seed stays the
+  default for station-holding moves (the handling runner).
+- The weld planner uses the option instead of its own copy of the rule.
+- Planner option copies (`withPinStart`, `withConfiguration`) keep every field.
+- Refinement adopts a pinned start rather than re-solving the authored first pose. The start already
+  meets that pose within tolerance; the re-solve moved it by that residual (4.9 µrad).
+- Results unchanged on G17, the robot welder and the gantry welder. The redundancy suite passes (773)
+  and ProcessKit passes.
+
+**Making the structured planner the default for external-axis and positioner groups (planned) was
+tried and backed out.**
+- On `testCoordinatedExternalAxes` (rail + 6R + turntable, a 32-sided circle), the external lattice is
+  half a jump apart (0.25 rad), but each side needs 0.196 rad of turntable. The turntable alternates
+  0.25 / 0 and the arm absorbs the rest: 1.64 rad of arm motion against 4.77 rad of turntable, where
+  the test requires under a tenth.
+- G17 does not show this: the drive-aware QP refines its externals continuously. Without drive data,
+  refinement fits an interpolating spline through the quantized lattice values, so the staircase
+  stays.
+- Defaulting now would regress any program compiled without drive data. MissionPlayer's arm programs
+  are an example; today they get `RedundancyResolver`'s continuous solution.
+
+**Needed first: a de-quantizing refinement mode (PP-D11's second implementation).**
+- The ladder chooses the cell; the continuous solution lies within half a cell of it.
+- Minimize curvature (and, where present, the drive terms) subject to |x(sᵢ) − routeᵢ| ≤ cell/2, a
+  pinned start, joint limits and the existing linearized arm rows.
+- Use the banded QP solver with band bounds in place of the current route/seed weights.
+- Then make the structured planner the compiler default for every non-swivel serial group.
+- `RedundancyResolver` then serves only the discrete-pose `solvePath` API and seven-axis swivel arms
+  (until the SEW lattice). `ExternalAxesParameterization` can go once `solvePath` for external groups
+  also uses the ladder plus this refinement.
+
+### PP6 default planner for external axes (2026-10-14)
+
+The design is PP-D13. What changed:
+- **Native:** `mk_refinement_cost`, a squared linear form on a knot's values or rates, added to
+  `mk_refine_redundancy`. A new native test recovers a constant-rate turntable from its 0.25 rad
+  staircase within 1e-3.
+- **De-quantizing refinement:** `ConstrainedRefinement` (renamed from `DriveAwareRefinement`) and
+  `AnalyticPathRefiner.constrain` without drive data. Covered by half-cell bands, joint-rate and
+  preference costs, adaptive knots, and linearization at the last feasible curves.
+- **`CandidateProblem`:**
+  - the weighted continuation that places searched external grids;
+  - the free-spin lattice centred on the preferred spin;
+  - `externalCells`, and the lattice centre per layer;
+  - the floor radius bound.
+- **`StructuredJointPathPlanner`:**
+  - `forGroup`, the default planner: searched externals, external motion at 0.1;
+  - `planSamples`;
+  - entry and exit rechecks on refined end states;
+  - the failure message names the sample.
+- **`ProgramCompiler`** plans every non-swivel `ManipulatorKinematics` group with external axes, and
+  every EAIK group, through `forGroup`. Seven-axis arms keep `RedundancyResolver` and
+  `SwivelParameterization` until the SEW lattice.
+- **`ManipulatorKinematics.solvePath`** (external groups) and **`EaikKinematics.solvePath`** use
+  `planSamples`. `ExternalAxesParameterization` is deleted.
+- **`JointPathPreferences`:** costs per metre; posture over arm joints only. `HandlingPlanRunner`
+  states its spin preference on the solver.
+- **Tests:**
+  - `testCoordinatedExternalAxes` passes on the default planner. Its rail + 6R + turntable circle
+    turns the turntable while the arm stays within a tenth of it.
+  - `testExternalPathPosture` now states the per-metre objective on a 0.5 m stationary path, where
+    the preference outweighs unwinding. On a 5 cm path the weighted optimum unwinds only part way,
+    which is expected.
+  - `testConeAndRedundancy` passes on the ladder: track + XYZ + C, C ±0.2 rad, a free spin reaching
+    the preferred 0.2 rad limit.
+
+**Numbers** (single unprofiled runs, loaded host):
+
+| Case | Before | Now | Quality |
+|---|---:|---:|---|
+| G17 track weld | 6.65 s | 7.11 s | same cycle 232.5 s; margin 0.790 rad (was 0.778); travel 2.546 m |
+| Robot welder MuJoCo | 1.33 s | 1.32 s | identical: ten seams, 98.2 s cycle |
+| Robot welder test backend | 1.22 s | 1.69 s | identical |
+| Gantry welder | 6.84 s | 7.53 s | identical: ten seams, 159.7 s cycle |
+
+All within the PP8 targets.
+- **G17:** about 0.5 s goes to the continuation over 1,424 samples. The route changed slightly
+  because the track grid now follows the continuation, and the posture margin improved.
+- **Welders:** these are single runs under load 7–9. Their routes are unchanged, but the timing
+  differences have not been re-measured on a quiet host.
+
+### PP9 toolpath runner and remaining deletions (2026-10-14)
+
+- **`ToolpathPlanRunner` is not migrated.** Its only users are the excavator skills (dig, grade,
+  dump): a 4-DOF arm whose tool yaw is fixed by the bucket's position (swing = atan2(y, x)).
+  - A FollowPath interpolates orientation between waypoints, so its interior poses are unreachable
+    for that arm.
+  - No `OrientationPolicy` says "yaw follows the swing", and full orientation over-constrains it.
+  - The runner keeps its per-waypoint joint moves until there is a policy for a rotation that is
+    free about a base axis. That policy, and blended joint moves in the meantime, are the user's
+    call.
+- **Point-by-point path IK stays** for solvers with no redundancy to choose:
+  - exact maps (`AxisKinematics`, CoreXY, logical axes);
+  - non-redundant `ManipulatorKinematics` groups without external axes and other than six joints
+    (the excavator, five-axis arms), which hold the seed's branch.
+  - Every six-joint arm and every group with external axes uses the ladder.
+- **`RedundancyResolver` and `SwivelParameterization` stay** for seven-axis swivel arms until the
+  SEW lattice ("Later").
+- `PathConfigurationSelector`, Descartes, OPW and `ExternalAxesParameterization` are deleted.
+
+### Final benchmark table (2026-10-15)
+
+Against PP0's original planner, after the unified refinement and limit clearance (PP-D13). Single
+unprofiled runs on a loaded host (load 7–9 from other sessions); G17 was not re-measured as the median
+of 5 quiet runs.
+
+| Case | PP0 | Now | Target | Quality |
+|---|---:|---:|---:|---|
+| Robot welder, MuJoCo | 293.70 s | 1.54 s | ≤ 29.37 s | ten seams, legs 4.9–5.0 mm, cycle 97.7 s (was 98.2 s) |
+| Robot welder, test backend | 229.15 s | 1.60 s | ≤ 22.92 s | same |
+| Gantry welder, MuJoCo | 96.35 s | 8.19 s | ≤ 9.63 s | ten seams, 5 mm legs, cycle 159.7 s (PP0 182.3 s) |
+| G17 track weld, MuJoCo | 161.04 s | 8.45–10.12 s | < 15 s | 2.6 m, 5 mm leg, margin 0.879 rad (≥ 0.775), cycle 232.7 s (≤ 248.43 s; PP0 236.6 s), travel 2.499 m |
+
+G17's range is three runs on the final code (8.45, 9.43, 10.12 s), beside other sessions' MachineKit
+suites. Before limit clearance the same host gave 7.1–8.1 s, so clearance appears to add 1–2 s (load confounds it).
+The gantry welder ran 7.27 s before limit clearance on its two wrist joints.
+
+Wall finishing and arm handling were not re-timed here. The full suite runs their missions.
 

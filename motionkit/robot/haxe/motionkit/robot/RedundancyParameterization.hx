@@ -5,10 +5,10 @@ import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 
 /**
- * Names the motion a group has left once its tool pose is fixed
- * (KINEMATICS.md KK-D19), so `RedundancyResolver` can choose it along a
- * whole path: the swivel of a 7-axis arm, the values of a cell's external
- * axes, later a mobile base's pose.
+ * Names the motion a group has left once its tool pose is fixed, so
+ * `RedundancyResolver` can choose it along a whole path: the swivel of a
+ * 7-axis arm. External axes are lattice coordinates of the structured ladder
+ * instead.
  */
 interface RedundancyParameterization {
   /** Sets the soft orientation preference; preferTarget uses each target when preference is null. */

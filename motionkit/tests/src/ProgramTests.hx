@@ -1186,15 +1186,19 @@ class ProgramTests extends MotionKitTestSupport {
     start[6] = 0.5;
     solver.preferredPosture = preferred;
     var target = solver.forward(preferred);
-    var route = solver.solvePath(new motionkit.kinematics.PathRequest([0.0, 0.05],
-      [solver.forward(start), target],
+    // Posture preference is a cost per metre of path against time-like
+    // motion: held over half a metre, it outweighs the motion of unwinding
+    // the free spin, which a short path would keep.
+    var count = 11;
+    var route = solver.solvePath(new motionkit.kinematics.PathRequest([for (i in 0...count) 0.05 * i],
+      [for (i in 0...count) i == 0 ? solver.forward(start) : target],
       start,
       new IkTolerance(),
       [for (_ in 0...8) 1.0],
       [for (_ in 0...8) 1.0],
       4,
-      [OrientationPolicy.FreeAboutTool, OrientationPolicy.FreeAboutTool]));
-    var end = route[1];
+      [for (_ in 0...count) OrientationPolicy.FreeAboutTool]));
+    var end = route[count - 1];
     check(end != null && Math.abs(end[6]) < 0.01,
       "whole-path external redundancy retains the requested arm posture instead of the seed's wrist winding");
     if (end != null) {
@@ -1215,8 +1219,7 @@ class ProgramTests extends MotionKitTestSupport {
     check(cell.external[0] && !cell.external[1] && cell.external[7], "the rail and the turntable are external axes");
     check(cell.swivel == null, "six arm joints plus external axes do not create a seven-joint swivel");
     var solver = new ManipulatorKinematics(cell, 1e-8);
-    check(Std.isOfType(solver.redundancy(), motionkit.robot.ExternalAxesParameterization),
-      "derived external axes use external-axis redundancy parameterization");
+    check(solver.redundancy() == null, "derived external axes are ladder coordinates, not a swivel parameterization");
     var tolerance = new IkTolerance();
     // Rail in front of the table, arm reaching forward with the tool pointing down.
     var start = [0.75, 1.57, -1.2, 1.6, -1.97, -1.57, 0.0, 0.0];
@@ -1253,6 +1256,14 @@ class ProgramTests extends MotionKitTestSupport {
     var entry = options[0];
     for (option in options) if (Math.abs(option[7]) < Math.abs(entry[7])) entry = option;
     solver.preferredPosture = entry;
+    var moved = entry.copy();
+    moved[0] += 0.5;
+    moved[7] += 1.0;
+    var preferences = new motionkit.robot.JointPathPreferences(solver);
+    near(preferences.cost(cell, points[0], moved),
+      preferences.cost(cell, points[0], entry),
+      "the preferred posture is the arm's: moving the rail and turntable costs nothing",
+      1e-12);
     for (k in 0...32) lines.push(new PoseLine(new PoseWaypoint(points[k], 0.0005, 0.005),
       new PoseWaypoint(points[k + 1], 0.0005, 0.005),
       OrientationPolicy.Interpolated,

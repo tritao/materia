@@ -205,6 +205,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var limits = planning.validation();
     var solver = new ManipulatorKinematics(manipulator, 1e-8);
     solver.preferTargetOrientation = true;
+    solver.limitClearance = WeldPathPlanner.limitClearance(manipulator);
     var compiler = new ProgramCompiler(solver,
       limits,
       FRAME,
@@ -360,18 +361,18 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       // and only while a jump or sweep disconnects its sparse ladder: a
       // feasible ranking is kept, and a point of the path that no candidate
       // reaches stays unreachable at every spacing.
-      var rank = (direction:{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool},
-        resolution:Float) -> {
-          try {
-            var coarse = coarseCost(compiler, clearance, direction.problem, start, configuration, resolution);
-            direction.cost = coarse.cost;
-            direction.resolution = resolution;
-            direction.settled = Math.isFinite(coarse.cost) || coarse.unreachable;
-          } catch (error:Dynamic) {
-            direction.cost = Math.POSITIVE_INFINITY;
-            reasons.push(Std.string(error));
-          }
-        };
+      function rank(direction:{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool},
+          resolution:Float):Void {
+        try {
+          var coarse = coarseCost(compiler, clearance, direction.problem, start, configuration, resolution);
+          direction.cost = coarse.cost;
+          direction.resolution = resolution;
+          direction.settled = Math.isFinite(coarse.cost) || coarse.unreachable;
+        } catch (error:Dynamic) {
+          direction.cost = Math.POSITIVE_INFINITY;
+          reasons.push(Std.string(error));
+        }
+      }
       var resolutions = [0.02, 0.01, 0.005, 0.0025, WeldPathPlanner.STEP];
       for (resolution in resolutions) {
         var pending = [for (direction in ranked) if (!direction.settled) direction];
@@ -575,26 +576,17 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       resolution,
       compiler.maxAcceleration,
       !cartesian);
-    // Omitted ranges hold axes at the seed. Welds with a work positioner or
-    // rail must search its physical range rather than freezing it there.
-    var ranges:Array<motionkit.robot.ExternalAxisGrid.ExternalAxisRange> = [];
-    // A Cartesian head solves all its axes directly; its linear axes are not
-    // external coordinates to enumerate around a serial-arm solution.
-    for (joint in 0...group.group.count()) if (!cartesian && group.external[joint]) {
-      var limits = group.group.limitsOf(joint);
-      if (!Math.isFinite(limits.lower)
-        || !Math.isFinite(limits.upper)) throw "Weld external-axis selection requires finite planning bounds";
-      var span = limits.upper - limits.lower;
-      var points = span == 0 ? 1 : Std.int(Math.ceil(span / (compiler.perJointMaxJump[joint] * 0.5))) + 1;
-      ranges.push(new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(joint, limits.lower, limits.upper, points));
-    }
+    // A weld searches the physical range of its rail or positioner instead of
+    // holding it at the seed. A Cartesian head solves all its axes directly;
+    // its linear axes are not external coordinates around a serial-arm solution.
     var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8,
       3,
       8,
       false,
-      ranges,
       null,
-      configuration);
+      null,
+      configuration,
+      !cartesian);
     return {request: request, sampling: sampling};
   }
 
@@ -798,23 +790,26 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     throw "Weld execution requires a selected problem and retained compilation";
   }
 
+  /** Where the running weld program is: its phase and the seam distance the torch has reached; null when none runs. */
+  public function progress():Null<processkit.WeldPathProgram.WeldPathProgress>
+    return selectedActive ? selectedProgram.progress(selectedCompilation, motion.progress(), motion.completed) : null;
+
   /** The seam distance the torch has reached: where the program is on the path, before and after it the start and the end. */
   function travelled():Float {
-    if (selectedActive) return selectedProgram.progress(selectedCompilation,
-      motion.progress(), motion.completed).seamDistance;
-    throw "Weld progress requires its selected compilation";
+    var reached = progress();
+    if (reached == null) throw "Weld progress requires its selected compilation";
+    return reached.seamDistance;
   }
 
   /** The program is past the path, in the crater fill, burnback, lift or retreat. */
   function pastPath():Bool {
-    if (selectedActive) return switch selectedProgram.progress(selectedCompilation,
-      motion.progress(), motion.completed).phase {
-        case FillingCrater | BurningBack | Retreating | Complete:
-          true;
-        default:
-          false;
-      };
-    return false;
+    var reached = progress();
+    return reached != null && switch reached.phase {
+      case FillingCrater | BurningBack | Retreating | Complete:
+        true;
+      default:
+        false;
+    };
   }
 
   function fail(message:String):Void {

@@ -309,27 +309,25 @@ typedef struct mk_path_sample {
 /* Redundancy refinement                                                     */
 /* ------------------------------------------------------------------------- */
 
-/** One knot of a drive-aware redundancy curve. Units are joint units and
- * metres of path distance. feed and feed_gradient are conservative span caps. */
+/** One knot of a redundancy curve. Units are joint units and metres of path
+ * distance. feed and feed_gradient are conservative span caps; they matter
+ * only for coordinates with finite rate limits. */
 typedef struct mk_refinement_sample {
     uint32_t struct_size MK_STRUCT_SIZE;
     double s;
     double feed;
     double feed_gradient;
-    double route[MK_MAX_JOINTS];
-    double seed[MK_MAX_JOINTS];
     double lower[MK_MAX_JOINTS];
     double upper[MK_MAX_JOINTS];
-    double gradient[MK_MAX_JOINTS]; /**< Linear posture objective. */
 } mk_refinement_sample;
-/** Coordinate count, drive derivative limits and objective weights for refinement. */
+/** Per-coordinate drive limits; a coordinate whose velocity and acceleration
+ * are both infinite has free rates. The objective is the costs plus the
+ * curvature energy, so costs must make it bounded. */
 typedef struct mk_refinement_limits {
     uint32_t struct_size MK_STRUCT_SIZE;
     uint32_t coordinate_count;
     double max_velocity[MK_MAX_JOINTS];
     double max_acceleration[MK_MAX_JOINTS];
-    double route_weight;
-    double seed_weight;
     double curvature_weight;
 } mk_refinement_limits;
 /** Local linearized arm bound on value (0), first (1), or second (2).
@@ -349,12 +347,30 @@ typedef struct mk_refinement_solution {
     double first[MK_MAX_JOINTS];
     double second[MK_MAX_JOINTS];
 } mk_refinement_solution;
+/** Which departures of a refinement cost's linear form from its target are penalized. */
+enum { MK_COST_BOTH_SIDES = 0, MK_COST_BELOW_TARGET = 1, MK_COST_ABOVE_TARGET = 2 };
+/** Squared linear form at one knot on value (0) or first (1):
+ * weight * (coefficients . x - target)^2, integrated over the knot's share of
+ * the path. Linearized arm joint rates make it a joint-motion objective;
+ * unit coefficients and a target value make it a pull towards that value.
+ * A one-sided cost penalizes only the departure on its side, exactly: a
+ * clearance from a limit costs nothing once it is met. */
+typedef struct mk_refinement_cost {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    uint32_t sample;
+    uint32_t derivative;
+    uint32_t side;
+    double coefficients[MK_MAX_JOINTS];
+    double target;
+    double weight;
+} mk_refinement_cost;
 /** Deterministic sparse banded C2 cubic smoothing QP. Every span is bounded
  * using its Bernstein control polygons, including between authored knots. */
 MK_API mk_result MK_CALL mk_refine_redundancy(
     const mk_refinement_limits *limits,
     const mk_refinement_sample *samples MK_IN_ARRAY(sample_count), uint32_t sample_count,
     const mk_refinement_bound *bounds MK_IN_ARRAY(bound_count), uint32_t bound_count,
+    const mk_refinement_cost *costs MK_IN_ARRAY(cost_count), uint32_t cost_count,
     mk_refinement_solution *out_solutions MK_OUT_ARRAY(sample_count));
 
 /* ------------------------------------------------------------------------- */

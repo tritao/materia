@@ -4286,7 +4286,8 @@ class ProjectSourceTests {
       check(travel >= 2.9, "track carries the arm between table stations");
       var work = [for (part in simulation.capturePresentationSnapshot().environment) if (part.id
         == "project:workpiece") part];
-      check(work.length == 1 && Math.abs(work[0].position[0] - 2.85) < 0.005, "part reaches the far landing pad");
+      check(work.length == 1 && Math.abs(work[0].position[0] - 2.85) < 0.005,
+        'part reaches the far landing pad (${work.length == 1 ? Std.string(work[0].position) : "missing"})');
       var make = mission.newHandlingByChannel.get(handlingChannel);
       if (make == null) throw "Track arm cannot create coordinated motion";
       var runner = make();
@@ -4716,15 +4717,17 @@ class ProjectSourceTests {
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder;
     var path = cell.beads.beadOf(0);
     var bead = path.beads[0];
-    var target = 0.005;
     var dropped = false;
     var limit = simulation.activeSession().simulationTime() + 90;
     while (mission.completed < 1 && simulation.activeSession().simulationTime() < limit) {
       simulation.step();
       if (mission.failure
         != null) throw 'the weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
-      // The crater fill piles metal into the last station: when it has, the supply drops out for a moment.
-      if (!dropped && bead.leg(bead.count - 1) > 1.25 * target) {
+      // Once the torch is filling the crater the supply drops out for a moment.
+      var welding:processkit.WeldingPlanRunner = cast mission.welding;
+      var reached = welding.progress();
+      if (!dropped && reached != null
+        && reached.phase == processkit.WeldPathProgram.WeldExecutionPhase.FillingCrater) {
         welder.supplyReady = false;
         simulation.step();
         welder.supplyReady = true;

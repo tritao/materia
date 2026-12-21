@@ -886,8 +886,7 @@ class CadBridgeTests {
     for (index in 1...7) check(!manipulator.external[index], "the arm's six joints stay inside its include");
     check(manipulator.swivel == null, "an assembly six-axis arm on a track has no swivel");
     var solver = new motionkit.robot.ManipulatorKinematics(manipulator);
-    check(Std.isOfType(solver.redundancy(), motionkit.robot.ExternalAxesParameterization),
-      "the derived track uses external-axis parameterization");
+    check(solver.redundancy() == null, "the derived track is a ladder coordinate, not a swivel parameterization");
     var seed = [0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
     var result = manipulator.solve(manipulator.tcpPose(seed),
       seed,

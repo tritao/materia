@@ -225,6 +225,7 @@ class WeldPathProblem {
     if (source == null) {
       source = new ManipulatorKinematics(group);
       source.preferTargetOrientation = true;
+      source.limitClearance = WeldPathPlanner.limitClearance(group);
     }
     var planner = new StructuredJointPathPlanner(group,
       options,

@@ -857,7 +857,7 @@ class KinematicsTests extends MotionKitTestSupport {
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(4, 3, 8, false));
     for (layer in finiteNumeric.samples) {
       check(layer.candidates.length > 0, "numeric reduced task retains reachable lattice states");
-      var cells = motionkit.robot.OrientationLattice.sample(layer.target, layer.freedom, 4, 3, 8);
+      var cells = motionkit.robot.OrientationLattice.sample(layer.lattice, layer.freedom, 4, 3, 8);
       for (candidate in layer.candidates) {
         check(candidate.roll >= 0 && candidate.roll < 4, "numeric states retain explicit roll cell coordinates");
         near(motionkit.path.PoseMath.angle(unsupportedSolver.forward(candidate.q), cells[candidate.roll].pose),
@@ -961,13 +961,15 @@ class KinematicsTests extends MotionKitTestSupport {
     for (sample in 0
       ...shiftedSpinProblem.samples.length) for (candidate in shiftedSpinProblem.samples[sample].candidates)
       near(cachedCost(sample, candidate),
-      cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q),
+      motionkit.robot.JointPathPreferences.sampleWeight(shiftedSpinProblem.request.distances, sample)
+      * cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q),
       "analytic cell preference matches per-state FK across branches and turns",
       1e-8);
     var referenceCost = motionkit.robot.StructuredLadder.search(shiftedSpinProblem,
       null,
       0,
-      (sample, candidate) -> cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q));
+      (sample, candidate) -> motionkit.robot.JointPathPreferences.sampleWeight(shiftedSpinProblem.request.distances,
+      sample) * cellPreferences.cost(fixture.arm, shiftedSpinProblem.request.poses[sample], candidate.q));
     var cachedSelection = motionkit.robot.StructuredLadder.search(shiftedSpinProblem, null, 0, cachedCost);
     check(referenceCost.diagnostic == cachedSelection.diagnostic, "orientation cell cache preserves reachability");
     near(referenceCost.cost, cachedSelection.cost, "orientation cell cache preserves route cost", 1e-8);
@@ -1053,8 +1055,11 @@ class KinematicsTests extends MotionKitTestSupport {
     var flippedRefiner = new motionkit.robot.AnalyticPathRefiner(fixture.arm,
       flippedFreeProblem,
       motionkit.robot.StructuredLadder.search(flippedFreeProblem));
-    var flippedCurve = flippedRefiner.refinePath(freeOrientationDistances,
-      new motionkit.robot.PosePathRefinement(flippedFreePath).at);
+    var flippedTask = new motionkit.robot.PosePathRefinement(flippedFreePath).at;
+    // The planner de-quantizes its selection before refining; do the same.
+    flippedRefiner.constrain([for (s in freeOrientationDistances) flippedTask(s)],
+      [{first: 0, last: freeOrientationDistances.length - 1}]);
+    var flippedCurve = flippedRefiner.refinePath(freeOrientationDistances, flippedTask);
     for (i in 0...flippedCurve.q.length) near(motionkit.path.PoseMath.distance(solver.forward(flippedCurve.q[i]),
       flippedFreeRequest.poses[i]),
       0,
@@ -1623,6 +1628,29 @@ class KinematicsTests extends MotionKitTestSupport {
     throws(() -> new motionkit.robot.JointPathPreferences(solver),
       "structured posture preferences reject nonfinite joints");
     solver.preferredPosture = null;
+    // Limit clearance: only a shortfall costs, at the clearance weight per unit squared.
+    var lower = fixture.arm.group.limitsOf(0).lower, clearance = [for (_ in start) 0.0];
+    clearance[0] = 0.5;
+    solver.limitClearance = clearance;
+    var cleared = new motionkit.robot.JointPathPreferences(solver), inside = start.copy(), outside = start.copy();
+    inside[0] = lower + 0.2;
+    outside[0] = lower + 0.6;
+    var base = new motionkit.robot.JointPathPreferences(new ManipulatorKinematics(fixture.arm, 1e-8));
+    near(cleared.cost(fixture.arm, request.poses[0], outside),
+      base.cost(fixture.arm, request.poses[0], outside),
+      "a met limit clearance costs nothing",
+      1e-12);
+    near(cleared.cost(fixture.arm, request.poses[0], inside) - base.cost(fixture.arm, request.poses[0], inside),
+      motionkit.robot.JointPathPreferences.CLEARANCE * 0.3 * 0.3,
+      "a clearance shortfall costs its square at the clearance weight",
+      1e-12);
+    var starts = cleared.armClearance(0);
+    check(starts != null && Math.abs(starts.lower - (lower + 0.5)) < 1e-12,
+      "the refinement sees where the clearance starts");
+    check(cleared.armClearance(1) == null, "a joint without clearance has none");
+    clearance[1] = -1;
+    throws(() -> new motionkit.robot.JointPathPreferences(solver), "limit clearance rejects negative values");
+    solver.limitClearance = null;
     solver.preferredOrientation = solver.forward(start);
     var orientationSnapshot = new motionkit.robot.JointPathPreferences(solver);
     solver.preferredOrientation = null;
@@ -2113,18 +2141,23 @@ class KinematicsTests extends MotionKitTestSupport {
     near(two.evaluate(0.3).first, 0.4, "two-knot spline has the exact derivative", 1e-12);
     var drives = new motionkit.kinematics.PathDriveLimits([0.0004], [for (_ in knots) 0.01]);
     var pins = [
-      motionkit.robot.DriveAwareRefinement.bound(0, [1.0], 0, 0),
-      motionkit.robot.DriveAwareRefinement.bound(knots.length - 1, [1.0], 1, 1)
+      motionkit.robot.ConstrainedRefinement.bound(0, [1.0], 0, 0),
+      motionkit.robot.ConstrainedRefinement.bound(knots.length - 1, [1.0], 1, 1)
     ];
-    var constrained = motionkit.robot.DriveAwareRefinement.fit(knots,
-      [[0.0, 0.4, 0.5, 1.0]],
-      [knots.copy()],
+    // A weak pull to a kinked route and a strong one to the straight line.
+    var kinked = [0.0, 0.4, 0.5, 1.0];
+    var pulls = [
+      for (i in 0...knots.length) motionkit.robot.ConstrainedRefinement.cost(i, [1.0],
+        (kinked[i] + 10 * knots[i]) / 11, 11)
+    ];
+    var constrained = motionkit.robot.ConstrainedRefinement.fit(knots,
       [-0.1],
       [1.1],
       [0.03],
       [0.0004],
       drives,
-      pins)[0];
+      pins,
+      pulls)[0];
     near(constrained.evaluate(0).value, 0, "QP keeps the start pin", 1e-7);
     near(constrained.evaluate(1).value, 1, "QP keeps the end pin", 1e-7);
     for (i in 1...100) {
@@ -2144,15 +2177,14 @@ class KinematicsTests extends MotionKitTestSupport {
     near(corrected.evaluate(1).value, 1, "QP tolerance normalization keeps the exact upper physical bound", 1e-15);
     near(corrected.evaluate(0.4).first, 1, "affine QP normalization preserves consistent derivatives", 1e-12);
     var diagnosis = "";
-    try motionkit.robot.DriveAwareRefinement.fit(knots,
-      [knots.copy()],
-      [knots.copy()],
+    try motionkit.robot.ConstrainedRefinement.fit(knots,
       [-0.1],
       [1.1],
       [0.005],
       [0.0004],
       drives,
-      pins) catch (error:Dynamic) diagnosis = Std.string(error);
+      pins,
+      pulls) catch (error:Dynamic) diagnosis = Std.string(error);
     check(diagnosis.indexOf("coordinate 0") >= 0 && diagnosis.indexOf("sustainable feed") >= 0,
       "infeasible feed reports its binding coordinate and sustainable scale");
 

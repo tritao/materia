@@ -383,26 +383,16 @@ class ProgramCompiler {
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
     if (Std.isOfType(solver, AxisKinematics)) return new AxisJointPathPlanner(cast solver);
-    if (Std.isOfType(solver, EaikKinematics)) {
-      var opw:EaikKinematics = cast solver;
-      // External axes require the process builder's explicit positioning rule.
-      if (opw.manipulator.external.indexOf(true) < 0
-        && opw.manipulator.workFrame == null) return new StructuredJointPathPlanner(opw.manipulator);
-    }
+    if (Std.isOfType(solver, EaikKinematics))
+      return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
     if (Std.isOfType(solver, ManipulatorKinematics)) {
       var adapter:ManipulatorKinematics = cast solver;
-      if (adapter.jointCount() == 6 && adapter.manipulator.external.indexOf(true) < 0
-        && adapter.manipulator.workFrame == null) return new StructuredJointPathPlanner(adapter.manipulator,
-        null,
-        null,
-        null,
-        8,
-        false,
-        null,
-        null,
-        null,
-        0,
-        adapter);
+      // A seven-joint arm keeps its swivel resolver until the ladder has a
+      // swivel coordinate. Any other group with external axes, or a six-axis
+      // arm, plans its redundancy through the ladder.
+      if (!adapter.manipulator.redundant()
+        && (adapter.jointCount() == 6 || adapter.manipulator.external.indexOf(true) >= 0))
+        return StructuredJointPathPlanner.forGroup(adapter.manipulator, adapter);
     }
     return null;
   }

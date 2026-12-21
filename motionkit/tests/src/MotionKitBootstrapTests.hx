@@ -99,6 +99,11 @@ class MotionKitBootstrapTests {
       Sys.println('External path posture tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
+    if (Sys.getEnv("MOTIONKIT_COORDINATED_ONLY") == "1") {
+      programTests.testCoordinatedExternalAxes();
+      Sys.println('Coordinated external axes tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_FREEDOM_ONLY") == "1") {
       var tests = new ToolFreedomTests();
       tests.testFreeSpinPath();

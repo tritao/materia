@@ -64,10 +64,9 @@ class EaikKinematics implements KinematicsSolver implements AnalyticIk {
     redundancyRate,
     freedom);
   public function solvePath(request:PathRequest):Array<Null<Array<Float>>> {
-    var problem = new CandidateProblem(manipulator, request), selected = StructuredLadder.search(problem);
-    if (selected.diagnostic
-      != null)
-      throw 'EAIK path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';
-    return [for (candidate in selected.candidates) candidate.q.copy()];
+    // A single pose has no path to choose.
+    if (request.distances.length < 2) return request.followPointByPoint(this);
+    var curve = StructuredJointPathPlanner.forGroup(manipulator).planSamples(request);
+    return [for (q in curve.q) q.copy()];
   }
 }

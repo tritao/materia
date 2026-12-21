@@ -43,6 +43,12 @@ class ManipulatorKinematics implements RedundantPathSolver {
   public var preferredOrientation:Null<Pose3> = null;
   /** Prefer each authored orientation softly while preserving the hard task freedom. */
   public var preferTargetOrientation:Bool = false;
+  /**
+   * Clearance (`q` order, each joint's units) the path planner prefers an arm
+   * joint to keep from both of its limits. Only a shortfall costs, so the
+   * planner raises the smallest margins first. Null or zero: no preference.
+   */
+  public var limitClearance:Null<Array<Float>> = null;
   public final differentialDamping:Float;
   /** Residuals from the last failed solve, for planner diagnostics. */
   public var lastFailure:Null<String> = null;
@@ -93,8 +99,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
     this.manipulator = manipulator;
     this.differentialDamping = differentialDamping;
     reachBound = RevoluteReachBound.of(manipulator);
-    parameterization = manipulator.redundant() ? new SwivelParameterization(manipulator)
-      : manipulator.external.indexOf(true) >= 0 ? new ExternalAxesParameterization(manipulator) : null;
+    parameterization = manipulator.redundant() ? new SwivelParameterization(manipulator) : null;
   }
 
   public function affineMap():Null<AffineJointMap> return null;
@@ -105,6 +110,7 @@ class ManipulatorKinematics implements RedundantPathSolver {
     copy.preferredPosture = preferredPosture == null ? null : preferredPosture.copy();
     copy.preferredOrientation = preferredOrientation;
     copy.preferTargetOrientation = preferTargetOrientation;
+    copy.limitClearance = limitClearance == null ? null : limitClearance.copy();
     return copy;
   }
 
@@ -253,9 +259,10 @@ class ManipulatorKinematics implements RedundantPathSolver {
   }
 
   /**
-   * The path: a redundant arm (7-axis) chooses its swivel along it, a group
-   * with external axes their values, both through `RedundancyResolver`; a
-   * plain arm follows point by point, each sample seeded by the last.
+   * The path: a redundant arm (7-axis) chooses its swivel along it through
+   * `RedundancyResolver`; a group with external axes chooses their values
+   * through the structured ladder and its refinement; a plain arm follows
+   * point by point, each sample seeded by the last.
    */
   public function solvePath(request:PathRequest):Array<Null<Array<Float>>> return solvePathWithRates(request)
     .configurations;
@@ -266,14 +273,16 @@ class ManipulatorKinematics implements RedundantPathSolver {
     var freedom = request.freedoms[0];
     var uniform = true;
     for (policy in request.freedoms) if (policy != freedom) uniform = false;
-    if (named == null || (uniform && fullyConstrained(request.startQ,
+    if (request.distances.length < 2 || (uniform && fullyConstrained(request.startQ,
       freedom))) return new PathSolution(request.followPointByPoint(this));
+    if (named == null) return new PathSolution(manipulator.external.indexOf(true) < 0 ? request.followPointByPoint(this)
+      : [for (q in StructuredJointPathPlanner.forGroup(manipulator, this).planSamples(request).q) q]);
     named.preferringOrientation(preferredOrientation, preferTargetOrientation);
     named.preferringPosture(preferredPosture);
     return new RedundancyResolver(named).solve(this, request);
   }
 
-  /** How the group's redundancy is named, if it has any: its swivel, else its external axes. */
+  /** How a redundant arm's swivel is named; null for any other group. */
   public function redundancy():Null<RedundancyParameterization> return parameterization;
 
 

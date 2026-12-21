@@ -943,6 +943,12 @@ Steps, each its own commit with all suites green:
 
 ### K6d/K6e — Solvers own their path search; one redundancy resolver (2026-10-01)
 
+> **Superseded (2026-10-14)** by `motionkit/plans/PROCESS_PATH_PLANNING.md` (PP-D10, PP-D13). OPW,
+> Descartes and `PathConfigurationSelector` are deleted. External axes are lattice coordinates of the
+> structured ladder (`StructuredJointPathPlanner.planSamples`), and `ExternalAxesParameterization` is
+> deleted. `RedundancyResolver` with `SwivelParameterization` remains only for seven-axis swivel
+> arms.
+
 - `KinematicsSolver.solvePath(PathRequest)`: each solver searches paths its
   own way, and `ProgramCompiler` asks it. The OPW and redundant-arm type
   switches are gone; a selector passed explicitly still forces the generic

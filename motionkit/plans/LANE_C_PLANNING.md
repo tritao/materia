@@ -58,6 +58,9 @@ and C2 first.
   same path timing serves gantries and arms.
 - **LC-D4 — Vendor Descartes Light's core, lean, and build on its
   interfaces.**
+  > **Superseded (2026-10-14)** by `PROCESS_PATH_PLANNING.md`. Path configuration choice is the
+  > structured ladder over analytic EAIK branches and external-axis and roll lattices (PP-D10,
+  > PP-D13). The vendored `descartes_light` and `PathConfigurationSelector` are deleted.
   - Vendor `descartes_light` (Apache-2.0,
     https://github.com/swri-robotics/descartes_light) as a pinned submodule
     under `motionkit/native/vendor/`.
@@ -188,6 +191,9 @@ Tests:
 
 ## C4 — OPW analytic IK backend (C4 contract)
 
+> **Superseded (2026-10-14)** by `PROCESS_PATH_PLANNING.md` PP1. EAIK is the analytic 6R backend;
+> OPW and its vendored library are deleted.
+
 Do:
 - Vendor `opw_kinematics` (https://github.com/Jmeyer1292/opw_kinematics) as a
   pinned submodule under `motionkit/native/vendor/`.
@@ -228,6 +234,9 @@ Tests:
 - Near-singular wrist poses return solutions with the wrapper's singularity flag set.
 
 ## C5 — Configuration selection along a path (LC-D4)
+
+> **Superseded (2026-10-14)** by `PROCESS_PATH_PLANNING.md`. `StructuredJointPathPlanner` selects one
+> route over the ladder and refines it; `PathConfigurationSelector` and Descartes are deleted.
 
 Do (`motionkit/native`, C ABI, Haxe wrapper
 `motionkit.robot.PathConfigurationSelector`):

@@ -122,6 +122,9 @@ class WeldPathPlanner {
   public static inline var BUDGET:Int = 1024;
   /** The welding cell's margin for arm and air motions, in metres. */
   public static inline var AIR_MARGIN:Float = 0.003;
+  /** How far a revolute arm joint prefers to stay from its stops while welding, in radians: a radian
+   * leaves the torch room to reorient through corners and recoveries without reaching a stop. */
+  public static inline var LIMIT_CLEARANCE:Float = 1.0;
   static inline var AIR_STEP:Float = 0.02;
   /** How many distinct IK branches are useful before sweeping each around the wrist. */
   static inline var GOALS:Int = 4;
@@ -136,6 +139,21 @@ class WeldPathPlanner {
     -3 * Math.PI / 4,
     Math.PI
   ];
+
+  /** `LIMIT_CLEARANCE` on each revolute arm joint of `group` (`q` order); prismatic and external axes have none. */
+  public static function limitClearance(group:robotkit.manipulation.KinematicGroup):Array<Float> {
+    var ids = group.group.jointIds;
+    return [for (joint in 0...group.group.count()) {
+      var revolute = false;
+      for (record in group.pathJoints()) if (record.id == ids[joint])
+        switch record.type {
+        case Revolute | Continuous:
+          revolute = true;
+        default:
+      }
+      revolute && !group.external[joint] ? LIMIT_CLEARANCE : 0.0;
+    }];
+  }
 
   final solver:KinematicsSolver;
   final tolerance:IkTolerance;

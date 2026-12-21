@@ -78,6 +78,22 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     this.contact = contact;
     this.stateCost = stateCost;
   }
+  /** Default cost of external-axis motion against the arm's. */
+  public static inline final EXTERNAL_MOTION_COST = 0.1;
+  /**
+   * The planner a group gets by default. External axes, a rail or a
+   * positioner carrying the work frame, search their whole planning ranges
+   * with the arm. Their motion costs a tenth of the arm's, so they bring the
+   * work to the arm: where a wrist axis parallels a positioner axis, the
+   * positioner turns. `preferences` supplies posture and orientation costs.
+   */
+  public static function forGroup(group:KinematicGroup, ?preferences:ManipulatorKinematics):StructuredJointPathPlanner {
+    var sampling = new CandidateSamplingOptions(12, 3, 8, true, null, null, null, true);
+    var weights = group.external.indexOf(true) < 0 ? null : [
+      for (external in group.external) external ? EXTERNAL_MOTION_COST : 1.0
+    ];
+    return new StructuredJointPathPlanner(group, sampling, null, null, 8, false, null, null, weights, 0, preferences);
+  }
   public function withConfiguration(configuration:motionkit.kinematics.SixAxisConfiguration):JointPathPlanner {
     if (configuration == null) throw "Configuration pin is required";
     var original = sampling == null ? new CandidateSamplingOptions() : sampling;
@@ -90,13 +106,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         && !existing.accepts(configuration)) throw "Conflicting planner and program configuration pins";
       if (configuration.turns == null) configuration = existing;
     }
-    var settings = new CandidateSamplingOptions(original.rollCount,
-      original.tiltRings,
-      original.azimuthCount,
-      original.pinStart,
-      original.externalRanges,
-      original.externalRule,
-      configuration);
+    var settings = original.withConfiguration(configuration);
     return new StructuredJointPathPlanner(group,
       settings,
       coarse,
@@ -247,7 +257,6 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       ?pinStart:Bool,
       ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>,
       ?exitCheck:Array<Float>->Null<ClearanceViolation>):Array<JointPathSamples> {
-    selectionCost = null;
     if (paths == null || paths.length == 0 || request == null || request.distances.length < 2
       || request.distances[0] != 0) throw "Joint path sections require a complete sampled request";
     var offsets:Array<Float> = [], providers:Array<PosePathRefinement> = [], total = 0.0;
@@ -290,63 +299,95 @@ class StructuredJointPathPlanner implements JointPathPlanner {
         task.freedom) > request.tolerance.orientation)
         throw 'Joint path request differs from authored geometry at sample $i';
     }
+    var tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
+    for (distance in request.distances) {
+      var section = paths.length - 1;
+      for (k in 1...paths.length) if (distance < offsets[k]) {
+        section = k - 1;
+        break;
+      }
+      tasks.push(providers[section].at(Math.max(0.0, Math.min(paths[section].length(), distance - offsets[section]))));
+    }
+    var sections = [for (section in 0...paths.length) {
+      first: request.distances.indexOf(offsets[section]),
+      last: section + 1 < paths.length ? request.distances.indexOf(offsets[section + 1]) : request.distances.length - 1
+    }];
+    return select(request, pinStart, entryCheck, exitCheck, tasks, sections, (refiner, section) -> {
+      var offset = offsets[section],
+        end = section + 1 < paths.length ? offsets[section + 1] : request.distances[request.distances.length - 1];
+      var distances = [for (distance in request.distances) if (distance >= offset && distance <= end) distance];
+      var provider = providers[section], length = paths[section].length();
+      var curve = refiner.refineSection(distances,
+        distance -> provider.at(Math.max(0.0, Math.min(length, distance - offset))));
+      var local = [for (distance in curve.s) Math.max(0.0, Math.min(length, distance - offset))];
+      local[local.length - 1] = length;
+      return new JointPathSamples(local,
+        curve.q,
+        curve.qPrime,
+        curve.qDoublePrime,
+        curve.qDoublePrimeBefore,
+        curve.pieces);
+    });
+  }
+
+  /**
+   * One ladder and refinement over discrete task samples, for a caller with
+   * poses rather than authored geometry. The samples are the task: its rates
+   * at each knot are central differences along the given distances.
+   */
+  public function planSamples(request:PathRequest, ?pinStart:Bool):JointPathSamples {
+    if (request == null || request.distances.length < 2) throw "Joint path samples require at least two poses";
+    var n = request.distances.length, tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
+    for (i in 0...n) {
+      var a = request.poses[i > 0 ? i - 1 : 0], b = request.poses[i + 1 < n ? i + 1 : n - 1];
+      var span = request.distances[i + 1 < n ? i + 1 : n - 1] - request.distances[i > 0 ? i - 1 : 0];
+      var turn = new robotkit.spatial.Quat(b.qx, b.qy, b.qz, b.qw)
+        .multiply(new robotkit.spatial.Quat(a.qx, a.qy, a.qz, a.qw).conjugate());
+      var sign = turn.w < 0 ? -1.0 : 1.0,
+        length = Math.sqrt(turn.x * turn.x + turn.y * turn.y + turn.z * turn.z);
+      var factor = (length > 1e-12 ? sign * 2 * Math.atan2(length, sign * turn.w) / length : 2.0) / span;
+      tasks.push(new AnalyticPathRefiner.RefinementTarget(request.poses[i],
+        request.freedoms[i],
+        [(b.x - a.x) / span, (b.y - a.y) / span, (b.z - a.z) / span, factor * turn.x, factor * turn.y, factor * turn.z],
+        [0.0, 0, 0, 0, 0, 0]));
+    }
+    return select(request, pinStart, null, null, tasks, [{first: 0, last: n - 1}],
+      (refiner, _) -> refiner.refinePath(request.distances, distance -> tasks[request.distances.indexOf(distance)]))[0];
+  }
+
+  function select(request:PathRequest,
+      pinStart:Null<Bool>,
+      entryCheck:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>>,
+      exitCheck:Null<Array<Float>->Null<ClearanceViolation>>,
+      tasks:Array<AnalyticPathRefiner.RefinementTarget>,
+      sections:Array<{first:Int, last:Int}>,
+      sectionCurve:(AnalyticPathRefiner, Int) -> JointPathSamples):Array<JointPathSamples> {
+    selectionCost = null;
     var settings = sampling;
     if (pinStart != null) {
       var original = settings == null ? new CandidateSamplingOptions() : settings;
-      settings = new CandidateSamplingOptions(original.rollCount,
-        original.tiltRings,
-        original.azimuthCount,
-        pinStart,
-        original.externalRanges,
-        original.externalRule,
-        original.configuration);
+      settings = original.withPinStart(pinStart);
     }
     var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var buildStarted = profile ? Sys.time() : 0.0;
-    var problem = new CandidateProblem(group, request, settings, true);
+    var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
+    var problem = new CandidateProblem(group,
+      request,
+      settings,
+      true,
+      weights,
+      preferences == null ? null : target -> preferences.orientationAt(target));
     problem.pruneUnreachableBounds();
     var buildSeconds = profile ? Sys.time() - buildStarted : 0.0;
     var refinementSeconds = 0.0, refinementAttempts = 0;
     fallbackDiagnostic = problem.diagnostic;
     var refined:Null<Array<JointPathSamples>> = null;
     function refine(route:motionkit.robot.StructuredLadder.LadderSelection):Array<JointPathSamples> {
-      var refiner = new AnalyticPathRefiner(group, problem, route), curves:Array<JointPathSamples> = [];
-      if (request.drives != null) {
-        var tasks:Array<AnalyticPathRefiner.RefinementTarget> = [];
-        for (distance in request.distances) {
-          var section = paths.length - 1;
-          for (k in 1...paths.length) if (distance < offsets[k]) {
-            section = k - 1;
-            break;
-          }
-          tasks.push(providers[section].at(Math.max(0.0,
-            Math.min(paths[section].length(), distance - offsets[section]))));
-        }
-        refiner.constrain(tasks, [for (section in 0...paths.length) {
-          first: request.distances.indexOf(offsets[section]), last: section + 1
-            < paths.length ? request.distances.indexOf(offsets[section + 1]) : request.distances.length - 1
-        }]);
-      }
-      for (section in 0...paths.length) {
-        var offset = offsets[section],
-          end = section + 1 < paths.length ? offsets[section + 1] : request.distances[request.distances.length - 1];
-        var distances = [for (distance in request.distances) if (distance >= offset && distance <= end) distance];
-        var provider = providers[section], length = paths[section].length();
-        var curve = refiner.refineSection(distances,
-          distance -> provider.at(Math.max(0.0, Math.min(length, distance - offset))));
-        var local = [for (distance in curve.s) Math.max(0.0, Math.min(length, distance - offset))];
-        local[local.length - 1] = length;
-        curves.push(new JointPathSamples(local,
-          curve.q,
-          curve.qPrime,
-          curve.qDoublePrime,
-          curve.qDoublePrimeBefore,
-          curve.pieces));
-      }
-      return curves;
+      var refiner = new AnalyticPathRefiner(group, problem, route, weights, preferences);
+      refiner.constrain(tasks, sections);
+      return [for (section in 0...sections.length) sectionCurve(refiner, section)];
     }
     var world = clearance;
-    var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
     var preferenceCost:(Int,
       motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = preferences == null ? (sample,
       candidate) -> 0.0 : preferences.forProblem(group,
@@ -369,6 +410,17 @@ class StructuredJointPathPlanner implements JointPathPlanner {
             / request.velocity[joint];
           return value;
         };
+    }
+    var entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
+      : entryCheck != null ? entryCheck : (from, to) -> world.sweep(from,
+      to,
+      contact,
+      0.02,
+      null,
+      contactPose == null ? null : contactAt);
+    function moved(a:Array<Float>, b:Array<Float>):Bool {
+      for (j in 0...a.length) if (Math.abs(a[j] - b[j]) > 1e-7) return true;
+      return false;
     }
     var continuousClearance = contactPose == null || contactGuard != null;
     // The continuous certificate rejects the actual refined path and feeds
@@ -397,7 +449,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           refinementAttempts++;
         }
         for (section in 0...curves.length) {
-          var curve = curves[section], base = request.distances.indexOf(offsets[section]);
+          var curve = curves[section], base = sections[section].first;
           if (continuousClearance) {
             var proofBegan = Sys.time(),
               proof = new JointCurveClearance(world,
@@ -431,16 +483,24 @@ class StructuredJointPathPlanner implements JointPathPlanner {
             }
           }
         }
+        // Entry and exit motions were checked against the route's end
+        // states; refinement may move a free one. Check what is executed.
+        var first = curves[0].q[0], lastCurve = curves[curves.length - 1], end = lastCurve.q[lastCurve.q.length - 1];
+        if (entry != null && moved(first, route.candidates[0].q)) {
+          var failure = entry(request.startQ, first);
+          if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(0, false, failure);
+        }
+        if (exitCheck != null && moved(end, route.candidates[route.candidates.length - 1].q)) {
+          var failure = exitCheck(end);
+          if (failure != null)
+            return new motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
+              failure);
+        }
         refined = curves;
         return null;
-      }, cost, problem.pinnedStart ? null : entryCheck != null ? entryCheck : (from, to) -> world.sweep(from,
-        to,
-        contact,
-        0.02,
-        null,
-        contactPose == null ? null : contactAt), exitCheck, weights, rollWeight);
-    if (selected.diagnostic
-      != null) throw 'Joint path selection failed at distance ${selected.failedDistance}: ${selected.diagnostic}';
+      }, cost, entry, exitCheck, weights, rollWeight);
+    if (selected.diagnostic != null)
+      throw 'Joint path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';
     var searchAndChecksSeconds = profile ? Sys.time() - searchStarted - refinementSeconds : 0.0;
     if (refined == null) {
       var refinementStarted = profile ? Sys.time() : 0.0;

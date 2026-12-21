@@ -2,6 +2,9 @@
 interface MotionKitNative @target("portable") @library("motionkit_core") @depends("TrajectoryCore") {
 	const MK_CONTROL_POSITION = 0;
 	const MK_CONTROL_VELOCITY = 1;
+	const MK_COST_ABOVE_TARGET = 2;
+	const MK_COST_BELOW_TARGET = 1;
+	const MK_COST_BOTH_SIDES = 0;
 	const MK_MAX_SHAPER_IMPULSES = 8;
 	const MK_PATH_TIMING_AFFINE_JERK = 1;
 	const MK_PATH_TIMING_TOPPRA = 0;
@@ -596,6 +599,8 @@ interface MotionKitNative @target("portable") @library("motionkit_core") @depend
 		sample_count: u32,
 		bounds: ptr<const<mk_refinement_bound>> @in_array("bound_count"),
 		bound_count: u32,
+		costs: ptr<const<mk_refinement_cost>> @in_array("cost_count"),
+		cost_count: u32,
 		out_solutions: ptr<mk_refinement_solution> @out_array("sample_count")
 	) -> mk_result;
 	/**
@@ -1149,34 +1154,46 @@ interface MotionKitNative @target("portable") @library("motionkit_core") @depend
 		upper: f64;
 	}
 	/**
-	 * Coordinate count, drive derivative limits and objective weights for refinement.
+	 * Squared linear form at one knot on value (0) or first (1):
+	 * weight * (coefficients . x - target)^2, integrated over the knot's share of
+	 * the path. Linearized arm joint rates make it a joint-motion objective;
+	 * unit coefficients and a target value make it a pull towards that value.
+	 * A one-sided cost penalizes only the departure on its side, exactly: a
+	 * clearance from a limit costs nothing once it is met.
+	 */
+	struct mk_refinement_cost {
+		struct_size: u32 @struct_size;
+		sample: u32;
+		derivative: u32;
+		side: u32;
+		coefficients: array<f64, 64>;
+		target: f64;
+		weight: f64;
+	}
+	/**
+	 * Per-coordinate drive limits; a coordinate whose velocity and acceleration
+	 * are both infinite has free rates. The objective is the costs plus the
+	 * curvature energy, so costs must make it bounded.
 	 */
 	struct mk_refinement_limits {
 		struct_size: u32 @struct_size;
 		coordinate_count: u32;
 		max_velocity: array<f64, 64>;
 		max_acceleration: array<f64, 64>;
-		route_weight: f64;
-		seed_weight: f64;
 		curvature_weight: f64;
 	}
 	/**
-	 * One knot of a drive-aware redundancy curve. Units are joint units and
-	 * metres of path distance. feed and feed_gradient are conservative span caps.
+	 * One knot of a redundancy curve. Units are joint units and metres of path
+	 * distance. feed and feed_gradient are conservative span caps; they matter
+	 * only for coordinates with finite rate limits.
 	 */
 	struct mk_refinement_sample {
 		struct_size: u32 @struct_size;
 		s: f64;
 		feed: f64;
 		feed_gradient: f64;
-		route: array<f64, 64>;
-		seed: array<f64, 64>;
 		lower: array<f64, 64>;
 		upper: array<f64, 64>;
-		/**
-		 * < Linear posture objective.
-		 */
-		gradient: array<f64, 64>;
 	}
 	/**
 	 * Refined redundant coordinates and their first and second path derivatives.
