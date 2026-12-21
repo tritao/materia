@@ -4,5 +4,8 @@
   "package": { "name": "scenekit-gizmo" },
   "sourceRoots": ["src"],
   "scopeSourceRoots": false,
+  "dependencies": {
+    "spatialkit": { "path": "../../../spatialkit" }
+  },
   "target": "host"
 }

@@ -1,7 +1,8 @@
+import MetrologyTests.SyntheticGearRings;
 import gearkit.*;
+import spatialkit.Vec3;
 import stockkit.hobbing.*;
 import stockkit.hobbing.errors.*;
-import MetrologyTests.SyntheticGearRings;
 class HobbingErrorTests {
   static var checks = 0;
   static function check(ok:Bool, label:String):Void {
@@ -415,7 +416,7 @@ class HobbingErrorTests {
     near(supported.deflection(40), 2 * supported.deflection(20), 1e-12, "linear quasistatic force response");
     var shape = HobbingErrorSource.profile("hob", 0.001, 1), warp = shape.warp;
     if (warp == null) throw "missing profile waveform";
-    near(warp(new Point3(16, 0, 0.25)).x, 16.001, 1e-12, "profile warp modifies rake geometry before cutting");
+    near(warp(new Vec3(16, 0, 0.25)).x, 16.001, 1e-12, "profile warp modifies rake geometry before cutting");
     var toolSpec = new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
       design = new HobDesign(ConjugateRack.of(toolSpec.profile()),
         1,

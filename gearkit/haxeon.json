@@ -9,6 +9,8 @@
     "haxe"
   ],
   "scopeSourceRoots": false,
-  "dependencies": {},
+  "dependencies": {
+    "spatialkit": { "path": "../spatialkit" }
+  },
   "target": "host"
 }

@@ -1,20 +1,22 @@
 package nativekit.scene.gizmo;
 
+import spatialkit.Vec3;
+
 /** Signed angle about a frozen World axis, unwrapped across the atan2 boundary. */
 class RotationDrag {
   public final handle:TranslationHandle;
-  public final axis:GizmoVec3;
+  public final axis:Vec3;
   public var lastDegrees(default, null):Float = 0;
   public var closed(default, null):Bool = false;
   final camera:GizmoCamera;
-  final pivot:GizmoVec3;
-  final initial:GizmoVec3;
+  final pivot:Vec3;
+  final initial:Vec3;
   final snap:Float;
   var previous:Float = 0;
   var accumulated:Float = 0;
   @:allow(nativekit.scene.gizmo.RotationGizmo) private function new(camera:GizmoCamera,
-      pivot:GizmoVec3,
-      axis:GizmoVec3,
+      pivot:Vec3,
+      axis:Vec3,
       handle:TranslationHandle,
       x:Float,
       y:Float,
@@ -29,14 +31,14 @@ class RotationDrag {
     if (start == null) throw "Unstable rotation start";
     initial = start;
   }
-  function radial(x:Float, y:Float):Null<GizmoVec3> {
+  function radial(x:Float, y:Float):Null<Vec3> {
     if (!Math.isFinite(x) || !Math.isFinite(y)) return null;
     try {
       var ray = camera.rayDirection(x, y), denominator = axis.dot(ray);
       if (Math.abs(denominator) < 0.000001) return null;
-      var t = axis.dot(pivot.subtract(camera.eye)) / denominator;
+      var t = axis.dot(pivot.sub(camera.eye)) / denominator;
       if (!Math.isFinite(t) || t <= 0) return null;
-      var vector = camera.eye.add(ray.scaled(t)).subtract(pivot);
+      var vector = camera.eye.add(ray.scale(t)).sub(pivot);
       if (vector.dot(vector) < 0.000000000001) return null;
       return vector.normalized();
     } catch (_:Dynamic) return null;

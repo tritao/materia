@@ -1,8 +1,10 @@
 package nativekit.scene.gizmo.uikit;
-import nativekit.scene.gizmo.*;
-import nativekit.scene.gizmo.TranslationHandle;
+
 import haxeon.ui.*;
 import haxeon.ui.Paint.SolidPaint;
+import nativekit.scene.gizmo.*;
+import nativekit.scene.gizmo.TranslationHandle;
+import spatialkit.Vec3;
 
 /** Optional UIKit presentation of the pure gizmos. No documents, World, assets or history dependencies. */
 class TransformGizmoOverlay {
@@ -35,11 +37,12 @@ class TransformGizmoOverlay {
   public function layout(key:String,
       tool:GizmoTool,
       camera:GizmoCamera,
-      pivot:GizmoVec3,
+      pivot:Vec3,
       basis:GizmoBasis,
       localBasis:GizmoBasis):Void {
     if (key == null || key.length == 0 || tool == null
-      || camera == null || pivot == null || basis == null || localBasis == null) throw "Invalid gizmo overlay layout";
+      || camera == null || !pivot.isFinite() || basis == null
+      || localBasis == null) throw "Invalid gizmo overlay layout";
     var nextMove:Null<TranslationGizmo> = null,
       nextRotate:Null<RotationGizmo> = null,
       nextScale:Null<ScaleGizmo> = null;
@@ -88,7 +91,7 @@ class TransformGizmoOverlay {
     }
     return result;
   }
-  public function paint(canvas:Canvas, following:Bool, displacement:GizmoVec3):Void {
+  public function paint(canvas:Canvas, following:Bool, displacement:Vec3):Void {
     if (tool == Scale) {
       paintScale(canvas);
       return;

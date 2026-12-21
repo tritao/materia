@@ -1,18 +1,20 @@
 package nativekit.scene.gizmo;
 
+import spatialkit.Vec3;
+
 /** Frozen constraint producing absolute World displacement from pointer-down. */
 class TranslationDrag {
   public final handle:TranslationHandle;
-  public var lastDelta(default, null):GizmoVec3 = new GizmoVec3(0, 0, 0);
+  public var lastDelta(default, null):Vec3 = Vec3.zero();
   public var closed(default, null):Bool = false;
   final camera:GizmoCamera;
-  final pivot:GizmoVec3;
-  final normal:GizmoVec3;
-  final axes:Array<GizmoVec3>;
-  final initial:GizmoVec3;
+  final pivot:Vec3;
+  final normal:Vec3;
+  final axes:Array<Vec3>;
+  final initial:Vec3;
   final snap:Float;
   @:allow(nativekit.scene.gizmo.TranslationGizmo) private function new(camera:GizmoCamera,
-      pivot:GizmoVec3,
+      pivot:Vec3,
       handle:TranslationHandle,
       x:Float,
       y:Float,
@@ -26,8 +28,8 @@ class TranslationDrag {
     switch handle {
       case AxisX, AxisY, AxisZ:
         axes = [basis.axis(handle)];
-        var eye = camera.eye.subtract(pivot).normalized();
-        normal = eye.subtract(axes[0].scaled(axes[0].dot(eye))).normalized();
+        var eye = camera.eye.sub(pivot).normalized();
+        normal = eye.sub(axes[0].scale(axes[0].dot(eye))).normalized();
       default:
         axes = basis.planeAxes(handle);
         normal = axes[0].cross(axes[1]).normalized();
@@ -36,32 +38,34 @@ class TranslationDrag {
     if (start == null) throw "Unstable translation drag start";
     initial = start;
   }
-  function intersect(x:Float, y:Float):Null<GizmoVec3> {
+  function intersect(x:Float, y:Float):Null<Vec3> {
     if (!Math.isFinite(x) || !Math.isFinite(y)) return null;
     try {
       var ray = camera.rayDirection(x, y), denominator = normal.dot(ray);
       if (!Math.isFinite(denominator) || Math.abs(denominator) < 0.000001) return null;
-      var t = normal.dot(pivot.subtract(camera.eye)) / denominator;
+      var t = normal.dot(pivot.sub(camera.eye)) / denominator;
       if (!Math.isFinite(t) || t <= 0) return null;
-      return camera.eye.add(ray.scaled(t));
+      var hit = camera.eye.add(ray.scale(t));
+      return hit.isFinite() ? hit : null;
     } catch (_:Dynamic) return null;
   }
-  public function update(x:Float, y:Float):Null<GizmoVec3> {
+  public function update(x:Float, y:Float):Null<Vec3> {
     if (closed) throw "Translation drag is closed";
     var hit = intersect(x, y);
     if (hit == null) return null;
     try {
-      var difference = hit.subtract(initial), delta = new GizmoVec3(0, 0, 0);
+      var difference = hit.sub(initial), delta = Vec3.zero();
       for (axis in axes) {
         var coefficient = difference.dot(axis);
         if (snap > 0) coefficient = Math.fround(coefficient / snap) * snap;
-        delta = delta.add(axis.scaled(coefficient));
+        delta = delta.add(axis.scale(coefficient));
       }
+      if (!delta.isFinite()) return null;
       lastDelta = delta;
       return delta;
     } catch (_:Dynamic) return null;
   }
-  public function finish():GizmoVec3 {
+  public function finish():Vec3 {
     if (closed) throw "Translation drag is closed";
     closed = true;
     return lastDelta;

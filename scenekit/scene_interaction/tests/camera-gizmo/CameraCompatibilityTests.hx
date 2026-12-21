@@ -1,7 +1,8 @@
+import beartooth.document.world.*;
 import nativekit.scene.PerspectiveCamera;
 import nativekit.scene.gizmo.*;
 import nativekit.scene.gizmo.TranslationHandle;
-import beartooth.document.world.*;
+import spatialkit.Vec3;
 class CameraCompatibilityTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -12,9 +13,9 @@ class CameraCompatibilityTests {
       camera.setAngle(angle[0], angle[1]);
       camera.frame(3, 2, 1, 5, 6, 4, 1.3333333333333333);
       var eye = camera.eyePosition();
-      var snapshot = new GizmoCamera(new GizmoVec3(eye[0], eye[1], eye[2]),
-        new GizmoVec3(camera.targetX, camera.targetY, camera.targetZ),
-        new GizmoVec3(0, 0, 1),
+      var snapshot = new GizmoCamera(new Vec3(eye[0], eye[1], eye[2]),
+        new Vec3(camera.targetX, camera.targetY, camera.targetZ),
+        new Vec3(0, 0, 1),
         800,
         600,
         PerspectiveCamera.FOV_Y,
@@ -27,7 +28,7 @@ class CameraCompatibilityTests {
         check(Math.abs(proposed.x - ray.directionX) < 1e-12
           && Math.abs(proposed.y - ray.directionY) < 1e-12 && Math.abs(proposed.z - ray.directionZ) < 1e-12,
           "Frozen gizmo rays disagree with pinned PerspectiveCamera");
-        var point = new GizmoVec3(ray.originX + ray.directionX * camera.distance,
+        var point = new Vec3(ray.originX + ray.directionX * camera.distance,
           ray.originY + ray.directionY * camera.distance,
           ray.originZ + ray.directionZ * camera.distance);
         var actual = camera.project(point.x, point.y, point.z, 800, 600), projected = snapshot.project(point);
@@ -44,12 +45,12 @@ class CameraCompatibilityTests {
     var initial = host.entities()[1];
     camera.frame(initial.x, initial.y, initial.z, 6, 6, 6, 800.0 / 600.0);
     var eye = camera.eyePosition(),
-      snapshot = new GizmoCamera(new GizmoVec3(eye[0], eye[1], eye[2]),
-        new GizmoVec3(camera.targetX, camera.targetY, camera.targetZ),
-        new GizmoVec3(0, 0, 1),
+      snapshot = new GizmoCamera(new Vec3(eye[0], eye[1], eye[2]),
+        new Vec3(camera.targetX, camera.targetY, camera.targetZ),
+        new Vec3(0, 0, 1),
         800,
         600);
-    var layout = new TranslationGizmo(snapshot, new GizmoVec3(initial.x, initial.y, initial.z));
+    var layout = new TranslationGizmo(snapshot, new Vec3(initial.x, initial.y, initial.z));
     var start:Null<GizmoPoint> = null;
     for (shape in layout.shapes()) if (shape.handle == AxisX) {
       var points = shape.points();
@@ -81,7 +82,7 @@ class CameraCompatibilityTests {
     var localInitial = localHost.entities()[1];
     var basis = GizmoBasis.fromQuaternion(localInitial.qx, localInitial.qy, localInitial.qz, localInitial.qw);
     var localLayout = new TranslationGizmo(snapshot,
-      new GizmoVec3(localInitial.x, localInitial.y, localInitial.z),
+      new Vec3(localInitial.x, localInitial.y, localInitial.z),
       90,
       8,
       basis);

@@ -1,7 +1,8 @@
 package stockkit.hobbing;
+
 import StockKitNative;
 import gearkit.HobDesign;
-import gearkit.Point3;
+import spatialkit.Vec3;
 import stockkit.ring.RingStock;
 
 /** Sweeps the actual planar rake regions through sampled rigid poses. A native
@@ -12,10 +13,10 @@ class HobbingSweep {
   public final hob:HobDesign;
   public final tolerance:Float;
   final owner:Ownedsk_rake_tool_handle;
-  final probes:Array<Point3>;
+  final probes:Array<Vec3>;
   var disposed = false;
   final batchDomains:Bool;
-  public function new(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:Point3->Point3) {
+  public function new(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:Vec3->Vec3) {
     if (firstTooth > lastTooth || lastTooth - firstTooth > 256
       || !Math.isFinite(tolerance) || tolerance <= 0) throw "invalid hob sweep extent/tolerance";
     this.hob = hob;
@@ -54,7 +55,7 @@ class HobbingSweep {
       }
     }
     probes = [];
-    for (x in [xmin, xmax]) for (y in [ymin, ymax]) for (z in [zmin, zmax]) probes.push(new Point3(x, y, z));
+    for (x in [xmin, xmax]) for (y in [ymin, ymax]) for (z in [zmin, zmax]) probes.push(new Vec3(x, y, z));
     var created = StockKitNative.sk_rake_tool_create(vertices, regions, hob.gashes);
     check(created.status, "create rake tool");
     owner = created.out_tool;
@@ -311,11 +312,11 @@ class HobbingSweep {
     }
     return result;
   }
-  static function simplify(raw:Array<Point3>, tolerance:Float):Array<Point3> {
+  static function simplify(raw:Array<Vec3>, tolerance:Float):Array<Vec3> {
     var points = raw.copy();
     points.pop();
     var split = Std.int(points.length / 2);
-    function reduce(a:Int, b:Int):Array<Point3> {
+    function reduce(a:Int, b:Int):Array<Vec3> {
       var first = points[a], last = points[b], dx = last.x - first.x, dy = last.y - first.y, dz = last.z - first.z;
       var length = dx * dx + dy * dy + dz * dz, worst = 0.0, index = -1;
       for (k in a + 1...b) {

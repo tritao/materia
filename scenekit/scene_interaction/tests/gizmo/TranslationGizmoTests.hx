@@ -1,5 +1,6 @@
 import nativekit.scene.gizmo.*;
 import nativekit.scene.gizmo.TranslationHandle;
+import spatialkit.Vec3;
 
 class TranslationGizmoTests {
   static function check(value:Bool, message:String):Void {
@@ -12,9 +13,9 @@ class TranslationGizmoTests {
     check(failed, "Expected gizmo rejection");
   }
   static function camera(distance:Float = 10, width:Float = 800,
-      height:Float = 600):GizmoCamera return new GizmoCamera(new GizmoVec3(distance, distance, distance),
-    new GizmoVec3(0, 0, 0),
-    new GizmoVec3(0, 0, 1),
+      height:Float = 600):GizmoCamera return new GizmoCamera(new Vec3(distance, distance, distance),
+    new Vec3(0, 0, 0),
+    new Vec3(0, 0, 1),
     width,
     height);
   static function shape(layout:TranslationGizmo, handle:TranslationHandle):TranslationShape {
@@ -32,7 +33,7 @@ class TranslationGizmoTests {
   }
   static function main():Void {
     ScaleGizmoTests.run();
-    var rotationView = camera(), rotationPivot = new GizmoVec3(0, 0, 0);
+    var rotationView = camera(), rotationPivot = new Vec3(0, 0, 0);
     for (rotationBasis in [
       GizmoBasis.world(),
       GizmoBasis.fromQuaternion(0, 0, Math.sin(Math.PI / 12), Math.cos(Math.PI / 12))
@@ -49,12 +50,12 @@ class TranslationGizmoTests {
         var drag = rotation.begin(shape.handle, start.x, start.y, 15);
         check(drag.update(start.x, start.y) == 0, "Rotation grab jumped");
         var axis = rotation.basis.axis(shape.handle), ray = rotationView.rayDirection(start.x, start.y);
-        var hit = rotationView.eye.add(ray.scaled(axis.dot(rotationPivot.subtract(rotationView.eye))
-          / axis.dot(ray))).subtract(rotationPivot);
+        var hit = rotationView.eye.add(ray.scale(axis.dot(rotationPivot.sub(rotationView.eye))
+          / axis.dot(ray))).sub(rotationPivot);
         for (angle in [45.0, 170.0, 190.0, 270.0, 350.0, 370.0]) {
           var rad = angle * Math.PI / 180;
-          var target = rotationView.project(rotationPivot.add(hit.scaled(Math.cos(rad)))
-            .add(axis.cross(hit).scaled(Math.sin(rad))));
+          var target = rotationView.project(rotationPivot.add(hit.scale(Math.cos(rad)))
+            .add(axis.cross(hit).scale(Math.sin(rad))));
           if (target == null) throw "Missing rotation test projection";
           var proposed = drag.update(target.x, target.y);
           check(proposed != null && close(proposed, Math.fround(angle / 15) * 15),
@@ -70,7 +71,7 @@ class TranslationGizmoTests {
       detached.pop();
       check(rotation.shapes().length == 3, "Rotation leaked shapes");
     }
-    var view = camera(), pivot = new GizmoVec3(0, 0, 0), layout = new TranslationGizmo(view, pivot);
+    var view = camera(), pivot = new Vec3(0, 0, 0), layout = new TranslationGizmo(view, pivot);
     check(layout.shapes().length == 6, "Expected three axes and three plane pads");
     var leaked = layout.shapes();
     leaked.pop();
@@ -91,15 +92,15 @@ class TranslationGizmoTests {
         default:
           TranslationGizmo.planeAxes(handle);
       };
-      var expected = axes[0].scaled(0.5);
-      if (axes.length == 2) expected = expected.add(axes[1].scaled(0.3));
+      var expected = axes[0].scale(0.5);
+      if (axes.length == 2) expected = expected.add(axes[1].scale(0.3));
       var startWorld = pivot;
       // Reconstruct the actual initial plane hit, independently, using its ray and known constraint.
       var normal = axes.length
-        == 1 ? view.eye.normalized().subtract(axes[0].scaled(axes[0].dot(view.eye.normalized()))).normalized()
+        == 1 ? view.eye.normalized().sub(axes[0].scale(axes[0].dot(view.eye.normalized()))).normalized()
         : axes[0].cross(axes[1]);
-      var ray = view.rayDirection(origin.x, origin.y), t = normal.dot(pivot.subtract(view.eye)) / normal.dot(ray);
-      startWorld = view.eye.add(ray.scaled(t));
+      var ray = view.rayDirection(origin.x, origin.y), t = normal.dot(pivot.sub(view.eye)) / normal.dot(ray);
+      startWorld = view.eye.add(ray.scale(t));
       var target = view.project(startWorld.add(expected));
       if (target == null) throw "Test motion not projected";
       var proposed = drag.update(target.x, target.y);
@@ -117,11 +118,11 @@ class TranslationGizmoTests {
       rejects(() -> drag.update(0, 0));
       rejects(() -> drag.finish());
     }
-    rejects(() -> new GizmoBasis(new GizmoVec3(2, 0, 0), new GizmoVec3(0, 1, 0), new GizmoVec3(0, 0, 1)));
+    rejects(() -> new GizmoBasis(new Vec3(2, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)));
     rejects(() -> GizmoBasis.fromQuaternion(0, 0, 0, 0));
     rejects(() -> GizmoBasis.fromQuaternion(Math.NaN, 0, 0, 1));
     var basis = GizmoBasis.fromQuaternion(0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8));
-    var localCamera = new GizmoCamera(new GizmoVec3(0, 14, 10), pivot, new GizmoVec3(0, 0, 1), 800, 600);
+    var localCamera = new GizmoCamera(new Vec3(0, 14, 10), pivot, new Vec3(0, 0, 1), 800, 600);
     var oriented = new TranslationGizmo(localCamera, pivot, 90, 8, basis);
     check(oriented.shapes().length == 6, "Missing oriented handles");
     for (handle in [AxisX, AxisY, AxisZ, PlaneXY, PlaneXZ, PlaneYZ]) {
@@ -134,27 +135,27 @@ class TranslationGizmoTests {
       };
       var eye = localCamera.eye.normalized();
       var normal = axes.length
-        == 1 ? eye.subtract(axes[0].scaled(axes[0].dot(eye))).normalized() : axes[0].cross(axes[1]);
+        == 1 ? eye.sub(axes[0].scale(axes[0].dot(eye))).normalized() : axes[0].cross(axes[1]);
       var ray = localCamera.rayDirection(grab.x, grab.y);
-      var start = localCamera.eye.add(ray.scaled(normal.dot(pivot.subtract(localCamera.eye)) / normal.dot(ray)));
-      var movement = axes[0].scaled(0.7);
-      if (axes.length == 2) movement = movement.add(axes[1].scaled(-0.3));
+      var start = localCamera.eye.add(ray.scale(normal.dot(pivot.sub(localCamera.eye)) / normal.dot(ray)));
+      var movement = axes[0].scale(0.7);
+      if (axes.length == 2) movement = movement.add(axes[1].scale(-0.3));
       var target = localCamera.project(start.add(movement));
       if (target == null) throw "Missing oriented target";
       var drag = oriented.begin(handle, grab.x, grab.y, 0.5);
       var zero = drag.update(grab.x, grab.y);
       check(zero != null && close(zero.dot(zero), 0), "Oriented grab jumped");
       var delta = drag.update(target.x, target.y);
-      var expected = axes[0].scaled(0.5);
-      if (axes.length == 2) expected = expected.add(axes[1].scaled(-0.5));
+      var expected = axes[0].scale(0.5);
+      if (axes.length == 2) expected = expected.add(axes[1].scale(-0.5));
       check(delta != null && close(delta.x, expected.x) && close(delta.y, expected.y) && close(delta.z, expected.z),
         "Oriented snapping used World components");
       drag.cancel();
     }
-    var followed = layout.translatedShapes(new GizmoVec3(0.5, 0.0, 0.0));
+    var followed = layout.translatedShapes(new Vec3(0.5, 0.0, 0.0));
     check(followed.length == layout.shapes().length && followed[0].handle == layout.shapes()[0].handle,
       "Following geometry changed captured handles");
-    var followedTip = followed[0].points()[1], expectedTip = view.project(new GizmoVec3(layout.worldSize + 0.5, 0, 0));
+    var followedTip = followed[0].points()[1], expectedTip = view.project(new Vec3(layout.worldSize + 0.5, 0, 0));
     check(expectedTip != null && close(followedTip.x, expectedTip.x) && close(followedTip.y, expectedTip.y),
       "Following geometry ignored absolute World displacement");
     var planeOrigin = center(shape(layout, PlaneXY)), planeDrag = layout.begin(PlaneXY, planeOrigin.x, planeOrigin.y);
@@ -168,17 +169,17 @@ class TranslationGizmoTests {
       "Behind-eye intersection replaced valid displacement");
     check(planeDrag.update(planeOrigin.x, planeOrigin.y) != null, "Constraint did not recover after invalid ray");
     planeDrag.cancel();
-    var offGrid = new TranslationGizmo(view, new GizmoVec3(0.17, 0.29, 0.41)),
+    var offGrid = new TranslationGizmo(view, new Vec3(0.17, 0.29, 0.41)),
       offGridOrigin = center(shape(offGrid,
         AxisX));
     var offGridDrag = offGrid.begin(AxisX, offGridOrigin.x, offGridOrigin.y, 0.5);
     var offGridZero = offGridDrag.update(offGridOrigin.x, offGridOrigin.y);
     check(offGridZero != null && offGridZero.x == 0, "Snapping moved an off-grid pivot on grab");
     offGridDrag.cancel();
-    var nearView = new GizmoCamera(new GizmoVec3(0, -10, 0), pivot, new GizmoVec3(0, 0, 1), 800, 600, 50, 1, 20);
-    check(new TranslationGizmo(nearView, new GizmoVec3(0, -9.5, 0)).shapes().length == 0
+    var nearView = new GizmoCamera(new Vec3(0, -10, 0), pivot, new Vec3(0, 0, 1), 800, 600, 50, 1, 20);
+    check(new TranslationGizmo(nearView, new Vec3(0, -9.5, 0)).shapes().length == 0
       && new TranslationGizmo(nearView,
-      new GizmoVec3(0, 20, 0)).shapes().length == 0,
+      new Vec3(0, 20, 0)).shapes().length == 0,
       "Depth clipping produced pickable handles");
     check(layout.pick(-1, 0) == null && layout.pick(400, 300) == null, "Outside/center pixel selected a handle");
     var scaled = new TranslationGizmo(camera(100), pivot);
@@ -191,16 +192,16 @@ class TranslationGizmoTests {
     var a = center(shape(layout, AxisX)), b = center(shape(highDpi, AxisX));
     check(Math.abs((a.x - 400) - (b.x - 800)) < 3 && Math.abs((a.y - 300) - (b.y - 600)) < 3,
       "Viewport sizing changed logical handle extent");
-    var front = new GizmoCamera(new GizmoVec3(0,
-      -10, 0), pivot, new GizmoVec3(0, 0, 1), 800, 600),
+    var front = new GizmoCamera(new Vec3(0,
+      -10, 0), pivot, new Vec3(0, 0, 1), 800, 600),
       frontLayout = new TranslationGizmo(front,
         pivot);
     for (value in frontLayout.shapes()) check(value.handle != AxisY && value.handle != PlaneXY
       && value.handle != PlaneYZ,
       "Edge-on constraints remained visible/pickable");
-    check(new TranslationGizmo(front, new GizmoVec3(0, -20, 0)).shapes().length == 0,
+    check(new TranslationGizmo(front, new Vec3(0, -20, 0)).shapes().length == 0,
       "Behind-eye pivot generated handles");
-    check(new TranslationGizmo(front, new GizmoVec3(100, 0, 0)).shapes().length == 0,
+    check(new TranslationGizmo(front, new Vec3(100, 0, 0)).shapes().length == 0,
       "Offscreen pivot generated handles");
     var snapOrigin = center(shape(layout, AxisX));
     var snapped = layout.begin(AxisX, snapOrigin.x, snapOrigin.y, 0.5);
@@ -216,8 +217,8 @@ class TranslationGizmoTests {
     rejects(() -> snapped.update(0, 0));
     rejects(() -> layout.begin(AxisX, 400, 300));
     rejects(() -> layout.begin(AxisX, snapOrigin.x, snapOrigin.y, -1));
-    rejects(() -> new GizmoCamera(pivot, pivot, new GizmoVec3(0, 0, 1), 800, 600));
-    rejects(() -> new GizmoCamera(new GizmoVec3(0, 0, 10), pivot, new GizmoVec3(0, 0, 1), 800, 600));
+    rejects(() -> new GizmoCamera(pivot, pivot, new Vec3(0, 0, 1), 800, 600));
+    rejects(() -> new GizmoCamera(new Vec3(0, 0, 10), pivot, new Vec3(0, 0, 1), 800, 600));
     rejects(() -> new TranslationGizmo(view, pivot, Math.NaN));
     Sys.println("Translation gizmo draw/pick, frozen axis/plane constraints, screen sizing, snapping, invalid updates and lifecycle tests passed");
   }

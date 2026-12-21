@@ -3,10 +3,10 @@ package machinekit.hobbing;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import gearkit.Point3;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
+import spatialkit.Vec3;
 
 /** Detailed B-rep from the generating cutter, not an ornamental thread texture.
     One comb-shaped land is lofted, then repeated by the exact gash screw transform.
@@ -25,7 +25,7 @@ class HobSolid {
     }
   }
 
-  public static function retained(points:Array<Point3>, tolerance:Float):Array<Int> {
+  public static function retained(points:Array<Vec3>, tolerance:Float):Array<Int> {
     var keep:Map<Int, Bool> = [];
     keep.set(0, true);
     keep.set(points.length - 2, true);

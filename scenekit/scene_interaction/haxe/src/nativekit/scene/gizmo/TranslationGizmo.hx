@@ -1,27 +1,28 @@
 package nativekit.scene.gizmo;
 
 import nativekit.scene.gizmo.TranslationHandle;
+import spatialkit.Vec3;
 
 private typedef WorldPrimitive = {
   final handle:TranslationHandle;
-  final vertices:Array<GizmoVec3>;
+  final vertices:Array<Vec3>;
 }
 
 /** Immutable translation layout and synchronous handle picker. No scene or UI ownership. */
 class TranslationGizmo {
   public final camera:GizmoCamera;
   public final basis:GizmoBasis;
-  public final pivot:GizmoVec3;
+  public final pivot:Vec3;
   public final worldSize:Float;
   public final hitRadius:Float;
   final geometry:Array<TranslationShape> = [];
   final worldGeometry:Array<WorldPrimitive> = [];
   public function new(camera:GizmoCamera,
-      pivot:GizmoVec3,
+      pivot:Vec3,
       pixels:Float = 90,
       hitRadius:Float = 8,
       basis:Null<GizmoBasis> = null) {
-    if (camera == null || pivot == null || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512
+    if (camera == null || !pivot.isFinite() || !Math.isFinite(pixels) || pixels <= 0 || pixels > 512
       || !Math.isFinite(hitRadius) || hitRadius <= 0 || hitRadius > 64) throw "Invalid translation gizmo layout";
     this.basis = basis == null ? GizmoBasis.world() : basis;
     this.camera = camera;
@@ -31,11 +32,11 @@ class TranslationGizmo {
     worldSize = projected == null ? 0 : camera.worldLength(pivot, pixels);
     if (projected == null || !camera.contains(projected.x,
       projected.y) || !Math.isFinite(worldSize) || worldSize <= 0) return;
-    var eyeDirection = camera.eye.subtract(pivot).normalized();
+    var eyeDirection = camera.eye.sub(pivot).normalized();
     for (handle in [AxisX, AxisY, AxisZ]) {
       var direction = this.basis.axis(handle);
       if (Math.abs(direction.dot(eyeDirection)) > 0.99) continue;
-      var vertices = [pivot.add(direction.scaled(worldSize * 0.16)), pivot.add(direction.scaled(worldSize))];
+      var vertices = [pivot.add(direction.scale(worldSize * 0.16)), pivot.add(direction.scale(worldSize))];
       var points = project(vertices);
       if (points == null) continue;
       var dx = points[1].x - points[0].x, dy = points[1].y - points[0].y;
@@ -47,7 +48,7 @@ class TranslationGizmo {
       var axes = this.basis.planeAxes(handle), normal = axes[0].cross(axes[1]);
       if (Math.abs(normal.dot(eyeDirection)) < 0.2) continue;
       var vertices = [for (pair in [[0.22, 0.22], [0.40, 0.22], [0.40,
-        0.40], [0.22, 0.40]]) pivot.add(axes[0].scaled(pair[0] * worldSize)).add(axes[1].scaled(pair[1] * worldSize))];
+        0.40], [0.22, 0.40]]) pivot.add(axes[0].scale(pair[0] * worldSize)).add(axes[1].scale(pair[1] * worldSize))];
       var points = project(vertices);
       if (points == null) continue;
       var area = 0.0;
@@ -60,7 +61,7 @@ class TranslationGizmo {
       worldGeometry.push({handle: handle, vertices: vertices});
     }
   }
-  function project(values:Array<GizmoVec3>):Null<Array<GizmoPoint>> {
+  function project(values:Array<Vec3>):Null<Array<GizmoPoint>> {
     var out:Array<GizmoPoint> = [];
     for (value in values) {
       var point = camera.project(value);
@@ -71,8 +72,8 @@ class TranslationGizmo {
   }
   public function shapes():Array<TranslationShape> return geometry.copy();
   /** Follow a proposal while retaining pointer-down size, visible handles and camera. */
-  public function translatedShapes(delta:GizmoVec3):Array<TranslationShape> {
-    if (delta == null) throw "Missing translation displacement";
+  public function translatedShapes(delta:Vec3):Array<TranslationShape> {
+    if (!delta.isFinite()) throw "Invalid translation displacement";
     var result:Array<TranslationShape> = [];
     for (primitive in worldGeometry) {
       var points = project(primitive.vertices.map(vertex -> vertex.add(delta)));
@@ -100,17 +101,17 @@ class TranslationGizmo {
     if (handle == null || pick(x, y) != handle) throw "Translation drag must begin on a visible picked handle";
     return new TranslationDrag(camera, pivot, handle, x, y, snap, basis);
   }
-  public static function axis(handle:TranslationHandle):GizmoVec3 return switch handle {
+  public static function axis(handle:TranslationHandle):Vec3 return switch handle {
     case AxisX:
-      new GizmoVec3(1, 0, 0);
+      Vec3.unitX();
     case AxisY:
-      new GizmoVec3(0, 1, 0);
+      Vec3.unitY();
     case AxisZ:
-      new GizmoVec3(0, 0, 1);
+      Vec3.unitZ();
     default:
       throw "Expected translation axis";
   };
-  public static function planeAxes(handle:TranslationHandle):Array<GizmoVec3> return switch handle {
+  public static function planeAxes(handle:TranslationHandle):Array<Vec3> return switch handle {
     case PlaneXY:
       [axis(AxisX), axis(AxisY)];
     case PlaneXZ:

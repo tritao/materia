@@ -1,10 +1,12 @@
 package stockkit.hobbing.errors;
+
 import gearkit.*;
-import stockkit.ring.RingStock;
-import stockkit.ring.RingGrid;
+import spatialkit.Vec3;
 import stockkit.hobbing.GashPass;
-import stockkit.hobbing.HobbingSweep;
 import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingSweep;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
 
 /** Repeats physical rake subtraction and HB4 inspection from a fresh blank for
     every budget run. at() may be ideal motion or recorded HB7 actual observations;
@@ -107,7 +109,7 @@ class HobbingErrorJob {
       }
       if (!found) throw 'unknown hobbing error $id';
     }
-    function warp(p:Point3):Point3 {
+    function warp(p:Vec3):Vec3 {
       var out = p;
       for (source in selected) {
         var fn = source.warp;

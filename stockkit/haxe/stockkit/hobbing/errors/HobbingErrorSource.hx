@@ -1,5 +1,6 @@
 package stockkit.hobbing.errors;
-import gearkit.Point3;
+
+import spatialkit.Vec3;
 import stockkit.hobbing.HobbingAxes;
 import stockkit.hobbing.HobbingPoseOffset;
 
@@ -10,12 +11,12 @@ class HobbingErrorSource {
   public final part:String;
   public final basis:String;
   public final apply:(Float, HobbingAxes) -> HobbingAxes;
-  public final warp:Null<Point3->Point3>;
+  public final warp:Null<Vec3->Vec3>;
   public function new(id:String,
       part:String,
       basis:String,
       apply:(Float, HobbingAxes) -> HobbingAxes,
-      ?warp:Point3->Point3) {
+      ?warp:Vec3->Vec3) {
     if (id == null || id.length == 0
       || part == null || part.length == 0 || basis == null || basis.length == 0) throw "error source needs provenance";
     this.id = id;
@@ -137,7 +138,7 @@ class HobbingErrorSource {
       a) -> a, p -> {
         var r = Math.sqrt(p.x * p.x + p.y * p.y);
         var error = peak * Math.sin(2 * Math.PI * p.z / pitch), scale = r == 0 ? 1 : 1 + error / r;
-        return new Point3(p.x * scale, p.y * scale, p.z);
+        return new Vec3(p.x * scale, p.y * scale, p.z);
       });
   }
   public static function wall(part:String, stiffness:Float, radialForce:Float->Float):HobbingErrorSource {

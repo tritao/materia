@@ -13,7 +13,8 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "haxeon-platform": { "path": "../haxeon/packages/platform" },
-    "haxeon-gpu": { "path": "../haxeon/packages/gpu" }
+    "haxeon-gpu": { "path": "../haxeon/packages/gpu" },
+    "spatialkit": { "path": "../spatialkit" }
   },
   "ffi": {
     "interfaces": [

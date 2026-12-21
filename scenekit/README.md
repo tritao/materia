@@ -81,9 +81,9 @@ also exposes its source root.
 
 ```haxe
 var eye = camera.eyePosition();
-var view = new GizmoCamera(new GizmoVec3(eye[0], eye[1], eye[2]),
-  new GizmoVec3(camera.targetX, camera.targetY, camera.targetZ),
-  new GizmoVec3(0, 0, 1), viewportWidth, viewportHeight,
+var view = new GizmoCamera(new Vec3(eye[0], eye[1], eye[2]),
+  new Vec3(camera.targetX, camera.targetY, camera.targetZ),
+  new Vec3(0, 0, 1), viewportWidth, viewportHeight,
   PerspectiveCamera.FOV_Y, camera.clipNear, camera.clipFar);
 var layout = new TranslationGizmo(view, worldPivot);
 var handle = layout.pick(pointerX, pointerY);

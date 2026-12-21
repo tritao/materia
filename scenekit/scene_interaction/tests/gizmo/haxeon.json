@@ -5,6 +5,9 @@
   "entry": "TranslationGizmoTests",
   "sourceRoots": [".", "../../haxe/src"],
   "scopeSourceRoots": false,
+  "dependencies": {
+    "spatialkit": { "path": "../../../../spatialkit" }
+  },
   "target": "host",
   "outputDir": "build"
 }

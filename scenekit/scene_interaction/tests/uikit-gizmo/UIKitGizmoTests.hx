@@ -1,8 +1,9 @@
+import haxeon.ui.FontCollection;
+import haxeon.ui.core.*;
 import nativekit.scene.gizmo.*;
 import nativekit.scene.gizmo.uikit.*;
 import nativekit.scene.gizmo.uikit.GizmoTool;
-import haxeon.ui.FontCollection;
-import haxeon.ui.core.*;
+import spatialkit.Vec3;
 
 /** Independent consumer: no Beartooth, World, asset, procedural or history imports. */
 class UIKitGizmoTests {
@@ -16,19 +17,19 @@ class UIKitGizmoTests {
   }
   static function main():Void {
     var fonts = FontCollection.create(), overlay = new TransformGizmoOverlay(fonts);
-    var camera = new GizmoCamera(new GizmoVec3(10, 10, 10), new GizmoVec3(0, 0, 0), new GizmoVec3(0, 0, 1), 800, 600);
+    var camera = new GizmoCamera(new Vec3(10, 10, 10), new Vec3(0, 0, 0), new Vec3(0, 0, 1), 800, 600);
     for (tool in [Move, Rotate, Scale]) {
       var key = Std.string(tool);
-      overlay.layout(key, tool, camera, new GizmoVec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      overlay.layout(key, tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.valid(key) && !overlay.valid("stale"), "Adapter admitted a stale generation");
       var shapes = overlay.shapes();
       check(shapes.length > 0, "Missing adapter shapes");
       shapes.pop();
       check(overlay.shapes().length > shapes.length, "Adapter leaked shapes");
       overlay.hover = "X";
-      overlay.layout(key, tool, camera, new GizmoVec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      overlay.layout(key, tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.hover == "X", "Repaint discarded hover");
-      overlay.layout(key + "new", tool, camera, new GizmoVec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
+      overlay.layout(key + "new", tool, camera, new Vec3(0, 0, 0), GizmoBasis.world(), GizmoBasis.world());
       check(overlay.hover == null, "New generation retained stale hover");
       overlay.invalidateSize(800.25, 600.25);
       check(overlay.valid(key + "new"), "Subpixel layout noise invalidated adapter");
