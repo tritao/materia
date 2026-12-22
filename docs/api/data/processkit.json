@@ -10336,6 +10336,19 @@
      ]
     },
     {
+     "name": "CellSignalInputOverride",
+     "kind": "typedef",
+     "file": "processkit/session/haxe/processkit/session/CellSignals.hx",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<EventValue>"
+      }
+     ],
+     "doc": "Measured physical input override taking precedence over cabinet wire publication."
+    },
+    {
      "name": "CellSignals",
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/CellSignals.hx",
@@ -10347,7 +10360,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wires:Array<SceneArtifactCellSignal>, simulationTime:() -> Float, readOutput:(String, String) -> EventValue, publishInput:(String, String, EventValue, std.Int64, std.Int64) -> Void, ?writeOutput:(String, String, EventValue) -> Void)"
+       "signature": "(wires:Array<SceneArtifactCellSignal>, simulationTime:() -> Float, readOutput:(String, String) -> EventValue, publishInput:(String, String, EventValue, std.Int64, std.Int64) -> Void, ?writeOutput:(String, String, EventValue) -> Void, ?measuredInput:(String, String) -> Null<CellSignalInputOverride>)"
       },
       {
        "name": "input",
@@ -12635,6 +12648,18 @@
        "doc": "The builder records a built controller's robot."
       },
       {
+       "name": "addAssemblyRobot",
+       "kind": "method",
+       "signature": "(robot:AssemblyRobot):Void",
+       "doc": "Records an assembly robot (controller-owned or independent mounted tool runtime)."
+      },
+      {
+       "name": "assemblyRobots",
+       "kind": "method",
+       "signature": "():Array<AssemblyRobot>",
+       "doc": "Every built assembly robot in simulation order, including independent mounted tool runtimes."
+      },
+      {
        "name": "robotOf",
        "kind": "method",
        "signature": "(id:String):Null<AssemblyRobot>",
@@ -13082,6 +13107,14 @@
        "static": true,
        "final": true,
        "doc": "Servo gravity compensation of every simulated robot's drives."
+      },
+      {
+       "name": "TOOL_RUNTIMES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Independent removable CAD tool runtimes and their initial mounts."
       },
       {
        "name": "SIGNALS",
@@ -13918,6 +13951,14 @@
        "static": true,
        "final": true,
        "doc": "Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies."
+      },
+      {
+       "name": "TOOL_ROBOTS",
+       "kind": "var",
+       "signature": ":SessionKey<Map<String, {index:Int, robot:AssemblyRobot}>>",
+       "static": true,
+       "final": true,
+       "doc": "Independent mounted CAD tool runtimes by tool channel, overriding controller lookup."
       },
       {
        "name": "new",

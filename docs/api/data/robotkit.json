@@ -23232,6 +23232,59 @@
      ]
     },
     {
+     "name": "RobotMountObservation",
+     "kind": "typedef",
+     "file": "robotkit/sim/haxe/robotkit/simulation/RobotMountObservation.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":nksim_joint"
+      },
+      {
+       "name": "mounted",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "parentBody",
+       "kind": "var",
+       "signature": ":nksim_body"
+      },
+      {
+       "name": "parentPose",
+       "kind": "var",
+       "signature": ":{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "parentRobotIndex",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "rootLinkIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "rootPose",
+       "kind": "var",
+       "signature": ":{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stepIndex",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Physical attachment and poses sampled together on the simulation clock."
+    },
+    {
      "name": "RobotZoneMechanism",
      "kind": "typedef",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
@@ -24044,6 +24097,12 @@
        "kind": "method",
        "signature": "(joint:nksim_joint):Void",
        "doc": "Release an articulated robot mount at a stopped tick boundary, preserving the child's live pose."
+      },
+      {
+       "name": "observeRobotMount",
+       "kind": "method",
+       "signature": "(childRobotIndex:Int):RobotMountObservation",
+       "doc": "A physical mount and its two body poses from one snapshot, including its original clock."
       },
       {
        "name": "objectCarrier",
@@ -25878,6 +25937,29 @@
    "name": "robotkit.tool",
    "types": [
     {
+     "name": "ChangerFeedbackImage",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/tool/ClockedChangerLock.hx",
+     "fields": [
+      {
+       "name": "frames",
+       "kind": "var",
+       "signature": ":Array<SensorFrame>"
+      },
+      {
+       "name": "sourceClockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      }
+     ],
+     "doc": "Controller time and its complete input image; the input frames retain their acquisition times."
+    },
+    {
      "name": "ChangerLock",
      "kind": "interface",
      "file": "robotkit/core/haxe/robotkit/tool/ChangerLock.hx",
@@ -25992,6 +26074,38 @@
        "name": "applyAll",
        "kind": "method",
        "signature": "(records:Array<FiredProcessEvent>):Void"
+      }
+     ]
+    },
+    {
+     "name": "ClockedChangerLock",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/tool/ClockedChangerLock.hx",
+     "implements": [
+      "ChangerLock"
+     ],
+     "doc": "The same measured lock/identity input contract for physical controllers and simulation.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockedInput:String, identityInputs:Array<String>, identities:Map<Int, String>, maximumAgeNs:std.Int64, readImage:() -> ChangerFeedbackImage, command:(Bool, std.Int64) -> Void)"
+      },
+      {
+       "name": "lock",
+       "kind": "method",
+       "signature": "(timestampNs:std.Int64):Void"
+      },
+      {
+       "name": "unlock",
+       "kind": "method",
+       "signature": "(timestampNs:std.Int64):Void"
+      },
+      {
+       "name": "observation",
+       "kind": "method",
+       "signature": "():ChangerLockObservation",
+       "doc": "Return fresh measured lock and tool-identity feedback. A physical adapter\nmust throw when either observation is unavailable or stale; it must not\nreport the last output command or requested tool as physical confirmation."
       }
      ]
     },
