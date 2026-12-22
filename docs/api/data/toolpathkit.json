@@ -2173,9 +2173,51 @@
        "signature": "(machine:MachineBinding)"
       },
       {
+       "name": "tryLower",
+       "kind": "method",
+       "signature": "(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>, ?wireContexts:Map<Int, WireMotionContext>):Result<ToolpathLoweringResult, ToolpathLoweringError>"
+      },
+      {
        "name": "lower",
        "kind": "method",
        "signature": "(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>, ?wireContexts:Map<Int, WireMotionContext>):ToolpathLoweringResult"
+      }
+     ]
+    },
+    {
+     "name": "ToolpathLoweringError",
+     "kind": "enum",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathLoweringError.hx",
+     "doc": "Typed lowering failures returned by `ToolpathLowering.tryLower`.",
+     "fields": [
+      {
+       "name": "MissingWireBinding",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "UnprojectedMachineMove",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "InvalidInput",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "ToolpathLoweringErrors",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathLoweringError.hx",
+     "doc": "Human-readable formatting helpers for `ToolpathLoweringError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:ToolpathLoweringError):String",
+       "static": true
       }
      ]
     },

@@ -2384,6 +2384,12 @@
      "doc": "ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS.",
      "fields": [
       {
+       "name": "tryRead",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
+       "static": true
+      },
+      {
        "name": "read",
        "kind": "method",
        "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
@@ -2525,6 +2531,43 @@
      ]
     },
     {
+     "name": "DxfError",
+     "kind": "enum",
+     "file": "cadkit/haxe/src/cadkit/drawing/DxfError.hx",
+     "doc": "Typed parse and conversion failures returned by `DxfReader.tryRead` and `DxfReader.tryDrawing`.",
+     "fields": [
+      {
+       "name": "InvalidDocument",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "UnsupportedUnits",
+       "kind": "case",
+       "signature": "(code:Int)"
+      },
+      {
+       "name": "UnsupportedContent",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "DxfErrors",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/drawing/DxfError.hx",
+     "doc": "Human-readable formatting helpers for `DxfError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:DxfError):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "DxfGap",
      "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/drawing/DxfContours.hx",
@@ -2642,9 +2685,21 @@
      "doc": "Planar ASCII DXF import. Unsupported cutting entities fail unless the caller requests diagnostics.",
      "fields": [
       {
+       "name": "tryRead",
+       "kind": "method",
+       "signature": "(source:String, ?options:DxfReadOptions):Result<DxfDocument, DxfError>",
+       "static": true
+      },
+      {
        "name": "read",
        "kind": "method",
        "signature": "(source:String, ?options:DxfReadOptions):DxfDocument",
+       "static": true
+      },
+      {
+       "name": "tryDrawing",
+       "kind": "method",
+       "signature": "(document:DxfDocument):Result<Drawing2D, DxfError>",
        "static": true
       },
       {
@@ -21431,17 +21486,41 @@
      ]
     },
     {
+     "name": "SketchSolveOutcomeError",
+     "kind": "enum",
+     "file": "cadkit/haxe/src/cadkit/sketch/SketchSolver.hx",
+     "doc": "Typed outcomes for non-throwing `SketchSolver.trySolve`.",
+     "fields": [
+      {
+       "name": "SolveFailed",
+       "kind": "case",
+       "signature": "(error:SketchSolveError)"
+      },
+      {
+       "name": "Cancelled",
+       "kind": "case",
+       "signature": "(error:EvaluationCancelled)"
+      }
+     ]
+    },
+    {
      "name": "SketchSolver",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchSolver.hx",
      "doc": "Solves a constrained sketch and diagnoses it, entirely in Haxeon. The work\nis split by concern:\n- `SketchLayout`: variables, constraints, validation, scale, starting pose;\n- `SketchEquations`: each constraint kind's residual and analytic Jacobian;\n- `SketchPartition`: parts (constraints sharing variables) and their orderings;\n- `SketchPartSolver`: Levenberg-Marquardt over one part with a sparse Cholesky;\n- `SketchPartDiagnosis`: `ConstraintDiagnosis` per part and the witness pose;\n- `SketchSolveCache`: how parts are recognised across solves.\nThis class only orchestrates: each part is reused from the seed when nothing\nit depends on changed, otherwise solved and diagnosed; reports merge.",
      "fields": [
       {
+       "name": "trySolve",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null, cancellationCheck:Null<() -> Bool> = null, diagnose:Bool = true, ?targets:Map<String, Array<Float>>):Result<SolvedSketch, SketchSolveOutcomeError>",
+       "static": true,
+       "doc": "With `diagnose` false (while dragging), parts that re-solve report their\nprevious diagnosis (`SolveDiagnostic.diagnosed` is then false)."
+      },
+      {
        "name": "solve",
        "kind": "method",
        "signature": "(sketch:ConstrainedSketch, seed:Null<SolvedSketch> = null, cancellationCheck:Null<() -> Bool> = null, diagnose:Bool = true, ?targets:Map<String, Array<Float>>):SolvedSketch",
-       "static": true,
-       "doc": "With `diagnose` false (while dragging), parts that re-solve report their\nprevious diagnosis (`SolveDiagnostic.diagnosed` is then false)."
+       "static": true
       },
       {
        "name": "probe",

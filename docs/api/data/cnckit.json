@@ -1691,6 +1691,12 @@
        "signature": "(controller:CncController, start:Vec3)"
       },
       {
+       "name": "tryInterpret",
+       "kind": "method",
+       "signature": "(blocks:Array<CncBlock>):Result<Array<CncInterpOp>, Array<CncDiagnostic>>",
+       "doc": "Interprets blocks and returns `Err` when any error-severity diagnostic was recorded."
+      },
+      {
        "name": "interpret",
        "kind": "method",
        "signature": "(blocks:Array<CncBlock>):Array<CncInterpOp>"

@@ -7136,6 +7136,43 @@
      ]
     },
     {
+     "name": "IkError",
+     "kind": "enum",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/KinematicGroup.hx",
+     "doc": "Typed inverse-kinematics outcomes returned by `KinematicGroup.trySolveIK`.",
+     "fields": [
+      {
+       "name": "InvalidInput",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "SolverFailure",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "NotConverged",
+       "kind": "case",
+       "signature": "(result:IKResult)"
+      }
+     ]
+    },
+    {
+     "name": "IkErrors",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/KinematicGroup.hx",
+     "doc": "Human-readable formatting helpers for `IkError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:IkError):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "IkMethod",
      "kind": "abstract",
      "file": "robotkit/autonomy/haxe/robotkit/manipulation/IkOptions.hx",
@@ -7594,10 +7631,15 @@
        "doc": "Diagnostic count for this thread (or explicit context), without sharing mutable counters between planners."
       },
       {
+       "name": "trySolveIK",
+       "kind": "method",
+       "signature": "(target:Transform3, seed:Array<Float>, ?options:IkOptions, ?data:KinematicGroupData):Result<IKResult, IkError>",
+       "doc": "Non-throwing inverse kinematics seam returning `Ok(result)` on convergence\nor a typed `IkError` on invalid inputs, solver exceptions, or non-convergence."
+      },
+      {
        "name": "solve",
        "kind": "method",
-       "signature": "(target:Transform3, seed:Array<Float>, ?options:IkOptions, ?data:KinematicGroupData):IKResult",
-       "doc": "Inverse kinematics: joint values that put the tool centre point (or the\nflange, `options.atFlange`) at `target`, in the reference frame, or with\n`options.rootPose` in the world while the base moves too. Within the\ngroup's limits (`lower >= upper` means unlimited). Non-convergence is\nreported, never thrown, also where a swivel is undefined along the way."
+       "signature": "(target:Transform3, seed:Array<Float>, ?options:IkOptions, ?data:KinematicGroupData):IKResult"
       },
       {
        "name": "problem",

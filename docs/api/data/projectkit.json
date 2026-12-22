@@ -561,6 +561,12 @@
        "doc": "Whether `a` and `b` are the same definition: both are valid and save to the same text."
       },
       {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(text:String):Result<AssemblyDefinition, AssemblyDefinitionError>",
+       "static": true
+      },
+      {
        "name": "decode",
        "kind": "method",
        "signature": "(text:String):AssemblyDefinition",
@@ -573,9 +579,21 @@
        "static": true
       },
       {
+       "name": "tryDecodeState",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, text:String):Result<AssemblyStateRecord, AssemblyDefinitionError>",
+       "static": true
+      },
+      {
        "name": "decodeState",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, text:String):AssemblyStateRecord",
+       "static": true
+      },
+      {
+       "name": "tryValidate",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Result<AssemblyDefinition, AssemblyDefinitionError>",
        "static": true
       },
       {
@@ -585,17 +603,29 @@
        "static": true
       },
       {
+       "name": "tryValidateState",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Result<AssemblyStateRecord, AssemblyDefinitionError>",
+       "static": true
+      },
+      {
        "name": "validateState",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Void",
        "static": true
       },
       {
+       "name": "tryValidateStateForValidatedDefinition",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Result<AssemblyStateRecord, AssemblyDefinitionError>",
+       "static": true,
+       "doc": "State boundary for an immutable, already validated and flattened compiled definition."
+      },
+      {
        "name": "validateStateForValidatedDefinition",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Void",
-       "static": true,
-       "doc": "State boundary for an immutable, already validated and flattened compiled definition."
+       "static": true
       },
       {
        "name": "rootOccurrences",
@@ -622,6 +652,43 @@
        "signature": "(boxes:Null<Array<Float>>):Bool",
        "static": true,
        "doc": "One or more boxes of six finite numbers: a centre, then three positive half extents."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyDefinitionError",
+     "kind": "enum",
+     "file": "projectkit/src/materia/assembly/AssemblyDefinitionError.hx",
+     "doc": "Typed decode and validation failures returned by `AssemblyDefinitionCodec.try*`.",
+     "fields": [
+      {
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(found:Int, expected:Int)"
+      },
+      {
+       "name": "CorruptWire",
+       "kind": "case",
+       "signature": "(error:WireError)"
+      },
+      {
+       "name": "ValidationFailed",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyDefinitionErrors",
+     "kind": "class",
+     "file": "projectkit/src/materia/assembly/AssemblyDefinitionError.hx",
+     "doc": "Human-readable formatting helpers for `AssemblyDefinitionError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:AssemblyDefinitionError):String",
+       "static": true
       }
      ]
     },

@@ -634,6 +634,48 @@
      ]
     },
     {
+     "name": "ProbeMotionError",
+     "kind": "enum",
+     "file": "processkit/haxe/processkit/ProbeMotionError.hx",
+     "doc": "Typed planning failures returned by `ProbeMotionPlanner.try*`.",
+     "fields": [
+      {
+       "name": "InvalidInput",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "NoIkSolution",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Collision",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "PlanningFailed",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "ProbeMotionErrors",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/ProbeMotionError.hx",
+     "doc": "Human-readable formatting helpers for `ProbeMotionError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:ProbeMotionError):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ProbeMotionPlanner",
      "kind": "class",
      "file": "processkit/haxe/processkit/ProbeMotionPlanner.hx",
@@ -686,28 +728,48 @@
        "signature": "(q:Array<Float>, contact:Bool = false):Null<ClearanceViolation>"
       },
       {
+       "name": "tryApproach",
+       "kind": "method",
+       "signature": "(target:Transform3, start:Array<Float>, proposals:Int = 1024):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Bounded joint-space detours reach the requested prepared search pose on a proved IK branch."
+      },
+      {
        "name": "approach",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove",
-       "doc": "Bounded joint-space detours reach the requested prepared search pose on a proved IK branch."
+       "signature": "(target:Transform3, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove"
+      },
+      {
+       "name": "tryObservedApproach",
+       "kind": "method",
+       "signature": "(target:Transform3, start:Array<Float>):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Prove continuation from observed joints before requesting any globally discovered branch."
       },
       {
        "name": "observedApproach",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>):CheckedProbeMove",
-       "doc": "Prove continuation from observed joints before requesting any globally discovered branch."
+       "signature": "(target:Transform3, start:Array<Float>):CheckedProbeMove"
+      },
+      {
+       "name": "tryObservedApproachJoints",
+       "kind": "method",
+       "signature": "(goal:Array<Float>, start:Array<Float>):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Prove an observed-branch solution without repeating IK or discovering a detour."
       },
       {
        "name": "observedApproachJoints",
        "kind": "method",
-       "signature": "(goal:Array<Float>, start:Array<Float>):CheckedProbeMove",
-       "doc": "Prove an observed-branch solution without repeating IK or discovering a detour."
+       "signature": "(goal:Array<Float>, start:Array<Float>):CheckedProbeMove"
+      },
+      {
+       "name": "tryApproachJoints",
+       "kind": "method",
+       "signature": "(goal:Array<Float>, start:Array<Float>, proposals:Int = 1024):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Preserve the configuration whose bounded sensing corridor was checked during preparation."
       },
       {
        "name": "approachJoints",
        "kind": "method",
-       "signature": "(goal:Array<Float>, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove",
-       "doc": "Preserve the configuration whose bounded sensing corridor was checked during preparation."
+       "signature": "(goal:Array<Float>, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove"
       },
       {
        "name": "corridorReachable",
@@ -740,16 +802,26 @@
        "doc": "Preserve the named body or joint-bound finding when the deadline-brake proof fails."
       },
       {
+       "name": "tryRetreat",
+       "kind": "method",
+       "signature": "(target:Transform3, start:Array<Float>, speed:Float, goal:Array<Float>):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Withdraw without rotating near contact, then restore the original proved air configuration."
+      },
+      {
        "name": "retreat",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>, speed:Float, goal:Array<Float>):CheckedProbeMove",
-       "doc": "Withdraw without rotating near contact, then restore the original proved air configuration."
+       "signature": "(target:Transform3, start:Array<Float>, speed:Float, goal:Array<Float>):CheckedProbeMove"
+      },
+      {
+       "name": "tryLine",
+       "kind": "method",
+       "signature": "(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):Result<CheckedProbeMove, ProbeMotionError>",
+       "doc": "Straight air motion leaves/refines an already measured contact, with the tool contact margin when requested."
       },
       {
        "name": "line",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):CheckedProbeMove",
-       "doc": "Straight air motion leaves/refines an already measured contact, with the tool contact margin when requested."
+       "signature": "(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):CheckedProbeMove"
       }
      ]
     },
@@ -4546,6 +4618,73 @@
    "name": "processkit.modbus",
    "types": [
     {
+     "name": "ModbusError",
+     "kind": "enum",
+     "file": "processkit/haxe/processkit/modbus/ModbusError.hx",
+     "doc": "Typed transport and protocol failures for `ModbusTcpClient`.",
+     "fields": [
+      {
+       "name": "InvalidConfig",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Disconnected",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "QueueFull",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ClockMovedBackwards",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "UnexpectedTransaction",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "ServerException",
+       "kind": "case",
+       "signature": "(code:Int)"
+      },
+      {
+       "name": "Timeout",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Transport",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "MalformedResponse",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "ModbusErrors",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/modbus/ModbusError.hx",
+     "doc": "Human-readable formatting helpers for `ModbusError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:ModbusError):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ModbusFrame",
      "kind": "class",
      "file": "processkit/haxe/processkit/modbus/ModbusFrame.hx",
@@ -4705,9 +4844,20 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "faultError",
+       "kind": "var",
+       "signature": "(default, null):Null<ModbusError>"
+      },
+      {
        "name": "sentBytes",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "tryConnect",
+       "kind": "method",
+       "signature": "(host:String, port:Int, unit:Int, timeout:Float = 0.5):Result<ModbusTcpClient, ModbusError>",
+       "static": true
       },
       {
        "name": "new",
@@ -4744,6 +4894,11 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "tryPoll",
+       "kind": "method",
+       "signature": "(now:Float):Result<Bool, ModbusError>"
       },
       {
        "name": "poll",
@@ -5123,15 +5278,26 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "faultError",
+       "kind": "var",
+       "signature": "(default, null):Null<MoonrakerError>"
+      },
+      {
        "name": "sentBytes",
        "kind": "var",
        "signature": "(default, null):Int",
        "doc": "Application body bytes submitted (wire headers are owned by the HTTP backend)."
       },
       {
+       "name": "tryCreate",
+       "kind": "method",
+       "signature": "(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false):Result<MoonrakerClient, MoonrakerError>",
+       "static": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false)"
+       "signature": "(host:String, port:Int, events:Null<EventPump>, timeout:Float = 2.0, secure:Bool = false, ?existingClient:HttpClient)"
       },
       {
        "name": "idle",
@@ -5146,10 +5312,22 @@
        "doc": "Sends a request with no body when the ones before it have been answered."
       },
       {
+       "name": "trySendBody",
+       "kind": "method",
+       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\"):Result<Bool, MoonrakerError>"
+      },
+      {
        "name": "sendBody",
        "kind": "method",
        "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\"):Void",
        "doc": "Sends a request with a body of `contentType` (none when null) when the ones before it have been answered."
+      },
+      {
+       "name": "tryJson",
+       "kind": "method",
+       "signature": "(reply:HttpResponse):Result<JsonValue, MoonrakerError>",
+       "static": true,
+       "doc": "The reply's JSON as a typed `Result`."
       },
       {
        "name": "status",
@@ -5226,10 +5404,78 @@
        "signature": "():Void"
       },
       {
+       "name": "tryPoll",
+       "kind": "method",
+       "signature": "(now:Float):Result<Bool, MoonrakerError>",
+       "doc": "Moves the conversation on and returns `Err` when the client faults."
+      },
+      {
        "name": "poll",
        "kind": "method",
        "signature": "(now:Float):Void",
        "doc": "Moves the conversation on: reads what has arrived, answers the request in flight and sends the next."
+      }
+     ]
+    },
+    {
+     "name": "MoonrakerError",
+     "kind": "enum",
+     "file": "processkit/haxe/processkit/moonraker/MoonrakerError.hx",
+     "doc": "Typed transport, HTTP, and protocol failures for `MoonrakerClient`.",
+     "fields": [
+      {
+       "name": "InvalidConfig",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Disconnected",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "QueueFull",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HttpError",
+       "kind": "case",
+       "signature": "(status:Int, reason:String, body:String)"
+      },
+      {
+       "name": "InvalidJson",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Timeout",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Transport",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Protocol",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "MoonrakerErrors",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/moonraker/MoonrakerError.hx",
+     "doc": "Human-readable formatting helpers for `MoonrakerError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:MoonrakerError):String",
+       "static": true
       }
      ]
     },
@@ -9704,9 +9950,20 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "faultError",
+       "kind": "var",
+       "signature": "(default, null):Null<OpenProtocolError>"
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(transport:OpenProtocolTransport, timeout:Float = 0.5)"
+      },
+      {
+       "name": "tryConnect",
+       "kind": "method",
+       "signature": "(host:String, port:Int, timeout:Float = 0.5):Result<OpenProtocolClient, OpenProtocolError>",
+       "static": true
       },
       {
        "name": "connect",
@@ -9725,9 +9982,19 @@
        "signature": "():Bool"
       },
       {
+       "name": "trySelectProgram",
+       "kind": "method",
+       "signature": "(slot:Int):Result<Bool, OpenProtocolError>"
+      },
+      {
        "name": "selectProgram",
        "kind": "method",
        "signature": "(slot:Int):Void"
+      },
+      {
+       "name": "tryEnable",
+       "kind": "method",
+       "signature": "():Result<Bool, OpenProtocolError>"
       },
       {
        "name": "enable",
@@ -9756,9 +10023,81 @@
        "signature": "():Void"
       },
       {
+       "name": "tryPoll",
+       "kind": "method",
+       "signature": "(now:Float):Result<Bool, OpenProtocolError>"
+      },
+      {
        "name": "poll",
        "kind": "method",
        "signature": "(now:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "OpenProtocolError",
+     "kind": "enum",
+     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
+     "doc": "Typed configuration, state, transport, and protocol failures for `OpenProtocolClient`.",
+     "fields": [
+      {
+       "name": "InvalidConfig",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Disconnected",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "InvalidState",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "BacklogFull",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ClockMovedBackwards",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Rejected",
+       "kind": "case",
+       "signature": "(mid:Int, code:Int)"
+      },
+      {
+       "name": "Timeout",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Protocol",
+       "kind": "case",
+       "signature": "(message:String)"
+      },
+      {
+       "name": "Transport",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "OpenProtocolErrors",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
+     "doc": "Human-readable formatting helpers for `OpenProtocolError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:OpenProtocolError):String",
+       "static": true
       }
      ]
     },
