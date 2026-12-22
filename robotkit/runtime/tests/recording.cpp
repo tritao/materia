@@ -96,10 +96,27 @@ int main() {
   std::filesystem::remove(busyPath);
   const std::string mixedPath = "robotkit-recording-foreign.mcap";
   {
+    // mcap::FileWriter passes nullptr to std::fwrite when writing empty ByteArray schemas.
+    struct SafeFileWriter final : mcap::IWritable {
+      std::FILE* file_ = nullptr;
+      uint64_t size_ = 0;
+      ~SafeFileWriter() override { end(); }
+      bool open(const std::string& p) { end(); file_ = std::fopen(p.c_str(), "wb"); return file_ != nullptr; }
+      void handleWrite(const std::byte* data, uint64_t size) override {
+        if (size == 0) return;
+        assert(std::fwrite(data, 1, size, file_) == size);
+        size_ += size;
+      }
+      void flush() override { if (file_) std::fflush(file_); }
+      void end() override { if (file_) { std::fclose(file_); file_ = nullptr; } size_ = 0; }
+      uint64_t size() const override { return size_; }
+    };
+    SafeFileWriter mixedFile;
+    assert(mixedFile.open(mixedPath));
     mcap::McapWriter mixed;
     auto options = mcap::McapWriterOptions("robotkit");
     options.compression = mcap::Compression::None;
-    assert(mixed.open(mixedPath, options).ok());
+    mixed.open(mixedFile, options);
     mcap::Metadata metadata;
     metadata.name = "robotkit";
     metadata.metadata["robotkit.schema_version"] = "9";
