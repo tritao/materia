@@ -1,0 +1,168 @@
+import cnckit.CncCompileResult;
+import cnckit.CncCompiler;
+import cnckit.CncController;
+import cnckit.hotwire.HotWirePostSettings;
+import cnckit.hotwire.HotWireSettings;
+import cnckit.hotwire.HotWireWriter;
+import cnckit.hotwire.MarlinFoamSettings;
+import cnckit.hotwire.MarlinRapidMode;
+import spatialkit.Vec3;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.RuledGeometry;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+
+class MarlinFoamTests {
+  static var checks = 0;
+
+  static function check(ok:Bool, message:String):Void {
+    checks++;
+    if (!ok) throw message;
+  }
+
+  static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) <= 1e-9,
+    '$message: expected $b, got $a');
+
+  static function p(x:Float, y:Float, z:Float):Vec3 return new Vec3(x, y, z);
+
+  static function settings(mode:MarlinRapidMode):HotWireSettings return new HotWireSettings(MarlinFoam,
+    p(0, -0.75, 0),
+    p(0, 0.75, 0),
+    1000,
+    100,
+    0.001,
+    null,
+    null,
+    Voltage,
+    50,
+    new MarlinFoamSettings(0.01, 500, mode));
+
+  static function controller(value:HotWireSettings):CncController return new CncController(HotWire, null, null, value);
+
+  static function read(source:String, value:HotWireSettings):CncCompileResult {
+    var result = CncCompiler.compileDetailed(source, controller(value));
+    check(result.diagnostics.length == 0,
+      'Unexpected Marlin diagnostics: ${[for (d in result.diagnostics) d.toString()]}');
+    return result;
+  }
+
+  static function duration(result:CncCompileResult):Float {
+    var seconds = 0.0;
+    for (op in result.program.ops) switch op {
+      case Move(_, g, feed, _, _):
+        seconds += RuledGeometry.length(g) / feed;
+      case Dwell(t, _):
+        seconds += t;
+      case _:
+    }
+    return seconds;
+  }
+
+  static function reject(source:String, value:HotWireSettings, fragment:String, line:Int = 1):Void {
+    var result = CncCompiler.compileDetailed(source, controller(value)), found = false;
+    for (error in result.diagnostics) if (error.span.line == line && error.message.indexOf(fragment) >= 0) found = true;
+    check(found, 'Missing "$fragment" at line $line: ${[for (e in result.diagnostics) e.toString()]}');
+  }
+
+  static function refuses(action:Void->Void, fragment:String):Void {
+    var message = "";
+    try action() catch (error:Dynamic) message = '$error';
+    check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
+  }
+
+  static function zeros(count:Int):String return [for (_ in 0...count) "0"].join("");
+
+  public static function run():Int {
+    checks = 0;
+    var shared = settings(SharedFeed);
+    near(duration(read("G1 X10 U20 F600", shared)), 2, "foam feed measures the faster tower");
+    near(duration(read("G1 U20 V15 F600", shared)), 2.5, "secondary-only foam feed");
+    near(duration(read("G20\nG1 X1 U2 F60", shared)), 2, "foam inch feed uses the faster pair");
+    near(duration(read("G0 X10 F600\nG1 X20", shared)), 2, "default G0 shares ordinary modal F");
+    near(duration(read("G0 X10", shared)), 1, "initial firmware feed is explicit");
+    var fixed = settings(FixedFeed(0.02)), separate = settings(SeparateFeed(0.02));
+    near(duration(read("G0 X10 F300\nG1 X20", fixed)), 2.5,
+      "fixed G0 ignores its F for travel but updates later G1 feed");
+    near(duration(read("G1 X10 F600\nG0 X20 F300\nG1 X30\nG0 X40", separate)), 6,
+      "variable G0 retains a separate modal feed");
+    near(duration(read("G4 P1500.9", shared)), 1.5, "Marlin P parses integer milliseconds");
+    near(duration(read("G4 P100 S0.2509", shared)), 0.25, "Marlin S seconds overrides P and truncates to milliseconds");
+    near(duration(read("G4 S0.00099999999", shared)), 0.001, "Marlin S uses firmware float rounding");
+    near(duration(read("G4\nM400", shared)), 0, "empty dwell and M400 drain queues without elapsed dwell time");
+    var heat = read("M3 S1000\nM3\nM5", shared), watts:Array<Float> = [];
+    for (op in heat.program.ops) switch op {
+      case Heat(_, Power(w), _, _):
+        watts.push(w);
+      case _:
+    }
+    near(watts[0], 100, "explicit spindle power");
+    near(watts[1], 25, "M3 without S uses firmware startup power, not preceding S");
+    near(watts[2], 0, "M5 heat off");
+    var stops = read("M0\nM1", shared), count = 0;
+    for (op in stops.program.ops) switch op {
+      case ProgramStop(_):
+        count++;
+      case _:
+    }
+    check(count == 2, "Marlin M0 and M1 both pause unconditionally");
+    for (code in ["G93", "G94", "G61", "G54", "G53", "M2", "M30"]) reject(code, shared, "Unsupported Marlin");
+    reject("G21 G91", shared, "one command");
+    reject("X10 F600", shared, "explicit G0/G1");
+    reject("S500", shared, "explicit G0/G1");
+    reject("G1 X10 S500", shared, "parameter S");
+    reject("G4 P-1", shared, "nonnegative");
+    reject("G4 S-1", shared, "timer range");
+    reject("M3 S1001", shared, "output range");
+    var rollback = CncCompiler.compileDetailed("G0 X20 F600\nG91 F300\nG1 X10", controller(shared));
+    check(rollback.diagnostics.length == 1, "invalid command parameters produce one diagnostic");
+    for (op in rollback.program.ops) switch op {
+      case Move(_, g, _, _, source):
+        if (source.line == 3)
+          near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.01,
+            "refused line leaves modal state unchanged");
+      case _:
+    }
+    var failedMove = CncCompiler.compileDetailed("G0 X20 F600\nG91\nG1 X1" + zeros(200) + " F300\nG1 X10",
+      controller(shared));
+    check(failedMove.diagnostics.length == 1 && failedMove.diagnostics[0].span.line == 3,
+      "invalid geometry retains source line");
+    for (op in failedMove.program.ops) switch op {
+      case Move(_, g, feed, _, source):
+        if (source.line == 4) {
+          near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.03,
+            "refused motion restores previous tower position");
+          near(feed, 0.01, "refused motion restores previous modal F");
+        }
+      case _:
+    }
+    var program = new ToolpathProgram([
+      Move(Rapid, shared.geometry([0.0, 0.0, 0.0, 0.0], [0.01, 0.0, 0.02, 0.0]), 0, 0, Provenance.cam(1)),
+      End(Provenance.cam(2))
+    ],
+      new toolpathkit.tool.ToolLibrary(),
+      [new toolpathkit.setup.Setup("1", p(0, 0, 0), null, shared.frame)]);
+    refuses(() -> {
+      HotWireWriter.write(program, controller(shared), [0.0, 0.0, 0.0, 0.0]);
+    }, "explicit guide speed");
+    for (mode in [SharedFeed, FixedFeed(0.02), SeparateFeed(0.02)]) {
+      var value = settings(mode);
+      var text = HotWireWriter.write(program,
+        controller(value),
+        [0.0, 0.0, 0.0, 0.0],
+        new HotWirePostSettings(1e-5, 100000, null, 1e-6, 0.02));
+      check(text.indexOf("G93") < 0 && text.indexOf("G54") < 0 && text.indexOf("G61") < 0 && text.indexOf("M2") < 0
+        && text.indexOf("M30") < 0,
+        "Marlin header/end never use another firmware's commands");
+      near(duration(read(text, value)), 1, "posted explicit G0 rate matches the declared firmware mode");
+    }
+    refuses(() -> {
+      shared.setWorkOffset(54, [0.0, 0.0, 0.0, 0.0]);
+    }, "native coordinates");
+    var optional = new ToolpathProgram([OptionalStop(Provenance.cam(3))], program.tools, program.setups);
+    refuses(() -> {
+      HotWireWriter.write(optional, controller(shared), [0.0, 0.0, 0.0, 0.0]);
+    }, "unconditional");
+    println('Marlin foam tests passed ($checks assertions)');
+    return checks;
+  }
+}

@@ -12,7 +12,13 @@ import toolpathkit.setup.TravelEnvelope;
 class CncWriter {
   public static function write(program:ToolpathProgram, controller:CncController, ?travel:TravelEnvelope):String {
     if (program == null || controller == null) throw "G-code export needs a program and controller";
+    if (controller.dialect == HotWire) throw "Hot-wire G-code needs its dedicated tower-coordinate post";
     var ops = program.ops;
+    for (op in ops) switch op {
+      case Move(_, Ruled(_, _), _, _, span), MachineMove(_, Ruled(_, _), _, _, span):
+        throw 'CNC export line ${span.line}: ruled paths need a hot-wire post';
+      case _:
+    }
     var printing = toolpathkit.path.PrinterOps.first(ops);
     if (printing
       != null)

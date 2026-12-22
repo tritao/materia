@@ -11,6 +11,8 @@ class CncController {
   public final toolLibrary:ToolLibrary;
   /** Filament and firmware-retract settings; present exactly for the printer dialect. */
   public final printer:Null<PrinterSettings>;
+  /** Four-axis hot-wire settings; present exactly for the hot-wire dialect. */
+  public final hotwire:Null<cnckit.hotwire.HotWireSettings>;
   /**
     The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never
     interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
@@ -19,10 +21,13 @@ class CncController {
   final hTools:Map<Int, Int> = new Map();
   final dTools:Map<Int, Int> = new Map();
 
-  public function new(?dialect:CncDialect = LinuxCnc, ?toolLibrary:ToolLibrary, ?printer:PrinterSettings) {
-    if (dialect == LinuxCnc && printer != null) throw "only a printer controller has printer settings";
+  public function new(?dialect:CncDialect = LinuxCnc,
+      ?toolLibrary:ToolLibrary, ?printer:PrinterSettings, ?hotwire:cnckit.hotwire.HotWireSettings) {
+    if (dialect != Printer && printer != null) throw "only a printer controller has printer settings";
+    if ((dialect == HotWire) != (hotwire != null)) throw "Hot-wire controller needs explicit wire settings";
     this.dialect = dialect;
     this.printer = dialect == Printer ? (printer == null ? new PrinterSettings() : printer) : null;
+    this.hotwire = hotwire;
     this.toolLibrary = toolLibrary == null ? new ToolLibrary() : toolLibrary;
     for (code in 54...60) offsets.set(code, [0.0, 0.0, 0.0]);
     homes.set(28, [0.0, 0.0, 0.0]);
@@ -46,6 +51,8 @@ class CncController {
         number + 53;
       case Printer:
         throw "a printer controller has no work offsets";
+      case HotWire:
+        number + 53;
     };
   }
 
@@ -56,6 +63,7 @@ class CncController {
   }
 
   public function setWorkOffset(code:Int, x:Float, y:Float, z:Float):Void {
+    if (hotwire != null) throw "Set four-axis work offsets on the hot-wire settings";
     setupId(code);
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) throw "CNC work offset needs finite XYZ";
     offsets.set(code, [x, y, z]);

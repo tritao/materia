@@ -632,6 +632,9 @@ class CncKitTests {
     rejects(travelMachine, "G21 F600 G3 X10 Y0 I5 J0", "Y travel");
     writerRoundTrip();
     assertions += PrinterGcodeTests.run();
+    assertions += HotWireGcodeTests.run();
+    assertions += HotWirePostTests.run();
+    assertions += MarlinFoamTests.run();
     println('CncKit tests passed ($assertions assertions)');
   }
 

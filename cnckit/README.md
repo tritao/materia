@@ -23,6 +23,13 @@ var result = CncCompiler.compileDetailed(source, controller, start,
 var lowered = ToolpathMotion.lower(result.program, binding);
 ```
 
+## Hot-wire G-code
+
+`CncDialect.HotWire` reads and writes four-axis hot-wire foam-cutter G-code
+across Mach3, LinuxCNC, grblHAL, FluidNC, and Marlin (`FOAMCUTTER_XYUV`).
+See [HOT_WIRE_CONTROLLERS.md](HOT_WIRE_CONTROLLERS.md) for the verified
+axis, feed, dwell, and power contracts.
+
 ## Printer G-code
 
 `CncDialect.Printer` reads and writes the Marlin, Klipper and RepRap family.

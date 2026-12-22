@@ -323,6 +323,26 @@ class PrinterGcodeTests {
     check(failed.length == 2, "LinuxCNC refuses E words and M104: " + failed);
     // The LinuxCNC writer never sees a printer program (AM1), and the printer writer refuses CNC operations.
     var span = Provenance.cam(1);
+    var wire = new ToolpathProgram([
+      ToolpathOp.Move(Cut,
+        Ruled(Line(new Vec3(0, 0, 0), new Vec3(1, 0, 0)), Line(new Vec3(0, 0, 1), new Vec3(0.5, 0, 1))),
+        0.01,
+        0,
+        span)
+    ],
+      new ToolLibrary(),
+      [
+        new Setup("wire",
+          new Vec3(0, 0, 0),
+          null,
+          new toolpathkit.setup.WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0, 1))
+      ]);
+    var wireError = "";
+    try CncWriter.write(wire, new CncController(LinuxCnc)) catch (error:Dynamic) wireError = '$error';
+    check(wireError.indexOf("hot-wire post") >= 0, "CNC post cannot silently drop a wire station: " + wireError);
+    wireError = "";
+    try PrinterWriter.write(wire, controller()) catch (error:Dynamic) wireError = '$error';
+    check(wireError.indexOf("wire station") >= 0, "printer post cannot silently drop a wire station: " + wireError);
     var cncOnly = new ToolpathProgram([ToolpathOp.Spindle(Clockwise, 1000, span)],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);

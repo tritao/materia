@@ -1,0 +1,215 @@
+package cnckit.hotwire;
+
+import cnckit.CncController;
+import cnckit.CncWriter;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.RuledGeometry;
+import toolpathkit.path.RuledGeometry.StationPoints;
+import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.WireSet;
+
+/**
+  Four linear tower coordinates with the controller's feed words. Curves become
+  synchronized chords with conservative face/tower bounds. Initial axes
+  are explicit: export never invents an approach to a discontinuous path.
+**/
+class HotWireWriter {
+  public static function write(program:ToolpathProgram,
+      controller:CncController, initial:Array<Float>, ?options:HotWirePostSettings):String {
+    var rawSettings = controller.hotwire;
+    if (rawSettings == null) throw "Hot-wire export needs a program and configured controller";
+    final settings:HotWireSettings = rawSettings;
+    HotWireSettings.requireAxes(initial);
+    var budget = options == null ? new HotWirePostSettings() : options;
+    var frame = ToolpathFrame.of(program), letters = settings.axisLetters(), offset = settings.workOffset(54);
+    var marlin = settings.marlin;
+    var lines = marlin != null ? ["G21", "G90", "M5"] : [
+      settings.needsMotionFlush() ? "G21 G90 G93 G54" : "G21 G90 G61 G93 G54",
+      "M5"
+    ];
+    var current = initial.copy(), segments = 0, ended = false;
+    for (setup in program.setups) {
+      var wire = setup.wireFrame;
+      if (wire == null || Math.abs(wire.direction.x) > 1e-10 || Math.abs(wire.direction.z) > 1e-10)
+        throw "Hot-wire tower export needs material planes parallel to the tower planes";
+      var declared = setup.wireSet == null ? WireSet.single() : setup.wireSet;
+      if (declared.count != settings.wires.count)
+        throw "Hot-wire export wire count differs from controller configuration";
+      var actual = settings.wires.offsets, wanted = declared.offsets;
+      for (i in 0...actual.length) if (wire.vector(wanted[i]).distanceTo(settings.frame.vector(actual[i])) > 1e-9)
+        throw "Hot-wire export wire order or offsets differ from controller configuration";
+    }
+    if (settings.flavour == LinuxCnc && letters.join("") == "XYUV") {
+      // AXIS foam preview displays tower planes in its own Z direction.
+      lines.push('(AXIS,XY_Z_POS,${decimal(settings.left.y * 1000)})');
+      lines.push('(AXIS,UV_Z_POS,${decimal(settings.right.y * 1000)})');
+    }
+    function dwell(seconds:Float):Void {
+      if (!Math.isFinite(seconds) || seconds < 0) throw "Hot-wire dwell needs finite nonnegative seconds";
+      var text = decimal(seconds / settings.dwellPSeconds);
+      var represented = settings.dwellSeconds(Float.parse(text).unwrapOr(Float.NaN));
+      if (Math.abs(represented - seconds) > Math.max(1e-9, budget.relativeTimeTolerance * seconds))
+        throw "Hot-wire dwell exceeds decimal time precision";
+      lines.push('G4 P$text');
+    }
+    for (op in program.ops) {
+      if (ended) throw "Hot-wire export has operations after program end";
+      frame.advance(op);
+      switch op {
+        case Move(kind, geometry, speed, _, _), MachineMove(kind, geometry, speed, _, _):
+          var machine = switch op {
+            case MachineMove(_, _, _, _, _):
+              true;
+            case _:
+              false;
+          };
+          var wireFrame = frame.setup.wireFrame;
+          if (wireFrame == null) throw "Hot-wire export needs a wire frame";
+          var length = RuledGeometry.length(geometry), start = axes(frame.wirePoints(geometry, 0, machine), settings);
+          for (distance in [0.0, length]) {
+            var pair = RuledGeometry.pointsAt(geometry, distance);
+            if (Math.abs(pair.a.z - wireFrame.stationA) > 1e-12 || Math.abs(pair.b.z - wireFrame.stationB) > 1e-12)
+              throw "Hot-wire geometry is outside its declared material station planes";
+          }
+          for (i in 0...4) if (Math.abs(start[i] - current[i]) > Math.min(1e-8, budget.tolerance / 16))
+            throw "Discontinuous hot-wire path: initial/previous tower coordinates do not match its start";
+          var rapid = kind == Rapid || kind == Link || kind == Retract;
+          if (!rapid && (!(speed > 0) || !Math.isFinite(speed))) throw "Hot-wire feed needs positive finite speed";
+          var beginning = frame.wirePoints(geometry, 0, machine),
+            finish = frame.wirePoints(geometry, length, machine);
+          var span = beginning.b.y - beginning.a.y;
+          if (!(Math.abs(span) > 1e-12)) throw "Hot-wire stations must be apart along the towers";
+          for (pair in [beginning, finish])
+            if (Math.abs(pair.a.y - beginning.a.y) > 1e-10 || Math.abs(pair.b.y - beginning.b.y) > 1e-10)
+              throw "Hot-wire material planes must remain fixed";
+          var gainA = 1.0, gainB = 1.0;
+          for (guide in [settings.left, settings.right]) {
+            var t = (guide.y - beginning.a.y) / span;
+            gainA = Math.max(gainA, Math.abs(1 - t));
+            gainB = Math.max(gainB, Math.abs(t));
+          }
+          var sides = RuledGeometry.sides(geometry);
+          var pieces = Math.max(chords(sides.a, budget.tolerance / (4 * gainA)),
+            chords(sides.b, budget.tolerance / (4 * gainB))).toInt();
+          if (pieces > budget.maxSegments - segments) throw "Hot-wire chord subdivision exceeds the segment budget";
+          var seconds = rapid ? 0.0 : length / speed / pieces;
+          var rapidSpeed:Null<Float> = budget.rapidGuideSpeed;
+          if (marlin != null && rapid) switch marlin.rapid {
+            case FixedFeed(fixed):
+              if (rapidSpeed != null && Math.abs(rapidSpeed - fixed) > 1e-12)
+                throw "Post rapid speed differs from fixed Marlin G0_FEEDRATE";
+              rapidSpeed = fixed;
+            case _:
+              if (rapidSpeed == null) throw "Marlin rapid export needs explicit guide speed";
+          }
+          var previous = current.copy();
+          for (i in 1...pieces + 1) {
+            var distance = i == pieces ? length : length * (i / pieces);
+            var q = axes(frame.wirePoints(geometry, distance, machine), settings);
+            var text = rapid ? "G0" : "G1", represented:Array<Float> = [];
+            for (axis in 0...4) {
+              var value = decimal((q[axis] - offset[axis]) * 1000);
+              text += ' ${letters[axis]}$value';
+              represented.push(Float.parse(value).unwrapOr(Float.NaN) / 1000 + offset[axis]);
+            }
+            // Reserve half the requested tolerance for decimal roundoff,
+            // including amplification back from towers to material faces.
+            var quantization = 0.0;
+            for (axis in 0...4) quantization = Math.max(quantization, Math.abs(represented[axis] - q[axis]));
+            var materialGain = 1.0;
+            for (y in [beginning.a.y, beginning.b.y]) {
+              var t = (y - settings.left.y) / (settings.right.y - settings.left.y);
+              materialGain = Math.max(materialGain, Math.abs(1 - t) + Math.abs(t));
+            }
+            if (Math.sqrt(2) * quantization * materialGain > budget.tolerance / 2)
+              throw "Hot-wire coordinates exceed decimal geometry precision";
+            var moved = false;
+            for (axis in 0...4) if (represented[axis] != previous[axis]) moved = true;
+            if (!rapid || marlin != null) {
+              if (!moved) throw "Hot-wire feed chord collapses at decimal coordinate precision";
+              var f = 60 / seconds;
+              if (marlin != null) {
+                if (rapid) {
+                  if (rapidSpeed == null) throw "Marlin rapid needs guide speed";
+                  f = rapidSpeed * 60000;
+                } else f = settings.feedDistance(previous, represented) * 60000 / seconds;
+              }
+              var word = decimal(f), parsed = Float.parse(word).unwrapOr(Float.NaN);
+              if (!(parsed > 0) || Math.abs(f - parsed) > budget.relativeTimeTolerance * f)
+                throw "Hot-wire inverse feed exceeds decimal time precision";
+              text += ' F$word';
+            }
+            lines.push(text);
+            if (settings.needsMotionFlush()) lines.push("G4 P0");
+            previous = represented;
+          }
+          current = axes(finish, settings);
+          segments += pieces;
+        case Heat(name, Power(watts), wait, _):
+          if (name != "wire") throw "Hot-wire post has one configured wire supply";
+          var s = settings.sForPower(watts), word = decimal(s);
+          if (Math.abs(settings.power(Float.parse(word).unwrapOr(Float.NaN)) - watts) > Math.max(1e-8, 1e-6 * watts))
+            throw "Hot-wire S exceeds decimal power precision";
+          lines.push(watts == 0 ? "M5" : 'M3 S$word');
+          if (wait) {
+            var settle = budget.settleSeconds;
+            if (settle == null) throw "Hot-wire output wait needs explicit controller settling seconds";
+            dwell(settle);
+          }
+        case Dwell(seconds, _):
+          dwell(seconds);
+        case ProgramStop(_):
+          lines.push("M0");
+        case OptionalStop(_):
+          if (marlin != null) throw "Marlin M1 is unconditional; optional stops cannot be represented";
+          lines.push("M1");
+        case SetSetup(_, _):
+        case End(_):
+          lines.push("M5");
+          lines.push(marlin == null ? "M2" : "M400");
+          ended = true;
+        case _:
+          throw "Operation cannot be represented by the hot-wire post";
+      }
+    }
+    if (!ended) {
+      lines.push("M5");
+      lines.push(marlin == null ? "M2" : "M400");
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  /** The line's intersection with the two guide planes, minus guide datums. */
+  public static function axes(pair:StationPoints, settings:HotWireSettings):Array<Float> {
+    var span = pair.b.y - pair.a.y;
+    if (!Math.isFinite(span) || Math.abs(span) <= 1e-12) throw "Hot-wire line must cross both guide planes";
+    var result:Array<Float> = [];
+    for (guide in [settings.left, settings.right]) {
+      var t = (guide.y - pair.a.y) / span;
+      result.push(pair.a.x + t * (pair.b.x - pair.a.x) - guide.x);
+      result.push(pair.a.z + t * (pair.b.z - pair.a.z) - guide.z);
+    }
+    HotWireSettings.requireAxes(result);
+    return result;
+  }
+
+  static function chords(side:PathGeometry, tolerance:Float):Int return switch side {
+    case Line(_, _):
+      1;
+    case Arc(_, radius, _, sweep):
+      var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, tolerance / (2 * radius)))));
+      var count = Math.ceil(Math.abs(sweep) / step);
+      if (!Math.isFinite(count) || count > 2147483646) throw "Hot-wire chord subdivision exceeds its finite budget";
+      Math.max(1, count).toInt();
+    case _:
+      throw "Hot-wire post needs paired planar lines or arcs";
+  };
+
+  static function decimal(value:Float):String {
+    var text = CncWriter.number(value);
+    if (text.indexOf("e") >= 0 || text.indexOf("E") >= 0) throw "Hot-wire value exceeds fixed decimal precision";
+    return text;
+  }
+}

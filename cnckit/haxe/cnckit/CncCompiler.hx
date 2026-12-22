@@ -18,6 +18,11 @@ class CncCompiler {
   public static function compileDetailed(source:String,
       controller:CncController, ?start:Vec3, ?travel:TravelEnvelope):CncCompileResult {
     if (controller == null) throw "CNC compiler needs a controller";
+    if (controller.dialect == HotWire) {
+      if (start != null || travel != null)
+        throw "Hot-wire import needs four-axis start/travel through its wire binding";
+      return compileHotWire(source, controller);
+    }
     var initial = start == null ? new Vec3(0.0, 0.0, 0.0) : start;
     if (!Math.isFinite(initial.x)
       || !Math.isFinite(initial.y) || !Math.isFinite(initial.z)) throw "CNC start needs finite XYZ";
@@ -78,6 +83,28 @@ class CncCompiler {
       return a.span.column - b.span.column;
     });
     return new CncCompileResult(new ToolpathProgram(ops, controller.toolLibrary, setups), diagnostics);
+  }
+
+  /**
+    Tower coordinates use their installed guide-zero datums. Imported
+    stations are at the tower planes, with work offsets resolved.
+  **/
+  public static function compileHotWire(source:String,
+      controller:CncController, ?start:Array<Float>):CncCompileResult {
+    var settings = controller.hotwire;
+    if (settings == null) throw "Hot-wire import needs a configured hot-wire controller";
+    var setup = new Setup("1", new Vec3(0, 0, 0), null, settings.frame, settings.wires);
+    if (source == null) return new CncCompileResult(new ToolpathProgram([], controller.toolLibrary, [setup]),
+      [new CncDiagnostic(Error, "CNC_NULL_SOURCE", new Provenance(1, 1, 0), "CNC source must not be null")]);
+    var parsed = CncLexer.parse(source, HotWire);
+    var interpreter = new cnckit.hotwire.HotWireInterpreter(settings, start == null ? [0.0, 0.0, 0.0, 0.0] : start);
+    var ops = interpreter.interpret(parsed.blocks), diagnostics = parsed.diagnostics.concat(interpreter.diagnostics);
+    if (ops.length == 0 && diagnostics.length == 0) diagnostics.push(new CncDiagnostic(Error,
+      "CNC_EMPTY",
+      new Provenance(1, 1, 0),
+      "G-code contains no executable motion or barrier"));
+    diagnostics.sort((a, b) -> a.span.line == b.span.line ? a.span.column - b.span.column : a.span.line - b.span.line);
+    return new CncCompileResult(new ToolpathProgram(ops, controller.toolLibrary, [setup]), diagnostics);
   }
 
   /** Printer G-code: one setup at the machine origin, markers and comments kept. */
