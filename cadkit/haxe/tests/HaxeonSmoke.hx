@@ -525,7 +525,7 @@ class HaxeonSmoke {
       || selectedDocument.lastRemapReport.remapped < 2) return 83;
 
     var selectedSerialized = DocumentCodec.encode(selectedDocument);
-    if (selectedSerialized.indexOf("\"edges\"") < 0) return 84;
+    if (selectedSerialized.indexOf("\"4:edges\"") < 0) return 84;
     var loadedSelected = DocumentCodec.decode(selectedSerialized);
     if (loadedSelected.featureCount() != 3) return 85;
     var loadedSelectedFillet:FilletFeature = cast loadedSelected.featureAt(1);
