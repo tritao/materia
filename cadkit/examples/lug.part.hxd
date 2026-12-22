@@ -1,0 +1,23 @@
+part "Pivot lug" #aa03 {
+  constrained "Outline" #a1 {
+    point #10 { x = 0mm y = -20mm }
+    point #11 { x = -56mm y = -20mm }
+    point #12 { x = -56mm y = 20mm }
+    point #13 { x = 0mm y = 20mm }
+    point #14 { x = 0mm y = 0mm }
+    line #21 { start = "10" end = "11" }
+    line #22 { start = "11" end = "12" }
+    line #23 { start = "12" end = "13" }
+    arc #24 { center = "14" start = "10" end = "13" }
+    circle #25 { center = "14" radius = 7mm }
+    fixed #31 { point = "10" }
+    fixed #32 { point = "13" }
+    fixed #33 { point = "14" }
+    horizontal #34 { line = "21" }
+    horizontal #35 { line = "23" }
+    vertical #36 { line = "22" }
+    distance "Reach" #41 { start = "10" end = "11" length = 60mm }
+    radius "Pin" #42 { entity = "25" length = 8mm }
+  }
+  extrude "Body" #b1 { source = "a1" amount = 12mm }
+}

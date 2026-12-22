@@ -3,6 +3,19 @@
 Headless CAD core with a C ABI and OCCT underneath. NativeKit and Haxeon are
 integration layers above `cadkit-core`; they are not core dependencies.
 
+## HXD parts
+
+Open the [mounting plate](examples/mounting-plate.part.hxd) or [pivot lug](examples/lug.part.hxd) with
+`cadkit.parametric.DocumentHxd.parse(source)`. Both use the [generated part contract](schemas/parametric.schema.hxd).
+The lug uses a `constrained` feature. Points, entities and constraints carry persistent IDs.
+Line and arc endpoints refer to point IDs within that sketch. An arc also names a center point
+and defaults to counterclockwise travel. This matches the authored model in `SketchEditor`.
+
+Point coordinates and circle radii seed the solver. In the example, `distance "Reach" #41`
+moves the straight edge from its initial −56 mm to −60 mm. Changing its `length` to 75 mm
+leaves the authored coordinates intact. Nested constraint changes rebuild the projection,
+while ordinary feature parameters can still use incremental recomputation.
+
 ## Build the first smoke test
 
 ```sh

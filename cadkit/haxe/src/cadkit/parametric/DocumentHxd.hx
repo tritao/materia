@@ -8,6 +8,7 @@ import cadkit.parametric.DocumentHxdSchema.HxdPartBlock;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBody;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBoolean;
 import cadkit.parametric.DocumentHxdSchema.HxdPartChamfer;
+import cadkit.parametric.DocumentHxdSchema.HxdPartConstrained;
 import cadkit.parametric.DocumentHxdSchema.HxdPartCylinder;
 import cadkit.parametric.DocumentHxdSchema.HxdPartExtrude;
 import cadkit.parametric.DocumentHxdSchema.HxdPartFillet;
@@ -415,6 +416,7 @@ class DocumentHxd {
         [for (p in prev.param) projectParam(p, evaluator, dirty)],
         [for (b in prev.body) projectBody(b, evaluator, dirty)],
         [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
+        prev.constrained,
         prev.profile,
         [for (b in prev.block) projectBlock(b, evaluator, dirty)],
         [for (c in prev.cylinder) projectCylinder(c, evaluator, dirty)],
@@ -436,6 +438,7 @@ class DocumentHxd {
       prev.output,
       prev.active,
       [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
+      prev.constrained,
       prev.profile,
       [for (b in prev.block) projectBlock(b, evaluator, dirty)],
       [for (c in prev.cylinder) projectCylinder(c, evaluator, dirty)],
@@ -599,6 +602,7 @@ class DocumentHxd {
     // Index all typed feature structs by their 2-segment block path so we can compile
     // in exact source authoring order (walking binding.document.roots[0].children).
     final sketches = new Map<String, HxdPartSketch>();
+    final constrained = new Map<String, HxdPartConstrained>();
     final profiles = new Map<String, HxdPartProfile>();
     final blocks = new Map<String, HxdPartBlock>();
     final cylinders = new Map<String, HxdPartCylinder>();
@@ -611,6 +615,7 @@ class DocumentHxd {
     final bodies = new Map<String, HxdPartBody>();
 
     function indexFeatures(s:Array<HxdPartSketch>,
+        cs:Array<HxdPartConstrained>,
         p:Array<HxdPartProfile>,
         b:Array<HxdPartBlock>,
         c:Array<HxdPartCylinder>,
@@ -621,6 +626,7 @@ class DocumentHxd {
         ch:Array<HxdPartChamfer>,
         bo:Array<HxdPartBoolean>):Void {
       for (item in s) sketches.set(headerPath(item.header), item);
+      for (item in cs) constrained.set(headerPath(item.header), item);
       for (item in p) profiles.set(headerPath(item.header), item);
       for (item in b) blocks.set(headerPath(item.header), item);
       for (item in c) cylinders.set(headerPath(item.header), item);
@@ -633,6 +639,7 @@ class DocumentHxd {
     }
 
     indexFeatures(part.sketch,
+      part.constrained,
       part.profile,
       part.block,
       part.cylinder,
@@ -645,6 +652,7 @@ class DocumentHxd {
     for (body in part.body) {
       bodies.set(headerPath(body.header), body);
       indexFeatures(body.sketch,
+        body.constrained,
         body.profile,
         body.block,
         body.cylinder,
@@ -738,6 +746,15 @@ class DocumentHxd {
               data.height.amount / mmPerUnit,
               plane,
               data.radius.amount / mmPerUnit));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
+            };
+          case "constrained":
+            final data = constrained.get(path);
+            if (data == null) throw new ParametricError('Missing bound constrained sketch at $path');
+            final plane = resolvePlane(data.plane, data.x.amount / mmPerUnit, data.y.amount / mmPerUnit,
+              data.z.amount / mmPerUnit);
+            final feat = cadDoc.add(HxdSketch.build(data, plane, mmPerUnit));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
             };

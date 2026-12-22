@@ -247,7 +247,28 @@ part "Turned Bushing" #b001 {
     return count;
   }
 
+  static function constrainedProfile():Void {
+    final source = Embed.text("../../examples/lug.part.hxd");
+    final lug = DocumentHxd.parse(source).unwrap();
+    defer lug.close();
+    near(lug.result().volume(), (60 * 40 + Math.PI * (200 - 64)) * 12, "solved reach and pin radius");
+    final edited = lug.editField("41", "length", Units.lengthMm(75)).unwrap();
+    defer edited.close();
+    near(edited.result().bounds().get_min().get_x(), -75, "edited reach");
+    check(edited.source == source.replace("60mm", "75mm"), "preserve solver seeds and other fields");
+    check(edited.editField("41", "length", Units.lengthMm(-5)).isErr(), "reject negative distance");
+    near(edited.result().bounds().get_min().get_x(), -75, "failed solve preserves accepted projection");
+    check(DocumentHxd.parse(source.replace('line = "21"', 'line = "10"')).isErr(), "reject wrong entity kind");
+    check(DocumentHxd.parse(source.replace("point #10", "point")).isErr(), "require persistent IDs");
+    check(DocumentHxd.parse(source.replace("fixed #31", 'fixed #30 { point = "11" } fixed #31')).isErr(),
+      "reject conflicting constraints");
+    final driven = DocumentHxd.parse(source.replace("8mm", "distance.reach.length / 6")).unwrap();
+    defer driven.close();
+    near(driven.result().volume(), (60 * 40 + Math.PI * (200 - 100)) * 12, "formula-driven pin");
+  }
+
   public static function run():Void {
+    constrainedProfile();
     occtSolidParityAndIncrementalEdit();
     setFieldRenameAndMove();
     profileRevolveBlockAndUnits();

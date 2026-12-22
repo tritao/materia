@@ -1,0 +1,43 @@
+package cadkit.parametric;
+
+import cadkit.modeling.Plane;
+import cadkit.parametric.DocumentHxdSchema.HxdPartConstrained;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+import std.schema.BlockHeader;
+
+/** Project the typed part schema onto the same authored model used by SketchEditor. */
+class HxdSketch {
+  static function id(header:BlockHeader):String {
+    return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
+  }
+
+  public static function build(data:HxdPartConstrained, plane:Plane, mmPerUnit:Float):ConstrainedSketchFeature {
+    final sketch = new ConstrainedSketch(plane);
+    for (p in data.point)
+      sketch.addPoint(new SketchPoint(id(p.header), p.x.amount / mmPerUnit, p.y.amount / mmPerUnit));
+    for (l in data.line)
+      sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end));
+    for (a in data.arc)
+      sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise));
+    for (c in data.circle)
+      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.amount / mmPerUnit));
+
+    for (c in data.fixed) sketch.addConstraint(SketchConstraint.fixed(id(c.header), c.point));
+    for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
+    for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
+    for (c in data.distance)
+      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.amount / mmPerUnit));
+    for (c in data.radius)
+      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.amount / mmPerUnit));
+    for (c in data.parallel) sketch.addConstraint(SketchConstraint.parallel(id(c.header), c.first, c.second));
+    for (c in data.perpendicular) sketch.addConstraint(SketchConstraint.perpendicular(id(c.header), c.first, c.second));
+    for (c in data.equal) sketch.addConstraint(SketchConstraint.equal(id(c.header), c.first, c.second));
+    for (c in data.tangent) sketch.addConstraint(SketchConstraint.tangent(id(c.header), c.first, c.second));
+    for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
+    return new ConstrainedSketchFeature(sketch);
+  }
+}
