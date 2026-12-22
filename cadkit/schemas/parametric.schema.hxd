@@ -91,6 +91,7 @@ schema "part" {
     labels = 0
     field "source" { type = "String" }
     field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
     field "edge_position" { type = "String" required = false }
     field "edge_axis" { type = "List<Float>" required = false }
@@ -348,6 +349,7 @@ schema "part" {
     field "source" { type = "String" }
     field "radius" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
     field "edge_position" { type = "String" required = false }
     field "edge_axis" { type = "List<Float>" required = false }
@@ -360,6 +362,7 @@ schema "part" {
     field "source" { type = "String" }
     field "distance" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false }
+    field "edge_name" { type = "String" required = false }
     field "edge_parallel" { type = "List<Float>" required = false }
     field "edge_position" { type = "String" required = false }
     field "edge_axis" { type = "List<Float>" required = false }

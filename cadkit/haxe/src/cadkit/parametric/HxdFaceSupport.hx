@@ -14,9 +14,7 @@ class HxdFaceSupport {
   public static function recipe(normal:Vector, name:Null<String>, position:String, explicitPosition:Bool):SelectionRecipe {
     if (name == null) return new SelectionRecipe("face", "plane", normal, position, normal);
     if (explicitPosition) throw new ParametricError("Choose either face_name or face_position");
-    // Runtime feature numbers can change on an unrelated insertion, including inside profile names.
-    if (!cadkit.ElementNames.creatorTag(name).startsWith("hxd-") || std.regex.Regex.compile("(^|[^a-z0-9_-])f[0-9]+:").unwrap().isMatch(name))
-      throw new ParametricError("Assign persistent IDs to the features that create the support face");
+    DocumentHxd.requireStableName(name);
     return new SelectionRecipe("face", "plane", normal, "all", normal, 1, 0.000001, name);
   }
 

@@ -6,9 +6,7 @@ import cadkit.modeling.Axis;
 import cadkit.modeling.Selection;
 import cadkit.modeling.Vector;
 
-/** Immutable geometric intent, evaluated afresh on each staged result.
- * This is a query, not a claim of persistent topological identity.
- */
+/** Resolve a named pick or a geometric query against each staged result. */
 class SelectionRecipe {
   public final kind:String;
   public final geometry:String;
@@ -27,9 +25,13 @@ class SelectionRecipe {
       expectedCount:Int = 1,
       tolerance:Float = 0.000001,
       ?elementName:String) {
-    if (elementName != null && (kind != "face" || geometry != "plane" || parallel == null || position != "all"
-        || expectedCount != 1 || elementName == "" || !cadkit.ElementNames.isStrong(elementName)))
-      throw new ParametricError("A named support needs a strong face name and a plane normal");
+    if (elementName != null) {
+      if (position != "all" || expectedCount != 1 || elementName == "" || !cadkit.ElementNames.isStrong(elementName))
+        throw new ParametricError("A named pick requires one strong topology name");
+      if (kind == "face" && (geometry != "plane" || parallel == null))
+        throw new ParametricError("A named support needs a plane normal");
+      if (kind == "edge" && parallel != null) throw new ParametricError("A named edge cannot specify a direction query");
+    }
     if (kind != "edge" && kind != "face") throw new ParametricError("selection kind must be edge or face");
     if (geometry != "any" && !(kind == "edge" && (geometry == "line" || geometry == "circle"))
       && !(kind == "face" && geometry == "plane")) throw new ParametricError("unsupported selection geometry");
@@ -51,12 +53,22 @@ class SelectionRecipe {
   public function resolve(shape:Shape):Array<Shape> {
     final name = elementName;
     if (name != null) {
-      final match = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, name);
+      final target = kind == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
+      final match = TopologyResolver.resolveName(shape, target, name);
       if (match.state != ReferenceState.Resolved) {
         final reason = match.state == ReferenceState.Ambiguous ? "split or ambiguous" : "missing";
-        throw new ParametricError('Support face "$name" is $reason. Select its replacement.', match.state);
+        throw new ParametricError('Support $kind "$name" is $reason. Select its replacement.', match.state);
       }
-      final face = shape.subshape(CadKit.ShapeKind.Face, match.index);
+      if (kind == "edge") {
+        final edge = shape.subshape(target, match.index);
+        if ((geometry == "line" && edge.curveKind() != CadKit.CurveKind.Line)
+            || (geometry == "circle" && edge.curveKind() != CadKit.CurveKind.Circle)) {
+          edge.close();
+          throw new ParametricError("The selected edge changed curve type", ReferenceState.Unresolved);
+        }
+        return [edge];
+      }
+      final face = shape.subshape(target, match.index);
       final normal = parallel;
       if (normal == null || face.surfaceKind() != CadKit.SurfaceKind.Plane
           || Vector.fromNative(face.faceNormal()).normalized().dot(normal) < 1 - 1e-8) {

@@ -398,8 +398,13 @@ class DocumentHxd {
     return parse(source, schema, context);
   }
 
-  static function buildFresh(hxd:HxdDocument<HxdPart>, ?onFailure:String->Void):Result<DocumentHxd, String> {
-    final compiled = try compile(hxd.binding, onFailure);
+  /** Evaluate only the replacement pick's producer and its dependencies. The consumer may be broken. */
+  @:allow(cadkit.parametric.HxdReferenceRepair)
+  static function repairSupport(hxd:HxdDocument<HxdPart>, producer:String):Result<DocumentHxd, String>
+    return buildFresh(hxd, null, producer);
+
+  static function buildFresh(hxd:HxdDocument<HxdPart>, ?onFailure:String->Void, ?producer:String):Result<DocumentHxd, String> {
+    final compiled = try compile(hxd.binding, onFailure, producer);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
     return Ok(new DocumentHxd(hxd,
@@ -826,6 +831,7 @@ class DocumentHxd {
       prev.source,
       requireMillimetres(evaluator, prefix + ".radius"),
       prev.edge_geometry,
+      prev.edge_name,
       prev.edge_parallel,
       prev.edge_position,
       prev.edge_axis,
@@ -842,6 +848,7 @@ class DocumentHxd {
       prev.source,
       requireMillimetres(evaluator, prefix + ".distance"),
       prev.edge_geometry,
+      prev.edge_name,
       prev.edge_parallel,
       prev.edge_position,
       prev.edge_axis,
@@ -849,7 +856,7 @@ class DocumentHxd {
       prev.active);
   }
 
-  static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void):Result<CompileOutput, String> {
+  static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void, ?producer:String):Result<CompileOutput, String> {
     final part = binding.value;
     final metresPerUnit = try {
       LengthUnit.metresPerUnit(part.length_unit);
@@ -1031,7 +1038,7 @@ class DocumentHxd {
             final projections = [for (p in data.projectEdge) {
               final key = p.header.id ?? throw new ParametricError("Missing persistent ID on projectEdge");
               final source = compileByRef(p.source, 'projectEdge #$key');
-              final recipe = buildEdgeSelection(p.edge_geometry, p.edge_parallel, p.edge_position,
+              final recipe = buildEdgeSelection(p.edge_geometry, p.edge_name, p.edge_parallel, p.edge_position,
                 p.edge_axis, 1, 'projectEdge #$key') ?? throw new ParametricError('Missing selector for projectEdge #$key');
               {key:key, source:source, recipe:recipe};
             }];
@@ -1169,6 +1176,7 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound fillet at $path');
             final src = compileByRef(data.source, 'fillet "${labelOf(data.header)}" source');
             final sel = buildEdgeSelection(data.edge_geometry,
+              data.edge_name,
               data.edge_parallel,
               data.edge_position,
               data.edge_axis,
@@ -1183,6 +1191,7 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound chamfer at $path');
             final src = compileByRef(data.source, 'chamfer "${labelOf(data.header)}" source');
             final sel = buildEdgeSelection(data.edge_geometry,
+              data.edge_name,
               data.edge_parallel,
               data.edge_position,
               data.edge_axis,
@@ -1254,9 +1263,10 @@ class DocumentHxd {
         }
       };
 
-      for (rec in nodesInOrder) compileRecord(rec);
+      if (producer == null) for (rec in nodesInOrder) compileRecord(rec);
+      else cadDoc.setOutput(visibleOutput(compileByRef(producer, "reference repair")));
 
-      for (bodyInfo in bodyNodes) {
+      if (producer == null) for (bodyInfo in bodyNodes) {
         final bodyData = bodyInfo.body;
         if (!bodyData.active) continue;
         final bodyLabel = labelOf(bodyData.header);
@@ -1279,9 +1289,9 @@ class DocumentHxd {
       }
 
       final explicitOutput = part.output;
-      if (explicitOutput != null) {
+      if (producer == null && explicitOutput != null) {
         cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput, 'part "${labelOf(part.header)}" output')));
-      } else if (lastSolidFeature != null) {
+      } else if (producer == null && lastSolidFeature != null) {
         cadDoc.setOutput(visibleOutput(lastSolidFeature));
       }
 
@@ -1339,11 +1349,17 @@ class DocumentHxd {
   }
 
   static function buildEdgeSelection(geometry:Null<String>,
+      name:Null<String>,
       parallel:Null<Array<Float>>,
       position:Null<String>,
       axis:Null<Array<Float>>,
       expectedCount:Null<Int>,
       owner:String):Null<SelectionRecipe> {
+    if (name != null) {
+      if (parallel != null || position != null || axis != null || (expectedCount != null && expectedCount != 1))
+        throw new ParametricError('$owner cannot combine edge_name with an edge query');
+      return HxdEdgeSelector.recipe(name, geometry ?? "any");
+    }
     if (geometry == null && parallel == null && position == null && axis == null && expectedCount == null) return null;
     final par = parallel == null ? null : resolveVector(parallel, '$owner edge_parallel');
     final ax = axis == null ? null : resolveVector(axis, '$owner edge_axis');
@@ -1371,6 +1387,12 @@ class DocumentHxd {
     final vec = new Vector(values[0], values[1], values[2]);
     if (vec.length() < 1e-12) throw new ParametricError('$owner vector must not be zero');
     return vec.normalized();
+  }
+
+  /** Generated feature numbers must not leak into a saved pick, even in a nested profile name. */
+  public static function requireStableName(name:String):Void {
+    if (!name.contains("hxd-") || std.regex.Regex.compile("(^|[^a-z0-9_-])f[0-9]+:").unwrap().isMatch(name))
+      throw new ParametricError("Assign persistent IDs to the features creating the selected geometry");
   }
 
   public static function holeXDirection(normal:Vector):Vector {
