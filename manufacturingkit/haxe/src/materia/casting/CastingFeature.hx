@@ -65,15 +65,15 @@ class CastingGeometrySolids {
     return switch CastingRecordCodec.string(raw, "kind") {
       case "cut":
         CastingFeatureCodec.fields(raw, ["kind", "solid"]);
-        Cut(CastingSolid.CastingSolidCodec.snapshot(Reflect.field(raw, "solid")));
+        Cut(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "solid")));
       case "prism":
         CastingFeatureCodec.fields(raw, ["kind", "profile", "height"]);
         var height = CastingRecordCodec.number(raw, "height");
         if (height <= 0) throw "Casting prism height must be positive";
-        Prism(CastingProfile.CastingProfileCodec.snapshot(Reflect.field(raw, "profile")), height);
+        Prism(CastingProfile.CastingProfileCodec.snapshot(CastingRecordCodec.field(raw, "profile")), height);
       case "insert":
         CastingFeatureCodec.fields(raw, ["kind", "body"]);
-        Insert(InsertSpec.InsertBodyCodec.snapshot(Reflect.field(raw, "body")));
+        Insert(InsertSpec.InsertBodyCodec.snapshot(CastingRecordCodec.field(raw, "body")));
       default:
         throw "Unknown casting geometry kind";
     };

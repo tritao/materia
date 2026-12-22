@@ -28,24 +28,21 @@ class CastingFeatureCodec {
   });
 
   public static function decode(text:String):Array<CastingFeature> {
-    var raw:Dynamic = CastingRecordCodec.parseJson(text);
+    var raw = CastingRecordCodec.parseJsonValue(text);
     fields(raw, ["version", "features"]);
-    if (raw.version != VERSION) throw "Unsupported casting feature schema";
-    return snapshot(Reflect.field(raw, "features"));
+    if (CastingRecordCodec.number(raw, "version") != VERSION) throw "Unsupported casting feature schema";
+    return snapshot(CastingRecordCodec.field(raw, "features"));
   }
 
   public static function snapshot(raw:Dynamic):Array<CastingFeature> {
-    if (!(raw is Array)) throw "Invalid casting feature list";
-    var rows:Array<Dynamic> = cast raw;
-    if (rows.length > 512) throw "Invalid casting feature list";
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null || rows.length > 512) throw "Invalid casting feature list";
     var copy:Array<CastingFeature> = [];
     for (row in rows) {
       fields(row, ["id", "kind", "geometry", "openings", "draft", "cornerRadius", "owner", "adjustable"]);
-      var g:Dynamic = Reflect.field(row,
-        "geometry"),
-        d:Dynamic = Reflect.field(row, "draft"),
-        axis:Dynamic = Reflect.field(d,
-          "axis");
+      var g = CastingRecordCodec.field(row, "geometry"),
+        d = CastingRecordCodec.field(row, "draft"),
+        axis = CastingRecordCodec.field(d, "axis");
       fields(g, ["solid", "pose"]);
       fields(d, ["degrees", "axis"]);
       fields(axis, ["x", "y", "z"]);
@@ -57,15 +54,16 @@ class CastingFeatureCodec {
       }
       var adjustable:Array<CastingDimension> = [];
       for (value in CastingRecordCodec.array(row, "adjustable")) {
-        if (!(value is String)) throw "Invalid adjustable dimension";
-        adjustable.push(cast value);
+        var text = CastingRecordCodec.asString(value);
+        if (text == null) throw "Invalid adjustable dimension";
+        adjustable.push(cast text);
       }
       copy.push({
         id: CastingRecordCodec.string(row, "id"),
         kind: cast CastingRecordCodec.string(row, "kind"),
         geometry: {
-          solid: CastingFeature.CastingGeometrySolids.snapshot(Reflect.field(g, "solid")),
-          pose: CastingRecordCodec.frame(Reflect.field(g, "pose"))
+          solid: CastingFeature.CastingGeometrySolids.snapshot(CastingRecordCodec.field(g, "solid")),
+          pose: CastingRecordCodec.frame(CastingRecordCodec.field(g, "pose"))
         },
         openings: openings,
         draft: {
@@ -150,10 +148,10 @@ class CastingFeatureCodec {
       id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
   public static function fields(raw:Dynamic, names:Array<String>):Void {
-    if (raw == null || (raw is Array) || (raw is String)) throw "Invalid casting record";
-    var actual = Reflect.fields(raw);
-    if (actual.length != names.length) throw "Unexpected casting record fields";
-    for (name in names) if (!Reflect.hasField(raw, name)) throw "Missing casting field: " + name;
+    var obj = CastingRecordCodec.asObject(raw);
+    if (obj == null) throw "Invalid casting record";
+    if (obj.length != names.length) throw "Unexpected casting record fields";
+    for (name in names) if (!obj.has(name)) throw "Missing casting field: " + name;
   }
 
   public static function identifier(id:String):Void {

@@ -366,8 +366,8 @@ class ProcessTests {
     s.mixer = null;
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");
-    var raw:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
-    Reflect.setField(raw, "solver", {});
+    var raw = materia.casting.CastingRecordCodec
+      .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)), "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
     s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");

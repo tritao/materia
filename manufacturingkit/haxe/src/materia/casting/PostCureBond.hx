@@ -18,21 +18,22 @@ class PostCureBonds {
   }];
 
   public static function snapshot(raw:Dynamic):Array<PostCureBond> {
-    if (!(raw is Array)) throw "Invalid post-cure bond list";
-    var rows:Array<Dynamic> = cast raw, result:Array<PostCureBond> = [], seen = new Map<String, Bool>();
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid post-cure bond list";
+    var result:Array<PostCureBond> = [], seen = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["insertId", "receiver", "adhesive"]);
       var id = CastingRecordCodec.string(row, "insertId");
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate post-cure insert: " + id;
       seen.set(id, true);
-      var hole = InsertHoleCodec.snapshot([Reflect.field(row, "receiver")])[0];
+      var hole = InsertHoleCodec.snapshot([CastingRecordCodec.field(row, "receiver")])[0];
       if (hole.thread != null || hole.extent != Blind
         || hole.counterbore != null || hole.relief != null) throw "Bonded receiver must be a plain blind bore: " + id;
       result.push({
         insertId: id,
         receiver: hole,
-        adhesive: CastingInput.CastingInputs.text(Reflect.field(row, "adhesive"))
+        adhesive: CastingInput.CastingInputs.text(CastingRecordCodec.field(row, "adhesive"))
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));

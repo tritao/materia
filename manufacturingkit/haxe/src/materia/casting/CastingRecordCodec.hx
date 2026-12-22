@@ -1,12 +1,18 @@
 package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.CanonicalJson;
 import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
 import std.json.JsonValue;
 
 class CastingRecordCodec {
   /** Parse JSON text into plain Haxe values using `std.json.Json`. */
   public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
+
+  /** Parse JSON text directly into a `JsonValue`. */
+  public static function parseJsonValue(text:String):JsonValue return Json.parse(text).unwrap();
 
   /** Project a `JsonValue` tree into plain Haxe values for record validators. */
   public static function fromJson(value:JsonValue):Dynamic return switch value {
@@ -24,9 +30,85 @@ class CastingRecordCodec {
       [for (item in items) fromJson(item)];
     case Object(obj):
       var result:Dynamic = {};
-      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
+      for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
       result;
   };
+
+  public static function asObject(raw:Dynamic):Null<JsonObject> {
+    if (raw == null || (raw is Bool) || (raw is Int) || (raw is Float) || (raw is String) || (raw is Array))
+      return null;
+    if ((raw is JsonObject)) return cast raw;
+    if ((raw is JsonValue)) return (cast raw:JsonValue).asObject();
+    return CanonicalJson.toJsonValue(raw).asObject();
+  }
+
+  public static function asList(raw:Dynamic):Null<Array<Dynamic>> {
+    if (raw == null) return null;
+    if ((raw is Array)) return cast raw;
+    if ((raw is JsonValue)) {
+      var list = (cast raw:JsonValue).asList();
+      return list == null ? null : [for (item in list)(item:Dynamic)];
+    }
+    return null;
+  }
+
+  public static function asString(raw:Dynamic):Null<String> {
+    if ((raw is String)) return cast raw;
+    if ((raw is JsonValue)) return (cast raw:JsonValue).asText();
+    return null;
+  }
+
+  public static function asNumber(raw:Dynamic):Null<Float> {
+    if ((raw is Int) || (raw is Float)) return cast raw;
+    if ((raw is JsonValue)) return (cast raw:JsonValue).asNumber();
+    return null;
+  }
+
+  public static function asBool(raw:Dynamic):Null<Bool> {
+    if ((raw is Bool)) return cast raw;
+    if ((raw is JsonValue)) return (cast raw:JsonValue).asBool();
+    return null;
+  }
+
+  public static function isObject(raw:Dynamic):Bool return asObject(raw) != null;
+
+  public static function has(raw:Dynamic, name:String):Bool {
+    var obj = asObject(raw);
+    return obj != null && obj.has(name);
+  }
+
+  public static function field(raw:Dynamic, name:String):Null<JsonValue> {
+    var obj = asObject(raw);
+    var v = obj == null ? null : obj.field(name);
+    return v == null || v == JsonValue.Null ? null : v;
+  }
+
+  public static function rawField(raw:Dynamic, name:String):Null<JsonValue> {
+    var obj = asObject(raw);
+    return obj == null ? null : obj.field(name);
+  }
+
+  public static function withField(raw:Dynamic, name:String, value:Dynamic):JsonValue {
+    var obj = asObject(raw);
+    if (obj == null) throw "Expected casting record object";
+    var encoded = CanonicalJson.toJsonValue(value);
+    var fields:Array<JsonField> = [];
+    var replaced = false;
+    for (entry in obj) {
+      if (entry.name == name) {
+        fields.push(new JsonField(name, encoded));
+        replaced = true;
+      } else fields.push(entry);
+    }
+    if (!replaced) fields.push(new JsonField(name, encoded));
+    return JsonValue.Object(JsonObject.of(fields));
+  }
+
+  public static function withoutField(raw:Dynamic, name:String):JsonValue {
+    var obj = asObject(raw);
+    if (obj == null) throw "Expected casting record object";
+    return JsonValue.Object(JsonObject.of([for (entry in obj) if (entry.name != name) entry]));
+  }
 
   /** Assembly instance paths qualify local IDs without allowing empty or parent segments. */
   public static function referencePath(value:String):Void {
@@ -38,12 +120,15 @@ class CastingRecordCodec {
   }
 
   public static function number(raw:Dynamic, name:String):Float {
-    var v:Dynamic = Reflect.field(raw, name);
-    if (!((v is Int) || (v is Float))) throw "Invalid casting number: " + name;
-    var n:Float = cast v;
+    var obj = asObject(raw);
+    var n = obj == null ? null : obj.number(name);
+    if (n == null) throw "Invalid casting number: " + name;
     if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
     return n;
   }
+
+  public static function optionalNumber(raw:Dynamic, name:String):Null<Float>
+    return field(raw, name) == null ? null : number(raw, name);
 
   public static function integer(raw:Dynamic, name:String):Int {
     var n = number(raw, name);
@@ -51,20 +136,33 @@ class CastingRecordCodec {
     return n.toInt();
   }
 
+  public static function bool(raw:Dynamic, name:String):Bool {
+    var obj = asObject(raw);
+    var b = obj == null ? null : obj.bool(name);
+    if (b == null) throw "Invalid casting boolean: " + name;
+    return b;
+  }
+
+  public static function optionalBool(raw:Dynamic, name:String):Null<Bool> {
+    var obj = asObject(raw);
+    return obj == null ? null : obj.bool(name);
+  }
+
   public static function string(raw:Dynamic, name:String):String {
-    var v:Dynamic = Reflect.field(raw, name);
-    if (!(v is String)) throw "Invalid casting text: " + name;
-    return cast v;
+    var obj = asObject(raw);
+    var s = obj == null ? null : obj.string(name);
+    if (s == null) throw "Invalid casting text: " + name;
+    return s;
   }
 
   public static function optionalString(raw:Dynamic,
-      name:String):Null<String> return Reflect.field(raw, name) == null ? null : string(raw,
-    name);
+      name:String):Null<String> return field(raw, name) == null ? null : string(raw, name);
 
   public static function array(raw:Dynamic, name:String):Array<Dynamic> {
-    var v:Dynamic = Reflect.field(raw, name);
-    if (!(v is Array)) throw "Invalid casting array: " + name;
-    return cast v;
+    var obj = asObject(raw);
+    var list = obj == null ? null : obj.array(name);
+    if (list == null) throw "Invalid casting array: " + name;
+    return [for (item in list)(item:Dynamic)];
   }
 
   public static function identifiers(row:Dynamic, field:String, maximum:Int = 512):Array<String> {
@@ -72,8 +170,8 @@ class CastingRecordCodec {
     var raw = CastingRecordCodec.array(row, field);
     if (raw.length > maximum) throw "Too many casting references: " + field;
     for (value in raw) {
-      if (!(value is String)) throw "Invalid casting reference: " + field;
-      var id:String = cast value;
+      var id = asString(value);
+      if (id == null) throw "Invalid casting reference: " + field;
       CastingFeatureCodec.identifier(id);
       if (values.indexOf(id) >= 0) throw "Duplicate casting reference: " + field;
       values.push(id);
@@ -81,7 +179,6 @@ class CastingRecordCodec {
     std.Comparison.sort(values);
     return values;
   }
-
 
   public static function frame(raw:Dynamic):AssemblyFrame {
     CastingFeatureCodec.fields(raw, ["x", "y", "z", "qx", "qy", "qz", "qw"]);

@@ -29,11 +29,12 @@ class PanelCodec {
 
   public static function decode(text:String):PanelPlan {
     if (text == null || std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
-    var r:Dynamic = CastingRecordCodec.parseJson(text);
+    var r = CastingRecordCodec.parseJsonValue(text);
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";
-    var panel = Reflect.field(r, "panel");
-    if (!(Reflect.field(panel, "contactOpenings") is Array)) throw "Missing/invalid panel contactOpenings";
+    var panel = CastingRecordCodec.field(r, "panel");
+    if (CastingRecordCodec.asList(CastingRecordCodec.field(panel, "contactOpenings")) == null)
+      throw "Missing/invalid panel contactOpenings";
     return read(panel);
   }
 
@@ -92,14 +93,14 @@ class PanelCodec {
       ]);
     var openings:Array<String> = [];
     for (v in arr(r, "contactOpenings", 128)) {
-      if (!(v is String)) throw "Invalid contact opening";
-      var id:String = cast v;
+      var id = CastingRecordCodec.asString(v);
+      if (id == null) throw "Invalid contact opening";
       identifier(id);
       if (openings.indexOf(id) >= 0) throw "Duplicate contact opening";
       openings.push(id);
     }
     std.Comparison.sort(openings);
-    var raw = Reflect.field(r, "stock");
+    var raw = CastingRecordCodec.field(r, "stock");
     obj(raw,
       [
         "materialSpec",
@@ -268,8 +269,8 @@ class PanelCodec {
         "reliefToolDiameter",
         "accessVia"
       ]);
-    var contour = contourSnapshot(Reflect.field(o, "contour"));
-    var relief = Reflect.field(o, "reliefToolDiameter");
+    var contour = contourSnapshot(CastingRecordCodec.field(o, "contour"));
+    var relief = CastingRecordCodec.field(o, "reliefToolDiameter");
     var op:PanelOperation = {
       id: s(o, "id"),
       kind: kind(s(o, "kind")),
@@ -280,7 +281,7 @@ class PanelCodec {
       through: flag(o, "through"),
       toolDiameter: pos(o, "toolDiameter"),
       reliefToolDiameter: relief == null ? null : pos(o, "reliefToolDiameter"),
-      accessVia: Reflect.field(o, "accessVia") == null ? null : s(o, "accessVia")
+      accessVia: CastingRecordCodec.field(o, "accessVia") == null ? null : s(o, "accessVia")
     };
     identifier(op.id);
     identifier(op.setupId);
@@ -325,11 +326,11 @@ class PanelCodec {
         default:
           throw "Unsupported panel curve kind";
       };
-      var c = Reflect.field(seg, "center");
+      var c = CastingRecordCodec.field(seg, "center");
       result.push({
         kind: curve,
-        start: point(Reflect.field(seg, "start")),
-        end: point(Reflect.field(seg, "end")),
+        start: point(CastingRecordCodec.field(seg, "start")),
+        end: point(CastingRecordCodec.field(seg, "end")),
         center: c == null ? null : point(c),
         sweep: n(seg, "sweep")
       });
@@ -346,23 +347,25 @@ class PanelCodec {
   public static function identifier(v:String):Void materia.tooling.ToolingIds.validate(v);
 
   static function obj(r:Dynamic, fields:Array<String>):Void {
-    if (r == null || !Reflect.isObject(r) || (r is Array) || (r is String)) throw "Expected panel object";
-    for (k in Reflect.fields(r)) if (fields.indexOf(k) < 0) throw 'Unknown panel field $k';
-    for (k in fields) if (!Reflect.hasField(r, k)) throw 'Missing panel field $k';
+    var o = CastingRecordCodec.asObject(r);
+    if (o == null) throw "Expected panel object";
+    for (entry in o) if (fields.indexOf(entry.name) < 0) throw 'Unknown panel field ${entry.name}';
+    for (k in fields) if (!o.has(k)) throw 'Missing panel field $k';
   }
 
   static function s(r:Dynamic, k:String):String {
-    var v:Dynamic = Reflect.field(r, k);
-    if (!(v is String)) throw 'Expected panel text $k';
-    var value:String = cast v;
+    var o = CastingRecordCodec.asObject(r);
+    var value = o == null ? null : o.string(k);
+    if (value == null) throw 'Expected panel text $k';
     if (value.trim().length == 0
       || value.length > 2048 || materia.assembly.AssemblyCodec.containsNul(value)) throw "Invalid panel text";
     return value;
   }
 
   static function n(r:Dynamic, k:String):Float {
-    var v:Dynamic = Reflect.field(r, k);
-    if ((!(v is Int) && !(v is Float)) || !Math.isFinite(v)) throw 'Expected finite panel number $k';
+    var o = CastingRecordCodec.asObject(r);
+    var v = o == null ? null : o.number(k);
+    if (v == null || !Math.isFinite(v)) throw 'Expected finite panel number $k';
     return v;
   }
 
@@ -379,16 +382,17 @@ class PanelCodec {
   }
 
   static function flag(r:Dynamic, k:String):Bool {
-    var v:Dynamic = Reflect.field(r, k);
-    if (!(v is Bool)) throw 'Expected panel flag $k';
+    var o = CastingRecordCodec.asObject(r);
+    var v = o == null ? null : o.bool(k);
+    if (v == null) throw 'Expected panel flag $k';
     return v;
   }
 
   static function arr(r:Dynamic, k:String, limit:Int):Array<Dynamic> {
-    var v:Dynamic = Reflect.field(r, k);
-    if (!(v is Array)) throw 'Expected panel array $k';
-    var a:Array<Dynamic> = cast v;
+    var o = CastingRecordCodec.asObject(r);
+    var a = o == null ? null : o.array(k);
+    if (a == null) throw 'Expected panel array $k';
     if (a.length > limit) throw "Panel record count exceeded";
-    return a;
+    return [for (item in a)(item:Dynamic)];
   }
 }

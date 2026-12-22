@@ -58,7 +58,7 @@ class HoleClearanceBudgets {
       return value;
     }
     function input(name:String):CastingInput {
-      var result = I.number(Reflect.field(raw, name));
+      var result = I.number(CastingRecordCodec.field(raw, name));
       switch result {
         case Known(value):
           if (value < 0) throw "Negative hole clearance budget: " + name;

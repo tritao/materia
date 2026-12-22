@@ -179,11 +179,17 @@ class AnchorCapacityTests {
     // Validate the controlled source fixture before exercising its capacity inputs.
     C.references(C.snapshot(C.record(insert.anchorage)), insert.body, insert.holes, insert.origin, insert.interfaces);
     near(C.demandN(rules), 15000, "named design factor applies to the resolved demand");
-    var lockingRaw:Dynamic = C.record(insert.anchorage);
-    var lockingRows:Array<Dynamic> = cast Reflect.field(lockingRaw, "anchors");
-    Reflect.setField(lockingRows[0],
-      "locking",
-      {kind: "retaining-compound", reference: {kind: "known", value: "Declared process trial"}});
+    var lockingBase:Dynamic = C.record(insert.anchorage);
+    var baseAnchors = materia.casting.CastingRecordCodec.array(lockingBase, "anchors");
+    function withFirstLocking(locking:Dynamic):Dynamic {
+      var updated = [for (i in 0...baseAnchors.length) i == 0
+        ? materia.casting.CastingRecordCodec.withField(baseAnchors[i], "locking", locking) : baseAnchors[i]];
+      return materia.casting.CastingRecordCodec.withField(lockingBase, "anchors", updated);
+    }
+    var lockingRaw = withFirstLocking({
+      kind: "retaining-compound",
+      reference: {kind: "known", value: "Declared process trial"}
+    });
     var knownLock = C.snapshot(lockingRaw);
     check(switch knownLock {
       case Bolted(_, rows):
@@ -196,10 +202,8 @@ class AnchorCapacityTests {
       case _:
         false;
     }, "retaining reference is an explicit typed input");
-    Reflect.setField(lockingRows[0], "locking", {kind: "unknown-stop"});
-    rejects(() -> C.snapshot(lockingRaw), "Unknown anchor locking");
-    Reflect.setField(lockingRows[0], "locking", "retaining-compound");
-    rejects(() -> C.snapshot(lockingRaw), "Invalid casting text: kind");
+    rejects(() -> C.snapshot(withFirstLocking({kind: "unknown-stop"})), "Unknown anchor locking");
+    rejects(() -> C.snapshot(withFirstLocking("retaining-compound")), "Invalid casting text: kind");
     var facts = [for (anchor in anchors) {
       anchorId: anchor.id, bearingAreaMm2: 80.0, embedmentMm: 20.0
     }];

@@ -156,9 +156,8 @@ class HoleClearanceBudgetTests {
     try InsertMountHoleRequirements.snapshot(InsertMountHoleRequirements.records([requirement,
       requirement])) catch (e:Dynamic) error = '$e';
     check(error.indexOf("Duplicate mounting-hole") >= 0, "one requirement per source hole");
-    var changed:Dynamic = materia.casting.CastingRecordCodec
-      .parseJson(materia.project.CanonicalJson.write(InsertMountHoleRequirements.records([requirement])[0]));
-    Reflect.setField(changed, "future", true);
+    var changed = materia.casting.CastingRecordCodec.withField(InsertMountHoleRequirements.records([requirement])[0],
+      "future", true);
     error = "";
     try InsertMountHoleRequirements.snapshot([changed]) catch (e:Dynamic) error = '$e';
     check(error.length > 0, "unknown mounting requirement fields are rejected");
@@ -213,8 +212,8 @@ class HoleClearanceBudgetTests {
     },
       materia.casting.InsertStages.InsertStage.BeforeCasting);
     check(before.length == 0, "proposed transfer holes never enter pre-cast geometry");
-    var raw:Dynamic = materia.casting.InsertManufacturing.InsertManufacturingCodec.record(manufacturing);
-    Reflect.deleteField(raw, "mountingRequirements");
+    var raw = materia.casting.CastingRecordCodec.withoutField(materia.casting.InsertManufacturing
+      .InsertManufacturingCodec.record(manufacturing), "mountingRequirements");
     error = "";
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.snapshot(raw) catch (e:Dynamic) error =
       '$e';

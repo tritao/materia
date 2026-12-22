@@ -317,18 +317,20 @@ class BoxPlannerTests {
     check(solidError.indexOf("Invalid ruled core cutting definition") >= 0,
       "finished cutting solid cannot change behind its source foam geometry");
     var missingSolid = CastingMoldPlanner.planSinglePocket(d);
-    Reflect.setField(missingSolid.cores[0].layers[0], "solid", null);
+    (missingSolid.cores[0].layers[0]:Dynamic).solid = (null:Dynamic);
     rejects(() -> CastingMoldPlanner.validate(missingSolid), "Invalid ruled core cutting definition");
     p.cores[0].layers[0].wireDirection = {x: 1, y: 1, z: 0};
     rejects(() -> CastingMoldPlanner.validate(p), "unsupported wire direction rejected");
     p = CastingMoldPlanner.planSinglePocket(d);
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "missing penetration classification");
-    var panel:Dynamic = CastingRecordCodec.parseJson(PanelCodec.encode(p.panels.members[0].panel));
-    Reflect.setField(panel, "version", 1);
+    var panelEncoded = PanelCodec.encode(p.panels.members[0].panel);
+    var panel = CastingRecordCodec.withField(CastingRecordCodec.parseJsonValue(panelEncoded), "version", 1);
     rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "old panel encoding rejected");
-    panel = CastingRecordCodec.parseJson(PanelCodec.encode(p.panels.members[0].panel));
-    Reflect.setField(Reflect.field(panel, "panel"), "contactOpenings", null);
+    var panelRoot = CastingRecordCodec.parseJsonValue(panelEncoded);
+    var panelInner = CastingRecordCodec.withField(CastingRecordCodec.field(panelRoot, "panel"), "contactOpenings",
+      null);
+    panel = CastingRecordCodec.withField(panelRoot, "panel", panelInner);
     rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "null opening list rejected");
     d.recipe.panel.measuredThickness = 18.2;
     check(CastingMoldPlanner.fingerprint(CastingMoldPlanner.planSinglePocket(d)) != initialFingerprint,

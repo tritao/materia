@@ -110,8 +110,13 @@ class ToolingTests {
     selected = materia.tooling.casting.CastingStrategies.resolve(document)[0];
     check(selected.strategy == ReusableFormer,
       "Changing declared stock thickness changes the rule, not source geometry");
-    var raw:Array<Dynamic> = cast CastingRecordCodec.parseJson(CanonicalJson.write(document.recipe.featureRules));
-    Reflect.setField(raw[0], "useEPSAboveBoardThickness", "yes");
+    var rawList =
+      CastingRecordCodec.asList(CastingRecordCodec.parseJsonValue(CanonicalJson.write(document.recipe.featureRules)));
+    if (rawList == null) throw "Expected feature rules list";
+    var raw:Array<Dynamic> = [
+      for (i in 0...rawList.length) i == 0
+        ? CastingRecordCodec.withField(rawList[i], "useEPSAboveBoardThickness", "yes") : rawList[i]
+    ];
     rejects(() -> materia.tooling.casting.CastingStrategies.snapshotRules(raw), "Invalid casting strategy board limit");
   }
 
@@ -506,7 +511,7 @@ class ToolingTests {
     product.holePolicyId = "other-policy";
     rejects(() -> ToolingCodec.copy(document), "Catalogue insert hole policy differs from product declaration");
     product.holePolicyId = document.input.inserts[0].holes[0].limits.policyId;
-    Reflect.setField(document.input.inserts[0], "origin", null);
+    (document.input.inserts[0]:Dynamic).origin = (null:Dynamic);
     rejects(() -> ToolingCodec.copy(document), "Missing insert origin");
   }
 
@@ -823,9 +828,10 @@ class ToolingTests {
     check(ToolingCodec.recipeFingerprint(restored.recipe) != before,
       "Release process changes enter the recipe fingerprint");
     var raw:Dynamic = ToolingCodec.documentRecord(source);
-    Reflect.deleteField(raw.recipe, "releaseSystem");
-    Reflect.setField(raw.recipe, "releaseSpec", "legacy placeholder");
-    rejects(() -> ToolingCodec.snapshot(raw), "Unknown recipe field: releaseSpec");
+    var badRecipe = CastingRecordCodec.withField(CastingRecordCodec.withoutField(raw.recipe, "releaseSystem"),
+      "releaseSpec", "legacy placeholder");
+    rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", badRecipe)),
+      "Unknown recipe field: releaseSpec");
   }
 
   static function fixtureReceiverContract():Void {
@@ -843,8 +849,10 @@ class ToolingTests {
     var raw:Dynamic = ToolingCodec.documentRecord(source);
     raw.recipe.hardware.fixtureReceiver = "unknown";
     rejects(() -> ToolingCodec.snapshot(raw), "Unknown fixture receiver");
-    Reflect.deleteField(raw.recipe.hardware, "fixtureReceiver");
-    rejects(() -> ToolingCodec.snapshot(raw), "fixtureReceiver");
+    var noReceiverRecipe = CastingRecordCodec.withField(raw.recipe, "hardware",
+      CastingRecordCodec.withoutField(raw.recipe.hardware, "fixtureReceiver"));
+    rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", noReceiverRecipe)),
+      "fixtureReceiver");
   }
 
   static function insertEnvelopeRecords():Void {
@@ -913,10 +921,10 @@ class ToolingTests {
       "Unsupported tooling source format or version");
     var stored:Dynamic = CastingRecordCodec.parseJson(encoded), storedInsert = items(stored.document.input.inserts)[0];
     check(storedInsert.body.kind == "primitive"
-      && storedInsert.body.solid.kind == "box" && storedInsert.body.solid.width == 40 && !Reflect.hasField(storedInsert,
-      "width") && !Reflect.hasField(storedInsert,
-      "depth") && !Reflect.hasField(storedInsert,
-      "height"),
+      && storedInsert.body.solid.kind == "box" && storedInsert.body.solid.width == 40
+      && !CastingRecordCodec.has(storedInsert, "width")
+      && !CastingRecordCodec.has(storedInsert, "depth")
+      && !CastingRecordCodec.has(storedInsert, "height"),
       "one neutral body encoding without duplicate insert dimensions");
     storedInsert.width = 40;
     rejects(() -> ToolingCodec.decode(CanonicalJson.write(stored)), "Unknown insert field: width");
@@ -932,7 +940,7 @@ class ToolingTests {
     check(ToolingCodec.inputFingerprint(stock.input) != ToolingCodec.inputFingerprint(original.input),
       "insert stock condition enters the source fingerprint");
     var boreRules = decoded.input.inserts[0].holes[0].limits;
-    check(boreRules.threaded == null && Reflect.fields(boreRules).indexOf("minEngagement") < 0,
+    check(boreRules.threaded == null && !CastingRecordCodec.has(boreRules, "minEngagement"),
       "plain bores carry no placeholder engagement or tip-gap rules");
     check(decoded.input.features[0].id == "insert-seat", "features canonicalized by ID");
     check(original.input.features[0].id == "pocket", "canonicalization does not reorder caller arrays");
@@ -1061,7 +1069,7 @@ class ToolingTests {
       r.document.recipe.featureRules = new Array<Dynamic>();
     }, "Missing or duplicate recipe strategy rule");
     corrupt(r -> {
-      Reflect.setField(r.document.setup, "features", new Array<Dynamic>());
+      r.document.setup = CastingRecordCodec.withField(r.document.setup, "features", new Array<Dynamic>());
     }, "Unknown setup field: features");
     corrupt(r -> {
       items(r.document.recipe.featureRules)[0].strategy = "guess";
@@ -1094,7 +1102,7 @@ class ToolingTests {
       r.document.recipe.processEvidence = ["trial", "trial"];
     }, "Duplicate evidence");
     corrupt(r -> {
-      Reflect.deleteField(r.document.recipe, "linerThickness");
+      r.document.recipe = CastingRecordCodec.withoutField(r.document.recipe, "linerThickness");
     }, "Missing recipe field");
     corrupt(r -> {
       r.document.recipe.linerThicknes = 1;

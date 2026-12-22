@@ -56,8 +56,8 @@ typedef ReplicationJig = {
  */
 class ReplicationJigCodec {
   public static function snapshot(raw:Dynamic):Array<ReplicationJig> {
-    if (!(raw is Array)) throw "Invalid replication jig list";
-    var rows:Array<Dynamic> = cast raw;
+    var rows = C.asList(raw);
+    if (rows == null) throw "Invalid replication jig list";
     if (rows.length > 128) throw "Too many replication jigs";
     var result:Array<ReplicationJig> = [], ids:Map<String, Bool> = [];
     for (row in rows) {
@@ -66,7 +66,7 @@ class ReplicationJigCodec {
         id: id(row, "id"),
         datumSchemeId: id(row, "datumSchemeId"),
         frameReference: reference(row, "frameReference"),
-        pose: C.frame(Reflect.field(row, "pose")),
+        pose: C.frame(C.field(row, "pose")),
         masters: []
       };
       if (ids.exists(jig.id)) throw "Duplicate replication jig: " + jig.id;
@@ -90,9 +90,9 @@ class ReplicationJigCodec {
         var master:ReplicationMaster = {
           id: id(m, "id"),
           kind: kind(C.string(m, "kind")),
-          body: CastingSolidCodec.snapshot(Reflect.field(m, "body")),
-          pose: C.frame(Reflect.field(m, "pose")),
-          reference: C.frame(Reflect.field(m, "reference")),
+          body: CastingSolidCodec.snapshot(C.field(m, "body")),
+          pose: C.frame(C.field(m, "pose")),
+          reference: C.frame(C.field(m, "reference")),
           members: [],
           finish: InterfaceRequirements.readFinish(C.string(m, "finish")),
           jacks: [],
@@ -109,7 +109,7 @@ class ReplicationJigCodec {
           == ReplicationMasterKind.SurfacePlate && master.finish != InterfaceFinish.SurfacePlateMaster || master.kind
           != ReplicationMasterKind.Rail && master.kind != ReplicationMasterKind.SurfacePlate && master.finish
           != InterfaceFinish.JigMaster) throw "Replication master kind conflicts with its finish: " + master.id;
-        if (Reflect.field(m, "flatnessMm") != null) {
+        if (C.field(m, "flatnessMm") != null) {
           master.flatnessMm = C.number(m, "flatnessMm");
           if (master.flatnessMm < 0) throw "Negative master flatness: " + master.id;
         }
@@ -124,7 +124,7 @@ class ReplicationJigCodec {
         var jackIds:Map<String, Bool> = [];
         for (value in bounded(m, "jacks", 16)) {
           Fields.fields(value, ["id", "position", "lockReference"]);
-          var position = Reflect.field(value, "position");
+          var position = C.field(value, "position");
           Fields.fields(position, ["x", "y", "z"]);
           var jack:ReplicationJack = {
             id: id(value, "id"),
@@ -176,8 +176,7 @@ class ReplicationJigCodec {
     return result;
   }
   static function optionalReference(row:Dynamic,
-      name:String):Null<String> return Reflect.field(row, name) == null ? null : reference(row,
-    name);
+      name:String):Null<String> return C.field(row, name) == null ? null : reference(row, name);
   static function kind(token:String):ReplicationMasterKind return switch token {
     case "ground-bar":
       ReplicationMasterKind.GroundBar;

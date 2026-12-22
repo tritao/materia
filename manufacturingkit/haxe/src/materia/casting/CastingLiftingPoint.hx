@@ -15,8 +15,9 @@ class CastingLiftingPoints {
   }];
 
   public static function snapshot(raw:Dynamic):Array<CastingLiftingPoint> {
-    if (!(raw is Array)) throw "Invalid source lifting-point list";
-    var rows:Array<Dynamic> = cast raw, result:Array<CastingLiftingPoint> = [];
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid source lifting-point list";
+    var result:Array<CastingLiftingPoint> = [];
     var ids = new Map<String, Bool>(), holes = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["id", "insertId", "holeId"]);

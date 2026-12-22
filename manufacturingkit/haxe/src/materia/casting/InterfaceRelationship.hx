@@ -120,8 +120,8 @@ class InterfaceRelationships {
   }
 
   public static function snapshot(raw:Dynamic):Array<InterfaceRelationship> {
-    if (!(raw is Array)) throw "Invalid interface relationship list";
-    var rows:Array<Dynamic> = cast raw;
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid interface relationship list";
     if (rows.length > 512) throw "Too many interface relationships";
     var result:Array<InterfaceRelationship> = [];
     var seen:Map<String, Bool> = [];
@@ -131,7 +131,7 @@ class InterfaceRelationships {
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate interface relationship: " + id;
       seen.set(id, true);
-      var kind = readKind(Reflect.field(row, "kind"));
+      var kind = readKind(CastingRecordCodec.field(row, "kind"));
       var members:Array<InterfaceMember> = [];
       var keys:Array<String> = [];
       var rawMembers = CastingRecordCodec.array(row, "members");
@@ -153,7 +153,7 @@ class InterfaceRelationships {
       };
       if (!validCount) throw "Invalid relationship member count: " + id;
       members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
-      var tolerance = readTolerance(Reflect.field(row, "tolerance"));
+      var tolerance = readTolerance(CastingRecordCodec.field(row, "tolerance"));
       var angular = switch kind {
         case Parallel, Perpendicular, InPlaneParallelism, InPlaneSquareness:
           true;
@@ -167,10 +167,10 @@ class InterfaceRelationships {
           false;
       };
       if (angular != perLength) throw "Relationship tolerance needs the correct linear/angular basis: " + id;
-      var m = Reflect.field(row, "metrology");
+      var m = CastingRecordCodec.field(row, "metrology");
       CastingFeatureCodec.fields(m, ["method", "instrumentReference", "uncertaintyMm"]);
-      var instrument = CastingInput.CastingInputs.text(Reflect.field(m, "instrumentReference"));
-      var uncertainty = CastingInput.CastingInputs.number(Reflect.field(m, "uncertaintyMm"));
+      var instrument = CastingInput.CastingInputs.text(CastingRecordCodec.field(m, "instrumentReference"));
+      var uncertainty = CastingInput.CastingInputs.number(CastingRecordCodec.field(m, "uncertaintyMm"));
       switch uncertainty {
         case Known(value):
           if (value <= 0) throw "Measurement uncertainty must be positive: " + id;

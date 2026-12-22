@@ -756,11 +756,10 @@ class CastingMoldTests {
     p = CastingMoldPlanner.plan(d, o);
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "unclassified opening rejected");
-    var legacyOptions:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(o));
-    Reflect.setField(legacyOptions, "anchorage", new Array<Dynamic>());
+    var legacyOptions = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec
+      .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Dynamic>());
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
-    var raw:Dynamic = MoldOptions.record(o);
-    Reflect.setField(raw, "requiresFlip", 1);
+    var raw:Dynamic = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
     rejects(() -> MoldOptions.read(raw), "handling follows source orientation");
     var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
       id: "test-former",
@@ -775,8 +774,8 @@ class CastingMoldTests {
       .parseJson(encoded))))
       == encoded,
       "delivered fixture geometry records are canonical");
-    raw = materia.casting.CastingRecordCodec.parseJson(encoded);
-    Reflect.deleteField(raw, "regions");
+    raw = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.parseJsonValue(encoded),
+      "regions");
     rejects(() -> MoldVolumeRecords.snapshot(raw), "region collection is required");
     var shaped = MoldVolumeRecords.copy(volume);
     shaped.pieces = [];
@@ -795,8 +794,8 @@ class CastingMoldTests {
       && Math.abs(stock[0].depth - 30) < 1e-7 && Math.abs(stock[0].height - 60) < 1e-7,
       "draft bounds describe stock only, not displaced material");
 
-    raw = materia.casting.CastingRecordCodec.parseJson(encoded);
-    Reflect.setField(raw, "material", "mystery");
+    raw = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(encoded),
+      "material", "mystery");
     rejects(() -> MoldVolumeRecords.snapshot(raw), "unknown material rejected");
     var a = {x: 0.0, y: 0.0, z: 0.0, width: 10.0, depth: 10.0, height: 10.0},
       b = {
@@ -909,9 +908,12 @@ class CastingMoldTests {
     check(CastingMoldPlanner.plan(machiningSource,
       machining).changeRequests.filter(c -> c.id == "allowance-" + d.input.inserts[0].id).length == 1,
       "source machining requires an allowance decision");
-    var oldPrecision:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(machining));
-    var oldPrecisionRows:Array<Dynamic> = cast Reflect.field(oldPrecision, "precision");
-    Reflect.setField(oldPrecisionRows[0], "allowance", 1);
+    var oldPrecisionBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(machining));
+    var oldPrecisionRows = materia.casting.CastingRecordCodec.array(oldPrecisionBase, "precision");
+    var oldPrecision = materia.casting.CastingRecordCodec.withField(oldPrecisionBase, "precision", [
+      for (i in 0...oldPrecisionRows.length) i == 0
+        ? materia.casting.CastingRecordCodec.withField(oldPrecisionRows[i], "allowance", 1) : oldPrecisionRows[i]
+    ]);
     rejects(() -> MoldOptions.read(oldPrecision), "mold options cannot carry source finishing allowances");
     var stockSource = ToolingCodec.copy(d), stockInsert = stockSource.input.inserts[0];
     stockInsert.finish = materia.casting.InsertSpec.InsertFinish.GroundAfterCasting;
@@ -971,8 +973,8 @@ class CastingMoldTests {
     check(sourceReplication.validation.filter(check -> check.rule
       == "tooling.precision.replication." + finishing.input.inserts[0].id && check.status == Pending).length == 1,
       "source replication requires its master and release without an options route");
-    var invalidEvidence:Dynamic = MoldOptions.record(o);
-    Reflect.setField(invalidEvidence, "liftingEvidence", ["nonempty string is not qualification"]);
+    var invalidEvidence = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "liftingEvidence",
+      ["nonempty string is not qualification"]);
     rejects(() -> MoldOptions.read(invalidEvidence), "lifting requires a typed qualification record");
     var invalidRule = CastingMoldPlanner.plan(d, o);
     invalidRule.changeRequests[0].blockingChecks = ["missing-rule"];

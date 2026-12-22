@@ -38,11 +38,11 @@ class ToolingCodec {
 
   public static function decode(text:String):ToolingDocument {
     checkSize(text);
-    var raw:Dynamic = CastingRecordCodec.parseJson(text);
+    var raw = CastingRecordCodec.parseJsonValue(text);
     object(raw, ["format", "version", "document"], "tooling");
     if (string(raw,
       "format") != FORMAT || integer(raw, "version") != VERSION) throw "Unsupported tooling format or version";
-    return readDocument(Reflect.field(raw, "document"));
+    return readDocument(CastingRecordCodec.field(raw, "document"));
   }
 
   /** Persist source geometry once when a native source component needs no mold setup. */
@@ -54,11 +54,11 @@ class ToolingCodec {
 
   public static function decodeInput(text:String):CastingToolingInput {
     checkSize(text);
-    var raw:Dynamic = CastingRecordCodec.parseJson(text);
+    var raw = CastingRecordCodec.parseJsonValue(text);
     object(raw, ["format", "version", "input"], "tooling source");
     if (string(raw, "format") != FORMAT + "-source" || integer(raw,
       "version") != VERSION) throw "Unsupported tooling source format or version";
-    return readInput(Reflect.field(raw, "input"));
+    return readInput(CastingRecordCodec.field(raw, "input"));
   }
 
   /** Accepts typed records through exactly the same validation as decoded JSON. */
@@ -68,11 +68,11 @@ class ToolingCodec {
 
   static function readDocument(raw:Dynamic):ToolingDocument {
     object(raw, ["input", "setup", "recipe"], "document");
-    var input = readInput(Reflect.field(raw, "input"));
+    var input = readInput(CastingRecordCodec.field(raw, "input"));
     var document:ToolingDocument = {
       input: input,
-      setup: readSetup(Reflect.field(raw, "setup"), input),
-      recipe: readRecipe(Reflect.field(raw, "recipe"))
+      setup: readSetup(CastingRecordCodec.field(raw, "setup"), input),
+      recipe: readRecipe(CastingRecordCodec.field(raw, "recipe"))
     };
     materia.tooling.casting.CastingStrategies.resolve(document);
     return document;
@@ -160,7 +160,7 @@ class ToolingCodec {
     if (envelope.length == 0) throw "Tooling input needs an envelope";
     var features = materia.casting.CastingFeatureCodec.snapshot(array(raw, "features"));
     var inserts:Array<CastingToolingInsert> = [for (i in array(raw, "inserts")) readInsert(i)];
-    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(Reflect.field(raw,
+    var lifting = materia.casting.CastingLiftingPoint.CastingLiftingPoints.snapshot(CastingRecordCodec.field(raw,
       "liftingPoints"));
     materia.casting.CastingLiftingPoint.CastingLiftingPoints.validate(lifting, [for (insert in inserts) {
       id: insert.id, role: insert.role, spec: {
@@ -173,8 +173,8 @@ class ToolingCodec {
     }]);
     var postCure = [for (row in array(raw, "postCureInserts")) {
       object(row, ["insert", "bond"], "post-cure insert");
-      var insert = readInsert(Reflect.field(row, "insert"));
-      var bond = materia.casting.PostCureBond.PostCureBonds.snapshot([Reflect.field(row, "bond")])[0];
+      var insert = readInsert(CastingRecordCodec.field(row, "insert"));
+      var bond = materia.casting.PostCureBond.PostCureBonds.snapshot([CastingRecordCodec.field(row, "bond")])[0];
       if (bond.insertId != insert.id || inserts.filter(other -> other.id
         == insert.id).length > 0) throw "Post-cure insert identity conflicts with the source: " + insert.id;
       {
@@ -202,11 +202,11 @@ class ToolingCodec {
     }
     for (i in inserts) if (!referenced.exists(i.id)) throw 'Missing recess for insert ${i.id}';
     materia.casting.CastingCavities.derive(envelope, features);
-    var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(Reflect.field(raw,
+    var interfaces = materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(CastingRecordCodec.field(raw,
       "interfaces"));
-    var datumScheme = Reflect.field(raw,
-      "datumScheme") == null ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(Reflect.field(raw,
-      "datumScheme"));
+    var datumField = CastingRecordCodec.field(raw, "datumScheme");
+    var datumScheme = datumField == null
+      ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumField);
     if (datumScheme != null) {
       if (datumScheme.foundationId != string(raw, "id")) throw "Foundation datum scheme belongs to a different source";
       materia.casting.FoundationDatumScheme.FoundationDatums.validateSource(datumScheme,
@@ -214,9 +214,9 @@ class ToolingCodec {
           id: insert.id, pose: insert.pose, holes: insert.holes, interfaces: insert.interfaces
         }], interfaces);
     }
-    var context = Reflect.field(raw, "interfaceContext")
-      == null ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.snapshot(Reflect.field(raw,
-      "interfaceContext"));
+    var contextField = CastingRecordCodec.field(raw, "interfaceContext");
+    var context = contextField == null
+      ? null : materia.casting.CastingInterfaceContext.CastingInterfaceContexts.snapshot(contextField);
     if (context != null) {
       validateInterfaceBindings(context, interfaces, inserts);
       validateJointBindings(context, interfaces, inserts);
@@ -348,15 +348,15 @@ class ToolingCodec {
       "insert");
     var source:materia.casting.InsertSpec;
     try source = materia.casting.InsertSpec.InsertSpecCodec.snapshot({
-      body: Reflect.field(raw, "body"),
-      holes: Reflect.field(raw, "holes"),
-      origin: Reflect.field(raw, "origin"),
-      anchorage: Reflect.field(raw, "anchorage"),
-      interfaces: Reflect.field(raw, "interfaces")
+      body: CastingRecordCodec.field(raw, "body"),
+      holes: CastingRecordCodec.field(raw, "holes"),
+      origin: CastingRecordCodec.field(raw, "origin"),
+      anchorage: CastingRecordCodec.field(raw, "anchorage"),
+      interfaces: CastingRecordCodec.field(raw, "interfaces")
     }) catch (error:Dynamic) throw "Invalid insert " + string(raw,
       "id") + ": " + '$error';
     var body = source.body;
-    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(Reflect.field(raw, "material"));
+    var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(CastingRecordCodec.field(raw, "material"));
     switch source.origin {
       case Fabricated(manufacturing):
         if (manufacturing.material.grade
@@ -502,7 +502,7 @@ class ToolingCodec {
         "designReview"
       ],
       "recipe");
-    var limits = Reflect.field(raw, "designReview");
+    var limits = CastingRecordCodec.field(raw, "designReview");
     object(limits,
       [
         "minimumCornerRadiusMm",
@@ -513,14 +513,13 @@ class ToolingCodec {
         "removalClearanceMm"
       ],
       "casting review limits");
-    function optionalLimit(key:String):Null<Float> return Reflect.field(limits, key) == null
-      ? null : nonnegative(limits,
-      key);
-    var lifting:Null<Int> = Reflect.field(limits, "minimumLiftingPoints") == null ? null : integer(limits,
+    function optionalLimit(key:String):Null<Float> return CastingRecordCodec.field(limits, key) == null
+      ? null : nonnegative(limits, key);
+    var lifting:Null<Int> = CastingRecordCodec.field(limits, "minimumLiftingPoints") == null ? null : integer(limits,
       "minimumLiftingPoints");
     if (lifting != null && lifting < 0) throw "Invalid minimum lifting points";
-    var p = Reflect.field(raw, "panel"), c = Reflect.field(raw, "core");
-    var hw = Reflect.field(raw, "hardware");
+    var p = CastingRecordCodec.field(raw, "panel"), c = CastingRecordCodec.field(raw, "core");
+    var hw = CastingRecordCodec.field(raw, "hardware");
     object(hw,
       [
         "plugDepth",
@@ -593,8 +592,8 @@ class ToolingCodec {
         true);
     if ((strength == null) != (strain == null)
       || (strain != null && strain >= 1)) throw "Compression strength requires a strain fraction between zero and one";
-    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(Reflect.field(raw,
-      "featureRules")), former: materia.tooling.casting.FormerConstruction.recipeSnapshot(Reflect.field(raw,
+    return {featureRules: materia.tooling.casting.CastingStrategies.snapshotRules(CastingRecordCodec.field(raw,
+      "featureRules")), former: materia.tooling.casting.FormerConstruction.recipeSnapshot(CastingRecordCodec.field(raw,
       "former")), id: string(raw,
       "id"), revision: revision(raw), panel: panel, core: {
         materialSpec: string(c, "materialSpec"),
@@ -627,7 +626,7 @@ class ToolingCodec {
         "linerThickness"), routerDiameter: positive(raw,
         "routerDiameter"), minimumLigament: positive(raw,
         "minimumLigament"), resinSpec: string(raw,
-        "resinSpec"), releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(Reflect.field(raw,
+        "resinSpec"), releaseSystem: materia.tooling.ReleaseSystem.ReleaseSystems.snapshot(CastingRecordCodec.field(raw,
         "releaseSystem")), adhesiveSpec: string(raw,
         "adhesiveSpec"), processEvidence: evidence(raw,
         "processEvidence"), designReview: {
@@ -673,24 +672,24 @@ class ToolingCodec {
   }
 
   static function object(raw:Dynamic, fields:Array<String>, label:String):Void {
-    if (raw == null || !Reflect.isObject(raw) || (raw is Array)
-      || (raw is String)) throw 'Expected tooling object: $label';
-    for (key in Reflect.fields(raw)) if (fields.indexOf(key) < 0) throw 'Unknown $label field: $key';
-    for (key in fields) if (!Reflect.hasField(raw, key)) throw 'Missing $label field: $key';
+    var o = CastingRecordCodec.asObject(raw);
+    if (o == null) throw 'Expected tooling object: $label';
+    for (entry in o) if (fields.indexOf(entry.name) < 0) throw 'Unknown $label field: ${entry.name}';
+    for (key in fields) if (!o.has(key)) throw 'Missing $label field: $key';
   }
 
   static function array(raw:Dynamic, key:String, limit:Int = MAX_RECORDS):Array<Dynamic> {
-    var value:Dynamic = Reflect.field(raw, key);
-    if (!(value is Array)) throw 'Expected tooling array: $key';
-    var result:Array<Dynamic> = cast value;
+    var o = CastingRecordCodec.asObject(raw);
+    var result = o == null ? null : o.array(key);
+    if (result == null) throw 'Expected tooling array: $key';
     if (result.length > limit) throw 'Too many tooling records: $key';
-    return result;
+    return [for (item in result)(item:Dynamic)];
   }
 
   static function string(raw:Dynamic, key:String):String {
-    var value:Dynamic = Reflect.field(raw, key);
-    if (!(value is String)) throw 'Expected tooling text: $key';
-    var result:String = cast value;
+    var o = CastingRecordCodec.asObject(raw);
+    var result = o == null ? null : o.string(key);
+    if (result == null) throw 'Expected tooling text: $key';
     if (result.trim().length == 0
       || result.length > 2048 || AssemblyCodec.containsNul(result)) throw 'Invalid tooling text: $key';
     if (key == "id" || key == "featureId" || key == "insertId") ToolingIds.validate(result);
@@ -698,12 +697,12 @@ class ToolingCodec {
   }
 
   static function nullableString(raw:Dynamic,
-      key:String):Null<String> return Reflect.field(raw, key) == null ? null : string(raw,
-    key);
+      key:String):Null<String> return CastingRecordCodec.field(raw, key) == null ? null : string(raw, key);
 
   static function number(raw:Dynamic, key:String):Float {
-    var value:Dynamic = Reflect.field(raw, key);
-    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)) throw 'Expected finite tooling number: $key';
+    var o = CastingRecordCodec.asObject(raw);
+    var value = o == null ? null : o.number(key);
+    if (value == null || !Math.isFinite(value)) throw 'Expected finite tooling number: $key';
     return value;
   }
 
@@ -731,10 +730,8 @@ class ToolingCodec {
     return n;
   }
 
-  static function nullableNumber(raw:Dynamic, key:String, mustBePositive:Bool):Null<Float> return Reflect.field(raw,
-    key) == null ? null : (mustBePositive ? positive(raw,
-    key) : number(raw,
-    key));
+  static function nullableNumber(raw:Dynamic, key:String, mustBePositive:Bool):Null<Float>
+    return CastingRecordCodec.field(raw, key) == null ? null : (mustBePositive ? positive(raw, key) : number(raw, key));
 
   static function evidence(raw:Dynamic, key:String):Array<String> {
     var result:Array<String> = [];
@@ -748,7 +745,7 @@ class ToolingCodec {
   }
 
   static function frame(raw:Dynamic, key:String):AssemblyFrame {
-    var p = Reflect.field(raw, key);
+    var p = CastingRecordCodec.field(raw, key);
     object(p, ["x", "y", "z", "qx", "qy", "qz", "qw"], key);
     var result:AssemblyFrame = {
       x: number(p, "x"),
@@ -843,12 +840,14 @@ class ToolingCodec {
     if ((value is materia.casting.InsertOrigin))
       return record(materia.casting.InsertOrigin.InsertOriginCodec.record(cast value));
     if ((value is CastingSolid)) return record(materia.casting.CastingSolid.CastingSolidCodec.record(cast value));
-    if (value == null || (value is String) || (value is Bool) || (value is Float))
-      return value;
+    if (value == null || (value is String) || (value is Bool) || (value is Float)
+      || (value is std.json.JsonValue)) return value;
+    if ((value is std.json.JsonObject)) return std.json.JsonValue.Object(cast value);
     if ((value is Array)) return [for (item in (cast value:Array<Dynamic>)) record(item)];
-    var result:Dynamic = {};
-    for (key in Reflect.fields(value)) Reflect.setField(result, key, record(Reflect.field(value, key)));
-    return result;
+    return std.json.JsonValue.Object(std.json.JsonObject.of([
+      for (key in runtime.DynamicAccess.fields(value))
+        new std.json.JsonField(key, CanonicalJson.toJsonValue(record(runtime.DynamicAccess.field(value, key))))
+    ]));
   }
 
 }

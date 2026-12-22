@@ -82,10 +82,10 @@ class InsertAnchorageCodec {
         CatalogueRetention;
       case "bolted":
         CastingFeatureCodec.fields(raw, ["kind", "rules", "anchors"]);
-        var r = Reflect.field(raw, "rules");
+        var r = CastingRecordCodec.field(raw, "rules");
         CastingFeatureCodec.fields(r,
           ["demand", "minimumEmbedmentMm", "minimumBearingAreaMm2", "minimumSpacingMm", "minimumCoverMm"]);
-        var d = Reflect.field(r, "demand");
+        var d = CastingRecordCodec.field(r, "demand");
         CastingFeatureCodec.fields(d,
           ["ruleId", "factor", "servicePreloads", "servicePreloadReference", "liftingShareN"]);
         var loads:Array<{holeId:String, preloadN:Float}> = [], loadIds:Map<String, Bool> = [];
@@ -123,7 +123,7 @@ class InsertAnchorageCodec {
           if (ids.exists(id) || holes.exists(holeId)) throw "Duplicate anchor ID or source hole: " + id;
           ids.set(id, true);
           holes.set(holeId, true);
-          var s = Reflect.field(a, "screw");
+          var s = CastingRecordCodec.field(a, "screw");
           CastingFeatureCodec.fields(s,
             [
               "partNumber",
@@ -139,7 +139,7 @@ class InsertAnchorageCodec {
               "assemblyPreloadN",
               "preloadReference"
             ]);
-          var thread = InsertThreadCodec.snapshot(Reflect.field(s, "thread"));
+          var thread = InsertThreadCodec.snapshot(CastingRecordCodec.field(s, "thread"));
           if (thread.internal || thread.profile
             != InsertThreadProfile.Metric) throw "Anchor requires an external metric ISO 4162 class 8.8 bolt: " + id;
           var screw:InsertAnchorScrew = {
@@ -161,7 +161,7 @@ class InsertAnchorageCodec {
             || screw.bearingOuterDiameterMm <= screw.bearingInnerDiameterMm
             || screw.flangeDiameterMm < screw.bearingOuterDiameterMm || screw.flangeDiameterMm
             < screw.headAcrossFlatsMm / Math.cos(Math.PI / 6)) throw "Inconsistent anchor hardware: " + id;
-          var locking = readLock(Reflect.field(a, "locking"));
+          var locking = readLock(CastingRecordCodec.field(a, "locking"));
           var insertion = positive(a, "insertionMm");
           if (insertion >= screw.lengthMm) throw "Anchor flange must remain outside the insert entry: " + id;
           anchors.push({id: id, holeId: holeId, insertionMm: insertion, screw: screw, locking: locking});
@@ -202,7 +202,7 @@ class InsertAnchorageCodec {
       Shoulder;
     case "retaining-compound":
       CastingFeatureCodec.fields(raw, ["kind", "reference"]);
-      RetainingCompound(CastingInput.CastingInputs.text(Reflect.field(raw, "reference")));
+      RetainingCompound(CastingInput.CastingInputs.text(CastingRecordCodec.field(raw, "reference")));
     default:
       throw "Unknown anchor locking method";
   };
@@ -408,8 +408,9 @@ class EmbeddedAnchors {
   }
 
   public static function snapshot(raw:Dynamic):Array<EmbeddedInsertAnchors> {
-    if (!(raw is Array)) throw "Invalid embedded anchor list";
-    var rows:Array<Dynamic> = cast raw, result:Array<EmbeddedInsertAnchors> = [], seen:Map<String, Bool> = [];
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid embedded anchor list";
+    var result:Array<EmbeddedInsertAnchors> = [], seen:Map<String, Bool> = [];
     if (rows.length > 512) throw "Too many embedded anchor owners";
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["owner", "pose", "spec"]);
@@ -417,13 +418,13 @@ class EmbeddedAnchors {
       CastingFeatureCodec.identifier(owner);
       if (seen.exists(owner)) throw "Duplicate embedded anchor owner: " + owner;
       seen.set(owner, true);
-      var spec = InsertSpec.InsertSpecCodec.snapshot(Reflect.field(row, "spec"));
+      var spec = InsertSpec.InsertSpecCodec.snapshot(CastingRecordCodec.field(row, "spec"));
       switch spec.anchorage {
         case Bolted(_, _):
         default:
           throw "Embedded hardware requires bolted source anchorage: " + owner;
       }
-      result.push({owner: owner, pose: CastingRecordCodec.frame(Reflect.field(row, "pose")), spec: spec});
+      result.push({owner: owner, pose: CastingRecordCodec.frame(CastingRecordCodec.field(row, "pose")), spec: spec});
     }
     result.sort((a, b) -> std.Comparison.compare(a.owner, b.owner));
     return result;

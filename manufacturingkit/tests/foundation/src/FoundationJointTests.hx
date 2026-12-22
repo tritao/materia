@@ -65,8 +65,8 @@ class FoundationJointTests {
     ordered.jacks.reverse();
     check(materia.project.CanonicalJson.write(J.snapshot(ordered)) == canonical,
       "jack array order does not change the source encoding");
-    var value:Dynamic = materia.casting.CastingRecordCodec.parseJson(saved);
-    Reflect.setField(value, "gapMm", null);
+    var value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+      "gapMm", null);
     rejects(() -> J.snapshot(value), "gapMm");
     source = example();
     source.gapMm = 0;
@@ -83,8 +83,8 @@ class FoundationJointTests {
     source = example();
     source.cureBeforeTorque = false;
     rejects(() -> J.snapshot(source), "cure before final torque");
-    value = materia.casting.CastingRecordCodec.parseJson(saved);
-    Reflect.setField(value, "cureBeforeTorque", "true");
+    value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+      "cureBeforeTorque", "true");
     rejects(() -> J.snapshot(value), "cure before final torque");
     source = example();
     source.jacks = [];
@@ -101,11 +101,11 @@ class FoundationJointTests {
     source = example();
     source.jacks[0].receiver.member = "../block";
     rejects(() -> J.snapshot(source), "reference path");
-    value = materia.casting.CastingRecordCodec.parseJson(saved);
-    Reflect.setField(value, "route", "bonded-ish");
+    value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+      "route", "bonded-ish");
     rejects(() -> J.snapshot(value), "Unknown foundation joint route");
-    value = materia.casting.CastingRecordCodec.parseJson(saved);
-    Reflect.setField(value, "jackingReference", "free-text");
+    value = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+      "jackingReference", "free-text");
     rejects(() -> J.snapshot(value), "Unexpected casting record fields");
     source = example();
     source.route = FoundationJointRoute.Replicated;

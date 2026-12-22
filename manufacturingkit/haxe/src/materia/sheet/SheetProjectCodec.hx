@@ -1,6 +1,6 @@
 package materia.sheet;
 
-import materia.casting.CastingRecordCodec;
+import materia.project.CanonicalJson;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import spatialkit.LengthUnit;
@@ -29,52 +29,39 @@ class SheetProjectCodec {
     return Json.print(JsonValue.Object(JsonObject.of([
       new JsonField("format", JsonValue.Text(FORMAT)),
       new JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
-      new JsonField("project", toJsonValue(record))
+      new JsonField("project", CanonicalJson.toJsonValue(record))
     ])), "\t") + "\n";
   }
 
-  static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is JsonValue)) return cast value;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) return JsonValue.Number(cast value);
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
-  }
-
   public static function decode(text:String):SheetProjectRecord {
-    var root:Dynamic = switch Json.parse(text) {
+    var root = switch Json.parse(text) {
       case Ok(parsed):
-        CastingRecordCodec.fromJson(parsed);
+        parsed.asObject();
       case Err(error):
         throw "Could not parse sheet project: " + '$error';
     };
+    if (root == null) throw "Unsupported sheet project format or version";
     if (textField(root,
       "format") != FORMAT || intField(root, "version") != VERSION) throw "Unsupported sheet project format or version";
-    var raw = field(root, "project");
+    var raw = objectField(root, "project");
     var customMaterials:Null<Array<MaterialDef>> = null;
-    if (Reflect.hasField(raw,
-      "customMaterials")
-      && Reflect.field(raw, "customMaterials") != null) customMaterials = [for (item in arrayField(raw,
-      "customMaterials")) decodeMaterial(item)];
+    var rawCustom = raw.field("customMaterials");
+    if (rawCustom != null && rawCustom != JsonValue.Null) customMaterials = [for (item in arrayField(raw,
+      "customMaterials")) decodeMaterial(asObject(item, "customMaterials"))];
     var record:SheetProjectRecord = {
       schemaVersion: intField(raw, "schemaVersion"),
-      stockSpecs: [for (item in arrayField(raw, "stockSpecs")) decodeStock(item)],
-      requirements: [for (item in arrayField(raw, "requirements")) decodeRequirement(item)],
-      plans: [for (item in arrayField(raw, "plans")) decodePlan(item)],
-      stockPieces: [for (item in arrayField(raw, "stockPieces")) decodePiece(item)],
-      executions: [for (item in arrayField(raw, "executions")) decodeExecution(item)]
+      stockSpecs: [for (item in arrayField(raw, "stockSpecs")) decodeStock(asObject(item, "stockSpecs"))],
+      requirements: [for (item in arrayField(raw, "requirements")) decodeRequirement(asObject(item, "requirements"))],
+      plans: [for (item in arrayField(raw, "plans")) decodePlan(asObject(item, "plans"))],
+      stockPieces: [for (item in arrayField(raw, "stockPieces")) decodePiece(asObject(item, "stockPieces"))],
+      executions: [for (item in arrayField(raw, "executions")) decodeExecution(asObject(item, "executions"))]
     };
     if (customMaterials != null) record.customMaterials = customMaterials;
     validate(record);
     return record;
   }
 
-  static function decodeStock(value:Dynamic):SheetStockSpec {
+  static function decodeStock(value:JsonObject):SheetStockSpec {
     var result:SheetStockSpec = {
       id: textField(value, "id"),
       revision: intField(value, "revision"),
@@ -90,7 +77,7 @@ class SheetProjectCodec {
     return result;
   }
 
-  static function decodeRequirement(value:Dynamic):SheetPartRequirement {
+  static function decodeRequirement(value:JsonObject):SheetPartRequirement {
     var result:SheetPartRequirement = {
       id: textField(value, "id"),
       revision: intField(value, "revision"),
@@ -111,86 +98,106 @@ class SheetProjectCodec {
       allowedRotations: [for (item in arrayField(value, "allowedRotations")) integerValue(item, "allowedRotations")],
       directionConstraint: textField(value, "directionConstraint")
     };
-    var rawShape:Dynamic = Reflect.field(value, "shape"), angles:Dynamic = Reflect.field(value, "allowedAngles");
-    if (rawShape != null) result.shape = decodeShape(rawShape);
-    if (angles != null) result.allowedAngles = floatArray(angles);
+    var rawShape = value.field("shape"), angles = value.field("allowedAngles");
+    if (rawShape != null && rawShape != JsonValue.Null) result.shape = decodeShape(rawShape);
+    if (angles != null && angles != JsonValue.Null) result.allowedAngles = floatArray(angles);
     return result;
   }
 
-  static function decodePlan(value:Dynamic):SheetCutPlan {
-    var result:SheetCutPlan = {
-      schemaVersion: intField(value,
-        "schemaVersion"),
+  static function decodePlan(value:JsonObject):SheetCutPlan {
+    var result:SheetCutPlan = {schemaVersion: intField(value,
+      "schemaVersion"),
       id: textField(value, "id"),
       revision: intField(value,
-        "revision"),
+      "revision"),
       stockSpecId: textField(value,
-        "stockSpecId"),
+      "stockSpecId"),
       stockSpecRevision: intField(value,
-        "stockSpecRevision"),
+      "stockSpecRevision"),
       stockSpecFingerprint: textField(value,
-        "stockSpecFingerprint"),
+      "stockSpecFingerprint"),
       lengthUnit: textField(value,
-        "lengthUnit"),
+      "lengthUnit"),
       kerf: numberField(value,
-        "kerf"),
+      "kerf"),
       edgeMargin: numberField(value,
-        "edgeMargin"),
-      requirements: [for (item in arrayField(value,
-        "requirements")) {
-          id: textField(item, "id"), revision: intField(item, "revision"), fingerprint: textField(item, "fingerprint")
-        }],
-      placements: [for (item in arrayField(value, "placements")) {
-        id: textField(item, "id"), requirementId: textField(item, "requirementId"), x: numberField(item, "x"),
-        y: numberField(item,
-          "y"), width: numberField(item,
-          "width"), height: numberField(item,
-          "height"), rotation: intField(item,
-          "rotation"), regionId: textField(item,
+      "edgeMargin"),
+      requirements: [for (itemValue in arrayField(value,
+      "requirements")) {
+        var item = asObject(itemValue, "requirements");
+        {
+          id:textField(item, "id"), revision:intField(item, "revision"), fingerprint:textField(item, "fingerprint")
+        };
+      }],
+        placements: [for (itemValue in arrayField(value, "placements")) {
+      var item = asObject(itemValue, "placements");
+      {
+        id:textField(item, "id"), requirementId:textField(item, "requirementId"), x:numberField(item, "x"),
+          y:numberField(item,
+          "y"), width:numberField(item,
+          "width"), height:numberField(item,
+          "height"), rotation:intField(item,
+          "rotation"), regionId:textField(item,
           "regionId")
-      }],
-      cuts: [for (item in arrayField(value, "cuts")) {
-        id: textField(item,
-          "id"), regionId: textField(item, "regionId"), axis: textField(item, "axis"), position: numberField(item,
-          "position"), firstRegionId: textField(item,
-          "firstRegionId"), secondRegionId: textField(item,
+      };
+    }],
+      cuts: [for (itemValue in arrayField(value, "cuts")) {
+      var item = asObject(itemValue, "cuts");
+      {
+        id:textField(item,
+          "id"), regionId:textField(item, "regionId"), axis:textField(item, "axis"), position:numberField(item,
+          "position"), firstRegionId:textField(item,
+          "firstRegionId"), secondRegionId:textField(item,
           "secondRegionId")
-      }],
-      retainedRegionIds: [for (item in arrayField(value, "retainedRegionIds")) textValue(item, "retainedRegionIds")]
-    };
+      };
+    }],
+      retainedRegionIds: [for (item in arrayField(value, "retainedRegionIds")) textValue(item, "retainedRegionIds")]};
     if (result.schemaVersion == 2) {
       result.layout = textField(value, "layout");
       result.batchId = textField(value, "batchId");
       result.sheetIndex = intField(value, "sheetIndex");
       result.nestGap = numberField(value, "nestGap");
-      result.freePlacements = [for (p in arrayField(value, "freePlacements")) {
-        id: textField(p, "id"),
-        requirementId: textField(p, "requirementId"), x: numberField(p, "x"), y: numberField(p, "y"),
-        angle: numberField(p,
-          "angle"), loops: decodeShape(field(p,
-          "loops"))
+      result.freePlacements = [for (pValue in arrayField(value, "freePlacements")) {
+        var p = asObject(pValue, "freePlacements");
+        {
+          id:textField(p, "id"),
+            requirementId:textField(p, "requirementId"), x:numberField(p, "x"), y:numberField(p, "y"),
+            angle:numberField(p,
+            "angle"), loops:decodeShape(field(p,
+            "loops"))
+        };
       }];
-      result.remnants = [for (r in arrayField(value, "remnants")) {
-        id: textField(r,
-          "id"), x: numberField(r, "x"), y: numberField(r, "y"), width: numberField(r, "width"), height: numberField(r,
-          "height")
+      result.remnants = [for (rValue in arrayField(value, "remnants")) {
+        var r = asObject(rValue, "remnants");
+        {
+          id:textField(r,
+            "id"), x:numberField(r, "x"), y:numberField(r, "y"), width:numberField(r, "width"), height:numberField(r,
+            "height")
+        };
       }];
-    } else if (Reflect.field(value, "freePlacements") != null || Reflect.field(value,
-      "layout") != null) throw "Legacy sheet plan cannot contain free-form geometry";
+    } else {
+      var fp = value.field("freePlacements"), lay = value.field("layout");
+      if ((fp != null && fp != JsonValue.Null) || (lay != null && lay != JsonValue.Null))
+        throw "Legacy sheet plan cannot contain free-form geometry";
+    }
     return result;
   }
 
-  static function decodeShape(value:Dynamic):materia.sheet.SheetPolygon.SheetShape {
-    function array(raw:Dynamic):Array<Dynamic> {
-      if (!(raw is Array)) throw "Sheet shape loops must be arrays";
-      return cast raw;
+  static function decodeShape(value:JsonValue):materia.sheet.SheetPolygon.SheetShape {
+    function array(raw:JsonValue):Array<JsonValue> {
+      var list = raw.asList();
+      if (list == null) throw "Sheet shape loops must be arrays";
+      return list;
     }
-    return [for (loop in array(value))[for (p in array(loop)) {
-      x: numberField(p, "x"), y: numberField(p, "y")
+    return [for (loop in array(value))[for (pValue in array(loop)) {
+      var p = asObject(pValue, "shape point");
+      {
+        x:numberField(p, "x"), y:numberField(p, "y")
+      };
     }]];
   }
 
-  static function decodePiece(value:Dynamic):StockPiece {
+  static function decodePiece(value:JsonObject):StockPiece {
     var result:StockPiece = {
       id: textField(value, "id"),
       stockSpecId: textField(value, "stockSpecId"),
@@ -201,58 +208,61 @@ class SheetProjectCodec {
       thickness: numberField(value, "thickness"),
       state: textField(value, "state")
     };
-    for (name in [
-      "batch",
-      "location",
-      "parentPieceId",
-      "sourceExecutionId",
-      "allocationPlanId",
-      "allocationFingerprint"
-    ]) {
-      var optional = optionalText(value, name);
-      if (optional != null) Reflect.setField(result, name, optional);
-    }
+    var batch = optionalText(value, "batch");
+    if (batch != null) result.batch = batch;
+    var location = optionalText(value, "location");
+    if (location != null) result.location = location;
+    var parentPieceId = optionalText(value, "parentPieceId");
+    if (parentPieceId != null) result.parentPieceId = parentPieceId;
+    var sourceExecutionId = optionalText(value, "sourceExecutionId");
+    if (sourceExecutionId != null) result.sourceExecutionId = sourceExecutionId;
+    var allocationPlanId = optionalText(value, "allocationPlanId");
+    if (allocationPlanId != null) result.allocationPlanId = allocationPlanId;
+    var allocationFingerprint = optionalText(value, "allocationFingerprint");
+    if (allocationFingerprint != null) result.allocationFingerprint = allocationFingerprint;
     return result;
   }
 
-  static function decodeExecution(value:Dynamic):SheetCutExecution {
-    return {
-      id: textField(value, "id"),
+  static function decodeExecution(value:JsonObject):SheetCutExecution {
+    return {id: textField(value, "id"),
       planId: textField(value, "planId"),
       planRevision: intField(value,
-        "planRevision"),
+      "planRevision"),
       planFingerprint: textField(value,
-        "planFingerprint"),
+      "planFingerprint"),
       consumedPieceId: textField(value,
-        "consumedPieceId"),
-      blanks: [for (item in arrayField(value,
-        "blanks")) {
-          id: textField(item, "id"), placementId: textField(item, "placementId"), requirementId: textField(item,
-            "requirementId"), partId: textField(item,
-            "partId"), partRevision: intField(item,
-            "partRevision"), sourcePieceId: textField(item,
-            "sourcePieceId"), sourceStockSpecId: textField(item,
-            "sourceStockSpecId"), widthMm: numberField(item,
-            "widthMm"), heightMm: numberField(item,
-            "heightMm"), thicknessMm: numberField(item,
-            "thicknessMm"), materialId: textField(item,
+      "consumedPieceId"),
+      blanks: [for (itemValue in arrayField(value,
+      "blanks")) {
+        var item = asObject(itemValue, "blanks");
+        {
+          id:textField(item, "id"), placementId:textField(item, "placementId"), requirementId:textField(item,
+            "requirementId"), partId:textField(item,
+            "partId"), partRevision:intField(item,
+            "partRevision"), sourcePieceId:textField(item,
+            "sourcePieceId"), sourceStockSpecId:textField(item,
+            "sourceStockSpecId"), widthMm:numberField(item,
+            "widthMm"), heightMm:numberField(item,
+            "heightMm"), thicknessMm:numberField(item,
+            "thicknessMm"), materialId:textField(item,
             "materialId")
-        }],
-      remnantPieceIds: [for (item in arrayField(value,
+        };
+      }],
+        remnantPieceIds: [for (item in arrayField(value,
         "remnantPieceIds")) textValue(item, "remnantPieceIds")],
-      kerfLossAreaMm2: numberField(value,
+        kerfLossAreaMm2: numberField(value,
         "kerfLossAreaMm2"),
-      marginWasteAreaMm2: numberField(value,
+        marginWasteAreaMm2: numberField(value,
         "marginWasteAreaMm2"),
-      discardedAreaMm2: numberField(value,
+        discardedAreaMm2: numberField(value,
         "discardedAreaMm2"),
-      completedAtUnixMilliseconds: numberField(value,
-        "completedAtUnixMilliseconds")
-    };
+        completedAtUnixMilliseconds: numberField(value,
+        "completedAtUnixMilliseconds")};
   }
 
-  static function decodeMaterial(value:Dynamic):MaterialDef {
-    var visual = field(value, "visual"), physical = field(value, "physical");
+  static function decodeMaterial(value:JsonObject):MaterialDef {
+    var visual = objectField(value, "visual"), physical = objectField(value, "physical");
+    var frictionField = physical.field("friction");
     var result:MaterialDef = {
       id: textField(value, "id"),
       name: textField(value, "name"),
@@ -264,17 +274,14 @@ class SheetProjectCodec {
       physical: {
         density: numberField(physical, "density"),
         spec: textField(physical, "spec"),
-        friction: Reflect.hasField(physical, "friction") && Reflect.field(physical, "friction") != null
+        friction: frictionField != null && frictionField != JsonValue.Null
           ? numberField(physical, "friction") : null
       }
     };
-    if (Reflect.hasField(visual,
-      "emissive")
-      && Reflect.field(visual, "emissive") != null) result.visual.emissive = floatArray(Reflect.field(visual,
-      "emissive"));
-    if (Reflect.hasField(visual, "alpha")
-      && Reflect.field(visual, "alpha") != null) result.visual.alpha = numberField(visual,
-      "alpha");
+    var emissive = visual.field("emissive");
+    if (emissive != null && emissive != JsonValue.Null) result.visual.emissive = floatArray(emissive);
+    var alpha = visual.field("alpha");
+    if (alpha != null && alpha != JsonValue.Null) result.visual.alpha = numberField(visual, "alpha");
     return result;
   }
 
@@ -399,47 +406,60 @@ class SheetProjectCodec {
     }
   }
 
-  static function field(value:Dynamic, name:String):Dynamic {
-    if (value == null || !Reflect.hasField(value, name)) throw 'Sheet record is missing "$name"';
-    return Reflect.field(value, name);
+  static function asObject(value:JsonValue, name:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw 'Sheet record field "$name" must be an object';
+    return obj;
   }
-  static function arrayField(value:Dynamic, name:String):Array<Dynamic> {
-    var result = field(value, name);
-    if (!(result is Array)) throw 'Sheet record field "$name" must be an array';
-    return cast result;
+  static function field(value:JsonObject, name:String):JsonValue {
+    var result = value.field(name);
+    if (result == null) throw 'Sheet record is missing "$name"';
+    return result;
   }
-  static function textField(value:Dynamic, name:String):String {
+  static function objectField(value:JsonObject, name:String):JsonObject return asObject(field(value, name), name);
+  static function arrayField(value:JsonObject, name:String):Array<JsonValue> {
+    var result = field(value, name).asList();
+    if (result == null) throw 'Sheet record field "$name" must be an array';
+    return result;
+  }
+  static function textField(value:JsonObject, name:String):String {
     return textValue(field(value, name), name);
   }
-  static function intField(value:Dynamic, name:String):Int {
+  static function intField(value:JsonObject, name:String):Int {
     return integerValue(field(value, name), name);
   }
-  static function textValue(value:Dynamic, name:String):String {
-    if (!(value is String)) throw 'Sheet record field "$name" must be text';
-    return value;
+  static function textValue(value:JsonValue, name:String):String {
+    var result = value.asText();
+    if (result == null) throw 'Sheet record field "$name" must be text';
+    return result;
   }
-  static function integerValue(value:Dynamic, name:String):Int {
-    if (!(value is Int)) throw 'Sheet record field "$name" must be an integer';
-    return value;
+  static function integerValue(value:JsonValue, name:String):Int {
+    var result:Null<Int> = switch value {
+      case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
+      case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && v.truncate() == v): v.toInt();
+      case _: null;
+    };
+    if (result == null) throw 'Sheet record field "$name" must be an integer';
+    return result;
   }
-  static function numberField(value:Dynamic, name:String):Float {
-    var result = field(value, name);
-    if (!(result is Int) && !(result is Float)) throw 'Sheet record field "$name" must be a number';
-    var number:Float = result;
+  static function numberField(value:JsonObject, name:String):Float {
+    var number = field(value, name).asNumber();
+    if (number == null) throw 'Sheet record field "$name" must be a number';
     if (!Math.isFinite(number)) throw 'Sheet record field "$name" must be finite';
     return number;
   }
-  static function optionalText(value:Dynamic, name:String):Null<String> {
-    if (!Reflect.hasField(value, name) || Reflect.field(value, name) == null) return null;
-    return textValue(Reflect.field(value, name), name);
+  static function optionalText(value:JsonObject, name:String):Null<String> {
+    var raw = value.field(name);
+    if (raw == null || raw == JsonValue.Null) return null;
+    return textValue(raw, name);
   }
-  static function floatArray(value:Dynamic):Array<Float> {
-    if (!(value is Array)) throw "Sheet material color must be an array";
+  static function floatArray(value:JsonValue):Array<Float> {
+    var raw = value.asList();
+    if (raw == null) throw "Sheet material color must be an array";
     var result:Array<Float> = [];
-    var raw:Array<Dynamic> = cast value;
     for (item in raw) {
-      if (!(item is Int) && !(item is Float)) throw "Sheet material color channels must be numbers";
-      var channel:Float = item;
+      var channel = item.asNumber();
+      if (channel == null) throw "Sheet material color channels must be numbers";
       result.push(channel);
     }
     return result;

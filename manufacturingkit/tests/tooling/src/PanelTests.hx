@@ -211,9 +211,9 @@ class PanelTests {
     rejects(() -> PanelAssemblyPlan.validate(PanelAssemblyPlan.pair(fit)), "Joint slot/tab dimensions disagree");
     rejects(() -> PanelJoints.validateClearance(0.2, 0.1, 0.1, 0.05),
       "Joint clearance below stock variation and allowances");
-    var missing:Dynamic = PanelJoints.blank("missing", 120, 120, stock);
-    Reflect.deleteField(missing, "contactOpenings");
-    rejects(() -> PanelCodec.copy(cast missing), "Expected panel array contactOpenings");
+    var missing = materia.casting.CastingRecordCodec.withField(PanelJoints.blank("missing", 120, 120, stock),
+      "contactOpenings", null);
+    rejects(() -> PanelCodec.snapshot(missing), "Expected panel array contactOpenings");
     var nul = PanelJoints.blank("nul", 120, 120, stock);
     var nulJson = PanelCodec.encode(nul).split("birch plywood").join("board" + "\\u0000");
     rejects(() -> PanelCodec.decode(nulJson), "NUL");

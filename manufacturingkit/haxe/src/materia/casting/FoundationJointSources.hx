@@ -54,14 +54,14 @@ class FoundationJointSourceCodec {
       Fields.fields(row, ["member", "pose", "interfaces", "insertMembers"]);
       var body:FoundationJointBody = {
         member: member(row, seen),
-        pose: C.frame(Reflect.field(row, "pose")),
-        interfaces: InterfaceRequirements.snapshot(Reflect.field(row, "interfaces")),
+        pose: C.frame(C.field(row, "pose")),
+        interfaces: InterfaceRequirements.snapshot(C.field(row, "interfaces")),
         insertMembers: []
       };
       var owners:Map<String, Bool> = [];
       for (value in bounded(row, "insertMembers")) {
-        if (!(value is String)) throw "Invalid foundation joint insert owner";
-        var id:String = cast value;
+        var id = C.asString(value);
+        if (id == null) throw "Invalid foundation joint insert owner";
         C.referencePath(id);
         if (owners.exists(id)) throw "Duplicate foundation joint insert owner: " + id;
         owners.set(id, true);
@@ -74,8 +74,8 @@ class FoundationJointSourceCodec {
       Fields.fields(row, ["member", "pose", "spec"]);
       result.inserts.push({
         member: member(row, seen),
-        pose: C.frame(Reflect.field(row, "pose")),
-        spec: InsertSpecCodec.snapshot(Reflect.field(row, "spec"))
+        pose: C.frame(C.field(row, "pose")),
+        spec: InsertSpecCodec.snapshot(C.field(row, "spec"))
       });
     }
     for (row in bounded(raw, "screws")) {
@@ -95,10 +95,10 @@ class FoundationJointSourceCodec {
         member: member(row, seen),
         kind: kind,
         partNumber: partNumber,
-        thread: InsertThreadCodec.snapshot(Reflect.field(row, "thread")),
+        thread: InsertThreadCodec.snapshot(C.field(row, "thread")),
         shankLength: C.number(row, "shankLength"),
         threadedLength: C.number(row, "threadedLength"),
-        bearingFrame: C.frame(Reflect.field(row, "bearingFrame"))
+        bearingFrame: C.frame(C.field(row, "bearingFrame"))
       };
       if (screw.thread.internal || screw.shankLength <= 0 || screw.threadedLength <= 0 || screw.threadedLength
         > screw.shankLength) throw "Invalid foundation joint external screw geometry: " + screw.member;
@@ -125,8 +125,8 @@ class FoundationJointSourceCodec {
     };
   }
   public static function occurrences(raw:Dynamic):Array<FoundationJointOccurrence> {
-    if (!(raw is Array)) throw "Invalid foundation joint occurrence list";
-    var rows:Array<Dynamic> = cast raw;
+    var rows = C.asList(raw);
+    if (rows == null) throw "Invalid foundation joint occurrence list";
     if (rows.length > 256) throw "Too many foundation joint occurrences";
     var result:Array<FoundationJointOccurrence> = [], seen:Map<String, Bool> = [];
     for (row in rows) {
@@ -135,7 +135,7 @@ class FoundationJointSourceCodec {
       C.referencePath(id);
       if (seen.exists(id)) throw "Duplicate foundation joint occurrence: " + id;
       seen.set(id, true);
-      result.push({id: id, joint: FoundationJoint.FoundationJoints.snapshot(Reflect.field(row, "joint"))});
+      result.push({id: id, joint: FoundationJoint.FoundationJoints.snapshot(C.field(row, "joint"))});
     }
     result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;

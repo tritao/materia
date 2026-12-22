@@ -59,7 +59,7 @@ class InsertManufacturingCodec {
   public static function snapshot(raw:Dynamic):InsertManufacturing {
     CastingFeatureCodec.fields(raw,
       ["material", "blank", "holeRoutes", "mountingRequirements", "inspections", "processReference"]);
-    var blankRaw:Dynamic = Reflect.field(raw, "blank");
+    var blankRaw = CastingRecordCodec.field(raw, "blank");
     var blank:InsertBlank = switch CastingRecordCodec.string(blankRaw, "kind") {
       case "unselected":
         CastingFeatureCodec.fields(blankRaw, ["kind"]);
@@ -67,8 +67,8 @@ class InsertManufacturingCodec {
       case "stock":
         CastingFeatureCodec.fields(blankRaw, ["kind", "reference", "solid", "partToStock"]);
         Stock(text(blankRaw, "reference"),
-          CastingSolid.CastingSolidCodec.snapshot(Reflect.field(blankRaw, "solid")),
-          CastingRecordCodec.frame(Reflect.field(blankRaw, "partToStock")));
+          CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(blankRaw, "solid")),
+          CastingRecordCodec.frame(CastingRecordCodec.field(blankRaw, "partToStock")));
       default:
         throw "Unknown insert blank kind";
     };
@@ -121,17 +121,18 @@ class InsertManufacturingCodec {
       inspections.push(inspection);
     }
     inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
-    var reference = CastingInput.CastingInputs.text(Reflect.field(raw, "processReference"));
+    var reference = CastingInput.CastingInputs.text(CastingRecordCodec.field(raw, "processReference"));
     switch reference {
       case Known(value):
         validText(value);
       case Unresolved(_):
     }
     return {
-      material: InsertMaterial.InsertMaterials.snapshot(Reflect.field(raw, "material")),
+      material: InsertMaterial.InsertMaterials.snapshot(CastingRecordCodec.field(raw, "material")),
       blank: blank,
       holeRoutes: routes,
-      mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements.snapshot(Reflect.field(raw,
+      mountingRequirements: InsertMountHoleRequirement.InsertMountHoleRequirements
+        .snapshot(CastingRecordCodec.field(raw,
         "mountingRequirements")),
       inspections: inspections,
       processReference: reference

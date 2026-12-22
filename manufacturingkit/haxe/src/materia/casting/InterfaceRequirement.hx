@@ -57,8 +57,8 @@ typedef InterfaceRequirement = {
  */
 class InterfaceRequirements {
   public static function snapshot(raw:Dynamic):Array<InterfaceRequirement> {
-    if (!(raw is Array)) throw "Invalid interface requirement list";
-    var rows:Array<Dynamic> = cast raw;
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid interface requirement list";
     if (rows.length > 512) throw "Too many interface requirements";
     var result:Array<InterfaceRequirement> = [];
     var seen:Map<String, Bool> = [];
@@ -79,9 +79,9 @@ class InterfaceRequirements {
       CastingFeatureCodec.identifier(id);
       if (seen.exists(id)) throw "Duplicate interface requirement: " + id;
       seen.set(id, true);
-      var g = Reflect.field(row, "geometry");
+      var g = CastingRecordCodec.field(row, "geometry");
       CastingFeatureCodec.fields(g, ["kind", "frame"]);
-      var frame = CastingRecordCodec.frame(Reflect.field(g, "frame"));
+      var frame = CastingRecordCodec.frame(CastingRecordCodec.field(g, "frame"));
       var geometry:PrecisionGeometry = switch CastingRecordCodec.string(g, "kind") {
         case "plane":
           Plane(frame);
@@ -93,8 +93,9 @@ class InterfaceRequirements {
       var route = readRoute(CastingRecordCodec.string(row, "route"));
       var finishes:Array<InterfaceFinish> = [];
       for (value in CastingRecordCodec.array(row, "permittedFinishes")) {
-        if (!(value is String)) throw "Invalid permitted interface finish: " + id;
-        var finish = readFinish(cast value);
+        var text = CastingRecordCodec.asString(value);
+        if (text == null) throw "Invalid permitted interface finish: " + id;
+        var finish = readFinish(text);
         if (finishes.indexOf(finish) >= 0) throw "Duplicate permitted interface finish: " + id;
         if (!permits(route, finish)) throw "Interface finish conflicts with its route: " + id;
         finishes.push(finish);
@@ -103,8 +104,9 @@ class InterfaceRequirements {
       finishes.sort((a, b) -> std.Comparison.compare((a:String), (b:String)));
       var allowance = CastingRecordCodec.number(row, "allowanceMm");
       var tolerance = CastingRecordCodec.number(row, "positionToleranceMm");
-      if (!Reflect.hasField(row, "finishingProcessErrorMm")) throw "Missing finishing process error allocation: " + id;
-      var error = CastingInput.CastingInputs.number(Reflect.field(row, "finishingProcessErrorMm"));
+      if (!CastingRecordCodec.has(row, "finishingProcessErrorMm"))
+        throw "Missing finishing process error allocation: " + id;
+      var error = CastingInput.CastingInputs.number(CastingRecordCodec.field(row, "finishingProcessErrorMm"));
       switch error {
         case Known(value):
           if (value < 0) throw "Invalid finishing process error allocation: " + id;

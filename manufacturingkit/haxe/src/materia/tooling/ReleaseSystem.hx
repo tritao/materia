@@ -139,7 +139,7 @@ class ReleaseSystems {
   }
 
   static function seconds(raw:Dynamic, key:String):CastingInput {
-    var value = CastingInputs.number(Reflect.field(raw, key));
+    var value = CastingInputs.number(CastingRecordCodec.field(raw, key));
     switch value {
       case Known(number):
         if (number < 0) throw "Negative release process time: " + key;
@@ -151,30 +151,30 @@ class ReleaseSystems {
   /** Raw records only. Typed copies explicitly pass through record(). */
   public static function snapshot(raw:Dynamic):ReleaseSystem {
     CastingFeatureCodec.fields(raw, ["sealer", "agent", "pva", "epsCovering", "epsSafety"]);
-    var sealer:Dynamic = Reflect.field(raw, "sealer"), agent:Dynamic = Reflect.field(raw, "agent");
+    var sealer = CastingRecordCodec.field(raw, "sealer"), agent = CastingRecordCodec.field(raw, "agent");
     CastingFeatureCodec.fields(sealer, ["reference", "coats", "drySeconds", "cureSeconds"]);
     CastingFeatureCodec.fields(agent,
       ["reference", "coats", "drySeconds", "buffSeconds", "recoatSeconds", "cureSeconds"]);
-    var pvaRaw:Dynamic = Reflect.field(raw, "pva"), pva:Null<ReleaseFilm> = null;
+    var pvaRaw = CastingRecordCodec.field(raw, "pva"), pva:Null<ReleaseFilm> = null;
     if (pvaRaw != null) {
       CastingFeatureCodec.fields(pvaRaw, ["reference", "coats", "drySeconds"]);
       pva = {
-        reference: CastingInputs.text(Reflect.field(pvaRaw, "reference")),
+        reference: CastingInputs.text(CastingRecordCodec.field(pvaRaw, "reference")),
         coats: coats(pvaRaw),
         drySeconds: seconds(pvaRaw, "drySeconds")
       };
     }
-    var eps:Dynamic = Reflect.field(raw, "epsCovering");
+    var eps = CastingRecordCodec.field(raw, "epsCovering");
     CastingFeatureCodec.fields(eps, ["kind", "reference"]);
     return {
       sealer: {
-        reference: CastingInputs.text(Reflect.field(sealer, "reference")),
+        reference: CastingInputs.text(CastingRecordCodec.field(sealer, "reference")),
         coats: coats(sealer),
         drySeconds: seconds(sealer, "drySeconds"),
         cureSeconds: seconds(sealer, "cureSeconds")
       },
       agent: {
-        reference: CastingInputs.text(Reflect.field(agent, "reference")),
+        reference: CastingInputs.text(CastingRecordCodec.field(agent, "reference")),
         coats: coats(agent),
         drySeconds: seconds(agent, "drySeconds"),
         buffSeconds: seconds(agent, "buffSeconds"),
@@ -184,9 +184,9 @@ class ReleaseSystems {
       pva: pva,
       epsCovering: {
         kind: covering(CastingRecordCodec.string(eps, "kind")),
-        reference: CastingInputs.text(Reflect.field(eps, "reference"))
+        reference: CastingInputs.text(CastingRecordCodec.field(eps, "reference"))
       },
-      epsSafety: safety(Reflect.field(raw, "epsSafety"))
+      epsSafety: safety(CastingRecordCodec.field(raw, "epsSafety"))
     };
   }
 

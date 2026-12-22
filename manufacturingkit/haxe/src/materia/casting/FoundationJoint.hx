@@ -87,15 +87,15 @@ class FoundationJoints {
     if (result.lowerBody == result.upperBody) throw "Foundation joint needs two distinct casting bodies";
     if (result.gapMm <= 0 || result.gapToleranceMm < 0 || result.gapToleranceMm
       >= result.gapMm) throw "Foundation joint requires a positive gap throughout its declared tolerance";
-    if (!(Reflect.field(raw, "cureBeforeTorque") is Bool) || Reflect.field(raw,
-      "cureBeforeTorque") != true) throw "Foundation joint requires cure before final torque";
+    if (CastingRecordCodec.optionalBool(raw, "cureBeforeTorque") != true)
+      throw "Foundation joint requires cure before final torque";
     var ids:Map<String, Bool> = [], pairs:Map<String, Bool> = [];
     for (row in bounded(raw, "seats")) {
       CastingFeatureCodec.fields(row, ["id", "lower", "upper"]);
       var seat:FoundationJointSeat = {
         id: id(row, "id"),
-        lower: reference(Reflect.field(row, "lower")),
-        upper: reference(Reflect.field(row, "upper"))
+        lower: reference(CastingRecordCodec.field(row, "lower")),
+        upper: reference(CastingRecordCodec.field(row, "upper"))
       };
       unique(ids, seat.id, "seat");
       var lower = key(seat.lower), upper = key(seat.upper), pair = lower + "|" + upper;
@@ -110,8 +110,8 @@ class FoundationJoints {
       var jack:FoundationJointJack = {
         id: id(row, "id"),
         screw: path(row, "screw"),
-        bearing: reference(Reflect.field(row, "bearing")),
-        receiver: reference(Reflect.field(row, "receiver"))
+        bearing: reference(CastingRecordCodec.field(row, "bearing")),
+        receiver: reference(CastingRecordCodec.field(row, "receiver"))
       };
       unique(ids, jack.id, "jack");
       unique(screws, jack.screw, "jack screw");
@@ -124,7 +124,7 @@ class FoundationJoints {
       var anchor:FoundationJointAnchor = {
         id: id(row, "id"),
         screw: path(row, "screw"),
-        target: reference(Reflect.field(row, "target")),
+        target: reference(CastingRecordCodec.field(row, "target")),
         through: []
       };
       unique(ids, anchor.id, "anchor");

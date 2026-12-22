@@ -35,19 +35,19 @@ class CastingRegionCodec {
     return switch CastingRecordCodec.string(raw, "kind") {
       case "placed":
         CastingFeatureCodec.fields(raw, ["kind", "geometry"]);
-        var geometry:Dynamic = Reflect.field(raw, "geometry");
+        var geometry = CastingRecordCodec.field(raw, "geometry");
         CastingFeatureCodec.fields(geometry, ["solid", "pose"]);
         CastingRegion.Placed({
-          solid: CastingFeature.CastingGeometrySolids.snapshot(Reflect.field(geometry, "solid")),
-          pose: CastingRecordCodec.frame(Reflect.field(geometry, "pose"))
+          solid: CastingFeature.CastingGeometrySolids.snapshot(CastingRecordCodec.field(geometry, "solid")),
+          pose: CastingRecordCodec.frame(CastingRecordCodec.field(geometry, "pose"))
         });
       case "drafted":
         CastingFeatureCodec.fields(raw, ["kind", "featureId", "opening", "pose", "depth", "degrees"]);
         var id = CastingRecordCodec.string(raw,
           "featureId"),
-          opening = CastingProfile.CastingProfileCodec.snapshot(Reflect.field(raw,
+          opening = CastingProfile.CastingProfileCodec.snapshot(CastingRecordCodec.field(raw,
             "opening"));
-        var pose = CastingRecordCodec.frame(Reflect.field(raw, "pose"));
+        var pose = CastingRecordCodec.frame(CastingRecordCodec.field(raw, "pose"));
         var height = CastingRecordCodec.number(raw, "depth"), degrees = CastingRecordCodec.number(raw, "degrees");
         CastingDraftSections.sections(id, opening, pose, height, degrees);
         CastingRegion.Drafted(id, opening, pose, height, degrees);
@@ -59,7 +59,7 @@ class CastingRegionCodec {
         CastingRegion.Intersection(children(raw, "regions", depth, budget, true));
       case "difference":
         CastingFeatureCodec.fields(raw, ["kind", "body", "cuts"]);
-        var body = read(Reflect.field(raw, "body"), depth + 1, budget);
+        var body = read(CastingRecordCodec.field(raw, "body"), depth + 1, budget);
         CastingRegion.Difference(body, children(raw, "cuts", depth, budget, false));
       default:
         throw "Unknown casting region kind";

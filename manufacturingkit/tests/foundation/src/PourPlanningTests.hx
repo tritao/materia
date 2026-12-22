@@ -190,8 +190,7 @@ class PourPlanningTests {
     var times = cube(100000, [50]);
     times.levels[1].timeSeconds = 4;
     rejects(() -> PourPlanning.analyze("cast", times, recipe, mixer()), "Fill times disagree");
-    var raw:Dynamic = materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(mixer()));
-    Reflect.setField(raw, "capacityLitres", 1);
+    var raw = materia.casting.CastingRecordCodec.withField(mixer(), "capacityLitres", 1);
     rejects(() -> PourPlanning.copyMixer(raw), "Unexpected casting record fields");
     println('PourPlanningTests: $assertions assertions passed');
   }

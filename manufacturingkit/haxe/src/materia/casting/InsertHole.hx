@@ -78,10 +78,10 @@ class InsertHoleCodec {
   }
 
   public static function snapshot(raw:Dynamic):Array<InsertHole> {
-    if (!(raw is Array)) throw "Invalid insert hole list";
-    var normalized:Dynamic = CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(raw)),
-      rows:Array<Dynamic> = cast normalized;
-    if (rows.length > 256) throw "Too many insert holes";
+    var rawRows = CastingRecordCodec.asList(raw);
+    if (rawRows == null) throw "Invalid insert hole list";
+    var rows = CastingRecordCodec.asList(CastingRecordCodec.parseJsonValue(materia.project.CanonicalJson.write(raw)));
+    if (rows == null || rows.length > 256) throw "Too many insert holes";
     var result:Array<InsertHole> = [], ids = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row,
@@ -99,7 +99,7 @@ class InsertHoleCodec {
           "relief",
           "limits"
         ]);
-      var t:Dynamic = Reflect.field(row, "thread"), cb:Dynamic = Reflect.field(row, "counterbore");
+      var t = CastingRecordCodec.field(row, "thread"), cb = CastingRecordCodec.field(row, "counterbore");
       var thread:Null<InsertThread> = t == null ? null : InsertThreadCodec.snapshot(t);
       var counterbore:Null<InsertCounterbore> = null;
       if (cb != null) {
@@ -111,17 +111,17 @@ class InsertHoleCodec {
       }
       result.push({
         id: CastingRecordCodec.string(row, "id"),
-        frame: CastingRecordCodec.frame(Reflect.field(row, "frame")),
+        frame: CastingRecordCodec.frame(CastingRecordCodec.field(row, "frame")),
         diameter: CastingRecordCodec.number(row, "diameter"),
         depth: CastingRecordCodec.number(row, "depth"),
         extent: cast CastingRecordCodec.string(row, "extent"),
         thread: thread,
-        tapDrill: Reflect.field(row, "tapDrill") == null ? null : CastingRecordCodec.number(row, "tapDrill"),
+        tapDrill: CastingRecordCodec.optionalNumber(row, "tapDrill"),
         clearanceDiameter: CastingRecordCodec.number(row, "clearanceDiameter"),
-        threadDepth: Reflect.field(row, "threadDepth") == null ? null : CastingRecordCodec.number(row, "threadDepth"),
+        threadDepth: CastingRecordCodec.optionalNumber(row, "threadDepth"),
         counterbore: counterbore,
-        relief: relief(Reflect.field(row, "relief")),
-        limits: limits(Reflect.field(row, "limits"), thread != null)
+        relief: relief(CastingRecordCodec.field(row, "relief")),
+        limits: limits(CastingRecordCodec.field(row, "limits"), thread != null)
       });
     }
     for (h in result) {
@@ -197,31 +197,42 @@ class InsertHoleCodec {
       overrides: []
     };
     if (threaded) {
-      var rules:Dynamic = Reflect.field(raw, "threaded");
+      var rules = CastingRecordCodec.field(raw, "threaded");
       CastingFeatureCodec.fields(rules, ["minEngagement", "minTipGap"]);
       var engagement = CastingRecordCodec.number(rules, "minEngagement"),
         tip = CastingRecordCodec.number(rules,
           "minTipGap");
       if (engagement <= 0 || tip <= 0) throw "Invalid threaded insert limits";
       result.threaded = {minEngagement: engagement, minTipGap: tip};
-    } else if (Reflect.field(raw, "threaded") != null) throw "Plain insert bore cannot carry thread limits";
+    } else if (CastingRecordCodec.field(raw, "threaded") != null) throw "Plain insert bore cannot carry thread limits";
     CastingFeatureCodec.identifier(result.policyId);
-    for (name in ["minBack", "minWall", "minClearance"]) {
-      var value:Float = Reflect.field(result, name);
-      if (!Math.isFinite(value) || value <= 0) throw "Invalid insert hole limit: " + name;
+    for (pair in [
+      {name: "minBack", value: result.minBack},
+      {name: "minWall", value: result.minWall},
+      {name: "minClearance", value: result.minClearance}
+    ]) {
+      if (!Math.isFinite(pair.value) || pair.value <= 0) throw "Invalid insert hole limit: " + pair.name;
     }
-    if (!(raw.overrides is Array)) throw "Invalid insert hole limit overrides";
-    var rows:Array<Dynamic> = cast raw.overrides, seen = new Map<String, Bool>();
+    var rows = CastingRecordCodec.asList(CastingRecordCodec.field(raw, "overrides"));
+    if (rows == null) throw "Invalid insert hole limit overrides";
+    var seen = new Map<String, Bool>();
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["name", "value"]);
       var name = CastingRecordCodec.string(row, "name"), value = CastingRecordCodec.number(row, "value");
+      var expected:Null<Float> = switch name {
+        case "minEngagement": result.threaded == null ? null : result.threaded.minEngagement;
+        case "minTipGap": result.threaded == null ? null : result.threaded.minTipGap;
+        case "minBack": result.minBack;
+        case "minWall": result.minWall;
+        case "minClearance": result.minClearance;
+        default: null;
+      };
       if ((threaded ? ["minEngagement", "minTipGap", "minBack", "minWall", "minClearance"] : [
         "minBack",
         "minWall",
         "minClearance"
       ]).indexOf(name) < 0 || seen.exists(name)
-        || value != Reflect.field(name == "minEngagement" || name == "minTipGap" ? result.threaded : result,
-        name)) throw "Inconsistent insert hole limit override: " + name;
+        || expected == null || value != expected) throw "Inconsistent insert hole limit override: " + name;
       seen.set(name, true);
       result.overrides.push({name: name, value: value});
     }

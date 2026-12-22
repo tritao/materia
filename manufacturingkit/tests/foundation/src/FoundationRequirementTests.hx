@@ -94,8 +94,9 @@ class FoundationRequirementTests {
     r.allowanceMm = 0;
     r.permittedFinishes = [PushScrews, TaperedGib, ReplicatedEdge];
     check(InterfaceRequirements.copy([r]).length == 1, "in-plane adjustment has an explicit permitted finish list");
-    var bad:Array<Dynamic> = cast materia.casting.CastingRecordCodec.parseJson(encoded);
-    Reflect.setField(bad[0], "compat", true);
+    var badList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
+    if (badList == null) throw "Expected requirement list";
+    var bad:Array<Dynamic> = [materia.casting.CastingRecordCodec.withField(badList[0], "compat", true)];
     rejects(() -> InterfaceRequirements.snapshot(bad), "Unexpected casting record fields");
 
     var rel = relationship(), first = materia.project.CanonicalJson.write(InterfaceRelationships.records([rel]));

@@ -40,16 +40,18 @@ class ReviewContractTests {
     missing.fabrication = ToolingReadiness.evaluate(missing.validation);
     rejects(() -> CastingMoldPlanner.validate(missing),
       "Replication requirement differs from source interfaces and process choices");
-    var oldOptions:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(o));
-    var oldPrecision:Array<Dynamic> = cast Reflect.field(oldOptions, "precision");
-    Reflect.setField(oldPrecision[0], "allowance", null);
-    rejects(() -> MoldOptions.read(oldOptions), "Invalid mold process record");
-    Reflect.deleteField(oldPrecision[0], "allowance");
-    Reflect.setField(oldPrecision[0], "route", "replicated");
-    rejects(() -> MoldOptions.read(oldOptions), "Invalid mold process record");
-    Reflect.deleteField(oldPrecision[0], "route");
-    Reflect.deleteField(oldPrecision[0], "jigReference");
-    rejects(() -> MoldOptions.read(oldOptions), "Invalid mold process record");
+    var oldBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(o));
+    var oldPrecision = materia.casting.CastingRecordCodec.array(oldBase, "precision");
+    function withFirstPrecision(entry:Dynamic):Dynamic
+      return materia.casting.CastingRecordCodec.withField(oldBase, "precision", [
+        for (i in 0...oldPrecision.length) i == 0 ? entry : oldPrecision[i]
+      ]);
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision[0],
+      "allowance", null))), "Invalid mold process record");
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision[0],
+      "route", "replicated"))), "Invalid mold process record");
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withoutField(oldPrecision[0],
+      "jigReference"))), "Invalid mold process record");
     o.precision[0].jigReference = "synthetic-jig";
     check(MoldOptions.copy(o).precision[0].jigReference == "synthetic-jig",
       "jig reference is an explicit process choice");

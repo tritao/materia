@@ -20,15 +20,17 @@ typedef CastingSegment = {
 /** Strict neutral records. The containing feature owns schema versioning. */
 class CastingProfileCodec {
   public static function snapshot(raw:Dynamic):Array<CastingSegment> {
-    if (!(raw is Array)) throw "Invalid casting profile";
-    var rows:Array<Dynamic> = cast raw, result:Array<CastingSegment> = [];
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid casting profile";
+    var result:Array<CastingSegment> = [];
     for (row in rows) {
       CastingFeatureCodec.fields(row, ["kind", "start", "end", "center", "sweep"]);
+      var c = CastingRecordCodec.field(row, "center");
       result.push({
         kind: cast CastingRecordCodec.string(row, "kind"),
-        start: point(Reflect.field(row, "start")),
-        end: point(Reflect.field(row, "end")),
-        center: Reflect.field(row, "center") == null ? null : point(Reflect.field(row, "center")),
+        start: point(CastingRecordCodec.field(row, "start")),
+        end: point(CastingRecordCodec.field(row, "end")),
+        center: c == null ? null : point(c),
         sweep: CastingRecordCodec.number(row, "sweep")
       });
     }

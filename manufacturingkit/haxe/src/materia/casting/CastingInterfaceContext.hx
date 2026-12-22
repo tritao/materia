@@ -35,9 +35,10 @@ class CastingInterfaceContexts {
       inserts: [],
       relationships: [],
       sources: [],
-      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(Reflect.field(raw,
+      foundationJoints: FoundationJointSources.FoundationJointSourceCodec.occurrences(CastingRecordCodec.field(raw,
         "foundationJoints")),
-      jointSources: FoundationJointSources.FoundationJointSourceCodec.snapshot(Reflect.field(raw, "jointSources"))
+      jointSources: FoundationJointSources.FoundationJointSourceCodec.snapshot(CastingRecordCodec.field(raw,
+        "jointSources"))
     };
     FoundationJointAnalysis.validate(result.jointSources, result.foundationJoints);
     for (instance in result.foundationJoints) if (instance.joint.lowerBody != body
@@ -70,7 +71,8 @@ class CastingInterfaceContexts {
       CastingRecordCodec.referencePath(id);
       if (ids.exists(id)) throw "Duplicate interface relationship occurrence: " + id;
       ids.set(id, true);
-      var relationship = InterfaceRelationships.snapshot([Reflect.field(row, "relationship")])[0], local = false;
+      var relationship = InterfaceRelationships.snapshot([CastingRecordCodec.field(row, "relationship")])[0],
+        local = false;
       for (reference in relationship.members) {
         var key = InterfaceRelationships.memberKey(reference), source = sourceKeys.get(key);
         if (source == null) throw "Missing interface context source: " + id + ": " + key;
@@ -151,13 +153,13 @@ class CastingInterfaceContexts {
         var member = CastingRecordCodec.string(raw, "member");
         CastingRecordCodec.referencePath(member);
         Precision(member,
-          InterfaceRequirements.snapshot([Reflect.field(raw, "requirement")])[0],
-          CastingRecordCodec.frame(Reflect.field(raw, "pose")));
+          InterfaceRequirements.snapshot([CastingRecordCodec.field(raw, "requirement")])[0],
+          CastingRecordCodec.frame(CastingRecordCodec.field(raw, "pose")));
       case "axis":
         CastingFeatureCodec.fields(raw, ["kind", "joint", "frame", "direction"]);
         var joint = CastingRecordCodec.string(raw, "joint");
         CastingRecordCodec.referencePath(joint);
-        var d = Reflect.field(raw, "direction");
+        var d = CastingRecordCodec.field(raw, "direction");
         CastingFeatureCodec.fields(d, ["x", "y", "z"]);
         var direction = {
           x: CastingRecordCodec.number(d, "x"),
@@ -166,7 +168,7 @@ class CastingInterfaceContexts {
         };
         if (Math.abs(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z - 1)
           > 1e-8) throw "Interface context machine axis must be unit length";
-        Axis(joint, CastingRecordCodec.frame(Reflect.field(raw, "frame")), direction);
+        Axis(joint, CastingRecordCodec.frame(CastingRecordCodec.field(raw, "frame")), direction);
       default:
         throw "Unknown interface context source kind";
     };

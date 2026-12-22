@@ -96,19 +96,22 @@ class FabricationSpecs {
     return false;
   }
 
-  static function object(v:Dynamic, names:Array<String>):Void {
-    if (v == null || !Reflect.isObject(v) || (v is Array) || (v is String)) throw "Invalid fabrication object";
-    for (k in Reflect.fields(v)) if (names.indexOf(k) < 0) throw "Unknown fabrication field: " + k;
-    for (k in names) if (!Reflect.hasField(v, k)) throw "Missing fabrication field: " + k;
+  static function object(v:Dynamic, names:Array<String>):std.json.JsonObject {
+    var o = materia.casting.CastingRecordCodec.asObject(v);
+    if (o == null) throw "Invalid fabrication object";
+    for (entry in o) if (names.indexOf(entry.name) < 0) throw "Unknown fabrication field: " + entry.name;
+    for (k in names) if (!o.has(k)) throw "Missing fabrication field: " + k;
+    return o;
   }
 
   static function number(v:Dynamic):Void {
-    if ((!(v is Int) && !(v is Float)) || !Math.isFinite(v) || Math.abs(v) > 1e12) throw "Invalid fabrication number";
+    var n = materia.casting.CastingRecordCodec.asNumber(v);
+    if (n == null || !Math.isFinite(n) || Math.abs(n) > 1e12) throw "Invalid fabrication number";
   }
 
   static function list(v:Dynamic):Array<Dynamic> {
-    if (!(v is Array)) throw "Invalid fabrication array";
-    var a:Array<Dynamic> = cast v;
+    var a = materia.casting.CastingRecordCodec.asList(v);
+    if (a == null) throw "Invalid fabrication array";
     if (a.length > 1000) throw "Fabrication array exceeds limit";
     return a;
   }
@@ -116,8 +119,8 @@ class FabricationSpecs {
   static function strings(v:Dynamic, ids:Bool = false):Void {
     var seen = new Map<String, Bool>();
     for (x in list(v)) {
-      if (!(x is String)) throw "Invalid fabrication text";
-      var s:String = cast x;
+      var s = materia.casting.CastingRecordCodec.asString(x);
+      if (s == null) throw "Invalid fabrication text";
       if (s.trim().length == 0
         || s.length > 1000 || hasNul(s) || seen.exists(s)) throw "Invalid/duplicate fabrication text";
       seen.set(s, true);
@@ -127,27 +130,27 @@ class FabricationSpecs {
 
   static function rows(v:Dynamic, ids:Array<String>, nums:Array<String>, references:Array<String>):Void {
     for (row in list(v)) {
-      object(row, ids.concat(nums).concat(references).concat(["evidence"]));
+      var o = object(row, ids.concat(nums).concat(references).concat(["evidence"]));
       for (k in ids) {
-        var x:Dynamic = Reflect.field(row, k);
-        if (!(x is String)) throw "Invalid fabrication identifier";
-        ToolingIds.validate(cast x);
+        var x = o.string(k);
+        if (x == null) throw "Invalid fabrication identifier";
+        ToolingIds.validate(x);
       }
-      for (k in nums) number(Reflect.field(row, k));
-      for (k in references) strings(Reflect.field(row, k), true);
-      strings(Reflect.field(row, "evidence"));
+      for (k in nums) number(o.field(k));
+      for (k in references) strings(o.field(k), true);
+      strings(o.field("evidence"));
     }
   }
 
   static function texts(v:Dynamic):Array<String> {
-    var result:Array<String> = [for (x in list(v)) cast(x, String)];
+    var result:Array<String> = [for (x in list(v)) materia.casting.CastingRecordCodec.asString(x) ?? ""];
     std.Comparison.sort(result);
     return result;
   }
 
   public static function copy(input:FabricationSpec):FabricationSpec {
     var v:Dynamic = input;
-    object(v,
+    var obj = object(v,
       [
         "revision",
         "sheetMaterialId",
@@ -170,38 +173,45 @@ class FabricationSpecs {
         "blankKerfMm",
         "couponClearancesMm"
       ]);
-    strings([v.resinReference]);
+    strings([obj.field("resinReference")]);
     for (k in ["mixBearingStressMPa", "mixTensileStrengthMPa"]) {
-      var strength:Dynamic = Reflect.field(v, k);
-      if (strength != null) {
-        number(strength);
-        if (strength <= 0) throw "Mix anchor strength must be positive or unresolved";
+      var strengthField = obj.field(k);
+      if (strengthField != null && strengthField != std.json.JsonValue.Null) {
+        number(strengthField);
+        var val = strengthField.asNumber();
+        if (val == null || val <= 0) throw "Mix anchor strength must be positive or unresolved";
       }
     }
-    if (!(v.revision is Int) || v.revision < 1) throw "Invalid fabrication revision";
-    if (v.solvent != "unknown"
-      && v.solvent != "styrene-bearing" && v.solvent != "styrene-free") throw "Invalid resin solvent family";
-    for (k in ["gravityMps2", "loadFactor", "blankMarginMm", "blankKerfMm"]) number(Reflect.field(v, k));
-    for (k in ["compactionPressurePa"]) if (Reflect.field(v, k) != null) number(Reflect.field(v, k));
-    for (k in ["compatibilityEvidence", "compactionEvidence"]) strings(Reflect.field(v, k));
-    for (x in list(v.couponClearancesMm)) number(x);
-    if (v.blankMarginMm < 0 || v.blankKerfMm < 0 || list(v.couponClearancesMm).length == 0
-      || list(v.couponClearancesMm).length > 8) throw "Invalid fabrication blank/coupon settings";
-    rows(v.plates,
+    var rev = obj.int("revision");
+    if (rev == null || rev < 1) throw "Invalid fabrication revision";
+    var solvent = obj.string("solvent");
+    if (solvent != "unknown"
+      && solvent != "styrene-bearing" && solvent != "styrene-free") throw "Invalid resin solvent family";
+    for (k in ["gravityMps2", "loadFactor", "blankMarginMm", "blankKerfMm"]) number(obj.field(k));
+    var compPressure = obj.field("compactionPressurePa");
+    if (compPressure != null && compPressure != std.json.JsonValue.Null) number(compPressure);
+    for (k in ["compatibilityEvidence", "compactionEvidence"]) strings(obj.field(k));
+    for (x in list(obj.field("couponClearancesMm"))) number(x);
+    if (v.blankMarginMm < 0 || v.blankKerfMm < 0 || list(obj.field("couponClearancesMm")).length == 0
+      || list(obj.field("couponClearancesMm")).length > 8) throw "Invalid fabrication blank/coupon settings";
+    rows(obj.field("plates"),
       ["panelId"],
       ["spanXmm", "spanYmm", "youngPa", "poisson", "allowableStressPa", "maximumDeflectionMm"],
       []);
-    rows(v.braces,
+    rows(obj.field("braces"),
       ["id"],
       ["spanMm", "tributaryWidthMm", "widthMm", "depthMm", "youngPa", "allowableStressPa", "maximumDeflectionMm"],
       ["panelIds"]);
-    rows(v.fasteners, ["id"], ["allowableN"], ["loadIds", "hardwareIds"]);
-    rows(v.rigidRestraints, ["memberId"], ["upliftCapacityN", "lateralXCapacityN", "lateralYCapacityN"], []);
-    rows(v.coreRestraints, ["coreId"], ["allowableN", "bearingAreaMm2", "allowableBearingPa"], []);
-    if (v.adhesiveContainsEPS != null && !(v.adhesiveContainsEPS is Bool)) throw "Invalid adhesive EPS declaration";
-    if (!(v.sheetMaterialId is String)) throw "Invalid sheet material reference";
-    materia.tooling.ToolingIds.validate(cast v.sheetMaterialId);
-    if (materia.project.MaterialLibrary.get(cast v.sheetMaterialId) == null) throw "Unknown sheet material reference";
+    rows(obj.field("fasteners"), ["id"], ["allowableN"], ["loadIds", "hardwareIds"]);
+    rows(obj.field("rigidRestraints"), ["memberId"], ["upliftCapacityN", "lateralXCapacityN", "lateralYCapacityN"], []);
+    rows(obj.field("coreRestraints"), ["coreId"], ["allowableN", "bearingAreaMm2", "allowableBearingPa"], []);
+    var adhesiveField = obj.field("adhesiveContainsEPS");
+    if (adhesiveField != null && adhesiveField != std.json.JsonValue.Null && adhesiveField.asBool() == null)
+      throw "Invalid adhesive EPS declaration";
+    var sheetMaterialId = obj.string("sheetMaterialId");
+    if (sheetMaterialId == null) throw "Invalid sheet material reference";
+    materia.tooling.ToolingIds.validate(sheetMaterialId);
+    if (materia.project.MaterialLibrary.get(sheetMaterialId) == null) throw "Unknown sheet material reference";
     var result:FabricationSpec = {
       revision: v.revision,
       sheetMaterialId: v.sheetMaterialId,

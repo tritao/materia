@@ -18,11 +18,11 @@ typedef InsertSpec = {
 class InsertSpecCodec {
   public static function snapshot(raw:Dynamic):InsertSpec {
     CastingFeatureCodec.fields(raw, ["body", "holes", "origin", "interfaces", "anchorage"]);
-    var body = InsertBodyCodec.snapshot(Reflect.field(raw, "body"));
-    var holes = InsertHole.InsertHoleCodec.snapshot(Reflect.field(raw, "holes"));
-    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(Reflect.field(raw, "interfaces"));
-    var origin = InsertOrigin.InsertOriginCodec.snapshot(Reflect.field(raw, "origin"), body, holes);
-    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(Reflect.field(raw, "anchorage"));
+    var body = InsertBodyCodec.snapshot(CastingRecordCodec.field(raw, "body"));
+    var holes = InsertHole.InsertHoleCodec.snapshot(CastingRecordCodec.field(raw, "holes"));
+    var interfaces = InterfaceRequirement.InterfaceRequirements.snapshot(CastingRecordCodec.field(raw, "interfaces"));
+    var origin = InsertOrigin.InsertOriginCodec.snapshot(CastingRecordCodec.field(raw, "origin"), body, holes);
+    var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(CastingRecordCodec.field(raw, "anchorage"));
     InsertAnchorage.InsertAnchorageCodec.references(anchorage, body, holes, origin, interfaces);
     switch origin {
       case Fabricated(manufacturing):
@@ -67,12 +67,12 @@ class InsertBodyCodec {
     var result = switch CastingRecordCodec.string(raw, "kind") {
       case "primitive":
         CastingFeatureCodec.fields(raw, ["kind", "solid"]);
-        Primitive(CastingSolid.CastingSolidCodec.snapshot(Reflect.field(raw, "solid")));
+        Primitive(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "solid")));
       case "crimped-socket":
         CastingFeatureCodec.fields(raw, ["kind", "mouth", "tail"]);
-        var tail = Reflect.field(raw, "tail");
+        var tail = CastingRecordCodec.field(raw, "tail");
         CastingFeatureCodec.fields(tail, ["length", "width", "thickness", "wave", "blend"]);
-        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(Reflect.field(raw, "mouth")),
+        CrimpedSocket(CastingSolid.CastingSolidCodec.snapshot(CastingRecordCodec.field(raw, "mouth")),
           {
             length: CastingRecordCodec.number(tail, "length"),
             width: CastingRecordCodec.number(tail, "width"),

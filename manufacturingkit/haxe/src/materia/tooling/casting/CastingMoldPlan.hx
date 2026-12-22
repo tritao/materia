@@ -401,12 +401,15 @@ class MoldOpenings {
 class MoldOptions {
   public static function copy(o:CastingMoldOptions):CastingMoldOptions return read(record(o));
 
-  public static function record(authored:CastingMoldOptions):Dynamic {
-    var options = authored, result:Dynamic = {};
-    for (key in Reflect.fields(options)) Reflect.setField(result, key, Reflect.field(options, key));
-    Reflect.setField(result, "replicationJigs", ReplicationJig.ReplicationJigCodec.records(options.replicationJigs));
-    return result;
-  }
+  public static function record(authored:CastingMoldOptions):Dynamic return {
+    foundationJointProcesses: authored.foundationJointProcesses,
+    replicationJigs: ReplicationJig.ReplicationJigCodec.records(authored.replicationJigs),
+    precision: authored.precision,
+    compaction: authored.compaction,
+    serviceOrientation: authored.serviceOrientation,
+    overlapRule: authored.overlapRule,
+    liftingEvidence: authored.liftingEvidence
+  };
 
   public static function read(o:Dynamic):CastingMoldOptions {
     obj(o,
@@ -450,7 +453,7 @@ class MoldOptions {
         evidence: strings(p, "evidence")
       });
     }
-    var c = Reflect.field(o, "compaction");
+    var c = materia.casting.CastingRecordCodec.field(o, "compaction");
     obj(c, ["method", "bedInterfaceReference", "frequencyHz", "amplitudeMm", "durationSeconds", "evidence"]);
     var method:CompactionMethod = switch text(c, "method") {
       case "undeclared":
@@ -474,7 +477,7 @@ class MoldOptions {
     }
     joints.sort((a, b) -> std.Comparison.compare(a.jointId, b.jointId));
     if (text(o, "overlapRule") != "inserts-eps-datums-then-priority-id") throw "Unsupported overlap ownership rule";
-    var pose = Reflect.field(o, "serviceOrientation");
+    var pose = materia.casting.CastingRecordCodec.field(o, "serviceOrientation");
     obj(pose, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
     var orientation:materia.assembly.AssemblyRecord.AssemblyFrame = {
       x: number(pose, "x"),
@@ -509,7 +512,7 @@ class MoldOptions {
         default:
           throw "Invalid lifting method";
       };
-      var com = Reflect.field(item, "centerOfMass");
+      var com = materia.casting.CastingRecordCodec.field(item, "centerOfMass");
       obj(com, ["x", "y", "z"]);
       var capacity = number(item, "capacityKg"),
         mass = number(item, "verifiedMassKg"),
@@ -530,7 +533,8 @@ class MoldOptions {
     precision.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));
     return {
       foundationJointProcesses: joints,
-      replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(Reflect.field(o, "replicationJigs")),
+      replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(materia.casting.CastingRecordCodec.field(o,
+        "replicationJigs")),
       precision: precision,
       compaction: {
         method: method,
@@ -565,24 +569,24 @@ class MoldOptions {
   }
 
   static function obj(o:Dynamic, keys:Array<String>):Void {
-    if (o == null || !Reflect.isObject(o) || (o is Array)
-      || Reflect.fields(o).length != keys.length) throw "Invalid mold process record";
-    for (k in keys) if (!Reflect.hasField(o, k)) throw "Missing mold process field " + k;
+    var parsed = materia.casting.CastingRecordCodec.asObject(o);
+    if (parsed == null || parsed.length != keys.length) throw "Invalid mold process record";
+    for (k in keys) if (!parsed.has(k)) throw "Missing mold process field " + k;
   }
 
   static function arr(o:Dynamic, k:String):Array<Dynamic> {
-    var v:Dynamic = Reflect.field(o, k);
-    if (!(v is Array)) throw "Expected mold process array";
-    var a:Array<Dynamic> = cast v;
+    var parsed = materia.casting.CastingRecordCodec.asObject(o);
+    var a = parsed == null ? null : parsed.array(k);
+    if (a == null) throw "Expected mold process array";
     if (a.length > 512) throw "Too many mold process records";
-    return a;
+    return [for (item in a)(item:Dynamic)];
   }
 
   static function strings(o:Dynamic, k:String):Array<String> {
     var out:Array<String> = [];
     for (v in arr(o, k)) {
-      if (!(v is String)) throw "Expected evidence reference";
-      var s:String = cast v;
+      var s = materia.casting.CastingRecordCodec.asString(v);
+      if (s == null) throw "Expected evidence reference";
       if (s.trim().length == 0
         || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid evidence reference";
       out.push(s);
@@ -591,24 +595,26 @@ class MoldOptions {
   }
 
   static function text(o:Dynamic, k:String):String {
-    var v:Dynamic = Reflect.field(o, k);
-    if (!(v is String)) throw "Expected mold process text";
-    var s:String = cast v;
+    var parsed = materia.casting.CastingRecordCodec.asObject(o);
+    var s = parsed == null ? null : parsed.string(k);
+    if (s == null) throw "Expected mold process text";
     if (s.trim().length == 0
       || s.length > 2048 || materia.assembly.AssemblyCodec.containsNul(s)) throw "Invalid mold process text";
     return s;
   }
 
-  static function nullableText(o:Dynamic, k:String):Null<String> return Reflect.field(o, k) == null ? null : text(o, k);
+  static function nullableText(o:Dynamic, k:String):Null<String>
+    return materia.casting.CastingRecordCodec.field(o, k) == null ? null : text(o, k);
 
   static function number(o:Dynamic, k:String):Float {
-    var v:Dynamic = Reflect.field(o, k);
-    if ((!(v is Float) && !(v is Int)) || !Math.isFinite(v)) throw "Expected finite process number";
+    var parsed = materia.casting.CastingRecordCodec.asObject(o);
+    var v = parsed == null ? null : parsed.number(k);
+    if (v == null || !Math.isFinite(v)) throw "Expected finite process number";
     return v;
   }
 
   static function nullableNumber(o:Dynamic, k:String):Null<Float> {
-    if (Reflect.field(o, k) == null) return null;
+    if (materia.casting.CastingRecordCodec.field(o, k) == null) return null;
     var n = number(o, k);
     if (n < 0) throw "Negative process dimension/capacity";
     return n;

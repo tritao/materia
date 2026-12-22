@@ -34,8 +34,8 @@ class InsertMountHoleRequirements {
   public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement> return snapshot(records(rows));
 
   public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement> {
-    if (!(raw is Array)) throw "Invalid mounting-hole requirements";
-    var rows:Array<Dynamic> = cast raw;
+    var rows = CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid mounting-hole requirements";
     if (rows.length > 256) throw "Too many mounting-hole requirements";
     var result:Array<InsertMountHoleRequirement> = [], seen:Map<String, Bool> = [];
     for (row in rows) {
@@ -62,7 +62,7 @@ class InsertMountHoleRequirements {
         throw "Invalid mounting component fingerprint: " + id;
       var connector = CastingRecordCodec.string(row, "connectorId");
       CastingFeatureCodec.identifier(connector);
-      var reference = CastingInput.CastingInputs.text(Reflect.field(row, "clearanceReference"));
+      var reference = CastingInput.CastingInputs.text(CastingRecordCodec.field(row, "clearanceReference"));
       switch reference {
         case Known(value):
           if (value.length > 2048) throw "Invalid mounting clearance reference: " + id;
@@ -70,8 +70,9 @@ class InsertMountHoleRequirements {
       }
       var routes:Array<InsertHoleRoute> = [];
       for (value in CastingRecordCodec.array(row, "permittedRoutes")) {
-        if (!(value is String)) throw "Invalid permitted mounting-hole route: " + id;
-        var route:InsertHoleRoute = cast value;
+        var text = CastingRecordCodec.asString(value);
+        if (text == null) throw "Invalid permitted mounting-hole route: " + id;
+        var route:InsertHoleRoute = cast text;
         if (route != InsertHoleRoute.BeforeCasting
           && route != InsertHoleRoute.TransferAfterCasting) throw "Unknown permitted mounting-hole route: " + id;
         if (routes.indexOf(route) >= 0) throw "Duplicate permitted mounting-hole route: " + id;
@@ -83,10 +84,10 @@ class InsertMountHoleRequirements {
         componentPath: component,
         componentFingerprint: fingerprint,
         connectorId: connector,
-        connectorFrame: CastingRecordCodec.frame(Reflect.field(row, "connectorFrame")),
+        connectorFrame: CastingRecordCodec.frame(CastingRecordCodec.field(row, "connectorFrame")),
         clearanceReference: reference,
         permittedRoutes: routes,
-        budget: HoleClearanceBudgets.snapshot(Reflect.field(row, "budget"))
+        budget: HoleClearanceBudgets.snapshot(CastingRecordCodec.field(row, "budget"))
       });
     }
     result.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));

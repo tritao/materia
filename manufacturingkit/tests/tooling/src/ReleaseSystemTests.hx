@@ -39,7 +39,7 @@ class ReleaseSystemTests {
     check(copy.sealer.coats == 2 && copy.agent.coats == 5 && copy.pva != null && copy.pva.coats == 1,
       "The source declares the complete coat counts without library hardware defaults");
     check(ReleaseSystems.missing(copy).length == 0, "Known product/timing inputs have no missing-input records");
-    check(!Reflect.hasField(ReleaseSystems.record(copy), "couponEvidence"),
+    check(!materia.casting.CastingRecordCodec.has(ReleaseSystems.record(copy), "couponEvidence"),
       "Chemical coupon evidence keeps its single existing fabrication-spec source");
     copy.agent.coats = 3;
     check(source.agent.coats == 5, "Typed process copies do not alias mutable choices");

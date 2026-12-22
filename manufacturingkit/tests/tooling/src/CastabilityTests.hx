@@ -373,8 +373,10 @@ class CastabilityTests {
     var rawSpec:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     rawSpec.castability.maximumAggregateSizeMm = -1;
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Invalid casting process number");
-    rawSpec = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
-    Reflect.deleteField(rawSpec.castability, "minimumPassageAggregateRatio");
+    rawSpec = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s));
+    var stripped = materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(rawSpec,
+      "castability"), "minimumPassageAggregateRatio");
+    rawSpec = materia.casting.CastingRecordCodec.withField(rawSpec, "castability", stripped);
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");
     s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation),

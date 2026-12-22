@@ -238,32 +238,34 @@ class MoldVolumeRecords {
   public static function snapshot(raw:Dynamic):MoldVolume return read(raw);
 
   static function object(r:Dynamic, keys:Array<String>):Void {
-    if (r == null || !Reflect.isObject(r) || (r is Array) || (r is String)) throw "Invalid mold volume object";
-    for (k in Reflect.fields(r)) if (keys.indexOf(k) < 0) throw "Unknown mold volume field: " + k;
-    for (k in keys) if (!Reflect.hasField(r, k)) throw "Missing mold volume field: " + k;
+    var o = materia.casting.CastingRecordCodec.asObject(r);
+    if (o == null) throw "Invalid mold volume object";
+    for (entry in o) if (keys.indexOf(entry.name) < 0) throw "Unknown mold volume field: " + entry.name;
+    for (k in keys) if (!o.has(k)) throw "Missing mold volume field: " + k;
   }
 
   static function number(r:Dynamic, k:String):Float {
-    var v:Dynamic = Reflect.field(r, k);
-    if ((!(v is Int) && !(v is Float)) || !Math.isFinite(v)
+    var o = materia.casting.CastingRecordCodec.asObject(r);
+    var v = o == null ? null : o.number(k);
+    if (v == null || !Math.isFinite(v)
       || Math.abs(v) > 1000000) throw "Invalid mold volume number";
     return v;
   }
 
   static function text(r:Dynamic, k:String):String {
-    var v:Dynamic = Reflect.field(r, k);
-    if (!(v is String)) throw "Invalid mold volume text";
-    var result:String = cast v;
+    var o = materia.casting.CastingRecordCodec.asObject(r);
+    var result = o == null ? null : o.string(k);
+    if (result == null) throw "Invalid mold volume text";
     PanelCodec.identifier(result);
     return result;
   }
 
   static function array(r:Dynamic, k:String, limit:Int):Array<Dynamic> {
-    var v:Dynamic = Reflect.field(r, k);
-    if (!(v is Array)) throw "Invalid mold volume array";
-    var result:Array<Dynamic> = cast v;
+    var o = materia.casting.CastingRecordCodec.asObject(r);
+    var result = o == null ? null : o.array(k);
+    if (result == null) throw "Invalid mold volume array";
     if (result.length > limit) throw "Mold volume count exceeded";
-    return result;
+    return [for (item in result)(item:Dynamic)];
   }
 
   static function boxes(raw:Array<Dynamic>):Array<MoldBox> {
@@ -332,18 +334,19 @@ class MoldVolumeRecords {
     var cuts:Array<MoldVolumeCut> = [], cutIds = new Map<String, Bool>();
     for (c in array(r, "cuts", 128)) {
       object(c, ["operation", "pose"]);
-      var operation = PanelCodec.operationSnapshot(Reflect.field(c, "operation")), id = operation.id;
+      var operation = PanelCodec.operationSnapshot(materia.casting.CastingRecordCodec.field(c, "operation")),
+        id = operation.id;
       if (cutIds.exists(id) || operation.accessVia != null
         || (operation.kind != materia.tooling.panel.PanelPlan.PanelOperationKind.Drill && operation.kind
         != materia.tooling.panel.PanelPlan.PanelOperationKind.Pocket)) throw "Invalid/duplicate mold cut";
       cutIds.set(id, true);
-      cuts.push({operation: operation, pose: frame(Reflect.field(c, "pose"))});
+      cuts.push({operation: operation, pose: frame(materia.casting.CastingRecordCodec.field(c, "pose"))});
     }
     cuts.sort((a, b) -> std.Comparison.compare(a.operation.id, b.operation.id));
 
     for (p in array(r, "profiles", 32)) {
       object(p, ["panelId", "operationId", "contour", "pose", "depth", "subtract"]);
-      var pose = frame(Reflect.field(p, "pose"));
+      var pose = frame(materia.casting.CastingRecordCodec.field(p, "pose"));
       var depth = number(p, "depth");
       if (depth <= 0) throw "Invalid mold profile depth";
       var subtract = [for (region in array(p,
@@ -352,7 +355,7 @@ class MoldVolumeRecords {
       profiles.push({
         panelId: text(p, "panelId"),
         operationId: text(p, "operationId"),
-        contour: PanelCodec.contourSnapshot(Reflect.field(p, "contour")),
+        contour: PanelCodec.contourSnapshot(materia.casting.CastingRecordCodec.field(p, "contour")),
         pose: pose,
         depth: depth,
         subtract: subtract

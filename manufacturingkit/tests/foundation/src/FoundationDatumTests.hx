@@ -69,8 +69,8 @@ class FoundationDatumTests {
     s = scheme();
     s.primary.frame.qw = 0;
     rejects(() -> FoundationDatums.copy(s), "unit rotation");
-    var bad:Dynamic = materia.casting.CastingRecordCodec.parseJson(saved);
-    Reflect.setField(bad, "oldDatum", true);
+    var bad = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.parseJsonValue(saved),
+      "oldDatum", true);
     rejects(() -> FoundationDatums.snapshot(bad), "Unexpected casting record fields");
     var envelope = materia.casting.CastingEnvelope.build(100, 80, 60);
     var feature = materia.casting.CastingPatterns.box("register",

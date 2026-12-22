@@ -48,11 +48,12 @@ class InsertOriginCodec {
     var kind = CastingRecordCodec.string(raw, "kind");
     if (kind == "fabricated") {
       CastingFeatureCodec.fields(raw, ["kind", "manufacturing"]);
-      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(Reflect.field(raw, "manufacturing")));
+      return Fabricated(InsertManufacturing.InsertManufacturingCodec.snapshot(CastingRecordCodec.field(raw,
+        "manufacturing")));
     }
     if (kind != "catalogue") throw "Unknown insert origin";
     CastingFeatureCodec.fields(raw, ["kind", "product"]);
-    raw = Reflect.field(raw, "product");
+    raw = CastingRecordCodec.field(raw, "product");
     CastingFeatureCodec.fields(raw,
       [
         "manufacturer",

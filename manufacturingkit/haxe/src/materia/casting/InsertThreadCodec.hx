@@ -29,15 +29,15 @@ class InsertThreadCodec {
       default:
         throw "Invalid thread profile";
     };
-    var starts = CastingRecordCodec.number(t, "starts"), internal:Dynamic = Reflect.field(t, "internal");
-    if (starts != Math.floor(starts) || !(internal is Bool)) throw "Invalid thread specification";
+    var starts = CastingRecordCodec.number(t, "starts"), internal = CastingRecordCodec.optionalBool(t, "internal");
+    if (starts != Math.floor(starts) || internal == null) throw "Invalid thread specification";
     var thread:InsertThread = {
       designation: CastingRecordCodec.string(t, "designation"),
       majorDiameter: CastingRecordCodec.number(t, "majorDiameter"),
       pitch: CastingRecordCodec.number(t, "pitch"),
       starts: starts.toInt(),
       hand: hand,
-      internal: cast internal,
+      internal: internal,
       toleranceClass: CastingRecordCodec.string(t, "toleranceClass"),
       profile: profile
     };

@@ -120,7 +120,7 @@ class FormerConstruction {
     var allowance = materia.casting.CastingRecordCodec.number(raw, "finishingStockMm");
     var tolerance = materia.casting.CastingRecordCodec.number(raw, "toleranceMm");
     if (allowance < 0 || tolerance <= 0) throw "Invalid former finishing stock/tolerance";
-    var rawScrew = Reflect.field(raw, "pocketScrew");
+    var rawScrew = materia.casting.CastingRecordCodec.field(raw, "pocketScrew");
     materia.casting.CastingFeatureCodec.fields(rawScrew,
       ["diameterMm", "lengthMm", "jigAngleDegrees", "edgeDistanceMm", "maximumPitchMm"]);
     var screw:FormerPocketScrew = {

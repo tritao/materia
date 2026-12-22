@@ -50,8 +50,7 @@ class CastingRegionTests {
         false;
     }, "drafted expression keeps source identity, opening, depth and angle");
     rejects(() -> C.snapshot(a), "Invalid casting text: kind");
-    var raw:Dynamic = C.record(a);
-    Reflect.setField(raw, "bounds", {});
+    var raw = materia.casting.CastingRecordCodec.withField(C.record(a), "bounds", {});
     rejects(() -> C.snapshot(raw), "Unexpected casting record fields");
     rejects(() -> C.snapshot({kind: "bounds", box: {}}), "Unknown casting region kind");
     rejects(() -> C.snapshot({kind: "union", regions: new Array<Dynamic>()}), "Invalid casting region operand count");

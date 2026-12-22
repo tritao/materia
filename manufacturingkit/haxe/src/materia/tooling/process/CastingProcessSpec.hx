@@ -114,10 +114,11 @@ class ProcessSpecs {
     };
   }
   static function inputNumber(raw:Dynamic, key:String):Null<Float> {
-    var value:Dynamic = Reflect.field(raw, key);
+    var value = materia.casting.CastingRecordCodec.field(raw, key);
     if (value == null) return null;
-    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)) throw "Invalid casting process number";
-    return value;
+    var n = value.asNumber();
+    if (n == null || !Math.isFinite(n)) throw "Invalid casting process number";
+    return n;
   }
   public static function fromRecord(raw:Dynamic):CastingProcessSpec {
     materia.casting.CastingFeatureCodec.fields(raw,
@@ -132,7 +133,8 @@ class ProcessSpecs {
         "castability",
         "compound"
       ]);
-    materia.casting.CastingFeatureCodec.fields(Reflect.field(raw, "castability"),
+    var limits = materia.casting.CastingRecordCodec.field(raw, "castability");
+    materia.casting.CastingFeatureCodec.fields(limits,
       [
         "maximumAggregateSizeMm",
         "minimumPassageAggregateRatio",
@@ -141,9 +143,9 @@ class ProcessSpecs {
         "steelSpacingAggregateRatio",
         "evidence"
       ]);
-    var c:Dynamic = Reflect.field(raw, "compound");
+    var c = materia.casting.CastingRecordCodec.field(raw, "compound");
     materia.casting.CastingFeatureCodec.fields(c, ["reference", "thickness", "maximumMassPerLiftKg"]);
-    var t:Dynamic = Reflect.field(c, "thickness");
+    var t = materia.casting.CastingRecordCodec.field(c, "thickness");
     var thickness:CompoundThicknessLimit = switch materia.casting.CastingRecordCodec.string(t, "kind") {
       case "unresolved":
         materia.casting.CastingFeatureCodec.fields(t, ["kind", "reason"]);
@@ -157,36 +159,36 @@ class ProcessSpecs {
       default:
         throw "Unknown compound thickness limit";
     };
-    var limits:Dynamic = Reflect.field(raw, "castability");
     var evidence:Array<String> = [];
     for (value in materia.casting.CastingRecordCodec.array(limits, "evidence")) {
-      if (!(value is String)) throw "Invalid casting process evidence";
-      var text:String = cast value;
+      var text = materia.casting.CastingRecordCodec.asString(value);
+      if (text == null) throw "Invalid casting process evidence";
       evidence.push(text);
     }
+    var mixComp = materia.casting.CastingRecordCodec.field(raw, "mixComposition");
+    var mixer = materia.casting.CastingRecordCodec.field(raw, "mixer");
     var result:CastingProcessSpec = {
       id: materia.casting.CastingRecordCodec.string(raw, "id"),
       revision: materia.casting.CastingRecordCodec.integer(raw, "revision"),
       recipeFingerprint: materia.casting.CastingRecordCodec.string(raw, "recipeFingerprint"),
       pourRateMm3PerSecond: inputNumber(raw, "pourRateMm3PerSecond"),
       maximumAirEscapeWidthMm: inputNumber(raw, "maximumAirEscapeWidthMm"),
-      mixComposition: Reflect.field(raw, "mixComposition") == null
-        ? null : PourPlanning.copyComposition(Reflect.field(raw,
-        "mixComposition")),
-      mixer: Reflect.field(raw, "mixer") == null ? null : PourPlanning.copyMixer(Reflect.field(raw, "mixer")),
+      mixComposition: mixComp == null ? null : PourPlanning.copyComposition(mixComp),
+      mixer: mixer == null ? null : PourPlanning.copyMixer(mixer),
       castability: {
         maximumAggregateSizeMm: inputNumber(limits, "maximumAggregateSizeMm"),
-        minimumWallAggregateRatio: materia.casting.CastingRecordCodec.number(Reflect.field(raw, "castability"),
-          "minimumWallAggregateRatio"),
+        minimumWallAggregateRatio: materia.casting.CastingRecordCodec.number(limits, "minimumWallAggregateRatio"),
         steelAggregateMarginMm: materia.casting.CastingRecordCodec.number(limits, "steelAggregateMarginMm"),
         steelSpacingAggregateRatio: materia.casting.CastingRecordCodec.number(limits, "steelSpacingAggregateRatio"),
         minimumPassageAggregateRatio: inputNumber(limits, "minimumPassageAggregateRatio"),
         evidence: evidence
       },
       compound: {
-        reference: materia.casting.CastingInput.CastingInputs.text(Reflect.field(c, "reference")),
+        reference: materia.casting.CastingInput.CastingInputs.text(materia.casting.CastingRecordCodec.field(c,
+          "reference")),
         thickness: thickness,
-        maximumMassPerLiftKg: materia.casting.CastingInput.CastingInputs.number(Reflect.field(c,
+        maximumMassPerLiftKg: materia.casting.CastingInput.CastingInputs
+          .number(materia.casting.CastingRecordCodec.field(c,
           "maximumMassPerLiftKg"))
       }
     };
