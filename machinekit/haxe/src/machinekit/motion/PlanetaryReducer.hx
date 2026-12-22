@@ -87,7 +87,9 @@ class PlanetaryReducer extends AssumedCatalogComponent {
     assumed: true,
     diameter: n("diameter"),
     length: n("length"),
-    bore: n("bore")
+    bore: n("bore"),
+    outputStiffness: n("torsionalStiffness"),
+    stiffnessAssumed: true
   };
   public function jointTorque(motorTorque:Float):Float return motorTorque * n("ratio") * n("efficiency");
   public function jointSpeed(motorSpeed:Float):Float return motorSpeed / n("ratio");

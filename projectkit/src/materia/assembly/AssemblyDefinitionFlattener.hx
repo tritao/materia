@@ -219,9 +219,13 @@ class AssemblyDefinitionFlattener {
     if (actuator.encoderCounts != null) copy.encoderCounts = actuator.encoderCounts;
     if (actuator.servoStiffness != null) copy.servoStiffness = actuator.servoStiffness;
     if (actuator.servoDamping != null) copy.servoDamping = actuator.servoDamping;
+    if (actuator.servoBandwidthHz != null) copy.servoBandwidthHz = actuator.servoBandwidthHz;
+    if (actuator.servoDampingRatio != null) copy.servoDampingRatio = actuator.servoDampingRatio;
     if (actuator.encoder != null) copy.encoder = actuator.encoder;
     if (actuator.gearRatio != null) copy.gearRatio = actuator.gearRatio;
     if (actuator.gearEfficiency != null) copy.gearEfficiency = actuator.gearEfficiency;
+    if (actuator.gearStiffness != null) copy.gearStiffness = actuator.gearStiffness;
+    if (actuator.servoEncoderPlacement != null) copy.servoEncoderPlacement = actuator.servoEncoderPlacement;
     if (actuator.assumptions != null) copy.assumptions = [for (value in actuator.assumptions) {
       quantity: value.quantity, label: value.label
     }];

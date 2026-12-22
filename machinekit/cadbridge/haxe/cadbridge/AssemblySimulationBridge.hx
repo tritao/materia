@@ -670,6 +670,8 @@ class AssemblySimulationBridge {
       if (actuator.processVelocity != null)
         added.processVelocity = robotkit.model.ProcessVelocityDrive.fromSpec(actuator.processVelocity);
       if (actuator.gearEfficiency != null) added.efficiency = actuator.gearEfficiency;
+      if (actuator.servoEncoderPlacement != null) added.servoEncoderPlacement = actuator.servoEncoderPlacement;
+      if (actuator.gearStiffness != null) added.transmissionStiffness = actuator.gearStiffness / (factor * factor);
       if (actuator.assumed != null) added.assumed = [for (label in actuator.assumed) label];
       added.microsteps = actuator.microsteps;
       added.maxStepRate = actuator.maxStepRate;
@@ -699,6 +701,8 @@ class AssemblySimulationBridge {
       if (actuator.positionLoopRate != null) added.positionLoopRate = actuator.positionLoopRate;
       if (actuator.servoStiffness != null) added.servoStiffness = actuator.servoStiffness;
       if (actuator.servoDamping != null) added.servoDamping = actuator.servoDamping;
+      if (actuator.servoBandwidthHz != null) added.servoBandwidthHz = actuator.servoBandwidthHz;
+      if (actuator.servoDampingRatio != null) added.servoDampingRatio = actuator.servoDampingRatio;
       // The encoder that reads the motor is its own sensor; a servo that names one does not also hold a count.
       if (actuator.encoder != null) added.encoder = actuator.encoder;
       if (actuator.assumptions != null) added.assumptions = actuator.assumptions.copy();

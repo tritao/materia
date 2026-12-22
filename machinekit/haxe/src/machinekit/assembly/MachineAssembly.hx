@@ -889,14 +889,18 @@ typedef MachineAssemblyMassProperties = {
       driver:String,
       margin:Float = 0.5,
       ?gearbox:String,
-      ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive):Void addMotorRecord({
+      ?processVelocity:materia.assembly.AssemblyDefinition.AssemblyProcessVelocityDrive,
+      ?servoBandwidthHz:Float,
+      ?servoDampingRatio:Float):Void addMotorRecord({
         actuator: id,
         joint: joint,
         motor: motor,
         driver: driver,
         margin: margin,
         gearbox: gearbox,
-        processVelocity: processVelocity
+        processVelocity: processVelocity,
+        servoBandwidthHz: servoBandwidthHz,
+        servoDampingRatio: servoDampingRatio
       });
 
   function addMotorRecord(record:MotorRecord):Void {

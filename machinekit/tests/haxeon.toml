@@ -28,6 +28,7 @@ projectkit = { path = "../../projectkit" }
 robotkit = { path = "../../robotkit" }
 robotkit-autonomy = { path = "../../robotkit/autonomy" }
 sensorkit-laser = { path = "../../sensorkit/laser" }
+simkit = { path = "../../simkit" }
 stockkit = { path = "../../stockkit" }
 toolpathkit = { path = "../../toolpathkit" }
 toolpathkit-motion = { path = "../../toolpathkit/motion" }

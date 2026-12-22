@@ -289,12 +289,17 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     ratedSpeed: rating.ratedSpeed,
     maxSpeed: rating.maxSpeed,
     encoderCounts: rating.encoderCounts,
+    servoEncoderPlacement: "motor",
     torqueSpeed: [0, rating.peakTorque, rating.ratedSpeed, rating.peakTorque, rating.maxSpeed, rating.ratedTorque],
-    assumed: ratingsBasis == Assumed ? ["servo ratings"] : null,
+    assumed: ratingsBasis == Assumed ? ["servo ratings", "motor-side encoder placement"] : null,
     assumptions: ratingsBasis == Assumed ? [
       {quantity: "motor curve", label: "servo ratings"},
       {quantity: "inertia", label: "servo ratings"},
-      {quantity: "speed limit", label: "servo ratings"}
+      {quantity: "speed limit", label: "servo ratings"},
+      {
+        quantity: "encoder placement",
+        label: "motor-side feedback assumed from ServoMotor.rating.encoderCounts; no external output encoder authored"
+      }
     ] : null
   };
 

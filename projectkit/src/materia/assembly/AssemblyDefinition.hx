@@ -272,6 +272,13 @@ typedef AssemblyMotorBrake = MotorBrakeSpec;
   @:id(27) @:optional var brake:Null<AssemblyMotorBrake>;
   /** A fluid cylinder driving the joint through its valve coils; present exactly when `drive` is "cylinder". */
   @:id(29) @:optional var cylinder:Null<AssemblyCylinderDrive>;
+  /** Output-shaft torsional stiffness of a collapsed gearbox, N m/rad; absent when none is declared. */
+  @:id(30) @:optional var gearStiffness:Null<Float>;
+  /** Servo position feedback: "motor" rotor, or "output" after the reducer. */
+  @:id(31) @:optional var servoEncoderPlacement:Null<String>;
+  /** Explicit closed-loop gain model, Hz and dimensionless damping; independent of drive sampling rate. */
+  @:id(32) @:optional var servoBandwidthHz:Null<Float>;
+  @:id(33) @:optional var servoDampingRatio:Null<Float>;
 }
 
 /**

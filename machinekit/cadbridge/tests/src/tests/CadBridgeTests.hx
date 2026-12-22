@@ -1258,7 +1258,8 @@ class CadBridgeTests {
       ratedSpeed: 300,
       maxSpeed: 500,
       gearRatio: 100,
-      gearEfficiency: 0.8
+      gearEfficiency: 0.8,
+      gearStiffness: 31000
     });
     var gearedModel = AssemblySimulationBridge.toRobotModel(geared.definition("gear-test"), parts).model;
     var gearedMotor = gearedModel.actuators[0];
@@ -1266,6 +1267,7 @@ class CadBridgeTests {
       case SimpleTransmission(_, ratio, _):
         ratio;
     };
+    check(gearedMotor.transmissionStiffness == 31000, "Declared output reducer stiffness reaches the runtime model");
     check(gearing == 100.0 && gearedMotor.efficiency == 0.8,
       "a gearbox's ratio and efficiency reach the robot actuator");
     check(Math.abs(gearedModel.joints[0].armature - 2e-5 * 100.0 * 100.0) < 1e-12,

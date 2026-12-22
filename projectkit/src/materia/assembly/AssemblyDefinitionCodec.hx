@@ -573,12 +573,24 @@ class AssemblyDefinitionCodec {
       actuator.servoStiffness,
       actuator.servoDamping
     ]) if (value != null && !(value >= 0 && Math.isFinite(value))) return false;
+    if (actuator.servoBandwidthHz != null || actuator.servoDampingRatio != null) {
+      if (actuator.drive != "servo" || actuator.processVelocity != null || actuator.servoBandwidthHz == null
+        || actuator.servoDampingRatio == null || !(actuator.servoBandwidthHz > 0)
+        || !Math.isFinite(actuator.servoBandwidthHz) || !(actuator.servoDampingRatio > 0)
+        || !Math.isFinite(actuator.servoDampingRatio) || (actuator.servoStiffness != null
+        && actuator.servoStiffness != 0) || (actuator.servoDamping != null
+        && actuator.servoDamping != 0)) return false;
+    }
     if (actuator.microsteps != null && (actuator.microsteps < 1 || actuator.microsteps > 1024)) return false;
     if (actuator.positionLoopRate != null
       && (!(actuator.positionLoopRate > 0) || !Math.isFinite(actuator.positionLoopRate))) return false;
     if (actuator.maxStepRate != null
       && (!(actuator.maxStepRate > 0) || !Math.isFinite(actuator.maxStepRate))) return false;
     if (actuator.gearRatio != null && !(actuator.gearRatio > 0 && Math.isFinite(actuator.gearRatio))) return false;
+    if (actuator.gearStiffness != null && !(actuator.gearStiffness > 0
+      && Math.isFinite(actuator.gearStiffness))) return false;
+    if (actuator.servoEncoderPlacement != null && actuator.servoEncoderPlacement != "motor"
+      && actuator.servoEncoderPlacement != "output") return false;
     if (actuator.gearEfficiency != null && !(actuator.gearEfficiency > 0 && actuator.gearEfficiency <= 1)) return false;
     var curve = actuator.torqueSpeed;
     if (curve != null) {

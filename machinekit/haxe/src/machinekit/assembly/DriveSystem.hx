@@ -476,6 +476,16 @@ class DriveSystem {
       };
     }
     if (driver.rating.positionLoopRate > 0) added.positionLoopRate = driver.rating.positionLoopRate;
+    if (record.servoBandwidthHz != null || record.servoDampingRatio != null) {
+      if (added.drive != "servo" || added.processVelocity != null || record.servoBandwidthHz == null
+        || record.servoDampingRatio == null || !(record.servoBandwidthHz > 0)
+        || !Math.isFinite(record.servoBandwidthHz) || !(record.servoDampingRatio > 0)
+        || !Math.isFinite(record.servoDampingRatio) || (added.servoStiffness != null && added.servoStiffness != 0)
+        || (added.servoDamping != null && added.servoDamping != 0))
+        throw 'Motor "${record.actuator}" needs positive bandwidth/damping and no authored gains';
+      added.servoBandwidthHz = record.servoBandwidthHz;
+      added.servoDampingRatio = record.servoDampingRatio;
+    }
     var stepper = driver.rating.family == machinekit.motion.MotorDriver.MotorDriverFamily.Stepper;
     if ((stepper && added.drive != "stepper") || (!stepper && added.drive
       != "servo")) throw 'Motor "${record.actuator}" and driver "${record.driver}" have different drive families';
@@ -492,8 +502,15 @@ class DriveSystem {
     var quantities = added.assumptions == null ? [] : [for (value in added.assumptions) value];
     added.assumptions = quantities;
     quantities.push({quantity: "speed limit", label: "driver ratings"});
+    if (record.servoBandwidthHz != null) {
+      quantities.push({
+        quantity: "servo loop",
+        label: 'Assumed ${record.servoBandwidthHz} Hz closed-loop bandwidth, damping ratio ${record.servoDampingRatio}; K=J*(2*pi*f)^2, C=2*zeta*J*2*pi*f, J from rotor and reflected rigid load'
+      });
+    }
     var assumed = added.assumed == null ? [] : [for (label in added.assumed) label];
     assumed.push("driver ratings");
+    if (record.servoBandwidthHz != null) assumed.push("inertia-derived servo loop");
     added.assumed = assumed;
     var gearbox = record.gearbox;
     if (gearbox != null) {
@@ -513,6 +530,14 @@ class DriveSystem {
       }
       added.gearRatio = gear.ratio;
       added.gearEfficiency = gear.efficiency;
+      var outputStiffness = gear.outputStiffness;
+      if (outputStiffness != null && outputStiffness > 0) {
+        added.gearStiffness = outputStiffness;
+        if (gear.stiffnessAssumed == true) {
+          assumed.push("gearbox torsional stiffness");
+          quantities.push({quantity: "stiffness", label: "explicitly assumed gearbox output torsional stiffness"});
+        }
+      }
       if (gear.assumed) {
         assumed.push("gearbox ratio");
         assumed.push("gearbox efficiency");
@@ -626,6 +651,12 @@ class DriveSystem {
       sensorIds.set(sensor.id, true);
       if (record.actuator != null) for (actuator in actuators) if (actuator.id == record.actuator) {
         actuator.encoder = record.encoder;
+        actuator.servoEncoderPlacement = "output";
+        // This explicitly bound joint encoder replaces the motor component's feedback assumption.
+        if (actuator.assumed != null) actuator.assumed = [for (label in actuator.assumed)
+          if (label != "motor-side encoder placement") label];
+        if (actuator.assumptions != null) actuator.assumptions = [for (item in actuator.assumptions)
+          if (item.quantity != "encoder placement") item];
         actuator.encoderCounts = null;
       }
     }
@@ -1072,6 +1103,8 @@ class DriveSystem {
       margin: motor.margin,
       gearbox: motor.gearbox == null ? null : map(motor.gearbox)
     };
+    if (motor.servoBandwidthHz != null) copy.servoBandwidthHz = motor.servoBandwidthHz;
+    if (motor.servoDampingRatio != null) copy.servoDampingRatio = motor.servoDampingRatio;
     var process = motor.processVelocity;
     if (process != null) copy.processVelocity = {
       speedChannel: map(process.speedChannel),

@@ -2805,7 +2805,19 @@ class MachineKitSmoke {
    * run can pick a few: `-- --only BomExampleTests,Pendant*`, `-- --list`, `-- --keep-going` (see `std.test.Shards`).
    */
   static function main():Void {
-    var everything = Shards.run([{name: "PartRecordingTests", run: PartRecordingTests.run, weight: 0.01}, {
+    // These groups inspect model/CAD/planner data; none claims a dynamics
+    // result. An accidental simulation construction fails this declaration.
+    nativekit.sim.SimulationAcceptance.run("MachineKit model checks",
+      nativekit.sim.SimulationRequirement.Model,
+      runModelChecks);
+  }
+
+  static function runModelChecks():Void {
+    var groups:Array<std.test.Shards.TestGroup> = [{
+      name: "PartRecordingTests",
+      run: PartRecordingTests.run,
+      weight: 0.01
+    }, {
       name: "BomDocumentTests",
       run: BomDocumentTests.run,
       weight: 0.01
@@ -3360,6 +3372,13 @@ class MachineKitSmoke {
       name: "StationViewTests",
       run: () -> StationViewTests.run([]),
       weight: 1.0
+    }];
+    var everything = Shards.run([for (entry in groups) {
+      name: entry.name,
+      weight: entry.weight,
+      run: () -> nativekit.sim.SimulationAcceptance.run(entry.name,
+        nativekit.sim.SimulationRequirement.Model,
+        entry.run)
     }]);
     if (everything) trace("MachineKit smoke passed");
   }

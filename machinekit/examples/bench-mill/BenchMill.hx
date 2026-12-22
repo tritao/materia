@@ -887,7 +887,9 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     powerCableCuts.push(cableCut(motorPose, zeroPose(driver), 0));
     encoderCableCuts.push(cableCut(motorPose, zeroPose(driver), motor.rating.bodyLength));
     connectPorts(driver + "-power", "powerSupply", 'power$index', driver, "power");
-    addMotor(motorId, id + "-turn", motorId, driver);
+    // Assumed closed-loop position bandwidth, not the amplifier's 4 kHz sampling rate.
+    // Critical damping and gains derived from the actual rotor + reflected rigid load.
+    addMotor(motorId, id + "-turn", motorId, driver, 0.5, null, null, 30.0, 1.0);
     if (brake != null) bindMotorBrake(motorId, motorId + "Brake-shell-0", "zBrake.release", "zBrake.released", 250, 30);
     var encoderId = motorId + "Encoder";
     attach(encoderId,
