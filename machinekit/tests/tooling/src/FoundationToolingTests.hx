@@ -362,9 +362,7 @@ class FoundationToolingTests {
     var neutral = materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 25),
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
-    var cwd = std.fs.Files.workingDirectory().toString();
-    var folder = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
-      ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
+    var folder = machinekit.catalog.RepositoryRoot.path("machinekit/tests/tooling/fixtures/socket");
     var reference:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/reference.json").unwrap());
     var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
@@ -667,7 +665,7 @@ class FoundationToolingTests {
       default: false;
     }), "role choice has no default value");
     var rejectedRole = false;
-    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (e:Exception) rejectedRole = true;
+    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (_:Exception) rejectedRole = true;
     check(rejectedRole, "unknown source roles fail at the typed source parameter");
     equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
     equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");
