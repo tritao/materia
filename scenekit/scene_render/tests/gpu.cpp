@@ -910,6 +910,44 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
             assert(columns.front()*3>median&&columns.back()<median*2&&"and without the gaps that read as dots");
         }
     }
+    if(test_stroke_faces) {
+        // The rim of a layered wall: its outline over the empty background, and joints about two pixels apart inside it.
+        // The density limit fades the joints and leaves the outline as dark as it is alone.
+        const float layer=0.0016f;const std::uint32_t layers=8;
+        auto on_plate=[&](float u,float v){return Point{u*side[0]+v*up[0],u*side[1]+v*up[1],u*side[2]+v*up[2]};};
+        for(unsigned count:{1u,4u}) {
+            samples=count;
+            auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
+            scene->material_store().find(white)->edit_state().flags|=static_cast<unsigned>(nkscene::MaterialFlags::DoubleSided);
+            const auto id=scene->reserve_geometry_id();
+            {   auto &payload=scene->geometry_store().create(id).edit_payload();
+                for(std::uint32_t k=0;k<=layers;++k)for(const float u:{-0.05f,0.05f})
+                    payload.vertices.push_back({on_plate(u,k==layers?-0.05f:-layer*float(k))});
+                for(std::uint32_t k=0;k<layers;++k)
+                    payload.indices.insert(payload.indices.end(),{2*k,2*k+1,2*k+2, 2*k+2,2*k+1,2*k+3});
+                for(std::uint32_t k=0;k<layers;++k)
+                    scene->geometry_store().find(id)->edit_subelements().ranges.push_back({k*2,2,k});
+                const auto node=scene->reserve_node_id();
+                Transaction create(scene);create.add_create(node);create.add_geometry(node,id);create.add_material(node,white);
+                ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
+            }
+            nkscene::NativeKitGpuExecutor executor(renderer);
+            auto draw=[&](std::uint32_t first,std::uint32_t last){
+                std::vector<nkscene::GeometryPayload::StrokeSegment> edges;
+                for(std::uint32_t k=first;k<last;++k){
+                    nkscene::GeometryPayload::StrokeSegment edge{on_plate(-0.05f,-layer*float(k)),on_plate(0.05f,-layer*float(k)),k};
+                    edge.faces={std::int32_t(k),std::int32_t(k)-1};edges.push_back(edge);}
+                scene->geometry_store().find(id)->edit_payload().stroke_segments=std::move(edges);
+                return capture(executor,scene);};
+            const auto plain=draw(0,0),alone=draw(0,1),crowded=draw(0,layers);
+            const int outline_alone=darkening(alone,plain,on_plate(0,0),1),outline=darkening(crowded,plain,on_plate(0,0),1),
+                joint=darkening(crowded,plain,on_plate(0,-3*layer),1);
+            std::printf("stroke density: outline alone %d, beside joints %d, joint %d (%ux)\n",outline_alone,outline,joint,count);
+            std::fflush(stdout);
+            assert(outline_alone>100&&outline*10>=outline_alone*9&&"an outline keeps its weight where joints crowd it");
+            assert(joint>5&&joint*10<outline*7&&"the joints beside it fade, but stay");
+        }
+    }
     {   // A slab like a carriage plate: a big face toward the camera and a narrow side face seen at a grazing 12
         // degrees. The side face's outer silhouette must carry as much line as the fold between the two faces; the
         // depth test alone lost the half of the ribbon lying over the grazing face itself.

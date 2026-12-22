@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -507,6 +508,8 @@ struct NativeKitGpuExecutor::State {
     nkgpu_shader stroke_shader{};
     /* The line layer: strokes and contours drawn apart from the scene, so the composite can limit their density. */
     nkgpu_image line_layer{};
+    /* The coverage of outlines alone, drawn with the line layer: the composite fades them last. */
+    nkgpu_image outline_layer{};
     std::uint32_t line_layer_width = 0, line_layer_height = 0;
     nkgpu_shader lines_shader{};
     nkgpu_pipeline lines_pipeline{};
@@ -603,12 +606,13 @@ struct NativeKitGpuExecutor::State {
     void destroy_line_layer() noexcept {
         if (renderer.id) {
             if (line_layer.id) (void)nkgpu_image_destroy(renderer, line_layer);
+            if (outline_layer.id) (void)nkgpu_image_destroy(renderer, outline_layer);
             if (lines_pipeline.id) (void)nkgpu_pipeline_destroy(renderer, lines_pipeline);
             if (lines_shader.id) (void)nkgpu_shader_destroy(renderer, lines_shader);
             if (lines_vertex_buffer.id) (void)nkgpu_buffer_destroy(renderer, lines_vertex_buffer);
             if (lines_sampler.id) (void)nkgpu_sampler_destroy(renderer, lines_sampler);
         }
-        line_layer = {};
+        line_layer = outline_layer = {};
         line_layer_width = line_layer_height = 0;
         lines_pipeline = {};
         lines_shader = {};
@@ -1120,6 +1124,8 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
     if (samples == line_layer_samples) {
         if ((result = nkgpu_pipeline_depth_stencil(pipeline_builder, 0)) != NKGPU_OK ||
             (result = nkgpu_pipeline_color_target(pipeline_builder, 0, NKGPU_IMAGEFORMAT_RGBA8,
+                                                  NKGPU_COLORMASK_RGBA, &blend)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_color_target(pipeline_builder, 1, NKGPU_IMAGEFORMAT_R8,
                                                   NKGPU_COLORMASK_RGBA, &blend)) != NKGPU_OK ||
             (result = nkgpu_pipeline_end(pipeline_builder, &pipeline)) != NKGPU_OK)
             return set_failure(state, stats, result);
@@ -1878,9 +1884,11 @@ constexpr float line_density_limit = 0.3f;
 template <class StateT>
 bool ensure_line_layer(StateT &state, std::uint32_t width, std::uint32_t height, GpuExecutionStats &stats) {
     nkgpu_result result = NKGPU_OK;
-    if (!state.line_layer.id || state.line_layer_width != width || state.line_layer_height != height) {
-        if (state.line_layer.id) (void)nkgpu_image_destroy(state.renderer, state.line_layer);
-        state.line_layer = {};
+    if (!state.line_layer.id || !state.outline_layer.id || state.line_layer_width != width || state.line_layer_height != height) {
+        for (auto *image : {&state.line_layer, &state.outline_layer}) {
+            if (image->id) (void)nkgpu_image_destroy(state.renderer, *image);
+            *image = {};
+        }
         nkgpu_image_desc layer{};
         layer.struct_size = sizeof(layer);
         layer.width = width;
@@ -1889,6 +1897,9 @@ bool ensure_line_layer(StateT &state, std::uint32_t width, std::uint32_t height,
         layer.usage = NKGPU_IMAGE_RENDER_TARGET | NKGPU_IMAGE_SAMPLED;
         layer.mip_count = layer.sample_count = layer.layer_count = 1;
         if ((result = nkgpu_image_create_desc(state.renderer, &layer, &state.line_layer)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+        layer.format = NKGPU_IMAGEFORMAT_R8;
+        if ((result = nkgpu_image_create_desc(state.renderer, &layer, &state.outline_layer)) != NKGPU_OK)
             return set_failure(state, stats, result);
         state.line_layer_width = width;
         state.line_layer_height = height;
@@ -1916,6 +1927,8 @@ bool ensure_line_layer(StateT &state, std::uint32_t width, std::uint32_t height,
             (result = nkgpu_shader_uniform(builder, 0, 0, "lines_uniforms", NKGPU_UNIFORMTYPE_FLOAT4, 0)) != NKGPU_OK ||
             (result = nkgpu_shader_texture(builder, 0, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "line_layer_image_lines_sampler")) != NKGPU_OK ||
+            (result = nkgpu_shader_texture(builder, 1, 0, NKGPU_SHADERSTAGE_FRAGMENT,
+                                           "outline_layer_image_lines_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_end(builder, &state.lines_shader)) != NKGPU_OK)
             return set_failure(state, stats, result);
     }
@@ -3500,13 +3513,15 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if(profiler)profiler->end(timing);
 
     if (lines) {
-        const auto begin_pass = [&](nkgpu_image target, nkgpu_load_action load) {
+        const auto begin_pass = [&](std::initializer_list<nkgpu_image> targets, nkgpu_load_action load) {
             nkgpu_render_pass_desc desc{};
             desc.struct_size = sizeof(desc);
-            desc.color_count = 1;
-            desc.colors[0].image = target;
-            desc.colors[0].action.load_action = load;
-            desc.colors[0].action.store_action = NKGPU_STOREACTION_STORE;
+            for (const auto target : targets) {
+                auto &color = desc.colors[desc.color_count++];
+                color.image = target;
+                color.action.load_action = load;
+                color.action.store_action = NKGPU_STOREACTION_STORE;
+            }
             result = nkgpu_begin_render_pass(state_->renderer, &desc);
             pass_active = result == NKGPU_OK;
             if (pass_active)
@@ -3519,7 +3534,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
             result = nkgpu_end_pass(state_->renderer);
             return result == NKGPU_OK;
         };
-        if (!begin_pass(state_->line_layer, NKGPU_LOADACTION_CLEAR))
+        if (!begin_pass({state_->line_layer, state_->outline_layer}, NKGPU_LOADACTION_CLEAR))
             return fail_frame(result);
         if (profiler) profiler->pass("surfaceEdges");
         if (!draw_stroke_batches(*state_, plan, snapshot, line_layer_samples, stats))
@@ -3531,10 +3546,11 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
             return fail_frame(result);
         if (profiler) profiler->pass("lineComposite");
         const std::array<float, 4> params{1.0f / width, 1.0f / height, line_density_limit, 0.0f};
-        if (!begin_pass(state_->capture_color, NKGPU_LOADACTION_LOAD) ||
+        if (!begin_pass({state_->capture_color}, NKGPU_LOADACTION_LOAD) ||
             (result = nkgpu_apply_pipeline(state_->renderer, state_->lines_pipeline)) != NKGPU_OK ||
             (result = nkgpu_apply_vertex_buffer(state_->renderer, 0, state_->lines_vertex_buffer, 0)) != NKGPU_OK ||
             (result = nkgpu_apply_image(state_->renderer, 0, state_->line_layer)) != NKGPU_OK ||
+            (result = nkgpu_apply_image(state_->renderer, 1, state_->outline_layer)) != NKGPU_OK ||
             (result = nkgpu_apply_sampler(state_->renderer, 0, state_->lines_sampler)) != NKGPU_OK ||
             (result = nkgpu_apply_uniform_data(state_->renderer, 0, reinterpret_cast<const std::uint8_t *>(params.data()),
                                                sizeof(params))) != NKGPU_OK ||

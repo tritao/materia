@@ -2,7 +2,8 @@
 
 Status: 2026-12-22. In use: crowding is limited in screen space (the line layer, `line_density_limit` in
 `gpu_executor.cpp`), and run detection is gone. An edge still needs its own step height or extent on screen. The rule and
-steps D0 to D4 below are history. Open: extent per connected loop (L1), and a ranking so outlines outlast internal joints.
+steps D0 to D4 below are history. Outlines outlast internal
+joints ("Outlines first", below). Open: extent per connected loop (L1).
 
 ## Problem
 
@@ -117,7 +118,8 @@ near-black (sampled every 4 px), after 0 and 12 wheel clicks out:
 The composite takes about 0.07 ms on an Intel Arrow Lake GPU, and the extra resolve about 0.04 ms.
 
 - 0.2 thins isolated edges near others; 0.45 leaves heavy bands; 0.3 reads best on the house.
-- A building's own outline fades with the wall-layer joints beside it, since the limit does not know which line matters.
+- A building's own outline fades with the wall-layer joints beside it, since the limit does not know which line matters. Fixed
+  below, "Outlines first".
 - The dots of the one-sample visibility test (`STROKE_VISIBILITY.md`) are fixed separately, below.
 
 ## Dotted lines (2026-12-22)
@@ -134,3 +136,29 @@ least / median: 0 / 232 before, 92 / 215 after.
 The stroke pass on the house (1600 x 1000, 4x MSAA, Intel Arrow Lake) went from about 0.23 ms to an estimated 0.7 to 1 ms;
 the GPU's clock varied between runs. Skipping the stretch where all four centres show the edge's own faces saved nothing
 there.
+
+## Outlines first (2026-12-22)
+
+Under one limit, a building's outline faded with the wall-layer joints beside it. Strokes now also draw the coverage of
+outlines alone into a second image of the line layer, and the composite gives outlines the limit first: with ink `o` from
+outlines and `t` from all lines around a pixel, outlines scale by `min(1, limit / o)` and the others share what is left,
+`(limit - scaled o) / (t - o)`.
+
+A shown point of an edge is outline where one of the four pixel centres around it shows nothing, or a surface more than
+eight pixels' worth of distance behind the point that is not one of the edge's own faces. It uses the reads the visibility
+test already makes, and is averaged along the edge the same way, so it changes gradually. An edge of an interior wall in
+front of a distant floor counts as an outline too: it bounds something. Section contours count as outlines; edges of
+transparent parts, whose surroundings the visible-surface buffer does not hold, do not.
+
+`stroke_visibility_regression` has a layered rim. Its outline's darkening is 651 alone; beside joints two pixels apart it
+was 438 and is now 651, with the joints at 198.
+
+The visibility test now runs only for pixels the line covers, and measures the surface's slope once per pixel instead of
+at each point along the edge. GPU time on the house (1600 x 1000, 4x MSAA, Intel Arrow Lake), medians in ms:
+
+| | Strokes | Composite |
+|---|---|---|
+| Before the dotted-line fix | 0.23 | 0.07 |
+| Dotted-line fix | 0.71 | 0.07 |
+| Visibility for covered pixels only | 0.46 | 0.07 |
+| Outlines first | 0.53 | 0.11 |
