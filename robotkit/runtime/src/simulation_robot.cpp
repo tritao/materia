@@ -339,7 +339,7 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
                                         const RobotRuntime::ProcessSnapshot *snapshot) {
     if (cylinder_drives_.empty()) return std::nullopt;
     const auto &blueprint = runtime.blueprint();
-    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) -> rk_result {
         if (!snapshot) return runtime.channel_value(channel, value);
         for (uint32_t i = 0; i < snapshot->count; ++i) {
             if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
@@ -470,7 +470,7 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_velocity_drives(const 
     }
     deenergized = deenergized || safety == RK_SAFETY_EMERGENCY_STOP || safety == RK_SAFETY_FAULT;
     const auto &blueprint = runtime.blueprint();
-    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) -> rk_result {
         if (!snapshot) return runtime.channel_value(channel, value);
         for (uint32_t i = 0; i < snapshot->count; ++i) {
             if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
@@ -510,7 +510,7 @@ rk_result SimulationRobot::apply_brake_coils(const RobotRuntime &runtime,
     const RobotRuntime::ProcessSnapshot *snapshot) {
     if (brakes_.empty()) return RK_OK;
     const auto &blueprint = runtime.blueprint();
-    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) {
+    const ProcessChannelReader reader([&](const char *channel, rk_event_value &value) -> rk_result {
         if (!snapshot) return runtime.channel_value(channel, value);
         for (uint32_t i = 0; i < snapshot->count; ++i) {
             if (std::strncmp(blueprint.channels[i].id, channel, sizeof(blueprint.channels[i].id)) != 0) continue;
