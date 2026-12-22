@@ -55,7 +55,7 @@ class HeldContactTests {
           "Sparse/dense native object identities must agree");
         a.dispose();
         b.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         a.dispose();
         b.dispose();
         throw error;

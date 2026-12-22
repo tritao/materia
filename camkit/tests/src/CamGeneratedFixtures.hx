@@ -69,7 +69,7 @@ class CamGeneratedFixtures {
     check(retracted, "U pocket retracts before crossing its open notch");
     var rejected = false;
     try new CamJob(0.005,
-      10000).pocket(u, new Tool(9, 0, 0.012), -0.001, 0.005, 0.004) catch (_:Dynamic) rejected = true;
+      10000).pocket(u, new Tool(9, 0, 0.012), -0.001, 0.005, 0.004) catch (_:Exception) rejected = true;
     check(rejected, "U pocket rejects a tool wider than its arms");
     var machine = new CamTestRig();
     machine.toolLibrary.set(tool);
@@ -230,7 +230,7 @@ class CamGeneratedFixtures {
     }
     var rejected = false;
     try new CamJob(0.005,
-      10000).profile(contour, new Tool(6, 0, 0.05), -0.002, 0.005, "outside") catch (_:Dynamic) rejected = true;
+      10000).profile(contour, new Tool(6, 0, 0.05), -0.002, 0.005, "outside") catch (_:Exception) rejected = true;
     check(rejected, "oversized cutter is rejected at the narrow concave feature");
     var narrowNotch = new CamContour([
       new spatialkit.Vec3(0, 0, 0),
@@ -244,7 +244,7 @@ class CamGeneratedFixtures {
     ]);
     rejected = false;
     try new CamJob(0.005,
-      10000).profile(narrowNotch, new Tool(7, 0, 0.012), -0.002, 0.005, "outside") catch (_:Dynamic) rejected = true;
+      10000).profile(narrowNotch, new Tool(7, 0, 0.012), -0.002, 0.005, "outside") catch (_:Exception) rejected = true;
     check(rejected, "outside cutter wider than a U notch is rejected");
   }
 
@@ -306,16 +306,16 @@ class CamGeneratedFixtures {
     check(Math.abs(Math.abs(boundaries[2].signedArea) - Math.PI * 0.003 * 0.003) < 2e-8,
       'second inner boundary follows the authored three-millimetre radius: ${boundaries[2].signedArea}');
     var rejected = false;
-    try CamContour.fromFace(face) catch (_:Dynamic) rejected = true;
+    try CamContour.fromFace(face) catch (_:Exception) rejected = true;
     check(rejected, "single-contour face adapter rejects a face with holes");
 
     var invalidJob = new CamJob(0.005, 10000);
     rejected = false;
     try invalidJob.profileFace(face,
-      new Tool(4, 0, 0.008), -0.002, 0.005, 0.002, "mm", 0.000001) catch (_:Dynamic) rejected = true;
+      new Tool(4, 0, 0.008), -0.002, 0.005, 0.002, "mm", 0.000001) catch (_:Exception) rejected = true;
     check(rejected, "face operation rejects a tool too large for an inner hole");
     rejected = false;
-    try invalidJob.finish() catch (_:Dynamic) rejected = true;
+    try invalidJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "rejected face leaves the CAM job without partial cuts");
 
     var tool = new Tool(3, 0, 0.002);

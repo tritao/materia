@@ -248,7 +248,7 @@ class AssemblyLoopSmoke {
 
   static function throws(action:Void->Void, label:String):Void {
     var threw = false;
-    try action() catch (_:Dynamic) threw = true;
+    try action() catch (_:Exception) threw = true;
     if (!threw) throw label;
   }
 }

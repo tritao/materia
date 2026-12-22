@@ -52,7 +52,7 @@ class SheetRouterAtcMass {
           });
           part.close();
           cache.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           part.close();
           cache.close();
           throw error;

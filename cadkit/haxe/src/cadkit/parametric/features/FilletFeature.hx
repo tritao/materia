@@ -55,7 +55,7 @@ class FilletFeature extends Feature {
           }
           clonedEdges.push(topology);
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (topology in clonedEdges) topology.close();
         throw error;
       }
@@ -99,7 +99,7 @@ class FilletFeature extends Feature {
       try {
         operation = sourceShape.filletEdgesOperation(edges, radius.value);
         for (edge in edges) edge.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (edge in edges) edge.close();
         throw error;
       }
@@ -110,7 +110,7 @@ class FilletFeature extends Feature {
       try {
         for (reference in edgeReferences) selected.push(new Edge(reference.resolveFor(sourceShape)));
         operation = sourceShape.filletEdgesOperation(selected, radius.value);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (edge in selected) edge.close();
         throw error;
       }

@@ -12,7 +12,7 @@ class WeldStationTests {
   }
   static function rejects(action:() -> Void, expected:String):Void {
     var reason = "";
-    try action() catch (error:Dynamic) reason = '$error';
+    try action() catch (error:Exception) reason = '$error';
     check(reason.indexOf(expected) >= 0, 'Expected $expected, got $reason');
   }
   static function distance(from:Pose2,

@@ -50,7 +50,7 @@ import std.Int64;
         check(TrajectoryCore.mk_trajectory_append_segment(result.owner.borrow(), value), "trajectory.appendSegment");
       }
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.dispose();
       throw error;
     }
@@ -120,7 +120,7 @@ import std.Int64;
         else for (joint in 0...policy.length) combined[joint] = Math.min(combined[joint], policy[joint]);
       }
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.dispose();
       throw error;
     }
@@ -402,7 +402,7 @@ import std.Int64;
       var result = TrajectoryStateBuffer.copyPositions();
       TrajectoryStateBuffer.release();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       TrajectoryStateBuffer.release();
       throw error;
     }
@@ -421,7 +421,7 @@ import std.Int64;
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       TrajectoryStateBuffer.release();
       throw error;
     }

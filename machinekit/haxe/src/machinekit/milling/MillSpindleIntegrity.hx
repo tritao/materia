@@ -27,7 +27,7 @@ class MillSpindleIntegrity {
       layout:MillZAxisLayout,
       ?xyEnvelope:MillSpindleXYEnvelope):Diagnostics {
     var cache = new PosedParts(), owned:Array<Part> = [], result:Diagnostics;
-    try result = run(assembly, layout, cache, owned, xyEnvelope) catch (error:Dynamic) {
+    try result = run(assembly, layout, cache, owned, xyEnvelope) catch (error:Exception) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
       cache.close();
       throw error;
@@ -57,13 +57,13 @@ class MillSpindleIntegrity {
         if (pose == null) throw 'Missing solved pose for "$id"';
         var part = cache.posed(member.component, pose);
         try noOverlap(out,
-          sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id') catch (e:Dynamic) {
+          sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id') catch (e:Exception) {
           part.close();
           throw e;
         }
         part.close();
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       envelope.close();
       cache.close();
       throw e;
@@ -176,7 +176,7 @@ class MillSpindleIntegrity {
     if (x.maxX <= y.minX
       || y.maxX <= x.minX || x.maxY <= y.minY || y.maxY <= x.minY || x.maxZ <= y.minZ || y.maxZ <= x.minZ) return;
     var common = a.part.intersect(b.part), volume:Float;
-    try volume = common.volume() catch (error:Dynamic) {
+    try volume = common.volume() catch (error:Exception) {
       common.close();
       throw error;
     }

@@ -50,7 +50,7 @@ import haxeon.ui.core.UiKey;
             }
             if (path == null) return;
             try app.scene.exportSelectedSheet(path,
-              extension == "svg") catch (failure:Dynamic) app.log("Flat export failed: " + '$failure');
+              extension == "svg") catch (failure:Exception) app.log("Flat export failed: " + '$failure');
           });
         }, null, () -> app.files != null && app.scene.selectedSheetFeature() != null));
     }
@@ -116,7 +116,7 @@ import haxeon.ui.core.UiKey;
     app.commands.register(new Command("scene.edit-sketch", "Edit selected sketch", () -> {
       try {
         app.scene.beginSelectedSketchEdit();
-      } catch (error:Dynamic) app.log("Could not edit sketch: " + '$error');
+      } catch (error:Exception) app.log("Could not edit sketch: " + '$error');
 
     }, null, () -> app.canEditObjects() && app.scene.canBeginSelectedSketchEdit()));
     app.commands.register(new Command("scene.repair-sketch-support-face",
@@ -153,7 +153,7 @@ import haxeon.ui.core.UiKey;
         try {
           app.scene.importStep(path);
           app.log("Imported STEP part: " + path);
-        } catch (failure:Dynamic) app.log("STEP import failed: " + '$failure');
+        } catch (failure:Exception) app.log("STEP import failed: " + '$failure');
 
       });
     }, null, () -> app.canEditObjects() && app.files != null && app.scene.canCreate()));
@@ -172,7 +172,7 @@ import haxeon.ui.core.UiKey;
         try {
           app.scene.exportSelectedCad(path);
           app.log("Exported STEP: " + path);
-        } catch (failure:Dynamic) app.log("STEP export failed: " + '$failure');
+        } catch (failure:Exception) app.log("STEP export failed: " + '$failure');
 
       });
     }, null, () -> {

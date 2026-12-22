@@ -121,7 +121,7 @@ typedef VisibilityState = {
         transaction.setVisibility(scene.runtimeFor(state.id).node,
         shown(state.visible, state.hiddenBy));
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }

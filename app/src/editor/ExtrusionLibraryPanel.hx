@@ -120,7 +120,7 @@ import materia.project.AtomicWrite;
       try {
         var mesh = browser.preview();
         if (mesh != null) rows.push(new Keyed("preview:" + selected.id, preview(mesh, "Selected component preview")));
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         previewError = "Could not preview part: " + '$failure';
       }
       if (selected.kind == "profile") {
@@ -141,7 +141,7 @@ import materia.project.AtomicWrite;
           browser.mountExistingId = "";
           browser.mountEnabled = true;
           browser.error = null;
-          try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Dynamic) {}
+          try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Exception) {}
           app.invalidateView();
         })));
     }
@@ -203,7 +203,7 @@ import materia.project.AtomicWrite;
                   AtomicWrite.text(path, cuts ? live.schedule.cutCsv() : live.schedule.bomCsv());
                   app.log("Exported " + key + ": " + path);
                   browser.error = null;
-                } catch (failure:Dynamic) browser.error = '$failure';
+                } catch (failure:Exception) browser.error = '$failure';
               }
               app.invalidateView();
             });
@@ -253,18 +253,18 @@ import materia.project.AtomicWrite;
               AtomicWrite.text(path, live.csv());
               browser.error = null;
               app.log("Exported stock cutting plan: " + path);
-            } catch (failure:Dynamic) browser.error = '$failure';
+            } catch (failure:Exception) browser.error = '$failure';
             app.invalidateView();
           });
         }, plan.bars.length > 0 && app.files != null && !app.documents.blocked())));
-      } catch (failure:Dynamic) rows.push(new Keyed("stock-error", new Text('$failure', null, tokens.danger)));
+      } catch (failure:Exception) rows.push(new Keyed("stock-error", new Text('$failure', null, tokens.danger)));
       rows.push(new Keyed("stock-method",
         new Text("Greedy plan; not guaranteed optimal. Offcuts are used first. Each cut consumes kerf except an exact remaining length. No end trimming is included. Settings and offcuts are planning inputs; exporting does not consume inventory.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
       rows.push(new Keyed("notes",
         new Text("Cut lengths exclude saw kerf and waste. The BOM includes authored library parts and present generated MachineKit components. Geometry and hardware accuracy follow their source recipes.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
-    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
+    } catch (failure:Exception) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     var error = browser.error;
     if (error != null) rows.push(new Keyed("error", new Text(error, null, tokens.danger)));
     return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle());
@@ -322,10 +322,10 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("summary",
         new Text("12 cut profiles · 16 brackets\n32 nuts · 32 screws · 8 caps\nDimensions cover the stock; caps add 2 mm at each post end.",
         null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
-    } catch (failure:Dynamic) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
+    } catch (failure:Exception) rows.push(new Keyed("validation", new Text('$failure', null, tokens.danger)));
     if (current != null) {
       var problems:Array<String> = [];
-      if (valid) try problems = app.session.extrusionFrameProblems(browser.frame()) catch (failure:Dynamic)
+      if (valid) try problems = app.session.extrusionFrameProblems(browser.frame()) catch (failure:Exception)
         problems = ['$failure'];
       if (valid && problems.length == 0) rows.push(new Keyed("attachment-preview",
         new Text("Attachment preview: all mounted accessories remain compatible.")));
@@ -336,7 +336,7 @@ import materia.project.AtomicWrite;
           app.session.resizeExtrusionFrame(browser.frame());
           browser.error = null;
           app.invalidateView();
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           browser.error = '$failure';
           app.invalidateView();
         }
@@ -362,7 +362,7 @@ import materia.project.AtomicWrite;
               app.session.openGeneratedProject(generated, path);
               app.documentChanged();
               app.commands.execute("scene.fit-all");
-            } catch (failure:Dynamic) browser.error = '$failure';
+            } catch (failure:Exception) browser.error = '$failure';
           }
           app.invalidateView();
         }));
@@ -401,7 +401,7 @@ import materia.project.AtomicWrite;
       null, tokens.textSecondary, TextStyleOverride.text(Length.px(12)))));
     rows.push(new Keyed("use-selection", actionButton("Use selected profile", () -> {
       try browser.useTarget(app.scene,
-        app.scene.selectedId) catch (failure:Dynamic) browser.error = '$failure';
+        app.scene.selectedId) catch (failure:Exception) browser.error = '$failure';
       app.invalidateView();
     })));
     rows.push(new Keyed("pick-slot", actionButton(browser.picking ? "Picking… (Esc cancels)"
@@ -414,7 +414,7 @@ import materia.project.AtomicWrite;
             browser.pickTarget(app.scene, id, point);
             app.invalidateView();
             return true;
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             browser.error = '$failure';
             app.invalidateView();
             return false;
@@ -452,7 +452,7 @@ import materia.project.AtomicWrite;
         var count = profile.slotCount(browser.mountFace) - units + 1;
         for (slot in 0...count) slotOptions.push(new SelectOption<Int>('$slot',
           units == 1 ? "Slot " + (slot + 1) : "Slots " + (slot + 1) + " + " + (slot + 2), slot));
-      } catch (_:Dynamic) {}
+      } catch (_:Exception) {}
       rows.push(new Keyed("face", new Select<Int>(faceOptions, browser.mountFace, value -> {
         browser.mountFace = value;
         browser.mountSlot = 0;
@@ -480,7 +480,7 @@ import materia.project.AtomicWrite;
       rows.push(new Keyed("fit-caption", new Text("Local section at the mounting position", null, tokens.textSecondary,
         TextStyleOverride.text(Length.px(11)))));
       valid = true;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       rows.push(new Keyed("fit-error", new Text('$failure', null, tokens.danger,
         TextStyleOverride.text(Length.px(12)))));
     }
@@ -508,7 +508,7 @@ import materia.project.AtomicWrite;
         if (inserted == null || inserted.mate == null) app.commands.execute("scene.frame-selected");
         app.log("Inserted extrusion library part");
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       app.extrusionBrowser.error = '$failure';
       app.log("Could not insert part: " + failure);
     }

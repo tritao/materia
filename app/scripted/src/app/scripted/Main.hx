@@ -62,7 +62,7 @@ class Main {
       world.close();
       ownership.dispose();
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (simulation != null) simulation.dispose();
       if (world != null) world.close();
       if (ownership != null) ownership.dispose();

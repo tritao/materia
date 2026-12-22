@@ -54,7 +54,7 @@ class CrossLevelGeometryTests {
         peakDeviation: peak,
         predicted: gravity * 0.2 * (dt / substeps) / 2
       }));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       world.dispose();
       scene.dispose();

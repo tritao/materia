@@ -136,14 +136,14 @@ class InsertFixtureCad {
           if (threadMates.get(member.id) != obstacle.id && SweptRemoval.intersectionVolume(swept,
           obstacle.part) > report.contactVolumeToleranceMm3) throw "Fixture tooling trapped by stationary source: "
           + member.id + " / " + obstacle.id;
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           swept.close();
           throw error;
         }
         swept.close();
       }
       report.travelMm = Math.max(report.travelMm, travel);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       cache.close();
       throw error;

@@ -69,7 +69,7 @@ import materia.project.SceneArtifact;
         result.push(item.label + ": unsupported attachment");
         continue;
       }
-      try ExtrusionMount.placement(parent, cast component, mate) catch (failure:Dynamic)
+      try ExtrusionMount.placement(parent, cast component, mate) catch (failure:Exception)
         result.push(item.label + ": " + '$failure');
     }
     return result;
@@ -149,7 +149,7 @@ import materia.project.SceneArtifact;
       var state = new cadkit.modeling.AssemblyState(effective, stateRecord);
       value.assemblyDefinition = overlaid.definition;
       var evaluated:GeneratedAssemblyScene;
-      try evaluated = app.MateriaProjectRunner.evaluateAssemblyState(value, state.record()) catch (failure:Dynamic) {
+      try evaluated = app.MateriaProjectRunner.evaluateAssemblyState(value, state.record()) catch (failure:Exception) {
         value.assemblyDefinition = definition;
         throw failure;
       }
@@ -168,7 +168,7 @@ import materia.project.SceneArtifact;
           overlaid.overlay, definition, overlaid.problem);
         session.projectPhysical = evaluated.physical;
         session.scene.refreshAssemblyProperties();
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         session.recipeDocument = oldRecipe;
         throw failure;
       }
@@ -181,15 +181,15 @@ import materia.project.SceneArtifact;
       // Redo may follow reattachment of an authored accessory, so validate again before mutation.
       var invalid = problems(session, proposed);
       if (invalid.length > 0) throw invalid.join("\n");
-      try apply(after, nextRecipe, recordAfter) catch (failure:Dynamic) {
-        try apply(before, prevRecipe, recordBefore) catch (restore:Dynamic)
+      try apply(after, nextRecipe, recordAfter) catch (failure:Exception) {
+        try apply(before, prevRecipe, recordBefore) catch (restore:Exception)
           throw "Frame resize failed (" + '$failure' + "); restoring the previous frame also failed ("
           + '$restore' + ")";
         throw failure;
       }
     }, () -> {
-      try apply(before, prevRecipe, recordBefore) catch (failure:Dynamic) {
-        try apply(after, nextRecipe, recordAfter) catch (restore:Dynamic)
+      try apply(before, prevRecipe, recordBefore) catch (failure:Exception) {
+        try apply(after, nextRecipe, recordAfter) catch (restore:Exception)
           throw "Frame undo failed (" + '$failure' + "); restoring the current frame also failed ("
           + '$restore' + ")";
         throw failure;

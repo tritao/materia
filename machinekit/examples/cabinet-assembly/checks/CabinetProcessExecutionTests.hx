@@ -12,7 +12,7 @@ class CabinetProcessExecutionTests {
   }
   static function refuses(action:Void->Void):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, "Invalid acceptance stage must refuse");
   }
   public static function main():Void {
@@ -88,7 +88,7 @@ class CabinetProcessExecutionTests {
         "Recovered bench acceptance must use the same clock and leave closure incomplete");
       println("Cabinet process execution: precedence, timed continuity/clamp failures, stale replay/generation, retained geometry and rework acceptance passed.");
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

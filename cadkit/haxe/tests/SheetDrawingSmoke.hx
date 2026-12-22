@@ -196,7 +196,7 @@ class SheetDrawingSmoke {
       "abcdefghijklmnopqrstuvwxyzabcdef"
     ]) {
       var rejected = false;
-      try Drawing2D.layerName(Process(name)) catch (e:Dynamic) rejected = true;
+      try Drawing2D.layerName(Process(name)) catch (e:Exception) rejected = true;
       check(rejected, "invalid process layer rejected: " + name);
     }
     var collision = new Drawing2D([
@@ -204,7 +204,7 @@ class SheetDrawingSmoke {
       Label(Process("POCKET"), new Vec2(0, 0), 3, "two")
     ]);
     var rejected = false;
-    try collision.usedLayers() catch (e:Dynamic) rejected = true;
+    try collision.usedLayers() catch (e:Exception) rejected = true;
     check(rejected, "process names are case-insensitively unique");
     var annotated = new Drawing2D([Label(Text, new Vec2(0, 0), 3, "A<&\"'>")]);
     check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
@@ -249,7 +249,7 @@ class SheetDrawingSmoke {
     var refused = false;
     try {
       var invalid = Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       refused = '$error'.indexOf("ASCII") >= 0;
     }
     check(refused, "DXF refuses text that would break its group records");

@@ -126,7 +126,7 @@ import std.Int64;
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
         0.003,
-        1) catch (_:Dynamic) localRejected = true;
+        1) catch (_:Exception) localRejected = true;
       check(localRejected && solver.discoveries == 0, "A failed local refinement never invokes global IK discovery");
       var globalRejected = false;
       try screening.prepare(new Vec3(0, 0, -0.02),
@@ -135,7 +135,7 @@ import std.Int64;
         [0.0],
         WeldArcModel.TOUCH_TOLERANCE,
         0.003,
-        1) catch (_:Dynamic) globalRejected = true;
+        1) catch (_:Exception) globalRejected = true;
       check(globalRejected && solver.discoveries > 0, "Full preparation retains global discovery after local failure");
       var locked = probePlanner.approachJoints(cast preparedProbe.approachJoints, [0.0]);
       check(arm.tcpPose(locked.endJoints).translation().sub(preparedProbe.approach.translation()).norm() < 0.0001,
@@ -153,7 +153,7 @@ import std.Int64;
         [0.0],
         0,
         0.003,
-        1) catch (error:Dynamic) corridorRejected = '$error'.indexOf("corridor") >= 0;
+        1) catch (error:Exception) corridorRejected = '$error'.indexOf("corridor") >= 0;
       check(corridorRejected, "A reachable nominal contact cannot hide an unreachable uncertainty corridor");
       var approach = probePlanner.approach(Transform3.from(new Vec3(0, 0, 0.03), Quat.identity()), [0.0], 32);
       check(Math.abs(approach.endJoints[0] - 0.03) < 5e-5,
@@ -162,15 +162,15 @@ import std.Int64;
       check(Math.abs(retreat.endJoints[0]) < 5e-5, "Checked straight retreat returns along the probe direction");
       var forbidden = false;
       try probePlanner.approach(Transform3.from(new Vec3(0,
-        0, 0.2), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
+        0, 0.2), Quat.identity()), [0.0], 32) catch (_:Exception) forbidden = true;
       check(forbidden, "Probe approach rejects a target outside the mechanical travel");
       var badStart = false;
       try probePlanner.approachJoints([0.01],
-        [0.11]) catch (error:Dynamic) badStart = '$error'.indexOf("start joint probe=0.11") >= 0;
+        [0.11]) catch (error:Exception) badStart = '$error'.indexOf("start joint probe=0.11") >= 0;
       check(badStart, "Probe approach identifies an observed start outside its finite joint bounds");
       var badGoal = false;
       try probePlanner.approachJoints([0.11],
-        [0.0]) catch (error:Dynamic) badGoal = '$error'.indexOf("IK goal joint probe=0.11") >= 0;
+        [0.0]) catch (error:Exception) badGoal = '$error'.indexOf("IK goal joint probe=0.11") >= 0;
       check(badGoal, "Probe approach identifies a discovered IK goal outside its finite joint bounds");
       var roundoffGoal = probePlanner.approachJoints([0.1000000000000005], [0.0]);
       check(Math.abs(roundoffGoal.endJoints[0] - 0.1) < 1e-12,
@@ -216,7 +216,7 @@ import std.Int64;
         0.022) != null,
         "A surface inside contact uncertainty does not invalidate the guaranteed pre-contact corridor");
       var noAir = false;
-      try uncertainProbe.precontactDistance(0.01, 0.01) catch (_:Dynamic) noAir = true;
+      try uncertainProbe.precontactDistance(0.01, 0.01) catch (_:Exception) noAir = true;
       check(noAir, "A probe with no clearance before possible touch cannot be prepared");
       var wireScene = new robotkit.collision.CollisionSceneBuilder(arm, [0.0], "probe", 0.003);
       wireScene.add("fixture", robotkit.collision.CollisionSceneBuilder.CollisionOwner.Fixture, cube(0.015));
@@ -301,18 +301,18 @@ import std.Int64;
         source.perJointMaxJump);
       var boundedFailure = false;
       try new ProbeMotionPlanner(arm, unreachableCompiler).sensingSpeed([0.0], new Vec3(0, 0, 1), 0.004, 0.02,
-        0.0005) catch (error:Dynamic) boundedFailure = '$error'.indexOf("minimum continuation step") >= 0;
+        0.0005) catch (error:Exception) boundedFailure = '$error'.indexOf("minimum continuation step") >= 0;
       check(boundedFailure, "Sensing speed fails closed when bounded local IK continuation cannot advance");
       check(wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0.0005, 0.08) < safeSpeed,
         "A longer command deadline reduces safe sensing speed");
       check(wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0.001) > safeSpeed,
         "A larger calibrated stand-off permits faster sensing");
       var missingReserve = false;
-      try wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0) catch (_:Dynamic) missingReserve = true;
+      try wireGuarded.sensingSpeed([0.0], new Vec3(0, 0, 1), 0.04, 0.02, 0) catch (_:Exception) missingReserve = true;
       check(missingReserve, "A physical wire cannot invent a sensing stand-off when calibration is absent");
       missingReserve = false;
       try wireGuarded.sensingSpeed([0.0],
-        new Vec3(0, 0, 1), 0.04, 0.02, 0.000000001) catch (_:Dynamic) missingReserve = true;
+        new Vec3(0, 0, 1), 0.04, 0.02, 0.000000001) catch (_:Exception) missingReserve = true;
       check(missingReserve, "Calibration smaller than the geometry and IK reserve cannot authorize sensing");
       check(wireGuarded.violation([0.0]) == null, "The CAD wire is initially clear of the fixture");
       check(wireGuarded.violation([0.012]) != null, "Air clearance includes the wire beyond the nozzle");
@@ -326,16 +326,16 @@ import std.Int64;
       check(!wireGuarded.stoppingClear([0.011], [0.1], 0.02), "Predicted braking also guards the unconsumed wire");
       forbidden = false;
       try wireGuarded.approach(Transform3.from(new Vec3(0,
-        0, 0.06), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
+        0, 0.06), Quat.identity()), [0.0], 32) catch (_:Exception) forbidden = true;
       check(forbidden, "Clear approach endpoints cannot hide a wire collision between them");
       forbidden = false;
       try wireGuarded.line(Transform3.from(new Vec3(0,
-        0, 0.06), Quat.identity()), [0.0], 0.01) catch (_:Dynamic) forbidden = true;
+        0, 0.06), Quat.identity()), [0.0], 0.01) catch (_:Exception) forbidden = true;
       check(forbidden, "Compiled straight air motion checks the protruding wire");
       var guarded = new ProbeMotionPlanner(arm, planning.compiler, blocked);
       forbidden = false;
       try guarded.observedApproach(Transform3.from(new Vec3(0,
-        0, 0.03), Quat.identity()), [0.0]) catch (_:Dynamic) forbidden = true;
+        0, 0.03), Quat.identity()), [0.0]) catch (_:Exception) forbidden = true;
       check(forbidden, "Direct preference cannot authorize an intervening fixture collision");
       check(guarded.stoppingClear([0.0], [0.0], 0.02), "A stationary clear probe has a safe braking sweep");
       check(guarded.stoppingClear([0.1000000000000005], [0.0], 0.02),
@@ -346,11 +346,11 @@ import std.Int64;
         "A clear current posture can still have an obstructed braking sweep");
       forbidden = false;
       try guarded.approach(Transform3.from(new Vec3(0,
-        0, 0.03), Quat.identity()), [0.0], 32) catch (_:Dynamic) forbidden = true;
+        0, 0.03), Quat.identity()), [0.0], 32) catch (_:Exception) forbidden = true;
       check(forbidden, "A clear approach endpoint does not authorize travel through a fixture");
       forbidden = false;
       try guarded.line(Transform3.from(new Vec3(0,
-        0, 0.03), Quat.identity()), [0.0], 0.01) catch (_:Dynamic) forbidden = true;
+        0, 0.03), Quat.identity()), [0.0], 0.01) catch (_:Exception) forbidden = true;
       check(forbidden, "Compiled straight probe motion checks intervening clearance");
     }
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
@@ -596,7 +596,7 @@ import std.Int64;
       var search = new ContactSearchRunner(servo, "torch", new Vec3(0, 0, -1), 0.04, 0.005);
       harness.resetRobot(0);
       var rejected = false;
-      try search.update() catch (error:Dynamic) rejected = '$error'.indexOf("changed epoch") >= 0;
+      try search.update() catch (error:Exception) rejected = '$error'.indexOf("changed epoch") >= 0;
       check(rejected && search.search.contact == null, "Search aborts a reset even when numeric joint time repeats");
       servo.dispose();
       harness.dispose();
@@ -1013,6 +1013,6 @@ private class StepLimitedProbeSolver extends motionkit.robot.ManipulatorKinemati
   override public function cancel():Void {
     fakeRunning = false;
     fakeCompleted = false;
-    try motion.abort() catch (_:Dynamic) {}
+    try motion.abort() catch (_:Exception) {}
   }
 }

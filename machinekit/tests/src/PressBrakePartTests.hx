@@ -91,7 +91,7 @@ class PressBrakePartTests {
   }
   static function reject(fn:Void->Void):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     if (!failed) throw "Invalid hydraulic dimensions or pressure accepted";
   }
 }

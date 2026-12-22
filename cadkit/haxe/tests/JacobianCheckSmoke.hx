@@ -21,7 +21,7 @@ class JacobianCheckSmoke {
     check(!wrong.passed && wrong.row == 1 && wrong.column == 1, 'a flipped sign is found at (1, 1): $wrong');
 
     var threw = false;
-    try JacobianCheck.compare(residual, x -> [0.0], [1, 2, 3, 4]) catch (_:Dynamic) threw = true;
+    try JacobianCheck.compare(residual, x -> [0.0], [1, 2, 3, 4]) catch (_:Exception) threw = true;
     check(threw, "a Jacobian of the wrong size is refused");
   }
 

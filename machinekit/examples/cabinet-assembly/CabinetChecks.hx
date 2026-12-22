@@ -10,7 +10,7 @@ class CabinetChecks {
   }
   static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     require(rejected, message);
   }
   static function near(actual:Float, expected:Float, message:String):Void
@@ -150,7 +150,7 @@ class CabinetChecks {
       require(preview.volume() < envelope.volume(), "Backplate clearance holes must remove physical material");
       near(preview.volume(), 340 * 300 * 3 - (4 * Math.PI * 1.7 * 1.7 + 12 * Math.PI * 1.25 * 1.25) * 3,
         "Backplate hole volume");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       preview.close();
       envelope.close();
       throw error;
@@ -191,7 +191,7 @@ class CabinetChecks {
         near(supportPart.volume(), Math.PI * (4 * 4 - 1.25 * 1.25) * 10,
           "Named support thread preserves the physical bore");
       }
-        catch (error:Dynamic) {
+        catch (error:Exception) {
         supportPart.close();
         throw error;
       }

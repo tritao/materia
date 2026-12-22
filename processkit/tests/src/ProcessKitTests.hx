@@ -150,7 +150,7 @@ class ProcessKitTests {
     check(run.state == ProcessRunState.Recovery, "Observed rest and owner release allow the shared process recovery");
     status.stopped = false;
     var rejected = false;
-    try run.activatePrepared(0.37) catch (_:Dynamic) rejected = true;
+    try run.activatePrepared(0.37) catch (_:Exception) rejected = true;
     check(rejected, "Recovery activation rechecks the current observed motion state");
     status.stopped = true;
     run.activatePrepared(0.37);
@@ -207,12 +207,12 @@ class ProcessKitTests {
     check(run.state == ProcessRunState.Recovery, "Cleared fault enters recovery");
     session.stop(motionkit.robot.StopDisposition.Discard, []);
     var blockedWhileStopping = false;
-    try run.takeProgram() catch (_:Dynamic) blockedWhileStopping = true;
+    try run.takeProgram() catch (_:Exception) blockedWhileStopping = true;
     check(blockedWhileStopping, "Process recovery cannot start while motion is stopping");
     session.rest();
     session.reject();
     var blockedWhileFaulted = false;
-    try run.takeProgram() catch (_:Dynamic) blockedWhileFaulted = true;
+    try run.takeProgram() catch (_:Exception) blockedWhileFaulted = true;
     check(blockedWhileFaulted, "Process recovery cannot start from a faulted session");
     session.reset();
     var resumed = run.takeProgram();
@@ -275,7 +275,7 @@ class ProcessKitTests {
     run.update(0.0);
     run.takeProgram();
     var rejected = false;
-    try run.requestFeed(0.15, 0.2) catch (_:Dynamic) rejected = true;
+    try run.requestFeed(0.15, 0.2) catch (_:Exception) rejected = true;
     check(rejected && run.state == ProcessRunState.Active,
       "Reject refuses a feed override without changing the active run");
   }
@@ -297,7 +297,7 @@ class ProcessKitTests {
     run.update(0.0);
     run.requestFeed(0.15, 0.0);
     var blocked = false;
-    try run.takeProgram() catch (_:Dynamic) blocked = true;
+    try run.takeProgram() catch (_:Exception) blocked = true;
     check(blocked && run.state == ProcessRunState.Ready, "Pause prevents a program from starting at an override feed");
     run.requestFeed(0.1, 0.0);
     run.takeProgram();

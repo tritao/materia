@@ -112,7 +112,7 @@ class StationViewTests {
         if (transverse < 0.7) throw "Checked diagnostic view is not a transverse section";
         found++;
         println('CAD station view: $id $name roll=$roll transverse=$transverse, complete checked route passed');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (!diagnostic) throw 'CAD production view rejected: roll=$roll ${error}';
         println('CAD production view rejected: roll=$roll ${error}');
       }

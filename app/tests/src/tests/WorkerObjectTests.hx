@@ -128,7 +128,7 @@ class WorkerObjectTests {
       app.dispose();
       println("Worker object tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Worker object tests failed: $error');
       return 1;
     }

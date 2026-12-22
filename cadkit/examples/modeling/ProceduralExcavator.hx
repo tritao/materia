@@ -82,7 +82,7 @@ class ProceduralExcavator {
       report("Built hydraulic cylinders");
       if (result.length != 13) throw "procedural excavator component inventory must contain 13 occurrences";
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (component in result) component.close();
       throw error;
     }
@@ -107,7 +107,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -199,7 +199,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -265,7 +265,7 @@ class ProceduralExcavator {
       scope.release(cutE);
       scope.close();
       return cutE;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -341,7 +341,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -363,7 +363,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -386,7 +386,7 @@ class ProceduralExcavator {
       boundary.close();
       for (curve in holeCurves) curve.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (sketch != null) sketch.close();
       boundary.close();
       for (curve in holeCurves) curve.close();
@@ -430,7 +430,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -451,7 +451,7 @@ class ProceduralExcavator {
       var moved = box.translated(new Vector(x, y, bottom));
       box.close();
       return moved;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       box.close();
       throw error;
     }
@@ -468,7 +468,7 @@ class ProceduralExcavator {
       var result = cylinder.placed(new Location(new Plane(start, reference, direction)));
       cylinder.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cylinder.close();
       throw error;
     }
@@ -483,7 +483,7 @@ class ProceduralExcavator {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -528,7 +528,7 @@ class ProceduralExcavator {
         new std.json.JsonField("componentCount", std.json.JsonValue.Integer(std.Int64.ofInt(components.length))),
         new std.json.JsonField("components", std.json.JsonValue.List(metrics))
       ])), "  "));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (component in components) component.close();
       throw error;
     }

@@ -21,7 +21,7 @@ class CamCastingContours {
       context:String = "Casting CAM"):CamContour {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
-    try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + '$error';
+    try CastingProfileGeometry.validate(profile) catch (error:Exception) throw context + ": " + '$error';
     var points:Array<Vec3> = [];
     var exact:Array<cadkit.sheetmetal.Segment> = [];
     function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {

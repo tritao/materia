@@ -42,7 +42,7 @@ class WeldStowPlanner {
         }
         compiled.dispose();
         return true;
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         if (compiled != null) compiled.dispose();
         return false;
       }

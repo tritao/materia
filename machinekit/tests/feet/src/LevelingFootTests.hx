@@ -17,7 +17,7 @@ class LevelingFootTests {
   }
   static function rejects(fn:Void->Void, message:String):Void {
     var caught = "";
-    try fn() catch (error:Dynamic) caught = '$error';
+    try fn() catch (error:Exception) caught = '$error';
     check(caught.indexOf(message) >= 0, 'Expected "$message", got "$caught"');
   }
   static function equivalent(label:String, spec:LevelingFootSpec, expected:Part):Void {
@@ -54,7 +54,7 @@ class LevelingFootTests {
       var copy = MachineAssembly.decode(assembly.encode(), MachineKitComponents.standard());
       check(copy.components()[0].component.values().token("part") == saved, label + " assembly source preserved");
       check(part.ratingsBasis == Assumed, label + " no supplier qualification inferred");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       actual.close();
       expected.close();
       throw error;
@@ -103,7 +103,7 @@ class LevelingFootTests {
         a.close();
         b.close();
         check(difference < 1e-5, "installed foot zero symmetric difference " + row.id);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         actual.close();
         old.close();
         throw error;

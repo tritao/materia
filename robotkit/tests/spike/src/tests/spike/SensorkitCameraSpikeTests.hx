@@ -16,7 +16,7 @@ class SensorkitCameraSpikeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
   static function reject(call:Void->Void):Void {
     var failed = false;
-    try call() catch (_:Dynamic) failed = true;
+    try call() catch (_:Exception) failed = true;
     check(failed, "invalid sensorkit camera frame was accepted");
   }
   public static function run():Int {

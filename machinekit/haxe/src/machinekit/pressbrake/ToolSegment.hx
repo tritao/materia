@@ -140,7 +140,7 @@ class ToolSegment extends MachineComponent {
       cutter.close();
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (cutter != null) cutter.close();
       part.close();
       throw error;

@@ -73,7 +73,7 @@ class PressBrakeChecks {
       effort: null
     }, 0);
     var rejectedObservation = false;
-    try invalidObserved.addTo(new AssemblyModel("mm"), "") catch (_:Dynamic) rejectedObservation = true;
+    try invalidObserved.addTo(new AssemblyModel("mm"), "") catch (_:Exception) rejectedObservation = true;
     if (!rejectedObservation) throw "Switch outside declared observed travel was accepted";
     var stopped = rebuilt.describe().mechanical.joints[0].stop;
     if (stopped == null) throw "Saved contact hinge lost its mechanical stop";

@@ -226,7 +226,7 @@ class FlexsplineHobberChecks {
         16);
       check(!FlexsplineHobberLoads.fits(machine,
         cam, forces), "HB10 installed ratings reject heavy measured chip load");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       forces.dispose();
       forceStock.dispose();
       throw e;
@@ -272,13 +272,13 @@ class FlexsplineHobberChecks {
               var volume = PosedParts.sharedVolume(cutter, fixture), gap = cutter.distance(fixture);
               check(volume < 1e-6, 'hob intersects $id at travel corner: $volume mm3');
               check(gap > 0.05, 'hob clearance from $id at travel corner: $gap mm');
-            } catch (e:Dynamic) {
+            } catch (e:Exception) {
               fixture.close();
               throw e;
             }
             fixture.close();
           }
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           cutter.close();
           throw e;
         }
@@ -318,7 +318,7 @@ class FlexsplineHobberChecks {
       check(aDrive.brake != null, "A has a spring-applied static clamp with release feedback");
       check(machine.billOfMaterials().lines().length > 30, "machine BOM contains mechanical and drive hardware");
       check(machine.encode().length > 0, "complete mechanical description serializes");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       parts.close();
       throw e;
     }

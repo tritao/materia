@@ -16,7 +16,7 @@ class InsertAnchorTests {
   }
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = '$error';
+    try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function bolts(spec:InsertSpec):Array<InsertBoltAnchor> return switch spec.anchorage {
@@ -162,7 +162,7 @@ class InsertAnchorTests {
       check(screening.validation.filter(record -> record.rule == "process.level1.geometry.seat"
         && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
         "exact source moments do not falsely qualify unsupported box-only anchor filling or sweeps");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       materia.tooling.casting.CastingMoldPlanner.setGeometry(previous);
       throw error;
     }
@@ -379,12 +379,12 @@ class InsertAnchorTests {
           owned.push(common);
           check(common.volume() < 1e-6, "casting resin excludes actual " + hardware.kind + " hardware");
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         cache.close();
         throw error;
       }
       cache.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       throw error;
     }
@@ -527,7 +527,7 @@ class InsertAnchorTests {
         screen = InsertAnchorScreen.hexFace(F.identity(), 4, 0, 1, face);
         check(Math.abs(actual - screen) < 1e-7,
           "finite hex/face analytic distance agrees with native: " + actual + " vs " + screen);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (hex != null) hex.close();
         if (cylinder != null) cylinder.close();
         if (sketch != null) sketch.close();
@@ -561,7 +561,7 @@ class InsertAnchorTests {
       check(materia.tooling.ToolingCodec.canonical(C.record(plain.insertSpec().anchorage))
         == materia.tooling.ToolingCodec.canonical(C.record(curved.insertSpec().anchorage)),
         "a remote curved boundary leaves the exact selected anchor pattern unchanged");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       throw error;
     }
@@ -602,7 +602,7 @@ class InsertAnchorTests {
     check(rule.allowedNominalDiametersMm.indexOf(sizes[0]) >= 0, "Common anchors use the shop's declared sizes");
     rule.allowedNominalDiametersMm = [];
     var message = "";
-    try materia.casting.InsertAnchorage.InsertAnchorSelection.validateRule(rule) catch (error:Dynamic) message =
+    try materia.casting.InsertAnchorage.InsertAnchorSelection.validateRule(rule) catch (error:Exception) message =
       '$error';
     check(message.indexOf("Invalid anchor pattern rule") >= 0, "An empty allowed thread list is rejected");
   }
@@ -651,7 +651,7 @@ class InsertAnchorTests {
     var parts = InsertAnchorGeometry.components(spec);
     var screwGeometry = parts[0].part.geometry();
     try check(screwGeometry.shape.threadedFaces().length == 1,
-      "real anchor component retains its external thread metadata") catch (error:Dynamic) {
+      "real anchor component retains its external thread metadata") catch (error:Exception) {
       screwGeometry.close();
       throw error;
     }

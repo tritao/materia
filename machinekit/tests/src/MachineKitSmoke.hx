@@ -526,11 +526,11 @@ class MachineKitSmoke {
       // A recipe with a required input and no fixture is only made from given values (its source part's).
       if (!recipe.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(recipe)) continue;
       var fixture = ComponentRecipeFixtures.hasFixture(recipe) ? ComponentRecipeFixtures.values(recipe) : null;
-      var original = try recipe.create(fixture) catch (error:Dynamic)
+      var original = try recipe.create(fixture) catch (error:Exception)
         throw '${recipe.id}: creating with its defaults: $error';
       check(original.type == recipe, 'recipe type mismatch ${recipe.id}');
       var values = original.values();
-      var restored = try recipe.create(values) catch (error:Dynamic)
+      var restored = try recipe.create(values) catch (error:Exception)
         throw '${recipe.id}: rebuilding from its own values: $error';
       check(recipe.key(values) == recipe.key(restored.values()), 'recipe values mismatch ${recipe.id}');
       check(original.designation == restored.designation, 'recipe designation mismatch ${recipe.id}');
@@ -817,7 +817,7 @@ class MachineKitSmoke {
   static function throws(action:() -> Void, fragment:String):Void {
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var message = '$error';
       check(message.indexOf(fragment) >= 0, 'unexpected error "$message"');
       return;
@@ -2375,7 +2375,7 @@ class MachineKitSmoke {
         new Vector(z.x, z.y, z.z))));
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

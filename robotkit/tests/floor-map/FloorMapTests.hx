@@ -39,7 +39,7 @@ class FloorMapTests {
       check(costs.isTraversable(cell.x, cell.y), "Every planned waypoint clears the inflated obstacle");
     }
     var rejected = false;
-    try planner.plan(start, new Pose2()) catch (_:Dynamic) rejected = true;
+    try planner.plan(start, new Pose2()) catch (_:Exception) rejected = true;
     check(rejected, "An occupied parking pose is rejected");
     check(obstacles.length == 3, "Mapping does not change its source obstacle list");
     var expanded = FloorMap.rasterize(obstacles, [start, goal, new Pose2(-3.127, 2.013)], 0.05, 1, 1, "map");
@@ -60,7 +60,7 @@ class FloorMapTests {
       0.3,
       1.5));
     var clippedRoute = false;
-    try clipped.plan(west, east) catch (_:Dynamic) clippedRoute = true;
+    try clipped.plan(west, east) catch (_:Exception) clippedRoute = true;
     check(clippedRoute, "A fixed one-metre map margin clips the enlarged carrier's detour");
     var roomy = new AStarPlanner(new Costmap2(FloorMap.rasterize([table], goals, 0.05,
       FloorMap.navigationMargin(radius, 0.3), 1, "map"),

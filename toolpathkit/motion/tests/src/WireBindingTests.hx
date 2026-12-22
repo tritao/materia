@@ -219,7 +219,7 @@ class WireBindingTests {
     check(clearCells > 0, "cold segment above stock certifies clear");
     var coldRefused = false;
     try WireCompiledClearance.coldSegment([[0.0, 0.4], [0.1], [0.0, 0.4], [0.1]], wire,
-      [new Fixture("stock", 0.05, 0.35, -0.2, 0.2, 0.0, 0.2)], 0.001) catch (error:Dynamic)
+      [new Fixture("stock", 0.05, 0.35, -0.2, 0.2, 0.0, 0.2)], 0.001) catch (error:Exception)
       coldRefused = '$error'.indexOf("WIRE_COLD_CLEARANCE") >= 0;
     check(coldRefused, "cold segment through stock refuses with WIRE_COLD_CLEARANCE");
 

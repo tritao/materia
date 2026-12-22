@@ -108,7 +108,7 @@ class HobMeshTests {
         for (i in 0...(mesh.positions.length / 3).toInt()) check(mesh.positions[i * 3 + 2] >= -1e-7
           && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
           "mesh crosses an end face");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         shape.close();
         throw error;
       }

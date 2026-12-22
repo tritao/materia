@@ -37,9 +37,9 @@ class WeldPasses implements Skill {
       if (pass == null) throw "Pass factory produced no skill";
       active = pass;
       pass.start();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var pass = active;
-      if (pass != null) try pass.cancel() catch (_:Dynamic) {}
+      if (pass != null) try pass.cancel() catch (_:Exception) {}
       lifecycle.fail('$error');
     }
   }
@@ -73,9 +73,9 @@ class WeldPasses implements Skill {
         case _:
           {}
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var pass = active;
-      if (pass != null) try pass.cancel() catch (_:Dynamic) {}
+      if (pass != null) try pass.cancel() catch (_:Exception) {}
       lifecycle.fail('$error');
     }
     return lifecycle.status();

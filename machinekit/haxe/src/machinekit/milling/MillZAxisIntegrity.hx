@@ -20,7 +20,7 @@ class MillZAxisIntegrity {
     var result:Diagnostics;
     if (!Math.isFinite(overtravel)
       || overtravel < 0 || overtravel > axis.layout.overtravel) throw "Z audit overtravel exceeds the guide reserve";
-    try result = run(axis, frame, owned, overtravel) catch (error:Dynamic) {
+    try result = run(axis, frame, owned, overtravel) catch (error:Exception) {
       close(owned);
       throw error;
     }
@@ -145,7 +145,7 @@ class MillZAxisIntegrity {
 
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
     var common = a.intersect(b), volume:Float;
-    try volume = common.volume() catch (error:Dynamic) {
+    try volume = common.volume() catch (error:Exception) {
       common.close();
       throw error;
     }

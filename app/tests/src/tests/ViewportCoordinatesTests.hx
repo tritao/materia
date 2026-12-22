@@ -124,7 +124,7 @@ import nativekit.scene.SceneView;
       ui.dispose();
       viewport.dispose();
       scene.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       viewport.dispose();
       scene.dispose();
@@ -326,7 +326,7 @@ import nativekit.scene.SceneView;
         touchpadNavigation(ui, viewport, scene, bounds.x, bounds.y, width, height);
 
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       viewport.dispose();
       scene.dispose();

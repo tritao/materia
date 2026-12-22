@@ -169,7 +169,7 @@ class WeldTrackingMotion {
       servo.update();
       return new WeldTrackingTick(packet, measured.correction, error.norm(), rotation.norm(),
         error.norm() <= POSITION_TOLERANCE && rotation.norm() <= ORIENTATION_TOLERANCE);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       abort('$error');
       return null;
     }

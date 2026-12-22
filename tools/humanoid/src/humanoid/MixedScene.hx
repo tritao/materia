@@ -156,9 +156,9 @@ class MixedScene {
       armRuntime.submitPositions(armTargets(tick), sequence);
       gantryRuntime.submitPositions(gantryTargets(gantryBlueprint, tick), sequence);
       // A policy-like client: a fresh batch every tick, also after the fall.
-      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (error:Dynamic) {}
+      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (error:Exception) {}
       sequence++;
-      try harness.step(Int64.ofInt(tick)) catch (error:Dynamic) failed++;
+      try harness.step(Int64.ofInt(tick)) catch (error:Exception) failed++;
       trace = trace.concat(robotsTrace(simulation, present, counts));
     }
     var result = {

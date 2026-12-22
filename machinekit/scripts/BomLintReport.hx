@@ -17,7 +17,7 @@ class BomLintReport {
       var number:String;
       try {
         number = type.create().bom.partNumber;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         unavailable++;
         println('recipe ${type.id}: default unavailable: ${error}');
         continue;

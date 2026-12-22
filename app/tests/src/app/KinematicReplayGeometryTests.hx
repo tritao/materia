@@ -182,7 +182,7 @@ class KinematicReplayGeometryTests {
           if (retained > peakPlans) peakPlans = retained;
           clock = sample.timeNs;
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         replay.dispose();
         throw error;
       }
@@ -255,7 +255,7 @@ class KinematicReplayGeometryTests {
       var high = (0.021 + 2 * spacing) * (0.001 + 2 * spacing) * (0.005 + spacing) + Math.PI * 0.0005 * 0.0005 * 0.005;
       check(stock.removed >= low && stock.removed <= high,
         "removed volume fits analytic swept slot and lattice boundary bounds");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       replay.dispose();
       stock.dispose();
       geometry.dispose();
@@ -290,7 +290,7 @@ class KinematicReplayGeometryTests {
       check(stock.beads > 0 && stock.stock.volume() > 0, "exact planned nozzle and filament lay real bead stock");
       check(stock.deposited > volume - PrintingStock.LIMIT && stock.deposited <= volume + PrintingStock.LIMIT,
         "deposition conserves planned filament within the model's declared shortfall storage");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       replay.dispose();
       stock.dispose();
       throw error;

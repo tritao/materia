@@ -25,11 +25,11 @@ class WorkerVisual {
       instance.advance(0.0);
       instance.publish();
       builtCharacter = instance;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var cleanupError:Dynamic = null;
       if (created != null) {
-        try destroyCharacterNodes(scene, created) catch (failure:Dynamic) cleanupError = failure;
-        try created.dispose() catch (failure:Dynamic) if (cleanupError == null) cleanupError = failure;
+        try destroyCharacterNodes(scene, created) catch (failure:Exception) cleanupError = failure;
+        try created.dispose() catch (failure:Exception) if (cleanupError == null) cleanupError = failure;
       }
       asset.dispose();
       if (cleanupError != null) throw 'failed preview construction cleanup: $cleanupError';
@@ -42,8 +42,8 @@ class WorkerVisual {
 
   public function dispose(scene:Scene, destroyNode:Bool):Void {
     var failure:Dynamic = null;
-    if (destroyNode) try destroyCharacterNodes(scene, character) catch (error:Dynamic) failure = error;
-    try character.dispose() catch (error:Dynamic) if (failure == null) failure = error;
+    if (destroyNode) try destroyCharacterNodes(scene, character) catch (error:Exception) failure = error;
+    try character.dispose() catch (error:Exception) if (failure == null) failure = error;
     asset.dispose();
     if (failure != null) throw 'failed preview disposal: $failure';
   }

@@ -74,12 +74,12 @@ class SheetDefinitionSmoke {
         var b = SheetSolid.build(copy, state);
         try {
           near(a.volume(), b.volume(), "Actual solid material survives graph persistence");
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           b.close();
           throw error;
         }
         b.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         a.close();
         throw error;
       }

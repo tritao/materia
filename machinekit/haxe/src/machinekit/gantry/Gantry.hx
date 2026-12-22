@@ -894,7 +894,7 @@ class Gantry extends AxisBuilder {
         min = [lower.get_x(), lower.get_y(), lower.get_z()];
         max = [upper.get_x(), upper.get_y(), upper.get_z()];
         part.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }

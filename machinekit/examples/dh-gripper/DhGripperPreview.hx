@@ -65,7 +65,7 @@ class DhGripperPreview {
     for (face in faces) {
       try {
         meshes.push(face.tessellate(0.15));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ('$error'.indexOf("shape produced no triangles") < 0) throw error;
         empty++;
       }
@@ -408,7 +408,7 @@ class DhGripperPreview {
       println(custom ? 'Retained six supplier carriage/screw solids and both connectors; fitted two custom fingers'
         : 'Retained ten supplier jaw solids and both connectors');
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in owned) shape.close();
       throw error;
     }

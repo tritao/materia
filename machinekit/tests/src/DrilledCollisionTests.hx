@@ -10,7 +10,7 @@ class DrilledCollisionTests {
 
   static function rejects(action:Void->Void):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, "Malformed drilled stock must be rejected");
   }
 
@@ -66,7 +66,7 @@ class DrilledCollisionTests {
       world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
       check(world.colliding(0).length > 0, "Gauge moved into surrounding material must collide");
       world.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }
@@ -93,7 +93,7 @@ class DrilledCollisionTests {
           'Partition must preserve drilled material at ($x,$y): empty=$empty hits=$hits bores=${materia.project.CanonicalJson.write(bores)}');
       }
       world.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }

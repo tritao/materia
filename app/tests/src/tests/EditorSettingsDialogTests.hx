@@ -23,7 +23,7 @@ import haxeon.ui.theme.Theme;
       run();
       println("Editor settings dialog tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Editor settings dialog tests failed: $error');
       return 1;
     }

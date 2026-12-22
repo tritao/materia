@@ -44,7 +44,7 @@ class LevelExtrudeFeature extends Feature {
       var result = EvaluationResult.fromOperation(moved.extrudeOperation(Geometry.vec3(0, 0, high - low)));
       moved.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       moved.close();
       throw e;
     }

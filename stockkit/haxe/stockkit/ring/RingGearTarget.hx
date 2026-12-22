@@ -30,7 +30,7 @@ class RingGearTarget {
         stock.cutRegion(cuts);
       }
       return stock;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

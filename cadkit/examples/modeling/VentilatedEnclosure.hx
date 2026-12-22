@@ -60,7 +60,7 @@ class VentilatedEnclosure {
         slots: slots,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -95,7 +95,7 @@ class VentilatedEnclosure {
       document.parameter("vents.count").set(count);
       document.parameter("vents.spacing").set(spacing);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

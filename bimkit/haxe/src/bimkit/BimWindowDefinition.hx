@@ -69,7 +69,7 @@ class BimWindowDefinition {
       graph.close();
       transaction.commit();
       return definition;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       graph.close();
       transaction.cancel();
       throw error;

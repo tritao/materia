@@ -177,7 +177,7 @@ class WeldSeamChecks {
     if (apart.diagnostics.items[0].code != "weld.no-seam"
       || message.indexOf("0.5 mm apart") < 0) throw 'The missing seam should be reported with the gap, got "$message"';
     var threw = false;
-    try apart.require() catch (error:Dynamic) threw = true;
+    try apart.require() catch (error:Exception) threw = true;
     if (!threw) throw "require() should refuse a weldment with a missing seam";
   }
 

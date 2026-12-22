@@ -326,7 +326,7 @@ class MatesAndPressBrakeProjectTests {
       var finger = moved.worldConnector("fingerLeft", "contact");
       check(Math.abs(finger.y - 125) < 1e-6 && Math.abs(finger.z - 850) < 1e-6,
         "editor X/R coordinates move the physical finger contact");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }
@@ -522,7 +522,7 @@ class MatesAndPressBrakeProjectTests {
       simulation.dispose();
       session.dispose();
       generated.objects.pop();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       generated.objects.pop();
@@ -532,7 +532,7 @@ class MatesAndPressBrakeProjectTests {
 
   static function rejectDigital(action:Void->Void, label:String):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, 'Machine digital program rejects $label');
   }
 
@@ -631,7 +631,7 @@ class MatesAndPressBrakeProjectTests {
       check(stock.sheet.wallFrame(bend.wallA).translation().sub(start.translation()).norm() < 1e-7,
         "Reset returns the root to the source stock placement");
       println('Physical bending stock loading, display, clearance and reset passed: mass=${stock.sheet.mass}, released=$released, patches=${stock.sheet.physicalParts().length}');
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       simulation.dispose();
       project.dispose();
       throw failure;
@@ -704,7 +704,7 @@ class MatesAndPressBrakeProjectTests {
         case _: false;
       }, "An emergency stop applies the vacuum tool's safe output");
       println("Bending controller native startup and vacuum stop policies passed");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;

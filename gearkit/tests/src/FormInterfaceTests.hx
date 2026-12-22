@@ -116,7 +116,8 @@ class FormInterfaceTests {
       check(Iso1328.tolerance(opaque, "Falpha", 5) == Iso1328.tolerance(plain, "Falpha", 5), "ISO tolerance");
     }
     var rejected = "";
-    try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Dynamic) rejected =
+    try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Exception)
+      rejected =
       '$e';
     check(rejected.indexOf("no base circle") >= 0, "base circle only exists for involute forms");
     println('FormInterfaceTests: $assertions assertions passed');

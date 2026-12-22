@@ -223,7 +223,7 @@ class ContactProbeRunner {
       // These records precede every movement; stop policy also keeps them safe through servo ownership.
       motion.run(new MotionProgram(safeOutputs.concat(move.program.ops)));
       phase = Approaching;
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
 
   function beginSearch(speed:Float, distance:Float):Void {
@@ -253,7 +253,7 @@ class ContactProbeRunner {
         coordinateFrame,
         requested.calibratedError,
         checkedSpeed * SEARCH_AGE_SECONDS);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       servo.dispose();
       throw error;
     }
@@ -371,7 +371,7 @@ class ContactProbeRunner {
           }
         case Idle | Done | Failed:
       }
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
 
   public function cancel():Void if (running()) fail("contact probe cancelled");
@@ -404,10 +404,10 @@ class ContactProbeRunner {
   function fail(reason:String):Void {
     var active = search;
     if (active != null) active.cancel();
-    try motion.robot.stop(StopMode.Normal) catch (_:Dynamic) {}
-    try motion.abort() catch (_:Dynamic) {}
+    try motion.robot.stop(StopMode.Normal) catch (_:Exception) {}
+    try motion.abort() catch (_:Exception) {}
     var cleanup = "";
-    try closeContactWindow(positions()) catch (error:Dynamic) cleanup =
+    try closeContactWindow(positions()) catch (error:Exception) cleanup =
       '; contact-window cleanup failed: ${error}';
     releaseSearch();
     contact = null;

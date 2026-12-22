@@ -44,7 +44,7 @@ class SimSession {
     }
     fidelity = cast level;
     modelLayers = new SimulationModelLayers(profile.get_model_layers());
-    try SimulationAcceptance.observe(fidelity) catch (error:Dynamic) {
+    try SimulationAcceptance.observe(fidelity) catch (error:Exception) {
       owner.close();
       throw error;
     }
@@ -534,7 +534,7 @@ class SimSession {
       }
       frame.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       frame.dispose();
       throw error;
     }

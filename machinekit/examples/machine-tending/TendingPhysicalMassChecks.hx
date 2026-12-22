@@ -41,11 +41,11 @@ class TendingPhysicalMassChecks {
     near(explicit.centerOfMass.x, 0.002);
     near(explicit.centerOfMass.y, 0.003);
     var rejected = false;
-    try AssemblyPhysicalPartView.massProperties(part, 0) catch (_:Dynamic) rejected = true;
+    try AssemblyPhysicalPartView.massProperties(part, 0) catch (_:Exception) rejected = true;
     if (!rejected) throw "Invalid length scale accepted";
     part.physicalMassKg = -1;
     rejected = false;
-    try AssemblyPhysicalPartView.massProperties(part, 0.001) catch (_:Dynamic) rejected = true;
+    try AssemblyPhysicalPartView.massProperties(part, 0.001) catch (_:Exception) rejected = true;
     if (!rejected) throw "Invalid physical mass accepted";
     var report = {
       passed: true,

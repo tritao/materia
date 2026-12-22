@@ -96,7 +96,7 @@ class HobberZDriveChecks {
         p1 = F.compose(F.inverse(state.worldPose("Zscrew")), state.worldPose("Znut"));
       near(p1.z - p0.z, part.thread.signedLead() * (q1 - q0) / (2 * Math.PI), "physical right-hand screw sign");
       near(pose("Zplate").z, 373, "positive machine Z still raises head");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

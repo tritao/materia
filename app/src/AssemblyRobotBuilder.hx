@@ -92,7 +92,7 @@ class AssemblyRobotBuilder {
     var robot:robotkit.collision.RobotCollision.RobotCollisionBodies;
     try {
       robot = robotkit.collision.RobotCollision.describe(description, model, options);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (i in 0...model.links.length) model.links[i].collisionShapes = saved[i];
       throw error;
     }
@@ -103,7 +103,7 @@ class AssemblyRobotBuilder {
       var excludes = robotkit.collision.RobotCollision.simulationExcludes(description, build, robot);
       world.dispose();
       return excludes;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }

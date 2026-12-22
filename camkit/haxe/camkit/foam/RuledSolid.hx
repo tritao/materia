@@ -39,7 +39,7 @@ class RuledSolid {
       a = FoamProfile.section(local, stationA, tolerance / 8, maxSamples);
       b = FoamProfile.section(local, stationB, tolerance / 8, maxSamples);
       local.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }
@@ -79,7 +79,7 @@ class RuledSolid {
       for (i in 1...intermediatePlanes + 1) {
         try {
           paired.section(i / (intermediatePlanes + 1));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           invalid = '$error';
           valid = false;
           break;

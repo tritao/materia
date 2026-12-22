@@ -36,7 +36,7 @@ class SheetCoreSmoke {
     checks++;
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
         if (diagnosis == null) throw "unexpected error type";

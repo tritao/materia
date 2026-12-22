@@ -216,7 +216,7 @@ class PressGeometry {
       var bounds = PressEnvelope.of(part, AssemblyFrames.identity());
       part.close();
       return PressCollisionGeometry.box(MachineMember(id), id, bounds, new Vector()).pieces();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       part.close();
       throw failure;
     }
@@ -268,7 +268,7 @@ class PressGeometry {
         var result = PressEnvelope.of(part, state.worldPose(id));
         part.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }

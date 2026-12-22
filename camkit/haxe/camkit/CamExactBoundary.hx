@@ -30,7 +30,7 @@ class CamExactBoundary {
       var result = Curve.wire(curves);
       for (c in curves) c.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (c in curves) c.close();
       throw e;
     }
@@ -65,7 +65,7 @@ class CamExactBoundary {
           overlap = null;
           if (area > 1e-6) throw "CAM matched-radius relief would gouge the source boundary";
           disc.close();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           if (overlap != null) overlap.close();
           disc.close();
           throw e;
@@ -74,7 +74,7 @@ class CamExactBoundary {
       face.close();
       boundary.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       if (face != null) face.close();
       boundary.close();
       throw e;
@@ -127,7 +127,7 @@ class CamExactBoundary {
               sign * shape.edgeLength() / radius));
           } else throw "CAM exact offset needs planar lines and arcs";
           shape.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           shape.close();
           throw error;
         }
@@ -139,7 +139,7 @@ class CamExactBoundary {
       shifted = null;
       boundary.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (edge in owned) edge.close();
       if (shifted != null) shifted.close();
       boundary.close();

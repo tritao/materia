@@ -63,7 +63,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         switch stream.step() {
           case Ready(current):
             var refused = false;
-            try stale.commitTiming() catch (_:Dynamic) refused = true;
+            try stale.commitTiming() catch (_:Exception) refused = true;
             check(refused, "superseded Haxe preview cannot commit");
             stale.dispose();
             var timed = current.peek();
@@ -156,7 +156,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         near(owned.distanceToTime(1.0), reference.distanceToTime(1.0), "selected result owns its time map", 1e-8);
         check(owned.bindingConstraints.length > 0, "selected result preserves lazy binding diagnostics");
         var failed = false;
-        try owned.takeSelectedJoints([2]) catch (_:Dynamic) failed = true;
+        try owned.takeSelectedJoints([2]) catch (_:Exception) failed = true;
         check(failed, "invalid physical joint selection is rejected atomically");
         near(owned.distanceToTime(1.0), reference.distanceToTime(1.0), "failed selection keeps its time map", 1e-8);
         owned.releaseDistanceMap();
@@ -335,7 +335,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         executor.start(first, false);
         var faulted = false;
         for (tick in 0...300) {
-          if (!faulted) try executor.update() catch (_:Dynamic) faulted = true;
+          if (!faulted) try executor.update() catch (_:Exception) faulted = true;
           harness.step(Int64.ofInt(tick + 1));
         }
         check(faulted && robot.snapshot().faultCode == RobotKitRuntimeConstants.RK_FAULT_TRAJECTORY_UNDERFLOW,
@@ -453,7 +453,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     try {
       var unexpected = invalid.compile(program, [for (_ in 0...6) 0.0], Int64.ofInt(600));
       unexpected.dispose();
-    } catch (error:Dynamic) rejection = '$error';
+    } catch (error:Exception) rejection = '$error';
     check(rejection.indexOf("jerk") >= 0,
       "final certification rejects an acceleration-step candidate even if its producer claims bounded jerk");
   }
@@ -603,7 +603,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           var replacement = state.preview();
           if (replacement == null) throw "Expected a replacement filter preview";
           var rejected = false;
-          try state.retireCertified(candidate) catch (_:Dynamic) rejected = true;
+          try state.retireCertified(candidate) catch (_:Exception) rejected = true;
           check(rejected && Int64.compare(state.publishedThrough(), published) == 0,
             "stale filter retirement is atomic");
           candidate.dispose();
@@ -640,7 +640,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           var suffix = source.sliceTicks(inputAnchor, source.durationNanoseconds());
           var insufficient = false;
           try TimedMotionBuffer.forReplacement(history,
-            inputAnchor, suffix, history.originNs) catch (_:Dynamic) insufficient = true;
+            inputAnchor, suffix, history.originNs) catch (_:Exception) insufficient = true;
           check(insufficient, "replacement refuses an artificial boundary without the full filter halo");
           var restored = TimedMotionBuffer.forReplacement(history, inputAnchor, suffix, outputAnchor);
           var continuation = TimedMotionBuffer.forContinuation(history, inputAnchor, outputAnchor, 0.1);
@@ -777,13 +777,13 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     var left = a.preview(), right = b.preview();
     if (left == null || right == null) throw "Expected independent filter previews";
     var refused = false;
-    try a.retireCertified(right) catch (_:Dynamic) refused = true;
+    try a.retireCertified(right) catch (_:Exception) refused = true;
     check(refused, "foreign filter preview cannot retire");
     var later = source.sliceTicks(Trajectory.nanoseconds(0.2), Trajectory.nanoseconds(0.4));
     a.append(later, false);
     later.dispose();
     refused = false;
-    try a.retireCertified(left) catch (_:Dynamic) refused = true;
+    try a.retireCertified(left) catch (_:Exception) refused = true;
     check(refused, "appending invalidates old filter previews");
     a.dispose();
     b.dispose();

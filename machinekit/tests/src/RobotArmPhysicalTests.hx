@@ -126,7 +126,7 @@ class RobotArmPhysicalTests {
           new cadkit.modeling.Vector(z.x, z.y, z.z))));
         source.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         source.close();
         throw error;
       }
@@ -144,7 +144,7 @@ class RobotArmPhysicalTests {
           common.close();
           a.close();
           b.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           a.close();
           b.close();
           throw error;

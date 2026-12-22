@@ -961,7 +961,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       part.close();
       posed.close();
       return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       posed.close();
       throw error;
     }
@@ -976,7 +976,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       part.close();
       posed.close();
       return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       posed.close();
       throw error;
     }

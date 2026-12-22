@@ -27,7 +27,7 @@ class HobMesh {
       var result = fromShape(solid.shape, hob.parameterNumber("surfaceTolerance"));
       solid.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       solid.close();
       throw error;
     }

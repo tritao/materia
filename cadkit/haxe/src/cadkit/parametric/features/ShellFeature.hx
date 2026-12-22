@@ -56,7 +56,7 @@ class ShellFeature extends Feature {
       if (solid != null) solid.close();
       for (face in faces) face.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (solid != null) solid.close();
       for (face in faces) face.close();
       throw error;

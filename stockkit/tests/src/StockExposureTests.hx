@@ -50,7 +50,7 @@ class StockExposureTests {
       Assert.check(refusedPending, "Native pending preparation returns the same typed resource limit");
       refusedPending = false;
       try stock.segmentExposure(a, b, 0, 100000,
-        [new CutMove(tool, Path(Line(a, b)), Cut, 0, Provenance.cam(0))]) catch (_:Dynamic) refusedPending = true;
+        [new CutMove(tool, Path(Line(a, b)), Cut, 0, Provenance.cam(0))]) catch (_:Exception) refusedPending = true;
       Assert.check(refusedPending, "Pending exposure rejects nonwire paths");
       Assert.check(stock.volume() == before && stock.history.length == 0, "Refused pending exposure preserves stock");
       stock.cut(pending);
@@ -80,13 +80,13 @@ class StockExposureTests {
       Assert.near(reversed.intervals[0].to, 1 - contact.intervals[1].from,
         "Reversed intervals retain their axial identity");
       var refused = false;
-      try stock.segmentExposure(a, b, 0, 1) catch (_:Dynamic) refused = true;
+      try stock.segmentExposure(a, b, 0, 1) catch (_:Exception) refused = true;
       Assert.check(refused, "Exhausted exposure work refuses");
       refused = false;
-      try stock.segmentExposure(a, a) catch (_:Dynamic) refused = true;
+      try stock.segmentExposure(a, a) catch (_:Exception) refused = true;
       Assert.check(refused, "Zero-length exposure refuses");
       println("Stock axial exposure: remaining material, influence radius, read-only state and budgets passed");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

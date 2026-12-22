@@ -153,7 +153,7 @@ class Weldment {
       var result = find(parts, reference);
       for (part in parts) part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

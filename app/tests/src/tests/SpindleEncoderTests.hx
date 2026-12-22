@@ -44,12 +44,12 @@ class SpindleEncoderTests {
     check(alias != null && alias.quantum == cartridge.resolution(), "Equivalent exported encoder aliases agree");
     model.addEncoder(Encoder.perRevolution("conflicting-cartridge", "B", Absolute, 4096));
     var rejected = false;
-    try GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]) catch (_:Dynamic) rejected = true;
+    try GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]) catch (_:Exception) rejected = true;
     check(rejected, "Conflicting master encoder resolutions need explicit selection");
     model.encoders.pop();
     tableDrive.encoder = motor.id;
     rejected = false;
-    try GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]) catch (_:Dynamic) rejected = true;
+    try GearBinding.install(binding, model, 4000, ["B" => 0, "C" => 0], ["C"]) catch (_:Exception) rejected = true;
     check(rejected, "Follower feedback cannot silently use an encoder on another joint");
     println('Spindle encoder: $checks checks passed');
   }

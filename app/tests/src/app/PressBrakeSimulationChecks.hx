@@ -400,7 +400,7 @@ class PressBrakeSimulationChecks {
       println('press controller: measured registration, clamp, withdrawal, depth, return and fault passed; phases=$phases; approach=$approachActual/$approachExpected, working=$workingActual/$workingExpected, return=$returnTime/$returnExpected; home switch=$homeAcknowledgedAt s');
       simulation.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;

@@ -181,7 +181,7 @@ private typedef ThreadGroup = {
         }
         groups.set(item.id, {source: cad, parent: parentKey, appearance: appearance, nodes: nodes});
         changed = true;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         groups.set(item.id, {source: cad, parent: parentKey, appearance: appearance, nodes: nodes});
         remove(owner, item.id);
         throw 'Cosmetic threads on ${item.id}: $error';

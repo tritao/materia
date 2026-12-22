@@ -51,7 +51,7 @@ class TimedPath {
         () -> law.bindingConstraints());
       result.nativeLaw = law;
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       trajectory.dispose();
       law.dispose();
       throw error;
@@ -71,7 +71,7 @@ class TimedPath {
     if (nativeLaw == null) return null;
     var retained = nativeLaw.retain();
     try return PathTimingSnapshot.single(retained, trajectory.durationNanoseconds());
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       retained.dispose();
       throw error;
     }
@@ -98,7 +98,7 @@ class TimedPath {
       mapReleased = true;
       trajectory.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       selected.dispose();
       throw error;
     }

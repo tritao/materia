@@ -89,7 +89,7 @@ class BimDocument implements Observable {
       result.setProperty(TypedProperty.token("bim.class", elementClass, BimSchema.ElementClass));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -135,7 +135,7 @@ class BimDocument implements Observable {
       cad.recompute();
       transaction.commit();
       return slab;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -157,7 +157,7 @@ class BimDocument implements Observable {
       removeIncomingSpatialEdges(elementId);
       cad.removeElement(elementId);
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -171,7 +171,7 @@ class BimDocument implements Observable {
       removeContainmentFor(elementId);
       cad.removeElement(elementId);
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -184,7 +184,7 @@ class BimDocument implements Observable {
       result.setProperty(TypedProperty.token("bim.class", classification, BimSchema.ElementClass));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -208,7 +208,7 @@ class BimDocument implements Observable {
         new ElementReference(cad.id, result.id));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -226,7 +226,7 @@ class BimDocument implements Observable {
         new ElementReference(cad.id, result.id));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -248,7 +248,7 @@ class BimDocument implements Observable {
         new ElementReference(cad.id, elementId));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -269,7 +269,7 @@ class BimDocument implements Observable {
     try {
       cad.removeRelationship(found.id);
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -289,7 +289,7 @@ class BimDocument implements Observable {
         new ElementReference(cad.id, childId));
       transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -306,7 +306,7 @@ class BimDocument implements Observable {
       if (topLevel == null) storey.removeProperty(BimSchema.TopLevel);
       else storey.setProperty(TypedProperty.elementReference(BimSchema.TopLevel, topLevel));
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -401,7 +401,7 @@ class BimDocument implements Observable {
       cad.recompute();
       transaction.commit();
       return wall;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -423,7 +423,7 @@ class BimDocument implements Observable {
       cad.recompute();
       transaction.commit();
       return wall;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -636,7 +636,7 @@ class BimDocument implements Observable {
       }
       cad.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -648,7 +648,7 @@ class BimDocument implements Observable {
       unhostInTransaction(openingId);
       cad.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       synchronizeHostPlacementAuthority();
       throw error;
@@ -664,7 +664,7 @@ class BimDocument implements Observable {
       cad.removeElement(openingId);
       cad.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       synchronizeHostPlacementAuthority();
       throw error;
@@ -683,7 +683,7 @@ class BimDocument implements Observable {
       cad.removeElement(wallId);
       cad.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -737,7 +737,7 @@ class BimDocument implements Observable {
       rebuildWall(next.wallId);
       cad.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       synchronizeHostPlacementAuthority();
       throw error;

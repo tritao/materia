@@ -103,7 +103,7 @@ class PlacePallet implements Skill {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
     if (value != null) value.cancel();
-    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
+    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
     lifecycle.cancel();
   }
 
@@ -118,7 +118,7 @@ class PlacePallet implements Skill {
       try {
         forks.command(liftHeightMeters, tiltRadians, spreadMeters);
         stage = WaitForReleaseConfirmation;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         lifecycle.fail('$error');
       }
     case Cancelled:

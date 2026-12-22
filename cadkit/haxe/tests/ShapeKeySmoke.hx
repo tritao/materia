@@ -293,7 +293,7 @@ class ShapeKeySmoke {
     var planted = Shape.box(7, 7, 7).toBytes();
     for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
     var message = "";
-    try shank().cut(cutter(-10)) catch (error:Dynamic) message = '$error';
+    try shank().cut(cutter(-10)) catch (error:Exception) message = '$error';
     DiskStore.forceVerify(null);
     check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry for an attributed cut: " + message);
     DiskStore.useProcess(null);
@@ -335,7 +335,7 @@ class ShapeKeySmoke {
       "a hit returns what is stored (so the key must be right)");
     DiskStore.forceVerify(true);
     var message = "";
-    try block(10) catch (error:Dynamic) message = '$error';
+    try block(10) catch (error:Exception) message = '$error';
     DiskStore.forceVerify(null);
     check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong entry: " + message);
     store.clear();
@@ -477,7 +477,7 @@ class ShapeKeySmoke {
     try {
       var verified = loftClip(0.1);
       check(hex(verified.shape.toBytes()) == hex(bytes), "verify mode accepts a clipped loft");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       DiskStore.forceVerify(null);
       DiskStore.useProcess(null);
       throw error;
@@ -544,9 +544,9 @@ class ShapeKeySmoke {
       var planted = Shape.box(7, 7, 7).toBytes();
       for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
       var message = "";
-      try loftKeptBytes(0.1) catch (error:Dynamic) message = '$error';
+      try loftKeptBytes(0.1) catch (error:Exception) message = '$error';
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong loft entry: " + message);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       DiskStore.forceVerify(null);
       DiskStore.useProcess(null);
       throw error;
@@ -629,13 +629,13 @@ class ShapeKeySmoke {
       store.write(kmass, c.massProperties().toBytes());
       DiskStore.forceVerify(true);
       var message = "";
-      try block(10).massProperties() catch (error:Dynamic) message = '$error';
+      try block(10).massProperties() catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mass entry: " + message);
       store.write(kfaces, std.bytes.Bytes.ofString("[]"));
       DiskStore.forceVerify(true);
       message = "";
-      try GeometricConnectors.describeFaces(block(10)) catch (error:Dynamic) message = '$error';
+      try GeometricConnectors.describeFaces(block(10)) catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses planted wrong descriptors: " + message);
       // Damaged bytes are a miss, recomputed and rewritten.
@@ -713,12 +713,12 @@ class ShapeKeySmoke {
       && back.linearDeflection == fine.linearDeflection && back.faceRanges.length == fine.faceRanges.length,
       "a mesh round-trips through bytes in every field");
     var failed = false;
-    try Mesh.fromBytes(Bytes.ofString("xx")) catch (error:Dynamic) failed = true;
+    try Mesh.fromBytes(Bytes.ofString("xx")) catch (error:Exception) failed = true;
     check(failed, "a short mesh buffer is refused");
     var extra = fine.toBytes(), padded = Bytes.alloc(extra.length + 1);
     padded.blit(0, extra, 0, extra.length);
     failed = false;
-    try Mesh.fromBytes(padded) catch (error:Dynamic) failed = true;
+    try Mesh.fromBytes(padded) catch (error:Exception) failed = true;
     check(failed, "a mesh buffer with trailing bytes is refused");
     // The persistent tier.
     var store = freshStore();
@@ -763,7 +763,7 @@ class ShapeKeySmoke {
       store.write(key, c.tessellate(0.05, 0.5).toBytes());
       DiskStore.forceVerify(true);
       var message = "";
-      try block(10).tessellate(0.05, 0.5) catch (error:Dynamic) message = '$error';
+      try block(10).tessellate(0.05, 0.5) catch (error:Exception) message = '$error';
       DiskStore.forceVerify(null);
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mesh: " + message);
       store.write(key, Bytes.ofString("junk"));

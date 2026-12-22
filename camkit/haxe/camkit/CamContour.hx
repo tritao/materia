@@ -118,7 +118,7 @@ class CamContour {
         var start = sample(0.0), end = sample(1.0);
         sampled.push(start);
         subdivide(0.0, 1.0, start, end, 0);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         shape.close();
         throw error;
       }
@@ -148,7 +148,7 @@ class CamContour {
             edges.push(new Edge(wire.subshape(CadKit.ShapeKind.Edge,
               edgeIndex)));
           result.push(fromEdges(edges, unit, chordToleranceMetres));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           for (edge in edges) edge.close();
           wire.close();
           throw error;
@@ -163,7 +163,7 @@ class CamContour {
       });
       shape.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       shape.close();
       throw error;
     }

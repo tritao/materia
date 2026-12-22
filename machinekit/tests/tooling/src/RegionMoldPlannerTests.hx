@@ -65,7 +65,7 @@ class RegionMoldPlannerTests {
         40));
       feature.geometry.pose.x = 100.5;
       document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
-      try machinekit.tooling.CastingMoldCad.plan(document, authored) catch (error:Dynamic) failure = '$error';
+      try machinekit.tooling.CastingMoldCad.plan(document, authored) catch (error:Exception) failure = '$error';
       check(failure.indexOf("side-window") >= 0 && failure.indexOf("Cutter exceeds internal radius") >= 0,
         "uncuttable side opening fails with its source feature ID");
     }
@@ -112,7 +112,7 @@ class RegionMoldPlannerTests {
       var expected = 240.0 * 180 * 100 - 100 * 80 * 60 - Math.PI * 15 * 15 * 15;
       check(Math.abs(review.sourceVolumeMm3 - expected) < 1e-5,
         "Resin retains the corners outside cylindrical steel; no rectangular stock envelope removes them");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       P.setGeometry(previous);
       throw error;
     }
@@ -257,7 +257,7 @@ class RegionMoldPlannerTests {
         options).changeRequests.filter(request -> request.blockingChecks.indexOf("tooling.former.draft.pocket")
         >= 0).length == 1,
         "removing source draft restores its release request");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       P.setGeometry(previous);
       throw error;
     }

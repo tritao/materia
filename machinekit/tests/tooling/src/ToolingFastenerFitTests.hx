@@ -12,7 +12,7 @@ class ToolingFastenerFitTests {
   }
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = '$error';
+    try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-7,

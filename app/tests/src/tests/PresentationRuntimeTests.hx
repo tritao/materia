@@ -32,7 +32,7 @@ import std.wire.JsonWire;
       + (frame.activeStep == null ? "" : frame.activeStep.id) + ":" + JsonWire.encode(frame.camera) + ":" + frame.view;
   }
   static function rejected(action:Void->Void):Bool {
-    try action() catch (_:Dynamic) return true;
+    try action() catch (_:Exception) return true;
     return false;
   }
   public static function runSuite():Void {
@@ -50,7 +50,7 @@ import std.wire.JsonWire;
       });
       println('Presentation runtime: $checks checks passed');
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Presentation runtime failed: $error');
       println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
       return 1;

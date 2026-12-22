@@ -47,7 +47,7 @@ class ReferenceArmsApplicationTests {
       check(maximumDrift < 0.005, "Applied brakes must hold pose for 60 seconds: " + maximumDrift);
       editor.dispose();
       println("Brake-held application scene: 60 seconds; maximum joint drift=" + maximumDrift + " rad");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }
@@ -138,7 +138,7 @@ class ReferenceArmsApplicationTests {
       println("One slow J2 out-and-back passed; max speed="
         + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
       editor.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }
@@ -218,7 +218,7 @@ class ReferenceArmsApplicationTests {
         check(motion > 1e-4, "Checked Cartesian keys must produce observed joint motion");
         reports.push({model: id, parts: moving.objects.length, jointMotion: motion, maxTrackingError: error});
         editor.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         editor.dispose();
         throw error;
       }
@@ -253,7 +253,7 @@ class ReferenceArmsApplicationTests {
         check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
           "Comparison must preserve reviewed planning window");
         var state = new cadkit.modeling.AssemblyState(definition), rejected = false;
-        try state.setJoint(restricted[0].id, upper + 1e-4) catch (error:Dynamic) rejected = true;
+        try state.setJoint(restricted[0].id, upper + 1e-4) catch (error:Exception) rejected = true;
         check(rejected, "Imported prototype must reject coordinates beyond the planning window");
       }
       comparisonMountings.push(mounting);

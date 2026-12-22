@@ -30,7 +30,7 @@ class MachineGroupTreeTests {
       var savedTree = new EditorSceneTree(saved, definition);
       for (item in saved.items()) expect(saved.isVisible(item.id) == (members.indexOf(item.id) >= 0),
         label + " persists " + item.id);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       saved.dispose();
       throw error;
     }
@@ -58,7 +58,7 @@ class MachineGroupTreeTests {
         restoredTree.toggleVisibility(key);
         expect(restored.isVisible("project:" + fixed) && restored.isVisible("project:" + moving),
           name + " group is independently showable after load");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         restored.dispose();
         throw error;
       }
@@ -93,7 +93,7 @@ class MachineGroupTreeTests {
       tree.selectKey(set);
       tree.isolateSelected();
       isolatedRoundTrip(scene, definition, tree.visibilityMembers(set), name + " set isolate through hidden root");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

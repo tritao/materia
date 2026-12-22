@@ -36,7 +36,7 @@ class BimCodec {
       model = new BimDocument(document);
       document.recompute();
       return model;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (model != null) model.close();
       else if (document != null) document.close();
       throw new BimError("CadKit BIM document decode failed: " + errorText(error));

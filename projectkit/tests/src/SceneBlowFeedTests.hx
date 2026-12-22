@@ -13,7 +13,7 @@ class SceneBlowFeedTests {
   }
   static function rejects(run:Void->Void, label:String):Void {
     var failed = false;
-    try run() catch (_:Dynamic) failed = true;
+    try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
   public static function run():Void {

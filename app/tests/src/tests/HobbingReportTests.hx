@@ -204,7 +204,7 @@ import haxeon.ui.host.*;
       measured.overallGrade = 7;
       measured.isoClass = 7;
       check(data.quality() == "Candidate grade 7 · ISO class 7", "qualified result preserved");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       fonts.dispose();
       throw error;

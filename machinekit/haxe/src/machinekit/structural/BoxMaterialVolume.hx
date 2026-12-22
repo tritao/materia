@@ -55,7 +55,7 @@ class BoxMaterialVolume {
       var result = sum(boxes, tools, solid);
       if (owned) for (part in built) if (part != null) part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (owned) for (part in built) if (part != null) part.close();
       throw error;
     }
@@ -99,7 +99,7 @@ class BoxMaterialVolume {
           var share:Null<cadkit.PhysicalProperties> = null;
           try {
             if (common.volume() > 0) share = common.massProperties();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             common.close();
             throw error;
           }

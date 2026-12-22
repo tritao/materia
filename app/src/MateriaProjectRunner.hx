@@ -174,7 +174,7 @@ class MateriaProjectRunner {
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
     var projectRoot = directory(manifestPath), root:TomlTable;
-    try root = parseManifest(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
+    try root = parseManifest(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Exception)
       throw "Could not parse Materia project "
       + manifestPath + ": " + '$error';
     if (fieldText(root,
@@ -260,9 +260,9 @@ class MateriaProjectRunner {
         store.write(readsKey(key), reads);
         store.write(outputKey(key), result);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       // The run's own failure is what to report; a directory left behind in TMPDIR is not worth hiding it.
-      try removeTemporary(temporaryRoot) catch (_:Dynamic) {}
+      try removeTemporary(temporaryRoot) catch (_:Exception) {}
       throw error;
     }
     removeTemporary(temporaryRoot);
@@ -320,7 +320,7 @@ class MateriaProjectRunner {
       var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
       generatorMutex.release();
       return plan;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       generatorMutex.release();
       throw error;
     }
@@ -467,7 +467,7 @@ class MateriaProjectRunner {
     try {
       if (cached.length > MAX_OUTPUT_BYTES) throw "Cached artifact is too large";
       SceneArtifact.decodeView(cached);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       if (control != null) control.throwIfCancelled();
       store.remove(outputKey(key));
       return null;
@@ -532,7 +532,7 @@ class MateriaProjectRunner {
           case Err(error): throw '$description (${error.describe()})';
         };
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (control != null) control.detach();
       child.close();
       throw error;

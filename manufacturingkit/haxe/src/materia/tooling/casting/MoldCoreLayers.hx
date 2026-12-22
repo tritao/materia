@@ -72,7 +72,7 @@ class MoldCoreLayers {
 
   public static function build(region:CastingRegion, featureId:String, recipe:ToolingRecipe):Array<CastingMoldCore> {
     try return buildRuled(region,
-      featureId, recipe) catch (error:Dynamic) throw "EPS core " + featureId + ": " + '$error';
+      featureId, recipe) catch (error:Exception) throw "EPS core " + featureId + ": " + '$error';
   }
 
   static function buildRuled(region:CastingRegion, featureId:String, r:ToolingRecipe):Array<CastingMoldCore> {

@@ -52,7 +52,7 @@ class FasteningRetentionEvidence {
     if (monitor.stopped()) return phase;
     if (sample == null || sample.withdrawal == null) return monitor.refuse("Withdrawal observation unavailable");
     var acquisition:FasteningAcquisition;
-    try acquisition = stream.observe(sample.acquisition) catch (error:Dynamic) {
+    try acquisition = stream.observe(sample.acquisition) catch (error:Exception) {
       return monitor.refuse('$error');
     }
     var w = sample.withdrawal, o = acquisition.observation;

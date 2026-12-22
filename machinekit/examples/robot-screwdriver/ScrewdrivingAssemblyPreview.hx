@@ -197,7 +197,7 @@ class ScrewdrivingAssemblyPreview {
         var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];
         if (candidates.length != 1) throw "Whole screw cell lost a qualified connection";
         return candidates[0];
-      }, access, twoStage ? (_) -> 2 : null) catch (error:Dynamic) {
+      }, access, twoStage ? (_) -> 2 : null) catch (error:Exception) {
       parts.close();
       throw error;
     }
@@ -359,7 +359,7 @@ class ScrewdrivingAssemblyPreview {
       var placed:Part;
       try placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
         new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z)))) catch (error:Dynamic) {
+        new Vector(z.x, z.y, z.z)))) catch (error:Exception) {
           local.close();
           for (part in parts) part.close();
           throw error;
@@ -369,7 +369,7 @@ class ScrewdrivingAssemblyPreview {
     }
     var faces:Array<materia.project.SceneContactRegistration.SceneContactFace>;
     try faces = machinekit.welding.WeldProbeGeometry.of(parts,
-      ["work/plate", "fixtureLeft", "fixtureRight"]).contactFaces(scene.metresPerUnit) catch (error:Dynamic) {
+      ["work/plate", "fixtureLeft", "fixtureRight"]).contactFaces(scene.metresPerUnit) catch (error:Exception) {
         for (part in parts) part.close();
         throw error;
       }

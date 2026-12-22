@@ -1585,7 +1585,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
             ExampleCatalog.finish(this, queued, job.take());
             job.control.phase("Rendering the first project frame");
             projectFrameControl = job.control;
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             startFailure = "Could not open " + queued.title + ": " + '$failure';
             log(startFailure);
           }
@@ -1595,7 +1595,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         startLoadDelay--;
         if (hostContext != null) hostContext.requestFrame();
       } else {
-        try startJob = ExampleCatalog.begin(this, queued) catch (failure:Dynamic) {
+        try startJob = ExampleCatalog.begin(this, queued) catch (failure:Exception) {
           startFailure = "Could not open " + queued.title + ": " + '$failure';
           log(startFailure);
         }
@@ -1698,9 +1698,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulationStop = null;
       log("Returned to design mode");
       leaveSimulationMode();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulationStop = null;
-      try simulation.recoverFailedStop() catch (recovery:Dynamic) log("Simulation stop recovery failed: "
+      try simulation.recoverFailedStop() catch (recovery:Exception) log("Simulation stop recovery failed: "
         + '$recovery');
       log("Simulation stop failed: " + '$error');
     }
@@ -1729,7 +1729,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       log("Shared simulation configuration applied");
       if (after != null) after();
       else if (resume) simulation.start();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (prepared != null) prepared.dispose();
       log(job.control.isCancelled()
         ? "Cancelled simulation preparation" : "Simulation rebuild rejected: " + '$error');
@@ -1870,7 +1870,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     closeGeometryPreview();
     if (settingsPanel != null) settingsPanel.dispose();
     if (simulationStop != null) {
-      try simulationStop.close() catch (error:Dynamic) log("Simulation stop failed while closing: "
+      try simulationStop.close() catch (error:Exception) log("Simulation stop failed while closing: "
         + '$error');
       simulationStop = null;
     }
@@ -2490,7 +2490,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       scene.setName(id, renameValue);
       renameId = null;
       invalidateView();
-    } catch (error:Dynamic) log("Rename failed: " + '$error');
+    } catch (error:Exception) log("Rename failed: " + '$error');
   }
 
   static function savedThemeFor(preferences:AppPreferences):Theme return preferences.store
@@ -2889,7 +2889,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       collisionNearMillimetres / 1000.0,
       SceneCollision.SIMULATION_CONTACT,
       frame.environment,
-      frame.revision) catch (error:Dynamic) {
+      frame.revision) catch (error:Exception) {
         collisionSummary = "Collisions unavailable: " + '$error';
         return NoCollisionPairs;
       }
@@ -3109,7 +3109,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         workspace.open("extrusions", "hierarchy");
         workspace.activate("extrusions");
         invalidateView();
-      } catch (failure:Dynamic) log('$failure');
+      } catch (failure:Exception) log('$failure');
     }, null, () -> {
       if (!canEditObjects()) return false;
       var model = scene.extrusionPlacement.model(scene.selectedId);
@@ -3262,7 +3262,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation.setTimestep(result.timestep);
       documentChanged();
       log(message + "; Apply/Rebuild restarts simulation");
-    } catch (error:Dynamic) log("Script override rejected: " + '$error');
+    } catch (error:Exception) log("Script override rejected: " + '$error');
 
   }
 
@@ -3350,7 +3350,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         return;
       }
 
-    } catch (error:Dynamic) log("Project UI extension: " + '$error');
+    } catch (error:Exception) log("Project UI extension: " + '$error');
     var context = scene.context();
     if (semanticRecordPath != null) context.onPropertyEdit = edit -> {
       recordSemantic("property.edit", edit);
@@ -3371,7 +3371,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       projectUiExtension = ProjectUiExtension.open(reference, projectInitialAction);
       projectInitialAction = null;
       syncProjectUi();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       projectUiError = '$error';
       log("Project UI extension: " + projectUiError);
     }
@@ -3392,7 +3392,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (selected != null && scene.selectedId != selected) scene.select(selected);
       syncProjectUi();
 
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       log("Project UI extension: " + '$error');
 
     }
@@ -3416,7 +3416,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       Json.print(DocumentCodec.toJsonValue({kind: "action", at: std.time.Clock.unixTime(), action: action, data: data}))
       + "\n")
       .unwrap()
-    catch (error:Dynamic)
+    catch (error:Exception)
       println("Materia recording failed: " + '$error');
   }
 
@@ -3504,12 +3504,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     try {
       var error = workspaceSaves.saveNow(persistedWorkspace());
       if (error != null) log("Workspace save failed: " + error);
-    } catch (error:Dynamic) log("Workspace save failed: " + '$error');
+    } catch (error:Exception) log("Workspace save failed: " + '$error');
   }
 
   function queueWorkspaceSave():Void {
     try workspaceSaves.schedule(persistedWorkspace());
-    catch (error:Dynamic) log("Workspace save failed: " + '$error');
+    catch (error:Exception) log("Workspace save failed: " + '$error');
   }
 
   @:allow(app.editor.ExampleCatalog) @:allow(app.editor.AssemblyCommands) @:allow(app.editor

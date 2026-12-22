@@ -251,7 +251,7 @@ class FoamCutterChecks {
     requireFrameBudgets(study);
     var undersized = frameStudy(cutter, new RectTube(40, 40, 2));
     var refused = "";
-    try requireFrameBudgets(undersized) catch (error:Dynamic) refused = '$error';
+    try requireFrameBudgets(undersized) catch (error:Exception) refused = '$error';
     if (refused.indexOf("column") < 0)
       throw 'A 40 x 40 x 2 column must fail the frame budgets, naming the column: $refused';
     // The aluminium extrusion frame: put together and joined like the steel one, and measured the same way.
@@ -264,7 +264,7 @@ class FoamCutterChecks {
     // frame is the one chosen.
     var extrusionStudy = frameStudy(extrusion);
     var rejected = "";
-    try requireFrameBudgets(extrusionStudy) catch (error:Dynamic) rejected = '$error';
+    try requireFrameBudgets(extrusionStudy) catch (error:Exception) rejected = '$error';
     if (rejected.indexOf("moves the cut") < 0)
       throw 'The extrusion frame of the steel one\'s sizes should miss the cut budget: $rejected';
     var mass = cutter.massProperties().mass;

@@ -94,7 +94,7 @@ class GearboxTests {
     var rejected = false;
     try {
       var invalid = fixture("driver");
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     check(rejected, "A driver cannot stand in for a gearbox member");
   }
 }

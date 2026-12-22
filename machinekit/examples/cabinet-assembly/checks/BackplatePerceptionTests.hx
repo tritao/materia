@@ -54,7 +54,7 @@ class BackplatePerceptionTests {
         var input = faulty(assembly, fault);
         assembly.observeWith(input);
         var refused = false;
-        try assembly.place("power") catch (_:Dynamic) refused = true;
+        try assembly.place("power") catch (_:Exception) refused = true;
         check(refused && input.used().length == 0, "Invalid observation must refuse before placement: " + fault);
         check(owner.cell.timeSeconds == clock && owner.cell.parent("work/power") == null
           && owner.cell.pose("work/power").translation().sub(start.translation()).norm() < 1e-12
@@ -85,7 +85,7 @@ class BackplatePerceptionTests {
       owner.requireSeatedModule("work/power");
       println("Backplate perception: seven input faults preserve state; displaced kit and biased 3D observations drive real CAD capture and seating.");
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

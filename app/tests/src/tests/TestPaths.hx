@@ -30,7 +30,7 @@ class TestPaths {
     std.fs.Files.setWorkingDirectory(repository()).unwrap();
     try {
       body();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(started).unwrap();
       throw error;
     }

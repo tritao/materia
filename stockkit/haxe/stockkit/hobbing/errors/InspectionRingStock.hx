@@ -87,7 +87,7 @@ class InspectionRingStock implements GearRings {
     var profile = RingStock.annulus(pg);
     try {
       return new InspectionRingStock(grid, radial, axial, profile, RingStock.annulus(lg));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       profile.dispose();
       throw e;
     }

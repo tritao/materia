@@ -109,7 +109,7 @@ class FeatureRegistrySmoke {
 
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
-    try action() catch (error:Dynamic) message = '$error';
+    try action() catch (error:Exception) message = '$error';
     if (message == null) throw "FeatureRegistrySmoke: " + what + " did not throw";
     check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
   }

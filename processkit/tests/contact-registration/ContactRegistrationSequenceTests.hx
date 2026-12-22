@@ -146,7 +146,7 @@ class ContactRegistrationSequenceTests {
     check(calls.length == 3 && calls[0] == 3 && calls[1] == 2 && calls[2] == 1,
       "Stage selection follows the measured 3-2-1 sequence");
     var rejected = false;
-    try sequence.start() catch (_:Dynamic) rejected = true;
+    try sequence.start() catch (_:Exception) rejected = true;
     check(rejected, "Registration cannot reuse contacts at another parking pose");
     var invalid = new ContactRegistrationSequence(new ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0.02, 0.02, 0.02), new Vec3(), 0.00001),
@@ -154,7 +154,7 @@ class ContactRegistrationSequenceTests {
     invalid.start();
     for (i in 1...4) invalid.observeMeasurement(observation(new Vec3(), i));
     rejected = false;
-    try invalid.selectNextStage() catch (_:Dynamic) rejected = true;
+    try invalid.selectNextStage() catch (_:Exception) rejected = true;
     check(rejected && invalid.result == null, "Parallel later-stage planes fail without authorizing welding");
     var deficient = new ContactRegistrationSequence(new ContactPoseEnvelope(Transform3.identity(),
       new Vec3(0.02, 0.02, 0.02), new Vec3(0.01, 0.01, 0.01), 0.00001),
@@ -169,7 +169,7 @@ class ContactRegistrationSequenceTests {
       for (i in 4...6) deficient.observeMeasurement(observation(new Vec3(), i));
       deficient.selectNextStage();
       deficient.observeMeasurement(observation(new Vec3(), 6));
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     check(rejected && deficient.result == null,
       "Independent planes alone cannot authorize a rank-deficient contact pattern");
     var inconsistent = new ContactRegistrationSequence(new ContactPoseEnvelope(Transform3.identity(),
@@ -178,7 +178,7 @@ class ContactRegistrationSequenceTests {
     inconsistent.start();
     rejected = false;
     try for (i in 1...4) inconsistent.observeMeasurement(observation(new Vec3(0,
-      0, 0.01), i)) catch (_:Dynamic) rejected = true;
+      0, 0.01), i)) catch (_:Exception) rejected = true;
     check(rejected && inconsistent.result == null,
       "Inconsistent measured contacts fail before selecting the next stage");
     var mixedSource = new ContactRegistrationSequence(new ContactPoseEnvelope(Transform3.identity(),
@@ -187,7 +187,7 @@ class ContactRegistrationSequenceTests {
     mixedSource.start();
     mixedSource.observeMeasurement(observation(new Vec3(), 1));
     rejected = false;
-    try mixedSource.observeMeasurement(observation(new Vec3(), 2, "another-probe")) catch (_:Dynamic) rejected = true;
+    try mixedSource.observeMeasurement(observation(new Vec3(), 2, "another-probe")) catch (_:Exception) rejected = true;
     check(rejected && mixedSource.measurements.length == 1 && mixedSource.result == null,
       "A second sensor cannot be mixed into one accepted registration");
     var overBudget = new ContactRegistrationSequence(new ContactPoseEnvelope(Transform3.identity(),
@@ -196,7 +196,7 @@ class ContactRegistrationSequenceTests {
     overBudget.start();
     rejected = false;
     try overBudget.observeMeasurement(observation(new Vec3(),
-      1, "probe/touch", "tool/tcp", "robot-clock", 0.00002)) catch (_:Dynamic) rejected = true;
+      1, "probe/touch", "tool/tcp", "robot-clock", 0.00002)) catch (_:Exception) rejected = true;
     check(rejected && overBudget.measurements.length == 0 && overBudget.result == null,
       "An observation outside the saved measurement-error budget cannot enter registration");
     println('Contact registration sequence: $checks assertions passed');

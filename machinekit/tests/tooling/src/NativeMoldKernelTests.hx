@@ -136,7 +136,7 @@ class NativeMoldKernelTests {
       var handling = materia.tooling.casting.CastHandling.moments(document);
       near(handling.massKg, mass.massKg, "handling uses the exact non-box kernel rather than stock bounds");
       near(handling.centerOfMassMoldMm.z, mass.centerOfMassMoldMm.z, "handling preserves the exact non-box center");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       materia.tooling.casting.CastingMoldPlanner.setGeometry(previous);
       throw error;
     }

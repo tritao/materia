@@ -136,7 +136,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
         "Search distinguishes complete occurrence paths for shared definitions");
       editor.dispose();
       if (std.fs.Files.metadata(fixture).isOk()) std.fs.Files.delete(fixture).unwrap();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       if (std.fs.Files.metadata(fixture).isOk()) std.fs.Files.delete(fixture).unwrap();
       throw error;

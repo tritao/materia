@@ -71,7 +71,7 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
     && failure == null && inhibited && client.safeAcknowledged() && machine.safeAcknowledged();
   public function close():Void {
     if (closed) return;
-    try safe() catch (error:Dynamic) failure = '$error';
+    try safe() catch (error:Exception) failure = '$error';
     closed = true;
     client.close();
   }
@@ -97,9 +97,9 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
           enabling = true;
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
-      try safe() catch (_:Dynamic) {}
+      try safe() catch (_:Exception) {}
     }
   }
 }

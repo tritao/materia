@@ -10,7 +10,7 @@ class BackplateAssemblyTests {
     assembly.observeWith(CabinetPoseInput.reference(assembly.owner.worldPose));
     try {
       var clock = assembly.owner.cell.timeSeconds, refused = false;
-      try assembly.owner.requireSeatedModule("work/power") catch (_:Dynamic) refused = true;
+      try assembly.owner.requireSeatedModule("work/power") catch (_:Exception) refused = true;
       check(refused && assembly.owner.cell.timeSeconds == clock, "A kitted module must not qualify as seated");
       assembly.run();
       var sequence = assembly.fastening;
@@ -49,7 +49,7 @@ class BackplateAssemblyTests {
         "All stages must share one continuous clock");
       println('Whole backplate passed: ${assembly.owner.cell.timeSeconds} planning seconds.');
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

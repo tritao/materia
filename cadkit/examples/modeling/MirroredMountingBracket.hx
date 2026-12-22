@@ -67,7 +67,7 @@ class MirroredMountingBracket {
         counterbores: counterbores,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -83,7 +83,7 @@ class MirroredMountingBracket {
       document.parameter("bracket.half-width").set(halfWidth);
       document.parameter("holes.local-x").set(localX);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

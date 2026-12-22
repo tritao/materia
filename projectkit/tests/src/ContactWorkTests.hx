@@ -14,7 +14,7 @@ class ContactWorkTests {
   }
   static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
   static function square(axis:Int, size:Float):Array<Array<Array<Float>>> {

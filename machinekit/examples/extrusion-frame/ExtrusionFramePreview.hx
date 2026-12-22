@@ -35,7 +35,7 @@ class ExtrusionFramePreview {
       MachineKitRecipes.forget(doc);
       doc.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       MachineKitRecipes.forget(doc);
       doc.close();
       throw error;

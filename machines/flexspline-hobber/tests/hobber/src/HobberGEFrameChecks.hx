@@ -89,7 +89,7 @@ class HobberGEFrameChecks {
         cutCircles: removed,
         scope: "short reference-geometry cut using measured assembly transforms; no full-reference grade claim"
       }));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fa.dispose();
       fb.dispose();
       sweep.dispose();

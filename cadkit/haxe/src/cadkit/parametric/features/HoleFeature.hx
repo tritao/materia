@@ -230,7 +230,7 @@ class HoleFeature extends Feature {
         var threaded = Threads.attach(bore, "bore:cyl.side", spec, AxisMinimum, threadDepth.value + margin);
         bore.close();
         return EvaluationResult.fromShape(threaded);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         bore.close();
         throw error;
       }
@@ -253,7 +253,7 @@ class HoleFeature extends Feature {
         bore.close();
         sink.close();
         return EvaluationResult.fromShape(result);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         bore.close();
         if (sink != null) sink.close();
         throw error;
@@ -267,7 +267,7 @@ class HoleFeature extends Feature {
       bore.close();
       recess.close();
       return EvaluationResult.fromShape(result);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       bore.close();
       if (recess != null) recess.close();
       throw error;
@@ -298,7 +298,7 @@ class HoleFeature extends Feature {
       revolved.close();
       profile.close();
       return placed;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (revolved != null) revolved.close();
       if (profile != null) profile.close();
       throw error;
@@ -312,7 +312,7 @@ class HoleFeature extends Feature {
       var placed = new Location(new Plane(localOrigin, plane.xDirection, plane.normal.scale(-1))).apply(cylinder);
       cylinder.close();
       return placed;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cylinder.close();
       throw error;
     }

@@ -101,7 +101,7 @@ class MineralFoundation extends MachineAssembly {
     withGroup("casting", () -> addComponent("casting", body));
     for (row in inserts) {
       var anchors:Array<InsertAnchorGeometry.InsertAnchorComponent>;
-      try anchors = InsertAnchorGeometry.components(row.part.insertSpec()) catch (error:Dynamic) throw "Insert "
+      try anchors = InsertAnchorGeometry.components(row.part.insertSpec()) catch (error:Exception) throw "Insert "
         + row.id + ": " + '$error';
       // An insert with anchor hardware gets its own folder inside its purpose group, so its bolts sit with it.
       var group = anchors.length == 0 ? purposeGroup(row.purpose) : purposeGroup(row.purpose) + "/" + row.id;
@@ -205,7 +205,7 @@ class MineralFoundation extends MachineAssembly {
       if (Math.abs(wallCommon.volume() - wallTool.volume())
         > 1e-6) throw "Post-cure receiver lacks its declared radial wall: " + row.id;
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -284,7 +284,7 @@ class MineralFoundation extends MachineAssembly {
           throw 'Missing solved pose for "${member.id}"';
         }
         var placed:cadkit.modeling.Part;
-        try placed = machinekit.assembly.PosedParts.moved(local, memberPose) catch (error:Dynamic) {
+        try placed = machinekit.assembly.PosedParts.moved(local, memberPose) catch (error:Exception) {
           local.close();
           throw error;
         }

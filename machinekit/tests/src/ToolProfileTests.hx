@@ -129,7 +129,7 @@ class ToolProfileTests {
           new ToolProfilePoint(1, 10),
           new ToolProfilePoint(-1, 10)
         ]));
-    } catch (_:Dynamic) badTangents = true;
+    } catch (_:Exception) badTangents = true;
     if (!badTangents) throw "Punch accepted non-tangent sides";
     for (angle in [Math.PI / 6, 88 * Math.PI / 180, Math.PI / 2]) {
       var z = 1 - Math.sin(angle / 2), y = Math.cos(angle / 2);
@@ -185,7 +185,7 @@ class ToolProfileTests {
     var consumed = false;
     try {
       var invalid = new DieGroove(1, Math.PI / 2, 1);
-    } catch (_:Dynamic) consumed = true;
+    } catch (_:Exception) consumed = true;
     if (!consumed) throw "Die accepted overlapping shoulders";
     for (radius in [0.0, 1.0]) {
       var die = new DieProfile("test-v12", new DieGroove(12, Math.PI / 2, radius), 30, 20);
@@ -265,7 +265,7 @@ class ToolProfileTests {
     var rejected = false;
     try {
       var section = new ToolProfilePolygon(points);
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     if (!rejected) throw 'Tool profile accepted $label';
   }
 }

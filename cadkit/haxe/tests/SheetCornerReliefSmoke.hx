@@ -89,7 +89,7 @@ class SheetCornerReliefSmoke {
         var shape = SheetSolid.build(result, state);
         try {
           check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "relieved corner builds valid native geometry");
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           shape.close();
           throw failure;
         }

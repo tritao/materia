@@ -102,7 +102,7 @@ class SampledReferenceFixtures {
 
     var refused = false;
     try SampledReference.sweepAlong(X,
-      flat, Circular(new Vec3(0, 0, 0), 0.001, 0, 1, XZ, 0), 0, 0, 10) catch (_:Dynamic) refused = true;
+      flat, Circular(new Vec3(0, 0, 0), 0.001, 0, 1, XZ, 0), 0, 0, 10) catch (_:Exception) refused = true;
     Assert.check(refused, "horizontal rays refuse arcs outside the XY plane");
   }
 
@@ -413,7 +413,7 @@ class SampledReferenceFixtures {
       "helix edge ray: bounds are tight");
     var refused = false;
     try SampledReference.sweep(flat,
-      Circular(new Vec3(0, 0, 0), 0.001, 0, 1, XZ, 0), 0, 0, 10) catch (_:Dynamic) refused = true;
+      Circular(new Vec3(0, 0, 0), 0.001, 0, 1, XZ, 0), 0, 0, 10) catch (_:Exception) refused = true;
     Assert.check(refused, "arcs outside the XY plane are refused");
   }
 

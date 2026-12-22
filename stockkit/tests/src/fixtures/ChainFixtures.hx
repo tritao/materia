@@ -93,7 +93,7 @@ class ChainFixtures {
   static function ballArcRefused():Void {
     var refused = false;
     try ExactOracle.sweptSolid(CutterProfile.ball(2 * RADIUS,
-      0.02), Arc(new Vec3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Dynamic) refused = true;
+      0.02), Arc(new Vec3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Exception) refused = true;
     Assert.check(refused, "a ball-mill arc of the ball's own radius is refused");
   }
 
@@ -155,7 +155,7 @@ class ChainFixtures {
       result.close();
       stock.close();
       Assert.near(removed / expected, 1.0, '$label removes a tube along its path', DEPTH_TOLERANCE);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.close();
       throw '$label: $error';
     }

@@ -17,7 +17,7 @@ class MotorMountChecks {
     if (!ok) throw message;
   }
   static function rejected(fn:Void->Void):Bool {
-    try fn() catch (_:Dynamic) return true;
+    try fn() catch (_:Exception) return true;
     return false;
   }
   public static function main():Void {

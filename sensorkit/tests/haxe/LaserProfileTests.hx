@@ -81,14 +81,14 @@ class LaserProfileTests {
     check(profiler.observe(depth, "camera", 10, 4, 4.02, "simulation").points.length == 0,
       "Invalid pixels do not become measured points");
     var rejected = false;
-    try profiler.observe(Bytes.alloc(4), "camera", 11, 5, 5.02, "simulation") catch (_:Dynamic) rejected = true;
+    try profiler.observe(Bytes.alloc(4), "camera", 11, 5, 5.02, "simulation") catch (_:Exception) rejected = true;
     check(rejected, "Mismatched depth dimensions must fail");
     rejected = false;
-    try new LaserProfile("camera", 12, 6, 5, "simulation", []) catch (_:Dynamic) rejected = true;
+    try new LaserProfile("camera", 12, 6, 5, "simulation", []) catch (_:Exception) rejected = true;
     check(rejected, "Delivery cannot precede capture");
     rejected = false;
     try new LaserCalibration(64, 32, 0.6, 0.01, 1, new LaserPoint(0, 0, 1), 0, new LaserPoint(0, 0, 1),
-      0.01) catch (_:Dynamic) rejected = true;
+      0.01) catch (_:Exception) rejected = true;
     check(rejected, "Sheet axis must lie in the calibrated plane");
     var queue = new LaserDeliveryQueue<LaserPoint>("simulation", 2);
     var pose1 = new LaserPoint(0.1, 0, 0), pose2 = new LaserPoint(0.2, 0, 0);
@@ -104,25 +104,25 @@ class LaserProfileTests {
     check(queue.length == 0 && queue.deliver(1.05).length == 0, "Delivered samples cannot replay");
     rejected = false;
     try queue.enqueue(new LaserProfile("camera", 2, 1.02, 1.06, "simulation", []),
-      pose2) catch (_:Dynamic) rejected = true;
+      pose2) catch (_:Exception) rejected = true;
     check(rejected, "Replayed captures cannot reenter the queue");
     queue.enqueue(new LaserProfile("camera", 3, 1.06, 1.2, "simulation", []), pose1);
     queue.enqueue(new LaserProfile("camera", 4, 1.08, 1.2, "simulation", []), pose2);
     rejected = false;
     try queue.enqueue(new LaserProfile("camera", 5, 1.1, 1.2, "simulation", []),
-      pose1) catch (_:Dynamic) rejected = true;
+      pose1) catch (_:Exception) rejected = true;
     check(rejected, "A blocked consumer fails bounded overflow instead of losing observations silently");
     queue.clear();
     check(queue.length == 0, "Leaving a run clears queued observations");
     rejected = false;
     try queue.enqueue(new LaserProfile("camera", 4, 1.08, 1.2, "simulation", []),
-      pose2) catch (_:Dynamic) rejected = true;
+      pose2) catch (_:Exception) rejected = true;
     check(rejected, "Clearing a queue cannot replay an old capture");
     rejected = false;
-    try queue.deliver(1.04) catch (_:Dynamic) rejected = true;
+    try queue.deliver(1.04) catch (_:Exception) rejected = true;
     check(rejected, "Delivery cannot move the source clock backwards");
     rejected = false;
-    try queue.enqueue(new LaserProfile("camera", 5, 1.1, 1.2, "host", []), pose1) catch (_:Dynamic) rejected = true;
+    try queue.enqueue(new LaserProfile("camera", 5, 1.1, 1.2, "host", []), pose1) catch (_:Exception) rejected = true;
     check(rejected, "Queue cannot mix capture clocks");
     println('Laser profiles and delivery: $checks checks passed');
     return 0;

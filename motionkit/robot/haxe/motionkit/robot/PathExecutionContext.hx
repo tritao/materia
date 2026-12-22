@@ -65,7 +65,7 @@ class PathExecutionContext implements ExecutionPlanContext {
       coefficients: [[0.0]]
     }]);
     try return new PathExecutionContext(distance, null, null, 0, 0, opIndex, shaped, null, 0, retimingBudget);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       distance.dispose();
       throw error;
     }
@@ -122,11 +122,11 @@ class PathExecutionContext implements ExecutionPlanContext {
         authoredPolyline,
         blendTolerance,
         retimingBudget);
-      catch (error:Dynamic) {
+      catch (error:Exception) {
         flattened.dispose();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.dispose();
       throw error;
     }
@@ -164,7 +164,7 @@ class PathExecutionContext implements ExecutionPlanContext {
         retimingBudget);
       result.checkHistory = checkHistory;
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       copy.dispose();
       throw error;
     }

@@ -133,7 +133,7 @@ class SheetCutSmoke {
       var refused = false;
       try {
         document.recompute();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure != null) {
           var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
@@ -191,7 +191,7 @@ class SheetCutSmoke {
     var planeRefused = false;
     try {
       mismatch.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);

@@ -320,7 +320,7 @@ class ToolProcessRuntimeTests {
       println('Mounted $mounted process passed on backend $backend');
       application.dispose();
       document.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       application.dispose();
       document.dispose();
       throw error;

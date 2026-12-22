@@ -179,9 +179,9 @@ class OpenProtocolClient {
         heartbeatDeadline = now + timeout;
         send(new OpenProtocolFrame(9999), now);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
-      try close() catch (_:Dynamic) {}
+      try close() catch (_:Exception) {}
     }
   }
 }

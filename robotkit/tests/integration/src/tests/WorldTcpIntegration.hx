@@ -76,7 +76,7 @@ class WorldTcpIntegration {
         return state.positions.length == 3 && state.positions.get(0) == 0.5;
       }, "restarted host sequence did not reach the still-powered device");
       println("robotd restart negotiated a new safe serial session and reset command sequence");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     world.close();
     runtime.dispose();
     if (failure != null) throw failure;
@@ -226,7 +226,7 @@ class WorldTcpIntegration {
         "explicit safety reset did not release the new serial session");
       var deadlineRejected = false;
       try remote.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.9)],
-        Int64.ofInt(123))) catch (_:Dynamic) deadlineRejected = true;
+        Int64.ofInt(123))) catch (_:Exception) deadlineRejected = true;
       if (!deadlineRejected) throw "remote adapter forwarded an unmapped absolute deadline";
       var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.5));
       if (behavior.update(remote) != 1) throw "transport-neutral behavior did not submit a remote command";
@@ -424,7 +424,7 @@ class WorldTcpIntegration {
         < 0) throw "serial mission did not complete and release its fleet assignment";
       println("SkillRunner GoTo, shared behavior, and MissionExecutor passed: local simulation and robotd serial");
       println('RobotKit TCP world test passed: logical=$LOGICAL_ID protocol=42 q0=$position');
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     world.close();
     simulationHarness.dispose();
     runtime.dispose();

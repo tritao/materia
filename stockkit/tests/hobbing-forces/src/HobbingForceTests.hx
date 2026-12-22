@@ -131,7 +131,7 @@ class HobbingForceTests {
       } else check(load.maxPower > 1500 * 0.8 || load.maxHobTorque > (1500 / (4000 * 2 * Math.PI / 60)) * 0.8,
         "mid-face plunge correctly exposes overload");
       check(load.peakActiveWindows < 32, "overlap accumulator bounded");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       initial.dispose();
       load.dispose();
       sweep.dispose();
@@ -180,7 +180,7 @@ class HobbingForceTests {
       near(loads.volume, initial.compareStock(stock).leftoverVolume(), "quick cut chip volume conservation");
       check(loads.maxPower < 1200 && loads.maxHobTorque < 1500 / (4000 * 2 * Math.PI / 60) * 0.8,
         "quick cut 20% spindle reserve");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       loads.dispose();
       sweep.dispose();
       initial.dispose();
@@ -262,7 +262,7 @@ class HobbingForceTests {
       near(observer.maxTangential, overlap1.tangentialForce + overlap2.tangentialForce, "overlapping gash means add");
       check(observer.peakActiveWindows == 2, "expired windows leave bounded active set");
       near(observer.energy, measured.energy + overlap1.energy + overlap2.energy, "chip energies add once");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       observer.dispose();
       stock.dispose();
       throw e;

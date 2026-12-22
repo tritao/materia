@@ -75,13 +75,13 @@ class ScrewdrivingProjectTests {
             == robotkit.tool.ScrewdriverContract.SENSOR_KIND) driverFrame =
             robotkit.tool.ScrewdriverContract.valid(frame.values.toArray());
           check(driverFrame, "The equipment publishes an idle screwdriver frame on both backends");
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           simulation.clear();
           throw error;
         }
         simulation.clear();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }
@@ -161,7 +161,7 @@ class ScrewdrivingProjectTests {
           "Transport loss does not dismiss or fabricate a runtime safety fault");
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -289,7 +289,7 @@ class ScrewdrivingProjectTests {
           "Whole assembly leaves no body on the bit");
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -396,7 +396,7 @@ class ScrewdrivingProjectTests {
       }
       simulation.clear();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.clear();
       session.dispose();
       throw error;
@@ -502,7 +502,7 @@ class ScrewdrivingProjectTests {
         if (firstJob == null) throw "Touch-registration mission lost its first canonical fastening";
         check(mission.screwRuns.length == 4 && mission.screwRuns[0].fastening == firstJob.fastening,
           "The first physical screw report preserves its named CAD fastening identity");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -552,7 +552,7 @@ class ScrewdrivingProjectTests {
         var feeder = tools.screwFeeders[0];
         var injected = false, witnessed:Map<String, Bool> = [];
         while (!mission.finished && mission.failure == null && clock.simulationTime() < 600) {
-          try simulation.step() catch (error:Dynamic) {
+          try simulation.step() catch (error:Exception) {
             println('Screw feeder step failed: backend=$backend, jam=$jam, time=${clock.simulationTime()}, '
               + 'step=${mission.stepIndex}, completed=${mission.completed}, deliveries=${feeder.model.deliveries}, '
               + 'delivered=${feeder.model.delivered}: $error');
@@ -588,7 +588,7 @@ class ScrewdrivingProjectTests {
         }
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -714,7 +714,7 @@ class ScrewdrivingProjectTests {
           "Missing receipt, tube block and receiver jam stop with their own diagnosis");
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -833,7 +833,7 @@ class ScrewdrivingProjectTests {
               });
             searchPrepared = true;
           }
-          try simulation.step() catch (error:Dynamic) {
+          try simulation.step() catch (error:Exception) {
             var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null && tools.screwdrivers.length == 1) {
               var driver = tools.screwdrivers[0], supply = driver.supply;
@@ -971,7 +971,7 @@ class ScrewdrivingProjectTests {
           + 'peak ${search.peakForceN} N, ${axes.searches} searched surfaces');
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -1132,7 +1132,7 @@ class ScrewdrivingProjectTests {
         }
         simulation.clear();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -1255,7 +1255,7 @@ class ScrewdrivingProjectTests {
             "UART feedback is a completed fresh physical acquisition, not a restamped host value");
           var arm = @:privateAccess mission.robot;
           var rejected = false;
-          try mission.simulation.jointSample(toolIndex, arm.blueprint.jointCount) catch (_:Dynamic) rejected = true;
+          try mission.simulation.jointSample(toolIndex, arm.blueprint.jointCount) catch (_:Exception) rejected = true;
           check(rejected, "Physical joint queries reject an undeclared joint");
         }
         check(results.length == 1 && results[0].fastening == job.fastening,
@@ -1335,7 +1335,7 @@ class ScrewdrivingProjectTests {
             && !controls.start && !controls.reverse && controls.program == job.slot && controls.vacuum == vacuum,
             "Shared named process channels execute on RKD6 and controlled safe retains vacuum");
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;

@@ -130,7 +130,7 @@ class HobberPurchasedTableChecks {
         shape.close();
         check(v < 0.001, '40 mm union access blocked by ${member.id}');
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cylinder.close();
       cache.close();
       throw e;

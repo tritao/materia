@@ -40,7 +40,7 @@ class CutAllFeature extends Feature {
       body.close();
       for (c in cutters) c.close();
       return EvaluationResult.fromShape(shape);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       body.close();
       for (c in cutters) c.close();
       throw error;

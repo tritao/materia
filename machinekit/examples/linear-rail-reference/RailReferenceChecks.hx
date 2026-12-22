@@ -56,7 +56,7 @@ class RailReferenceChecks {
     var missing = false;
     try {
       unprepared.geometry();
-    } catch (_:Dynamic) missing = true;
+    } catch (_:Exception) missing = true;
     check(missing, "Supplier drawing reports missing CAD");
     // A file whose digest differs from its review is rejected.
     var tampered = output + "tampered",
@@ -70,7 +70,7 @@ class RailReferenceChecks {
     var rejected = false;
     try {
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER).geometry();
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     std.fs.Files.delete(file).unwrap();
     for (dir in [({var _p = std.fs.Path.of(file).parent();
     _p == null ? "" : _p.toString();

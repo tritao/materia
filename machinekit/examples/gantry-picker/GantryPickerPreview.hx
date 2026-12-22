@@ -58,7 +58,7 @@ class GantryPickerChecks {
     };
     try {
       var invalid = SceneArtifact.encode(scene);
-    } catch (error:Dynamic) rejected = '$error'
+    } catch (error:Exception) rejected = '$error'
       == "Scene artifact CNC job and mission need distinct controller owners";
     if (!rejected) throw "A picker mission must reject simultaneous machining";
     scene.machining = null;
@@ -74,7 +74,7 @@ class GantryPickerChecks {
     rejected = false;
     try {
       SceneArtifact.encode(yawScene);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     if (!rejected) throw "A pick must reject a non-finite heading";

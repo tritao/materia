@@ -18,7 +18,7 @@ class SupportedSfu20AxisChecks {
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, label + ': $a != $b');
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function bom(axis:MachineAssembly):String {
@@ -174,7 +174,7 @@ class SupportedSfu20AxisChecks {
       compound.close();
       for (p in parts) p.close();
       exportCache.close();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in parts) p.close();
       exportCache.close();
       throw e;

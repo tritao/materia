@@ -107,8 +107,8 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
   /** Stop drive and reverse independently; preserve the held screw's vacuum. */
   public function safe():Void {
     var error:Null<String> = null;
-    try io.write(profile.start, false) catch (failure:Dynamic) error = '$failure';
-    try io.write(profile.reverse, false) catch (failure:Dynamic) error = '$failure';
+    try io.write(profile.start, false) catch (failure:Exception) error = '$failure';
+    try io.write(profile.reverse, false) catch (failure:Exception) error = '$failure';
     running = false;
     reversing = false;
     stoppedAfter = sequence;
@@ -161,10 +161,10 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       }
       if (now - (acquiredAt
         < 0 ? firstPoll : acquiredAt) >= profile.maximumAge) throw "Discrete screwdriver measured feedback is stale";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
       controllerReady = false;
-      try safe() catch (_:Dynamic) {}
+      try safe() catch (_:Exception) {}
     }
   }
 }

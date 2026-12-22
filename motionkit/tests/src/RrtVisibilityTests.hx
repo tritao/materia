@@ -73,7 +73,7 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     var refused = false;
     try {
       var invalid = timing.refine(space, [[-0.8, 0.6], [0.0, 0.5], [0.8, 0.5]]);
-    } catch (_:Dynamic) refused = true;
+    } catch (_:Exception) refused = true;
     check(refused, "refinement rejects an invalid input waypoint");
     check(timing.refine(space, [[-0.8, 0.6], [0.8, 0.5]]) == null,
       "a wall-crossing edge with valid endpoints is no certificate to refine");
@@ -81,7 +81,7 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     refused = false;
     try {
       var wrongDimension = timing.duration([[0.2], [0.2]]);
-    } catch (_:Dynamic) refused = true;
+    } catch (_:Exception) refused = true;
     check(refused, "stationary timing retains joint-dimension validation");
   }
   public function testBlockedConnection():Void {

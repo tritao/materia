@@ -61,7 +61,7 @@ class VariantPreview {
       });
       shape.close();
       return bytes;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       shape.close();
       throw error;
     }

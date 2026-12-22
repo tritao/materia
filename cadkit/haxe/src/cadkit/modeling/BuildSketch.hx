@@ -36,7 +36,7 @@ class BuildSketch {
     try {
       add(sketch, mode);
       sketch.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }
@@ -85,7 +85,7 @@ class BuildSketch {
       var result = builder.finish();
       builder.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }

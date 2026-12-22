@@ -168,7 +168,7 @@ class MachiningProjectTests {
             + 'settled drift ${drift * 1000} mm over 0.5 s');
         }
         physical.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         physical.dispose();
         throw error;
       }
@@ -293,7 +293,7 @@ class MachiningProjectTests {
           "Reset restores handling timeline");
       }
       editor.simulation.stop();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       editor.dispose();
       fonts.dispose();
       throw e;
@@ -388,7 +388,7 @@ class MachiningProjectTests {
         bufferedSamples: player.stock.stream.peakFrames,
         gashWindows: player.stock.stream.passes
       }));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       simulation.dispose();
       session.dispose();
       throw e;
@@ -542,7 +542,7 @@ class MachiningProjectTests {
       simulation.dispose();
       session.dispose();
       check(bytes < 80000, 'mill allocates below 80 KB/tick, got $bytes');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -617,7 +617,7 @@ class MachiningProjectTests {
         + 'budget ${gougeBudget * 1e9} mm³ over ${Math.round(stock.targetArea * 1e6)} mm²');
       simulation.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -656,7 +656,7 @@ class MachiningProjectTests {
       }
       println('vise jaws: peak transverse separation ${peak * 1000} mm over 1000 ticks');
       check(peak < 0.0001, "both jaw occurrences follow the mill slides within 0.1 mm");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -740,7 +740,7 @@ class MachiningProjectTests {
       check(Math.abs(stock.removed - removal) < removal * 0.02 && stock.rapidContacts == 0 && stock.collisions == 0,
         "enclosed mill cuts the bearing block without rapid or holder contact");
       println('enclosed mill bearing block: ${simulation.activeSession().simulationTime()} s, ${stock.removed * 1e9} mm³ removed');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -796,7 +796,7 @@ class MachiningProjectTests {
       check(Math.abs(robot.snapshot().positions.get(motor) - 10.0) < 0.01
         && Math.abs(robot.snapshot().positions.get(axis) - start) > 0.001,
         "a motion track with the original assembly robot id drives its motor and coupled slide");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       tracked.dispose();
       trackedSession.dispose();
       throw error;
@@ -976,7 +976,7 @@ class MachiningProjectTests {
         "clamped switch closes against the seated-blank stop");
       println('pneumatic mill: door open $doorOpenSeconds s, close $doorCloseSeconds s, '
         + 'vise clamp against seated blank $viseClampSeconds s at $viseClampEffort N');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       physical.dispose();
       throw error;
     }
@@ -1053,7 +1053,7 @@ class MachiningProjectTests {
           "Device-homed router returns to its reference within 50 micrometres");
       }
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }
@@ -1130,7 +1130,7 @@ class MachiningProjectTests {
         check(runtime.isReferenced(index),
         "Sheet router homes " + model.joints[index].id);
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

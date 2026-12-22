@@ -33,7 +33,7 @@ class NativeConvexDecomposer implements ConvexDecomposer {
       var values = info.out_values;
       handle.close();
       return new ConvexDecomposition(pieces, values[0], values[1], values[2]);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       handle.close();
       throw error;
     }

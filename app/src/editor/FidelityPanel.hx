@@ -61,7 +61,7 @@ class FidelityPanel {
           false;
       };
       var assume = new Button("Assume input satisfied now (0 s wait)", null, () -> {
-        try cursor.assumeInput() catch (error:Dynamic) app.log("Preview assumption rejected: " + '$error');
+        try cursor.assumeInput() catch (error:Exception) app.log("Preview assumption rejected: " + '$error');
         app.invalidateView();
       }, enabled: waitingInput);
       rows.push(new Keyed("assumption", assume));

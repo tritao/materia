@@ -122,7 +122,7 @@ class BendingCellTime {
         seconds += plan.durationSeconds;
         position = plan.evaluate(plan.durationSeconds).positions;
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       program.dispose();
       throw failure;
     }

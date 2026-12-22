@@ -134,7 +134,7 @@ import std.Int64;
       check(motion.speedOverride == 0.01, "positive override below the UI minimum is accepted");
       for (invalid in [0.0, -0.1, Math.NaN, Math.POSITIVE_INFINITY]) {
         var refused = false;
-        try motion.setSpeedOverride(invalid) catch (_:Dynamic) refused = true;
+        try motion.setSpeedOverride(invalid) catch (_:Exception) refused = true;
         check(refused, "nonpositive or nonfinite override is refused");
         check(motion.speedOverride == 0.01, "refused override preserves the last valid request");
       }
@@ -243,7 +243,7 @@ import std.Int64;
           new std.json.JsonField("terminal", std.json.JsonValue.Integer(Int64.ofInt(terminal)))
         ]))));
       check(motion.shutdownPlanning() == 0, "serial runner retires its planning worker");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       motion.shutdownPlanning();
       harness.dispose();
       throw error;
@@ -302,14 +302,14 @@ import std.Int64;
         for (k in 0...row.length) check(segment.coefficients[0][k] - segment.coefficients[1][k] == 0,
           "stationary CoreXY difference row needs no invented derivative ratings");
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       motion.dispose();
       throw error;
     }
     motion.dispose();
     var refused = false;
     try motors.publicationScale([0, 0, 0], [0.04, 0.02, 0], v, a, j, limits, settings);
-    catch (_:Dynamic) refused = true;
+    catch (_:Exception) refused = true;
     check(refused, "an active motor row with unknown acceleration/jerk refuses publication");
   }
 
@@ -424,7 +424,7 @@ import std.Int64;
         new std.json.JsonField("addedSourceSeconds", std.json.JsonValue.Number(sourceSeconds - originalSeconds))
       ]))));
       check(motion.shutdownPlanning() == 0, "rapid planning worker retires");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       motion.shutdownPlanning();
       harness.dispose();
       throw error;

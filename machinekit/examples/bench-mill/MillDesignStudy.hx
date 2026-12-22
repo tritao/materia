@@ -164,7 +164,7 @@ class MillDesignStudy {
       var local = cache.local(m.component), box = PosedParts.boxOf(local);
       local.shape.exportStep(folder + "/" + id.replace("/", "-") + ".step");
       bounds.push({member: id, localBoundsMm: box});
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

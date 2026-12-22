@@ -328,9 +328,9 @@ class MachineKitRecipeProjectTests {
       std.fs.Files.writeText(destination,
         jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(savedDup))))).unwrap();
       var duplicateRejected = false;
-      try session.open(destination) catch (_:Dynamic) duplicateRejected = true;
+      try session.open(destination) catch (_:Exception) duplicateRejected = true;
       check(duplicateRejected, "duplicate occurrence IDs are rejected on load");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(destination).isOk()) std.fs.Files.delete(destination).unwrap();
       if (std.fs.Files.metadata(tracePath).isOk()) std.fs.Files.delete(tracePath).unwrap();

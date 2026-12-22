@@ -34,7 +34,7 @@ class CastingFillAnalysis {
       var result = volume ? common.shape.volume() : common.shape.area();
       common.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       common.close();
       throw error;
     }
@@ -72,7 +72,7 @@ class CastingFillAnalysis {
       var common = scope.own(new Model(left.shape.common(right.shape))), area = common.shape.area();
       scope.close();
       return area;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -142,7 +142,7 @@ class CastingFillAnalysis {
         cores);
       for (resource in resources) resource.close();
       return {report: report, validation: report.validation.copy()};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (resource in resources) resource.close();
       var message = '$error';
       if (!message.startsWith("Unsupported fill critical-height curve:")
@@ -203,7 +203,7 @@ class CastingFillAnalysis {
           var footprint = own(resources, context.projectedOpening(fillHeight));
           open = own(resources, new Model(open.shape.cut(footprint.shape)));
           context.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           context.close();
           throw error;
         }
@@ -335,7 +335,7 @@ class CastingFillAnalysis {
             offending.length == 0 ? Pass : Fail,
             "Conservative projected ceiling widths compared with the declared limit after same-domain face merging; non-axial curved patches use their full projection.",
             [settings.processFingerprint]));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           var message = '$error';
           if (!message.startsWith("Unsupported fill ceiling surface:")) throw error;
           checks.push(FillAnalysis.check("process.fill.air-escape-width", [sourceId], Unsupported, message, []));
@@ -357,7 +357,7 @@ class CastingFillAnalysis {
       for (context in geometries) context.close();
       for (resource in resources) resource.close();
       return report;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (context in geometries) context.close();
       for (resource in resources) resource.close();
       throw error;

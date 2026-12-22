@@ -684,7 +684,7 @@ import tests.RobotWorldTestSupport.throws;
     equal(robot.streams().latestFrames().length, 3, "second sample publishes measured IMU");
     var rejected = false;
     try robot.submit(RobotCommand.JointTargets([robotkit.core.JointTarget.position(0,
-      0.0)], Int64.ofInt(100))) catch (_:Dynamic) rejected = true;
+      0.0)], Int64.ofInt(100))) catch (_:Exception) rejected = true;
     check(rejected, "simulation never silently ignores an unsupported deadline");
     robot.close();
     simulationHarness.dispose();

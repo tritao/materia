@@ -213,7 +213,7 @@ class BendingRobotGripCheck implements GripCheck {
           if (survivors == 0) break;
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (clearance != null) clearance.dispose();
       throw error;
     }

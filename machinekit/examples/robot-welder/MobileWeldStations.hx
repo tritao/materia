@@ -243,7 +243,7 @@ class MobileWeldStations {
 
   function route(from:Pose2, to:Pose2):Null<Float> {
     if (from.x == to.x && from.y == to.y) return 0;
-    try return navigation.plan(from, to).length catch (error:Dynamic) {
+    try return navigation.plan(from, to).length catch (error:Exception) {
       if ('$error'.indexOf("AStarPlanner") < 0) throw error;
       return null;
     }
@@ -380,7 +380,7 @@ class MobileWeldStations {
       for (joint in 0...ready.length) if (Math.abs(restore.endJoints[joint] - ready[joint])
         > 0.005) throw 'CAD registration return misses ready joint $joint';
       println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var summary = '$error'.trim();
       var end = summary.indexOf(";");
       if (end >= 0) summary = summary.substr(0, end);
@@ -422,7 +422,7 @@ class MobileWeldStations {
       }
       println('Mobile station ${station.id} proves $name with shared path selection');
       return null;
-    } catch (error:Dynamic) return '$error';
+    } catch (error:Exception) return '$error';
   }
 
   function generateSteps(station:WeldStationCandidate, group:Array<WeldSeam>):Array<SceneArtifactMissionStep> {
@@ -460,7 +460,7 @@ class MobileWeldStations {
       if (verifiedSchedules.exists(key)) continue;
       var group = [for (seam in seams) if (names.indexOf(seam.name()) >= 0) seam];
       var steps:Array<SceneArtifactMissionStep>;
-      try steps = generateSteps(station, group) catch (error:Dynamic) return new WeldStationPlanFailure(station.id,
+      try steps = generateSteps(station, group) catch (error:Exception) return new WeldStationPlanFailure(station.id,
         names,
         'CAD mission generation failed for its ordered seam group: ${error}');
 
@@ -487,7 +487,7 @@ class MobileWeldStations {
               q = last.q[last.q.length - 1];
             }
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           return new WeldStationPlanFailure(station.id,
             runNames,
             'Ordered weld run ${runNames.join(", ")} is not reachable from the preceding run: ${error}');
@@ -499,7 +499,7 @@ class MobileWeldStations {
       try {
         var stow = JointRoute.plan(q, ready, lower, upper, (from, to) -> airMove(station, from, to));
         if (stow.length < 2) throw "no checked ready-posture stow";
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         return new WeldStationPlanFailure(station.id,
           names,
           'Station cannot stow after its ordered seam group: ${error}');
@@ -538,7 +538,7 @@ class MobileWeldStations {
       }
       program.dispose();
       return true;
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       if (program != null) program.dispose();
       return false;
     }

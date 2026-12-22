@@ -75,7 +75,7 @@ class FidelityPreviewTests {
       blueprint.joints[0].servoGravityCompensation = 0.0;
       check(ServoGravityFeedforward.of(simulation, 0, runtime, model, blueprint) != null,
         "servo joints without native gravity compensation retain Haxe feedforward");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       space.dispose();
       throw error;
@@ -136,10 +136,10 @@ class FidelityPreviewTests {
       until(cursor, () -> !cursor.playing);
       check(Math.abs(cursor.time - destination) < 1e-9, "input acknowledgement preserves a finite scrub destination");
       var failed = false;
-      try cursor.seek(Math.NaN) catch (_:Dynamic) failed = true;
+      try cursor.seek(Math.NaN) catch (_:Exception) failed = true;
       check(failed, "invalid scrub times are refused");
       check(cursor.fidelity == SimulationFidelity.Kinematic, "geometry is explicitly classified");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cursor.dispose();
       throw error;
     }
@@ -161,7 +161,7 @@ class FidelityPreviewTests {
         until(material, () -> !material.playing);
       }
       check(samples.join(";") == direct, "material clocks and polynomial samples do not depend on forward scrub stops");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       material.dispose();
       throw error;
     }

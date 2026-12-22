@@ -115,7 +115,7 @@ class DrillTapBom {
   public static function main():Void {
     var l = new DrillTapLayout(), a = DrillTapStudy.build(l), lines = a.billOfMaterials().lines();
     var groups:Map<String, Array<BomItem>> = [], unknown:Array<String> = [];
-    for (line in lines) try classify(line) catch (e:Dynamic) unknown.push(line.partNumber.substr(0,
+    for (line in lines) try classify(line) catch (e:Exception) unknown.push(line.partNumber.substr(0,
       70) + " | type " + line.typeId
       + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
     if (unknown.length > 0) {

@@ -42,7 +42,7 @@ class NamingRepairSmoke {
     // The slot moves across the plate: the top face splits and the recompute stops, reporting both pieces.
     slot.x.set(28);
     var failed = false;
-    try document.recompute() catch (_:Dynamic) failed = true;
+    try document.recompute() catch (_:Exception) failed = true;
     var candidates = reference.candidates();
     check(failed && reference.state == ReferenceState.Ambiguous && candidates.length == 2,
       "a split support face is ambiguous between its pieces");

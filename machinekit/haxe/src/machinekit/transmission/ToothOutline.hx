@@ -41,7 +41,7 @@ class ToothOutline {
       throw "A tooth outline must end where it starts";
     }
     var wire:Curve;
-    try wire = Curve.wire(pieces) catch (error:Dynamic) {
+    try wire = Curve.wire(pieces) catch (error:Exception) {
       dispose();
       throw error;
     }
@@ -59,7 +59,7 @@ class ToothOutline {
       var result = Part.loft(sections, true);
       for (section in sections) section.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wire.close();
       for (section in sections) section.close();
       throw error;

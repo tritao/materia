@@ -45,11 +45,11 @@ class StockMaterialBoxesTests {
       Assert.check(stock.massProperties(20).mass == before.mass, "Envelope enlargement cannot create inertial mass");
       for (limits in [[1, 1000000], [1024, 1]]) {
         var refused = false;
-        try stock.materialBoxes(0.01, limits[0], limits[1]) catch (_:Dynamic) refused = true;
+        try stock.materialBoxes(0.01, limits[0], limits[1]) catch (_:Exception) refused = true;
         Assert.check(refused, "Collision work and solid-count limits refuse excessive output");
       }
       var refused = false;
-      try stock.materialBoxes(-1) catch (_:Dynamic) refused = true;
+      try stock.materialBoxes(-1) catch (_:Exception) refused = true;
       Assert.check(refused, "Negative collision expansion refuses");
       var tilted = Stock.box(stock.lattice, -0.01, -0.02, -0.03, 0.01, 0.02, 0.03);
       try {
@@ -66,12 +66,12 @@ class StockMaterialBoxesTests {
           "Narrow-gap growth respects a quarter of the original gap");
         Assert.check(packed.boxes[1].min.z - packed.boxes[0].max.z >= (intervals[1].lo - intervals[0].hi) / 2,
           "The compressed varying gap retains at least half its original clearance");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         tilted.dispose();
         throw error;
       }
       tilted.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

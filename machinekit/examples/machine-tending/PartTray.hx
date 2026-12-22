@@ -308,7 +308,7 @@ class PartTrayChecks {
     var unmarked = new PartTray(2, 3, 60, 60, 80, 80);
     if (unmarked.collisionPieces().length != 30) throw "Unmarked part tray lost its 30 rail/seat bodies";
     var rejected = false;
-    try new PartTray(2, 2, 60, 60, 71, 80, 0) catch (_:Dynamic) rejected = true;
+    try new PartTray(2, 2, 60, 60, 71, 80, 0) catch (_:Exception) rejected = true;
     if (!rejected) throw "Part tray accepted overlapping seat frames";
   }
 }

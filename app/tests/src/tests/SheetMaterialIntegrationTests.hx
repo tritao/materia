@@ -91,9 +91,9 @@ class SheetMaterialIntegrationTests {
       var rejected = false;
       try {
         var old = SceneCodec.parse('{"format":"materia.scene","version":1,"objects":[]}');
-      } catch (_:Dynamic) rejected = true;
+      } catch (_:Exception) rejected = true;
       check(rejected, "old scene format is rejected");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

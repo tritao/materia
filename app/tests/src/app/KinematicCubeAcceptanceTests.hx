@@ -84,7 +84,7 @@ class KinematicCubeAcceptanceTests {
         vertices: vertices,
         stockMeshBytes: stockMeshBytes
       }));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       preview.dispose();
       project.dispose();
       throw error;

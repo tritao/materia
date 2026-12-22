@@ -80,7 +80,7 @@ class Navigator {
 
     try {
       costmap.senseObstacles(perception.obstacles(), perception.freeSpace(), durationSeconds);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       block('$error');
       return status;
     }
@@ -135,7 +135,7 @@ class Navigator {
       escapeDistance = measureEscape(planned);
       status = Navigating;
       return true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       block('$error');
       return false;
     }

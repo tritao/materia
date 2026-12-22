@@ -124,7 +124,7 @@ class LinearTrackCheck {
           ComponentDetail.Preview) < 1e-5,
           '$movingId clears $fixedId at $coordinate mm');
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       posed.close();
       throw error;
     }

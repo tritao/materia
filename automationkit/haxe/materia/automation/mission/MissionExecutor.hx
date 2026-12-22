@@ -86,13 +86,13 @@ class MissionExecutor {
     var skill:Skill = cast currentSkill;
     var skillStatus:SkillStatus;
     try skillStatus = skill.update(robot.snapshot(),
-      durationSeconds) catch (error:Dynamic) return fail('$error');
+      durationSeconds) catch (error:Exception) return fail('$error');
 
     switch skillStatus {
       case Running:
       case Succeeded:
         releaseCurrentTrafficRoute();
-        try assignment.mission.completeCurrentTask() catch (error:Dynamic) return fail('$error');
+        try assignment.mission.completeCurrentTask() catch (error:Exception) return fail('$error');
         if (assignment.mission.isTerminal()) {
           status = Succeeded;
           fleet.release(assignment.mission.id);
@@ -121,7 +121,7 @@ class MissionExecutor {
       default: false;
     })) return;
     if (currentSkill != null) {
-      try currentSkill.cancel() catch (_:Dynamic) {}
+      try currentSkill.cancel() catch (_:Exception) {}
     }
     releaseCurrentTrafficRoute();
     if (!assignment.mission.isTerminal()) assignment.mission.cancel();
@@ -158,7 +158,7 @@ class MissionExecutor {
       }
       currentTrafficRoute = routeFor(task);
       startCurrentSkillIfReserved();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('could not start task "${task.id}": ${error}');
     }
   }
@@ -182,13 +182,13 @@ class MissionExecutor {
       var route:FacilityRoute = cast currentTrafficRoute;
       try {
         if (!manager.reserveRoute(route, assignment.robotId, trafficPriority)) return false;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         fail('could not reserve facility route: ${error}');
         return false;
       }
     }
     var skill:Skill = cast currentSkill;
-    try skill.start() catch (error:Dynamic) {
+    try skill.start() catch (error:Exception) {
       fail('could not start task skill: ${error}');
       return false;
     }
@@ -211,7 +211,7 @@ class MissionExecutor {
 
   function fail(message:String):MissionExecutionStatus {
     if (currentSkill != null) {
-      try currentSkill.cancel() catch (_:Dynamic) {}
+      try currentSkill.cancel() catch (_:Exception) {}
     }
     releaseCurrentTrafficRoute();
     if (!assignment.mission.isTerminal()) {

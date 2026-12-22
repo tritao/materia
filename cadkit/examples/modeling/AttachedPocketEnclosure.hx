@@ -77,7 +77,7 @@ class AttachedPocketEnclosure {
         sideProfile: sideProfile,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -141,7 +141,7 @@ class AttachedPocketEnclosure {
       document.parameter("enclosure.depth").set(depth);
       document.parameter("enclosure.height").set(height);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

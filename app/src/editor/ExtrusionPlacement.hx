@@ -159,7 +159,7 @@ typedef ExtrusionTarget = {
     var mounted = [for (item in scene.objects) if (isMounted(item.id)) item];
     if (mounted.length == 0) return false;
     var solved:AssemblyModel;
-    try solved = assembly() catch (failure:Dynamic) {
+    try solved = assembly() catch (failure:Exception) {
       diagnostics.push('$failure');
       return false;
     }
@@ -185,7 +185,7 @@ typedef ExtrusionTarget = {
           [p.qx, p.qy, p.qz, p.qw]));
       }
       scene.queueRenderChanges(transaction.commitWithChanges());
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       transaction.dispose();
       throw failure;
     }

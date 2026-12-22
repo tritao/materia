@@ -53,7 +53,7 @@ class InsertBodies {
         }], true));
       }
       formed = Part.loft(sections, true);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (section in sections) section.close();
       throw error;
     }

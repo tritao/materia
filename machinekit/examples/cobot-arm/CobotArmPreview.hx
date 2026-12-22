@@ -244,14 +244,14 @@ class CobotArmChecks {
     if (escapedVolume > 1e-3) throw "Tool housing preview must fit inside its collision envelope";
     var toolRejected = false;
     try new CobotToolLink("TEST-COBOT-TOOL", arm.modules[5].length + arm.toolFlange.thickness,
-      arm.modules[5], arm.toolFlange) catch (_:Dynamic) toolRejected = true;
+      arm.modules[5], arm.toolFlange) catch (_:Exception) toolRejected = true;
     if (!toolRejected) throw "An undersized tool housing must fail before constructing geometry";
     var rejected = false;
     try new CobotWristLink("TEST-COBOT-WRIST",
       arm.modules[4].length + arm.modules[5].diameter / 2,
       -Math.PI / 2,
       arm.modules[4],
-      arm.modules[5]) catch (_:Dynamic) rejected = true;
+      arm.modules[5]) catch (_:Exception) rejected = true;
     if (!rejected) throw "An undersized wrist layout must fail instead of shrinking its structural section";
   }
 
@@ -397,7 +397,7 @@ class CobotArmChecks {
           > 1e-3) throw '${arm.reference.designation}: ${entries[i].id} overlaps ${entries[j].id} by $volume mm³';
         if (rigid) rigidChecks.set(key, true);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       PosedParts.closeAll([for (part in placed) if (part != null) part]);
       throw error;
     }

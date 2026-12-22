@@ -47,7 +47,7 @@ class SimBindingRuntime {
     try {
       var unsupported = new SimWorld(scene, {fidelity: SimulationFidelity.Kinematic});
       unsupported.dispose();
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     if (!rejected) return 22;
     var session = new SimSession(scene, world.nativeHandle());
     if (session.fidelity != SimulationFidelity.Test || !session.modelLayers.testDynamics
@@ -70,7 +70,8 @@ class SimBindingRuntime {
     var originalShape = crate.shape;
     var originalBody = session.objectBody(crate);
     var hostedRefused = false;
-    try crate.reconfigure(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), 0.8) catch (_:Dynamic) hostedRefused = true;
+    try crate.reconfigure(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1),
+      0.8) catch (_:Exception) hostedRefused = true;
     if (!hostedRefused || crate.shape != originalShape) return 15;
     session.stop();
     var archived = session.capture();
@@ -107,7 +108,7 @@ class SimBindingRuntime {
     crate.reconfigure(MotionType.Dynamic, primitive, 0.8);
     if (crate.shape != primitive || session.objectBody(crate).rawValue != originalBody.rawValue) return 18;
     var invalidRefused = false;
-    try crate.reconfigure(MotionType.Dynamic, compound, -1.0) catch (_:Dynamic) invalidRefused = true;
+    try crate.reconfigure(MotionType.Dynamic, compound, -1.0) catch (_:Exception) invalidRefused = true;
     if (!invalidRefused || crate.shape != primitive || archived.objectPose(crate).z != before.z) return 19;
     archived.dispose();
     crate.initialConfiguration.restore(crate);

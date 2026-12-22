@@ -60,7 +60,7 @@ class WelderOwnerTests {
     try {
       await(owner.ready, "Owner did not initialize");
       var rejected = false;
-      try owner.setArc(true) catch (_:Dynamic) rejected = true;
+      try owner.setArc(true) catch (_:Exception) rejected = true;
       if (!rejected) throw "Owner ignited without explicit reset";
       owner.reset();
       owner.setVoltage(24);
@@ -77,7 +77,7 @@ class WelderOwnerTests {
       owner.safe();
       owner.setWireSpeed(8);
       rejected = false;
-      try owner.setArc(true) catch (_:Dynamic) rejected = true;
+      try owner.setArc(true) catch (_:Exception) rejected = true;
       if (!rejected) throw "Stop did not invalidate ignition";
       await(() -> !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
         "Stop did not turn the device off");
@@ -98,7 +98,7 @@ class WelderOwnerTests {
         try {
           owner.reset();
           return true;
-        } catch (_:Dynamic) return false;
+        } catch (_:Exception) return false;
       }, "Explicit reset after healthy supply feedback failed");
       owner.setWireSpeed(8);
       owner.setArc(true);
@@ -107,7 +107,7 @@ class WelderOwnerTests {
       await(() -> owner.faultDetail() != null, "Link loss did not fault owner");
       await(() -> !hardware.arc() && hardware.wire() == 0, "Independent device watchdog did not expire");
       trace("Welder owner: planner stall, isolated snapshots, stop priority, explicit reset, supply fault and link loss passed");
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     owner.close();
     hardware.close();
     subscription.dispose();

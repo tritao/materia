@@ -11,7 +11,7 @@ class ScrewRetighteningTests {
   }
   static function rejects(run:Void->Void):Void {
     var failed = false;
-    try run() catch (_:Dynamic) failed = true;
+    try run() catch (_:Exception) failed = true;
     check(failed, "Invalid retained engagement must be refused");
   }
   static function input(angle:Float):TighteningInput return {

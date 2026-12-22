@@ -153,7 +153,7 @@ class WeldTests {
       && Math.abs(Math.abs(boxed[3 * i + 1]) - 1) < 1e-9 && Math.abs(Math.abs(boxed[3 * i + 2]) - 1) < 1e-9,
       "box corners are constructed from bounds, even when absent from the input cloud");
     var flat = false;
-    try new ConvexSolid([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]) catch (_:Dynamic) flat = true;
+    try new ConvexSolid([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]) catch (_:Exception) flat = true;
     check(flat, "a flat set of vertices is no solid");
   }
 
@@ -519,7 +519,7 @@ class WeldTests {
     near(moved.start().rotation().angularDistance(quarter), 0.0, "the torch turns with the frame", 1e-9);
     check(moved.parameters == parameters, "the parameters go along");
     var failed = false;
-    try WeldPlan.straight(plan.start(), plan.start(), parameters) catch (_:Dynamic) failed = true;
+    try WeldPlan.straight(plan.start(), plan.start(), parameters) catch (_:Exception) failed = true;
     check(failed, "a plan needs a seam with a length");
     failed = false;
     try WeldPlan.straight(plan.start(),
@@ -532,7 +532,7 @@ class WeldTests {
         startDwell: 0.0,
         craterDwell: 0.0,
         burnback: 0.0
-      }) catch (_:Dynamic) failed = true;
+      }) catch (_:Exception) failed = true;
     check(failed, "a plan needs a wire speed");
     failed = false;
     try WeldPlan.straight(plan.start(),
@@ -545,7 +545,7 @@ class WeldTests {
         startDwell: 0.0,
         craterDwell: 0.0,
         burnback: 0.0
-      }) catch (_:Dynamic) failed = true;
+      }) catch (_:Exception) failed = true;
     check(failed, "a plan needs a burnback, or the wire sticks in the pool");
     // A chain: along +Y, then a corner and along -X (the torch turns a quarter about Z at the corner).
     var turned = Transform3.from(new Vec3(0.1, 0.5, 0.0), quarter);
@@ -562,7 +562,7 @@ class WeldTests {
       1e-12);
     failed = false;
     try new WeldPlan([new WeldSegment(plan.start(), plan.stop()), new WeldSegment(plan.start(), plan.stop())],
-      parameters) catch (_:Dynamic) failed = true;
+      parameters) catch (_:Exception) failed = true;
     check(failed, "a path's segments must join end to start");
   }
 
@@ -606,7 +606,7 @@ class WeldTests {
     path.reset();
     check(path.deposited == 0.0 && path.stray == 0.0 && path.covered() == 0, "a reset forgets it all");
     var failed = false;
-    try new WeldPathBead([], [], [], 1.2, EFFICIENCY) catch (_:Dynamic) failed = true;
+    try new WeldPathBead([], [], [], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "a path bead needs segments");
   }
 
@@ -666,11 +666,11 @@ class WeldTests {
     check(bead.legA[1] < 0 && bead.legB[2] > 0, "each leg leaves the corner toward the open side");
     var failed = false;
     try new WeldBead([0.0,
-      0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -2.0], 1.2, EFFICIENCY) catch (_:Dynamic) failed = true;
+      0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -2.0], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "opposed faces have no corner to fill");
     failed = false;
     try new WeldBead([0.0,
-      0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], 1.2, EFFICIENCY) catch (_:Dynamic) failed = true;
+      0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], 1.2, EFFICIENCY) catch (_:Exception) failed = true;
     check(failed, "a seam needs a length");
   }
 

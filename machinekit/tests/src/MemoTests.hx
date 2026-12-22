@@ -59,7 +59,7 @@ class MemoTests {
     });
     check(unkept == 2, "a null key is never kept");
     var failed = false;
-    try values.get("fails", () -> throw "no value") catch (_:Dynamic) failed = true;
+    try values.get("fails", () -> throw "no value") catch (_:Exception) failed = true;
     check(failed && !values.contains("fails"), "a computation that throws keeps nothing");
     check(nullable.get("none", () -> null) == null && nullable.contains("none"), "a null value is kept");
     values.clear();
@@ -150,7 +150,7 @@ class MemoTests {
     }, () -> {
       ran[2] = true;
       throw "third";
-    }]) catch (error:Dynamic) message = '$error';
+    }]) catch (error:Exception) message = '$error';
     check(message == "second" && ran[0] && ran[1] && ran[2],
       "the first error in task order, after all tasks: " + message);
     // A speculative search finds the same index as the serial scan.

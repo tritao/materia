@@ -138,7 +138,7 @@ class HobberLoadingSizing {
         });
         for (v in volumes) v.close();
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

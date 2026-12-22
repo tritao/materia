@@ -464,7 +464,7 @@ class SheetProjectCodec {
     }
     return result;
   }
-  static function checkUnit(unit:String):Void try LengthUnit.metresPerUnit(unit) catch (_:Dynamic)
+  static function checkUnit(unit:String):Void try LengthUnit.metresPerUnit(unit) catch (_:Exception)
     throw 'Unsupported sheet length unit "$unit"';
   static function validMaterial(id:String, custom:Null<Array<materia.project.MaterialDef>>):Bool {
     if (id == null) return false;

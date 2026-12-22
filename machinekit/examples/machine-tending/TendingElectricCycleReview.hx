@@ -288,7 +288,7 @@ class TendingElectricCycleReview {
       for (edge in edges) if (edge.kind == "guardedJointEdge") guarded = true;
       if (guarded || profile.seating != null) {
         var rejected = false;
-        try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Dynamic) rejected = true;
+        try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Exception) rejected = true;
         if (!rejected) throw "Guarded path escaped into ordinary playback";
         guardedRejections++;
       }

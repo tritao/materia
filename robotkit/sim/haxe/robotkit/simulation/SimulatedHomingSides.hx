@@ -93,7 +93,7 @@ class SimulatedHomingSides implements HomingSideControl {
       try {
         simulation.setSquaringHold(robotIndex, joint, false, held.get(joint));
         held.remove(joint);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (failure == null) failure = '$error';
       }
     }

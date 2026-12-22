@@ -90,7 +90,7 @@ class TypedParameterSmoke {
     document.recompute();
     near(document.result().volume(), 2000 * 300 * 2500);
     var failed = false;
-    try wall.z.set(1000) catch (error:Dynamic) failed = true;
+    try wall.z.set(1000) catch (error:Exception) failed = true;
     check(failed && height.value == 2500, "bound expression parameters are read-only");
 
     upper.set(4, "m");
@@ -106,24 +106,24 @@ class TypedParameterSmoke {
     var committedWall = document.result();
     upper.set(0.5, "m");
     failed = false;
-    try document.recompute() catch (error:Dynamic) failed = true;
+    try document.recompute() catch (error:Exception) failed = true;
     check(failed && document.result() == committedWall, "invalid expression result preserves committed geometry");
     check(document.undo(), "invalid typed edit undo");
     document.recompute();
     near(document.result().bounds().get_max().get_z(), 3000);
 
     failed = false;
-    try count.set(2.5) catch (error:Dynamic) failed = true;
+    try count.set(2.5) catch (error:Exception) failed = true;
     check(failed && count.value == 4, "count conversion rejects fractional values");
     failed = false;
     try document.defineExpression("bad.area",
-      ParameterKind.Area, "m2", "wall.width + wall.area") catch (error:Dynamic) failed = true;
+      ParameterKind.Area, "m2", "wall.width + wall.area") catch (error:Exception) failed = true;
     check(failed, "expression addition validates dimensions");
 
     var first = document.defineTypedParameter("cycle.first", 1, ParameterKind.Length, "m");
     document.defineExpression("cycle.second", ParameterKind.Length, "m", "cycle.first + wall.depth");
     failed = false;
-    try document.setExpression("cycle.first", "cycle.second - wall.depth") catch (error:Dynamic) failed = true;
+    try document.setExpression("cycle.first", "cycle.second - wall.depth") catch (error:Exception) failed = true;
     check(failed && first.expression == null, "expression dependency cycles are rejected atomically");
     var earlier = document.defineTypedParameter("forward.earlier", 1, ParameterKind.Length, "m");
     document.defineTypedParameter("forward.later", 2, ParameterKind.Length, "m");
@@ -161,7 +161,7 @@ class TypedParameterSmoke {
     sharedLength.bind(probe.permissive);
     sharedLength.bind(probe.restrictive);
     failed = false;
-    try validationDocument.setExpression("validation.length", "validation.small") catch (error:Dynamic) failed = true;
+    try validationDocument.setExpression("validation.length", "validation.small") catch (error:Exception) failed = true;
     check(failed, "all expression binding targets are validated");
     near(probe.permissive.value, 10);
     near(probe.restrictive.value, 10);
@@ -171,12 +171,12 @@ class TypedParameterSmoke {
     var typedCount = validationDocument.defineTypedParameter("validation.count", 2, ParameterKind.Count, "count");
     typedCount.bind(probe.looseCount);
     failed = false;
-    try probe.looseCount.set(2.5) catch (error:Dynamic) failed = true;
+    try probe.looseCount.set(2.5) catch (error:Exception) failed = true;
     check(failed && probe.looseCount.value == 2, "direct bound slot edits enforce the named count type");
     var typedAngle = validationDocument.defineTypedParameter("validation.angle", 10, ParameterKind.Angle, "rad");
     var typedBox = validationDocument.add(BlockFeature.corner(10, 10, 10));
     failed = false;
-    try typedAngle.bind(typedBox.y) catch (error:Dynamic) failed = true;
+    try typedAngle.bind(typedBox.y) catch (error:Exception) failed = true;
     check(failed, "typed feature bindings require compatible quantities");
     validationDocument.close();
 
@@ -189,7 +189,7 @@ class TypedParameterSmoke {
       "parser.other / (parser.other - parser.width)");
     near(ratio.value, 2);
     failed = false;
-    try new ParameterExpression("1.2.3") catch (error:Dynamic) failed = true;
+    try new ParameterExpression("1.2.3") catch (error:Exception) failed = true;
     check(failed, "malformed numeric literals are rejected");
     near(parserDocument.defineExpression("parser.scientific", ParameterKind.Scalar, "1", "1.2e3").value, 1200);
     parserDocument.close();

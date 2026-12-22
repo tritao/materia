@@ -96,7 +96,7 @@ class FrameAnalysisTests {
     loose.node("b", 1000, 0, 0);
     loose.member("beam", "a", "b", tube);
     var refused = false;
-    try loose.solve([{node: "b", force: [0.0, 0, -1]}]) catch (_:Dynamic) refused = true;
+    try loose.solve([{node: "b", force: [0.0, 0, -1]}]) catch (_:Exception) refused = true;
     check(refused, "a frame without supports is refused");
     println("Frame analysis: sections and beams match their closed forms");
   }

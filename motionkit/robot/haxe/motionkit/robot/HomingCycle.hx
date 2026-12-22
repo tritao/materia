@@ -72,9 +72,9 @@ class HomingCycle implements HomingProcedure {
 
   public function start():Void {
     if (phase != Idle) throw "Homing cycle has already started";
-    try beginAxis() catch (error:Dynamic) {
+    try beginAxis() catch (error:Exception) {
       var detail = failAndStop(axes[index], error);
-      throw detail != '$error' ? detail : error;
+      throw detail != '$error' ? new Exception(detail, error) : error;
     }
   }
 
@@ -203,9 +203,9 @@ class HomingCycle implements HomingProcedure {
         case _:
       }
       return isActive();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var detail = failAndStop(axis, error);
-      throw detail != '$error' ? detail : error;
+      throw detail != '$error' ? new Exception(detail, error) : error;
     }
   }
 
@@ -213,10 +213,10 @@ class HomingCycle implements HomingProcedure {
     var message = '$error';
     var stopFailures:Array<String> = [];
     phase = Fault;
-    try driver.stop(axis.joint, axis.acceleration) catch (stopError:Dynamic) {
+    try driver.stop(axis.joint, axis.acceleration) catch (stopError:Exception) {
       stopFailures.push('stop failed: ${stopError}');
     }
-    try releaseSides() catch (releaseError:Dynamic) {
+    try releaseSides() catch (releaseError:Exception) {
       stopFailures.push('releaseSides failed: ${releaseError}');
     }
     var detail = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
@@ -228,10 +228,10 @@ class HomingCycle implements HomingProcedure {
     if (!isActive()) return;
     phase = Fault;
     var failures:Array<String> = [];
-    try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Dynamic) {
+    try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Exception) {
       failures.push('stop failed: ${error}');
     }
-    try releaseSides() catch (error:Dynamic) {
+    try releaseSides() catch (error:Exception) {
       failures.push('releaseSides failed: ${error}');
     }
     var detail = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';

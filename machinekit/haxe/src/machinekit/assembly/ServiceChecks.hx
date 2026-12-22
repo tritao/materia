@@ -48,11 +48,11 @@ class ServiceChecks {
       case ServiceRemoval(id, members, steps, prerequisites,
         pose) if (procedures == null || procedures.indexOf(id) >= 0):
         try removal(flat, state, posed, diagnostics, overlapLimit, runningGap, rest, id, members, steps, prerequisites,
-          pose, allowed) catch (error:Dynamic)
+          pose, allowed) catch (error:Exception)
           diagnostics.error("integrity.service." + id, id,
           'Service removal "$id" could not be checked: ' + '$error');
       case GuardedChannel(id, channel, covers, drain):
-        try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Dynamic)
+        try channelDrain(flat, state, posed, diagnostics, id, channel, covers, drain) catch (error:Exception)
           diagnostics.error("integrity.drain." + id, id,
           'Guarded channel "$id" could not be checked: ' + '$error');
       case _:
@@ -161,7 +161,7 @@ class ServiceChecks {
         ];
         travelled += step.distance;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       for (id in rest.keys()) state.setJoint(id, rest.get(id));
       throw error;

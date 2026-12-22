@@ -31,7 +31,7 @@ class HobberMadePart extends MachineComponent {
     }
     if (collision) {
       var parts = pieces();
-      try addFacet(ExtrusionCollision.pieces(parts)) catch (e:Dynamic) {
+      try addFacet(ExtrusionCollision.pieces(parts)) catch (e:Exception) {
         for (p in parts) p.close();
         throw e;
       }

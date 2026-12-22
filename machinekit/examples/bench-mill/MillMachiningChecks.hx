@@ -18,7 +18,7 @@ class MillMachiningChecks {
   }
   static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
   public static function main():Void {

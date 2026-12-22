@@ -85,12 +85,12 @@ class WireHeatingDeviceTests {
       var heat = new WireHeating(plant, outputs);
       var wrong = new HeaterSetup("wire", "supply", 0, channel, nominalTuning());
       var refused = false;
-      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Dynamic)
+      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
         refused = true;
       check(refused, "a wire plant refuses temperature-controlled output");
       wrong.openLoopFullScale = 40;
       refused = false;
-      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Dynamic)
+      try new WireHeating(plant, new VirtualHeaters(harness.simulation, runtime, 0, [wrong])) catch (_:Exception)
         refused = true;
       check(refused, "a wire plant refuses mismatched voltage units");
       var tick = 0;

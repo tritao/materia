@@ -114,13 +114,13 @@ class HelicalRack extends AssumedCatalogComponent {
         result = raw.intersect(placed);
         raw.close();
         placed.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         raw.close();
         placed.close();
         throw error;
       }
       return Solids.named(result, "square-ended-helical-rack");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (section in sections) section.close();
       throw error;
     }

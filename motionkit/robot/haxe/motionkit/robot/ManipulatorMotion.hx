@@ -192,7 +192,7 @@ class ManipulatorMotion {
       while (!started.blocks.hasWork()) waitForPlans(started);
       session.begin();
       advance(0.0);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error', false);
     }
   }
@@ -223,7 +223,7 @@ class ManipulatorMotion {
       planner = ProgramPlanner.fromCompiled(compiled, nextPlanId);
       session.begin();
       advance(0.0);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error', false);
     }
   }
@@ -340,7 +340,7 @@ class ManipulatorMotion {
       }
       if (!ready || session.isHolding()) return;
       advance(dtSeconds);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error', !session.isFaulted());
     }
   }
@@ -379,7 +379,7 @@ class ManipulatorMotion {
       startupHeld = false;
       advance(0.0);
       return true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       starting = false;
       fail('$error', false);
       return false;
@@ -500,7 +500,7 @@ class ManipulatorMotion {
       release();
       return;
     }
-    try executor.abort() catch (error:Dynamic) {
+    try executor.abort() catch (error:Exception) {
       session.reject();
       fail('Controlled stop rejected: ${error}', false);
     }
@@ -559,7 +559,7 @@ class ManipulatorMotion {
       var result = new ManipulatorProgress(completedBlockCount, context.opIndex, distance, source.guarantees());
       context.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       context.dispose();
       throw error;
     }
@@ -705,7 +705,7 @@ class ManipulatorMotion {
   }
   function fail(message:String, stop:Bool):Void {
     if (stop && running && !session.isFaulted()) {
-      try executor.abort() catch (error:Dynamic) {
+      try executor.abort() catch (error:Exception) {
         session.reject();
         message += ': ' + '$error';
       }

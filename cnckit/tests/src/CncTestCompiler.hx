@@ -25,7 +25,7 @@ class CncTestCompiler {
         warning.code,
         warning.provenance,
         warning.message));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       diagnostics.push(new CncDiagnostic(Error,
         "CNC_LOWER",
         new toolpathkit.path.Provenance(1, 1, 0),

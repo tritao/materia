@@ -18,7 +18,7 @@ class InvoluteVariantTests {
       message:String):Void check(Math.isFinite(a) && Math.abs(a - b) <= tolerance, '$message: $a versus $b');
   static function rejects(f:Void->Void, fragment:String):Void {
     var error = "";
-    try f() catch (e:Dynamic) error = '$e';
+    try f() catch (e:Exception) error = '$e';
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
   }
 

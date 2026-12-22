@@ -242,7 +242,7 @@ class InsertAnchorageCodec {
           if ((back != null && Math.abs(hole.frame.z - back) > 1e-8) || Math.abs(normal.x) > 1e-10 || Math.abs(normal.y)
             > 1e-10 || normal.z < 1 - 1e-10) throw "Anchor source hole must enter the insert back face: " + anchor.id;
           if (stock != null) try InsertStages.validateServiceHole(hole,
-            stock) catch (error:Dynamic) throw "Anchor " + anchor.id + ": " + '$error';
+            stock) catch (error:Exception) throw "Anchor " + anchor.id + ": " + '$error';
           var internal = hole.thread;
           if (internal == null) throw "Missing anchor thread";
           var external = anchor.screw.thread;
@@ -760,7 +760,7 @@ class InsertAnchorSelection {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
-        throw reason;
+        throw [for (issue in reason) issue.message].join("; ");
     };
     var stock = InsertFinishing.box(steel);
     if (stock == null) throw "Back-face anchor rule requires rectangular steel";

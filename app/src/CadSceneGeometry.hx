@@ -32,7 +32,7 @@ class CadSceneGeometry {
       var result = plate.geometry();
       plate.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       throw error;
     }
@@ -44,7 +44,7 @@ class CadSceneGeometry {
       var result = plate.geometry();
       plate.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       throw error;
     }

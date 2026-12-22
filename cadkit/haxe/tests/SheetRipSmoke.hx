@@ -48,7 +48,7 @@ class SheetRipSmoke {
       try {
         var edge = SheetEdgeReference.fromFace(base.sheet(), face);
         matches = edge.identity == "sketch:edge1";
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
@@ -100,7 +100,7 @@ class SheetRipSmoke {
     var refused = false;
     try {
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);

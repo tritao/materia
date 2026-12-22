@@ -333,7 +333,7 @@ class KinematicGroup {
     var d = evaluate(q, data);
     var probe = d.swivelProbe;
     if (probe == null) return Math.NaN;
-    try return probe.angle(d.snapshot) catch (_:Dynamic) return Math.NaN;
+    try return probe.angle(d.snapshot) catch (_:Exception) return Math.NaN;
   }
 
   /**
@@ -347,7 +347,7 @@ class KinematicGroup {
     if (probe == null) return null;
     var width = layout.width;
     var residual = [0.0], row = [for (_ in 0...width) 0.0];
-    try probe.evaluate(d.state, d.snapshot, layout, residual, row, 0) catch (_:Dynamic) return null;
+    try probe.evaluate(d.state, d.snapshot, layout, residual, row, 0) catch (_:Exception) return null;
     var gradient = [for (i in 0...dofs.length) row[i]];
     for (value in gradient) if (!Math.isFinite(value)) return null;
     return gradient;

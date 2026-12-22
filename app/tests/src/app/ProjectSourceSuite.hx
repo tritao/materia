@@ -123,7 +123,7 @@ class ProjectSourceSuite {
         if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
         if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
       }
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     return {rss: rss, peak: peak};
   }
 

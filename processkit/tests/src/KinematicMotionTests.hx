@@ -29,7 +29,7 @@ class KinematicMotionTests {
     motion.update(0.1);
     check(motion.completed(), "Planning motion must acknowledge its final pose");
     var refused = false;
-    try motion.move(point(3), false) catch (_:Dynamic) refused = true;
+    try motion.move(point(3), false) catch (_:Exception) refused = true;
     check(refused && Math.abs(pose.x - 1) < 1e-9, "A refused target must not move the pose owner");
     motion.move(point(1.5), true);
     motion.update(0.1);
@@ -49,7 +49,7 @@ class KinematicMotionTests {
     calibrated.move(point(1), true);
     var rotated = false;
     try calibrated.move(Transform3.from(new Vec3(1, 0, 0), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.001)), true)
-    catch (_:Dynamic) rotated = true;
+    catch (_:Exception) rotated = true;
     check(rotated, "Measured IK attitude tolerance must not admit an intentional orientation change");
     println("Kinematic screwdriving motion: move qualification, attitude guard and fault latching passed.");
   }

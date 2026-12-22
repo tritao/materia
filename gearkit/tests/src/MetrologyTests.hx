@@ -10,7 +10,7 @@ class MetrologyTests {
       b:Float, e:Float, message:String):Void check(Math.abs(a - b) <= e, '$message: $a vs $b');
   static function rejects(fn:Void->Void, message:String):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, message);
   }
   public static function main():Void run();

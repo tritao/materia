@@ -19,7 +19,7 @@ class HotWireTestParts {
       var part = Part.loft(sections, true);
       for (section in sections) section.close();
       return part;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (section in sections) section.close();
       throw error;
     }

@@ -64,15 +64,15 @@ class CellSignalsChecks {
     check(writes.length == 1 && sameValue(writes[0], Analog(199.5)),
       "typed analog outputs reach their owning controller");
     var rejected = false;
-    try bus.writeControllerValue("robot", "press.ram_mm", Analog(1)) catch (_:Dynamic) rejected = true;
+    try bus.writeControllerValue("robot", "press.ram_mm", Analog(1)) catch (_:Exception) rejected = true;
     check(rejected && writes.length == 1, "a robot cannot overwrite the press ram output");
     ram = Math.NaN;
     rejected = false;
-    try bus.feed() catch (_:Dynamic) rejected = true;
+    try bus.feed() catch (_:Exception) rejected = true;
     check(rejected && samples.length == 4 && sameValue(bus.input("robot", "ram"), Analog(198.25)),
       "a malformed measurement rejects the whole image before any wire is published");
     rejected = false;
-    try bus.writeControllerValue("press", "press.ram_mm", Process("stroke", 1)) catch (_:Dynamic) rejected = true;
+    try bus.writeControllerValue("press", "press.ram_mm", Process("stroke", 1)) catch (_:Exception) rejected = true;
     check(rejected && writes.length == 1, "process commands are not scalar cell signals");
     bus.reset();
     check(bus.input("robot", "ram") == null, "reset discards the previous measured ram image");

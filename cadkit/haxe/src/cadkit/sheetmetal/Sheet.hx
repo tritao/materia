@@ -171,7 +171,7 @@ class Sheet {
         validateBend(replacement);
         bendData[i] = replacement;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wallData[index] = previous;
       for (i in 0...previousBends.length) bendData[i] = previousBends[i];
       throw error;

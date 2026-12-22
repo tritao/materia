@@ -158,10 +158,10 @@ class CamIslandPocketFixture {
     var tightFace = tightSketch.shape.faces().at(0);
     var rejectedJob = new CamJob(0.005, 10000), rejected = false;
     try rejectedJob.pocketFace(tightFace,
-      new Tool(11, 0, 0.004), -0.001, 0.005, 0.001) catch (_:Dynamic) rejected = true;
+      new Tool(11, 0, 0.004), -0.001, 0.005, 0.001) catch (_:Exception) rejected = true;
     check(rejected, "pocket rejects an island closer than the cutter radius to the wall");
     rejected = false;
-    try rejectedJob.finish() catch (_:Dynamic) rejected = true;
+    try rejectedJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "rejected island pocket leaves no partial CAM operation");
     tightFace.close();
     tightSketch.close();
@@ -252,24 +252,24 @@ class CamIslandPocketFixture {
       0.001);
     var wrongPlane = new CamJob(0.005, 10000), message = "";
     try wrongPlane.pocketContours(outer,
-      [raised], tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = '$error';
+      [raised], tool, -0.001, 0.005, 0.001) catch (error:Exception) message = '$error';
     check(message.indexOf("must share a work plane") >= 0, "neutral pocket rejects islands in a different work plane");
     message = "";
-    try wrongPlane.finish() catch (error:Dynamic) message = '$error';
+    try wrongPlane.finish() catch (error:Exception) message = '$error';
     check(message.indexOf("CAM job has no operations") >= 0, "plane rejection leaves no partial CAM operation");
     var outside = CamCastingContours.fromProfile(CastingProfiles.rectangle(45, 11, 10, 8), 0.00005);
     var invalid = new CamJob(0.005, 10000);
     message = "";
     try invalid.pocketContours(outer,
-      [outside], tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = '$error';
+      [outside], tool, -0.001, 0.005, 0.001) catch (error:Exception) message = '$error';
     check(message.indexOf("crosses its source contour") >= 0,
       "neutral pocket rejects an island outside its removal boundary");
     message = "";
-    try invalid.finish() catch (error:Dynamic) message = '$error';
+    try invalid.finish() catch (error:Exception) message = '$error';
     check(message.indexOf("CAM job has no operations") >= 0, "containment rejection leaves no partial CAM operation");
     message = "";
     try new CamJob(0.005,
-      10000).pocketContours(outer, null, tool, -0.001, 0.005, 0.001) catch (error:Dynamic) message = '$error';
+      10000).pocketContours(outer, null, tool, -0.001, 0.005, 0.001) catch (error:Exception) message = '$error';
     check(message.indexOf("needs an island contour list") >= 0,
       "a missing island list is not silently treated as empty");
   }

@@ -42,16 +42,17 @@ class ExternalAxisAdmissionTests {
     near(lower[0], -halfStep, "IK normalization preserves measured physical start", 1e-12);
     for (outside in [-halfStep * 1.01, 1 + halfStep * 1.01]) {
       var rejected = false;
-      try motionkit.robot.ExternalAxisGrid.normalizeSeed(group, [outside]) catch (_:Dynamic) rejected = true;
+      try motionkit.robot.ExternalAxisGrid.normalizeSeed(group, [outside]) catch (_:Exception) rejected = true;
       check(rejected, "external seed rejects overtravel beyond counter cell");
     }
     var rejected = false;
     try motionkit.robot.ExternalAxisGrid.describe(group, [0],
-      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, -halfStep, 0.1, 2)]) catch (_:Dynamic) rejected = true;
+      [new motionkit.robot.ExternalAxisGrid.ExternalAxisRange(0, -halfStep, 0.1, 2)]) catch (_:Exception) rejected =
+      true;
     check(rejected, "counter admission never expands authored search ranges");
     motor.fullStepsPerRevolution = 0;
     rejected = false;
-    try motionkit.robot.ExternalAxisGrid.normalizeSeed(group, [-halfStep]) catch (_:Dynamic) rejected = true;
+    try motionkit.robot.ExternalAxisGrid.normalizeSeed(group, [-halfStep]) catch (_:Exception) rejected = true;
     check(rejected, "unmodelled resolution keeps strict external seed limits");
   }
 }

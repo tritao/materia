@@ -36,7 +36,7 @@ class TendingStockDatum {
     var side = local(r, "reference-side-entry");
     if (side.z != 27.5 || side.y != 108.2783) throw "Side-entry datum changed";
     var rejected = false;
-    try local(r, "unreviewed") catch (_:Dynamic) rejected = true;
+    try local(r, "unreviewed") catch (_:Exception) rejected = true;
     if (!rejected) throw "Stock datum accepted an unknown grasp convention";
     return 3;
   }

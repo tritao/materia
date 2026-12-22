@@ -166,7 +166,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     if (snapshot.sourceClockId != sourceClock) {
       // The joint observations no longer share the search's clock; stop with what the robot reports.
       requestStop("robot clock changed epoch during the screw entry");
-      try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
+      try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
       if (atRest(snapshot)) active = false;
       return;
     }
@@ -246,7 +246,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var rejected = servo.command(twist, commandSequence, now + maximumAgeNs);
       if (rejected != null) throw 'screw entry servo command rejected: $rejected';
       servo.update();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       requestStop('$error');
       brake(snapshot);
     }
@@ -254,7 +254,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
 
   public function cancel():Void if (active) {
     requestStop("screw entry cancelled");
-    try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
+    try servo.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
   }
 
   /** The newest sample if it is a new acquisition, null when the sensor has not sampled again since the last step. */

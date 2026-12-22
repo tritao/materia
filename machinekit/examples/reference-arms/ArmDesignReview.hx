@@ -42,7 +42,7 @@ class ArmDesignReview {
         witness: review.failure,
         error: null
       };
-    } catch (error:Dynamic) return {
+    } catch (error:Exception) return {
       clear: false,
       error: '$error',
       queries: review == null ? 0 : review.queries

@@ -26,7 +26,7 @@ class AssemblyLargePartsTests {
     AssemblyDefinitionCodec.validate(fixture(AssemblyDefinitionCodec.MAX_PARTS));
     var rejected = false;
     try AssemblyDefinitionCodec.validate(fixture(AssemblyDefinitionCodec.MAX_PARTS
-      + 1)) catch (_:Dynamic) rejected = true;
+      + 1)) catch (_:Exception) rejected = true;
     check(rejected, "oversize occurrence payload remains bounded");
     var many = fixture(1);
     many.definitions = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
@@ -36,7 +36,7 @@ class AssemblyLargePartsTests {
     AssemblyDefinitionCodec.validate(many);
     many.definitions.push({id: "overflow", connectors: []});
     rejected = false;
-    try AssemblyDefinitionCodec.validate(many) catch (_:Dynamic) rejected = true;
+    try AssemblyDefinitionCodec.validate(many) catch (_:Exception) rejected = true;
     check(rejected, "oversize definition payload remains bounded");
     var connected = fixture(1);
     connected.definitions[0].connectors = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
@@ -45,7 +45,7 @@ class AssemblyLargePartsTests {
     AssemblyDefinitionCodec.validate(connected);
     connected.definitions[0].connectors.push({name: "overflow", frame: AssemblyFrames.identity()});
     rejected = false;
-    try AssemblyDefinitionCodec.validate(connected) catch (_:Dynamic) rejected = true;
+    try AssemblyDefinitionCodec.validate(connected) catch (_:Exception) rejected = true;
     check(rejected, "connector payload remains bounded after admitting real long hosts");
     println("AssemblyLargePartsTests: physical hardware round trip and decode bounds pass");
   }

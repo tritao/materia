@@ -292,7 +292,7 @@ class ScrewSupportUnit extends MachineComponent {
           "Envelope");
         preview.close();
         return feature;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         preview.close();
         throw error;
       }

@@ -60,7 +60,7 @@ class DocsComponents {
           models.set(modelName(type.id), model);
           modelCount++;
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         // A recipe whose defaults cannot be built is listed without a part; the catalogue says so.
         failures.push('${type.id}: $error');
         entries.push({
@@ -139,7 +139,7 @@ class DocsComponents {
     try {
       var mass = component.massProperties();
       entry.mass = {kg: round(mass.mass), source: '${mass.source}'};
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     var model:Null<Bytes> = null;
     if (component.hasGeometry()) {
       var exported = glb(component, threadTextures);

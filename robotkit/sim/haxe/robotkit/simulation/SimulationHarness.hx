@@ -30,7 +30,7 @@ class SimulationHarness {
     var created:Simulation;
     try {
       created = Simulation.inSpace(space);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       space.dispose();
       throw error;
     }
@@ -44,7 +44,7 @@ class SimulationHarness {
   public function step(?timestampNs:Int64):Void {
     try {
       space.session.step(timestampNs == null ? Int64.ofInt(0) : timestampNs);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var rejected = simulation.rejection();
       if (rejected != RobotKitRuntimeConstants.RK_OK) throw 'simulation.step failed with RobotKit status $rejected';
       throw error;
@@ -125,7 +125,7 @@ class SimulationHarness {
       var pose = frame.objectPose(object);
       frame.dispose();
       return {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       frame.dispose();
       throw error;
     }

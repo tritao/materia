@@ -19,7 +19,7 @@ import std.toml.TomlTable;
   }
   static function rejects(action:Void->Void, label:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, label);
   }
   public static function main():Int {
@@ -27,7 +27,7 @@ import std.toml.TomlTable;
       TestPaths.fromRepository(run);
       println("Project variants: schema, configuration UI, switching, persistence, artifact roundtrip and legacy migration passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Project variants failed: " + error);
       return 1;
     }

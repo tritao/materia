@@ -81,7 +81,7 @@ class TimedMotionTransforms {
         else try {
           merged = projection.trajectory(runs);
           runs.dispose();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           runs.dispose();
           throw error;
         }
@@ -141,7 +141,7 @@ class TimedMotionTransforms {
           cut = (coarse != null ? coarse
             : (projected == null ? pending.trajectory : projected)).shape([for (joint in impulses) joint.delays],
             [for (joint in impulses) joint.amplitudes]);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if (coarse != null) coarse.dispose();
           throw error;
         }
@@ -174,7 +174,7 @@ class TimedMotionTransforms {
       }
       mark("segmentMerge");
       return new TimedMotion(executed, merged, shaped != null, owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (trajectory in owned) trajectory.dispose();
       if (merged != null) merged.dispose();
       throw error;

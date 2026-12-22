@@ -73,7 +73,7 @@ class EndEffectorBridge {
       if (endEffector.collisionExcluded(member.id)) continue;
       var part = member.component.geometry(Envelope);
       var bounds:CadKit.Bounds;
-      try bounds = part.shape.bounds() catch (error:Dynamic) {
+      try bounds = part.shape.bounds() catch (error:Exception) {
         part.close();
         throw error;
       }

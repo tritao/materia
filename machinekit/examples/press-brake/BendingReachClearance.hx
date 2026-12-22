@@ -107,7 +107,7 @@ class BendingReachClearance {
     var motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var clear:Bool, reason = "";
     try clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value)
-    catch (failure:Dynamic) {
+    catch (failure:Exception) {
       motion.dispose();
       throw failure;
     }

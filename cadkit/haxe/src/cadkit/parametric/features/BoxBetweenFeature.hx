@@ -51,7 +51,7 @@ class BoxBetweenFeature extends Feature {
       var placed = new Location(new Plane(new Vector(x0.value, y0.value, z0.value), Vector.X(), Vector.Z())).apply(box);
       box.close();
       return EvaluationResult.fromShape(placed);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       box.close();
       throw error;
     }

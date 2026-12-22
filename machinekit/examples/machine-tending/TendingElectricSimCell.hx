@@ -1112,7 +1112,7 @@ class TendingElectricSimCell {
         else stable = 0;
         if (stable >= 10) break;
       }
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     var contacts = harness.simulation.robotContacts(runtime), held:Array<Int> = [];
     for (grip in grips) for (object in grip.grippedObjects(contacts)) held.push(object);
     return {

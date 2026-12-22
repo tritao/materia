@@ -63,11 +63,11 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
             edit.commit();
             entries.set(key,
               {id: id, snapshot: meshSnapshot, node: node, face: face, owned: face >= 0, geometry: geometry});
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             edit.dispose();
             throw error;
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if (face >= 0) geometry.dispose();
           throw error;
         }

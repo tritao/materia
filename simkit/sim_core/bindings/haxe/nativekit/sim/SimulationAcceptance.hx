@@ -62,7 +62,7 @@ class SimulationAcceptance {
     return () -> {
       var previous = getCurrent();
       setCurrent(scope);
-      try body() catch (error:Dynamic) {
+      try body() catch (error:Exception) {
         setCurrent(previous);
         throw error;
       }
@@ -102,7 +102,7 @@ class SimulationAcceptance {
     var parent = getCurrent();
     var scope = new SimulationAcceptance(name, requirement, parent);
     setCurrent(scope);
-    try body() catch (error:Dynamic) {
+    try body() catch (error:Exception) {
       setCurrent(parent);
       throw error;
     }

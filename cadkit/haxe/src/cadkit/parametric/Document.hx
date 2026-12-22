@@ -343,7 +343,7 @@ class Document implements Observable {
     var previousDefinition = instance.definitionId;
     try {
       restoreInstanceDefinition(instance, unique.id);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       restoreDefinitionRemoval(unique);
       throw error;
     }
@@ -363,7 +363,7 @@ class Document implements Observable {
     var nextShape:Shape;
     try {
       nextShape = resolveInstanceShape(instance);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       instance.restoreDefinitionId(previousDefinition);
       throw error;
     }
@@ -473,7 +473,7 @@ class Document implements Observable {
     try {
       runBeforeRecomputeHooks();
       refreshDefinition(definition);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       definition.restoreDefault(name, before, revision, beforeEditedByUser);
       throw e;
     }
@@ -516,7 +516,7 @@ class Document implements Observable {
     try {
       runBeforeRecomputeHooks();
       instance.restoreDirectShape(resolveInstanceShape(instance));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       instance.restoreOverride(name, before);
       throw e;
     }
@@ -532,7 +532,7 @@ class Document implements Observable {
     try {
       runBeforeRecomputeHooks();
       instance.restoreDirectShape(resolveInstanceShape(instance));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       instance.restoreOverride(name, before);
       throw error;
     }
@@ -1337,7 +1337,7 @@ class Document implements Observable {
     try {
       var evaluated = expressionValue(result);
       result.synchronize(evaluated);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dimensions.pop();
       throw error;
     }
@@ -1365,7 +1365,7 @@ class Document implements Observable {
     try {
       nextValue = expressionValue(named);
       named.synchronize(nextValue);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       named.replaceExpression(previous);
       named.synchronize(previousValue);
       throw error;
@@ -1483,7 +1483,7 @@ class Document implements Observable {
       try {
         for (binding in bindings) binding.set(next);
         updatingNamedParameter = false;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         updatingNamedParameter = false;
         if (ownTransaction != null) ownTransaction.cancel();
         throw error;
@@ -1567,16 +1567,16 @@ class Document implements Observable {
   }
 
   private function runBeforeRecomputeHooks():Void {
-    var failure:Dynamic = null;
-    if (beforeRecompute != null) try beforeRecompute() catch (error:Dynamic) failure = error;
-    for (hook in beforeHooks.copy()) try hook.callback() catch (error:Dynamic) if (failure == null) failure = error;
+    var failure:Null<Exception> = null;
+    if (beforeRecompute != null) try beforeRecompute() catch (error:Exception) failure = error;
+    for (hook in beforeHooks.copy()) try hook.callback() catch (error:Exception) if (failure == null) failure = error;
     if (failure != null) throw failure;
   }
 
   private function runAfterRecomputeHooks():Void {
-    var failure:Dynamic = null;
-    if (afterRecompute != null) try afterRecompute() catch (error:Dynamic) failure = error;
-    for (hook in afterHooks.copy()) try hook.callback() catch (error:Dynamic) if (failure == null) failure = error;
+    var failure:Null<Exception> = null;
+    if (afterRecompute != null) try afterRecompute() catch (error:Exception) failure = error;
+    for (hook in afterHooks.copy()) try hook.callback() catch (error:Exception) if (failure == null) failure = error;
     if (failure != null) throw failure;
   }
 
@@ -1586,7 +1586,7 @@ class Document implements Observable {
     try {
       for (dependency in feature.dependencyFeatures()) if (dependency.active) inputs.push(context.shape(dependency));
       return result.stamped(tagOf(feature), inputs);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.dispose();
       throw error;
     }
@@ -1602,7 +1602,7 @@ class Document implements Observable {
       context.checkCancelled();
       synchronizeExpressions();
       order = topologicalOrder();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       recordRecomputeMetrics(started, 0, context);
       throw error;
     }
@@ -1664,7 +1664,7 @@ class Document implements Observable {
       }
       for (update in stagedTopologyUpdates) update.reference.validateRemapUpdate(update);
       context.checkCancelled();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (feature in features) feature.discardEvaluation();
       lastRemapReport = new TopologyRemapReport();
       var recomputeError:Null<RecomputeError> = null;
@@ -1682,7 +1682,7 @@ class Document implements Observable {
         var reverse = stagedResults.length - index - 1;
         stagedResults[reverse].dispose();
       }
-      for (update in stagedTopologyUpdates) try update.dispose() catch (_:Dynamic) {}
+      for (update in stagedTopologyUpdates) try update.dispose() catch (_:Exception) {}
       recordRecomputeMetrics(started, evaluatedFeatureCount, context);
       if ((error is EvaluationCancelled)) throw error;
       if (recomputeError != null) throw recomputeError;
@@ -1696,10 +1696,10 @@ class Document implements Observable {
     for (update in stagedTopologyUpdates) update.reference.publishRemap(update);
     for (element in elements) element.commitOutput();
     lastRemapReport = preparedRemapReport;
-    for (shape in retiredFeatureShapes) try shape.close() catch (_:Dynamic) {}
-    for (operation in retiredOperations) try operation.close() catch (_:Dynamic) {}
-    for (shape in retiredReferences) try shape.close() catch (_:Dynamic) {}
-    for (shape in retiredElements) try shape.close() catch (_:Dynamic) {}
+    for (shape in retiredFeatureShapes) try shape.close() catch (_:Exception) {}
+    for (operation in retiredOperations) try operation.close() catch (_:Exception) {}
+    for (shape in retiredReferences) try shape.close() catch (_:Exception) {}
+    for (shape in retiredElements) try shape.close() catch (_:Exception) {}
     recordRecomputeMetrics(started, evaluatedFeatureCount, context);
 
     // Publication succeeded. Observer failures are reported to the caller, but cannot

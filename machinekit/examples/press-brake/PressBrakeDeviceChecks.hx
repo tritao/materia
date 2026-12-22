@@ -41,16 +41,16 @@ class PressBrakeDeviceChecks {
     requests.set(processkit.pressbrake.PressBrakeChannels.PROGRAM_STEP, Analog(1.5));
     var invalidStep = false;
     try processkit.tool.PressBrakeDevice.requestFromInputs(channel -> requests.get(channel))
-    catch (_:Dynamic) invalidStep = true;
+    catch (_:Exception) invalidStep = true;
     if (!invalidStep) throw "Press accepted a fractional program index";
 
     values.remove(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM);
     var rejected = false;
-    try device.feedback() catch (_:Dynamic) rejected = true;
+    try device.feedback() catch (_:Exception) rejected = true;
     if (!rejected) throw "Press device fabricated missing ram feedback";
     values.set(processkit.pressbrake.PressBrakeChannels.RAM_POSITION_MM, Digital(true));
     rejected = false;
-    try device.feedback() catch (_:Dynamic) rejected = true;
+    try device.feedback() catch (_:Exception) rejected = true;
     if (!rejected) throw "Press device accepted a digital ram-position wire";
   }
 }

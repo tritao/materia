@@ -286,7 +286,7 @@ class MotorSpaceConstraints {
       var result = Trajectory.fromSegments(segments);
       progress.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       progress.dispose();
       throw error;
     }
@@ -298,7 +298,7 @@ class MotorSpaceConstraints {
     var problem = augmented(path, limits);
     var timed = backend.time(problem.path, problem.limits);
     try return timed.takeSelectedJoints([for (i in 0...path.jointCount) i]);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       timed.trajectory.dispose();
       timed.releaseDistanceMap();
       throw error;
@@ -314,7 +314,7 @@ class MotorSpaceConstraints {
     var problem = augmented(path, limits);
     var stream = backend.prepareStream(problem.path, problem.limits, maximumPendingWindows);
     try return stream.selectJoints([for (i in 0...path.jointCount) i]);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       stream.dispose();
       throw error;
     }
@@ -370,7 +370,7 @@ class MotorSpaceConstraints {
       }
       if (motors.validate(limits).hasFailure()) throw "Motor-space derivative limit exceeded";
       motors.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       motors.dispose();
       throw error;
     }

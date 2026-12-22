@@ -161,7 +161,7 @@ class ConstrainedSketchFeature extends Feature {
       var found = geometry.regions();
       geometry.close();
       return found;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }
@@ -204,7 +204,7 @@ class ConstrainedSketchFeature extends Feature {
       var result = FaceWorkplane.fromFace(face, xDir, supportOffset, supportFlipped);
       face.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }
@@ -249,7 +249,7 @@ class ConstrainedSketchFeature extends Feature {
       markDirty();
       doc.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,
         afterFingerprint));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       replacement.close();
       throw error;
     }
@@ -266,7 +266,7 @@ class ConstrainedSketchFeature extends Feature {
       replacement = resolveSupportFace(fingerprint);
     try {
       reference.restore(replacement, fingerprint, state);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (replacement != null)
         replacement.close();
       throw error;
@@ -628,7 +628,7 @@ class ConstrainedSketchFeature extends Feature {
         try {
           plane = FaceWorkplane.fromFace(selectedFace, xDir, supportOffset, supportFlipped);
           selectedFace.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           selectedFace.close();
           throw error;
         }
@@ -654,7 +654,7 @@ class ConstrainedSketchFeature extends Feature {
     var solveStarted = std.time.Clock.unixTime();
     try {
       solved = candidate.solve(committedSolution, () -> context.isCancelled());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
       if ((error is SketchSolveError)) {
@@ -687,7 +687,7 @@ class ConstrainedSketchFeature extends Feature {
           profile = geometry.build();
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastProfileBuildSeconds = std.time.Clock.unixTime() - profileStarted;
       context.recordSketchProfile(lastProfileBuildSeconds);
       throw error;
@@ -702,7 +702,7 @@ class ConstrainedSketchFeature extends Feature {
       pendingProfile = geometry;
       pendingProfileContext = geometry == null ? null : context;
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       profile.close();
       throw error;
     }
@@ -977,7 +977,7 @@ class ConstrainedSketchFeature extends Feature {
               projected = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
                 factor) : ExternalProjection.edge(element, plane, factor);
               element.close();
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               element.close();
               throw error;
             }
@@ -987,7 +987,7 @@ class ConstrainedSketchFeature extends Feature {
           throw new ParametricError("the model element is now a " + found.shape + ", not a " + external.shape);
         external.state = "linked";
         external.message = "";
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ((error is EvaluationCancelled))
           throw error;
         external.state = "dangling";
@@ -1010,7 +1010,7 @@ class ConstrainedSketchFeature extends Feature {
     try {
       regions = geometry.regions();
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

@@ -178,7 +178,7 @@ class ToolLayoutTests {
     var rejected = false;
     try {
       action();
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     if (!rejected) throw 'Tool layout accepted $label';
   }
 }

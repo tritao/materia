@@ -344,7 +344,7 @@ class AssemblyIntegrity {
       }
       checkInterference(parts.parts, parts.boxes, null);
       checkIsolation(parts.parts, parts.boxes);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeAll(parts.parts);
       throw error;
     }
@@ -359,7 +359,7 @@ class AssemblyIntegrity {
       var moved = movedBodies(state, restPoses);
       var posedNow = poseAll(posed, state);
       try checkInterference(posedNow.parts,
-        posedNow.boxes, {moved: moved, sample: sample, reported: reported}) catch (error:Dynamic) {
+        posedNow.boxes, {moved: moved, sample: sample, reported: reported}) catch (error:Exception) {
         closeAll(posedNow.parts);
         throw error;
       }
@@ -395,7 +395,7 @@ class AssemblyIntegrity {
     try {
       checkFasteners(parts.parts, parts.boxes, restPoses);
       checkDowels(parts.parts, parts.boxes, restPoses);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeAll(parts.parts);
       throw error;
     }
@@ -410,7 +410,7 @@ class AssemblyIntegrity {
         parts.set(member.id, part);
         boxes.set(member.id, PosedParts.boxOf(part));
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeAll(parts);
       throw error;
     }
@@ -701,7 +701,7 @@ class AssemblyIntegrity {
       try {
         var shared = PosedParts.commonVolume(moved, PosedParts.boxOf(moved), need(parts, parent), need(boxes, parent));
         total += shared / Math.max(CONTACT_PROBE - gap, 1e-6);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         moved.close();
         throw error;
       }
@@ -759,7 +759,7 @@ class AssemblyIntegrity {
       else if (under < FLANGE_SEAT_SHARE * available) diagnostics.error("integrity.mount.seat",
         mate,
         '$flanged is bolted to $host, which supplies ${round(under)} of the ${round(available)} mm³ under the flange face');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeList(owned);
       throw error;
     }
@@ -822,7 +822,7 @@ class AssemblyIntegrity {
               ? 'cannot be reached: $id stands in its ${Math.round(volume.to - volume.from)} mm access' : 'meets $id')
               + ' (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           tool.close();
           throw error;
         }
@@ -869,7 +869,7 @@ class AssemblyIntegrity {
               joint.id,
               '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           tool.close();
           throw error;
         }

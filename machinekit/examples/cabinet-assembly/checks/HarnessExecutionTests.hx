@@ -17,7 +17,7 @@ class HarnessExecutionTests {
   }
   static function refuses(work:Void->Void):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, "Invalid harness execution must refuse");
   }
   public static function prepare(assembly:CabinetBackplateAssembly):Void {
@@ -130,7 +130,7 @@ class HarnessExecutionTests {
         "New process geometry must invalidate arm certificates and participate in full CAD queries");
       println("Harness execution: precedence, shared clock, kit refusals, retained earlier work, eight attachments/recipe results, disconnect/reconnect rework and common collision geometry passed.");
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

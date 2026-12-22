@@ -104,7 +104,7 @@ class HobberLoadingChecks {
         var shape = cup.component.geometry();
         if (shape.solidCount() != 1) throw "cup blank must be one continuous solid";
         shape.close();
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (p in gripper.concat(sweptJaws)) p.close();
         cache.close();
         throw e;

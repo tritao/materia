@@ -153,7 +153,7 @@ class StreamingPathMotion {
           end = next;
           preview.dispose();
           return null;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           preview.dispose();
           if (raw != null) {
             raw.releaseDistanceMap();
@@ -266,7 +266,7 @@ class StreamingPathMotion {
         retimingBudget);
       clocks.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clocks.dispose();
       throw error;
     }

@@ -29,13 +29,13 @@ class FollowPath implements Skill {
 
   public function start():Void {
     lifecycle.begin();
-    try navigation.follow(path, goal, speedLimits) catch (error:Dynamic) lifecycle.fail('$error');
+    try navigation.follow(path, goal, speedLimits) catch (error:Exception) lifecycle.fail('$error');
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
     try sync(navigation.updateObservation(snapshot,
-      durationSeconds)) catch (error:Dynamic) lifecycle.fail('$error');
+      durationSeconds)) catch (error:Exception) lifecycle.fail('$error');
     return lifecycle.status();
   }
 

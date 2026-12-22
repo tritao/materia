@@ -94,7 +94,7 @@ class RecordingRobot implements Robot {
   }
 
   function record(action:Void->Void):Void {
-    try action() catch (error:Dynamic) {
+    try action() catch (error:Exception) {
       if (recordingError == null) recordingError = '$error';
     }
   }

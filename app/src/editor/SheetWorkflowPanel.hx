@@ -43,7 +43,7 @@ import app.Main.ReferenceEditorApp;
         app.sheetPieceSelection = "";
         app.sheetOperationsExpanded = false;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       return new Column([
         new Keyed("heading", new Text("SHEET CUTTING PLAN")),
         new Keyed("error", new Text("Could not open sheet records: " + '$error'))
@@ -120,7 +120,7 @@ import app.Main.ReferenceEditorApp;
         canRelease))], ReferenceEditorApp.actionRowStyle())));
 
     var validation:Null<SheetPlanValidation> = null;
-    try validation = inventory.preview(selectedPlanId, selectedPieceId) catch (_:Dynamic) {}
+    try validation = inventory.preview(selectedPlanId, selectedPieceId) catch (_:Exception) {}
     planningChildren.push(new Keyed("validation",
       new Text(validation == null ? "Plan could not be validated." : validation.valid ? "Plan valid · area balance "
       + fmt(validation.areaBalanceErrorMm2) + " mm²" : "Plan invalid · " + validation.messages.join(" · "))));
@@ -393,7 +393,7 @@ import app.Main.ReferenceEditorApp;
       try {
         action();
 
-      } catch (error:Dynamic) app.log("Sheet workflow: " + '$error');
+      } catch (error:Exception) app.log("Sheet workflow: " + '$error');
     }, enabled);
     return result;
   }

@@ -131,7 +131,7 @@ class FoundationRelationshipTests {
     var version = source.describe();
     version.schemaVersion = 21;
     var rejected = false;
-    try MachineAssembly.fromDescription(version) catch (error:Dynamic) rejected =
+    try MachineAssembly.fromDescription(version) catch (error:Exception) rejected =
       '$error'.indexOf("unsupported") >= 0;
     check(rejected, "assembly schema rejects previous version without a compatibility reader");
     println('FoundationRelationshipTests: $assertions assertions passed');

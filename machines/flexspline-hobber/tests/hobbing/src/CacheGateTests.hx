@@ -69,7 +69,7 @@ class CacheGateTests {
     impure();
     var caught = false;
     DiskStore.forceVerify(true);
-    try impure() catch (_:Dynamic) caught = true;
+    try impure() catch (_:Exception) caught = true;
     DiskStore.forceVerify(null);
     check(caught, "verify throws for a keyed operation whose result depends on something its key does not cover");
   }
@@ -118,7 +118,7 @@ class CacheGateTests {
 
       impureOperationIsCaught();
       unkeyedBooleanIsCounted();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       DiskStore.forceVerify(null);
       DiskStore.useProcess(null);
       store.clear();

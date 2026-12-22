@@ -15,7 +15,7 @@ class PresentationTests {
   }
   static function rejects(action:Void->Void):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, "Invalid presentation accepted");
   }
   static function signature(frame:materia.presentation.PresentationEvaluator.PresentationFrame):String {

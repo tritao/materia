@@ -32,7 +32,7 @@ class FoundationToolingTests {
 
   static function rejectsCavity(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = '$error';
+    try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
 
@@ -57,7 +57,7 @@ class FoundationToolingTests {
     var casting = source(), shape = casting.geometry();
     try near(shape.volume(),
       100 * 80 * 100 - Math.PI * 4 * 4 * 20,
-      "cylindrical cut is intersected with the body exactly") catch (error:Dynamic) {
+      "cylindrical cut is intersected with the body exactly") catch (error:Exception) {
       shape.close();
       throw error;
     }
@@ -95,7 +95,7 @@ class FoundationToolingTests {
     var viaPassage = source().geometry();
     try near(viaPassage.volume(),
       100 * 80 * 100 - 20 * 20 * 60,
-      "round port may open through a declared existing cavity") catch (error:Dynamic) {
+      "round port may open through a declared existing cavity") catch (error:Exception) {
       viaPassage.close();
       throw error;
     }
@@ -134,7 +134,8 @@ class FoundationToolingTests {
       "round insert participates in foundation plane checks");
     var shape = foundation.body.geometry();
     try near(shape.volume(),
-      100 * 80 * 100 - Math.PI * 4 * 4 * 40, "foundation recess uses the exact source cylinder") catch (error:Dynamic) {
+      100 * 80 * 100 - Math.PI * 4 * 4 * 40,
+      "foundation recess uses the exact source cylinder") catch (error:Exception) {
       shape.close();
       throw error;
     }
@@ -181,17 +182,17 @@ class FoundationToolingTests {
       try {
         var missing = cap.subtractAll([solid]);
         try near(missing.volume(),
-          0, "closed socket end satisfies its declared geometric cap budget") catch (error:Dynamic) {
+          0, "closed socket end satisfies its declared geometric cap budget") catch (error:Exception) {
           missing.close();
           throw error;
         }
         missing.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         cap.close();
         throw error;
       }
       cap.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       solid.close();
       throw error;
     }
@@ -274,19 +275,19 @@ class FoundationToolingTests {
         var missing = sourceBody.subtract(detached), added = detached.subtract(sourceBody);
         try near(missing.volume() + added.volume(),
           0,
-          "detached neutral casting exactly reconstructs source socket cavities") catch (error:Dynamic) {
+          "detached neutral casting exactly reconstructs source socket cavities") catch (error:Exception) {
           missing.close();
           added.close();
           throw error;
         }
         missing.close();
         added.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         sourceBody.close();
         throw error;
       }
       sourceBody.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       detached.close();
       throw error;
     }
@@ -307,24 +308,24 @@ class FoundationToolingTests {
       near(cylinder.volume(), Math.PI * 4 * 4 * 40, "neutral cylinder body CAD volume");
       var blank = Part.box(1, 1, 10);
       var corner:Part;
-      try corner = blank.translated(new Vector(3.5, 3.5, 10)) catch (error:Dynamic) {
+      try corner = blank.translated(new Vector(3.5, 3.5, 10)) catch (error:Exception) {
         blank.close();
         throw error;
       }
       blank.close();
       try {
         var common = new Part(cylinder.shape.common(corner.shape));
-        try near(common.volume(), 0, "cylindrical insert does not fill bounding-box corners") catch (error:Dynamic) {
+        try near(common.volume(), 0, "cylindrical insert does not fill bounding-box corners") catch (error:Exception) {
           common.close();
           throw error;
         }
         common.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         corner.close();
         throw error;
       }
       corner.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       box.close();
       cylinder.close();
       throw error;
@@ -354,7 +355,7 @@ class FoundationToolingTests {
       var analytic = materia.casting.InsertHoleGeometry.massProperties(30, 30, 40, holes);
       near(analytic.volume, part.volume(), "relieved insert mass geometry agrees with CAD");
       near(analytic.center.z, part.massProperties().centerOfMass.z, "relieved insert centroid agrees with CAD");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -412,25 +413,25 @@ class FoundationToolingTests {
       && std.bytes.Bytes.ofString(text).length == reference.stepBytes,
       "frozen nominal exterior fingerprint");
     var moved:Part;
-    try moved = new Part(cadkit.Shape.importStepText(text)) catch (error:Dynamic) {
+    try moved = new Part(cadkit.Shape.importStepText(text)) catch (error:Exception) {
       exterior.close();
       throw error;
     }
 
     try {
       var missing = moved.subtractAll([exterior]);
-      try near(missing.volume(), 0, "neutral socket exterior has no missing crimp geometry") catch (error:Dynamic) {
+      try near(missing.volume(), 0, "neutral socket exterior has no missing crimp geometry") catch (error:Exception) {
         missing.close();
         throw error;
       }
       missing.close();
       var excess = exterior.subtractAll([moved]);
-      try near(excess.volume(), 0, "neutral socket exterior has no added bounding cylinder") catch (error:Dynamic) {
+      try near(excess.volume(), 0, "neutral socket exterior has no added bounding cylinder") catch (error:Exception) {
         excess.close();
         throw error;
       }
       excess.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       moved.close();
       exterior.close();
       throw error;
@@ -556,18 +557,18 @@ class FoundationToolingTests {
       check(reconstructed.valid(), '$label rebuilt shape is valid');
       near(original.volume(), reconstructed.volume(), '$label volume');
       var missing = original.subtractAll([reconstructed]);
-      try near(missing.volume(), 0, '$label no missing material') catch (e:Dynamic) {
+      try near(missing.volume(), 0, '$label no missing material') catch (e:Exception) {
         missing.close();
         throw e;
       }
       missing.close();
       var excess = reconstructed.subtractAll([original]);
-      try near(excess.volume(), 0, '$label no excess material') catch (e:Dynamic) {
+      try near(excess.volume(), 0, '$label no excess material') catch (e:Exception) {
         excess.close();
         throw e;
       }
       excess.close();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       original.close();
       reconstructed.close();
       throw e;
@@ -709,7 +710,7 @@ class FoundationToolingTests {
     check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
       "hobber carriage sole pads are column mounts");
     var missingRole = false;
-    try new CastInsert() catch (error:Dynamic) missingRole = '$error'.indexOf("Missing component parameter")
+    try new CastInsert() catch (error:Exception) missingRole = '$error'.indexOf("Missing component parameter")
       >= 0;
     check(missingRole, "CastInsert requires an explicit role with no guide-seat fallback");
     var requiredSchema = CastInsert.parameters().filter(v -> v.name == "role")[0];
@@ -718,7 +719,7 @@ class FoundationToolingTests {
       default: false;
     }), "role choice has no default value");
     var rejectedRole = false;
-    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (e:Dynamic) rejectedRole = true;
+    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (e:Exception) rejectedRole = true;
     check(rejectedRole, "unknown source roles fail at the typed source parameter");
     equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
     equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");

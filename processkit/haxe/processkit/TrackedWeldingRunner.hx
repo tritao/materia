@@ -244,7 +244,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
           } else if (waiting > ALIGNMENT_TIMEOUT) throw "Measured welding start did not align within its deadline";
         case Igniting:
           track(distance, 0.0);
-          try sequence.update(eventSource()) catch (error:Dynamic) {
+          try sequence.update(eventSource()) catch (error:Exception) {
             if ('$error'.indexOf(WeldEngagementPolicy.ARC_ESTABLISHED) >= 0) {
               process.interruptNow(distance, "the arc did not establish");
               interrupt();
@@ -328,7 +328,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
             throw "the welder did not clear after tracked interruption";
         case Idle | Done | Failed:
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
     }
   }
@@ -454,8 +454,8 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
 
   function fail(message:String):Void {
     sequence.cancel();
-    try tracking.abort(message) catch (_:Dynamic) {}
-    try motion.abort() catch (_:Dynamic) {}
+    try tracking.abort(message) catch (_:Exception) {}
+    try motion.abort() catch (_:Exception) {}
     failureMessage = message;
     phase = Failed;
   }

@@ -39,7 +39,7 @@ class PositionStiffnessTests {
     }]);
     near(screw.at(_ -> 0.2), 1.0 / (1.0 / 3e8 + 1.0 / 2e8 + 0.3 / 1e7));
     var refused = false;
-    try belt.range(_ -> ({lower: -0.1, upper: 0.8})) catch (_:Dynamic) refused = true;
+    try belt.range(_ -> ({lower: -0.1, upper: 0.8})) catch (_:Exception) refused = true;
     if (!refused) throw "A span reaching its anchor must be rejected";
     var model = new robotkit.model.RobotModel("law round trip");
     var base = model.addLink(new robotkit.model.Link("base")), load = model.addLink(new robotkit.model.Link("load"));
@@ -59,7 +59,7 @@ class PositionStiffnessTests {
     coupling.validateStiffnessLaw(model.joints);
     x.limits.upper = 1.0;
     refused = false;
-    try coupling.validateStiffnessLaw(model.joints) catch (_:Dynamic) refused = true;
+    try coupling.validateStiffnessLaw(model.joints) catch (_:Exception) refused = true;
     if (!refused) throw "Editing joint travel must invalidate an unsafe cached planning envelope";
     coupling.setStiffnessLaw(shaftLaw, model.joints);
     coupling.validateStiffnessLaw(model.joints);

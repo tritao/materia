@@ -52,7 +52,7 @@ class CadSceneSmoke {
         > 0.000000001) throw "CAD recompute lost the edited diameter";
       changed.close();
       var guarded = CadPlateModel.decode(changedGraph), beforeFailure = guarded.encode(), failed = false;
-      try guarded.setMetres(CadPlateModel.HOLE_DIAMETER, 0.0) catch (_:Dynamic) failed = true;
+      try guarded.setMetres(CadPlateModel.HOLE_DIAMETER, 0.0) catch (_:Exception) failed = true;
       if (!failed
         || guarded.encode() != beforeFailure) throw "Failed CAD recompute did not retain the last valid graph";
       guarded.close();
@@ -110,7 +110,7 @@ class CadSceneSmoke {
       println("CAD SceneKit mesh smoke passed");
       scene.dispose();
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       println("CAD SceneKit mesh smoke failed: " + '$error');
       return 1;

@@ -22,7 +22,7 @@ class FoundationModelTests {
 
   static function rejects(fn:Void->Void, text:String):Void {
     var message = "";
-    try fn() catch (e:Dynamic) message = '$e';
+    try fn() catch (e:Exception) message = '$e';
     check(message.indexOf(text) >= 0, "Expected " + text + ", got " + message);
   }
 

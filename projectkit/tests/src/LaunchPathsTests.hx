@@ -58,7 +58,7 @@ class LaunchPathsTests {
       assertions++;
       if (std.fs.Files.metadata("p.json").isOk())
         throw "the working directory must not hold the file for this to prove anything";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(home).unwrap();
       std.process.Environment.setVariable(LaunchPaths.variable, saved == null ? "" : saved);
       throw error;

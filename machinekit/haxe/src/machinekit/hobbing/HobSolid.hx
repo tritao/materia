@@ -19,7 +19,7 @@ class HobSolid {
       var result = part.withoutNames();
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -141,7 +141,7 @@ class HobSolid {
           var clipped = moved.combineKept(blankPart, cadkit.modeling.Mode.Intersect);
           parts.push(clipped);
           trace("gash " + g + " clipped");
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           moved.close();
           throw e;
         }
@@ -159,7 +159,7 @@ class HobSolid {
       result = null;
       tools = [];
       return cut;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (section in sections) section.close();
       for (part in parts) if (!part.shape.isClosed()) part.close();
       for (tool in tools) if (!tool.shape.isClosed()) tool.close();

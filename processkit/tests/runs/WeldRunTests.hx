@@ -15,7 +15,7 @@ class WeldRunTests {
   }
 
   static function rejected(action:Void->Void):Bool {
-    try action() catch (_:Dynamic) return true;
+    try action() catch (_:Exception) return true;
     return false;
   }
 

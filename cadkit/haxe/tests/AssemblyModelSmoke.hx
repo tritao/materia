@@ -103,7 +103,7 @@ class AssemblyModelSmoke {
   static function throws(action:Void->Void, fragment:String):Void {
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ('$error'.indexOf(fragment) >= 0) return;
       throw error;
     }

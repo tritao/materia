@@ -43,7 +43,7 @@ class RobotOnlyRecoveryTests {
         println('Robot-only local recovery passed backend $backend');
         simulation.dispose();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.dispose();
         session.dispose();
         throw error;

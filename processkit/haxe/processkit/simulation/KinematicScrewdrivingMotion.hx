@@ -61,7 +61,7 @@ class KinematicScrewdrivingMotion implements ScrewdrivingMotion {
       var fraction = distance == 0 ? 1.0 : Math.min(1.0, speed * dt / distance);
       write(Transform3.from(current.translation().add(delta.scale(fraction)), goal.rotation()), dt);
       if (fraction == 1) target = null;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
       target = null;
     }

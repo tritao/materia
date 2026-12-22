@@ -97,7 +97,7 @@ class WorldCoreAndRecordingTests {
       "remote conversion preserves the publication clock policy");
     portable.pathClock = null;
     var clockLossRejected = false;
-    try portable.toWorld() catch (_:Dynamic) clockLossRejected = true;
+    try portable.toWorld() catch (_:Exception) clockLossRejected = true;
     check(clockLossRejected, "remote conversion refuses a lost required clock policy");
     var clockRecording = new RobotRecording();
     clockRecording.recordCommand(RobotCommand.ExecutionPlan(controlled));
@@ -118,7 +118,7 @@ class WorldCoreAndRecordingTests {
       [0.0, 0.0],
       [0.0, 0.0],
       [segment, new TrajectorySegment(Int64.ofInt(100000001), Int64.ofInt(100000000), [[0.1, 1.0], [-0.1, -1.0]])])
-    catch (_:Dynamic) gapRejected = true;
+    catch (_:Exception) gapRejected = true;
     check(gapRejected, "execution plan rejects a one-nanosecond segment gap");
     var eventRejected = false;
     try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
@@ -135,7 +135,7 @@ class WorldCoreAndRecordingTests {
       null,
       null,
       false,
-      [new ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]) catch (_:Dynamic)
+      [new ProcessTimedEvent(Int64.ofInt(100000001), "test", ProcessEventValue.Digital(true))]) catch (_:Exception)
       eventRejected = true;
     check(eventRejected, "execution plan rejects an event beyond its payload duration");
     var recording = new RobotRecording();
@@ -203,7 +203,7 @@ class WorldCoreAndRecordingTests {
     Thread.spawn("RobotWorldTests", () -> {
       try {
         world.robotIds();
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         rejected = true;
       }
       world.enqueue(RobotWorldEvent.RobotChanged("owner-test"));
@@ -475,13 +475,13 @@ class WorldCoreAndRecordingTests {
     var corruptSensor = robotkit.recording.RobotRecordingCodec.sensor(camera, "robot-a");
     corruptSensor.mountPosition = [0.0, 0.0];
     var decodeError = "";
-    try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Dynamic) decodeError =
+    try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Exception) decodeError =
       '$error';
     check(decodeError.indexOf("mount dimensions") >= 0, "recorded sensor mount position requires three finite values");
     corruptSensor.mountPosition = [0.0, 0.0, 0.0];
     corruptSensor.mountRotation = [0.0, 0.0, 0.0, 2.0];
     decodeError = "";
-    try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Dynamic) decodeError =
+    try robotkit.recording.RobotRecordingCodec.readSensor(corruptSensor) catch (error:Exception) decodeError =
       '$error';
     check(decodeError.indexOf("unit quaternion") >= 0, "recorded sensor mount rotation requires unit length");
     var first = new RobotSnapshot("robot-a",
@@ -500,7 +500,7 @@ class WorldCoreAndRecordingTests {
     var corruptSnapshot = robotkit.recording.RobotRecordingCodec.snapshot(first);
     corruptSnapshot.positions = [Math.sqrt(-1.0)];
     decodeError = "";
-    try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Dynamic) decodeError =
+    try robotkit.recording.RobotRecordingCodec.readSnapshot(corruptSnapshot) catch (error:Exception) decodeError =
       '$error';
     check(decodeError.indexOf("not finite") >= 0, "recorded snapshot rejects non-finite joint values");
     var second = new RobotSnapshot("robot-b",
@@ -545,13 +545,13 @@ class WorldCoreAndRecordingTests {
     if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = std.fs.Files.workingDirectory().toString()
       + "/fixtures/recording-v5.mcap";
     var v5Error = "";
-    try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = '$error';
+    try McapRecordingReader.load(v5Path) catch (error:Exception) v5Error = '$error';
     check(v5Error.indexOf("schema version is not 9") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
     var fixtureRoot = v5Path.substr(0, v5Path.lastIndexOf("/") + 1);
     var mismatchPath = fixtureRoot + "recording-schema-mismatch.mcap";
     var mismatch = new McapRecordingReader(mismatchPath, null, true);
     var schemaError = "";
-    try mismatch.next() catch (error:Dynamic) schemaError = '$error';
+    try mismatch.next() catch (error:Exception) schemaError = '$error';
     mismatch.close();
     check(schemaError.indexOf("schema mismatch") >= 0, "strict Haxe reader rejects an embedded schema mismatch");
     mismatch = new McapRecordingReader(mismatchPath);

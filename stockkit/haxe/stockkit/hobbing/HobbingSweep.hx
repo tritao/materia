@@ -106,7 +106,7 @@ class HobbingSweep {
         havePrevious = true;
       }
       throw "hob sweep did not converge at the requested arc tolerance";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.restore(initial);
       initial.dispose();
       previous.dispose();
@@ -214,7 +214,7 @@ class HobbingSweep {
         havePrevious = true;
       }
       throw "multi-stock hob sweep did not converge at the requested arc tolerance";
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (i in 0...stocks.length) {
         stocks[i].restore(initial[i]);
         initial[i].dispose();

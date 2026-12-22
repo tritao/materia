@@ -153,7 +153,7 @@ class PoseFusionLocalization implements Localization {
     }
     try {
       referenceFromOdometry = frames.lookup(referenceFrame, odometryReference);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       // Without a known transform, publish Invalid until an absolute pose arrives.
     }
   }

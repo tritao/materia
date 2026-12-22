@@ -15,7 +15,7 @@ class PressRamStandstillTests {
 
   static function rejects(work:Void->Void, message:String):Void {
     var rejected = false;
-    try work() catch (_:Dynamic) rejected = true;
+    try work() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
 

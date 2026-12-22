@@ -5,7 +5,7 @@ class CabinetProcessTests {
   }
   static function refuses(action:Void->Void):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, "Malformed process input must refuse");
   }
   public static function main():Void {

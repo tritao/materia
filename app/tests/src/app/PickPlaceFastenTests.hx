@@ -248,7 +248,7 @@ import robotkit.world.RobotWorld;
         printProgress('Assembly cell passed backend $backend, housing-only $housingOnly at ${clock.simulationTime()}');
         simulation.dispose();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.dispose();
         session.dispose();
         throw error;
@@ -369,7 +369,7 @@ import robotkit.world.RobotWorld;
       printProgress('Unload diagnostic passed backend $backend at ${clock.simulationTime()}');
       simulation.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -424,7 +424,7 @@ import robotkit.world.RobotWorld;
       printProgress('Housing missing-part and local-retry checks passed backend $backend');
       simulation.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;

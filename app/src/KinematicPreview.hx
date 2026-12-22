@@ -76,7 +76,7 @@ class KinematicPreview implements Observable {
       var reset = resetMaterial;
       if (reset != null) reset();
       present(initial.copy());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       replay.dispose();
       throw error;
     }
@@ -142,7 +142,7 @@ class KinematicPreview implements Observable {
         apply(sample);
         if (std.time.Clock.unixTime() >= until) break;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       playing = false;
     }

@@ -62,7 +62,7 @@ class BoardEnvelopeTests {
       "4 mm of room under the wall:\n" + text);
     check(text.indexOf('"bottom"') >= 0 && text.indexOf('"wall-bottom') < 0, "nothing below the board");
     var refused = false;
-    try BoardEnvelope.write(sample(true), spec()) catch (_:Dynamic) refused = true;
+    try BoardEnvelope.write(sample(true), spec()) catch (_:Exception) refused = true;
     check(refused, "an interior cut-out that is not a declared hole is refused");
     pendantRecord();
   }

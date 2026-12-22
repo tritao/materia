@@ -823,7 +823,7 @@ class MotionSystem {
         ? robotkit.execution.ExecutionPlanPurpose.Jog : robotkit.execution.ExecutionPlanPurpose.Program,
         jointPositionTolerances),
         (first, last, error) -> 'plan chunk [$first,$last] of ${trajectoryValue.segments().length}: $error');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.reject();
       throw error;
     }

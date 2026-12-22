@@ -138,7 +138,7 @@ class ManipulatorProjectTests {
       "a free part leaves the assembly robot without its mass or its link");
     var message = "";
     try AssemblySimulationBridge.toRobotModel(definition,
-      physical, null, ["turret"]) catch (error:Dynamic) message = '$error';
+      physical, null, ["turret"]) catch (error:Exception) message = '$error';
     check(message.indexOf("cannot be joined") >= 0, "a joined part cannot be freed: " + message);
   }
 
@@ -464,7 +464,7 @@ class ManipulatorProjectTests {
         + " s; " + Math.round(bytes / measuredTicks) + " bytes per execution tick; " + planned + " plans, no stalls");
       simulation.clear();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.clear();
       session.dispose();
       throw error;
@@ -1032,7 +1032,7 @@ class ManipulatorProjectTests {
       var runner = make();
       check(Math.abs(runner.home[0] - 3.0) < 0.001, "handling retains its current external station");
       checkTrackArmPath(simulation, mission, runner.motion);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.clear();
       session.dispose();
       throw error;

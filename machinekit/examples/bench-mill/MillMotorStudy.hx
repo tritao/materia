@@ -162,7 +162,7 @@ class MillMotorStudy {
       MachineKitRecipes.forget(document);
       document.close();
       return bytes;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       MachineKitRecipes.forget(document);
       document.close();
       throw e;

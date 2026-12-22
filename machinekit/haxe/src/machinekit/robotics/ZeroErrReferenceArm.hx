@@ -183,7 +183,7 @@ class ZeroErrReferenceArm extends MachineAssembly {
       addMemberConnector("toolFlange", "toolFace", AssemblyFrames.alongY(0, 0, 0, 0, -1, 0));
       exposeConnector("floor", "base", "floor");
       exposeConnector("toolFace", "toolFlange", "toolFace");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }

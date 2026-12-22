@@ -51,7 +51,7 @@ class CabinetBackplateAssembly {
       }
       createdRecipe = new CabinetRecipeExecution(layout.product, owner);
       createdHarnesses = new CabinetHarnessExecution(layout.product, owner, createdRecipe);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       owner.dispose();
       throw error;
     }

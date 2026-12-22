@@ -54,7 +54,7 @@ class BuildLine {
       var result = builder.finish();
       builder.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }

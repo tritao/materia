@@ -146,7 +146,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     [])]);
   function fails(action:Void->Void, fragment:String):Void {
     var failure = "";
-    try action() catch (error:Dynamic) failure = '$error';
+    try action() catch (error:Exception) failure = '$error';
     check(failure.indexOf(fragment) >= 0, 'expected "$fragment", got "$failure"');
   }
 
@@ -181,7 +181,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
           1e-9);
       }
       near(origin, 202, "both sections preserve total feed despite large authored process increments", 1e-9);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compiled.dispose();
       throw error;
     }
@@ -212,7 +212,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
         0,
         "retreat still reaches its geometric target",
         1e-9);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compiled.dispose();
       throw error;
     }

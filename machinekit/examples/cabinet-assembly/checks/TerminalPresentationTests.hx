@@ -49,7 +49,7 @@ class TerminalPresentationTests {
       }
       println("Terminal presentation: actual small-gripper exchange, pickup/capture and placement clear the empty preceding trays in the full cabinet source.");
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

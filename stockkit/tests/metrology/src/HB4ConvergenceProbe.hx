@@ -179,7 +179,7 @@ class HB4ConvergenceProbe {
         new JsonField("maxArcChangeMm", Number(report.maxArcChange)),
         new JsonField("seconds", Number(std.time.Clock.unixTime() - began))
       ])));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       save(Object(JsonObject.of([
         new JsonField("phase", Text("result")),
         new JsonField("converged", Bool(false)),

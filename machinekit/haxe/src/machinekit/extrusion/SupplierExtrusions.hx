@@ -51,7 +51,7 @@ class SupplierExtrusions {
       var result = sketch.extrude(length);
       close();
       return result;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       close();
       throw failure;
     }

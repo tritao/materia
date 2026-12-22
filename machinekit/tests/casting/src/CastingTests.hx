@@ -26,7 +26,7 @@ class CastingTests {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
 
@@ -126,7 +126,7 @@ class CastingTests {
         part: insert,
         openings: [CastingPatterns.face("body.z-max")],
         pose: F.translation(80, 0, 90)
-      }]) catch (error:Dynamic) breakout = '$error';
+      }]) catch (error:Exception) breakout = '$error';
     check(breakout.indexOf("Undeclared casting breakout: insert-seat body.x-max") >= 0,
       "source insert recess openings are declared by the caller");
     var foundation = new MineralFoundation(v, placements);

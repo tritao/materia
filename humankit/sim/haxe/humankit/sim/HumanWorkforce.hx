@@ -67,7 +67,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       simulation:Simulation):HumanWorkforce {
     var workforce = new HumanWorkforce(scene);
     try workforce.populate(session,
-      workers, targets, objectsById, robotIds, robotModels, simulation) catch (failure:Dynamic) {
+      workers, targets, objectsById, robotIds, robotModels, simulation) catch (failure:Exception) {
       workforce.dispose();
       throw failure;
     }
@@ -88,7 +88,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       try {
         var rig = HumanoidRig.detect(asset);
         character = new HumanCharacter(scene.runtimeContentScene(), asset, rig, null, record.id);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         asset.dispose();
         throw error;
       }
@@ -132,7 +132,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
           return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
         }, radius);
       }
-      try worker.runSpec(HumanJobSpec.parse(data.job), targets, objectsById) catch (failure:Dynamic) {
+      try worker.runSpec(HumanJobSpec.parse(data.job), targets, objectsById) catch (failure:Exception) {
         var failed = new HumanJob().add(new Wait(1.0));
         worker.run(failed);
         failed.abort('Invalid worker job: $failure');

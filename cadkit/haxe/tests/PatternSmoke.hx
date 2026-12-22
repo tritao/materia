@@ -61,7 +61,7 @@ class PatternSmoke {
 
     var committedLinearCut = document.result();
     var failed = false;
-    try count.set(3.5) catch (error:Dynamic) failed = true;
+    try count.set(3.5) catch (error:Exception) failed = true;
     check(failed && count.value == 5 && document.result() == committedLinearCut,
       "linear count rejects non-integers atomically");
     var restored = DocumentCodec.decode(DocumentCodec.encode(document));
@@ -171,7 +171,7 @@ class PatternSmoke {
     restoredVentilation.close();
     var committedVentilation = ventilationExample.finish.currentShape();
     var failedResize = false;
-    try ventilationExample.resize(30, 7, 10) catch (error:Dynamic) failedResize = true;
+    try ventilationExample.resize(30, 7, 10) catch (error:Exception) failedResize = true;
     check(failedResize && ventilationExample.finish.currentShape() == committedVentilation,
       "failed patterned enclosure edit preserves committed geometry");
     ventilationExample.close();
@@ -242,7 +242,7 @@ class PatternSmoke {
     var committedMirror = mirrorDocument.result();
     downstreamFillet.radius.set(100);
     var mirrorFailure = false;
-    try mirrorDocument.recompute() catch (error:Dynamic) mirrorFailure = true;
+    try mirrorDocument.recompute() catch (error:Exception) mirrorFailure = true;
     check(mirrorFailure && mirrorDocument.result() == committedMirror,
       "downstream mirror failure preserves committed geometry");
     mirrorDocument.close();

@@ -53,7 +53,7 @@ class WelderBindingTests {
     values[0] = Digital(false);
     values[1] = Analog(-1.0);
     var rejected = false;
-    try binding.update(0.05, read) catch (_:Dynamic) rejected = true;
+    try binding.update(0.05, read) catch (_:Exception) rejected = true;
     if (!rejected) throw "Binding accepted an invalid process setpoint";
     runtimePublication();
     trace("Welder channel binding: transitions, polling, safe outputs and invalid setpoints passed");
@@ -94,7 +94,7 @@ class WelderBindingTests {
     if (frame.values.get(4) != 2.0 || std.Int64.toInt(frame.sequence) != 2 || supply.arcs[supply.arcs.length - 1]
       || supply.wires[supply.wires.length - 1] != 0.0) throw "Supply fault did not publish or safe outputs";
     var rejected = false;
-    try bridge.update(0.02, std.Int64.ofInt(50)) catch (_:Dynamic) rejected = true;
+    try bridge.update(0.02, std.Int64.ofInt(50)) catch (_:Exception) rejected = true;
     if (!rejected) throw "Supply bridge accepted a backward source clock";
     runtime.dispose();
   }

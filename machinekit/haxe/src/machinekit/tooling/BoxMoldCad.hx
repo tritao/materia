@@ -73,7 +73,8 @@ class BoxMoldCad {
       for (c in materia.casting.CastingCavities.derive(p.document.input.envelope,
         p.document.input.features)) for (piece in materia.casting.CastingCavities.prisms(c)) {
         var local = Part.prism([for (v in piece.profile) new Vector(v.x, v.y)], 0, piece.height);
-        try items.push(PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, piece.pose))) catch (e:Dynamic)
+        try items.push(PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, piece.pose)))
+        catch (e:Exception)
           {
           local.close();
           throw e;
@@ -234,13 +235,13 @@ class BoxMoldCad {
             materia.tooling.casting.DatumFixtures.validatePanelSeal(p, record);
           }
           cut.close();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           cut.close();
           throw e;
         }
       }
       envelope.close();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       envelope.close();
       throw e;
     }
@@ -291,7 +292,7 @@ class BoxMoldCad {
         if (volume > 1e-5) throw "Uncovered mold boundary face " + k;
         for (seal in seals) seal.close();
         slab.close();
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (seal in seals) seal.close();
         slab.close();
         throw e;
@@ -312,7 +313,7 @@ class BoxMoldCad {
       if (difference > 1e-5) throw "Reconstructed casting differs from source";
       original.close();
       rebuilt.close();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       original.close();
       rebuilt.close();
       throw e;
@@ -433,7 +434,7 @@ class BoxMoldCad {
         reconstructedVolumeMm3: rebuiltVolume,
         assemblyMotions: assemblyMotions
       };
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (part in parts) part.close();
       throw e;
     }

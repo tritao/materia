@@ -61,14 +61,14 @@ class BendingCarriedClearanceChecks {
         "a non-root sheet wall hits while the mounted arm and tool remain clear");
       check(!carried.edgeClear(start, finish),
         "continuous certification rejects the carried-wall crossing between clear endpoints");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       carried.dispose();
       throw error;
     }
     carried.dispose();
     var fixed = new BendingReachClearance(arm, start, Transform3.identity(), [], stock, fixture);
     try check(fixed.edgeClear(start, finish), "a fixture-held sheet stays fixed for released-tool checks")
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       fixed.dispose();
       throw error;
     }
@@ -76,14 +76,14 @@ class BendingCarriedClearanceChecks {
     var missingWall = BendingReachClearance.carrying(arm, start, Transform3.identity(), [], [stock[0]], fixture);
     try check(missingWall.edgeClear(start, finish),
       "the obstruction is on the other wall, so checking only the root misses it")
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       missingWall.dispose();
       throw error;
     }
     missingWall.dispose();
     var free = BendingReachClearance.carrying(arm, start, Transform3.identity(), [], stock);
     try check(free.edgeClear(start, finish), "complete carried material certifies when the obstacle is removed")
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       free.dispose();
       throw error;
     }
@@ -110,7 +110,7 @@ class BendingCarriedClearanceChecks {
       var empty = BendingReachClearance.carrying(arm, start, Transform3.identity(), [],
         [new PressCollisionBody(SheetWall(1), [], 0)]);
       empty.dispose();
-    } catch (failure:Dynamic) emptyRejected = '$failure'.indexOf("no material pieces") >= 0;
+    } catch (failure:Exception) emptyRejected = '$failure'.indexOf("no material pieces") >= 0;
     check(emptyRejected, "an empty material decomposition cannot certify carried stock");
     println('Bending carried clearance checks passed ($checks assertions)');
   }

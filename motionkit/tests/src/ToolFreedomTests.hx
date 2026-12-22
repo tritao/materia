@@ -187,7 +187,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     try compiler.compile(new MotionProgram([MotionOp.MoveL(target, "work", 0.1, Blend.ExactStop,
       OrientationPolicy.Fixed)]),
       seed,
-      Int64.ofInt(30)) catch (error:Dynamic) diagnostic = '$error';
+      Int64.ofInt(30)) catch (error:Exception) diagnostic = '$error';
     check(diagnostic.indexOf("orientation residual") >= 0,
       "A fixed-orientation MoveL cannot silently discard a tilted endpoint");
     var path = new PosePath("work",
@@ -199,7 +199,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       0.1)]);
     diagnostic = "";
     try compiler.compile(new MotionProgram([MotionOp.FollowPath(path,
-      "work", 0.1, [])]), seed, Int64.ofInt(31)) catch (error:Dynamic) diagnostic = '$error';
+      "work", 0.1, [])]), seed, Int64.ofInt(31)) catch (error:Exception) diagnostic = '$error';
     check(diagnostic.indexOf("orientation residual") >= 0 && diagnostic.indexOf("position residual") >= 0,
       'Unreachable fixed tilt names both hard residuals: $diagnostic');
     check(solver.solveDifferential(seed, new Twist6(1, 0, 0, 0.4, 0, 0), null, OrientationPolicy.Fixed) == null,

@@ -64,7 +64,7 @@ import tests.HeadlessEditorProfile.Target;
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
-      catch (error:Dynamic) throw "Mission retention " + action + "/" + cycle + ": " + '$error';
+      catch (error:Exception) throw "Mission retention " + action + "/" + cycle + ": " + '$error';
     }
     function text(value:String):Null<RenderNode> {
       var root = editor.ui.root, found:Null<RenderNode> = null;
@@ -191,7 +191,7 @@ import tests.HeadlessEditorProfile.Target;
         step("mission-cleared", cycle);
         if (text("This project has no mission.") == null) throw "Cleared mission kept old content";
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }

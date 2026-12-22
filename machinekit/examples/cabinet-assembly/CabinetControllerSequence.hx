@@ -176,7 +176,7 @@ class CabinetControllerSequence {
     var selectedJobs = resolve(ids);
     requireSeated(selectedJobs, scene, exchange);
     if (validate != null) for (selected in selectedJobs) validate(selected);
-    try execute(selectedJobs, completed == null ? onCompleted : completed) catch (error:Dynamic) {
+    try execute(selectedJobs, completed == null ? onCompleted : completed) catch (error:Exception) {
       failed = true;
       throw error;
     }

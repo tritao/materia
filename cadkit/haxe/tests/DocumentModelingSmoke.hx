@@ -117,7 +117,7 @@ class DocumentModelingSmoke {
     transaction.commit();
     try {
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:RecomputeError = cast error;
       failed = failure.feature.toInt() == offset.id.toInt();
     }
@@ -133,7 +133,7 @@ class DocumentModelingSmoke {
     try {
       var values = ambiguous.resolve(shapeOf(box));
       for (value in values) value.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:ParametricError = cast error;
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
@@ -143,7 +143,7 @@ class DocumentModelingSmoke {
     try {
       var values = missing.resolve(shapeOf(box));
       for (value in values) value.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:ParametricError = cast error;
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
@@ -174,7 +174,7 @@ class DocumentModelingSmoke {
     reported = false;
     try {
       splitDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:RecomputeError = cast error;
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
@@ -189,7 +189,7 @@ class DocumentModelingSmoke {
     reported = false;
     try {
       splitDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:RecomputeError = cast error;
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
@@ -224,7 +224,7 @@ class DocumentModelingSmoke {
     failed = false;
     try {
       plate.resize(-1, 60, 70, 40);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failed = true;
     }
     check(failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
@@ -254,7 +254,7 @@ class DocumentModelingSmoke {
     try {
       var bad = DocumentCodec.decode(serialized.replace('"position":"max"', '"position":"unknown"'));
       bad.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failed = true;
     }
     check(failed, "invalid serialized selector");
@@ -262,7 +262,7 @@ class DocumentModelingSmoke {
     try {
       var bad = DocumentCodec.decode(serialized.replace('"sections":[2,3]', '"sections":[2,999]'));
       bad.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failed = true;
     }
     check(failed, "missing loft dependency");

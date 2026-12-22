@@ -32,10 +32,10 @@ class JointMotionTests {
     check(motion.completed() && q[0] == 1 && q[1] == 2 && certificates == 1,
       "Playback must reach its certified endpoint without per-tick IK or recertification");
     var refused = false;
-    try motion.move(target(4, 0), false) catch (_:Dynamic) refused = true;
+    try motion.move(target(4, 0), false) catch (_:Exception) refused = true;
     check(refused && q[0] == 1 && q[1] == 2, "A refused edge cannot move its joint owner");
     refused = false;
-    try motion.move(target(Math.NaN, 0), false) catch (_:Dynamic) refused = true;
+    try motion.move(target(Math.NaN, 0), false) catch (_:Exception) refused = true;
     check(refused && q[0] == 1, "Nonfinite IK endpoints must be refused before certification");
     motion.move(target(0, 0), false);
     motion.update(0.2);
@@ -145,7 +145,7 @@ class JointMotionTests {
         if (fault == "state-change") state[1] = 0.01;
       }, [1, 1], 0.1, null, (_, _, _) -> [[0.0, 0.0], [0.0, 1.0], fault == "endpoint" ? [2.0, 0.0] : [1.0, 0.0]]);
       var failed = false;
-      try refusedRoute.move(target(1, 0), false) catch (_:Dynamic) failed = true;
+      try refusedRoute.move(target(1, 0), false) catch (_:Exception) failed = true;
       check(failed && count == 0,
         "Changed endpoints, blocked later edges and changed state must refuse before playback");
     }

@@ -37,7 +37,7 @@ class SheetNamedEdgeSmoke {
           face.close();
           return selected;
         }
-      } catch (_:Dynamic) {}
+      } catch (_:Exception) {}
       face.close();
     }
     throw 'no side face $wall:$identity';
@@ -90,7 +90,7 @@ class SheetNamedEdgeSmoke {
     var missingBase = missing.sheetBase(missing.polygonSketch(outline()), SheetDemoParts.materialA());
     missing.output(missing.sheetFlange(missingBase, [{wall: 1, identity: "sketch:e9"}], 10, Math.PI / 2, 2));
     var failed = false;
-    try missing.finish().close() catch (_:Dynamic) failed = true;
+    try missing.finish().close() catch (_:Exception) failed = true;
     check(failed, "a name the wall does not have is an error");
     named.close();
     println('SheetNamedEdgeSmoke: $checks checks');

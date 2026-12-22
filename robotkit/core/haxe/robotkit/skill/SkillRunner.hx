@@ -31,8 +31,6 @@ class SkillRunner {
       acceptStatus(skill, skill.status());
     } catch (error:Exception) {
       failAndStop(skill, error.message);
-    } catch (error:Dynamic) {
-      failAndStop(skill, '$error');
     }
     return currentStatus;
   }
@@ -49,8 +47,6 @@ class SkillRunner {
       acceptStatus(skill, skill.update(snapshot, durationSeconds));
     } catch (error:Exception) {
       failAndStop(skill, error.message);
-    } catch (error:Dynamic) {
-      failAndStop(skill, '$error');
     }
     return currentStatus;
   }
@@ -70,8 +66,6 @@ class SkillRunner {
       }
     } catch (error:Exception) {
       failAndStop(skill, error.message);
-    } catch (error:Dynamic) {
-      failAndStop(skill, '$error');
     }
   }
 
@@ -115,8 +109,6 @@ class SkillRunner {
       }) skill.cancel();
     } catch (error:Exception) {
       secondaryCancelError = error.message;
-    } catch (error:Dynamic) {
-      secondaryCancelError = '$error';
     }
     var primary = message == null || message.length == 0 ? "Skill failed" : message;
     var detail = secondaryCancelError == null || secondaryCancelError.length == 0

@@ -17,7 +17,7 @@ import spatialkit.Vec2;
 /** Review outputs only. Existing CadKit writers render the exact panel operations. */
 class CastingMoldExport {
   static function step(path:String, part:cadkit.modeling.Part):Void {
-    try part.shape.exportStep(path) catch (e:Dynamic) {
+    try part.shape.exportStep(path) catch (e:Exception) {
       part.close();
       throw e;
     }
@@ -80,12 +80,12 @@ class CastingMoldExport {
       step(dir + "/" + volume.id + ".step", part);
     }
     var casting = CastingMoldCad.reconstructed(p);
-    try casting.shape.exportStep(dir + "/reconstructed-casting.step") catch (error:Dynamic) {
+    try casting.shape.exportStep(dir + "/reconstructed-casting.step") catch (error:Exception) {
       casting.close();
       throw error;
     }
     var sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>;
-    try sourceFeatures = MoldSceneSources.features(p, casting) catch (error:Dynamic) {
+    try sourceFeatures = MoldSceneSources.features(p, casting) catch (error:Exception) {
       casting.close();
       throw error;
     }
@@ -132,7 +132,7 @@ class CastingMoldExport {
   public static function artifact(plan:CastingMoldPlan):std.bytes.Bytes {
     var casting = CastingMoldCad.reconstructed(plan);
     var sourceFeatures:Array<materia.project.SceneSourceMap.SceneSourceFeature>;
-    try sourceFeatures = MoldSceneSources.features(plan, casting) catch (error:Dynamic) {
+    try sourceFeatures = MoldSceneSources.features(plan, casting) catch (error:Exception) {
       casting.close();
       throw error;
     }

@@ -120,7 +120,7 @@ class TimedPathSeries {
     try {
       for (range in selected) owned.push(new RetainedPathLaw(range.timed.retainLaw(), range.begin, range.end));
       return new PathTimingSnapshot(owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
     }
@@ -151,7 +151,7 @@ class TimedPathSeries {
       result.selectedJoints = ranges[0].timed.outputJoints();
       for (range in ranges) range.timed.trajectory.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       joined.dispose();
       throw error;
     }

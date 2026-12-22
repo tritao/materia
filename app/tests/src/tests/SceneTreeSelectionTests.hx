@@ -131,7 +131,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       root = ui.submit(tree, frame);
       check(selected(root, "project:cover"), "viewport selection replaces a selected group");
       check(!scene.document.isDirty, "selection and expansion never dirty the document");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       scene.dispose();
       fonts.dispose();

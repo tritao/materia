@@ -37,7 +37,7 @@ class SheetHemSmoke {
     var refused = false;
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (failure != null) refused = failure.code == code;
     }
@@ -66,7 +66,7 @@ class SheetHemSmoke {
       try {
         var edge = SheetEdgeReference.fromFace(graph, face);
         if (edge.identity == "sketch:edge1") return face;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;

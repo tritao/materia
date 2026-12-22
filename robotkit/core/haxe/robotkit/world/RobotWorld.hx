@@ -47,7 +47,7 @@ class RobotWorld {
     try {
       if (robotMap.exists(robot.id())) throw 'RobotWorld already contains "${robot.id()}"';
       robotMap.set(robot.id(), robot);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       robot.setChangeListener(null);
       throw error;
     }

@@ -92,7 +92,7 @@ class RecordingBuilderSmoke {
     var builder = new DocumentBuilder();
     try {
       builder.unsupported("variable-radius fillet");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure:ParametricError = cast error;
       rejected = failure.message.contains("cannot be recorded");
     }
@@ -104,7 +104,7 @@ class RecordingBuilderSmoke {
       DocumentBuilder.build(value -> {
         value.dimension("unused", 1);
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       rejected = true;
     }
     check(rejected, "unbound dimension rejection");
@@ -124,12 +124,12 @@ class RecordingBuilderSmoke {
         failedBuilder = value;
         value.unsupported("test operation");
       });
-    } catch (error:Dynamic) {}
+    } catch (error:Exception) {}
     var closedRejected = false;
     try {
       var closedBuilder:DocumentBuilder = cast failedBuilder;
       closedBuilder.dimension("late", 1);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closedRejected = true;
     }
     check(closedRejected, "failed builder cleanup");

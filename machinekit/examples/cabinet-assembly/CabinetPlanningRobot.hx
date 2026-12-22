@@ -80,7 +80,7 @@ class CabinetPlanningRobot {
       if (solved == null) solved = ToolAxisReach.solveFrame(state, joints, limits, target, arm.ready(),
         "arm/toolFlange", "face");
     }
-      catch (error:Dynamic) {
+      catch (error:Exception) {
       restore();
       throw error;
     }

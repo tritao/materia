@@ -84,13 +84,13 @@ class LiftingSourceTests {
           var overlap = world.intersect(datum), volume = overlap.volume();
           overlap.close();
           check(volume < 1e-5, "native bed/datum pair has no interior overlap: " + fixture.insertId + " " + volume);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           datum.close();
           throw error;
         }
         datum.close();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.close();
       throw error;
     }
@@ -103,7 +103,7 @@ class LiftingSourceTests {
       missing.close();
       excess.close();
       check(difference < 1e-5, "sealed fixture clearance bores are not resin: " + difference);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       source.close();
       rebuilt.close();
       throw error;

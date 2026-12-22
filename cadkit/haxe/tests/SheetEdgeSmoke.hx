@@ -88,7 +88,7 @@ class SheetEdgeSmoke {
           check(sheet.wall(edge.wall).outline.segment(at.loop, at.segment).isLine(),
             "folded side maps to a straight segment");
           sides++;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if (!(error is SheetDiagnosis)) {
             face.close();
             shape.close();

@@ -63,7 +63,7 @@ class MobileWelderChecks {
           other.part,
           other.box) > 1) throw 'Equipment ${equipment.id} intersects ${other.id}';
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (entry in placed) entry.part.close();
       parts.close();
       throw error;
@@ -98,14 +98,14 @@ class MobileWelderChecks {
       scene.assemblyState,
       ["work/upright"],
       null,
-      scene.mobileBase) catch (_:Dynamic) rejected = true;
+      scene.mobileBase) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
     var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
     var wanted = wrong.robot;
     wrong.robot = "robot/arm";
     rejected = false;
     try AssemblySimulationBridge.toRobotModel(definition,
-      physical, scene.assemblyState, null, null, wrong) catch (_:Dynamic) rejected = true;
+      physical, scene.assemblyState, null, null, wrong) catch (_:Exception) rejected = true;
     wrong.robot = wanted;
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
     var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast scene.robotTools[0].torch;

@@ -126,7 +126,7 @@ class PressFingerContactTests {
       var released = runtime.snapshot();
       check(released.q.get(0) < -0.006 && signal(released) == 0, "removing stock lets gravity reset the switch");
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

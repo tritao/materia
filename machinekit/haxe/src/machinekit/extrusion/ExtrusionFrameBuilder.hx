@@ -115,7 +115,7 @@ class ExtrusionFrameBuilder {
       MachineKitRecipes.forget(document);
       document.close();
       return artifact;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       MachineKitRecipes.forget(document);
       document.close();
       throw failure;

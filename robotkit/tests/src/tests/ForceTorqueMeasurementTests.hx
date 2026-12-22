@@ -43,7 +43,7 @@ class ForceTorqueMeasurementTests {
   static function rejected(action:Void->ForceTorqueMeasurement):Bool {
     try {
       var value = action();
-    } catch (_:Dynamic) return true;
+    } catch (_:Exception) return true;
     return false;
   }
   public static function run():Int {

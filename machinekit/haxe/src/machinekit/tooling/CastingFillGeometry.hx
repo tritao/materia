@@ -50,7 +50,7 @@ class CastingFillGeometry {
       var result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -90,7 +90,7 @@ class CastingFillGeometry {
       scope.close();
       heightsCache = result.copy();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -168,7 +168,7 @@ class CastingFillGeometry {
         return 0;
       });
       return parts;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (!region.shape.isClosed()) region.close();
       for (part in parts) part.close();
       throw error;
@@ -190,7 +190,7 @@ class CastingFillGeometry {
         var point = vertex.position();
         vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) Math.fround(value * 1e6) / 1e6]);
         vertex.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         vertex.close();
         throw error;
       }
@@ -229,7 +229,7 @@ class CastingFillGeometry {
       var result = points[0];
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -283,14 +283,14 @@ class CastingFillGeometry {
           }
           var bounds = face.shape.bounds(), a = bounds.get_min(), b = bounds.get_max();
           result.push({widthMm: Math.min(b.get_x() - a.get_x(), b.get_y() - a.get_y()), face: face});
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if (!face.shape.isClosed()) face.close();
           throw error;
         }
       }
       refined.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (!refined.shape.isClosed()) refined.close();
       for (item in result) item.face.close();
       throw error;

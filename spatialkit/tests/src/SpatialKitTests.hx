@@ -24,7 +24,7 @@ class SpatialKitTests {
 
   static function rejects(action:Void->Void, message:String):Void {
     var threw = false;
-    try action() catch (_:Dynamic) threw = true;
+    try action() catch (_:Exception) threw = true;
     check(threw, message);
   }
 

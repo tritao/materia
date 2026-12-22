@@ -105,7 +105,7 @@ import std.Int64;
   }
 
   static function throwsWith(action:Void->Void):String {
-    try action() catch (error:Dynamic) return '$error';
+    try action() catch (error:Exception) return '$error';
     return "";
   }
 

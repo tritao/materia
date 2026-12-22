@@ -115,7 +115,7 @@ class GearRackRun extends MachineComponent {
       for (i in 0...count) parts.push(Solids.named(raw.translated(new cadkit.modeling.Vector(0, 0,
         i * section.spec.lengthMm)), "section" + (i + 1)));
       raw.close();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       raw.close();
       for (p in parts) p.close();
       throw e;
@@ -126,7 +126,7 @@ class GearRackRun extends MachineComponent {
       var result = new Part(cadkit.Shape.compound([for (p in parts) p.shape]));
       for (p in parts) p.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in parts) if (!p.shape.isClosed()) p.close();
       throw e;
     }

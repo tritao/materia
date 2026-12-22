@@ -84,7 +84,7 @@ class HobbingErrorTests {
     try {
       for (pass in passes) sweep.cutPass(stock, t -> source.apply(t, ideal.axesAt(t)), pass, 0.0001 / 16, 0.001, knots);
       direct = GearMeasurement.fromRings(stock, spec, inspection);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       sweep.dispose();
       stock.dispose();
       throw e;
@@ -129,7 +129,7 @@ class HobbingErrorTests {
     var rejected = false;
     try {
       cross.boundaries(0, 0);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       rejected = true;
     }
     check(rejected, "uncomputed circles cannot be read as cut geometry");
@@ -219,7 +219,7 @@ class HobbingErrorTests {
         reports.push(report);
         check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
           "real endpoint cuts resolve face coverage warning");
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         sweep.dispose();
         for (part in covered.stocks) part.dispose();
         throw e;

@@ -158,7 +158,7 @@ class MachineKitRecipes {
       var text = DocumentCodec.encode(fresh);
       fresh.close();
       return {text: text, changed: changed};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fresh.close();
       throw error;
     }
@@ -275,7 +275,7 @@ class MachineKitRecipes {
             var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
               input.kind, input.unit) : oldInput.defaultValue;
             var normalized:Dynamic;
-            try normalized = input.normalize(value, input.unit) catch (error:Dynamic) {
+            try normalized = input.normalize(value, input.unit) catch (error:Exception) {
               diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
               continue;
             }
@@ -299,7 +299,7 @@ class MachineKitRecipes {
           var value = entry.prior.typedOverrideValue(name);
           if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
           var normalized:Dynamic;
-          try normalized = input.normalize(value, input.unit) catch (error:Dynamic) {
+          try normalized = input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
             continue;
           }
@@ -312,7 +312,7 @@ class MachineKitRecipes {
       for (entry in entries) if (originalValues.get(entry.id) != resolvedInputSignature(entry.current)) changed = true;
       saved.close();
       return changed;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       saved.close();
       throw error;
     }

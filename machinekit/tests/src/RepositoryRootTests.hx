@@ -81,7 +81,7 @@ class RepositoryRootTests {
       same(machinekit.catalog.SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
         "HG reference inside the found root");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       std.fs.Files.setWorkingDirectory(home).unwrap();
       std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
       throw error;

@@ -103,7 +103,7 @@ class TrackWelderCollisionFixture {
       clearance.world.dispose();
       check((hit == null) == interfaces[0].clear,
         'the shipped track-welder ready pose clears under the shared policy: $hit');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       build.world.dispose();
       throw error;
     }

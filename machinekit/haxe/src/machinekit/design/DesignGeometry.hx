@@ -29,7 +29,7 @@ class DesignGeometry {
       var result = PosedParts.moved(local, e.frame);
       local.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }

@@ -25,7 +25,7 @@ class HobbingTests {
     '$message: $a versus $b');
   static function rejects(f:Void->Void, message:String):Void {
     var failed = false;
-    try f() catch (_:Dynamic) failed = true;
+    try f() catch (_:Exception) failed = true;
     check(failed, message);
   }
 

@@ -13,7 +13,7 @@ class ScrewdriverProcessTests {
   }
   static function rejects(run:Void->Void):Void {
     var refused = false;
-    try run() catch (_:Dynamic) refused = true;
+    try run() catch (_:Exception) refused = true;
     check(refused, "Invalid screwdriver input must be refused");
   }
   public static function program():TighteningProgram return new TighteningProgram({

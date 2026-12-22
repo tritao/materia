@@ -141,7 +141,7 @@ class WireCompiledClearance {
                     "Compiled clearance cell budget exhausted", cell.from);
                 var certified:Bool;
                 try certified = clear(cell.control, wire, box, process.maxKerf / 2)
-                catch (error:Dynamic)
+                catch (error:Exception)
                   throw new WireProcessError("WIRE_CLEARANCE_NUMERIC", context.source, '$error', cell.from);
                 if (certified) continue;
                 if (cell.depth >= process.maxDepth) {

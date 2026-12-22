@@ -118,7 +118,7 @@ class ComponentType {
     try {
       material = naturalBuild(baseline).materialSpec();
       settling = false;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       settling = false;
       throw error;
     }

@@ -57,7 +57,7 @@ class Grasp {
       try {
         firstNormal = a.normal.normalized();
         secondNormal = b.normal.normalized();
-      } catch (_:Dynamic) continue;
+      } catch (_:Exception) continue;
       if (firstNormal.dot(secondNormal) > -0.999 || Math.abs(firstNormal.dot(normal)) > 0.05) continue;
       var axis = canonical(firstNormal);
       var depth = normal.cross(axis).normalized();

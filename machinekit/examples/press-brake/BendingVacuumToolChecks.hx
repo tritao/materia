@@ -70,7 +70,7 @@ class BendingVacuumToolChecks {
     var rejected = false;
     try {
       var invalid = machinekit.robot.RobotScene.robotTools(unnamed, "arm/tool");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ('$error' != "A multi-cup suction tool needs an explicit primary working frame") throw error;
       rejected = true;
     }
@@ -96,7 +96,7 @@ class BendingVacuumToolChecks {
         try {
           pieces.push(location(pose).apply(part.shape));
           names.push(member.id);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           part.close();
           throw error;
         }
@@ -108,7 +108,7 @@ class BendingVacuumToolChecks {
         intersection.close();
         if (volume > 1e-5) throw 'Bending tool components ${names[a]}/${names[b]} overlap by $volume mm3';
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (piece in pieces) piece.close();
       throw error;
     }

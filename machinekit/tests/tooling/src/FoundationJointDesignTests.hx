@@ -120,7 +120,7 @@ class FoundationJointDesignTests {
     && item.message.indexOf(message) >= 0).length == 1;
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (error:Dynamic) message = '$error';
+    try fn() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   /** One hash-integrity regression covers every listed package artifact. */
@@ -138,7 +138,7 @@ class FoundationJointDesignTests {
     try {
       std.fs.Files.writeText(path, original + "<!-- modified -->\n").unwrap();
       rejects(() -> machinekit.tooling.ToolingPackageManifest.verify(directory), "Tooling artifact hash differs");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       std.fs.Files.writeText(path, original).unwrap();
       throw error;
     }

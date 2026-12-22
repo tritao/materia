@@ -140,7 +140,7 @@ class CabinetHarnessPlan {
         throw 'Harness $id blocked: ${objects.get(violation.a)} / ${objects.get(violation.b)}';
       }
       world.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }

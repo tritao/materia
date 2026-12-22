@@ -17,7 +17,7 @@ class ToolExchangeTests {
         "Picked driver must follow the arm on the same continuous scene clock");
       println('Actual CAD gripper-to-driver exchange passed in ${exchange.cell.timeSeconds} planning seconds.');
       exchange.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       exchange.dispose();
       throw error;
     }
@@ -28,7 +28,7 @@ class ToolExchangeTests {
     var refused = false;
     try new CabinetToolExchange(assets,
       spatialkit.Transform3.from(nominal.translation().add(new spatialkit.Vec3(0.002, 0, 0)), nominal.rotation()))
-    catch (_:Dynamic) refused = true;
+    catch (_:Exception) refused = true;
     check(refused, "A mis-seated controller must refuse tool exchange before movement");
     var blocked = new CabinetToolExchange(assets);
     try {
@@ -37,14 +37,14 @@ class ToolExchangeTests {
         [for (x in [-0.001, 0.001]) for (y in [-0.001, 0.001]) for (z in [-0.001, 0.001]) for (v in [x, y, z]) v];
       blocked.planner.obstacle("unexpected-fixture", cube, blocked.cell.pose("gripper/half"));
       var reason:Null<String> = null;
-      try blocked.run() catch (error:Dynamic) reason = '${error}';
+      try blocked.run() catch (error:Exception) reason = '${error}';
       check(reason != null && reason.indexOf("unexpected-fixture") >= 0 && blocked.cell.timeSeconds == clock,
         'A new fixture must survive tool observation overlays and refuse movement: $reason');
       for (i in 0...6) check(blocked.planner.coordinates()[i] == before[i],
         "A blocked exchange must preserve the accepted arm pose");
       println("Tool exchange faults: mis-seating and newly observed obstruction refused.");
       blocked.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       blocked.dispose();
       throw error;
     }

@@ -86,7 +86,7 @@ class Simulation {
     check(result.status, "simulation.presentFrame");
     try {
       return new SimulationPresentationSnapshot(result.out_presentation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.out_presentation.close();
       throw error;
     }
@@ -679,7 +679,7 @@ class Simulation {
           otherLink: value.get_other_link()
         });
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       list.close();
       throw error;
     }
@@ -1266,7 +1266,7 @@ class Simulation {
       var pose = frame.objectPose(object);
       frame.dispose();
       return pose;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       frame.dispose();
       throw failure;
     }
@@ -1337,7 +1337,7 @@ class Simulation {
     check(result.status, "simulation.capturePresentation");
     try {
       return new SimulationPresentationSnapshot(result.out_presentation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.out_presentation.close();
       throw error;
     }

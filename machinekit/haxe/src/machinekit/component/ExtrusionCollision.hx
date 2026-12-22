@@ -37,7 +37,7 @@ class ExtrusionCollision {
           }
           hulls.push(points);
         }
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         local.close();
         throw e;
       }

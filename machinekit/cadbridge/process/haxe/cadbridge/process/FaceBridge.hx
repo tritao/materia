@@ -114,7 +114,7 @@ class FaceBridge {
         ends.push(toVec3(endShape.position(), scale));
         startShape.close();
         endShape.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         edgeShape.close();
         throw error;
       }

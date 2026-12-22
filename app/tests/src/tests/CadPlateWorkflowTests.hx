@@ -151,12 +151,12 @@ class CadPlateWorkflowTests {
         check(object(reopened, restoredId).kind == "cad-part" && reopened.cadSession(restoredId).document.featureCount()
           == 0 && reopened.cadSession(restoredId).document.outputFeatureOrNull() == null,
           "empty authored CAD documents survive editor save and reopen");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
       reopened.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -208,7 +208,7 @@ class CadPlateWorkflowTests {
       try {
         var restored:ConstrainedSketchFeature = cast reopened.cadSession(id).document.featureAt(0);
         near(restored.dimension("width").value, 30, "created sketch dimensions survive editor save and reopen");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
@@ -228,7 +228,7 @@ class CadPlateWorkflowTests {
         check(pendingEditReload.hasActiveSketchEdit() && pendingEditReload.treeSelectionKey() == id + ":feature:0"
           && persistedFeature.dimension("width").value == 30 && pendingWidth == 32,
           "save and reopen retain an unapplied edit separately from the evaluated feature");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         pendingEditReload.dispose();
         throw error;
       }
@@ -254,7 +254,7 @@ class CadPlateWorkflowTests {
       check(scene.clearSketchDraft() && !scene.canApplySelectedSketchEdit(),
         "clearing sketch geometry returns to an unappliable empty draft");
       scene.cancelSelectedSketchEdit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -297,7 +297,7 @@ class CadPlateWorkflowTests {
       session.open(file);
       check(!session.scene.hasActiveSketchEdit() && !session.isDirty(),
         "saving a cancelled draft removes its checkpoint on reopen");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
       throw error;
@@ -350,7 +350,7 @@ class CadPlateWorkflowTests {
           1.5,
           0.00001,
           "flat viewport has stock thickness");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         flatShape.close();
         throw error;
       }
@@ -362,7 +362,7 @@ class CadPlateWorkflowTests {
       scene.setSelectedSheetFlatView(false);
       check(!scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "folded view restores without authoring changes");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
       throw error;
@@ -403,7 +403,7 @@ class CadPlateWorkflowTests {
           7200,
           0.001,
           "reopened extrusion has the same expected solid volume");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
@@ -421,7 +421,7 @@ class CadPlateWorkflowTests {
         "feature tree keeps the stable index of an undone extrusion");
       check(scene.document.redo() && scene.document.redo(), "redo extrusion then its depth edit");
       near(extrusionDepth(extrusion), 12, "redo restores the complete extrusion edit sequence");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -493,12 +493,12 @@ class CadPlateWorkflowTests {
           4440,
           0.001,
           "saved face reference rebuilds the same pocket after reopen");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
       reopened.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       var detail:Dynamic = error;
       while ((detail is cadkit.parametric.RecomputeError)) detail =
@@ -592,12 +592,12 @@ class CadPlateWorkflowTests {
         check(restoredReference != null && restoredReference.isResolved(),
           "the repaired face identity survives save and reopen");
         check(restored.workplane() != null, "the reopened face sketch keeps its support workplane");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
       reopened.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw "support-face repair workflow failed at " + step + ": " + '$error';
     }
@@ -654,7 +654,7 @@ class CadPlateWorkflowTests {
       var moving:cadkit.parametric.features.PlaceFeature = cast slot;
       session.perform(owner -> {
         moving.x.set(28);
-        try owner.document.recompute() catch (_:Dynamic) {}
+        try owner.document.recompute() catch (_:Exception) {}
       });
       check(reference.state == ReferenceState.Ambiguous, "the split support face is ambiguous");
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
@@ -679,7 +679,7 @@ class CadPlateWorkflowTests {
         "project undo restores the broken reference");
       check(scene.document.redo() && reference.isResolved() && reference.currentShape().center().get_x() > 30,
         "project redo reapplies the choice");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw "split-face repair workflow failed at " + step + ": " + '$error';
     }
@@ -732,7 +732,7 @@ class CadPlateWorkflowTests {
 
       step = "move the slot across the plate";
       var failed = false;
-      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Dynamic) failed = true;
+      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) failed = true;
       var asked = scene.pendingReferenceChoice();
       check(failed && asked != null, "the edit stops and asks which piece the sketch means");
       var pending:{message:String, candidates:Array<String>} = cast asked;
@@ -746,7 +746,7 @@ class CadPlateWorkflowTests {
         "cancelling keeps the previous model");
 
       step = "make the edit again and choose the right-hand piece";
-      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Dynamic) {}
+      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {}
       check(scene.pendingReferenceChoice() != null, "the edit asks again");
       var choices = reference.candidates();
       check(choices.length == 2, "the reference holds both pieces");
@@ -763,7 +763,7 @@ class CadPlateWorkflowTests {
         "undo puts the slot and the sketch's face back");
       check(scene.document.redo() && reference.isResolved() && reference.currentShape().center().get_x() > 30,
         "redo moves the slot and keeps the chosen piece");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw "split-during-edit workflow failed at " + step + ": " + '$error';
     }
@@ -833,7 +833,7 @@ class CadPlateWorkflowTests {
         && reference.isResolved() && reference.fingerprintData().name == wanted,
         "the fillet now rounds the picked edge");
       check(scene.document.undo() && reference.state == ReferenceState.Unresolved, "undo restores the broken edge");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw "edge-pick repair workflow failed at " + step + ": " + '$error';
     }
@@ -898,12 +898,12 @@ class CadPlateWorkflowTests {
           resizedVolume,
           0.001,
           "the edge query restores the same finished solid after reopen");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
       reopened.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -918,7 +918,7 @@ class CadPlateWorkflowTests {
     var sceneFile = root + "/generic-import.scene";
     var exportFile = root + "/generic-import-roundtrip.step";
     var source = Shape.box(20, 40, 60);
-    try source.exportStep(sourceFile) catch (error:Dynamic) {
+    try source.exportStep(sourceFile) catch (error:Exception) {
       source.close();
       throw error;
     }
@@ -954,7 +954,7 @@ class CadPlateWorkflowTests {
       check(std.fs.Files.metadata(exportFile).isOk()
         && std.fs.Files.readText(exportFile).unwrap().indexOf("ISO-10303-21") >= 0,
         "generic imported body exports STEP after reopening");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(sourceFile).isOk()) std.fs.Files.delete(sourceFile).unwrap();
       if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
@@ -999,7 +999,7 @@ class CadPlateWorkflowTests {
       cancelled.cancel();
       near(feature.dimension("width").value, 61, "cancelling a draft leaves the published authored feature unchanged");
       check(session.revision == originalRevision + 1, "cancelling a draft does not publish another revision");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.close();
       throw error;
     }
@@ -1079,7 +1079,7 @@ class CadPlateWorkflowTests {
         && std.fs.Files.readText(stepFile).unwrap().indexOf("ISO-10303-21") >= 0,
         "selected plate exports STEP");
       check(!session.isDirty(), "STEP export does not dirty the document");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
       if (std.fs.Files.metadata(stepFile).isOk()) std.fs.Files.delete(stepFile).unwrap();
@@ -1138,7 +1138,7 @@ class CadPlateWorkflowTests {
       check(scene.pick(hitX, hitY) == "scene" && scene.pick(hitX + 0.01, hitY) == id,
         "reopen retains face-created hole and material picking");
       check(!session.isDirty(), "reopen preserves clean savepoint");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
       throw error;
@@ -1271,7 +1271,7 @@ class CadPlateWorkflowTests {
       var reopenedBracket:app.CadBracketModel = cast scene.cadSession(id).model;
       near(reopenedBracket.wallThickness(), 0.007, "save and reopen preserve bracket feature parameters");
       near(reopenedBracket.holeRadius(), 0.00175, "save and reopen preserve the supported pocket dimension");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
       throw error;
@@ -1316,7 +1316,7 @@ class CadPlateWorkflowTests {
       check(published.volume() == volume && cadSession.document.evaluationCancellationCheck == null,
         "cancellation preserves the prior shape and restores the document callback");
       published.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }
@@ -1348,7 +1348,7 @@ class CadPlateWorkflowTests {
       run();
       println("CAD part workflow tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("CAD plate workflow tests failed: " + '$error');
       return 1;
     }

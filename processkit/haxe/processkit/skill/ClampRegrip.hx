@@ -65,7 +65,7 @@ class ClampRegrip implements Skill {
       if (!clamped() || !holding()) throw "Clamp regrip requires confirmed press ownership and an initial tool hold";
       var target = oldTarget();
       runner.motion.run(runner.program(target.translation(), false, target.rotation(), oldAxis(), true));
-    } catch (failure:Dynamic) fail('$failure');
+    } catch (failure:Exception) fail('$failure');
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
@@ -118,7 +118,7 @@ class ClampRegrip implements Skill {
           }
         }
       }
-    } catch (failure:Dynamic) fail('$failure');
+    } catch (failure:Exception) fail('$failure');
     return lifecycle.status();
   }
 
@@ -143,8 +143,8 @@ class ClampRegrip implements Skill {
   function fail(reason:String):Void {
     var moving = transfer;
     transfer = null;
-    if (moving != null) try moving.cancel() catch (cleanup:Dynamic) reason += "; cancelling transfer: " + '$cleanup';
-    try runner.abort() catch (cleanup:Dynamic) reason += "; aborting regrip: " + '$cleanup';
+    if (moving != null) try moving.cancel() catch (cleanup:Exception) reason += "; cancelling transfer: " + '$cleanup';
+    try runner.abort() catch (cleanup:Exception) reason += "; aborting regrip: " + '$cleanup';
     lifecycle.fail(reason);
   }
 }

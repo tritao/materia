@@ -437,7 +437,7 @@ class Stock {
       copy.dispose();
       saved.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       copy.dispose();
       saved.dispose();
       throw error;
@@ -493,7 +493,7 @@ class Stock {
         sources.output);
       native.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       native.close();
       throw error;
     }
@@ -628,7 +628,7 @@ class Stock {
       var result = [for (native in read.out_intervals) interval(native)];
       cutting.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cutting.dispose();
       throw error;
     }

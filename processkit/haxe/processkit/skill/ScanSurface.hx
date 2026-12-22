@@ -64,7 +64,7 @@ class ScanSurface implements Skill {
       if (value == null) throw "scan callback returned no point cloud";
       cloud = value;
       lifecycle.succeed('captured ${value.size()} points');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }

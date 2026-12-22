@@ -90,7 +90,7 @@ class CadBracketModel implements CadSessionModel {
       document.setOutput(filletFeature);
       document.recompute();
       return new CadBracketModel(document, anchorX, anchorZ, holeSketch, filletFeature);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }
@@ -113,7 +113,7 @@ class CadBracketModel implements CadSessionModel {
       for (point in points) if (point.id == "p0") anchor = point;
       if (anchor == null) throw "CAD bracket graph is missing its profile anchor";
       return new CadBracketModel(document, anchor.x, anchor.y, hole, fillet);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }
@@ -158,7 +158,7 @@ class CadBracketModel implements CadSessionModel {
       document.parameter(HOLE_RADIUS).set(value, "m");
       document.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -187,7 +187,7 @@ class CadBracketModel implements CadSessionModel {
         center.y));
       document.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -214,7 +214,7 @@ class CadBracketModel implements CadSessionModel {
         center.y));
       document.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -226,7 +226,7 @@ class CadBracketModel implements CadSessionModel {
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
       lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
       throw error;
     }
@@ -235,7 +235,7 @@ class CadBracketModel implements CadSessionModel {
       var result = CadSceneGeometry.fromMesh(mesh, source);
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       throw error;
     }

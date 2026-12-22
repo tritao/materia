@@ -412,7 +412,7 @@ class ProgramCompiler {
     var compilation = begin(program, initialQ, firstPlanId, firstOp, blocks);
     try {
       while (compilation.step()) {}
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compilation.dispose();
       blocks.dispose();
       throw error;
@@ -446,7 +446,7 @@ class ProgramCompiler {
     try {
       var accept = pending.accept;
       if (accept != null) accept(plan);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plan.dispose();
       throw error;
     }
@@ -695,7 +695,7 @@ class ProgramCompiler {
           barrier(c, ProgramBarrier.WaitInput(channel, predicate, timeoutSeconds));
       }
       return true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var message = '$error';
       if (message.startsWith("Motion program op ")) throw error;
       throw 'Motion program op ${c.currentIndex}: $message';
@@ -787,7 +787,7 @@ class ProgramCompiler {
         var projected = projectCouplings(generated);
         generated.dispose();
         return projected;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         generated.dispose();
         throw error;
       }
@@ -875,7 +875,7 @@ class ProgramCompiler {
             var failure = structured.checkMotion(generated);
             generated.dispose();
             return failure;
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             generated.dispose();
             throw error;
           }
@@ -945,7 +945,7 @@ class ProgramCompiler {
         if (distanceColumns != null) distanceColumns.applyOwned(curve);
         pathStart = curve.q[0];
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       releaseTransitions();
       throw error;
     }
@@ -1032,7 +1032,7 @@ class ProgramCompiler {
           completeSection(c, last, retreat, distanceColumns, exit, releaseTransitions);
         };
         return;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (work != null) work.dispose();
         else {
           if (stream != null) stream.dispose();
@@ -1059,7 +1059,7 @@ class ProgramCompiler {
         curve,
         section.offset,
         last);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       releaseTransitions();
       throw error;
     }
@@ -1075,7 +1075,7 @@ class ProgramCompiler {
         attachLeadingOutputs(c.pending, c.leadingOutputs);
         retire(c);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       releaseTransitions();
       pending.trajectory.dispose();
       var abandon = pending.abandon;
@@ -1114,7 +1114,7 @@ class ProgramCompiler {
           exitTrajectory = null;
           c.q = retreat.copy();
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (exitTrajectory != null) exitTrajectory.dispose();
         releaseTransitions();
         throw error;
@@ -1146,7 +1146,7 @@ class ProgramCompiler {
       c.streamingCleanup = null;
       try {
         if (complete != null) complete();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (cleanup != null) cleanup();
         throw error;
       }
@@ -1216,7 +1216,7 @@ class ProgramCompiler {
       if (planCheck != null
         && planCheck.checks() && sourceCheck == null) throw "Published restart source has no drive-check history";
       owned.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (owned != null) owned.dispose();
       throw error;
     }
@@ -1232,7 +1232,7 @@ class ProgramCompiler {
       var accepted = pending.accept;
       if (accepted != null) accepted(result);
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.dispose();
       pending.trajectory.dispose();
       var abandoned = pending.abandon;
@@ -1318,7 +1318,7 @@ class ProgramCompiler {
       pending.trajectory.dispose();
       transforms.dispose();
       return completedPlan;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (plan != null) plan.dispose();
       if (motion != null) motion.dispose();
       throw 'Motion program op ${pending.opIndex}: $error';
@@ -1866,7 +1866,7 @@ class ProgramCompiler {
           new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - contractBegan))
         ]))));
       return made;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       releaseSource();
       timed.releaseDistanceMap();
       timed.trajectory.dispose();

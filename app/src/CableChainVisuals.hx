@@ -121,7 +121,7 @@ class CableChainVisuals {
     var count = 0;
     for (_ in changed) count++;
     if (count > 0) {
-      try project.scene.setRuntimeGeometries(changed) catch (e:Dynamic) {
+      try project.scene.setRuntimeGeometries(changed) catch (e:Exception) {
         for (d in displays) if (changed.exists("project:" + d.visual.occurrence)) d.last = null;
         throw e;
       }

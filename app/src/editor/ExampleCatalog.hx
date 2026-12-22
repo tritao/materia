@@ -361,7 +361,7 @@ typedef ExampleEntry = {
       };
       var name = root == null ? null : root.string("name");
       if (name != null && name.trim().length > 0) return name;
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     var folder = std.fs.Path.of(({var _p = std.fs.Path.of(projectPath).parent();
     _p == null ? "" : _p.toString();
     })).name();

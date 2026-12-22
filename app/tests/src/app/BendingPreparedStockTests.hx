@@ -76,7 +76,7 @@ class BendingPreparedStockTests {
         throw "Retiring stock must remove its captured runtime meshes";
       if (SheetStockSessionProvider.stock(simulation, stock.id) != null || simulation.isActive())
         throw "Desktop clear must retire the installed physical stock and world";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       if (prepared != null && prepared.isActive()) prepared.dispose();
       project.dispose();

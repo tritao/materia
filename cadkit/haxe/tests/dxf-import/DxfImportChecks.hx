@@ -12,7 +12,7 @@ class DxfImportChecks {
   static function near(a:Float, b:Float, label:String, tol:Float = 1e-8):Void check(Math.abs(a - b) <= tol, label);
   static function rejects(action:Void->Void, label:String):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function document(entities:String,

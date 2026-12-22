@@ -103,7 +103,7 @@ class SheetCornerFeatureSmoke {
           near(FlatPattern.of(restored.sheet()).area(), originalArea, "saved corner derives the same developed blank");
           check(names(restored) == savedNames, "saved corner derives the same native face names");
           check(DocumentCodec.encode(loaded) == saved, "current corner document round trip is byte identical");
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           loaded.close();
           throw failure;
         }
@@ -138,7 +138,7 @@ class SheetCornerFeatureSmoke {
         near(FlatPattern.of(corner.sheet()).area(), beforeArea, "failed corner edit retains the committed graph");
         check(document.undo(), "failed corner edit remains undoable");
         document.recompute();
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         document.close();
         throw failure;
       }

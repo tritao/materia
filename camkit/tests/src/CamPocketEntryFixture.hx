@@ -57,10 +57,10 @@ class CamPocketEntryFixture {
     check(cuttingRamps == 0 && cuttingPlunges > 0, "narrow pocket falls back to its configured plunge feed");
 
     var rejectedJob = new CamJob(0.005, 10000), rejected = false;
-    try rejectedJob.pocket(large, tool, -0.001, 0.005, 0.001, 0.001, 0.006) catch (_:Dynamic) rejected = true;
+    try rejectedJob.pocket(large, tool, -0.001, 0.005, 0.001, 0.001, 0.006) catch (_:Exception) rejected = true;
     check(rejected, "pocket rejects plunge feed above cutting feed");
     rejected = false;
-    try rejectedJob.finish() catch (_:Dynamic) rejected = true;
+    try rejectedJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "invalid plunge feed leaves no partial CAM operation");
   }
 

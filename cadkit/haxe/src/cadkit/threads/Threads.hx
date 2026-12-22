@@ -77,7 +77,7 @@ class Threads {
     try {
       bounds = aligned.bounds();
       aligned.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       aligned.close();
       throw error;
     }
@@ -131,7 +131,7 @@ class Threads {
           maximum: span.maximum
         });
         face.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw error;
       }
@@ -175,7 +175,7 @@ class Threads {
       var result = new Part(attach(named.shape, "bore:cyl.side", spec, AxisMaximum, depth));
       named.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       named.close();
       throw error;
     }
@@ -227,7 +227,7 @@ class Threads {
             attribute.direction == 1 ? maximum < span.maximum - 1e-7 : minimum > span.minimum + 1e-7));
         }
         face.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw 'Thread ${attribute.faceName}: $error';
       }

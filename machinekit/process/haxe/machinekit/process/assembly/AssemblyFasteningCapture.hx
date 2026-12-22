@@ -104,7 +104,7 @@ class AssemblyFasteningCapture {
         if (torqueSource == null) throw "Fastening capture lost its torque source";
         start = measuredStart == null ? null : ScrewStartBinding.copy(measuredStart);
         drive = new FasteningEvidence(policy, check.subject, torqueSource, run.mode);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (sample.acquisition.observation != null) rejectingDrive = FasteningEvidence.copy(sample.acquisition);
         refusal = '$error';
         return Failed;

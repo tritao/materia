@@ -108,7 +108,7 @@ class RuntimeGeometryTests {
       view = scene.configureRenderView(new SceneView(), projection, [pose], null, -1, null, false);
       check(view.poseOverrideCount() == 1 && hit(scene, view, -2, 1) == "stock",
         "clearing chunks restores the posed original solid");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -221,7 +221,7 @@ class RuntimeGeometryTests {
         && !scene.ownedRuntimeGeometry.exists(id) && !scene.runtimeOriginalGeometry.exists(id),
         "deleting an object removes its runtime parts and forgets its runtime geometry");
       scene.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       println('Runtime geometry tests failed: $error');
       return 1;

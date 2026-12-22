@@ -95,7 +95,7 @@ class CadPlateModel implements CadSessionModel {
       result.defineTypedParameter(HOLE_Y, holeY, ParameterKind.Length, "mm").bind(hole.y);
       result.recompute();
       return new CadPlateModel(result);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.close();
       throw error;
     }
@@ -186,7 +186,7 @@ class CadPlateModel implements CadSessionModel {
         source.id.toInt(),
         hole.id.toInt(),
         cut.id.toInt());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -212,7 +212,7 @@ class CadPlateModel implements CadSessionModel {
       document.setOutputTracked(active ? cut : previous);
       document.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -229,7 +229,7 @@ class CadPlateModel implements CadSessionModel {
       for (entry in values) document.parameter(entry.name).set(entry.value, "m");
       document.recompute();
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -250,7 +250,7 @@ class CadPlateModel implements CadSessionModel {
     try {
       mesh = centred.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
       lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastTessellationSeconds = std.time.Clock.unixTime() - tessellationStarted;
       centred.close();
       throw error;
@@ -261,7 +261,7 @@ class CadPlateModel implements CadSessionModel {
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       centred.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       centred.close();
       throw error;
@@ -290,7 +290,7 @@ class CadPlateModel implements CadSessionModel {
     try {
       centred.exportStep(path);
       centred.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       centred.close();
       throw error;
     }

@@ -84,7 +84,7 @@ class SheetOutlineBooleanSmoke {
     var disconnected = false;
     try {
       var unused = OutlineBoolean.subtract(source, box(9, -1, 2, 12), "split");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) disconnected = diagnosis.code == "sheet.cut-disconnected";
     }
@@ -92,7 +92,7 @@ class SheetOutlineBooleanSmoke {
     var empty = false;
     try {
       var unused = OutlineBoolean.subtract(source, box(-1, -1, 22, 12), "all");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) empty = diagnosis.code == "sheet.cut-empty";
     }

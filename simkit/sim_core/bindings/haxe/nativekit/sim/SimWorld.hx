@@ -29,7 +29,7 @@ class SimWorld {
       var result = NativeKitSim.nksim_world_create(desc);
       check(result.status, "world.create");
       // Successful core construction resolves to the diagnostic Test backend.
-      try SimulationAcceptance.observe(SimulationFidelity.Test) catch (error:Dynamic) {
+      try SimulationAcceptance.observe(SimulationFidelity.Test) catch (error:Exception) {
         result.out_world.close();
         throw error;
       }

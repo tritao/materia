@@ -211,7 +211,7 @@ class SketchOperations {
         }
       }
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }
@@ -356,7 +356,7 @@ class SketchOperations {
       }
       specs = geometry.offset(chain, amount, sideX, sideY);
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       return SketchActionResult.failure('$error');
     }
@@ -503,7 +503,7 @@ class SketchOperations {
       var near = geometry.nearest(x, y, REACH_PIXELS * pixel);
       geometry.close();
       return near == null ? null : new Found(near.entity, near.x, near.y, near.t);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }
@@ -528,7 +528,7 @@ class SketchOperations {
           cuts.push(new Cut(t, hit.x, hit.y, other));
       }
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

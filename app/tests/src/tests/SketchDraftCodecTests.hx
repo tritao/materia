@@ -15,7 +15,7 @@ class SketchDraftCodecTests {
       run();
       println("Sketch draft codec tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Sketch draft codec tests failed: $error');
       return 1;
     }

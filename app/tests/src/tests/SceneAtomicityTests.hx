@@ -10,7 +10,7 @@ class SceneAtomicityTests {
 
   static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
 
@@ -20,7 +20,7 @@ class SceneAtomicityTests {
       var result = snapshot.nodeCount();
       snapshot.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       snapshot.dispose();
       throw error;
     }
@@ -32,7 +32,7 @@ class SceneAtomicityTests {
       var result = snapshot.revision();
       snapshot.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       snapshot.dispose();
       throw error;
     }

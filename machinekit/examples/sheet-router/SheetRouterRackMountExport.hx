@@ -31,7 +31,7 @@ class SheetRouterRackMountExport {
   static function inputParameters(part:machinekit.component.MachineComponent):Dynamic {
     // Some machined hardware has no reconstructible catalogue recipe. Its
     // posed mass/bounds remain mandatory; explicit stock/bores are added below.
-    try return parameters(part.values()) catch (error:Dynamic) {
+    try return parameters(part.values()) catch (error:Exception) {
       if ('$error' != 'Component "' + part.designation + '" has no recipe values') throw error;
       return {recipeAvailable: false, designation: part.designation};
     }

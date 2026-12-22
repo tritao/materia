@@ -116,7 +116,7 @@ class ToolingReleaseExport {
       var result = ReleasePlans.build(sourceId, system, coveringThicknessMm, faces);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -221,7 +221,7 @@ class ToolingReleaseExport {
         parts);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -269,7 +269,7 @@ class ToolingReleaseExport {
         parts);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

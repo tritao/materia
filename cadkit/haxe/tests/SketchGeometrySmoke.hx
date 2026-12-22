@@ -35,7 +35,7 @@ class SketchGeometrySmoke {
     try {
       check(geometry);
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

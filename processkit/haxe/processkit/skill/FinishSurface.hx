@@ -165,7 +165,7 @@ class FinishSurface implements Skill {
       coverage = new CoverageMap(surface, spec.coverageCellSize);
       patchIndex = 0;
       beginPatch(patchIndex);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }
@@ -198,7 +198,7 @@ class FinishSurface implements Skill {
             lifecycle.fail("navigation returned to idle");
         }
       case ExecutingPatch:
-        try advanceExecution(snapshot, durationSeconds) catch (error:Dynamic) lifecycle.fail('$error');
+        try advanceExecution(snapshot, durationSeconds) catch (error:Exception) lifecycle.fail('$error');
       case AwaitingBaseStop:
         if (snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY) beginExecution();
     }
@@ -208,7 +208,7 @@ class FinishSurface implements Skill {
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
     if (currentGoTo != null) currentGoTo.cancel();
-    try runner.abort() catch (_:Dynamic) {}
+    try runner.abort() catch (_:Exception) {}
     lifecycle.cancel();
   }
 
@@ -253,7 +253,7 @@ class FinishSurface implements Skill {
       eventIndex = 0;
       toolOn = false;
       stage = ExecutingPatch;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }

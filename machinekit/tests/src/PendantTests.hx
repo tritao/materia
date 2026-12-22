@@ -9,7 +9,7 @@ class PendantTests {
 
   static function rejects(message:String, body:() -> Void):Void {
     var failed = false;
-    try body() catch (_:Dynamic) failed = true;
+    try body() catch (_:Exception) failed = true;
     check(failed, 'Expected rejection: $message');
   }
 

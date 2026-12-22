@@ -348,7 +348,7 @@ class InsertManufacturingPlan {
             > 0) for (hole in insert.holes) materia.casting.InsertStages.validateServiceHole(hole,
             box);
           InsertFixturePlanner.holes(insert);
-        } catch (failure:Dynamic) error = '$failure';
+        } catch (failure:Exception) error = '$failure';
         if (error != null) check(rule, insert.id, ToolingCheckStatus.Fail, error);
         else if (steel.replicatedLayers.length > 0) check(rule,
           insert.id,

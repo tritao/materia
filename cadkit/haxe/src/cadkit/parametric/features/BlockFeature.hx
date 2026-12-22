@@ -58,7 +58,7 @@ class BlockFeature extends Feature {
       var placed = new Location(new Plane(corner, Vector.X(), Vector.Z())).apply(box);
       box.close();
       return EvaluationResult.fromShape(placed);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       box.close();
       throw error;
     }

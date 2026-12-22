@@ -25,12 +25,12 @@ class Sketch extends Model {
             || Math.abs(Vector.fromNative(face.center()).subtract(plane.origin).dot(plane.normal))
             > 1e-7) throw "sketch faces must lie on its workplane";
           face.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           face.close();
           throw error;
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -42,7 +42,7 @@ class Sketch extends Model {
       var result = new Sketch(sketch.shape.withElementNames(CadKit.ShapeKind.Face, [id]), sketch.plane);
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }
@@ -70,7 +70,7 @@ class Sketch extends Model {
       var result = new Sketch(faceShape, plane);
       for (wire in wires) wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (wire in wires) wire.close();
       throw error;
     }
@@ -88,7 +88,7 @@ class Sketch extends Model {
       var result = face(wire, [], plane);
       wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wire.close();
       throw error;
     }
@@ -143,11 +143,11 @@ class Sketch extends Model {
         wire.close();
         for (edge in edges) edge.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         wire.close();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in edges) edge.close();
       throw error;
     }
@@ -160,7 +160,7 @@ class Sketch extends Model {
       var result = face(curve, [], plane);
       curve.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       curve.close();
       throw error;
     }
@@ -195,7 +195,7 @@ class Sketch extends Model {
       wire.close();
       for (edge in edges) edge.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (wire != null) wire.close();
       for (edge in edges) edge.close();
       throw error;
@@ -207,7 +207,7 @@ class Sketch extends Model {
     var op = location.applyOperation(shape);
     try {
       return new Sketch(op.resultShape(), world, op);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       op.close();
       throw error;
     }
@@ -227,7 +227,7 @@ class Sketch extends Model {
     };
     try {
       return new Sketch(op.resultShape(), plane, op);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       op.close();
       throw error;
     }
@@ -248,7 +248,7 @@ class Sketch extends Model {
         wire.shape.borrowHandle()), null, null, "sweep"));
       wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wire.close();
       throw error;
     }

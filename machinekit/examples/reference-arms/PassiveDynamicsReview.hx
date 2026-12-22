@@ -65,7 +65,7 @@ class PassiveDynamicsReview {
             });
           }
         }
-      } catch (error:Dynamic) failure = '$error';
+      } catch (error:Exception) failure = '$error';
       harness.dispose();
       var lateMaximum = 0.0, earlyMaximum = 0.0;
       for (sample in samples) {

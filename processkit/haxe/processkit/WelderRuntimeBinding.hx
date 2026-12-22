@@ -40,7 +40,7 @@ class WelderRuntimeBinding {
       sequence = next;
       previousTimestamp = sourceTimestampNs;
       return frame;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       binding.safe();
       throw error;
     }

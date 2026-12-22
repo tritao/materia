@@ -14,7 +14,7 @@ class SealedScaleTests {
     '$message: $a != $b');
   static function fails(run:() -> Void, message:String):Void {
     var failed = false;
-    try run() catch (_:Dynamic) failed = true;
+    try run() catch (_:Exception) failed = true;
     check(failed, message);
   }
   static function part(series:String, ml:Float, variant:String = "housing",

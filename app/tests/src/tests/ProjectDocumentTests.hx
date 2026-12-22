@@ -118,7 +118,7 @@ class ProjectDocumentTests {
       var withCustom = SceneCodec.encode(scene, null, null, null, null, null, [custom]);
       check(SceneCodec.decodeCustomMaterialsRoot(SceneCodec.parse(withCustom)).length == 1,
         "project material library preserves custom materials");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -144,7 +144,7 @@ class ProjectDocumentTests {
     check(value == 11 && document.history.undoCount == 1, "compound project edit creates one history entry");
     failFirstUndo = true;
     var undoRejected = false;
-    try document.undo() catch (_:Dynamic) undoRejected = true;
+    try document.undo() catch (_:Exception) undoRejected = true;
     check(undoRejected && value == 11 && document.canUndo,
       "failed compound undo compensates already undone components");
     failFirstUndo = false;
@@ -156,7 +156,7 @@ class ProjectDocumentTests {
       value += 3;
     }, () -> {
       value -= 3;
-    }), new EditOperation("fail", failProjectApply, () -> {})]) catch (_:Dynamic) applyFailed = true;
+    }), new EditOperation("fail", failProjectApply, () -> {})]) catch (_:Exception) applyFailed = true;
     check(applyFailed && value == 11 && document.history.undoCount == 1,
       "failed compound apply compensates completed components and records no entry");
   }

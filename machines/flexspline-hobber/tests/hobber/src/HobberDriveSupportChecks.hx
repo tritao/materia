@@ -125,14 +125,14 @@ class HobberDriveSupportChecks {
         try {
           n++;
           if (added.volume() + removed.volume() > 0.001) throw "Round-cavity subtraction changes the actual casting";
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           added.close();
           removed.close();
           throw error;
         }
         added.close();
         removed.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reconstructed.close();
         throw error;
       }
@@ -143,7 +143,7 @@ class HobberDriveSupportChecks {
         .Unsupported) throw "Final box-only hull must identify the twelve source socket recesses";
       var unsupported = "";
       try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
-        HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Dynamic) unsupported = '$error';
+        HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Exception) unsupported = '$error';
       n++;
       if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
         || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)
@@ -178,7 +178,7 @@ class HobberDriveSupportChecks {
       if (output != null) std.fs.Files.writeText(output + ".json",
         materia.project.CanonicalJson.write(result)).unwrap();
       println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       intermediate.close();
       composite.close();
       body.close();

@@ -67,21 +67,21 @@ class PressureAdvanceLimitsTests {
       > 1e-12 || Math.abs(scaled.jerk / base.jerk - 10) > 1e-12) throw "Drive unit scaling changes the reserve";
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var refused = false;
-      try PressureAdvanceLimits.planning(2, 70, 5000, 0.04, bad) catch (_:Dynamic) refused = true;
+      try PressureAdvanceLimits.planning(2, 70, 5000, 0.04, bad) catch (_:Exception) refused = true;
       if (!refused) throw 'Invalid window accepted: $bad';
       refused = false;
-      try PressureAdvanceLimits.planning(bad, 70, 5000, 0.04, 0.04) catch (_:Dynamic) refused = true;
+      try PressureAdvanceLimits.planning(bad, 70, 5000, 0.04, 0.04) catch (_:Exception) refused = true;
       if (!refused) throw 'Invalid drive velocity accepted: $bad';
       refused = false;
-      try PressureAdvanceLimits.planning(2, bad, 5000, 0.04, 0.04) catch (_:Dynamic) refused = true;
+      try PressureAdvanceLimits.planning(2, bad, 5000, 0.04, 0.04) catch (_:Exception) refused = true;
       if (!refused) throw 'Invalid drive acceleration accepted: $bad';
       refused = false;
-      try PressureAdvanceLimits.planning(2, 70, bad, 0.04, 0.04) catch (_:Dynamic) refused = true;
+      try PressureAdvanceLimits.planning(2, 70, bad, 0.04, 0.04) catch (_:Exception) refused = true;
       if (!refused) throw 'Invalid drive jerk accepted: $bad';
     }
     for (bad in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var refused = false;
-      try PressureAdvanceLimits.planning(2, 70, 5000, bad, 0.04) catch (_:Dynamic) refused = true;
+      try PressureAdvanceLimits.planning(2, 70, 5000, bad, 0.04) catch (_:Exception) refused = true;
       if (!refused) throw 'Invalid lead accepted: $bad';
     }
     println('Pressure advance bounds passed ($checks derivative checks)');

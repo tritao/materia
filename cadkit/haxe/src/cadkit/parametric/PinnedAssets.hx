@@ -39,7 +39,7 @@ class PinnedAssets {
       var copy = shape.cloneShape();
       lock.release();
       return copy;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lock.release();
       throw error;
     }

@@ -58,7 +58,7 @@ class PartNumberKeyTests {
         var problems = PartNumberLint.problems(component.bom.partNumber);
         if (problems.length > 0) defaultFailures.push('Recipe ${type.id} part number: ${problems.join(", ")}');
         defaultCount++;
-      } catch (error:Dynamic) defaultFailures.push('Recipe ${type.id}: ' + '$error');
+      } catch (error:Exception) defaultFailures.push('Recipe ${type.id}: ' + '$error');
     }
     if (defaultFailures.length > 0) throw defaultFailures.join("; ");
     if (defaultCount == 0) throw "Default recipe naming gate checked no components";
@@ -69,7 +69,7 @@ class PartNumberKeyTests {
     if (capPart.designation != atCap) throw "A designation at the cap must remain unchanged";
     var capRejected = false;
     try new machinekit.gantry.GantryParts.GantryPlate(atCap + "A", "cap rejection", 10, 10, 2)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       if ('$error'.indexOf("Designation exceeds") < 0) throw error;
       capRejected = true;
     }

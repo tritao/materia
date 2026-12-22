@@ -38,7 +38,7 @@ class Details {
           minimum = Threads.extent(face).minimum;
       }
       face.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }
@@ -112,7 +112,7 @@ class Details {
           round: false
         });
         face.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw 'Detail ${attribute.faceName}: $error';
       }

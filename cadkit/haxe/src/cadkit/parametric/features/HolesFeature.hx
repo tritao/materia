@@ -74,7 +74,7 @@ class HolesFeature extends Feature {
     var result:Array<Part> = [], names = cutNames(holes), k = 0;
     try {
       for (hole in holes) for (cut in cuts(hole)) result.push(tool(hole.frame, hole.x, hole.y, cut, names[k++]));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in result) part.close();
       throw error;
     }
@@ -126,7 +126,7 @@ class HolesFeature extends Feature {
         if (spec == null || thread == null) continue;
         var face = name + ":cyl.side";
         var threaded = try cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum,
-          thread.length) catch (error:Dynamic) {
+          thread.length) catch (error:Exception) {
             shape.close();
             throw error;
           }
@@ -145,7 +145,7 @@ class HolesFeature extends Feature {
       body.close();
       for (t in cutters) t.close();
       return EvaluationResult.fromShape(shape);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       body.close();
       for (t in cutters) t.close();
       throw error;

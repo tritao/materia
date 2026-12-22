@@ -25,7 +25,7 @@ class SimulationStopJob {
     mutex.release();
     function work():Void {
       var problem:Null<String> = null;
-      try action() catch (error:Dynamic) problem = '$error';
+      try action() catch (error:Exception) problem = '$error';
       mutex.acquire();
       if (problem != null) failure = problem;
       ready = true;
@@ -48,12 +48,12 @@ class SimulationStopJob {
     if (detached) return true;
     var releases:Array<Void->Void> = [];
     var detachFailure:Null<String> = null;
-    try simulation.clearWithReleases(releases) catch (error:Dynamic) detachFailure = '$error';
+    try simulation.clearWithReleases(releases) catch (error:Exception) detachFailure = '$error';
     detached = true;
     launch(() -> {
       var first = detachFailure;
       for (release in releases) {
-        try release() catch (error:Dynamic) if (first == null) first = '$error';
+        try release() catch (error:Exception) if (first == null) first = '$error';
       }
       if (first != null) throw first;
     });

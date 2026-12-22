@@ -117,7 +117,7 @@ class MillMoldSuite {
     try materia.tooling.casting.MoldAssemblyPlanner.build(p,
       review.assembly,
       review.assemblyMotions,
-      review.assemblyGroups.concat(review.permanentGroups)) catch (error:Dynamic) rejected =
+      review.assemblyGroups.concat(review.permanentGroups)) catch (error:Exception) rejected =
       '$error'.indexOf("Missing hardware attachment relationship") >= 0;
     p.hardware.pop();
     if (!rejected) throw "Unclassified hardware received a fallback assembly step";

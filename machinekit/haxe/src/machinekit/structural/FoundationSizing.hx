@@ -65,7 +65,7 @@ class FoundationSizing {
       try {
         machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, 0);
         return width;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         last = '$error';
       }
@@ -83,7 +83,7 @@ class FoundationSizing {
       std.Comparison.sort(sizes);
       for (size in sizes) {
         var single = singleThreadRule(rule, size);
-        try return anchors(rows, single, castingValues, false, liftingPoints) catch (error:Dynamic) {
+        try return anchors(rows, single, castingValues, false, liftingPoints) catch (error:Exception) {
           if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
           failures.push('$size' + " mm: " + '$error');
         }
@@ -148,7 +148,7 @@ class FoundationSizing {
         liftingShare = resolved;
       }
       throw "Anchor/lifting mass sizing did not converge for " + [for (row in lifting) row.id].join(", ");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       body.close();
       throw error;
     }

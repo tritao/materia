@@ -151,7 +151,7 @@ class VisionKitRobotKitTests {
     try {
       lifter.observe([rgb, stale]);
       throw "Stale depth was accepted";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ('$error' == "Stale depth was accepted") throw error;
     }
     var wrongTime = new SensorFrame("depth",
@@ -170,7 +170,7 @@ class VisionKitRobotKitTests {
     try {
       lifter.observe([rgb, wrongTime]);
       throw "Mismatched timestamp was accepted";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ('$error' == "Mismatched timestamp was accepted") throw error;
     }
     var pitch = Math.PI / 4;
@@ -299,7 +299,7 @@ class VisionKitRobotKitTests {
   static function expectInvalid(path:String):Void {
     try {
       new SerialDeployment(path);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       return;
     }
     throw "Invalid camera deployment was accepted";

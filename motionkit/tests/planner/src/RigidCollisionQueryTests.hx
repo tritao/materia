@@ -95,7 +95,7 @@ class RigidCollisionQueryTests {
             "Authored process-contact status must survive projection");
         }
         world.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         world.dispose();
         throw error;
       }

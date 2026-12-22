@@ -34,7 +34,7 @@ import std.fs.Files;
 
   static function reject(fn:Void->Void):Void {
     var rejected = false;
-    try fn() catch (_:Dynamic) rejected = true;
+    try fn() catch (_:Exception) rejected = true;
     check(rejected, "Invalid input is rejected");
   }
 
@@ -54,7 +54,7 @@ import std.fs.Files;
       controls();
       println('Extrusion editor: $checks checks passed');
       return 0;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       println('Extrusion editor failed: $failure');
       return 1;
     }
@@ -275,7 +275,7 @@ import std.fs.Files;
         "Legacy rectangular frames infer their whole-design parameters");
       machinekit.document.MachineKitRecipes.forget(legacy);
       legacy.close();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
@@ -321,7 +321,7 @@ import std.fs.Files;
       check(settings != null && settings.width == 400, "Inspector resize uses one undo step");
       editor.dispose();
       fonts.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       editor.dispose();
       fonts.dispose();
       throw failure;
@@ -381,7 +381,7 @@ import std.fs.Files;
       check(nativeProduct != null && nativeProduct.sku == "1076",
         "Native supplier profile also carries real SKU metadata");
       session.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
@@ -418,7 +418,7 @@ import std.fs.Files;
       scene.dispose();
       var frame = new machinekit.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5").build();
       check(frame.components().length == 100, "Frame builder accepts the supplier section");
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       scene.dispose();
       throw failure;
     }
@@ -456,7 +456,7 @@ import std.fs.Files;
       near(new app.editor.ExtrusionProjectSchedule(session).schedule.totalLength, 123.5,
         "Export follows recipe undo");
       session.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
@@ -542,7 +542,7 @@ import std.fs.Files;
       check(reopened.scene.items().length == 100, "Frame project survives Save/Open");
       reopened.dispose();
       session.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
@@ -605,7 +605,7 @@ import std.fs.Files;
         "Accessory Inspector omits length");
       reject(() -> scene.setExtrusionLength(scene.selectedId, 100));
       scene.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       scene.dispose();
       throw failure;
     }
@@ -667,7 +667,7 @@ import std.fs.Files;
       reject(() -> browser.useTarget(scene, parent));
       check(!browser.canInsert(scene), "Wrong cap section cannot confirm");
       scene.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       scene.dispose();
       throw failure;
     }
@@ -760,7 +760,7 @@ import std.fs.Files;
       if (bracket == null) throw "Missing bracket";
       near(bracket.y, 0.6, "Double-width bracket is centred between the slots");
       scene.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       scene.dispose();
       throw failure;
     }
@@ -824,7 +824,7 @@ import std.fs.Files;
         "Loaded generated mate has no unresolved target");
       reopened.dispose();
       session.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
@@ -1013,7 +1013,7 @@ import std.fs.Files;
         "Document replacement keeps the part choice but drops old assembly references");
       editor.dispose();
       fonts.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       editor.dispose();
       fonts.dispose();
       throw failure;

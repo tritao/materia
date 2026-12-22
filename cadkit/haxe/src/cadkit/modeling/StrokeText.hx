@@ -141,7 +141,7 @@ class StrokeText {
       var result = pieces.length == 1 ? pieces[0] : Part.fuseAll(pieces);
       if (pieces.length > 1) for (piece in pieces) piece.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (piece in pieces) piece.close();
       throw error;
     }

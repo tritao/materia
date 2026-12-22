@@ -56,7 +56,7 @@ class ConstrainedSlottedBracket {
         extrusion: extrusion,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -135,7 +135,7 @@ class ConstrainedSlottedBracket {
       document.parameter("bracket.thickness").set(thickness);
       document.parameter("fillet.radius").set(filletRadius);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

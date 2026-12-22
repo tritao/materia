@@ -122,7 +122,7 @@ class CorePackageTests {
         Int64.ofInt(0)) != 0 || snapshot.q.get(0)
         != 0) throw "Publication clock policy did not reach the native owner or HOLD initiated motion";
       runtime.stop();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       runtime.dispose();
       throw error;
     }

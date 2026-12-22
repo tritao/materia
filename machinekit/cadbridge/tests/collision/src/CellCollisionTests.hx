@@ -117,7 +117,7 @@ class CellCollisionTests {
     world.dispose();
     var invalid = new CollisionDescription(), rejected = false;
     try CadCollision.describePart(invalid, "bad-compound", AssemblyFrames.identity(), 0.001, Pieces([]), 0)
-    catch (_:Dynamic) rejected = true;
+    catch (_:Exception) rejected = true;
     check(rejected && invalid.bodies.length == 0 && invalid.objects.length == 0,
       "an invalid authored compound is rejected before changing a collision description");
 
@@ -139,10 +139,10 @@ class CellCollisionTests {
       cell.check();
       cell.observe("gauge", Transform3.fromTranslation(0.217, 0, 0.005));
       var hit = false;
-      try cell.check() catch (_:Dynamic) hit = true;
+      try cell.check() catch (_:Exception) hit = true;
       check(hit, "CadKinematicCell enforces collisions against authored CAD solid pieces");
       cell.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.dispose();
       throw error;
     }

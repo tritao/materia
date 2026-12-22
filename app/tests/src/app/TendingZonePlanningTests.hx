@@ -38,7 +38,7 @@ class TendingZonePlanningTests {
       ProjectSourceTestSupport.check(closed.other > 0 && partial.other == closed.other && open.other == closed.other
         && cutting.other == closed.other,
         "Door, machine, robot and workpiece collision geometry remain in every planning state");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.simulation.dispose();
       cell.session.dispose();
       throw error;
@@ -109,7 +109,7 @@ class TendingZonePlanningTests {
       ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
         "Reopening does not clear the intrusion alarm or restart closing");
       println('tending door intrusion: reversed in <=0.1 s, additional closure ${(entered - least) * 1000} mm, reopened with alarm latched');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.simulation.dispose();
       cell.session.dispose();
       throw error;

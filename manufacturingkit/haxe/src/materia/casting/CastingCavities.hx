@@ -91,7 +91,7 @@ class CastingCavities {
       var b = CastingBounds.feature(f), pieces:Array<CastingPrism> = [];
       for (prism in body) {
         try CastingBounds.box({solid: Cut(CastingSolid.Box(1, 1,
-          1)), pose: prism.pose}) catch (error:Dynamic) throw "Unsupported envelope orientation for feature: " + f.id;
+          1)), pose: prism.pose}) catch (error:Exception) throw "Unsupported envelope orientation for feature: " + f.id;
         var inverse = F.inverse(prism.pose);
         var corners = [for (x in [b.x,
           b.x + b.width]) for (y in [b.y, b.y + b.depth]) for (z in [b.z, b.z + b.height]) F.transformPoint(inverse,

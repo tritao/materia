@@ -50,7 +50,7 @@ class ProceduralExcavatorPreview {
       });
       for (component in components) component.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (component in components) component.close();
       throw error;
     }

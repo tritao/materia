@@ -139,7 +139,7 @@ class SheetBaseSmoke {
     var diagnosed = false;
     try {
       bad.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ((error is RecomputeError)) {
         var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure == null) throw "unexpected error type";

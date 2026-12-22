@@ -4,7 +4,7 @@ class BackplateGuardTests {
   }
   static function refuses(action:Void->Void):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, "Invalid assembly stage must refuse");
   }
   public static function main():Void {
@@ -24,7 +24,7 @@ class BackplateGuardTests {
       try {
         var unexpected = new CabinetControllerSequence(assembly.owner);
         unexpected.dispose();
-      } catch (error:Dynamic) failed = '${error}';
+      } catch (error:Exception) failed = '${error}';
       check(failed != null && failed.indexOf("not seated") >= 0 && assembly.owner.cell.timeSeconds == clock,
         "An unseated module set must refuse before motion or attachment");
       var book = assembly.recipe.run;
@@ -64,7 +64,7 @@ class BackplateGuardTests {
         "Rework must revoke affected precedence while preserving unrelated prepared inputs");
       assembly.dispose();
       println("Backplate guards: unseated fastening, missing pose input, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

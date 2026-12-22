@@ -41,7 +41,7 @@ class PinnedAssetFeature extends Feature {
       for (part in kept) part.close();
       whole.close();
       return EvaluationResult.fromShape(fused.shape);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       whole.close();
       throw error;
     }

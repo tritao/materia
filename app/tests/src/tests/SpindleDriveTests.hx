@@ -16,7 +16,7 @@ class SpindleDriveTests {
     check(Math.abs(actual - expected) < 1e-9 * Math.max(1, Math.abs(expected)), label + ': $actual != $expected');
   static function reject(action:Void->Void, label:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, label);
   }
   static function blueprint(joint:Int, scale:Float):RobotRuntimeBlueprint {

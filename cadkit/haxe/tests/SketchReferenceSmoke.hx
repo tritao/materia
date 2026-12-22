@@ -91,7 +91,7 @@ class SketchReferenceSmoke {
   }
 
   static function throws(action:() -> Dynamic):Bool {
-    try action() catch (_:Dynamic) return true;
+    try action() catch (_:Exception) return true;
     return false;
   }
 

@@ -54,7 +54,7 @@ class MillFemReference {
             centreOfMassMm: F.transformPoint(world, c.x, c.y, c.z),
             boundsMm: PosedParts.boxOf(shape)
           });
-          catch (error:Dynamic) {
+          catch (error:Exception) {
             shape.close();
             throw error;
           }

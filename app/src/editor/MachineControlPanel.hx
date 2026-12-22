@@ -67,7 +67,7 @@ import haxeon.ui.widgets.text.TextField;
   static function differsFrom(text:String, shown:String):Bool {
     try {
       return Math.abs(MachineControlModel.parsePosition(text) - MachineControlModel.parsePosition(shown)) > 1e-9;
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       return true;
     }
   }
@@ -108,7 +108,7 @@ import haxeon.ui.widgets.text.TextField;
             !app.simulation.isActive() && app.session.scriptOwnership == null && !app.documents.blocked());
           error = null;
           app.documentChanged();
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           error = '$failure';
           app.invalidateView();
         }
@@ -189,7 +189,7 @@ import haxeon.ui.widgets.text.TextField;
             app.session.saveCurrentPoseAsInitial();
             error = null;
             app.documentChanged();
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             error = '$failure';
             app.invalidateView();
           }
@@ -214,7 +214,7 @@ import haxeon.ui.widgets.text.TextField;
             error = null;
             drafts.remove(id);
             app.documentChanged();
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             error = '$failure';
             app.invalidateView();
           }
@@ -234,7 +234,7 @@ import haxeon.ui.widgets.text.TextField;
             error = null;
             drafts.remove(id);
             app.invalidateView();
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             error = '$failure';
             app.invalidateView();
           }
@@ -247,7 +247,7 @@ import haxeon.ui.widgets.text.TextField;
             editOwner = app;
             pointer = {id: event.pointerId, x: event.x, y: event.y};
 
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             error = '$failure';
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -354,7 +354,7 @@ import haxeon.ui.widgets.text.TextField;
           try {
             set(MachineControlModel.enteredPosition(axis,
               MachineControlModel.parsePosition(drafts.exists(id) ? drafts.get(id) : position)));
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             error = '$failure';
             app.invalidateView();
           }
@@ -405,7 +405,7 @@ import haxeon.ui.widgets.text.TextField;
                 app.invalidateView();
                 break;
               }
-            } catch (failure:Dynamic) {
+            } catch (failure:Exception) {
               error = '$failure';
               app.invalidateView();
             }

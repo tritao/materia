@@ -119,7 +119,7 @@ class ScrewdriverBit extends MachineComponent {
         length - TIP_LENGTH).hulls);
       pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(tip,
         length - TIP_LENGTH, length).hulls);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sleeve.close();
       tip.close();
       throw error;
@@ -130,7 +130,7 @@ class ScrewdriverBit extends MachineComponent {
       var nose = noseGeometry();
       try pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(nose,
         length - TIP_LENGTH,
-        sleeveEnd).hulls) catch (error:Dynamic) {
+        sleeveEnd).hulls) catch (error:Exception) {
           nose.close();
           throw error;
         }

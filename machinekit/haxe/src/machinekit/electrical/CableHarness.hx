@@ -84,7 +84,7 @@ class CableHarness {
         var blank = Part.box(dimensions[0], dimensions[1], dimensions[2], Center, Center, Center);
         try {
           parts.push(blank.placed(new Location(new Plane(centre, right, up))));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           blank.close();
           throw error;
         }
@@ -93,7 +93,7 @@ class CableHarness {
       var result = new Part(Shape.compound([for (part in parts) part.shape]));
       for (part in parts) part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

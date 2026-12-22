@@ -89,7 +89,7 @@ class Memo<V> implements MemoTable {
       } else if (count) missCount++;
       lock.release();
       return found;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lock.release();
       throw error;
     }
@@ -124,7 +124,7 @@ class Memo<V> implements MemoTable {
         result = copyOut(value);
       }
       lock.release();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lock.release();
       throw error;
     }

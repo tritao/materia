@@ -132,7 +132,7 @@ class BendingHandlingTests {
         && Math.abs(landed.translation().y + 0.500) < 0.0002
         && Math.abs(landed.translation().z - 0.800) < 0.0002,
         "Measured grasp placement seats the stock origin on the outfeed");
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       simulation.dispose();
       project.dispose();
       throw failure;

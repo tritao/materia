@@ -26,7 +26,7 @@ class ToolingBlock extends MachineComponent {
       var world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
       local.close();
       return world;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       local.close();
       throw e;
     }

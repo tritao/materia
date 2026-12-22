@@ -16,7 +16,7 @@ class Solids {
       ], lo.get_z(), hi.get_z());
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -29,7 +29,7 @@ class Solids {
   public static function building(parts:Array<Part>, fn:Array<Part>->Part):Part {
     try {
       return fn(parts);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) if (part != null && !part.shape.isClosed()) try part.close() catch (error:Exception) {
         // Best-effort cleanup while rethrowing the original error.
         _ = std.io.Stdio.stderr().writeText('Solids.building: failed to close temporary part: ${error.message}\n');
@@ -49,7 +49,7 @@ class Solids {
       var result = part.named(tag);
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -63,7 +63,7 @@ class Solids {
       result = fused;
       for (part in parts) part.close();
       return fused;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.close();
       for (part in parts) if (part != null) part.close();
       throw error;
@@ -80,7 +80,7 @@ class Solids {
       base.close();
       for (tool in tools) tool.close();
       return cutPart;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.close();
       base.close();
       for (tool in tools) if (tool != null) tool.close();

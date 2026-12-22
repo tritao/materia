@@ -80,7 +80,7 @@ class ComparisonReview {
           required: found.required
         });
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.world.dispose();
       throw error;
     }

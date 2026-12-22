@@ -323,7 +323,7 @@ class NamingRobustnessSmoke {
       document:Document, reference:TopologyReference, oracle:Shape->Bool):Void {
     var started = std.time.Clock.unixTime();
     var failure = "";
-    try document.recompute() catch (error:Dynamic) failure = '$error';
+    try document.recompute() catch (error:Exception) failure = '$error';
     var seconds = std.time.Clock.unixTime() - started;
     if (reference.isResolved()) {
       var current = reference.currentShape();

@@ -570,7 +570,7 @@ class RobotRuntimeCompiler {
         && joint.type == JointType.Fixed) diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_FIXED",
         path,
         "joint coupling requires movable joints"));
-      try coupling.validateStiffnessLaw(robot.joints) catch (error:Dynamic)
+      try coupling.validateStiffnessLaw(robot.joints) catch (error:Exception)
         diagnostics.push(new RobotCompileDiagnostic("RK_COUPLING_STIFFNESS",
         path,
         '$error'));

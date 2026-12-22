@@ -52,7 +52,7 @@ class SheetRouterSheetChecks {
           for (warning in unsafeReport.warnings) if (warning.code == "freed_part_slipping") accepted = false;
           if (!accepted) stock.restore(original);
           return accepted;
-        }) catch (_:Dynamic) refused = true;
+        }) catch (_:Exception) refused = true;
       check(refused && unsafeReport != null && unsafeReport.components.length == 2,
         "native full-load holding check refuses the freed 50 mm part");
       check(Math.abs(stock.volume() - 1.6 * length * 0.018) < 1e-8, "refused candidate is rolled back");

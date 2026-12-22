@@ -22,7 +22,7 @@ class SheetRouterSizingChecks {
     label + ": " + a + " vs " + b);
   static function reject(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function analytical():Void {

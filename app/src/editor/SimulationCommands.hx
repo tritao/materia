@@ -25,7 +25,7 @@ import haxeon.ui.core.UiKey;
         simulation.start();
         app.log("Simulation running");
         app.enterSimulationMode();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         app.log("Run rejected: " + '$error');
       });
     }
@@ -62,7 +62,7 @@ import haxeon.ui.core.UiKey;
               app.enterSimulationMode();
             });
           }
-        } catch (error:Dynamic) app.log("Preview rejected: " + '$error');
+        } catch (error:Exception) app.log("Preview rejected: " + '$error');
       }),
         null,
         () -> available() && !simulation.isRunning()
@@ -93,7 +93,7 @@ import haxeon.ui.core.UiKey;
       ensureBuilt(() -> try {
         simulation.step();
         app.enterSimulationMode();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         app.log("Step rejected: " + '$error');
       });
     }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));

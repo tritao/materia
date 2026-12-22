@@ -70,7 +70,7 @@ import haxeon.ui.core.UiContext;
         "widening the status bar restores the full message");
       editor.startLoading = null;
       editor.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }
@@ -108,7 +108,7 @@ import haxeon.ui.core.UiContext;
       toolbarLayout(fonts);
       ui.dispose();
       fonts.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       fonts.dispose();
       throw error;

@@ -120,7 +120,7 @@ class GradeRegion implements Skill {
 
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    try planRunner.abort() catch (_:Dynamic) {}
+    try planRunner.abort() catch (_:Exception) {}
     lifecycle.cancel();
   }
 
@@ -171,13 +171,13 @@ class GradeRegion implements Skill {
       lastObservedCut = null;
       minObservedCutZ = Math.POSITIVE_INFINITY;
       stage = ExecutingCycle;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }
 
   function advanceExecution(snapshot:RobotSnapshot, durationSeconds:Float):Void {
-    try planRunner.update(durationSeconds) catch (error:Dynamic) {
+    try planRunner.update(durationSeconds) catch (error:Exception) {
       lifecycle.fail('$error');
       return;
     }

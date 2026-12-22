@@ -27,7 +27,7 @@ class ExtrusionTests {
 
   static function reject(fn:Void->Void):Void {
     var rejected = false;
-    try fn() catch (_:Dynamic) rejected = true;
+    try fn() catch (_:Exception) rejected = true;
     check(rejected, "Expected invalid input rejection");
   }
 

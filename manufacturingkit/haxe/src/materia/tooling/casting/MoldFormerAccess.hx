@@ -65,7 +65,7 @@ class MoldFormerAccess {
     // EPS uses registeredBedAccess explicitly, before its material conversion.
     if (Math.abs(direction.z) > 1 - EPS) return [];
     try return build(plan, feature, direction, volume,
-      exclusions, registeredEPS) catch (error:Dynamic) throw "Former access " + feature.id + ": " + '$error';
+      exclusions, registeredEPS) catch (error:Exception) throw "Former access " + feature.id + ": " + '$error';
   }
 
   /** Bed access lives entirely outside the source envelope. A rectangular

@@ -12,7 +12,7 @@ class RuledProfilesTests {
 
   static function refuses(action:Void->Void, message:String):Void {
     var caught = false;
-    try action() catch (_:Dynamic) caught = true;
+    try action() catch (_:Exception) caught = true;
     check(caught, message);
   }
 

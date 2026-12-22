@@ -350,7 +350,7 @@ class HumanKitTests {
     if (Math.abs(press.point[2] - 1.35) > 1e-6) throw "Explicit press height was lost";
     var pointError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}')
-    catch (error:Dynamic) pointError
+    catch (error:Exception) pointError
       = '$error';
     if (pointError.indexOf("[x, y, z]") < 0) throw 'Press point error is unclear: $pointError';
     for (bad in [
@@ -365,18 +365,18 @@ class HumanKitTests {
       '{"version":1,"loop":false,"steps":[],"future":3}'
     ]) {
       var rejected = false;
-      try HumanJobSpec.parse(bad) catch (error:Dynamic) rejected = true;
+      try HumanJobSpec.parse(bad) catch (error:Exception) rejected = true;
       if (!rejected) throw 'Accepted invalid job: $bad';
     }
     var missingPickError = "";
-    try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Dynamic)
+    try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick"}]}') catch (error:Exception)
       missingPickError =
       '$error';
     if (missingPickError.indexOf("step 0.object")
       < 0) throw 'Missing pick error lost its field path: $missingPickError';
     var unknownStepError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"wait","seconds":1,"unexpected":true}]}')
-    catch (error:Dynamic) unknownStepError
+    catch (error:Exception) unknownStepError
       = '$error';
     if (unknownStepError.indexOf('step 0 has unknown field "unexpected"')
       < 0) throw 'Unknown step field error lost its field path: $unknownStepError';
@@ -655,7 +655,7 @@ class HumanKitTests {
     if (distance(bonePos(human.pose, HumanBone.HandR),
       restHand) > 1e-4) throw "Releasing the arm does not restore its animated pose";
     var rejected = false;
-    try human.reach(LegL, [0.3, 0.1, 0.1]) catch (_:Dynamic) rejected = true;
+    try human.reach(LegL, [0.3, 0.1, 0.1]) catch (_:Exception) rejected = true;
     if (!rejected) throw "A Quaternius leg, whose foot is not below its shin, was accepted as a chain";
     human.dispose();
   }
@@ -688,7 +688,7 @@ class HumanKitTests {
       if (human.handCurl(hand) != 0.0) throw "handCurl does not report the curl";
     }
     var rejected = false;
-    try human.setHandCurl(LegL, 1.0) catch (_:Dynamic) rejected = true;
+    try human.setHandCurl(LegL, 1.0) catch (_:Exception) rejected = true;
     if (!rejected) throw "A leg was given fingers to curl";
     human.dispose();
   }
@@ -1244,7 +1244,7 @@ class HumanKitTests {
       || tall.stretch != standard.stretch || tall.comfort != standard.comfort || tall.edgeGap != standard.edgeGap
       || tall.hangSeconds != standard.hangSeconds) throw "A taller body's posture angles, fractions or times changed";
     var rejected = false;
-    try HumanPosture.forStature(0.0) catch (_:Dynamic) rejected = true;
+    try HumanPosture.forStature(0.0) catch (_:Exception) rejected = true;
     if (!rejected) throw "A posture for no stature was accepted";
   }
 
@@ -1287,14 +1287,14 @@ class HumanKitTests {
     if (item == null || distance(item.center, [2.0, 1.25, 1.2]) > 1e-9 || item.halfExtents[0] != 0.05
       || item.halfExtents[2] != 0.03) throw 'The slot item box did not resolve through the rack: $item';
     var threw = false;
-    try targets.surfaceBox("missing") catch (_:Dynamic) threw = true;
+    try targets.surfaceBox("missing") catch (_:Exception) threw = true;
     if (!threw) throw "An unknown station was accepted";
     // With no place point given, the part is set down on the station's surface, at its middle and resting on it.
     var place:Place = cast FacilityJobs.fetch(facility, "rack", "B3").deliver("table").orderedActions()[4];
     if (distance(place.target,
       [4.65, 1.0, 1.03]) > 1e-9) throw 'The part was not set down on the station surface: ${place.target}';
     var undescribed = false;
-    try FacilityJobs.fetch(facility, "rack", "B3").deliver("bare") catch (_:Dynamic) undescribed = true;
+    try FacilityJobs.fetch(facility, "rack", "B3").deliver("bare") catch (_:Exception) undescribed = true;
     if (!undescribed) throw "A delivery with no place point and no station surface was accepted";
   }
 

@@ -72,7 +72,7 @@ class Parallel {
       var result = work();
       serialLock.release();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       serialLock.release();
       throw error;
     }
@@ -80,7 +80,7 @@ class Parallel {
 
   /** Every task's result, in task order. */
   public static function all<T>(tasks:Array<() -> T>):Array<T> {
-    var results:Array<Null<T>> = [], errors:Array<Dynamic> = [], failed:Array<Bool> = [];
+    var results:Array<Null<T>> = [], errors:Array<Null<Exception>> = [], failed:Array<Bool> = [];
     for (_ in tasks) {
       results.push(null);
       errors.push(null);
@@ -98,7 +98,7 @@ class Parallel {
         var index = next++;
         queue.release();
         if (index >= tasks.length) break;
-        try results[index] = tasks[index]() catch (error:Dynamic) {
+        try results[index] = tasks[index]() catch (error:Exception) {
           errors[index] = error;
           failed[index] = true;
         }
@@ -114,7 +114,10 @@ class Parallel {
     // The calling thread takes tasks too, so the step finishes even when every other thread is busy.
     work();
     for (_ in 0...extra) finished.acquire();
-    for (index in 0...tasks.length) if (failed[index]) throw errors[index];
+    for (index in 0...tasks.length) if (failed[index]) {
+      var err = errors[index];
+      if (err != null) throw err;
+    }
     return cast results;
   }
 
@@ -149,7 +152,7 @@ class Parallel {
       var tasks:Array<() -> ParallelAttempt<T>> = [];
       for (index in start...end) tasks.push(() -> {
         try return new ParallelAttempt<T>(attempt(index), null,
-          false) catch (error:Dynamic) return new ParallelAttempt<T>(null, error, true);
+          false) catch (error:Exception) return new ParallelAttempt<T>(null, error, true);
       });
       var outcomes = all(tasks);
       for (offset in 0...outcomes.length) {

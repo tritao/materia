@@ -422,7 +422,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     carriage = Empty;
     try {
       carriage = Welded(screw, simulation.createObjectFixedFollower(robotIndex, linkIndex, screw));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       grip(screw, pose);
       throw error;
     }
@@ -500,7 +500,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         1.0,
         threadArmature(lead / (2 * Math.PI))));
       anchoredBody = referenceHead.inverse().compose(actualBody);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       grip(screw, actualBody);
       throw error;
     }

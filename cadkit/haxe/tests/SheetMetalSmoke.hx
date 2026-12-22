@@ -20,7 +20,7 @@ class SheetMetalSmoke {
     assertions++;
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
         var failure = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
         if (failure == null) throw "unexpected error type";

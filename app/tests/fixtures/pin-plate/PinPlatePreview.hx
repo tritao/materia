@@ -40,7 +40,7 @@ class PinPlatePreview {
       plate.close();
       pin.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       pin.close();
       throw error;

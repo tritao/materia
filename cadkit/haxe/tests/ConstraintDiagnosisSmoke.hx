@@ -55,7 +55,7 @@ class ConstraintDiagnosisSmoke {
     check(multiRow.suggestedRemovals.join(",") == "x", "protected owners are never suggested");
 
     var threw = false;
-    try diagnose([1, 0], 3, ["a"], [0]) catch (_:Dynamic) threw = true;
+    try diagnose([1, 0], 3, ["a"], [0]) catch (_:Exception) threw = true;
     check(threw, "a Jacobian of the wrong size is refused");
   }
 

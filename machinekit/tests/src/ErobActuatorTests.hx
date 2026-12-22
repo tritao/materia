@@ -18,7 +18,7 @@ class ErobActuatorTests {
     '$message: $a != $b');
   static function fails(run:() -> Void, message:String):Void {
     var failed = false;
-    try run() catch (_:Dynamic) failed = true;
+    try run() catch (_:Exception) failed = true;
     check(failed, message);
   }
 

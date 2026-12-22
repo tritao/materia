@@ -79,7 +79,7 @@ class ProjectVariantController implements Observable {
     failure = null;
     var path = session.projectReference;
     if (path != null && !ProjectSourceLoader.isPrebuilt(path)) try variants =
-      ProjectVariants.read(path) catch (error:Dynamic) failure = '$error';
+      ProjectVariants.read(path) catch (error:Exception) failure = '$error';
   }
   public function snapshot():ProjectVariantState {
     var selected = session.projectVariant, summary = "";
@@ -153,7 +153,7 @@ class ProjectVariantController implements Observable {
       targetSelection = null;
       sync();
       installed();
-    } catch (error:Dynamic) failure = "Could not load project variant: " + '$error';
+    } catch (error:Exception) failure = "Could not load project variant: " + '$error';
     changed();
   }
   public function cancel():Void {

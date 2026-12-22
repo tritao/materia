@@ -139,7 +139,7 @@ import haxeon.ui.core.NodeId;
       var flat = new EditorSceneTree(scene, exported);
       check(flat.objectPath("project:tool").length == 3,
         "older flat exports get a root assembly without guessed motion groups");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -164,7 +164,7 @@ import haxeon.ui.core.NodeId;
           "migration leaves history and physics unchanged");
         tree.showAll();
         for (record in scene.items()) check(scene.isVisible(record.id), "show all recovers migrated visibility");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         scene.dispose();
         throw error;
       }
@@ -179,7 +179,7 @@ import haxeon.ui.core.NodeId;
         "canonical masks rebind to current ownership");
       tree.toggleVisibility(tree.assemblyKey("machine"));
       check(scene.isVisible("project:tool"), "canonical group remains independently showable after rebind");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -238,7 +238,7 @@ import haxeon.ui.core.NodeId;
           && !restored.isVisible("project:tool"), "functional isolate is independent of joint descendants");
         restored.document.undo();
         check(restored.isVisible("project:tool"), "isolate undo restores document visibility");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         restored.dispose();
         throw error;
       }
@@ -259,7 +259,7 @@ import haxeon.ui.core.NodeId;
           check(saved.isVisible(member), "saved isolation keeps its revealed ancestor visible");
           for (item in scene.items()) check(saved.isVisible(item.id) == scene.isVisible(item.id),
             "isolate rebind preserves " + item.id);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           saved.dispose();
           throw error;
         }
@@ -310,7 +310,7 @@ import haxeon.ui.core.NodeId;
         check(scene.isVisible("project:bracket") && scene.isVisible("project:other")
           && !scene.isVisible("project:slide"), "rendered set row isolate activates once by keyboard");
         check(tree.selectionKey() == fasteners, "set row isolate selects the set without an editable object target");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         ui.dispose();
         fonts.dispose();
         throw error;
@@ -322,7 +322,7 @@ import haxeon.ui.core.NodeId;
         + [for (key in tree.visibilityChildren(branch)) tree.visibilityLabel(key)].join(" | "));
       println("Sets UI tree: "
         + [for (key in tree.visibilityChildren(tree.setKey("all"))) tree.visibilityLabel(key)].join(" | "));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -382,7 +382,7 @@ import haxeon.ui.core.NodeId;
         for (item in restored.items()) check(restored.isVisible(item.id), "show all clears own and inherited hiding");
         restored.document.undo();
         check(!restored.isVisible("project:tool"), "show all is undoable");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         restored.dispose();
         throw error;
       }
@@ -391,7 +391,7 @@ import haxeon.ui.core.NodeId;
       check(!tree.toggleVisibility("project:other") && !tree.showAll() && !tree.isolateSelected(),
         "blocked document cannot change visibility");
       check(scene.environmentRevision == physics, "visibility leaves physics unchanged");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -413,7 +413,7 @@ import haxeon.ui.core.NodeId;
       ordinary.document.undo();
       ordinary.document.redo();
       check(!ordinary.isVisible(ordinary.selectedId), "created object retains inherited hiding after redo");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ordinary.dispose();
       throw error;
     }
@@ -530,7 +530,7 @@ import haxeon.ui.core.NodeId;
       ui.dispose();
       scene.dispose();
       fonts.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       scene.dispose();
       fonts.dispose();
@@ -581,7 +581,7 @@ import haxeon.ui.core.NodeId;
       ui.dispose();
       scene.dispose();
       fonts.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       scene.dispose();
       fonts.dispose();
@@ -662,7 +662,7 @@ import haxeon.ui.core.NodeId;
       ui.key(UiEventKind.KeyDown, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.document.history.undoCount == undoCount, "Space in search never toggles tree visibility");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       scene.dispose();
       fonts.dispose();
@@ -729,9 +729,9 @@ import haxeon.ui.core.NodeId;
         f.name == "objects" ? new std.json.JsonField("objects", std.json.JsonValue.List(nextObjects)) : f];
       var rejected = false;
       try SceneCodec.decode(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(rootFields))))
-      catch (_:Dynamic) rejected = true;
+      catch (_:Exception) rejected = true;
       check(rejected, "duplicate persisted visibility masks rejected");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cleanup();
       throw error;
     }

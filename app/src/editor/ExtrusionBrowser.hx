@@ -300,7 +300,7 @@ class ExtrusionBrowser implements Observable {
       try {
         mountSpec(scene);
         return true;
-      } catch (_:Dynamic) return false;
+      } catch (_:Exception) return false;
     }
     var selected = selection();
     if (selected == null) return false;
@@ -308,7 +308,7 @@ class ExtrusionBrowser implements Observable {
     try {
       length();
       return true;
-    } catch (_:Dynamic) return false;
+    } catch (_:Exception) return false;
   }
 
   public function insert(scene:EditorScene, repeat:Bool = false):Bool {
@@ -360,7 +360,7 @@ class ExtrusionBrowser implements Observable {
         previewKey = key;
         previewMesh = mesh;
         return mesh;
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         shape.close();
         throw failure;
       }
@@ -368,7 +368,7 @@ class ExtrusionBrowser implements Observable {
     var selected = selection();
     if (selected == null) return null;
     var cutLength:Float;
-    try cutLength = selected.kind == "profile" ? length() : 100 catch (_:Dynamic) return null;
+    try cutLength = selected.kind == "profile" ? length() : 100 catch (_:Exception) return null;
     var key = selected.id + ":" + cutLength;
     if (previewKey == key) return previewMesh;
     previewKey = key;
@@ -377,7 +377,7 @@ class ExtrusionBrowser implements Observable {
     try {
       previewMesh = part.shape.tessellate(0.5, 0.75);
       part.close();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       part.close();
       throw failure;
     }

@@ -34,12 +34,12 @@ class CadRollbackTests {
       check(Math.abs(volume(session) - drilled) < 1e-3, "Rolling forward restores the drilled plate");
       check(session.document.rollbackIndex == -1, "The marker is cleared");
       var before = session.revision, failed = false;
-      try session.rollTo(99) catch (error:Dynamic) failed = true;
+      try session.rollTo(99) catch (error:Exception) failed = true;
       check(failed, "An out-of-range marker is rejected");
       check(session.document.rollbackIndex == -1 && session.revision == before, "A rejected move changes nothing");
       check(Math.abs(volume(session) - drilled) < 1e-3, "A rejected move keeps the published shape");
       check(!session.document.undo(), "Moving the marker added nothing to history");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.close();
       throw error;
     }

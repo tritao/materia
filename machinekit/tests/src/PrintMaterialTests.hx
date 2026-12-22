@@ -13,19 +13,19 @@ class PrintMaterialTests {
     check(instant.minExtrusionTemperature == 0 && instant.meltLag == 0, "Explicit zero threshold/lag was lost");
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
-      try new PrintMaterialSpec("invalid", bad, 170, 0.04) catch (_:Dynamic) rejected = true;
+      try new PrintMaterialSpec("invalid", bad, 170, 0.04) catch (_:Exception) rejected = true;
       check(rejected, "Invalid filament diameter accepted");
     }
     for (bad in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
-      try new PrintMaterialSpec("invalid", 0.00175, bad, 0.04) catch (_:Dynamic) rejected = true;
+      try new PrintMaterialSpec("invalid", 0.00175, bad, 0.04) catch (_:Exception) rejected = true;
       check(rejected, "Invalid material temperature accepted");
       rejected = false;
-      try new PrintMaterialSpec("invalid", 0.00175, 170, bad) catch (_:Dynamic) rejected = true;
+      try new PrintMaterialSpec("invalid", 0.00175, 170, bad) catch (_:Exception) rejected = true;
       check(rejected, "Invalid material lag accepted");
     }
     var rejected = false;
-    try new PrintMaterialSpec(" ", 0.00175, 170, 0.04) catch (_:Dynamic) rejected = true;
+    try new PrintMaterialSpec(" ", 0.00175, 170, 0.04) catch (_:Exception) rejected = true;
     check(rejected, "Unnamed feedstock accepted");
     println("Print material specification checks passed");
   }

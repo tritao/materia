@@ -264,7 +264,7 @@ class CoreXyPrinterChecks {
   public static function run():Void {
     PosedParts.scope(posed -> {
       clearance = posed;
-      try runChecks() catch (error:Dynamic) {
+      try runChecks() catch (error:Exception) {
         clearance = null;
         throw error;
       }

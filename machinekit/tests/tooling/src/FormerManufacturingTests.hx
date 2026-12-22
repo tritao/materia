@@ -85,7 +85,7 @@ class FormerManufacturingTests {
         check(axis.thickestLeftover() <= record.toleranceMm * 0.001,
           "former leftover stays within declared tolerance: " + axis.thickestLeftover());
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       target.dispose();
       actual.dispose();
       throw error;

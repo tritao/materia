@@ -268,7 +268,7 @@ class TendingReach {
     var previous = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     previous.trays[0].width += 1;
     try study(inputs.cell,
-      TendingCyclePlan.bearingBlocks(), previous.armPlacement, previous, inputs, true) catch (error:Dynamic) {
+      TendingCyclePlan.bearingBlocks(), previous.armPlacement, previous, inputs, true) catch (error:Exception) {
       if (!(error is ReachProfileComplete)) throw error;
       memory("setup probe complete");
       return;
@@ -2564,7 +2564,7 @@ class TendingReach {
       if (hit != null) problem = 'Cell fixture intersects the door sweep: '
         + description.objects[build.objectOf(hit.a)].name + "/" + description.objects[build.objectOf(hit.b)].name
         + ' (${hit.distance} m, needs ${hit.required} m)';
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }
@@ -2819,7 +2819,7 @@ class TendingReach {
     try {
       var curve = new StructuredJointPathPlanner(arm).plan(path, request, true);
       for (q in curve.q) if (!withinMargins(arm, q)) return "Cartesian insertion loses joint or wrist margin";
-    } catch (error:Dynamic) return '$error';
+    } catch (error:Exception) return '$error';
     return null;
   }
 

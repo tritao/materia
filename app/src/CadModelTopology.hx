@@ -16,11 +16,11 @@ class CadModelTopology {
         shape.close();
         face.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         shape.close();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }

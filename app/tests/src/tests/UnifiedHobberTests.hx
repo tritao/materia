@@ -20,7 +20,7 @@ class UnifiedHobberTests {
       var selection = args.length > 2 ? " cutting" : "";
       println('Unified hobber$selection: $checks checks passed');
       return 0;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       println('Unified hobber failed: $e');
       return 1;
     }
@@ -156,7 +156,7 @@ class UnifiedHobberTests {
       }
       simulation.dispose();
       project.dispose();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       simulation.dispose();
       project.dispose();
       throw e;

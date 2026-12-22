@@ -69,7 +69,7 @@ class WristCableQualification {
     if (gaps.length == 0) throw "Catalogue selection code unexpectedly qualified as cable geometry";
     var rejected = false;
     try ReferenceWristInterfaces.requireCableGeometry(profile,
-      "dh-fairino-robot-cable-14") catch (_:Dynamic) rejected = true;
+      "dh-fairino-robot-cable-14") catch (_:Exception) rejected = true;
     if (!rejected) throw "Unqualified supplier cable must not be automatically placed";
     var directory = root + "/wrist-cable-qualification";
     std.fs.Files.createDirectory(directory).unwrap();

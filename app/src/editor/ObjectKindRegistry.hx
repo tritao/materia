@@ -139,7 +139,7 @@ class ObjectKindRegistry {
     };
     try {
       return new CadDocumentSession(model);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       throw error;
     }

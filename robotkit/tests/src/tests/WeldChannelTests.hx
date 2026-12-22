@@ -171,13 +171,13 @@ class WeldChannelTests {
     var wrong = blueprint();
     wrong.channels.push(new robotkit.execution.ProcessChannelDeclaration(ARC, ProcessEventValue.Digital(false), true));
     var refused = false;
-    try wrong.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Dynamic) refused = true;
+    try wrong.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
     check(refused, "an arc declared to keep its output on a stop is refused by the torch that needs it off");
     var wrongSafe = blueprint();
     wrongSafe.channels.push(new robotkit.execution.ProcessChannelDeclaration(WIRE,
       ProcessEventValue.Analog(4.0), false));
     refused = false;
-    try wrongSafe.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Dynamic) refused = true;
+    try wrongSafe.addTool(new WeldChannels(ARC, WIRE, VOLTAGE)) catch (_:Exception) refused = true;
     check(refused, "a wire speed declared with another safe value is refused");
     var agreeing = blueprint();
     agreeing.channels.push(new robotkit.execution.ProcessChannelDeclaration(ARC,

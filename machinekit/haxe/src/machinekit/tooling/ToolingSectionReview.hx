@@ -53,7 +53,7 @@ class ToolingSectionReview {
         var sheet = ToolingSectionDrawing.byDirection(item.volume, item.direction);
         sections = sheet.sections;
         result.sheets.push({id: id, sheet: sheet});
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         message = '$error';
         if (message.indexOf("Unsupported section curve") < 0
           && message.indexOf("Ambiguous section junction") < 0) throw error;

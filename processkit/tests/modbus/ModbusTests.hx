@@ -12,7 +12,7 @@ class ModbusTests {
   }
   static function rejects(f:Void->Void):Void {
     var rejected = false;
-    try f() catch (_:Dynamic) rejected = true;
+    try f() catch (_:Exception) rejected = true;
     check(rejected);
   }
   public static function main():Void {

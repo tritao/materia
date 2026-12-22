@@ -43,13 +43,13 @@ class FoundationJointCad {
           var screw = at(jack.screw);
           parts.push(screw);
           result.push({id: jack.id, report: PlanarContactCad.coverage(support, frame, screw, tip)});
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           for (part in parts) part.close();
           throw error;
         }
         for (part in parts) part.close();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in locals) part.close();
       throw error;
     }

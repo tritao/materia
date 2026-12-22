@@ -110,11 +110,11 @@ class SectionContourTests {
         20,
         [1, 0, 0, 0, Math.sqrt(0.5), -Math.sqrt(0.5), 0, Math.sqrt(0.5), Math.sqrt(0.5)]);
       var failure = "";
-      try S.section(outer, tilted, "elliptical-cut") catch (error:Dynamic) failure = '$error';
+      try S.section(outer, tilted, "elliptical-cut") catch (error:Exception) failure = '$error';
       check(failure.indexOf("elliptical-cut") >= 0 && failure.indexOf("Unsupported section curve") >= 0,
         "an elliptical section is reported by source ID instead of polygonized");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

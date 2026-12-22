@@ -402,7 +402,7 @@ class CastabilityAnalysis {
     }
 
     var envelope:Null<MoldBox> = null;
-    try envelope = CastingMoldPlanner.envelope(d) catch (error:Dynamic) {
+    try envelope = CastingMoldPlanner.envelope(d) catch (error:Exception) {
       if (unsupported.length == 0) checks.push(FillAnalysis.check("process.level1.geometry",
         [d.input.id],
         Unsupported,
@@ -505,7 +505,7 @@ class CastabilityAnalysis {
             .Insert(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(proposed,
             dimensions.depth,
             dimensions.height)));
-          try materia.casting.CastingCavities.derive(d.input.envelope, features) catch (_:Dynamic) proposed = null;
+          try materia.casting.CastingCavities.derive(d.input.envelope, features) catch (_:Exception) proposed = null;
         }
       }
       finding("process.level1.insert-edge." + insert.id,

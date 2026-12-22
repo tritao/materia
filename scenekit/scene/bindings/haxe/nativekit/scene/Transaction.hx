@@ -116,7 +116,7 @@ class Transaction {
     var changes = commitWithChanges();
     try {
       return new SceneFrame(scene.snapshot(), changes);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       changes.dispose();
       throw error;
     }

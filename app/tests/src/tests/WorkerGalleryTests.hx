@@ -18,7 +18,7 @@ class WorkerGalleryTests {
       run();
       println("Worker gallery tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Worker gallery tests failed: $error');
       return 1;
     }

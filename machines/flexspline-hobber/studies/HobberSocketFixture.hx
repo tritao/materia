@@ -26,7 +26,7 @@ class HobberSocketFixture {
   }
   static function rejects(action:Void->Void, expected:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = '$error';
+    try action() catch (error:Exception) message = '$error';
     check(message.indexOf(expected) >= 0, 'Expected "$expected", got "$message"');
   }
   static function threadPair(plan:InsertPlatePlan, a:String, b:String):Bool {
@@ -101,7 +101,7 @@ class HobberSocketFixture {
         first.shape.setThreadedFaces([]);
         second.shape.setThreadedFaces([]);
         try check(SweptRemoval.intersectionVolume(first,
-          second) < 0.001, 'Initial overlap ${a.id}/${b.id}') catch (error:Dynamic) {
+          second) < 0.001, 'Initial overlap ${a.id}/${b.id}') catch (error:Exception) {
           first.close();
           second.close();
           throw error;
@@ -129,7 +129,7 @@ class HobberSocketFixture {
           check(SweptRemoval.intersectionVolume(castShape, at) < 0.001,
             "Casting excludes the full exterior and protected blind bore");
           excludedVolume += at.volume();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           at.close();
           throw error;
         }
@@ -142,7 +142,7 @@ class HobberSocketFixture {
           cavity.z - 2 * t - 45,
           cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1);
         var driver:Part;
-        try driver = PosedParts.moved(key, F.translation(site.entry.x, site.entry.y, 0)) catch (error:Dynamic) {
+        try driver = PosedParts.moved(key, F.translation(site.entry.x, site.entry.y, 0)) catch (error:Exception) {
           key.close();
           throw error;
         }
@@ -151,12 +151,12 @@ class HobberSocketFixture {
           {
           var row = parts.filter(row -> row.id == id)[0], body = cache.posed(row.component, poses.get(id));
           try check(SweptRemoval.intersectionVolume(driver,
-            body) < 0.001, "Driver approach blocked by " + id) catch (error:Dynamic) {
+            body) < 0.001, "Driver approach blocked by " + id) catch (error:Exception) {
             body.close();
             throw error;
           }
           body.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           driver.close();
           throw error;
         }
@@ -175,14 +175,14 @@ class HobberSocketFixture {
           held = cache.posed(screw.component,
             poses.get(screw.id));
         held.shape.setThreadedFaces([]);
-        try heldVolume += SweptRemoval.intersectionVolume(sweep, held) catch (error:Dynamic) {
+        try heldVolume += SweptRemoval.intersectionVolume(sweep, held) catch (error:Exception) {
           held.close();
           throw error;
         }
         held.close();
         check(removal.releaseBeforeTranslation.indexOf(site.id) >= 0,
           "Source fixing screw must be released before withdrawal");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         sweep.close();
         throw error;
       }
@@ -192,7 +192,7 @@ class HobberSocketFixture {
       for (id in ["south-wall", "north-wall", "west-wall", "east-wall"])
         check(removal.removal.removalOrder.indexOf(id) >= 0,
           "Wall withdrawal belongs to the exact graph");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       castShape.close();
       cache.close();
       throw error;

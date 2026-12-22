@@ -195,7 +195,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       result.checked = checked;
       if (context != null) result.context = context.retain();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.dispose();
       throw error;
     }
@@ -317,7 +317,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
         "plan.evaluate");
       TrajectoryStateBuffer.copyPositionsInto(positions);
       TrajectoryStateBuffer.release();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       TrajectoryStateBuffer.release();
       throw error;
     }
@@ -338,7 +338,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       var result = TrajectoryStateBuffer.copyOut();
       TrajectoryStateBuffer.release();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       TrajectoryStateBuffer.release();
       throw error;
     }
@@ -349,7 +349,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     context = null;
     try {
       if (previous != null) previous.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       owner.close();
       throw error;
     }

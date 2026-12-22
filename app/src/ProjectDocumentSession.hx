@@ -213,7 +213,7 @@ class ProjectDocumentSession implements Observable {
     if (openArtifact(absolute)) return;
     var text:String;
     try text =
-      std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
+      std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
       throw 'Could not read scene "$absolute": ${error}';
     openContent(absolute, text);
   }
@@ -223,7 +223,7 @@ class ProjectDocumentSession implements Observable {
     var absolute = checkedPath(file);
     if (openArtifact(absolute)) return;
     var text:String;
-    try text = std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
+    try text = std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
       throw 'Could not read scene example "$absolute": ${error}';
     openContent(absolute, text);
     path = null;
@@ -234,7 +234,7 @@ class ProjectDocumentSession implements Observable {
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
     var generated:GeneratedAssemblyScene;
     try generated =
-      ProjectSourceLoader.load(absolute) catch (error:Dynamic)
+      ProjectSourceLoader.load(absolute) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     openGeneratedProject(generated, absolute);
     return true;
@@ -296,7 +296,7 @@ class ProjectDocumentSession implements Observable {
       try {
         ownership = new ScriptOwnership(script.reference, script, nextDocument);
         materialized = ownership.materialize();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (ownership != null) ownership.dispose();
         nextBim.close();
         throw error;
@@ -316,7 +316,7 @@ class ProjectDocumentSession implements Observable {
       nextSensors = new SensorConfiguration(SceneCodec.decodeSensorsRoot(root), nextDocument);
       createdSensors = nextSensors;
       nextBim = SceneCodec.decodeBimRoot(root);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       next.dispose();
       if (createdSensors != null) createdSensors.dispose();
       throw error;
@@ -329,7 +329,7 @@ class ProjectDocumentSession implements Observable {
   public function openScript(reference:String):ScriptMaterialization {
     var nextDocument = createDocument();
     var ownership = new ScriptOwnership(reference, null, nextDocument), materialized:ScriptMaterialization;
-    try materialized = ownership.materialize() catch (error:Dynamic) {
+    try materialized = ownership.materialize() catch (error:Exception) {
       ownership.dispose();
       throw error;
     }
@@ -433,7 +433,7 @@ class ProjectDocumentSession implements Observable {
       createdSensors = nextSensors;
       nextBim = new BimDocument();
       createdBim = nextBim;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       next.dispose();
       if (createdSensors != null) createdSensors.dispose();
       if (createdBim != null) createdBim.close();
@@ -446,7 +446,7 @@ class ProjectDocumentSession implements Observable {
         assemblyState) : new AssemblyState(assemblyDefinition,
         assemblyState);
       configureAssembly(next, assemblyDefinition);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       next.dispose();
       if (nextSensors != null) nextSensors.dispose();
       if (nextBim != null) nextBim.close();
@@ -499,7 +499,7 @@ class ProjectDocumentSession implements Observable {
             generated = new ProjectArtifactLoader().load(materia.project.SceneArtifact.encode(settings.artifact()));
           MachineKitRecipes.forget(frameRecipe);
           frameRecipe.close();
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           MachineKitRecipes.forget(frameRecipe);
           frameRecipe.close();
           throw failure;
@@ -557,7 +557,7 @@ class ProjectDocumentSession implements Observable {
       createdSensors = nextSensors;
       nextBim = SceneCodec.decodeBimRoot(root);
       createdBim = nextBim;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (createdScene != null) createdScene.dispose();
       if (createdSensors != null) createdSensors.dispose();
       if (createdBim != null) createdBim.close();
@@ -568,7 +568,7 @@ class ProjectDocumentSession implements Observable {
       runtime = generated.assemblyDefinition == null ? null : new AssemblyState(generated.assemblyDefinition,
         stateRecord);
       configureAssembly(next, generated.assemblyDefinition);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (next != null) next.dispose();
       if (nextSensors != null) nextSensors.dispose();
       if (nextBim != null) nextBim.close();
@@ -707,9 +707,9 @@ class ProjectDocumentSession implements Observable {
     if (generated == null || overlay.isEmpty()) return {definition: generated, overlay: overlay, problem: null};
     var framed = overlay, problem:Null<String> = null;
     try framed = overlay.reframe(generated,
-      descriptors == null ? new Map() : descriptors) catch (error:Dynamic) problem = describeMateError(error);
+      descriptors == null ? new Map() : descriptors) catch (error:Exception) problem = describeMateError(error);
     try return {definition: framed.effective(generated),
-      overlay: framed, problem: problem} catch (error:Dynamic) return {
+      overlay: framed, problem: problem} catch (error:Exception) return {
         definition: generated,
         overlay: framed,
         problem: describeMateError(error)
@@ -727,7 +727,7 @@ class ProjectDocumentSession implements Observable {
       var solved = assemblyMates.solve(generated, state.record());
       assemblyMateResult = solved.result;
       if (solved.result.converged) applyAssemblyStateRecord(solved.state);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assemblyMateProblem = describeMateError(error);
     }
   }
@@ -742,9 +742,9 @@ class ProjectDocumentSession implements Observable {
     var key = sceneId + "@" + assemblyRevision;
     var cached = mateJointCache;
     if (cached != null && cached.key == key) return cached.joint;
-    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
+    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Exception) null;
     var joint:Null<AssemblyMateJoint> = occurrence == null ? null : try AssemblyMateJoints.infer(definition,
-      state.record(), occurrence.id) catch (_:Dynamic) null;
+      state.record(), occurrence.id) catch (_:Exception) null;
     mateJointCache = joint == null ? null : {key: key, joint: joint};
     return joint;
   }
@@ -883,7 +883,7 @@ class ProjectDocumentSession implements Observable {
       faceIndex:Int):Null<cadkit.parametric.GeometricConnectors.GeometricFeatureKind> {
     var definition = projectAssemblyDefinition;
     if (definition == null) return null;
-    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Dynamic) null;
+    var occurrence:Null<AssemblyComponentOccurrence> = try mateOccurrence(definition, sceneId) catch (_:Exception) null;
     if (occurrence == null) return null;
     return ProjectAssemblyMates.describedFeature(assemblyFaceDescriptors.get(occurrence.definition), faceIndex);
   }
@@ -1298,7 +1298,7 @@ class ProjectDocumentSession implements Observable {
       var mateDrag:Null<AssemblyMateDrag> = try new AssemblyMateDrag(definition,
         state.record(),
         occurrence,
-        new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Dynamic) null;
+        new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
       if (mateDrag != null) return new ProjectMateDrag(this, mateDrag, state.record(), unit);
     }
     var drag:Null<AssemblyDrag> = try new AssemblyDrag(state,
@@ -1306,7 +1306,7 @@ class ProjectDocumentSession implements Observable {
       null,
       assemblyDependentJointIds(),
       false,
-      new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Dynamic) null;
+      new spatialkit.Vec3(local.x, local.y, local.z)) catch (_:Exception) null;
     if (drag == null) return null;
     return new ProjectAssemblyDrag(this, drag, state.record(), unit);
   }
@@ -1476,7 +1476,7 @@ class ProjectDocumentSession implements Observable {
     var ownership = scriptOwnership;
     if (ownership == null) throw "This document is not script-owned";
     var materialized = ownership.materialize();
-    try scene.reconcileRecords(materialized.scene.records()) catch (error:Dynamic) {
+    try scene.reconcileRecords(materialized.scene.records()) catch (error:Exception) {
       materialized.scene.dispose();
       materialized.sensors.dispose();
       throw error;
@@ -1534,7 +1534,7 @@ class ProjectDocumentSession implements Observable {
     }
     try {
       if (!preserveRuntime && beforeReplace != null) beforeReplace();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       next.dispose();
       nextSensors.dispose();
       if (nextBim != bim) nextBim.close();
@@ -1607,7 +1607,7 @@ class ProjectDocumentSession implements Observable {
       || label.length == 0 || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
     var model = bim;
     var apply = (action:Void->Void) -> {
-      try action() catch (error:Dynamic) {
+      try action() catch (error:Exception) {
         model.cad.clearHistory();
         throw error;
       }
@@ -1642,10 +1642,10 @@ class ProjectDocumentSession implements Observable {
         if (!activeRecipe.undo()) throw "Recipe undo history is out of sync";
         refreshRecipeScene();
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (!first) {
         activeRecipe.undo();
-        try refreshRecipeScene() catch (_:Dynamic) {}
+        try refreshRecipeScene() catch (_:Exception) {}
       }
       throw error;
     }
@@ -2032,7 +2032,7 @@ class ProjectDocumentSession implements Observable {
       try {
         applyEditableOverride(value, edit.property, edit.value);
         decodeProjectObject(value, materials);
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         value = previous;
         diagnostics.push("override:" + id + ":" + edit.property);
       }

@@ -43,7 +43,7 @@ class WeldSeam implements Skill {
       if (state == null) throw "WeldSeam has no robot pose";
       var base_T_map = SpatialOps.fromPose2(state.pose).inverse();
       runner.run(seam().transformed(base_T_map));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }
@@ -70,7 +70,7 @@ class WeldSeam implements Skill {
         else lifecycle.succeed(runner.restarts()
           == 0 ? "seam welded" : 'seam welded after ${runner.restarts()} restarts');
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
     }
     return lifecycle.status();
@@ -95,7 +95,7 @@ class WeldSeam implements Skill {
   }
 
   function fail(message:String):Void {
-    try runner.abort() catch (_:Dynamic) {}
+    try runner.abort() catch (_:Exception) {}
     lifecycle.fail(message);
   }
 }

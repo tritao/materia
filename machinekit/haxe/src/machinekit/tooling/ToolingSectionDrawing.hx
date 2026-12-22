@@ -32,7 +32,7 @@ class ToolingSectionDrawing {
       var part = scope.own(ToolingVolume.geometryOf(volume)), result = draw(part, volume.id, frame, levels);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -48,7 +48,7 @@ class ToolingSectionDrawing {
       var part = scope.own(ToolingVolume.geometryOf(volume));
       var local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(frame)));
       var geometry = new CastingFillGeometry(volume.id, local), levels:Array<Float>;
-      try levels = geometry.heightInterval() catch (error:Dynamic) {
+      try levels = geometry.heightInterval() catch (error:Exception) {
         geometry.close();
         throw error;
       }
@@ -58,7 +58,7 @@ class ToolingSectionDrawing {
       var result = draw(part, volume.id, frame, [low, (low + high) / 2, high]);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

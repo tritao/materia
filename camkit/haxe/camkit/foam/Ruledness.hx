@@ -78,7 +78,7 @@ class Ruledness {
         var predicted:Array<Vec3>;
         try {
           predicted = profiles.section(fraction).vertices;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           throw 'Invalid ruled profile at station ${station * 1000} mm: $error';
         }
         var section = FoamProfile.section(local, station, tolerance / 8, budget.remaining());
@@ -97,7 +97,7 @@ class Ruledness {
         }
       }
       local.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }

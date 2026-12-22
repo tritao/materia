@@ -121,7 +121,7 @@ class LaserSourceTests {
       var path = root + "/app/build/p5-cad-laser-failure.json";
       Files.writeText(path, Json.print(DocumentCodec.toJsonValue(data))).unwrap();
       println('Rejected CAD laser capture recorded: $path');
-    } catch (error:Dynamic) println('Could not record rejected CAD laser capture: ${error}');
+    } catch (error:Exception) println('Could not record rejected CAD laser capture: ${error}');
   }
 
   public static function run(root:String):Void {
@@ -382,7 +382,7 @@ class LaserSourceTests {
       if (reset.profile.sequence != 1 || reset.profile.captureTime >= later.profile.captureTime)
         throw "Application reset did not begin a new laser source epoch";
       println('Application rendered laser source: ${first.profile.points.length} points, delayed advancing captures and reset epoch passed');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       subscription.dispose();

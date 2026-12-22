@@ -22,7 +22,7 @@ class ExampleLoadJob {
       #else
       startProject();
       #end
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       ready = true;
     }
@@ -51,7 +51,7 @@ class ExampleLoadJob {
         pending.take();
         control.throwIfCancelled();
         startProject();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         failure = '$error';
         ready = true;
       }

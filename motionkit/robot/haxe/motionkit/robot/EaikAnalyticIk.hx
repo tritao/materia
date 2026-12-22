@@ -15,7 +15,7 @@ class EaikAnalyticIk implements AnalyticIk {
   public function new(group:KinematicGroup) {
     chain = new EaikChain(group);
     var built:EaikConfiguration;
-    try built = new EaikConfiguration(chain) catch (error:Dynamic) {
+    try built = new EaikConfiguration(chain) catch (error:Exception) {
       chain.dispose();
       throw error;
     }

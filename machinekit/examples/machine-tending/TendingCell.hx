@@ -108,7 +108,7 @@ class TendingMissionChecks {
     }
     if (!changed) throw "Door-close retry regression fixture lost its early request";
     var rejected = false;
-    try check(unsafe) catch (_:Dynamic) rejected = true;
+    try check(unsafe) catch (_:Exception) rejected = true;
     if (!rejected) throw "The mission checker accepted a door retry that replays the completed retreat";
   }
 

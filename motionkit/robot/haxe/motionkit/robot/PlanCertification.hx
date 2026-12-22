@@ -96,7 +96,7 @@ class PlanCertification {
             context.startTolerances.velocity,
             context.startTolerances.acceleration,
             pending.events);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           context.mergeRefused('$error');
           transforms.dropMerged();
         }
@@ -215,13 +215,13 @@ class PlanCertification {
           if (history != null && (owned is PathExecutionContext)) cast(owned,
             PathExecutionContext).attachCheckHistory(history);
           completedPlan.attachContext(owned);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           owned.dispose();
           throw error;
         }
       }
       return completedPlan;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (plan != null) plan.dispose();
       throw error;
     }

@@ -15,7 +15,7 @@ class HumanSimulationTests {
       run();
       println("Human simulation tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Human simulation tests failed: " + '$error');
       return 1;
     }

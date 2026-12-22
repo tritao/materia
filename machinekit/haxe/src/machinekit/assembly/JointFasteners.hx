@@ -342,7 +342,7 @@ class JointFasteners {
       probe.close();
       ring.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       if (overlap != null) overlap.close();
       if (probe != null) probe.close();
       ring.close();

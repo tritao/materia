@@ -58,7 +58,7 @@ class MergeBudgetTests {
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
-      try new MergeErrorBudget([1e-5], bad) catch (_:Dynamic) rejected = true;
+      try new MergeErrorBudget([1e-5], bad) catch (_:Exception) rejected = true;
       check(rejected, "Invalid merge window accepted");
     }
     var drive = new motionkit.path.DistanceDrive(3, [{start: 0.0, end: 1.0, rate: 5.0}], 1.0, 0.01);

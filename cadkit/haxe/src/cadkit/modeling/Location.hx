@@ -77,7 +77,7 @@ class Location {
         var result = operation.resultShape();
         operation.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         operation.close();
         throw error;
       }

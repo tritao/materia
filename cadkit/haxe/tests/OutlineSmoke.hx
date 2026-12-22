@@ -107,7 +107,7 @@ class OutlineSmoke {
       () -> new Outline(0, 0).to("a", 1, 0).round("r", 2).to("c", 1, 1).close("d").edges()
     ]) try {
       attempt();
-    } catch (_:Dynamic) rejected++;
+    } catch (_:Exception) rejected++;
     check(rejected == 3, "repeated names, escaped characters and oversized rounds are refused");
 
     // A spline edge sweeps to one named face; a lone arc is a circle; a ball is a turned half-disc.

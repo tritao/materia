@@ -139,13 +139,13 @@ class MissionEnergyTransfer {
     var outbound:Null<Path> = null, inbound:Null<Path> = null;
     try {
       outbound = planner.planner.plan(state.pose, dockPose);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('Energy reserve route planning to dock (${poseText(dockPose)}) failed: ${error}');
       return true;
     }
     try {
       inbound = planner.planner.plan(dockPose, resumePose);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('Energy reserve return route to station (${poseText(resumePose)}) failed: ${error}');
       return true;
     }
@@ -156,7 +156,7 @@ class MissionEnergyTransfer {
     var outboundWh = routeEnergyWh(outbound.length, state.pose.yaw, dockPose.yaw, mobile);
     var inboundWh = routeEnergyWh(inbound.length, dockPose.yaw, resumePose.yaw, mobile);
     var weldWh:Float;
-    try weldWh = weldEnergyWh(cast mission.steps[stepIndex].weld, energyProfile) catch (error:Dynamic) {
+    try weldWh = weldEnergyWh(cast mission.steps[stepIndex].weld, energyProfile) catch (error:Exception) {
       fail('Energy reserve could not estimate seam $stepIndex: ${error}');
       return true;
     }

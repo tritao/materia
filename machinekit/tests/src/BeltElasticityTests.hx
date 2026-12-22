@@ -119,7 +119,7 @@ class BeltElasticityTests {
     if (screwOnly.length != 1 || screwOnly[0].elastic == null) throw "Partial plan must retain its own compliance";
     near(screwOnly[0].elastic.deflections([10])[0], 0, "held independent screw has no belt deflection");
     var wrongSize = false;
-    try screwOnly[0].elastic.deflections([]) catch (_:Dynamic) wrongSize = true;
+    try screwOnly[0].elastic.deflections([]) catch (_:Exception) wrongSize = true;
     if (!wrongSize) throw "Compliance must reject a partial force vector of the wrong size";
 
     // Validation must not invert an incomplete/malformed elastic spring system.

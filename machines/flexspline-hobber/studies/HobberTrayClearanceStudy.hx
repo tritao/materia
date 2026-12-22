@@ -71,7 +71,7 @@ class HobberTrayClearanceStudy {
       }
       cache.close();
       posed.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       posed.close();
       throw error;

@@ -231,7 +231,7 @@ class RobotHost {
           0.5)]);
         server.run(args.indexOf("--once") >= 0);
         requestedDeployment = server.nextDeployment;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (serverSimulation != null) serverSimulation.dispose();
         else if (serverRuntime != null) serverRuntime.dispose();
         throw error;

@@ -74,7 +74,7 @@ class WireOps {
               if (setup.wireFrame != null) throw "A wire setup needs paired station motion";
               previous = null;
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           var source = span.operationId == null ? 'G-code line ${span.line}' : 'CAM operation ${span.operationId}';
           throw 'wire path op $index ($source): $error';
         }

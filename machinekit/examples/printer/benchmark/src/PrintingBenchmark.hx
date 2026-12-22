@@ -310,7 +310,7 @@ class PrintingBenchmark {
     var compilation = machine.binding.compiler.begin(motion, machine.start, Int64.ofInt(1), 0, sink);
     try {
       while (compilation.step()) {}
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       compilation.dispose();
     }
@@ -737,7 +737,7 @@ class PrintingBenchmark {
     var compilation = machine.binding.compiler.begin(motion, machine.start, Int64.ofInt(1), 0, sink);
     try {
       while (compilation.step()) {}
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       compilation.dispose();
     }
@@ -976,7 +976,7 @@ class PrintingBenchmark {
         }
         if (motion.failure != null || motion.running) throw "Startup probe failed to stop cleanly: " + motion.failure;
         if (motion.shutdownPlanning() != 0) throw "Startup probe retained a planner worker";
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         motion.shutdownPlanning();
         harness.dispose();
         throw error;
@@ -987,7 +987,7 @@ class PrintingBenchmark {
     var work = machine.binding.compiler.begin(program, machine.start, Int64.ofInt(1), 0, sink);
     try {
       while (work.step()) {}
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       work.dispose();
       throw error;
     }

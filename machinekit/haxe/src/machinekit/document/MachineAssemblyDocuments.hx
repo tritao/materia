@@ -54,7 +54,7 @@ class MachineAssemblyDocuments {
       var root = writeAssembly(document, assembly);
       if (transaction != null) transaction.commit();
       return root;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (transaction != null) transaction.cancel();
       throw error;
     }

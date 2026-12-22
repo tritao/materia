@@ -70,7 +70,7 @@ class PendantScene {
       MachineKitRecipes.forget(recipe);
       recipe.close();
       return scene;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       MachineKitRecipes.forget(recipe);
       recipe.close();
       throw error;

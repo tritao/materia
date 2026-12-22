@@ -30,7 +30,7 @@ class SheetCuttingTests {
     try {
       run();
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       _ = std.io.Stdio.stderr().writeText("Sheet cutting tests failed: " + '$error' + "\n");
       return 1;
     }
@@ -274,7 +274,7 @@ class SheetCuttingTests {
       reopened.cancelAllocation("exec-2/remnant/right-b", "plan-two");
       check(reopened.piece("exec-2/remnant/right-b").state == "available",
         "cancelling an allocation releases the remnant");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
       throw error;
     }
@@ -463,7 +463,7 @@ class SheetCuttingTests {
     var thrown = false;
     try {
       action();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       thrown = true;
       if ('$error'.indexOf(text) < 0) throw 'Expected "$text", got: ' + '$error';
     }

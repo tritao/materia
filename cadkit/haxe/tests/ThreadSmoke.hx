@@ -29,7 +29,7 @@ class ThreadSmoke {
     var spec = new ThreadSpec("M6", 6, 1, 1, RightHand, true);
     near(spec.mating().externalMinorDiameter(), 4.773131);
     var internalRootRejected = false;
-    try spec.externalMinorDiameter() catch (_:Dynamic) internalRootRejected = true;
+    try spec.externalMinorDiameter() catch (_:Exception) internalRootRejected = true;
     check(internalRootRejected, "only an external ISO metric thread has this basic minor-diameter envelope");
     var top = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
     var d = new Document();
@@ -127,7 +127,7 @@ class ThreadSmoke {
     cone.close();
     var missing = false;
     var simple = Shape.cylinder(3, 10);
-    try Threads.attach(simple, "missing-wall", spec, AxisMinimum) catch (_:Dynamic) missing = true;
+    try Threads.attach(simple, "missing-wall", spec, AxisMinimum) catch (_:Exception) missing = true;
     check(missing, "missing name reports instead of matching radius");
     simple.close();
 
@@ -160,7 +160,7 @@ class ThreadSmoke {
       false,
       Math.PI / 2,
       spec,
-      5) catch (_:Dynamic) rejected = true;
+      5) catch (_:Exception) rejected = true;
     check(rejected, "counterbored tapped hole rejected");
     println("Named thread tests passed");
   }

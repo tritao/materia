@@ -98,18 +98,18 @@ class CamSafeTravelFixture {
 
     var rejectedJob = new CamJob(0.005, 10000), rejected = false;
     try rejectedJob.profile(contour,
-      profileTool, -0.001, 0.005, "outside", 0.002, 0.006) catch (_:Dynamic) rejected = true;
+      profileTool, -0.001, 0.005, "outside", 0.002, 0.006) catch (_:Exception) rejected = true;
     check(rejected, "profile rejects plunge feed above cutting feed");
     rejected = false;
-    try rejectedJob.finish() catch (_:Dynamic) rejected = true;
+    try rejectedJob.finish() catch (_:Exception) rejected = true;
     check(rejected, "invalid profile feed leaves no partial CAM operation");
     var badDrill = new CamJob(0.005, 10000);
     rejected = false;
     try badDrill.drill([new Vec3(0.018,
-      0.015, 0), new Vec3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Dynamic) rejected = true;
+      0.015, 0), new Vec3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Exception) rejected = true;
     check(rejected, "drill validates all hole positions before cutting");
     rejected = false;
-    try badDrill.finish() catch (_:Dynamic) rejected = true;
+    try badDrill.finish() catch (_:Exception) rejected = true;
     check(rejected, "invalid later hole leaves no partial CAM operation");
   }
 }

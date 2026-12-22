@@ -55,7 +55,7 @@ class StrokeTextFeature extends Feature {
       var shape = part.shape.cloneShape();
       part.close();
       return EvaluationResult.fromShape(shape);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

@@ -164,7 +164,7 @@ class HobberEnclosureFit {
       };
       cache.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       throw error;
     }

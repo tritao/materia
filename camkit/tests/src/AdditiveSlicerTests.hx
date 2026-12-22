@@ -115,7 +115,7 @@ class AdditiveSlicerTests {
     }
     for (bad in [-1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
-      try withPrime(bad) catch (_:Dynamic) rejected = true;
+      try withPrime(bad) catch (_:Exception) rejected = true;
       check(rejected, "invalid profile prime rejected before slicing");
     }
     println('slicing: SmallTab ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000)} ms, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9 * 10) / 10} mm^3');

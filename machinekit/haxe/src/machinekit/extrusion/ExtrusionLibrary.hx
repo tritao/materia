@@ -118,7 +118,7 @@ class ExtrusionLibrary {
       transaction.commit();
       last = {id: id, length: length};
       return instance;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -138,7 +138,7 @@ class ExtrusionLibrary {
     try {
       instance.setOverride("length", length, "mm");
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

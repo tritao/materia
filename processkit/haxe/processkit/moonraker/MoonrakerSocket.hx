@@ -198,9 +198,9 @@ class MoonrakerSocket {
         }
         for (pending in calls) if (now >= pending.deadline) throw "Moonraker call timed out";
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
-      try close() catch (_:Dynamic) {}
+      try close() catch (_:Exception) {}
     }
   }
 }

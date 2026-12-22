@@ -178,7 +178,7 @@ class BendRunner implements Skill {
         settings.maximumLinearSpeed,
         settings.maximumAngularSpeed);
       request(false, false, true);
-    } catch (failure:Dynamic) fail('$failure');
+    } catch (failure:Exception) fail('$failure');
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
@@ -370,7 +370,7 @@ class BendRunner implements Skill {
             throw 'Bend follow deviation ${stream.deviationMetres} m exceeds ${settings.maximumFollowDeviation} m';
         }
       }
-    } catch (failure:Dynamic) fail('$failure');
+    } catch (failure:Exception) fail('$failure');
     return lifecycle.status();
   }
 
@@ -407,14 +407,14 @@ class BendRunner implements Skill {
 
   function stop():Void {
     // Safety loss asks the press's own interface to hold; the robot never commands a ram actuator.
-    try request(false, false, false) catch (_:Dynamic) {}
+    try request(false, false, false) catch (_:Exception) {}
     var child = handoff;
     handoff = null;
     if (child != null) child.cancel();
     var stream = follow;
     if (stream != null) {
       stream.stop();
-      try robot.submit(RobotCommand.Abort) catch (_:Dynamic) {}
+      try robot.submit(RobotCommand.Abort) catch (_:Exception) {}
       stream.dispose();
       follow = null;
     }

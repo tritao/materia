@@ -368,7 +368,7 @@ class RobotProtocol {
     };
     try {
       CameraImage.validateBytes(value.width, value.height, encoding, byteLength);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw new WireFailure(Malformed('Invalid CameraFrame image: ${error}'));
     }
   }

@@ -73,7 +73,7 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
     try {
       lock.observation();
       for (frame in frames) if (frame.sensorId == name) return {value: EventValue.Digital(frame.values.get(0) == 1.0)};
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     return {value: null};
   }
 
@@ -138,7 +138,7 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
       acquiredStep = step;
       acquiredTime = stamp;
       fault = null;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       frames = [];
       fault = '$error';
     }

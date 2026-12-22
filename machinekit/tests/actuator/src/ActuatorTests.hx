@@ -166,19 +166,19 @@ class ActuatorTests {
     var invalidOverlap = erobMotorInput();
     invalidOverlap.rotorOuterDiameterMm = a(74); // overlaps 74 mm stator
     var threw = false;
-    try MotorModel.calculate(invalidOverlap) catch (_:Dynamic) threw = true;
+    try MotorModel.calculate(invalidOverlap) catch (_:Exception) threw = true;
     yes("overlapping rotor and stator rejected", threw);
 
     var invalidBore = erobMotorInput();
     invalidBore.innerBoreMm = a(20); // exceeds rotor inner diameter 18 mm
     threw = false;
-    try MotorModel.calculate(invalidBore) catch (_:Dynamic) threw = true;
+    try MotorModel.calculate(invalidBore) catch (_:Exception) threw = true;
     yes("bore exceeding rotor ID rejected", threw);
 
     var invalidMass = erobMotorInput();
     invalidMass.massKg = a(0.15); // less than computed 0.1924 kg rotor mass
     threw = false;
-    try MotorModel.calculate(invalidMass) catch (_:Dynamic) threw = true;
+    try MotorModel.calculate(invalidMass) catch (_:Exception) threw = true;
     yes("rotor mass exceeding total motor mass rejected", threw);
 
     // --- 2. Independent hand-computed motor values (real copper at 20 C and 105 C hot) ---

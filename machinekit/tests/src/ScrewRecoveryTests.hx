@@ -156,7 +156,7 @@ class ScrewRecoveryTests {
   }
   static function refuses(run:Void->Void):Void {
     var refused = false;
-    try run() catch (_:Dynamic) refused = true;
+    try run() catch (_:Exception) refused = true;
     check(refused, "Invalid screw recovery must be refused");
   }
   static function emptySnapshot():RobotSnapshot

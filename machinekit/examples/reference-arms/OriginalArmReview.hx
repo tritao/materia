@@ -46,7 +46,7 @@ class OriginalArmReview {
           var witness = clearance.violation(q);
           loadObservations.push({joints: q, clear: witness == null, witness: witness});
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         clearance.world.dispose();
         throw error;
       }

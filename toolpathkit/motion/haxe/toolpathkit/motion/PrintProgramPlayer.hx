@@ -357,7 +357,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       // The virtual device powers on where the machine stands (the assembly's initial pose, in its motors' steps; its
       // zero is the machine's origin), so it takes the joints over where they are and the program runs from there.
       synchronised = true;
-      try compileFromRobot() catch (error:Dynamic) {
+      try compileFromRobot() catch (error:Exception) {
         fail('The print program: $error');
         return true;
       }

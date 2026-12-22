@@ -9,7 +9,7 @@ class TranslationGizmoTests {
   static function close(value:Float, expected:Float):Bool return Math.abs(value - expected) < 0.000001;
   static function rejects(action:Void->Void):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, "Expected gizmo rejection");
   }
   static function camera(distance:Float = 10, width:Float = 800,

@@ -34,15 +34,15 @@ class SketchEditorSmoke {
     sketch.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 1, 0)).addEntity(SketchEntity.line("ab",
       "a", "b"));
     var failed = false;
-    try sketch.addPoint(new SketchPoint("ab", 2, 2)) catch (_:Dynamic) failed = true;
+    try sketch.addPoint(new SketchPoint("ab", 2, 2)) catch (_:Exception) failed = true;
     expect(failed, "an entity's id cannot be used for a point");
     var copy = sketch.copy();
     failed = false;
-    try copy.addEntity(SketchEntity.line("a", "a", "b")) catch (_:Dynamic) failed = true;
+    try copy.addEntity(SketchEntity.line("a", "a", "b")) catch (_:Exception) failed = true;
     expect(failed, "a copy knows its ids too");
     copy.addPoint(new SketchPoint("c", 5, 5));
     failed = false;
-    try sketch.addPoint(new SketchPoint("c", 5, 5)) catch (_:Dynamic) failed = true;
+    try sketch.addPoint(new SketchPoint("c", 5, 5)) catch (_:Exception) failed = true;
     expect(!failed, "and the original does not know the copy's new ones");
     copy.removeEntity("ab");
     copy.addPoint(new SketchPoint("ab", 3, 3));

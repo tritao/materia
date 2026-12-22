@@ -214,7 +214,7 @@ class AssemblyPreview {
         if (owner != null && owner
           != component) for (connector in component.connectors) if (owner.connectors.filter(existing -> existing.name
           == connector.name).length == 0) owner.connectors.push(connector);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (prepared != null) prepared.part.close();
         throw error;
       }
@@ -634,7 +634,7 @@ class AssemblyPreview {
           }]};
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

@@ -522,7 +522,7 @@ class TendingElectricPhysicsPlayback {
         }
         if (!placementSmoke) passed = delivered == 4 && cuts == 4;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       failureStack = std.StackTrace.toString(std.StackTrace.exceptionStack());
       println(failureStack);

@@ -136,7 +136,7 @@ class CobotArmLink extends MachineComponent {
         new Vector(m[2], m[5], m[8]))));
       part.close();
       return out;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -167,7 +167,7 @@ class CobotArmLink extends MachineComponent {
         bridgeAxis)));
       taper.close();
       return flattenTop(result, faceY - inset);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       taper.close();
       throw error;
     }
@@ -214,7 +214,7 @@ class CobotArmLink extends MachineComponent {
         result = acc;
       }
       return acc;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null && !result.shape.isClosed()) result.close();
       for (part in parts) if (!part.shape.isClosed()) part.close();
       throw error;
@@ -234,7 +234,7 @@ class CobotArmLink extends MachineComponent {
       var placed = plate.translated(new Vector(0, 0, z));
       plate.close();
       return placed;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       throw error;
     }
@@ -290,7 +290,7 @@ class CobotArmLink extends MachineComponent {
         }
         hulls.push(hull);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (piece in pieces) piece.close();
       throw error;
     }

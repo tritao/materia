@@ -1122,7 +1122,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         homingComplete = true;
         handling.refreshRunners();
         if (welding != null) welding.refresh();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         failMission('Mission homing: $error', RobotCellAlarm.MotionFailure);
         return;
       }
@@ -1153,7 +1153,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var skill:Skill;
         try {
           skill = skillFor(activeStep);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           var message = '$error';
           failMission('step $stepIndex (${activeStep.kind}) could not be planned: $message',
             alarmForFailure(activeStep));
@@ -1333,7 +1333,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     // until the following controller image has carried it to the CNC cabinet.
     if (recoveryPulsePending) {
       recoveryPulsePending = false;
-      try signals.write(RobotInterfaceChannels.FAULT_RESET, false) catch (_:Dynamic) {}
+      try signals.write(RobotInterfaceChannels.FAULT_RESET, false) catch (_:Exception) {}
     }
     var state = robot.runtime.snapshot();
     var safetyStopped = state.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
@@ -1342,7 +1342,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var safetyReady = !safetyStopped && state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
     if (safetyReady) handling.holdCarriedGrips();
     if (recoveryOutputPending && safetyReady) {
-      try signals.write(RobotInterfaceChannels.FAULT_RESET, true) catch (error:Dynamic) {
+      try signals.write(RobotInterfaceChannels.FAULT_RESET, true) catch (error:Exception) {
         recoveryPending = false;
         recoveryOutputPending = false;
         recoveryStep = -1;

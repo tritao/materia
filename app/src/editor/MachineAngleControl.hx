@@ -188,7 +188,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
         try {
           var next = app.MachineControlModel.parsePosition(event.text);
           emit(wrapped ? control.value + deltaAngle(control.value, app.MachineControlModel.wrapDegrees(next)) : next);
-        } catch (_:Dynamic) {}
+        } catch (_:Exception) {}
       }
     });
     var tokens = context.theme.tokens;

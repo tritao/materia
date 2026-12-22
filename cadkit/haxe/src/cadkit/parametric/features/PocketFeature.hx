@@ -63,7 +63,7 @@ class PocketFeature extends Feature {
       var operation:Operation = targetShape.cutOperation(tool);
       tool.close();
       return EvaluationResult.fromOperation(operation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       start.close();
       if (tool != null) tool.close();
       throw error;
@@ -79,7 +79,7 @@ class PocketFeature extends Feature {
       var normal = Vector.fromNative(first.normal()).normalized();
       first.close();
       return normal;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       first.close();
       throw error;
     }

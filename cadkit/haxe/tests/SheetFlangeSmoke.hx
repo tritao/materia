@@ -66,7 +66,7 @@ class SheetFlangeSmoke {
       try {
         var edge = SheetEdgeReference.fromFace(graph, face);
         if (edge.wall == wall && edge.identity == identity) return face;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
@@ -171,7 +171,7 @@ class SheetFlangeSmoke {
         try {
           var invalid = DocumentCodec.decode(malformed);
           invalid.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           rejected = true;
         }
         check(rejected, "typed wire validation refuses a string in a numeric flange field");
@@ -181,7 +181,7 @@ class SheetFlangeSmoke {
         try {
           var invalid = DocumentCodec.decode(previous);
           invalid.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           oldRejected = true;
         }
         check(oldRejected, "document format has one supported version and no older sheet reader");
@@ -209,7 +209,7 @@ class SheetFlangeSmoke {
         source.replaceSketch(rectangle(60, 100, true));
         try {
           document.recompute();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           refused = (error is RecomputeError);
         }
         check(refused, "a flange whose sketch entity was re-created is refused");

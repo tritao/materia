@@ -574,7 +574,7 @@ class JointFastenerTests {
     lonely.place("cover", new FaceBlock("LONELY", [cover(square(50), "M5")]), AssemblyFrames.translation(0, 0, 0));
     expect(lonely, "fasteners.unmatched", "a clamped face with nothing to thread into");
     var threw = false;
-    try BoltedFace.clamped("x", AssemblyFrames.identity(), [], 5.5, 6) catch (_:Dynamic) threw = true;
+    try BoltedFace.clamped("x", AssemblyFrames.identity(), [], 5.5, 6) catch (_:Exception) threw = true;
     check(threw, "a clamped face with no holes is refused");
     // Incompatible patterns.
     expect(stack(tappedHost(square(50)), cover(square(40))), "fasteners.pattern", "holes on a different pitch");
@@ -637,7 +637,7 @@ class JointFastenerTests {
     var twice = stack(tappedHost(square(50)), cover(square(50)));
     twice.deriveFasteners();
     var again = false;
-    try twice.deriveFasteners() catch (_:Dynamic) again = true;
+    try twice.deriveFasteners() catch (_:Exception) again = true;
     check(again, "deriving a second time must not count the screws twice");
   }
 

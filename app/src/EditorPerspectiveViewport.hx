@@ -852,7 +852,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       var changes = scene.takeRenderChanges();
       var step:SurfaceFrameStep;
       try step = activeRenderer.renderImageStep(scene.renderSnapshot(),
-        view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Dynamic) {
+        view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Exception) {
           if (changes != null) changes.dispose();
           throw error;
         }
@@ -1845,7 +1845,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       var focus = centreFocusDepth();
       result = new app.editor.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
         focus > 0.0 ? focus : camera.distance, SceneRenderer.depthBits(), objects, faces);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
       throw error;
@@ -1873,7 +1873,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
       pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
       throw error;
@@ -2230,7 +2230,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     for (point in sketch.points()) {
       var at = [point.x, point.y];
       if (solution != null) {
-        try at = solution.point(point.id) catch (_:Dynamic) {}
+        try at = solution.point(point.id) catch (_:Exception) {}
       }
       var projected = project(at[0], at[1]);
       if (projected == null) continue;

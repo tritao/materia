@@ -29,7 +29,7 @@ class ExpressionDrivenWall {
       var wall = builder.box(width, depth, height);
       builder.output(wall);
       return {document: builder.finish(), wall: wall};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -43,7 +43,7 @@ class ExpressionDrivenWall {
       document.parameter("baseLevel.elevation").set(baseMetres, "m");
       document.parameter("upperLevel.elevation").set(upperMetres, "m");
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

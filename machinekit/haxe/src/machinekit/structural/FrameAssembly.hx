@@ -337,7 +337,7 @@ class FrameAssembly {
       var result = sketch.extrude(tool.depth);
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }
@@ -421,7 +421,7 @@ class FrameAssembly {
       base.close();
       tool.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       base.close();
       tool.close();
       throw error;

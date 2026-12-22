@@ -23,7 +23,7 @@ class KinematicReplayTests {
 
   static function throws(run:Void->Void, message:String):Void {
     var rejected = false;
-    try run() catch (_:Dynamic) rejected = true;
+    try run() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
 
@@ -100,7 +100,7 @@ class KinematicReplayTests {
         var declared = new nativekit.sim.SimulationCheck("truth table", levels[minimum], levels[actual]);
         declared.check(true, "supported property");
         accepted = true;
-      } catch (_:Dynamic) {}
+      } catch (_:Exception) {}
       check(accepted == expected[actual][minimum], "explicit fidelity truth table");
     }
     throws(() -> session.acceptance("force accuracy", SimulationFidelity.Physical),
@@ -228,7 +228,7 @@ class KinematicReplayTests {
       check(held != null && same(held.elapsedNs, ns("123456789")) && held.state.velocities[0] == 0,
         "explicit observation emits elapsed held geometry");
       check(replay.next(step) == null && replay.completed, "replay completes after the input barrier");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       replay.dispose();
       throw error;
     }

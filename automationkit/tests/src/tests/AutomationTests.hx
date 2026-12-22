@@ -419,7 +419,7 @@ class AutomationTests {
       worldClosed = true;
       nativeRuntime.dispose();
       println('Materia automation tests passed ($assertions assertions)');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (!worldClosed) world.close();
       nativeRuntime.dispose();
       throw error;
@@ -436,7 +436,7 @@ class AutomationTests {
 
   static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
-    try action() catch (_:Dynamic) didThrow = true;
+    try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
   }
 
@@ -704,11 +704,11 @@ class AutomationTests {
       simulationHarness.dispose();
       cleanupRecording(recordingPath);
       closed = true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (replayWorld != null) replayWorld.close();
       world.close();
       if (!closed) simulationHarness.dispose();
-      if (writer != null) try cast(writer, McapRobotRecording).close() catch (_:Dynamic) {}
+      if (writer != null) try cast(writer, McapRobotRecording).close() catch (_:Exception) {}
       cleanupRecording(recordingPath);
       throw error;
     }

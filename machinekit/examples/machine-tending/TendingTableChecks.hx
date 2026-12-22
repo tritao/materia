@@ -26,7 +26,7 @@ class TendingTableChecks {
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 0.001, message + ': $a != $b');
   static function rejects(build:Void->Void, message:String):Void {
     var failed = false;
-    try build() catch (_:Dynamic) failed = true;
+    try build() catch (_:Exception) failed = true;
     check(failed, message);
   }
 

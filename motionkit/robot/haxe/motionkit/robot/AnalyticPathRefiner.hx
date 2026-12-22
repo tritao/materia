@@ -402,7 +402,7 @@ class AnalyticPathRefiner {
               target.acceleration));
             if (rate != null) failed = i;
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           geometry = '$error';
           failed = i;
           break;

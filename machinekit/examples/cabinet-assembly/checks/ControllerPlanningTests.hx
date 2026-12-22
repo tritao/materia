@@ -13,7 +13,7 @@ class ControllerPlanningTests {
   }
   static function rejects(action:Void->Void, message:String):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, message);
   }
   static function box(r:Float):Array<Array<Float>> return [[for (a in [-1, 1]) for (b in [-1, 1]) for (c in [-1, 1])
@@ -40,7 +40,7 @@ class ControllerPlanningTests {
       check(Math.abs(cell.pose("gauge").translation().z - 0.01) < 1e-12,
         "Actual CAD holes must remain open in the planning scene");
       cell.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.dispose();
       throw error;
     }
@@ -51,7 +51,7 @@ class ControllerPlanningTests {
         "An offset gauge must hit actual flange/support material");
       check(blocked.pose("gauge").translation().z > 0.01, "Blocked geometry must stop before the target");
       blocked.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       blocked.dispose();
       throw error;
     }
@@ -65,7 +65,7 @@ class ControllerPlanningTests {
       check(moving.timeSeconds > 0.99 && Math.abs(moving.pose("controller-support1").translation().z - 0.015) < 1e-12,
         "Moving module must preserve the actual prepared supports and continuous clock");
       moving.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       moving.dispose();
       throw error;
     }
@@ -102,7 +102,7 @@ class ControllerPlanningTests {
       println('Controller continuous shared runner: both screws attached; ${sequence.planner.timeSeconds} planning seconds, ${sequence.modeledSeconds} modeled seconds.');
       sequence.dispose();
       owner.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sequence.dispose();
       owner.dispose();
       throw error;
@@ -118,7 +118,7 @@ class ControllerPlanningTests {
     var missing = new CabinetControllerSequence(faultOwner, second.screw);
     try {
       var message:Null<String> = null;
-      try missing.run() catch (error:Dynamic) message = '${error}';
+      try missing.run() catch (error:Exception) message = '${error}';
       check(message != null && message.indexOf("no screw") >= 0,
         'An absent second screw must fail through the shared runner presence gate: $message');
       check(missing.results.length == 1 && missing.attached(first) && !missing.present(second.screw),
@@ -126,7 +126,7 @@ class ControllerPlanningTests {
       println("Controller continuous fault: absent second screw refused, first attachment preserved.");
       missing.dispose();
       faultOwner.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       missing.dispose();
       faultOwner.dispose();
       throw error;

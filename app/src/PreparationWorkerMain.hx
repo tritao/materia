@@ -17,7 +17,7 @@ class PreparationWorkerMain {
       var bytes = PreparedSceneCodec.encode(parts);
       MateriaPreparation.materia_prepare_complete(bytes);
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       MateriaPreparation.materia_prepare_error('$error');
       return 1;
     }

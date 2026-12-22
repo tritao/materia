@@ -75,7 +75,7 @@ class BeltDisplayTests {
       check(simulation.beltDisplayUpdates() == reset + initial, "reset restores and republishes every belt");
       simulation.dispose();
       project.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       project.dispose();
       throw error;

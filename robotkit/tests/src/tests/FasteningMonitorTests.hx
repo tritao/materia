@@ -97,7 +97,7 @@ class FasteningMonitorTests {
         case "clock": c.maximumSampleAgeSeconds = 0.2;
       }
       var refused = false;
-      try new FasteningPolicy(c) catch (_:Dynamic) refused = true;
+      try new FasteningPolicy(c) catch (_:Exception) refused = true;
       check(refused, "Invalid fastening policy accepted: " + fault);
     }
     // A continuous tightening interval starts at the first qualifying sample;

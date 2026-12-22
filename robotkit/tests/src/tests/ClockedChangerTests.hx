@@ -21,7 +21,7 @@ class ClockedChangerTests {
 
   static function refuses(reason:String, action:Void->Void):Void {
     var message:Null<String> = null;
-    try action() catch (error:Dynamic) message = '$error';
+    try action() catch (error:Exception) message = '$error';
     check(message != null && message.indexOf(reason) >= 0, 'Expected "$reason", got "$message"');
   }
 

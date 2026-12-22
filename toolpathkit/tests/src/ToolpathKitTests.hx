@@ -31,7 +31,7 @@ class ToolpathKitTests {
       false);
     var outsideRejected = false;
     try GeometryTools.pointAt(endpointArc, GeometryTools.length(endpointArc)
-      + 1e-10) catch (error:Dynamic) outsideRejected = '$error'.indexOf("outside its length") >= 0;
+      + 1e-10) catch (error:Exception) outsideRejected = '$error'.indexOf("outside its length") >= 0;
     if (!outsideRejected) throw "genuinely out-of-range geometry queries remain invalid";
     var line = PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";
@@ -68,17 +68,17 @@ class ToolpathKitTests {
     var library = new ToolLibrary();
     var first = new Setup("1", new Vec3(0, 0, 0));
     var rejected = false;
-    try new ToolpathProgram([], library, []) catch (_:Dynamic) rejected = true;
+    try new ToolpathProgram([], library, []) catch (_:Exception) rejected = true;
     if (!rejected) throw "empty setup list accepted";
     rejected = false;
-    try new ToolpathProgram([], library, [first, first]) catch (_:Dynamic) rejected = true;
+    try new ToolpathProgram([], library, [first, first]) catch (_:Exception) rejected = true;
     if (!rejected) throw "duplicate setup accepted";
     rejected = false;
     try new ToolpathProgram([ToolpathOp.SetSetup("missing",
-      Provenance.cam(6))], library, [first]) catch (_:Dynamic) rejected = true;
+      Provenance.cam(6))], library, [first]) catch (_:Exception) rejected = true;
     if (!rejected) throw "unknown setup accepted";
     rejected = false;
-    try first.validate([], library) catch (_:Dynamic) rejected = true;
+    try first.validate([], library) catch (_:Exception) rejected = true;
     if (!rejected) throw "stock validation accepted an unstocked setup";
     var placed = new ToolpathProgram([ToolpathOp.Move(Cut,
       PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, Provenance.cam(7))],
@@ -121,7 +121,7 @@ class ToolpathKitTests {
       [new Setup("1", new Vec3(0, 0, 0))]);
     rejected = false;
     try new Setup("1", new Vec3(0, 0, 0),
-      new SetupStock(-1, 1, -1, 1, 0, -0.02, 0.01)).validate(shortH.ops, measured) catch (_:Dynamic) rejected = true;
+      new SetupStock(-1, 1, -1, 1, 0, -0.02, 0.01)).validate(shortH.ops, measured) catch (_:Exception) rejected = true;
     if (!rejected) throw "validation must cut at the physical tip under a wrong H length";
     // A valid short finishing arc whose last subdivision rounds one ulp beyond its length.
     // Stock/fixture validation must still inspect its exact endpoint without relaxing pointAt's domain.
@@ -139,7 +139,7 @@ class ToolpathKitTests {
     var decoded = CutterProfile.decode(profile.encode());
     if ('${decoded.segments}' != '${profile.segments}') throw "cutter profile codec round trip";
     rejected = false;
-    try CutterProfile.decode([[0.0, 7.0, 0, 0, 1, 0]]) catch (_:Dynamic) rejected = true;
+    try CutterProfile.decode([[0.0, 7.0, 0, 0, 1, 0]]) catch (_:Exception) rejected = true;
     if (!rejected) throw "cutter profile codec rejects unknown zones";
     // Arc fitting: a polygonized circle becomes one arc, a hexagon stays lines,
     // and an S-curve becomes two arcs turning opposite ways.

@@ -48,7 +48,7 @@ class WireSetKinematicsTests {
     check(interior != null && interior.indexOf("spring-4") >= 0 && interior.indexOf("slack") >= 0,
       "interior slack in another wire is refused analytically");
     var duplicate = false;
-    try new WireSetKinematics([wires[0], wires[0]]) catch (_:Dynamic) duplicate = true;
+    try new WireSetKinematics([wires[0], wires[0]]) catch (_:Exception) duplicate = true;
     check(duplicate, "duplicate spring identities are refused");
     println('Wire set kinematics tests passed ($checks assertions)');
   }

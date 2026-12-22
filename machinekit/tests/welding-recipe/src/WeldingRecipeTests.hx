@@ -40,14 +40,14 @@ class WeldingRecipeTests {
     check(passes[1].faceA > passes[1].faceB && passes[2].faceB > passes[2].faceA,
       "fill and cap target alternate faces");
     var rejected = false;
-    try WeldingRecipe.fillet(10, wire) catch (_:Dynamic) rejected = true;
+    try WeldingRecipe.fillet(10, wire) catch (_:Exception) rejected = true;
     check(rejected, "oversized single-pass recipe is rejected");
     rejected = false;
-    try WeldingRecipe.passes(13, wire) catch (_:Dynamic) rejected = true;
+    try WeldingRecipe.passes(13, wire) catch (_:Exception) rejected = true;
     check(rejected, "unsupported target leg is rejected");
     rejected = false;
     try WeldingRecipe.passes(7,
-      {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 3.0}) catch (_:Dynamic) rejected = true;
+      {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 3.0}) catch (_:Exception) rejected = true;
     check(rejected, "CAD feeder limit is enforced for each pass");
     var seam = new machinekit.welding.WeldSeam({member: "plate", face: "top"},
       {member: "wall", face: "front"},

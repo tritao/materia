@@ -14,7 +14,7 @@ class ConfigurableAxisChecks {
   }
   static function rejects(action:Void->Void, label:String):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function bom(axis:MachineAssembly):String {

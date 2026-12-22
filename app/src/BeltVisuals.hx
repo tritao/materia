@@ -177,7 +177,7 @@ class BeltVisuals {
       count++;
     }
     if (count > 0) {
-      try project.scene.setRuntimeGeometries(changed) catch (error:Dynamic) {
+      try project.scene.setRuntimeGeometries(changed) catch (error:Exception) {
         // A failed publication must be retried, even if the physical pose stays unchanged.
         for (display in displays) if (changed.exists("project:" + display.visual.occurrence)) {
           display.belt = null;

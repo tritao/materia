@@ -52,7 +52,7 @@ class TendingGeometryCache {
         root = home + "/.cache";
       }
       return root + "/materia/tending-geometry-v1/" + key;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Reach geometry: disk cache unavailable ($error)');
       return null;
     }
@@ -91,7 +91,7 @@ class TendingGeometryCache {
         var data = SceneArtifact.decode(bytes);
         println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
         return {data: data, bytes: bytes};
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         // Corrupt/truncated cache entries are disposable; regenerate from source.
       }
     }
@@ -106,7 +106,7 @@ class TendingGeometryCache {
         packed.blit(32, bytes, 0, bytes.length);
         // A partially written entry is detected by its digest by any other reader.
         std.fs.Files.write(path, packed).unwrap();
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         // Read-only/full cache storage must not prevent validation.
       }
     }

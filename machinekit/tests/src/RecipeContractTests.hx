@@ -50,7 +50,7 @@ class RecipeContractTests {
     // The preview is drawn inside the clearance envelope collision and layout checks use (COMPONENT_GEOMETRY_PLAN G2).
     for (type in builtIn.all()) {
       var component:MachineComponent;
-      try component = type.create(fixtureValues(type)) catch (_:Dynamic) continue;
+      try component = type.create(fixtureValues(type)) catch (_:Exception) continue;
       if (!component.hasGeometry()) continue;
       var preview = component.geometry(Preview), envelope = component.geometry(Envelope);
       var inner = preview.shape.bounds(), outer = envelope.shape.bounds();
@@ -85,7 +85,7 @@ class RecipeContractTests {
       for (values in cases(type)) {
         var component:MachineComponent;
         try component =
-          type.create(values) catch (error:Dynamic) throw '${type.id} cannot build ${type.key(values)}: $error';
+          type.create(values) catch (error:Exception) throw '${type.id} cannot build ${type.key(values)}: $error';
         var key = type.key(component.values());
         if (seenValues.exists(key)) continue;
         seenValues.set(key, true);
@@ -195,7 +195,7 @@ class RecipeContractTests {
     try {
       check(part.valid(), '$label: invalid shape');
       check(part.solidCount() == 1, '$label: expected one solid, got ${part.solidCount()}');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -206,7 +206,7 @@ class RecipeContractTests {
     try {
       check(part.valid(), '$label: invalid shape');
       check(part.solidCount() > 0, '$label: expected at least one solid');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

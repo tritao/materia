@@ -34,7 +34,7 @@ class BendingHandlingReach {
           var mesh = part.shape.tessellate(0.1);
           hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
             mesh.linearDeflection).vertices);
-        } catch (failure:Dynamic) {
+        } catch (failure:Exception) {
           part.close();
           throw failure;
         }
@@ -111,7 +111,7 @@ class BendingHandlingReach {
           distance = cost;
         }
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       if (clearance != null) clearance.dispose();
       throw failure;
     }

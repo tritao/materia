@@ -186,7 +186,7 @@ class HydraulicPartTests {
   }
   static function refuses(action:Void->Void, reason:String):Void {
     var failure:Null<String> = null;
-    try action() catch (error:Dynamic) failure = '$error';
+    try action() catch (error:Exception) failure = '$error';
     if (failure == null || failure.indexOf(reason) < 0) throw 'Expected refusal "$reason", got "$failure"';
   }
   static function close(actual:Float, expected:Float, message:String):Void {

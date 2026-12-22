@@ -32,7 +32,7 @@ class StockMassPropertiesTests {
         "Inertial queries preserve material, history and revisions");
       for (density in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
         var refused = false;
-        try stock.massProperties(density) catch (_:Dynamic) refused = true;
+        try stock.massProperties(density) catch (_:Exception) refused = true;
         Assert.check(refused, "Nonpositive or nonfinite density refuses");
       }
       var sweep = new WireSweep(new Vec3(-0.02, -0.03, 0),
@@ -50,7 +50,7 @@ class StockMassPropertiesTests {
       Assert.near(retained.center.z, 0.0155, "A retained component carries its actual centroid", 1e-15);
       Assert.near(retained.inertia[0], retained.mass * (0.04 * 0.04 + 0.029 * 0.029) / 12,
         "Offcut inertia comes from its remaining shape", 1e-18);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

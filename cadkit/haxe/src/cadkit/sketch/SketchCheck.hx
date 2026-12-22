@@ -106,7 +106,7 @@ class SketchCheck {
         issues.push(new SketchIssue("empty", "the sketch encloses nothing", [], [], (low[0] + high[0]) / 2,
           (low[1] + high[1]) / 2));
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

@@ -48,7 +48,7 @@ class ManufacturingVariantChecks {
       var rejected = false;
       try {
         sls.setMaterial("aluminium 6061");
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         rejected = true;
       }
       check(rejected, "Material-only change bypassed manufacturing variant");
@@ -80,7 +80,7 @@ class ManufacturingVariantChecks {
     var rejected = false;
     try {
       family.create("unknown");
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "Unknown variant accepted");

@@ -17,7 +17,7 @@ class SheetOperationsChecks {
     '$label ($a vs $b)');
   static function rejects(action:Void->Void, label:String):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, label);
   }
   public static function rectangle(x:Float, y:Float, w:Float, h:Float):CamContour return new CamContour([

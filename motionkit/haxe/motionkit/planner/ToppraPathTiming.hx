@@ -35,7 +35,7 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
       };
       nativePath.dispose();
       return stream;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       nativePath.dispose();
       throw error;
     }

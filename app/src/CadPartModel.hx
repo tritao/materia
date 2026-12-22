@@ -45,7 +45,7 @@ class CadPartModel implements CadSessionModel {
     try {
       mesh = source.tessellate(preview == true ? 0.5 : 0.1, preview == true ? 0.75 : 0.35);
       lastTessellationSeconds = std.time.Clock.unixTime() - started;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastTessellationSeconds = std.time.Clock.unixTime() - started;
       throw error;
     }
@@ -54,7 +54,7 @@ class CadPartModel implements CadSessionModel {
       var result = CadSceneGeometry.fromMesh(mesh, source, historyOrigin, historyScale);
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastGeometryConversionSeconds = std.time.Clock.unixTime() - conversionStarted;
       throw error;
     }

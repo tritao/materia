@@ -123,7 +123,7 @@ class ContactPoseEnvelopeTests {
     var bad = new ContactPoseEnvelope(nominal, new Vec3(0.02, 0.02, 0), new Vec3(0, 0, 0.04), 0.00001);
     var outside = Transform3.from(new Vec3(0, 0, 0.01), Quat.identity()).compose(nominal);
     var rejected = false;
-    try bad.refine(samples(outside, 0)) catch (_:Dynamic) rejected = true;
+    try bad.refine(samples(outside, 0)) catch (_:Exception) rejected = true;
     check(rejected, "Observations inconsistent with the declared chassis error are rejected");
     // Six calibrated contacts can fit exactly by inventing forbidden root tilt.
     // A planar frame still satisfies every observation within its calibrated error.

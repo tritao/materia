@@ -56,7 +56,7 @@ class HaxeonLaunchPlan {
         case Err(error): throw 'Could not remove $file: $error';
       }
       return plan;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       // The build's own failure is what to report; a plan file left behind is not worth hiding it.
       _ = Files.remove(file);
       throw error;

@@ -152,7 +152,7 @@ class HobberInterferenceChecks {
       }
       save();
       println('HOBBER_INTERFERENCE_COMPLETE checked=$checked unexpected=$unexpected seconds=${std.time.Clock.unixTime()-began}');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       throw error;
     }

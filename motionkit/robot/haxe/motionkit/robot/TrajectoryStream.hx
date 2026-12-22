@@ -207,7 +207,7 @@ class TrajectoryStream {
   }
 
   public function submit(session:MotionSession, command:RobotCommand):Void {
-    try robot.submit(command) catch (error:Dynamic) {
+    try robot.submit(command) catch (error:Exception) {
       session.reject();
       throw error;
     }
@@ -224,7 +224,7 @@ class TrajectoryStream {
       if (error.status == RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL) return false;
       session.reject();
       throw error;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.reject();
       throw error;
     }
@@ -233,7 +233,7 @@ class TrajectoryStream {
   }
 
   public function stop(session:MotionSession, mode:StopMode):Void {
-    try robot.stop(mode) catch (error:Dynamic) {
+    try robot.stop(mode) catch (error:Exception) {
       session.reject();
       throw error;
     }
@@ -323,7 +323,7 @@ class TrajectoryStream {
         if (programTags) nextProgramTag = tag;
         return;
       }
-    } catch (error:Dynamic) throw describeFailure(first, last, error);
+    } catch (error:Exception) throw describeFailure(first, last, error);
     if (!programTags) nextMotionTag = Int64.add(nextMotionTag, Int64.ofInt(1));
     var startSeconds = Int64.toFloat(startNs) * 1e-9;
     references.set(Int64.toStr(tag), startSeconds);
@@ -722,7 +722,7 @@ class TrajectoryStream {
       } catch (error:RobotRuntimeError) {
         discard(planned);
         if (error.status != RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE) throw error;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         discard(planned);
         throw error;
       }

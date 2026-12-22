@@ -65,7 +65,7 @@ class RequiredFasteningTests {
         println('Required fastening passed backend $backend at ${clock.simulationTime()}');
         simulation.dispose();
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.dispose();
         session.dispose();
         throw error;

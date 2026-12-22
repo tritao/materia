@@ -174,7 +174,7 @@ class MateSolverSmoke {
       "the committed state is the preview (turn)");
     var refused = false;
     try new AssemblyMateDrag(placed,
-      start, "bracket", new spatialkit.Vec3(0, 0, 0)) catch (_:Dynamic) refused = true;
+      start, "bracket", new spatialkit.Vec3(0, 0, 0)) catch (_:Exception) refused = true;
     check(refused, "the grounded bracket is not dragged");
   }
 

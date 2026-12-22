@@ -25,7 +25,7 @@ class KinematicCellTests {
 
   static function rejects(action:Void->Void, message:String):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, message);
   }
 
@@ -87,7 +87,7 @@ class KinematicCellTests {
         "Attachment cycles must be refused");
       cell.check();
       cell.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.dispose();
       throw error;
     }
@@ -102,7 +102,7 @@ class KinematicCellTests {
       rejects(() -> blocked.translate("moving", Transform3.from(new Vec3(1, 0, 0), new Quat(0, 0, 1, 0)), 1, 0.1),
         "Uncertified attitude changes must be refused");
       blocked.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       blocked.dispose();
       throw error;
     }
@@ -127,7 +127,7 @@ class KinematicCellTests {
       check(observed.pose("held").x == 1 && observed.timeSeconds == 0,
         "A refused sweep after observation must preserve accepted pose and clock");
       observed.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       observed.dispose();
       throw error;
     }
@@ -146,7 +146,7 @@ class KinematicCellTests {
       check(cable.pose("route").x == 0.1 && cable.timeSeconds == 0,
         "Analytic route geometry follows its canonical attachment");
       cable.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cable.dispose();
       throw error;
     }

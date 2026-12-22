@@ -27,7 +27,7 @@ class TendingElectricServoPhysicsChecks {
       for (_ in 0...10) harness.step();
       harness.simulation.setServoFeedforward(0, 0, 9.81);
       var refused = false;
-      try harness.simulation.setServoFeedforward(0, 0, 51) catch (_:Dynamic) refused = true;
+      try harness.simulation.setServoFeedforward(0, 0, 51) catch (_:Exception) refused = true;
       if (!refused) throw "Servo feedforward exceeded the model effort rating";
       var start = harness.simulation.jointSample(0, 0).get_position();
       var delta = 0.2 - start, T = 3.0;
@@ -153,7 +153,7 @@ class TendingElectricServoPhysicsChecks {
         Json.print(materia.project.CanonicalJson.toJsonValue(result), "  ")).unwrap();
       println(materia.project.CanonicalJson.write(result));
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

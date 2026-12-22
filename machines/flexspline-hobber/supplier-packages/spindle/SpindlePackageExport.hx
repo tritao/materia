@@ -73,7 +73,7 @@ class SpindlePackageExport {
         quantity: line.quantity,
         material: line.material
       });
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

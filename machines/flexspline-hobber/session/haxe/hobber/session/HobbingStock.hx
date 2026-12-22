@@ -115,7 +115,7 @@ class HobbingStock {
       measurement = GearMeasurement.fromRings(stock, spec, inspection);
       if (diagnostic) measurement.warnings
         .push("Coarse app diagnostic: profile inspected from pitch to tip only; full active profile unchecked");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       measurementFailure = '$e';
     }
     var m = measurement;

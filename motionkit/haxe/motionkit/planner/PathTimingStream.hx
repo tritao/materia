@@ -166,7 +166,7 @@ enum TimingStreamStep {
           result = TimedPath.ownLaw(new PathTimeLaw([], created.out_law), new Trajectory(created.out_trajectory));
           if (selectedJoints != null) result = result.takeSelectedJoints(selectedJoints);
           return Ready(new PathTimingPreview(this, created.out_preview, created.out_progress, result));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           created.out_preview.close();
           if (result != null) {
             result.releaseDistanceMap();
@@ -197,7 +197,7 @@ enum TimingStreamStep {
         case Ready(preview):
           var timed = preview.commitTiming();
           try series.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
-          catch (error:Dynamic) {
+          catch (error:Exception) {
             timed.releaseDistanceMap();
             timed.trajectory.dispose();
             throw error;
@@ -205,7 +205,7 @@ enum TimingStreamStep {
       }
       dispose();
       return series.finish();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dispose();
       series.dispose();
       throw error;

@@ -94,7 +94,7 @@ class BendingCellServoTests {
       }
       if (worst > 0.000001) throw "Installed TCP velocity Jacobian disagrees with forward kinematics";
       println('Installed cell TCP parity passed: FK=$distance m/$angle rad, Jacobian=$worst m/rad');
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       simulation.dispose();
       project.dispose();
       throw failure;

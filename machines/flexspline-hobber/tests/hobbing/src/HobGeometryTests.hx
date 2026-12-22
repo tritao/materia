@@ -17,7 +17,7 @@ class HobGeometryTests {
       common.close();
       probe.close();
       return volume;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       probe.close();
       throw e;
     }
@@ -100,7 +100,7 @@ class HobGeometryTests {
                 'CAD edge differs from cutting edge by $distance mm');
             }
           }
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           boundary.close();
           throw e;
         }
@@ -135,7 +135,7 @@ class HobGeometryTests {
         }
       }
       println("HOB_DETAIL_COMPLETE seconds=" + (std.time.Clock.unixTime() - started));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       if (shape != null) shape.close();
       throw e;
     }

@@ -29,7 +29,7 @@ class RingPreviewWorker {
     var snapshot:RingSnapshot;
     try {
       snapshot = source.snapshot();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       condition.acquire();
       busy = false;
       condition.release();
@@ -80,7 +80,7 @@ class RingPreviewWorker {
         try {
           display.restore(snapshot);
           mesh = display.contour();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           snapshot.dispose();
           throw e;
         }
@@ -92,7 +92,7 @@ class RingPreviewWorker {
         condition.release();
         if (stop) break;
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       condition.acquire();
       failure = '$e';
       condition.release();

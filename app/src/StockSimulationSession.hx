@@ -98,7 +98,7 @@ class StockSimulationSession {
     var builtTarget:Stock;
     try {
       builtTarget = stockkit.cad.CadStock.fromMesh(lattice, part.shape.tessellate(1e-6, 0.1));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       timeline.stock.dispose();
       throw error;

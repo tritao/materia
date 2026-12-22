@@ -141,7 +141,7 @@ class HobbingErrorJob {
         var ends = new FaceEndpointStock(rings, stocks, blank.grid, spec.faceWidth);
         rings = ends;
         stocks = ends.stocks;
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (stock in stocks) stock.dispose();
         throw e;
       }
@@ -216,7 +216,7 @@ class HobbingErrorJob {
       sweep.dispose();
       for (stock in stocks) stock.dispose();
       return measured;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       if (sweep != null) sweep.dispose();
       for (stock in stocks) stock.dispose();
       throw 'hobbing error run [${enabled.length==0?"baseline":enabled.join(",")}] failed: ${e}';

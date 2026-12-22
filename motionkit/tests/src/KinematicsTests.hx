@@ -799,7 +799,7 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       check(!sevenTimed.trajectory.validate(sevenBounds).hasFailure(),
         "timed seven-axis path passes native extrema limits");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sevenTimed.releaseDistanceMap();
       sevenTimed.trajectory.dispose();
       throw error;
@@ -1033,7 +1033,7 @@ class KinematicsTests extends MotionKitTestSupport {
         start[j],
         "compiled full-free path preserves the pinned configuration",
         1e-12);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       freeCompiled.dispose();
       throw error;
     }
@@ -1101,7 +1101,7 @@ class KinematicsTests extends MotionKitTestSupport {
     try {
       check(flippedCompiled.blocks[0].plans.length > 0,
         "antipodal authored free orientation passes final native and task-space checks");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       flippedCompiled.dispose();
       throw error;
     }
@@ -1261,7 +1261,7 @@ class KinematicsTests extends MotionKitTestSupport {
       null,
       null,
       null,
-      (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})) catch (error:Dynamic)
+      (from, to) -> ({a: "tool", b: "entry-post", distance: 0.0, required: 0.01})) catch (error:Exception)
       impossibleEntry = '$error';
     check(impossibleEntry.indexOf("entry-post") >= 0 && impossibleEntry.indexOf("sample 0") >= 0,
       "blocked entries report the physical pair and start sample within the retry budget");
@@ -1358,7 +1358,7 @@ class KinematicsTests extends MotionKitTestSupport {
       null,
       null,
       null,
-      q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})) catch (error:Dynamic) impossibleExit =
+      q -> ({a: "tool", b: "retreat-post", distance: 0.0, required: 0.01})) catch (error:Exception) impossibleExit =
       '$error';
     check(impossibleExit.indexOf("retreat-post") >= 0 && impossibleExit.indexOf("sample 1") >= 0,
       "impossible retreat identifies the blocking pair and final sample within the shared budget");
@@ -1586,7 +1586,7 @@ class KinematicsTests extends MotionKitTestSupport {
         end[j],
         "timed refinement reaches the complete path endpoint",
         1e-6);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
       throw error;
@@ -2140,13 +2140,13 @@ class KinematicsTests extends MotionKitTestSupport {
       near(before.second, after.second, "redundancy spline is C2 at knots", 1e-6);
     }
     var rejected = false;
-    try new motionkit.robot.RedundancySpline([0.0, 0.0], [0.0, 1.0]) catch (_:Dynamic) rejected = true;
+    try new motionkit.robot.RedundancySpline([0.0, 0.0], [0.0, 1.0]) catch (_:Exception) rejected = true;
     check(rejected, "spline rejects coincident distances");
     rejected = false;
-    try nonlinear.evaluate(-0.1) catch (_:Dynamic) rejected = true;
+    try nonlinear.evaluate(-0.1) catch (_:Exception) rejected = true;
     check(rejected, "spline rejects extrapolation");
     rejected = false;
-    try new motionkit.robot.RedundancySpline([-1e308, 1e308], [0.0, 0.0]) catch (_:Dynamic) rejected = true;
+    try new motionkit.robot.RedundancySpline([-1e308, 1e308], [0.0, 0.0]) catch (_:Exception) rejected = true;
     check(rejected, "spline rejects an overflowing interval");
     var two = new motionkit.robot.RedundancySpline([0.0, 1.0], [0.2, 0.6]);
     near(two.evaluate(0.3).value, 0.32, "two-knot spline remains linear", 1e-12);
@@ -2196,7 +2196,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [0.0004],
       drives,
       pins,
-      pulls) catch (error:Dynamic) diagnosis = '$error';
+      pulls) catch (error:Exception) diagnosis = '$error';
     check(diagnosis.indexOf("coordinate 0") >= 0 && diagnosis.indexOf("sustainable feed") >= 0,
       "infeasible feed reports its binding coordinate and sustainable scale");
 
@@ -2581,7 +2581,7 @@ class KinematicsTests extends MotionKitTestSupport {
             near(to.velocities[j], 0, "retained section ends stopped", 1e-7);
           }
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         execution.dispose();
         throw error;
       }
@@ -2640,7 +2640,7 @@ class KinematicsTests extends MotionKitTestSupport {
         near(arrival.velocities[j], 0, "global corner stops arriving motion", 1e-7);
         near(departure.velocities[j], 0, "global corner starts departing motion from rest", 1e-7);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cornerCompiled.dispose();
       throw error;
     }
@@ -2650,7 +2650,7 @@ class KinematicsTests extends MotionKitTestSupport {
     try {
       check(cornerWorkerPlan.blocks[0].plans.length == 2 && farthestSample[0] == 8,
         "worker compiler uses the same whole-route selection and timing stops");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cornerWorkerPlan.dispose();
       throw error;
     }
@@ -2797,7 +2797,7 @@ class KinematicsTests extends MotionKitTestSupport {
     try finalCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(unsafeEnd), new MotionOptions(),
       Blend.ExactStop)]),
       rollStart,
-      Int64.ofInt(960)) catch (error:Dynamic) finalFailure = '$error';
+      Int64.ofInt(960)) catch (error:Exception) finalFailure = '$error';
     check(finalFailure.indexOf("compiled trajectory clearance") >= 0
       && finalFailure.indexOf("post") >= 0 && finalFailure.indexOf("op 0") >= 0,
       "final compiler check rejects an interior collision and names the physical pair and operation");
@@ -2814,7 +2814,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var blockage = "";
     try {
       motionkit.robot.LazyCollisionLadder.select(rollProblem, blockedWorld, 3);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       blockage = '$error';
     }
     check(blockage.indexOf("sample 0") >= 0
@@ -3548,7 +3548,7 @@ class KinematicsTests extends MotionKitTestSupport {
       q,
       new IkTolerance(),
       [for (_ in 0...6) 1e-6],
-      [for (_ in 0...6) 1.0])) catch (error:Dynamic) disconnected = '$error';
+      [for (_ in 0...6) 1.0])) catch (error:Exception) disconnected = '$error';
     check(disconnected.indexOf("sample 1") >= 0 && disconnected.indexOf("0.04") >= 0,
       "OPW structured selection reports the first disconnected sample and distance");
     var limits = new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
@@ -3747,17 +3747,17 @@ class KinematicsTests extends MotionKitTestSupport {
     try retainedPlanner.withConfiguration(new motionkit.kinematics.SixAxisConfiguration(pin.shoulder,
       pin.elbow,
       pin.wrist,
-      wrongTurns)) catch (error:Dynamic) retainedMismatch = '$error';
+      wrongTurns)) catch (error:Exception) retainedMismatch = '$error';
     check(retainedMismatch.indexOf("configuration pin") >= 0, "retained execution rejects conflicting physical turns");
     var badPinStart = "";
     try pinnedCompiler.compile(pinnedProgram,
-      otherTurn, Int64.ofInt(912)) catch (error:Dynamic) badPinStart = '$error';
+      otherTurn, Int64.ofInt(912)) catch (error:Exception) badPinStart = '$error';
     check(badPinStart.indexOf("configuration pin") >= 0, "program rejects a physical start on a different pinned turn");
     var badPinMove = "";
     try pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn), new MotionOptions(),
       Blend.ExactStop)], pin),
       wrappedQ,
-      Int64.ofInt(913)) catch (error:Dynamic) badPinMove = '$error';
+      Int64.ofInt(913)) catch (error:Exception) badPinMove = '$error';
     check(badPinMove.indexOf("configuration pin") >= 0, "joint moves cannot leave the program configuration pin");
     var unconstrained = pinnedCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(otherTurn),
       new MotionOptions(), Blend.ExactStop)]),
@@ -3767,7 +3767,7 @@ class KinematicsTests extends MotionKitTestSupport {
     unconstrained.dispose();
     var unsupportedPin = "";
     try new motionkit.robot.ConfigurationConstraint(new ManipulatorKinematics(buildSevenAxisArmFixture().arm),
-      pin) catch (error:Dynamic) unsupportedPin = '$error';
+      pin) catch (error:Exception) unsupportedPin = '$error';
     check(unsupportedPin.indexOf("labelled six-axis") >= 0, "unsupported kinematics reject a hard pin explicitly");
     check(foundOriginal, "OPW enumerates legal periodic lifts beyond the nearest plus/minus turn");
     var singularQ = wrappedQ.copy();
@@ -4044,7 +4044,7 @@ class KinematicsTests extends MotionKitTestSupport {
         robotkit.execution.ProcessEventValue.Digital(true)),
       new robotkit.execution.ProcessTimedEvent(ms * 10, "servo.rate",
         robotkit.execution.ProcessEventValue.Analog(8))
-    ]) catch (_:Dynamic) invalidRejected = true;
+    ]) catch (_:Exception) invalidRejected = true;
     check(invalidRejected, '$label: a batch outside the next chunk is rejected before any output is queued');
     var queued = [
       new robotkit.execution.ProcessTimedEvent(ms * 5, "servo.output",
@@ -4542,7 +4542,7 @@ class KinematicsTests extends MotionKitTestSupport {
           case _:
             throw "Expected timed analog output";
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         compiled.dispose();
         throw error;
       }
@@ -4603,7 +4603,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.1],
       32,
-      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Dynamic) failure = '$error';
+      [OrientationPolicy.Fixed, OrientationPolicy.Fixed])) catch (error:Exception) failure = '$error';
     check(failure.indexOf("joint mapping") >= 0, "axis planner rejects an inconsistent pinned follower");
     check(solver.solvePose(new Transform3(0.06), q, new IkTolerance(), null) == null,
       "axis IK rejects poses beyond logical limits");

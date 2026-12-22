@@ -36,7 +36,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
           affectedId);
         var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
         var geometry = new CastingFillGeometry(affectedId, local);
-        try intervals.push(geometry.heightInterval()) catch (error:Dynamic) {
+        try intervals.push(geometry.heightInterval()) catch (error:Exception) {
           geometry.close();
           throw error;
         }
@@ -52,7 +52,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       };
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -64,7 +64,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     if (cached != null) return copy(cached);
     var part = machinekit.structural.CastingRegionCad.part(region);
     var result:CastingRegionMoments;
-    try result = measure(part) catch (error:Dynamic) {
+    try result = measure(part) catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -85,7 +85,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       var result = CastingSectionContours.section(source, plane, affectedId);
       source.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       source.close();
       throw error;
     }
@@ -105,7 +105,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       }
       var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
       var geometry = new CastingFillGeometry(affectedId, local), interval:Array<Float>;
-      try interval = geometry.heightInterval() catch (error:Dynamic) {
+      try interval = geometry.heightInterval() catch (error:Exception) {
         geometry.close();
         throw error;
       }
@@ -118,7 +118,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       var contours:Array<materia.casting.CastingSection.CastingSectionContour>;
       try contours = CastingSectionContours.section(local,
         F.translation(0, 0, (interval[0] + interval[1]) / 2),
-        affectedId) catch (error:Dynamic) {
+        affectedId) catch (error:Exception) {
           var message = '$error';
           if (message.indexOf("Unsupported section curve") < 0
             && message.indexOf("Ambiguous section junction") < 0) throw error;
@@ -140,7 +140,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       var result:materia.casting.CastingSection.CastingPrismSection = {pose: pose, depth: depth, contours: contours};
       scope.close();
       return difference <= toleranceMm3 ? result : null;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -156,14 +156,14 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       // these levels never approximate a non-prismatic surface.
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
         var vertex = source.shape.subshape(CadKit.ShapeKind.Vertex, index);
-        try levels.push(vertex.position().get_z()) catch (error:Dynamic) {
+        try levels.push(vertex.position().get_z()) catch (error:Exception) {
           vertex.close();
           throw error;
         }
         vertex.close();
       }
       source.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       source.close();
       throw error;
     }
@@ -243,7 +243,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         contribution(total, measure(steel), F.compose(d.setup.sourceToMold, insert.pose), d.recipe.steelDensityKgM3);
       }
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -285,7 +285,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
             var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
             volumes.push(measure(query.own(filled.intersect(candidate))).volumeMm3);
             query.close();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             query.close();
             throw error;
           }
@@ -293,7 +293,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       } else for (region in regions) volumes.push(0);
       scope.close();
       return volumes;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

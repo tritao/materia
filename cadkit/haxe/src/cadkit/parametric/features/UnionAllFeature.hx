@@ -39,7 +39,7 @@ class UnionAllFeature extends Feature {
       left.close();
       right.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       left.close();
       if (right != null) right.close();
       throw error;

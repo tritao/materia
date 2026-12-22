@@ -124,10 +124,10 @@ class ModelingSmoke {
     rotatedShape.close();
     inertiaBox.close();
     var invalidDensity = false;
-    try properties.mass(-1) catch (_:Dynamic) invalidDensity = true;
+    try properties.mass(-1) catch (_:Exception) invalidDensity = true;
     check(invalidDensity, "density must be finite and nonnegative");
     var nonSolidProperties = false;
-    try sketch.shape.massProperties() catch (_:Dynamic) nonSolidProperties = true;
+    try sketch.shape.massProperties() catch (_:Exception) nonSolidProperties = true;
     check(nonSolidProperties, "mass properties reject shapes without positive volume");
     check(plate.valid() && plate.solidCount() == 1, "plate topology");
     var selected = plate.edges().parallel(Axis.Z()).filter(s -> {
@@ -239,7 +239,7 @@ class ModelingSmoke {
         if (temp != null) throw "deliberate scope failure";
         return temp;
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failed = true;
     }
     check(failed && temp != null && temp.shape.isClosed(), "scope failure cleanup");
@@ -251,7 +251,7 @@ class ModelingSmoke {
       try {
         b.pattern(seed, Locations.polar(4, 10));
         seed.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         seed.close();
         throw error;
       }
@@ -263,7 +263,7 @@ class ModelingSmoke {
     try {
       var wrong = new Part(wrongShape);
       wrong.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       typeFailed = true;
     }
     check(typeFailed && wrongShape.isClosed(), "invalid typed model cleanup");
@@ -272,7 +272,7 @@ class ModelingSmoke {
     try {
       var wrong = tied.unique();
       wrong.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ambiguous = true;
     }
     check(ambiguous && tied.count() == 2, "selection preserves ambiguous matches");
@@ -286,12 +286,12 @@ class ModelingSmoke {
         try {
           b.fillet(selection, -1);
           selection.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           selection.close();
           throw error;
         }
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builderFailed = true;
     }
     check(builderFailed && !borrowed.shape.isClosed(), "failed builder preserves borrowed input");

@@ -135,7 +135,7 @@ class HolesFeatureSmoke {
     var refused = try {
       DocumentBuilder.build(b -> b.output(plate(b, 11))).close();
       false;
-    } catch (error:Dynamic) '$error'.indexOf("keeps 10 mm of M8 thread") >= 0;
+    } catch (error:Exception) '$error'.indexOf("keeps 10 mm of M8 thread") >= 0;
     check(refused, "a broken bore that keeps less thread than the screw needs is refused");
   }
 

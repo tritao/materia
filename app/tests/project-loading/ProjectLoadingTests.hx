@@ -34,7 +34,7 @@ class ProjectLoadingTests {
     var bytes = std.fs.Files.read(path).unwrap();
     if (bytes.length < 11) return "other";
     if (bytes.get(8) == "[".code) return "reads";
-    try SceneArtifact.decodeView(bytes.sub(8, bytes.length - 8)) catch (_:Dynamic) return "kernel";
+    try SceneArtifact.decodeView(bytes.sub(8, bytes.length - 8)) catch (_:Exception) return "kernel";
     return "output";
   }
 
@@ -190,10 +190,10 @@ class ProjectLoadingTests {
       check(identityWith(withOcct, "e") != identity, "another OCCT stamp changes the native identity");
       std.fs.Files.delete(root + "/occt/occt.identity").unwrap();
       var message:Null<String> = null;
-      try identityWith(withOcct, "f") catch (error:Dynamic) message = '$error';
+      try identityWith(withOcct, "f") catch (error:Exception) message = '$error';
       check(message != null && message.indexOf("no native identity") >= 0,
         "an OCCT install without a stamp turns the kernel cache off: " + message);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
@@ -221,7 +221,7 @@ class ProjectLoadingTests {
       MateriaProjectRunner.loadProject(manifest, null, again);
       check(!hasPhase(again, "Running the project"),
         "a generator that used the kernel cache is not regenerated on the next open");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
       else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);
@@ -309,7 +309,7 @@ class ProjectLoadingTests {
         "changing a directory the generator listed regenerates it");
       std.fs.Files.writeText(root + "/listed/b.txt", "bb").unwrap();
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "editing a file in a listed directory does not");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
       else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);
@@ -566,7 +566,7 @@ class ProjectLoadingTests {
         "worker data materializes without preparation and publishes exact portable physics");
       packed.set(packed.length - 1, packed.get(packed.length - 1) ^ 1);
       var workerRejected = false;
-      try workerLoader.load(artifactBytes, null, packed, true) catch (_:Dynamic) workerRejected = true;
+      try workerLoader.load(artifactBytes, null, packed, true) catch (_:Exception) workerRejected = true;
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
       var exported = root + "/Standalone.mtrg";
       std.fs.Files.write(exported, artifactBytes).unwrap();
@@ -600,7 +600,7 @@ class ProjectLoadingTests {
         "saved document retains artifact reference and reopens without source");
       std.fs.Files.writeText(root + "/Broken.mtrg", "bad").unwrap();
       var rejected = false;
-      try reopened.open(root + "/Broken.mtrg") catch (_:Dynamic) rejected = true;
+      try reopened.open(root + "/Broken.mtrg") catch (_:Exception) rejected = true;
       check(rejected
         && reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "failed artifact replacement preserves current document");
@@ -650,7 +650,7 @@ class ProjectLoadingTests {
       control.cancel();
       var cancelled = false;
       try MateriaProjectRunner.loadProject(manifest,
-        null, control) catch (error:Dynamic) cancelled = '$error' == ProjectLoadControl.CANCELLED;
+        null, control) catch (error:Exception) cancelled = '$error' == ProjectLoadControl.CANCELLED;
       check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
       std.fs.Files.writeText(manifest,
@@ -684,7 +684,7 @@ class ProjectLoadingTests {
       check(regenerated == kept, "after eviction the next open regenerates the same output");
       check(std.fs.Files.readText(counter).unwrap().length == runsBeforeEviction + 1,
         "the evicted output was generated again");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
       else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);

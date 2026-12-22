@@ -153,7 +153,7 @@ class MoldRegions {
       if (result.volumeMm3 < 0 || (result.volumeMm3 == 0
         && (first.x != 0 || first.y != 0 || first.z != 0))) throw "Invalid empty/material region moments";
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw "Tooling geometry " + affectedId + ": " + '$error';
     }
   }
@@ -184,7 +184,7 @@ class MoldRegions {
       if (!CastingGeometrySolids.isBox(candidate.solid)) return null;
       try {
         return [materia.casting.CastingBounds.box(candidate)];
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ('$error' != "Non-axis-aligned casting box") throw error;
         return null;
       }

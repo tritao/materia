@@ -213,7 +213,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
         motion = newMotion();
         if (speedOverride != 1.0) motion.setSpeedOverride(speedOverride);
         compileFromRobot();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         failure = 'Machine homing: $error';
         return;
       }

@@ -19,7 +19,7 @@ class PowerComponentTests {
   }
   static function rejects(action:Void->Void, detail:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, detail);
   }
   public static function main():Void {

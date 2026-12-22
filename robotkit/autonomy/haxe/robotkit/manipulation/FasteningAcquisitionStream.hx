@@ -62,7 +62,7 @@ class FasteningAcquisitionStream {
       next = Int64.parseString(sample.sequence);
       if (Int64.toStr(next) != sample.sequence || Int64.compare(next, sequence) <= 0)
         throw "Fastening acquisition sequence invalid or repeated";
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       throw "Fastening acquisition sequence invalid or repeated";
     }
     sequence = next;

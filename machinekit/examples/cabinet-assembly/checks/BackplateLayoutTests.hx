@@ -11,7 +11,7 @@ class BackplateLayoutTests {
   }
   static function refuses(work:Void->Void):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, "Invalid kit/tool configuration must refuse");
   }
   public static function main():Void {

@@ -38,7 +38,7 @@ class ProfileGeometry {
             result.close();
             face.close();
             result = combined;
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             face.close();
             throw error;
           }
@@ -47,7 +47,7 @@ class ProfileGeometry {
       if (result == null) throw new ProfileError("ambiguous", [], "profile has no outer boundary");
       for (curve in curves) curve.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (curve in curves) curve.close();
       if (result != null) result.close();
       if ((error is ProfileError)) throw error;
@@ -82,7 +82,7 @@ class ProfileGeometry {
       var result = Curve.wire(parts);
       for (part in parts) part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

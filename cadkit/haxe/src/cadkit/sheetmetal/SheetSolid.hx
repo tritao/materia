@@ -26,7 +26,7 @@ class SheetSolid {
         try {
           pieces.push(evaluation.wall(wall.id).apply(local));
           local.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           local.close();
           throw error;
         }
@@ -38,7 +38,7 @@ class SheetSolid {
         try {
           pieces.push(zone.frame.apply(local));
           local.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           local.close();
           throw error;
         }
@@ -47,7 +47,7 @@ class SheetSolid {
           try {
             radialCuts.push(zone.frame.apply(cutter));
             cutter.close();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             cutter.close();
             throw error;
           }
@@ -74,7 +74,7 @@ class SheetSolid {
       for (piece in pieces) piece.close();
       for (cutter in radialCuts) cutter.close();
       return current;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.close();
       for (piece in pieces) piece.close();
       for (cutter in radialCuts) cutter.close();
@@ -137,7 +137,7 @@ class SheetSolid {
             }
           }
           face.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           face.close();
           throw error;
         }
@@ -156,7 +156,7 @@ class SheetSolid {
           }
           source.close();
           target.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           source.close();
           target.close();
           throw error;
@@ -166,7 +166,7 @@ class SheetSolid {
       sketch.close();
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       if (part != null) part.close();
       throw error;
@@ -181,7 +181,7 @@ class SheetSolid {
         var id = matches ? sources.get(candidate.elementName(CadKit.ShapeKind.Edge, 0)) : null;
         candidate.close();
         if (matches) return id;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         candidate.close();
         throw error;
       }
@@ -195,7 +195,7 @@ class SheetSolid {
       try {
         matches = candidate.sameAs(target);
         candidate.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         candidate.close();
         throw error;
       }
@@ -240,7 +240,7 @@ class SheetSolid {
           var role = bendRole(face, bend, zone);
           ids.push("bend:" + bend.id + ":" + role);
           face.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           face.close();
           throw error;
         }
@@ -248,7 +248,7 @@ class SheetSolid {
       var result = seeded(raw, ids, "bend:" + bend.id);
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       if (part != null) part.close();
       throw error;
@@ -271,7 +271,7 @@ class SheetSolid {
       }
       for (piece in pieces) piece.close();
       return current;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.close();
       for (piece in pieces) piece.close();
       throw error;
@@ -293,7 +293,7 @@ class SheetSolid {
             zone.angle,
             zone.allowance,
             zone.curvedInnerRadius()));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           throw new SheetDiagnosis("sheet.bend-cut-solid", "Mapped bend region failed: " + '$error', [prefix]);
         }
       }
@@ -324,7 +324,7 @@ class SheetSolid {
           }
           if (role != null) ids[i] = prefix + ":" + role + suffix;
           face.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           face.close();
           throw error;
         }
@@ -342,7 +342,7 @@ class SheetSolid {
           }
           source.close();
           target.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           source.close();
           target.close();
           throw error;
@@ -353,7 +353,7 @@ class SheetSolid {
       operation.close();
       sketch.close();
       return named;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (raw != null) raw.close();
       if (operation != null) operation.close();
       sketch.close();
@@ -392,7 +392,7 @@ class SheetSolid {
       var result = faces.withElementNames(CadKit.ShapeKind.Solid, [prefix + ":solid"]);
       faces.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       faces.close();
       throw error;
     }

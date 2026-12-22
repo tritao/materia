@@ -238,7 +238,7 @@ class TendingContactSearchAction {
     var other = contactLoad(swapped, 7, [0.0, 0, 1]);
     if (Math.abs(load.resultantN - other.resultantN) > 1e-12) throw "Body ordering changed measured resultant";
     var rejected = false;
-    try contactLoad(forces, 99, [0.0, 0, 1]) catch (_:Dynamic) rejected = true;
+    try contactLoad(forces, 99, [0.0, 0, 1]) catch (_:Exception) rejected = true;
     if (!rejected) throw "Unrelated-body force was accepted";
     var datum:Dynamic = copyPolicy();
     datum.restGapLimitMm = 0.01;

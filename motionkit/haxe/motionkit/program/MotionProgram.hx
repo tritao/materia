@@ -132,7 +132,7 @@ class MotionProgram {
     try {
       EventValueTools.validate(value, label);
       return null;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       return '$error';
     }
   }

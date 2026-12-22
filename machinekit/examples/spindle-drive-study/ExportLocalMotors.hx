@@ -14,7 +14,7 @@ class ExportLocalMotors {
       };
       part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

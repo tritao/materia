@@ -103,9 +103,9 @@ class SheetPlanValidator {
       customMaterials)) messages.push("Sheet stock specification has an invalid identity or material");
     var planScale = 1.0, stockScale = 1.0;
     try planScale = LengthUnit.metresPerUnit(plan.lengthUnit)
-      * 1000 catch (_:Dynamic) messages.push('Unsupported cut-plan length unit "${plan.lengthUnit}"');
+      * 1000 catch (_:Exception) messages.push('Unsupported cut-plan length unit "${plan.lengthUnit}"');
     try stockScale = LengthUnit.metresPerUnit(stock.lengthUnit)
-      * 1000 catch (_:Dynamic) messages.push('Unsupported stock length unit "${stock.lengthUnit}"');
+      * 1000 catch (_:Exception) messages.push('Unsupported stock length unit "${stock.lengthUnit}"');
     if (!positiveFinite(stock.width) || !positiveFinite(stock.height)
       || !positiveFinite(stock.thickness)) messages.push("Stock dimensions and thickness must be positive and finite");
     if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
@@ -151,7 +151,7 @@ class SheetPlanValidator {
         widthMm = source.width * sourceScale;
         heightMm = source.height * sourceScale;
         thicknessMm = source.thickness * sourceScale;
-      } catch (_:Dynamic) messages.push("Physical sheet has an unsupported length unit");
+      } catch (_:Exception) messages.push("Physical sheet has an unsupported length unit");
     }
     output.sourceAreaMm2 = widthMm * heightMm;
     var kerfMm = plan.kerf * planScale, marginMm = plan.edgeMargin * planScale;
@@ -264,7 +264,7 @@ class SheetPlanValidator {
         || (requirement.directionConstraint == "width-aligned" && placement.rotation != 0))
         messages.push('Placement "${placement.id}" uses a rotation that requirement "${requirement.id}" does not allow');
       var reqScale = 1.0;
-      try reqScale = LengthUnit.metresPerUnit(requirement.lengthUnit) * 1000 catch (_:Dynamic) reqScale = 0;
+      try reqScale = LengthUnit.metresPerUnit(requirement.lengthUnit) * 1000 catch (_:Exception) reqScale = 0;
       if (reqScale == 0) continue;
       if (requirement.materialId
         != stock.materialId) messages.push('Requirement "${requirement.id}" material does not match the sheet');
@@ -368,7 +368,7 @@ class SheetPlanValidator {
       messages.push("A part requirement has an invalid identity, quantity, material, or orientation rule");
       return false;
     }
-    try LengthUnit.metresPerUnit(item.lengthUnit) catch (_:Dynamic) {
+    try LengthUnit.metresPerUnit(item.lengthUnit) catch (_:Exception) {
       messages.push('Requirement "${item.id}" uses an unsupported length unit');
       return false;
     }
@@ -409,7 +409,7 @@ class SheetPlanValidator {
     if (!validText(id)) return false;
     try {
       if (MaterialLibrary.get(id) != null) return true;
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     if (customMaterials != null) for (item in customMaterials) if (item.id == id) return true;
     return false;
   }

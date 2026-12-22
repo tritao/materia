@@ -96,7 +96,7 @@ class ScrewdrivingMissionTests {
     var refused = false;
     try {
       var steps = blocked.require();
-    } catch (_:Dynamic) refused = true;
+    } catch (_:Exception) refused = true;
     check(refused, "An inaccessible mission cannot be required");
     var empty = ScrewdrivingMission.generate(new FasteningsResult([], new Diagnostics()), job);
     check(empty.steps.length == 0 && empty.diagnostics.hasErrors(),

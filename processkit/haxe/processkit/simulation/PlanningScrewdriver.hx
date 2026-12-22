@@ -121,7 +121,7 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       if (current == null) throw "Planning screwdriver has no bound model";
       // Validate the complete process sample before changing canonical ownership.
       var next = new ClockedTighteningProcess(current, binding.slot, binding.geometry(), binding.retain);
-      try binding.engage() catch (error:Dynamic) {
+      try binding.engage() catch (error:Exception) {
         next.cancel();
         throw error;
       }

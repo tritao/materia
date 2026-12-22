@@ -9,7 +9,7 @@ import machinekit.operator.wire.PendantState;
 class PendantCompilerTests {
   static function rejects(message:String, body:() -> Void):Void {
     var failed = false;
-    try body() catch (_:Dynamic) failed = true;
+    try body() catch (_:Exception) failed = true;
     if (!failed) throw 'Expected rejection: $message';
   }
   static function hex(b:Bytes):String {

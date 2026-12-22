@@ -31,7 +31,7 @@ class ToothStudy {
     var lo = 0.0, hi = 0.99 * module;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
-      try make(mid) catch (e:Dynamic) ok = false;
+      try make(mid) catch (e:Exception) ok = false;
       if (ok) lo = mid;
       else hi = mid;
     }
@@ -245,12 +245,12 @@ class ToothStudy {
         : new StrainWaveInput("D2s", "double-circular-arc", 0.3, 200, 202, kappa, "cosine");
       for (kd in [0.9, 1.0, 1.1, 1.2]) {
         var spline:Null<CircularSpline> = null;
-        try spline = CircularSpline.derived('$base kd $kd', new StrainWavePair(make(kd))) catch (e:Dynamic)
+        try spline = CircularSpline.derived('$base kd $kd', new StrainWavePair(make(kd))) catch (e:Exception)
           println('  SWEEP $base kd $kd: not derivable: ${e}');
         if (spline == null) continue;
         for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) {
           try sweepRow('$base kd $kd', spline, make(kd - dk), amp,
-            samples) catch (e:Dynamic) println('  SWEEP $base kd $kd flexK ${kd - dk}: ${e}');
+            samples) catch (e:Exception) println('  SWEEP $base kd $kd flexK ${kd - dk}: ${e}');
         }
       }
     }
@@ -303,7 +303,7 @@ class ToothStudy {
     try {
       new StrainWavePair(d3(1.0));
       println("  D3 30deg with the default 0.38 m corner radius: builds");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       println('  D3 30deg with the default 0.38 m corner radius: ${e}');
     }
     // D2, double-circular-arc (Liu 2025 optimum). "D2s" is the shape scaled to m 0.3 / 200 teeth; "D2" is the unscaled paper case.

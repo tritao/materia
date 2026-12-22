@@ -16,7 +16,7 @@ class MillFrameChecks {
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-6, '$label ($a vs $b)');
   static function rejects(action:Void->Void, label:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, label);
   }
   public static function main():Void {

@@ -78,7 +78,7 @@ class BrowserExamples {
       };
       if (metadata == null || metadata.size.toInt() != file.bytes) return false;
       return PreparedProjectCache.hex(Sha256.digest(std.fs.Files.read(file.path).unwrap())) == file.sha256;
-    } catch (_:Dynamic) return false;
+    } catch (_:Exception) return false;
   }
 }
 #end

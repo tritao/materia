@@ -107,7 +107,7 @@ class ScrewEntryPlantTests {
     var limits = limitsFor();
     var rejected = false;
     try new ScrewEntryController(limits,
-      axisU, axisV, 0.04, limits.entryAdvance, admittance(limits, 4000.0)) catch (_:Dynamic) rejected = true;
+      axisU, axisV, 0.04, limits.entryAdvance, admittance(limits, 4000.0)) catch (_:Exception) rejected = true;
     check(rejected, "a depth tolerance as large as the entry advance would accept a flat surface as a hole");
     println('Screw entry plant: $checks checks passed');
   }

@@ -70,7 +70,7 @@ class MillLiftingPattern {
       try {
         InsertAnchorGeometry.derive(trial.id, trial.part, rule, FootprintOnly, share);
         admissible.push(footprint);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
       }
     }
@@ -115,7 +115,7 @@ class MillLiftingPattern {
                 placed = machinekit.assembly.PosedParts.moved(blank, candidate.pose);
                 outside = placed.subtract(resin);
                 missing = outside.volume();
-              } catch (error:Dynamic) {
+              } catch (error:Exception) {
                 if (outside != null) outside.close();
                 if (placed != null) placed.close();
                 blank.close();
@@ -145,7 +145,7 @@ class MillLiftingPattern {
               });
               chosen = candidate;
               break;
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
               failures.push(footprint.width
                 + "x" + footprint.depth + " @ " + seed.x + "," + seed.y + ": " + '$error');
@@ -159,7 +159,7 @@ class MillLiftingPattern {
           >= Math.abs(chosen.pose.y)) throw "Source lifting footprint cannot enclose the foundation centre of mass";
         result.push(chosen);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (neighbours != null) neighbours.close();
       resin.close();
       throw error;

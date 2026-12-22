@@ -95,7 +95,7 @@ class TypedPropertySmoke {
     check(document.redo() && property(source, "ifc.sequence").value == 18, "property update redo");
 
     var failed = false;
-    try document.removeElement(target.id) catch (error:Dynamic) failed = true;
+    try document.removeElement(target.id) catch (error:Exception) failed = true;
     check(failed, "element deletion rejects unresolved property references");
 
     var instance = document.createInstance("Window instance", definition);

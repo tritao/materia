@@ -33,7 +33,7 @@ class BendingStockClearanceChecks {
           if (hit == null || (hit.a != build.objects[bar] && hit.b != build.objects[bar]) || hit.required != 0.005)
             throw 'A 2.6 mm bar gap must be rejected at the 5 mm air margin despite a valid cup: described=$described bar=${build.objects[bar]} hit=${hit == null ? "null" : hit.a + "/" + hit.b + " distance=" + hit.distance + " required=" + hit.required}';
         } else if (hit != null) throw "A clear bar and a cup at its nominal gap must pass";
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         world.dispose();
         throw failure;
       }

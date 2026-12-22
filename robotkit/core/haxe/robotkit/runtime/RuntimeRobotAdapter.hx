@@ -85,7 +85,7 @@ class RuntimeRobotAdapter implements Robot {
       actual.timing,
       actual.streams);
     if (startRuntime) {
-      try runtime.start() catch (error:Dynamic) {
+      try runtime.start() catch (error:Exception) {
         if (ownsRuntime) runtime.dispose();
         throw error;
       }

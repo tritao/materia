@@ -92,7 +92,7 @@ class ProbeMotionPlanner {
       }
       compiled.dispose();
       return last;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compiled.dispose();
       throw error;
     }
@@ -108,7 +108,7 @@ class ProbeMotionPlanner {
         from,
         false);
       return true;
-    } catch (_:Dynamic) return false;
+    } catch (_:Exception) return false;
   }
 
   /** Canonicalize only representation-sized joint-limit overshoots, for observed starts and IK goals. */
@@ -160,7 +160,7 @@ class ProbeMotionPlanner {
     if (goal == null || start == null || goal.length != arm.group.count()
       || start.length != goal.length) throw "Observed probe joint approach needs matching configurations";
     var boundedStart:Array<Float>;
-    try boundedStart = boundedConfiguration(start, "start") catch (error:Dynamic) throw 'Probe approach $error';
+    try boundedStart = boundedConfiguration(start, "start") catch (error:Exception) throw 'Probe approach $error';
     var bounded = boundedGoal(goal);
     var program = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(bounded),
       new MotionOptions(),
@@ -170,7 +170,7 @@ class ProbeMotionPlanner {
       != null)
       throw 'Probe approach has no checked observed IK configuration: ${hit.a} against ${hit.b}, clearance ${hit.distance} m (required ${hit.required} m)';
     try return new CheckedProbeMove(program, inspect(program, boundedStart,
-      false)) catch (error:Dynamic)
+      false)) catch (error:Exception)
       throw 'Probe approach has no checked observed IK configuration: ${error}';
   }
 
@@ -198,7 +198,7 @@ class ProbeMotionPlanner {
     var lower = [for (i in 0...arm.group.count()) arm.group.limitsOf(i).lower];
     var upper = [for (i in 0...arm.group.count()) arm.group.limitsOf(i).upper];
     var boundedStart:Array<Float>;
-    try boundedStart = boundedConfiguration(start, "start") catch (error:Dynamic) throw 'Probe approach $error';
+    try boundedStart = boundedConfiguration(start, "start") catch (error:Exception) throw 'Probe approach $error';
     var initialHit = violation(boundedStart);
     if (initialHit
       != null)
@@ -219,7 +219,7 @@ class ProbeMotionPlanner {
           Blend.ExactStop)]);
         var directFailed = false;
         try return new CheckedProbeMove(direct,
-          inspect(direct, boundedStart, false)) catch (_:Dynamic) directFailed = true;
+          inspect(direct, boundedStart, false)) catch (_:Exception) directFailed = true;
         var directStart = boundedStart.copy();
         var directGoal = bounded.copy();
         var skipDirectEdge = directFailed;
@@ -242,7 +242,7 @@ class ProbeMotionPlanner {
         var program = new MotionProgram(ops);
         var end = inspect(program, boundedStart, false);
         return new CheckedProbeMove(program, end);
-      } catch (error:Dynamic) reasons.push('$error');
+      } catch (error:Exception) reasons.push('$error');
     }
     throw goals.length == 0 ? "Probe approach has no reachable IK configuration"
       : 'Probe approach exhausted its checked candidates: ${reasons.join("; ")}';
@@ -469,7 +469,7 @@ class ProbeMotionPlanner {
     var withdrawn:CheckedProbeMove;
     try {
       withdrawn = line(Transform3.from(target.translation(), arm.tcpPose(start).rotation()), start, speed, true);
-    } catch (axialError:Dynamic) {
+    } catch (axialError:Exception) {
       // Servo contact can leave a measured pose from which Cartesian IK is marginal even though
       // the proved air joint goal remains reachable. A direct joint return is accepted only after
       // the complete trajectory is compiled and swept with the calibrated contact allowance.
@@ -483,7 +483,7 @@ class ProbeMotionPlanner {
           != null)
           throw 'Probe joint retreat ends blocked: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
         return checked;
-      } catch (jointError:Dynamic) {
+      } catch (jointError:Exception) {
         throw 'Probe retreat cannot compile its axial withdrawal (${axialError}) or checked joint return (${jointError})';
       }
     }

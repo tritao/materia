@@ -16,7 +16,7 @@ class FasteningRetentionTests {
 
   static function rejects(action:Void->Void):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, "Invalid withdrawal evidence was accepted");
   }
 

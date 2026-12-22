@@ -11,7 +11,7 @@ class ScrewStartBindingTests {
 
   static function rejects(action:Void->Void, message:String):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, message);
   }
 

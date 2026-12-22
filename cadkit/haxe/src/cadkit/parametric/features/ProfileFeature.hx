@@ -93,7 +93,7 @@ class ProfileFeature extends Feature {
       var face = profile.shape.cloneShape();
       profile.close();
       return EvaluationResult.fromShape(face);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       profile.close();
       throw error;
     }

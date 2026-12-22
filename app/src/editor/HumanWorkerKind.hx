@@ -46,7 +46,7 @@ import haxeon.ui.properties.PropertyValue;
     try {
       instance = new AnimationInstance(asset);
       bounds = instance.bounds();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (instance != null) instance.dispose();
       asset.dispose();
       throw error;
@@ -318,9 +318,9 @@ import haxeon.ui.properties.PropertyValue;
   public static function command(scene:EditorScene, command:String):Bool {
     var id = scene.selectedId;
     var data:WorkerObjectData;
-    try data = current(scene, id) catch (_:Dynamic) return false;
+    try data = current(scene, id) catch (_:Exception) return false;
     var raw:Null<JsonObject>;
-    try raw = Json.parse(data.job).unwrap().asObject() catch (_:Dynamic) return false;
+    try raw = Json.parse(data.job).unwrap().asObject() catch (_:Exception) return false;
     if (raw == null) return false;
     var rawSteps = raw.array("steps");
     if (rawSteps == null) return false;
@@ -434,7 +434,7 @@ import haxeon.ui.properties.PropertyValue;
     }
     var error:Null<String> = null;
     var spec:Null<HumanJobSpec> = null;
-    try spec = parsed(scene, id) catch (failure:Dynamic) error = '$failure';
+    try spec = parsed(scene, id) catch (failure:Exception) error = '$failure';
     for (zoneId in current(scene, id).zones) if (scene.object(zoneId)
       == null) error = (error == null ? "" : error + "; ") + 'Missing zone "$zoneId"';
     if (spec != null && error == null) {

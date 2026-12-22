@@ -169,7 +169,7 @@ class HumanWorker {
     loopTargets = targets;
     loopObjects = objectsById;
     var built:HumanJobBuildResult;
-    try built = HumanJobBuilder.build(spec, targets, body) catch (error:Dynamic) {
+    try built = HumanJobBuilder.build(spec, targets, body) catch (error:Exception) {
       var failed = new HumanJob(body).add(new Wait(1.0));
       run(failed);
       failed.abort('Cannot resolve job targets: $error');

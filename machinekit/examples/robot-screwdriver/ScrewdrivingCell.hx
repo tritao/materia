@@ -176,7 +176,7 @@ private class ScrewdrivingDatumStop extends ArmBlock {
       block.close();
       wedge.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       block.close();
       if (sketch != null) sketch.close();
       if (wedge != null) wedge.close();

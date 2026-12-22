@@ -750,7 +750,7 @@ private class Ifc4Document {
     var instance:InstanceElement = cast element;
     try {
       return instance.resolved(name);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       throw new BimError("IFC opening type is missing its " + name + " input: " + element.name);
     }
   }

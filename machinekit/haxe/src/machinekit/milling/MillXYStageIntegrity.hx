@@ -17,7 +17,7 @@ class MillXYStageIntegrity {
   public static function check(axis:MillXYStage, frame:MillFrame):Diagnostics {
     if (axis == null || frame == null || axis.layout.frame != frame.layout) throw "XY audit needs matching datums";
     var owned:Array<Part> = [], cache = new PosedParts(), out:Diagnostics;
-    try out = run(axis, frame, owned, cache) catch (e:Dynamic) {
+    try out = run(axis, frame, owned, cache) catch (e:Exception) {
       dispose(owned);
       cache.close();
       throw e;
@@ -201,7 +201,7 @@ class MillXYStageIntegrity {
     var detailed = cache.posed(block, blockPose);
     try {
       noOverlap(out, detailed, uniform, 'Continuous running section $blockId/$railId');
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       detailed.close();
       uniform.close();
       throw e;
@@ -225,7 +225,7 @@ class MillXYStageIntegrity {
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
     if (PosedParts.apart(PosedParts.boxOf(a), PosedParts.boxOf(b))) return;
     var common = a.intersect(b), volume:Float;
-    try volume = common.volume() catch (e:Dynamic) {
+    try volume = common.volume() catch (e:Exception) {
       common.close();
       throw e;
     }

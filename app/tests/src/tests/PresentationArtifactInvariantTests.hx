@@ -87,7 +87,7 @@ import materia.project.CanonicalJson;
       check(frame() == fresh, "Reset returns to the fresh-open frame");
       check(session.document.history.undoCount == 0, "Presentation transport creates no document edits");
       println('Artifact presentation: $checks checks passed: $path');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       viewport.dispose();
       session.dispose();
       throw error;

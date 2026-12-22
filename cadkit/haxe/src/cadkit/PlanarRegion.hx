@@ -129,7 +129,7 @@ class PlanarRegion {
       var level = cut.translate(Geometry.vec3(0.0, 0.0, -height));
       cut.close();
       return new PlanarRegion(level);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cut.close();
       throw error;
     }

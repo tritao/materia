@@ -117,7 +117,7 @@ class CastingShopExport {
             + " mm)\n" + code).unwrap();
           board.programs.push(file);
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         var message = "Former " + board.id + " CAM rejected: " + '$error';
         board.reasons.push(message);
         var validation = formerShop.validation.filter(row -> row.rule
@@ -241,7 +241,7 @@ class CastingShopExport {
           ? "Panel operations checked in machine coordinates with measured tools, fixtures and retention."
           : pending.join("; ")),
           [f.sourceFingerprint]));
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         checks.push(ToolingLoads.check("fabrication.cam." + panel.id,
           [panel.id],
           ToolingCheckStatus.Fail,

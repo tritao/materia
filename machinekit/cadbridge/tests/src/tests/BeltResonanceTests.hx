@@ -36,7 +36,7 @@ class BeltResonanceTests {
     var frequency = Math.sqrt(before.stiffness / before.mass) / (2 * Math.PI) * 1.12;
     var measurement = ResonanceTests.measurement(frequency, 0.085);
     var partial = false;
-    try new BeltResonanceCalibration(assembly, robot, ["beltA"], measurement, pose) catch (_:Dynamic) partial = true;
+    try new BeltResonanceCalibration(assembly, robot, ["beltA"], measurement, pose) catch (_:Exception) partial = true;
     check(partial, "one CoreXY belt cannot be inferred from the common carriage mode");
     var proposal = new BeltResonanceCalibration(assembly, robot, ["beltA", "beltB"], measurement, pose);
     check(Math.abs(proposal.rigidityFactor - 1.12 * 1.12) < 1e-5,
@@ -52,7 +52,7 @@ class BeltResonanceTests {
     if (invalidBelt == null) throw "Missing belt proposal";
     invalidBelt.dampingRatio = 0.6;
     var sourceBefore = std.wire.JsonWire.encode(assembly.describe()), invalidRefused = false;
-    try assembly.calibrateBelts(invalid) catch (_:Dynamic) invalidRefused = true;
+    try assembly.calibrateBelts(invalid) catch (_:Exception) invalidRefused = true;
     check(invalidRefused && std.wire.JsonWire.encode(assembly.describe()) == sourceBefore,
       "invalid group data leaves every source transmission unchanged");
     var overlay = proposal.encode();
@@ -72,7 +72,7 @@ class BeltResonanceTests {
     var wrong = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(robot));
     wrong.links[1].mass = wrong.links[1].mass + 0.1;
     var mismatch = false;
-    try BeltResonanceCalibration.applySaved(new CoreXyPrinter(), wrong, overlay) catch (_:Dynamic) mismatch = true;
+    try BeltResonanceCalibration.applySaved(new CoreXyPrinter(), wrong, overlay) catch (_:Exception) mismatch = true;
     check(mismatch, "saved measurement refuses a changed physical mass/model");
     proposal.apply();
     var calibratedScene = AssemblyPreview.scene(assembly, "printer");
@@ -121,11 +121,11 @@ class BeltResonanceTests {
         "measurement coordinates follow subassembly scope");
     }
     var beforeOverride = std.wire.JsonWire.encode(assembly.describe()), rejected = false;
-    try assembly.setTransmissionOverrides(laws[0].id, State(1000)) catch (_:Dynamic) rejected = true;
+    try assembly.setTransmissionOverrides(laws[0].id, State(1000)) catch (_:Exception) rejected = true;
     check(rejected && std.wire.JsonWire.encode(assembly.describe()) == beforeOverride,
       "competing stated stiffness is refused without partially changing the measured source");
     var stale = false;
-    try proposal.apply() catch (_:Dynamic) stale = true;
+    try proposal.apply() catch (_:Exception) stale = true;
     check(stale, "a proposal cannot be applied twice or after a source edit");
     assembly.clearBeltCalibration("beltA");
     assembly.clearBeltCalibration("beltB");

@@ -413,7 +413,7 @@ class SessionTests extends MotionKitTestSupport {
     var invalidPathRejected = false;
     try squareMachine.queuePath(new GeometricPath([
       new LineSegment(new PathPoint(0.0, 0.0, 0.0), new PathPoint(10.0, 0.0, 0.0))
-    ])) catch (_:Dynamic) invalidPathRejected = true;
+    ])) catch (_:Exception) invalidPathRejected = true;
     check(invalidPathRejected
       && squareMachine.lastPathValidationReport == null && squareMachine.lastPathPlanningDiagnostics.length == 0,
       "failed path planning clears the prior validation report and diagnostics");
@@ -501,7 +501,7 @@ class SessionTests extends MotionKitTestSupport {
         counters.push(observation.positions.get(0));
       }
       for (_ in 0...holdTick) {
-        try machine.update() catch (error:Dynamic)
+        try machine.update() catch (error:Exception)
           throw 'Hold sweep at hold=$holdTick tick=$tick fault=${robot.snapshot().faultCode}: $error';
         simulationHarness.step();
         tick++;
@@ -509,7 +509,7 @@ class SessionTests extends MotionKitTestSupport {
       }
       machine.hold();
       for (_ in 0...40) {
-        try machine.update() catch (error:Dynamic)
+        try machine.update() catch (error:Exception)
           throw 'Hold sweep at hold=$holdTick tick=$tick fault=${robot.snapshot().faultCode}: $error';
         simulationHarness.step();
         tick++;
@@ -742,7 +742,7 @@ class SessionTests extends MotionKitTestSupport {
         try {
           first.update();
           next.update();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           var observed = robot.snapshot();
           throw 'Successor ownership withSuccessor=$withSuccessor tick=$tick fault=${observed.faultCode} '
             + 'native=${observed.sessionState} host=${session.state} active=${observed.trajectoryActive} '

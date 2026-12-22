@@ -21,7 +21,7 @@ class FoundationContextTests {
   }
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
-    try fn() catch (value:Dynamic) error = '$value';
+    try fn() catch (value:Exception) error = '$value';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
   public static function main():Void run();

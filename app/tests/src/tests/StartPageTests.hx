@@ -19,7 +19,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       TestPaths.fromRepository(run);
       println("Start-page grouping, direct access and responsive layout passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Start-page tests failed: $error');
       return 1;
     }

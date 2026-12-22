@@ -42,7 +42,7 @@ class TimedMotionHistory {
     live();
     var copy = copyRaw();
     try return new TimedMotionHistory(copy, originNs, endNs, finalInput, settings, projection(), drivenJoint);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       copy.dispose();
       throw error;
     }

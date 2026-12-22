@@ -100,7 +100,7 @@ class AxisBuilderChecks {
       "badCarriage",
       LinearRailBlock.metric("MGN12C"),
       AxisBuilder.orient(60, 0, -20, up, along),
-      {x: 1.0, y: 0.0, z: 0.0}) catch (_:Dynamic) rejected = true;
+      {x: 1.0, y: 0.0, z: 0.0}) catch (_:Exception) rejected = true;
     check(rejected && builder.components().length == 7, "rail overrun is rejected before adding a carriage");
     var multiRejected = false;
     try builder.slide({id: "multi-overrun", lower: 0.0, upper: 100.0, initial: 0.0},
@@ -109,7 +109,7 @@ class AxisBuilderChecks {
       LinearRailBlock.metric("MGN12C"),
       AxisBuilder.orient(60, 0, -20, up, along),
       {x: 1.0, y: 0.0, z: 0.0},
-      [AxisBuilder.orient(250, 0, -20, up, along)]) catch (_:Dynamic) multiRejected = true;
+      [AxisBuilder.orient(250, 0, -20, up, along)]) catch (_:Exception) multiRejected = true;
     check(multiRejected && builder.components().length == 7,
       "a trailing block overrun rejects the whole carriage atomically");
     var pair = new AxisBuilder();
@@ -134,7 +134,7 @@ class AxisBuilderChecks {
         AxisBuilder.orient(60, 0, 0, up, along),
         {x: 1.0, y: 0.0, z: 0.0},
         null,
-        limit) catch (_:Dynamic) badLimit = true;
+        limit) catch (_:Exception) badLimit = true;
       check(badLimit && capped.components().length == 1, "invalid hardware reserve rejected before mutation");
     }
     capped.slide({id: "x", lower: 0, upper: 100, initial: 0},

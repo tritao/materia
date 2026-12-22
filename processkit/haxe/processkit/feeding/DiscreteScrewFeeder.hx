@@ -46,7 +46,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
     }
     if (fault != null) throw 'Screw feeder fault: $fault';
     if (enabled) return;
-    try io.write(profile.enablePin, true) catch (error:Dynamic) {
+    try io.write(profile.enablePin, true) catch (error:Exception) {
       fail('$error');
       throw error;
     }
@@ -58,7 +58,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
     var value = reading();
     if (value == null || !value.ready || now < 0 || now - value.acquiredAt
       > profile.maximumAge) throw "Screw feeder request needs fresh ready feedback and an empty pickup nest";
-    try io.write(profile.requestPin, true) catch (error:Dynamic) {
+    try io.write(profile.requestPin, true) catch (error:Exception) {
       fail('$error');
       throw error;
     }
@@ -70,8 +70,8 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
     enabled = false;
     pending = false;
     var failure:Null<String> = null;
-    try io.write(profile.requestPin, false) catch (error:Dynamic) failure = '$error';
-    try io.write(profile.enablePin, false) catch (error:Dynamic) failure = '$error';
+    try io.write(profile.requestPin, false) catch (error:Exception) failure = '$error';
+    try io.write(profile.enablePin, false) catch (error:Exception) failure = '$error';
     if (failure != null) {
       fault = failure;
       throw failure;
@@ -79,7 +79,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
   }
   function fail(message:String):Void {
     fault = message;
-    try safe() catch (error:Dynamic) fault = message + "; safe outputs failed: " + '$error';
+    try safe() catch (error:Exception) fault = message + "; safe outputs failed: " + '$error';
   }
   public function poll(time:Float):Void {
     if (fault != null) return;
@@ -132,7 +132,7 @@ class DiscreteScrewFeeder implements ScrewFeederDevice {
         pending = false;
       }
       if (pending && time - requestAt > profile.deliveryTimeout) throw "Screw feeder delivery timed out";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
     }
   }

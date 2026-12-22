@@ -108,7 +108,7 @@ class RackMountServiceChecks {
                 intersectionMm3: volume
               });
             }
-          } catch (e:Dynamic) {
+          } catch (e:Exception) {
             occupied.close();
             throw e;
           }
@@ -122,7 +122,7 @@ class RackMountServiceChecks {
             try rows = rows.concat(tool(h.id,
               raw,
               F.compose(machine.zeroPose(m.id), h.frame),
-              h.id.startsWith("rackMountX") ? "x" : "y")) catch (e:Dynamic) {
+              h.id.startsWith("rackMountX") ? "x" : "y")) catch (e:Exception) {
                 raw.close();
                 throw e;
               }
@@ -154,7 +154,7 @@ class RackMountServiceChecks {
               1,
               bend),
             positive:Array<Dynamic>;
-          try positive = tool(m.id + "-key-positive", first, machine.zeroPose(m.id), axis, moving) catch (e:Dynamic) {
+          try positive = tool(m.id + "-key-positive", first, machine.zeroPose(m.id), axis, moving) catch (e:Exception) {
             first.close();
             throw e;
           }
@@ -170,10 +170,11 @@ class RackMountServiceChecks {
             continue;
           }
           var second = key(radius, driveTop, maximum, -1, bend), negative:Array<Dynamic>;
-          try negative = tool(m.id + "-key-negative", second, machine.zeroPose(m.id), axis, moving) catch (e:Dynamic) {
-            second.close();
-            throw e;
-          }
+          try negative = tool(m.id + "-key-negative", second, machine.zeroPose(m.id), axis,
+            moving) catch (e:Exception) {
+              second.close();
+              throw e;
+            }
           second.close();
           if (negative.length == 0) selected.push({
             id: m.id,
@@ -204,11 +205,12 @@ class RackMountServiceChecks {
             var shape = PosedParts.moved(raw,
               F.fromRotationMatrix(0, 0, 0, [c, -v, 0, v, c, 0, 0, 0, 1])),
               clashes:Array<Dynamic>;
-            try clashes = tool(m.id + "-spanner-" + turn, shape, machine.zeroPose(m.id), axis, m.id) catch (e:Dynamic) {
-              shape.close();
-              raw.close();
-              throw e;
-            }
+            try clashes = tool(m.id + "-spanner-" + turn, shape, machine.zeroPose(m.id), axis,
+              m.id) catch (e:Exception) {
+                shape.close();
+                raw.close();
+                throw e;
+              }
             shape.close();
             if (clashes.length == 0) {
               spanners.push({
@@ -228,7 +230,7 @@ class RackMountServiceChecks {
           if (!passed) rows = rows.concat(all);
         }
       });
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       closeChains();
       throw e;
     }

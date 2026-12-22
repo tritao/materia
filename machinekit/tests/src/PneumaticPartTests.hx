@@ -182,10 +182,10 @@ class PneumaticPartTests {
       || !crossedNormallyToA) throw "Crossed double-solenoid hoses must swap the extension and retraction coils";
 
     var failed = false;
-    try new PneumaticCylinder("ISO6432", 32, 100, 300) catch (_:Dynamic) failed = true;
+    try new PneumaticCylinder("ISO6432", 32, 100, 300) catch (_:Exception) failed = true;
     if (!failed) throw "Cylinder accepted bore outside its family";
     failed = false;
-    try door.extendForce(-1) catch (_:Dynamic) failed = true;
+    try door.extendForce(-1) catch (_:Exception) failed = true;
     if (!failed) throw "Cylinder accepted negative pressure";
     trace('Pneumatic parts passed: door ${door.extendForce(600000)}/${door.retractForce(600000)} N, vise ${vise.extendForce(600000)} N');
   }

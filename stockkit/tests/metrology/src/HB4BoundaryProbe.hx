@@ -145,7 +145,7 @@ class HB4BoundaryProbe {
           new JsonField("scope",
             Text("one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"))
         ])))).unwrap();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       initial.dispose();
       stock.dispose();
       sweep.dispose();

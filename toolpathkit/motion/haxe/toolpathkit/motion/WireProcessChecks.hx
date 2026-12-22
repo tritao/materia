@@ -32,7 +32,7 @@ class WireProcessChecks {
               "Powered cutting needs an explicit wire process envelope");
           var heater = machine.heaters.get(name);
           if (heater == null) throw new WireProcessError("WIRE_HEATER", source, "Wire supply has no heater binding");
-          try heater.command(Power(value)) catch (error:Dynamic)
+          try heater.command(Power(value)) catch (error:Exception)
             throw new WireProcessError("WIRE_SUPPLY", source, '$error');
           if (process != null) {
             if (value != watts) epoch++;
@@ -59,7 +59,7 @@ class WireProcessChecks {
         case Move(kind, geometry, _, _, source), MachineMove(kind, geometry, _, _, source):
           var local = frame.setup.wireFrame;
           if (local == null) throw new WireProcessError("WIRE_FRAME", source, "Wire motion needs its station frame");
-          try binding.validateSet(frame.setup) catch (error:Dynamic)
+          try binding.validateSet(frame.setup) catch (error:Exception)
             throw new WireProcessError("WIRE_INSTALLATION", source, '$error');
           var absolute = switch op {
             case MachineMove(_, _, _, _, _): true;
@@ -91,7 +91,7 @@ class WireProcessChecks {
                 if (!WireSweptClearance.clear(shifted, world, fixture, process.maxKerf / 2, 1e-6, process.maxCells))
                   throw new WireProcessError("WIRE_FIXTURE", source,
                     'Wire sweep cannot be certified clear of fixture "${fixture.name}"');
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               if ((error is WireProcessError)) throw error;
               throw new WireProcessError("WIRE_CLEARANCE_BUDGET", source, '$error');
             }

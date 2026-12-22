@@ -157,14 +157,14 @@ class PlanCheckTests extends MotionKitTestSupport {
       "check history outlives the original native plan owner",
       1e-12);
     var refused = false;
-    try captured.history.at(back, anchor) catch (_:Dynamic) refused = true;
+    try captured.history.at(back, anchor) catch (_:Exception) refused = true;
     check(refused, "a different trajectory cannot borrow the source check history");
     refused = false;
-    try captured.history.at(copied, Int64.ofInt(-1)) catch (_:Dynamic) refused = true;
+    try captured.history.at(copied, Int64.ofInt(-1)) catch (_:Exception) refused = true;
     check(refused, "negative source check clocks refuse");
     refused = false;
     try captured.history.at(copied,
-      Int64.fromFloat(copied.durationSeconds * 1e9) + Int64.ofInt(1)) catch (_:Dynamic) refused = true;
+      Int64.fromFloat(copied.durationSeconds * 1e9) + Int64.ofInt(1)) catch (_:Exception) refused = true;
     check(refused, "source check clocks beyond the publication refuse");
     copied.dispose();
     back.dispose();
@@ -188,7 +188,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     var before = eventHistory.at(eventPlan, Int64.ofInt(9999999));
     refused = false;
     try before.gears.observe("motion.gear/0",
-      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Dynamic) refused = true;
+      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Exception) refused = true;
     check(refused, "future gear events are absent before the source clock");
     var during = eventHistory.at(eventPlan, Int64.ofInt(10000000));
     during.gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
@@ -198,7 +198,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     var after = eventHistory.at(eventPlan, Int64.ofInt(30000000));
     refused = false;
     try after.gears.observe("motion.gear/0",
-      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Dynamic) refused = true;
+      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Exception) refused = true;
     check(refused, "source-clock release removes staged gear terms");
     eventPlan.dispose();
 
@@ -249,7 +249,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     directCheck.options.rejects = true;
     var rejected = false;
     try machine.moveAxes([new motionkit.AxisTarget("x", 0.07)],
-      new MotionOptions(0.05, 0.2)) catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
+      new MotionOptions(0.05, 0.2)) catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected, "a direct move rejects a predicted stall");
     check(machine.planChecks.flagged == 1, "the direct rejection retains its findings");
     for (command in recording.commands) switch command {
@@ -309,7 +309,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       session.nowNs() + Int64.ofInt(100000000)) == null,
       "a live servo command is accepted");
     var rejected = false;
-    try session.update() catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
+    try session.update() catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected && session.planChecks.flagged == 1, "a live servo chunk rejects a predicted overload");
     check(recording.commands.length == 0, "an overloaded servo chunk never reaches the runtime");
     session.dispose();
@@ -388,7 +388,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       "a softer drive needs more rapid clearance at the same acceleration");
     stiff.couplings[0].dampingRatio = 0.0;
     var undamped = false;
-    try robotkit.model.DriveLoads.rapidDisplacement(stiff, ["slide"]) catch (_:Dynamic) undamped = true;
+    try robotkit.model.DriveLoads.rapidDisplacement(stiff, ["slide"]) catch (_:Exception) undamped = true;
     check(undamped, "an undamped spring cannot claim a finite bounded-input rapid displacement");
     var model = machine([1.0, 0.0, 0.0], false);
     var armLink = model.addLink(new Link("arm-link"));
@@ -429,7 +429,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(coupledJerk.copy().jerkSource == coupledJerk.jerkSource, "limit snapshots retain jerk provenance");
     arm.limits.velocity = null;
     var message = "";
-    try PlanningLimits.of(model, ["arm"]) catch (error:Dynamic) message = '$error';
+    try PlanningLimits.of(model, ["arm"]) catch (error:Exception) message = '$error';
     check(message.indexOf("arm") >= 0 && message.indexOf("velocity") >= 0,
       "an unknown speed is rejected by joint name rather than invented");
     model.materializeLimits();
@@ -445,7 +445,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     try robotkit.model.RobotModelCodec
       .decode(std.bytes.Bytes
       .ofString(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(updatedFields)))))
-    catch (error:Dynamic) previousRefused =
+    catch (error:Exception) previousRefused =
       '$error'.indexOf("Unsupported RobotModel schema version") >= 0;
     check(previousRefused, "the previous model format cannot silently acquire or discard jerk provenance");
     near(stored.joints[0].limits.requireJerk(),
@@ -1137,7 +1137,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       "a compiler with no check leaves its plans unchecked");
     var rejected = false;
     try compiler(true).compile(moving,
-      start, Int64.ofInt(3)) catch (error:Dynamic) rejected = '$error'.indexOf("plan check") >= 0;
+      start, Int64.ofInt(3)) catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected, "a compiler set to reject refuses the plan");
   }
 }

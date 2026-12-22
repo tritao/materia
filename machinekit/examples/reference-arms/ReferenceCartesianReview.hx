@@ -77,7 +77,7 @@ class ReferenceCartesianReview {
           required: violation.required
         });
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clearance.world.dispose();
       throw error;
     }

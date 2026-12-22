@@ -43,7 +43,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
         if (result == null) result = placed;
         else {
           var combined:Shape;
-          try combined = result.fuse(placed) catch (error:Dynamic) {
+          try combined = result.fuse(placed) catch (error:Exception) {
             placed.close();
             throw error;
           }
@@ -54,7 +54,7 @@ class AssemblyMemberEvaluator implements DefinitionEvaluator implements Definiti
       }
       if (result == null) throw new ParametricError('nested assembly "$scope" has no child instances');
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (result != null) result.close();
       throw error;
     }

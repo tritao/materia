@@ -43,7 +43,7 @@ class SubscriptionIntegration {
       if (welcome == null || welcome.capabilities.indexOf("essential") < 0 || welcome.capabilities.indexOf("sensor") < 0
         || welcome.capabilities.indexOf("camera") < 0) throw "RKF1 Welcome stream capabilities are incomplete";
       println("robotd subscriptions filtered camera per observer and reported capabilities");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     images.close();
     numeric.close();
     runtime.dispose();

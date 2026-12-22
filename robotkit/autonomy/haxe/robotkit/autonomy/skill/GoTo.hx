@@ -47,7 +47,7 @@ class GoTo implements Skill {
   public function start():Void {
     lifecycle.begin();
     blockedSeconds = 0.0;
-    try sync(navigator.navigateTo(goal), 0.0) catch (error:Dynamic) failAndStop('$error');
+    try sync(navigator.navigateTo(goal), 0.0) catch (error:Exception) failAndStop('$error');
   }
 
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
@@ -60,7 +60,7 @@ class GoTo implements Skill {
       var perception = observePerception(snapshot);
       if (perception == null) throw "GoTo observation processor returned no perception";
       sync(navigator.update(perception, durationSeconds), durationSeconds);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failAndStop('$error');
     }
     return lifecycle.status();
@@ -92,7 +92,7 @@ class GoTo implements Skill {
   }
 
   function failAndStop(message:String):Void {
-    try navigator.cancel() catch (_:Dynamic) {}
+    try navigator.cancel() catch (_:Exception) {}
     lifecycle.fail(message == null || message.length == 0 ? "GoTo failed" : message);
   }
 }

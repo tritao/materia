@@ -119,12 +119,12 @@ class SceneGroupTests {
     expect(plain.checkGroups().items.length == 1 && plain.functionalGroups().get("nut") == "Ungrouped",
       "migration warning");
     var rejected = false;
-    try plain.group("bad//path") catch (_:Dynamic) rejected = true;
+    try plain.group("bad//path") catch (_:Exception) rejected = true;
     expect(rejected, "invalid paths rejected");
     rejected = false;
     var old = parent.describe();
     old.schemaVersion--;
-    try MachineAssembly.fromDescription(old) catch (_:Dynamic) rejected = true;
+    try MachineAssembly.fromDescription(old) catch (_:Exception) rejected = true;
     expect(rejected, "old schema rejected");
     println("Scene group library tests passed (22 checks)");
   }

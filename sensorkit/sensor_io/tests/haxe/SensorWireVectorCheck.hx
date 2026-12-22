@@ -130,7 +130,7 @@ class SensorWireVectorCheck {
         default:
           throw 'Unknown Sensor wire message: $message';
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       rejected = true;
     }
     if (!rejected) throw 'Sensor wire decoder accepted invalid vector: $name';

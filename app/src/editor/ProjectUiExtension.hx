@@ -74,7 +74,7 @@ class ProjectUiExtension {
       if (initialAction != null && initialAction.length > 0) result.actions.push({kind: "action", id: initialAction});
       result.evaluate();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.dispose();
       throw error;
     }
@@ -100,7 +100,7 @@ class ProjectUiExtension {
   public function action(id:String):Void {
     if (id == null || id.length == 0) throw "Project UI action needs an ID";
     actions.push({kind: "action", id: id});
-    try evaluate() catch (error:Dynamic) {
+    try evaluate() catch (error:Exception) {
       actions.pop();
       throw error;
     }
@@ -115,7 +115,7 @@ class ProjectUiExtension {
     var previousSelection = lastSelection;
     lastSelection = sceneId;
     actions.push({kind: "select", id: sceneId});
-    try evaluate() catch (error:Dynamic) {
+    try evaluate() catch (error:Exception) {
       actions.pop();
       lastSelection = previousSelection;
       throw error;

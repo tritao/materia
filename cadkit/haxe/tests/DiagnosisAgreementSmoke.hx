@@ -29,7 +29,7 @@ class DiagnosisAgreementSmoke {
       var probe = SketchSolver.probe(sketch);
       var poses = [probe.variables];
       var solved:Null<SolvedSketch> = null;
-      try solved = sketch.solve() catch (_:Dynamic) {}
+      try solved = sketch.solve() catch (_:Exception) {}
       if (solved != null) poses.push(solvedVariables(sketch, solved));
       for (pose in poses) {
         var residuals = [for (value in probe.residuals(pose)) value / probe.satisfiedWithin];

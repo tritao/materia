@@ -23,7 +23,7 @@ import machinekit.design.DesignRequirement.DesignReference;
 class AssemblyDesignChecks {
   public static function check(assembly:MachineAssembly):Diagnostics {
     var out = new Diagnostics(), cache = new PosedParts();
-    try run(assembly, out, cache) catch (e:Dynamic) {
+    try run(assembly, out, cache) catch (e:Exception) {
       cache.close();
       throw e;
     }
@@ -103,18 +103,18 @@ class AssemblyDesignChecks {
             if (obstacles.length == 0) throw "Access requirement has no physical obstacles to assess";
             for (e in envelopes) {
               var shape = DesignGeometry.envelope({id: e.id, frame: F.compose(origin, e.frame), volume: e.volume});
-              try DesignChecks.access(out, id + "/" + e.id, shape, obstacles) catch (error:Dynamic) {
+              try DesignChecks.access(out, id + "/" + e.id, shape, obstacles) catch (error:Exception) {
                 shape.close();
                 throw error;
               }
               shape.close();
             }
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             for (p in obstacles) p.part.close();
             throw error;
           }
           for (p in obstacles) p.part.close();
-      } catch (error:Dynamic) out.error("design.invalid-requirement", id, '$error');
+      } catch (error:Exception) out.error("design.invalid-requirement", id, '$error');
     }
   }
 
@@ -181,7 +181,7 @@ class AssemblyDesignChecks {
     facet(ref, members).frame(ref.feature));
   static function material(out:Diagnostics, id:String, e:DesignEnvelope, host:Part):Void {
     var shape = DesignGeometry.envelope(e);
-    try DesignChecks.material(out, id, shape, host) catch (error:Dynamic) {
+    try DesignChecks.material(out, id, shape, host) catch (error:Exception) {
       shape.close();
       throw error;
     }
@@ -189,7 +189,7 @@ class AssemblyDesignChecks {
   }
   static function clear(out:Diagnostics, id:String, e:DesignEnvelope, host:Part):Void {
     var shape = DesignGeometry.envelope(e);
-    try DesignChecks.access(out, id, shape, [{id: "host", part: host}]) catch (error:Dynamic) {
+    try DesignChecks.access(out, id, shape, [{id: "host", part: host}]) catch (error:Exception) {
       shape.close();
       throw error;
     }

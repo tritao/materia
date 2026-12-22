@@ -81,7 +81,7 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
     var body = Part.cylinderSpan(diameter / 2, 0, length);
     var edges = body.edges().curve(CadKit.CurveKind.Circle);
     var rounded:Part;
-    try rounded = body.fillet(edges, 2) catch (error:Dynamic) {
+    try rounded = body.fillet(edges, 2) catch (error:Exception) {
       edges.close();
       body.close();
       throw error;

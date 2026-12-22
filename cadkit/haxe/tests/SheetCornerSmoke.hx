@@ -84,7 +84,7 @@ class SheetCornerSmoke {
           var solid = SheetSolid.build(closed, state);
           try {
             check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "closed corner has valid native geometry");
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             solid.close();
             throw failure;
           }

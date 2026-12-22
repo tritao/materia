@@ -50,7 +50,7 @@ class CadDocumentSession {
     if (output == null) throw "The document output is not a sheet";
     var previous = sheetFlatView;
     sheetFlatView = flat;
-    try publishCurrent(beginEvaluation()) catch (error:Dynamic) {
+    try publishCurrent(beginEvaluation()) catch (error:Exception) {
       sheetFlatView = previous;
       throw error;
     }
@@ -93,7 +93,7 @@ class CadDocumentSession {
       var vertices = [for (i in 0...hull.vertices.length) hull.vertices[i] * scale - centre[i % 3]];
       source.close();
       return {vertices: vertices, warning: hull.warning, errorRatio: hull.errorRatio};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       source.close();
       throw error;
     }
@@ -165,14 +165,14 @@ class CadDocumentSession {
       document.evaluationCancellationCheck = previousCancellationCheck;
       document.clearHistory();
       diagnostics = [];
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.evaluationCancellationCheck = previousCancellationCheck;
       diagnostics = ['$error'];
       if (authored && document.undo()) {
         try {
           document.recompute();
           document.clearHistory();
-        } catch (_:Dynamic) {}
+        } catch (_:Exception) {}
       }
       throw error;
     }
@@ -194,10 +194,10 @@ class CadDocumentSession {
       if (shown == null || shown.currentShape() == null) publishEmpty(ticket);
       else publishCurrent(ticket);
       diagnostics = [];
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       diagnostics = ['$error'];
       document.rollTo(previous);
-      try document.recompute() catch (_:Dynamic) {}
+      try document.recompute() catch (_:Exception) {}
       throw error;
     }
   }
@@ -277,7 +277,7 @@ class CadDocumentSession {
       var solid = candidate.subshapeCount(CadKit.ShapeKind.Solid) > 0;
       if (solid) nextCollisionBounds = model.collisionBoundsFor(candidate);
       ensureEvaluationCurrent(ticket);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lastPublicationSeconds = std.time.Clock.unixTime() - publicationStarted;
       if (nextShape != null) nextShape.close();
       throw error;

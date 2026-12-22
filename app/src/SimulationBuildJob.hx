@@ -29,7 +29,7 @@ class SimulationBuildJob {
       rotation:Array<Float>
     }>> = null;
     var captureFailure:Null<String> = null;
-    try models = configuration.robotModels() catch (error:Dynamic) captureFailure = '$error';
+    try models = configuration.robotModels() catch (error:Exception) captureFailure = '$error';
     final initialFailure = captureFailure;
     function prepare():Void {
       var target = source.preparationTarget();
@@ -42,7 +42,7 @@ class SimulationBuildJob {
         }
         self.control.throwIfCancelled();
         target.detachPreparedRobots();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         problem = '$error';
         target.dispose();
       }
@@ -84,6 +84,6 @@ class SimulationBuildJob {
   public function close():Void {
     control.cancel();
     while (!isFinished()) std.time.Clock.sleep(0.001);
-    try take().dispose() catch (_:Dynamic) {}
+    try take().dispose() catch (_:Exception) {}
   }
 }

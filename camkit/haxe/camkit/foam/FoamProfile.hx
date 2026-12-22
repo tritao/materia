@@ -76,7 +76,7 @@ class FoamProfile {
       var result = fromRegion(region, station, chordTolerance, maxSegments);
       region.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       region.close();
       throw error;
     }

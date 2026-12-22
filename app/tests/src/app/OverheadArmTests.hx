@@ -94,7 +94,7 @@ import spatialkit.Transform3;
         if (make == null) throw "Overhead arm cannot create coordinated motion";
         coordinated(simulation, mission, make().motion, xyz, channel, backend);
         println('overhead arm ($backend): $reachChecks table reach witnesses, two stations, checked coordinated XYZ motion');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -231,7 +231,7 @@ import spatialkit.Transform3;
       check(Math.abs(last[wrist] - entry[wrist]) < 1.0, "Coordinated motion retains its wrist winding");
       check(solver.manipulator.numericSolveCount() == numericBefore, "Supported inverted motion uses analytic IK");
       println('overhead arm ($backend): ${path.length()} m coordinated path, ${worst*1000} mm error, $margin rad margin, $jump rad arm step');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clearance.world.dispose();
       throw error;
     }

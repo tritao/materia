@@ -57,7 +57,7 @@ class SceneScrewTests {
     change(candidate);
     var error = "";
     try SceneScrewDefinition.validate(candidate,
-      ["screw1", "work", "clamp", "nest"]) catch (value:Dynamic) error = '$value';
+      ["screw1", "work", "clamp", "nest"]) catch (value:Exception) error = '$value';
     check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
   }
   public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
@@ -87,7 +87,7 @@ class SceneScrewTests {
     check(true, "Named thread resolves its own millimetre origin, hand and multi-start lead");
     function refused(diagnostic:String):Void {
       var error = "";
-      try SceneScrewDefinition.validateScene(candidate, flat, data) catch (value:Dynamic) error = '$value';
+      try SceneScrewDefinition.validateScene(candidate, flat, data) catch (value:Exception) error = '$value';
       check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
     }
     candidate.threadFace = "other:cyl.side";
@@ -181,7 +181,7 @@ class SceneScrewTests {
       var refused = false;
       try {
         var ignored = SceneScrewDefinition.decode(malformed);
-      } catch (_:Dynamic) refused = true;
+      } catch (_:Exception) refused = true;
       check(refused, 'Fractional and overflowing slots are rejected before integer conversion: $value');
     }
     var recovering = job();
@@ -206,13 +206,13 @@ class SceneScrewTests {
     same.replacement.screw = "screw1";
     var rejected = false;
     try SceneScrewDefinition.validate(recovering,
-      ["screw1", "work", "clamp", "nest", "reserve", "bin"]) catch (_:Dynamic) rejected = true;
+      ["screw1", "work", "clamp", "nest", "reserve", "bin"]) catch (_:Exception) rejected = true;
     check(rejected, "A replacement cannot reuse the original occurrence");
     same.replacement.screw = "spare";
     same.reject.qw = 2;
     rejected = false;
     try SceneScrewDefinition.validate(recovering,
-      ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]) catch (_:Dynamic) rejected = true;
+      ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]) catch (_:Exception) rejected = true;
     check(rejected, "Reject frames require a unit rotation");
     println('Scene screw definitions: $checks checks passed');
     runInvocations();
@@ -257,7 +257,7 @@ class SceneScrewTests {
       "A required single pass resolves its original CAD job");
     function refused(steps:Array<SceneArtifactMissionStep>):Void {
       var failed = false;
-      try SceneScrewInvocation.validate(steps) catch (_:Dynamic) failed = true;
+      try SceneScrewInvocation.validate(steps) catch (_:Exception) failed = true;
       check(failed, "Invalid stage or supply ownership must be rejected");
     }
     refused([staged[1]]);
@@ -289,13 +289,13 @@ class SceneScrewTests {
     var failed = false;
     try {
       var ignored = SceneScrewDefinition.decode(malformed);
-    } catch (_:Dynamic) failed = true;
+    } catch (_:Exception) failed = true;
     check(malformed != encoded && failed, "Numeric strings cannot stand in for a qualified integer slot");
     var badId = encoded.replace('"1:runDownSpeed"', '"4294967297:runDownSpeed"');
     failed = false;
     try {
       var ignored = SceneScrewDefinition.decode(badId);
-    } catch (_:Dynamic) failed = true;
+    } catch (_:Exception) failed = true;
     check(badId != encoded && failed,
       "Nested program field IDs cannot wrap into a valid field through annotated-string parsing");
     var invocation:ScrewInvocation = Snug(qualified, 2);
@@ -308,7 +308,7 @@ class SceneScrewTests {
       failed = false;
       try {
         var ignored = SceneScrewInvocation.decode(corrupted);
-      } catch (_:Dynamic) failed = true;
+      } catch (_:Exception) failed = true;
       check(failed, 'Snug slot refuses non-integer JSON values: $value');
     }
     var restored = SceneScrewInvocation.decode(staged);

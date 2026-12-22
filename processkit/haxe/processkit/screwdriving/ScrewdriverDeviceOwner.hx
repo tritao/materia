@@ -167,20 +167,20 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
           var done = closing && (stopped || now >= until);
           mutex.release();
           if (done) break;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           mutex.release();
           throw error;
         }
         std.time.Clock.sleep(period);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       mutex.acquire();
       failure = '$error';
       inhibit();
       mutex.release();
-      try device.safe() catch (_:Dynamic) {}
+      try device.safe() catch (_:Exception) {}
     }
-    try device.close() catch (_:Dynamic) {}
+    try device.close() catch (_:Exception) {}
     mutex.acquire();
     closed = true;
     available = false;

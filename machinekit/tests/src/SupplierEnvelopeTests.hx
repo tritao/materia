@@ -35,18 +35,18 @@ class SupplierEnvelopeTests {
               && lower.get_z() <= lo.get_z() + 1e-6 && upper.get_x() >= hi.get_x() - 1e-6
               && upper.get_y() >= hi.get_y() - 1e-6 && upper.get_z() >= hi.get_z() - 1e-6,
               component.designation + " envelope contains the complete supplier assembly");
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             envelope.close();
             throw error;
           }
           envelope.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           preview.close();
           throw error;
         }
         preview.close();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       imported.close();
       throw error;
     }

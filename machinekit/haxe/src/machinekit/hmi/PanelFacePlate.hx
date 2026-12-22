@@ -62,7 +62,7 @@ class PanelFacePlate {
       plate.close();
       for (t in tools) t.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       for (t in tools) t.close();
       throw error;

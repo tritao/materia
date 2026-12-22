@@ -50,7 +50,7 @@ class TendingSeatPolicy {
     if (orientationError([1.0, 0, 0,
       0], identity, TendingSeatOrientation.SupportNormal) < 3) throw "Inverted stock passed the support-normal check";
     var rejected = false;
-    try parseOrientation("anything") catch (_:Dynamic) rejected = true;
+    try parseOrientation("anything") catch (_:Exception) rejected = true;
     if (!rejected) throw "Unknown seating constraint accepted";
     return 5;
   }

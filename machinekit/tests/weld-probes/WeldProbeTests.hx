@@ -59,7 +59,7 @@ class WeldProbeTests {
     var curvedParts:Map<String, Part> = new Map();
     curvedParts.set("curved", curved);
     var rejected = false;
-    try WeldProbeGeometry.of(curvedParts, ["curved"]) catch (_:Dynamic) rejected = true;
+    try WeldProbeGeometry.of(curvedParts, ["curved"]) catch (_:Exception) rejected = true;
     check(rejected, "Unsupported curved geometry is rejected rather than silently omitted from visibility");
     curved.close();
     var root = AssemblyFrames.translation(0, -1700, 10);

@@ -122,7 +122,7 @@ class AssemblyCouplingSmoke {
 
   static function throws(action:() -> Void, message:String):Void {
     var threw = false;
-    try action() catch (error:Dynamic) threw = true;
+    try action() catch (error:Exception) threw = true;
     if (!threw) throw message;
   }
 }

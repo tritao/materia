@@ -28,7 +28,7 @@ class ScrewdriverSimulationTests {
   }
   static function refuses(run:Void->Void):Void {
     var refused = false;
-    try run() catch (_:Dynamic) refused = true;
+    try run() catch (_:Exception) refused = true;
     check(refused, "Invalid driver operation must be refused");
   }
   static function program():TighteningProgram return new TighteningProgram({
@@ -659,7 +659,7 @@ class ScrewdriverSimulationTests {
       check(staleResult != null && staleResult.message.indexOf("fresh frame") >= 0 && !checked.running(),
         "Repeated cached sensor frames time out and stop the screwdriver skill");
       harness.simulation.removeStepObserver(id);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }
@@ -907,7 +907,7 @@ class ScrewdriverSimulationTests {
       check(observer.reading().result == ScrewdriverContract.NO_START && observer.model != null,
         "A laterally misaligned live hole reports no start without guessing another axis");
       harness.simulation.removeStepObserver(observerId);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

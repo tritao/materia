@@ -189,7 +189,7 @@ class ShapeBytesSmoke {
 
   static function fails(action:() -> Void, what:String):Void {
     var failed = false;
-    try action() catch (error:Dynamic) failed = true;
+    try action() catch (error:Exception) failed = true;
     check(failed, what + " is refused");
   }
 
@@ -358,7 +358,7 @@ class ShapeBytesSmoke {
       damaged.blit(0, bytes, 0, bytes.length);
       damaged.set(position, damaged.get(position) ^ 0x10);
       var failed = false;
-      try Shape.fromBytes(damaged) catch (error:Dynamic) failed = true;
+      try Shape.fromBytes(damaged) catch (error:Exception) failed = true;
       check(failed, 'a flipped bit at $position of ${bytes.length} is refused');
       position += step;
       flips++;

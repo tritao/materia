@@ -14,7 +14,7 @@ class AppPreferencesTests {
       besideWorkspace();
       println("App preferences tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('App preferences tests failed: $error');
       return 1;
     }

@@ -38,11 +38,11 @@ class ProjectEditCoordinator {
         step.apply();
         completed++;
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       var compensationFailure:Null<Dynamic> = null;
       while (completed > 0) {
         completed--;
-        try steps[completed].undo() catch (error:Dynamic) compensationFailure = error;
+        try steps[completed].undo() catch (error:Exception) compensationFailure = error;
       }
       if (compensationFailure != null) throw "Project edit failed ("
         + '$failure' + "); compensation failed (" + '$compensationFailure' + ")";
@@ -59,11 +59,11 @@ class ProjectEditCoordinator {
         undone.push(index);
         index--;
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       var compensationFailure:Null<Dynamic> = null;
       var compensationIndex = undone.length - 1;
       while (compensationIndex >= 0) {
-        try steps[undone[compensationIndex]].apply() catch (error:Dynamic) compensationFailure = error;
+        try steps[undone[compensationIndex]].apply() catch (error:Exception) compensationFailure = error;
         compensationIndex--;
       }
       if (compensationFailure != null) throw "Project undo failed ("

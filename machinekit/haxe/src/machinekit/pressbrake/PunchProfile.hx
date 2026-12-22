@@ -94,7 +94,7 @@ class PunchProfile {
       wire.close();
       for (edge in edges) edge.close();
       return part;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (sketch != null) sketch.close();
       if (wire != null) wire.close();
       for (edge in edges) edge.close();

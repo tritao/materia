@@ -52,10 +52,10 @@ class GearRackChecks {
     near(relation.ratio, 2 * Math.PI / 100, "100 mm/turn for reviewed module-1.5 geometry");
     check(relation.basis("stiffness") == ValueBasis.Assumed, "published capacity is not a mesh stiffness");
     var wrongHand = false;
-    try RackGeometry.relation(new HelicalPinion(), physical, 1) catch (_:Dynamic) wrongHand = true;
+    try RackGeometry.relation(new HelicalPinion(), physical, 1) catch (_:Exception) wrongHand = true;
     check(wrongHand, "matching hands refused");
     var refused = false;
-    try GearRack.catalogue("29-15-105").publishedFeedForceN(19) catch (_:Dynamic) refused = true;
+    try GearRack.catalogue("29-15-105").publishedFeedForceN(19) catch (_:Exception) refused = true;
     check(refused, "unreviewed rating row refused");
     println('PASS: $count catalogue rack recipes, connectors, declared mass, ratings, geometry and reload');
   }

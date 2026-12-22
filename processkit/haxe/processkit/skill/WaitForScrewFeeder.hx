@@ -27,7 +27,7 @@ class WaitForScrewFeeder implements Skill {
     silent = 0;
     previous = null;
     requested = false;
-    try feeder.enable(true) catch (error:Dynamic) fail('$error');
+    try feeder.enable(true) catch (error:Exception) fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
@@ -55,7 +55,7 @@ class WaitForScrewFeeder implements Skill {
       }
       if (silent > timeout) throw "Feeder wait has no fresh acquisition";
       if (elapsed > timeout && lifecycle.isRunning()) throw "Feeder receipt timed out";
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
     return lifecycle.status();
   }
   public function cancel():Void {
@@ -67,7 +67,7 @@ class WaitForScrewFeeder implements Skill {
   public function status():SkillStatus return lifecycle.status();
   public function result():Null<SkillResult> return lifecycle.result();
   function fail(message:String):Void {
-    try feeder.safe() catch (_:Dynamic) {}
+    try feeder.safe() catch (_:Exception) {}
     lifecycle.fail(message);
   }
 }

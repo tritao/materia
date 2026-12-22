@@ -63,7 +63,7 @@ class EditableMountingPlate {
         extrusion: extrusion,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -83,7 +83,7 @@ class EditableMountingPlate {
       document.parameter("holes.spacingX").set(spacingX);
       document.parameter("holes.spacingY").set(spacingY);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
@@ -112,12 +112,12 @@ class EditableMountingPlate {
         if (loadedShape == null) throw new ParametricError("reloaded mounting plate did not produce a shape");
         loadedShape.exportStep("editable-mounting-plate-reloaded.step");
         loaded.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         loaded.close();
         throw error;
       }
       model.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       throw error;
     }

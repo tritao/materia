@@ -10,7 +10,7 @@ class TestEventRuntime {
     var result:T;
     try {
       result = run(runtime.events);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       runtime.dispose();
       throw error;
     }

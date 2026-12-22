@@ -42,7 +42,7 @@ class RotationDrag {
       var vector = camera.eye.add(ray.scale(t)).sub(pivot);
       if (vector.dot(vector) < 0.000000000001) return null;
       return vector.normalized();
-    } catch (_:Dynamic) return null;
+    } catch (_:Exception) return null;
   }
   public function update(x:Float, y:Float):Null<Float> {
     if (closed) throw "Rotation drag is closed";

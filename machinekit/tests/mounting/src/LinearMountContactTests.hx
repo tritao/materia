@@ -71,7 +71,7 @@ class LinearMountContactTests {
         "rebuild preserves computed steel mass");
       check(!(member is machinekit.structural.CastInsert), "welded-host receiver is not a cast-in insert");
       var changed = false;
-      try member.setMaterial("steel") catch (_:Dynamic) changed = true;
+      try member.setMaterial("steel") catch (_:Exception) changed = true;
       check(changed, "C45 thread policy cannot be retained after switching material");
       var assembly = new machinekit.assembly.MachineAssembly();
       assembly.addComponent("receiver", member, F.identity());
@@ -136,7 +136,7 @@ class LinearMountContactTests {
       try machinekit.structural.fem.AssemblyFemExport.bodies(broken,
         new cadkit.modeling.AssemblyState(broken.definition()),
         ".",
-        _ -> false) catch (_:Dynamic) refused = true;
+        _ -> false) catch (_:Exception) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
       if (output != null) std.fs.Files.writeText(output + '/fem-compliance.json',
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
@@ -243,7 +243,7 @@ class LinearMountContactTests {
           }),
           "  ")).unwrap();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (p in parts) p.close();
       throw error;
     }

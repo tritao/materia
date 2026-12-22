@@ -95,7 +95,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     var allFixtures = BendingHandlingReach.fixtures(cell, baseFromPress.compose(cell.cellFromPress.inverse()));
     try placement.place(evaluation, previous, next.grip, cell.regripSupports(), "transition-check", arm, ready,
       allFixtures, false)
-    catch (failure:Dynamic) return '$failure';
+    catch (failure:Exception) return '$failure';
     return null;
   }
 

@@ -24,7 +24,7 @@ class RuledCurvesTests {
 
   static function refuses(action:Void->Void, fragment:String):Void {
     var message = "";
-    try action() catch (error:Dynamic) message = '$error';
+    try action() catch (error:Exception) message = '$error';
     check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
   }
 

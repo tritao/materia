@@ -116,7 +116,7 @@ class SheetFreeLayout {
       if (plan.stockSpecId != stock.id || plan.stockSpecRevision != stock.revision || plan.stockSpecFingerprint
         != SheetPlanValidator.stockFingerprint(stock)) throw "Free-form plan is stale: stock specification changed";
       var known = false;
-      try known = materia.project.MaterialLibrary.get(stock.materialId) != null catch (_:Dynamic) {}
+      try known = materia.project.MaterialLibrary.get(stock.materialId) != null catch (_:Exception) {}
       if (customMaterials != null) for (material in customMaterials) if (material.id == stock.materialId) known = true;
       if (!known) throw "Unknown free-form stock material";
       var width = SheetPlanValidator.millimetres(source == null ? stock.width : source.width,
@@ -207,7 +207,7 @@ class SheetFreeLayout {
       result.discardedAreaMm2 = Math.max(0, result.discardedAreaMm2);
       result.areaBalanceErrorMm2 = result.sourceAreaMm2
         - result.partAreaMm2 - result.retainedAreaMm2 - result.discardedAreaMm2;
-    } catch (error:Dynamic) errors.push('$error');
+    } catch (error:Exception) errors.push('$error');
     result.valid = errors.length == 0;
     return result;
   }

@@ -92,7 +92,7 @@ class StraightBoundaryReview {
         println('Hull slice ${scan.id}: ${boundaries.length} clearance transitions');
         _ = std.io.Stdio.stdout().flush();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clearance.world.dispose();
       throw error;
     }

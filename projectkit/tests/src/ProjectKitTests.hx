@@ -43,13 +43,13 @@ class ProjectKitTests {
     message);
   static function rejects(action:Void->Void, message:String):Void {
     var threw = false;
-    try action() catch (_:Dynamic) threw = true;
+    try action() catch (_:Exception) threw = true;
     check(threw, message);
   }
 
   /** The message of the error `action` throws, or empty when it does not throw. */
   static function refusal(action:Void->Void):String {
-    try action() catch (error:Dynamic) return '$error';
+    try action() catch (error:Exception) return '$error';
     return "";
   }
 
@@ -122,7 +122,7 @@ class ProjectKitTests {
           data,
           function(detail:String):Void throw detail);
         return true;
-      } catch (_:Dynamic) return false;
+      } catch (_:Exception) return false;
     }
     var spiral = ScrewEntrySearchBounds.spiralLengthMeters(0.0016, 0.0004);
     check(Math.abs(spiral - Math.PI * 0.0016 * 0.0016 / 0.0004) < 0.0004,

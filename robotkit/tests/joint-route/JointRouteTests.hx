@@ -26,11 +26,11 @@ class JointRouteTests {
     var direct = JointRoute.plan([-0.8, 0.8], [0.8, 0.8], [-1.0, -1.0], [1.0, 1.0], clear);
     check(direct.length == 2, "A clear direct route needs no intermediate motion");
     var blocked = false;
-    try JointRoute.plan([0.0, 0.0], to, [-1.0, -1.0], [1.0, 1.0], clear) catch (_:Dynamic) blocked = true;
+    try JointRoute.plan([0.0, 0.0], to, [-1.0, -1.0], [1.0, 1.0], clear) catch (_:Exception) blocked = true;
     check(blocked, "A blocked start fails explicitly");
     var exhausted = false;
     try JointRoute.plan(from,
-      to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> a[0] == b[0] && a[1] == b[1], 8) catch (_:Dynamic) exhausted = true;
+      to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> a[0] == b[0] && a[1] == b[1], 8) catch (_:Exception) exhausted = true;
     check(exhausted, "Disconnected endpoints exhaust the bounded search explicitly");
     var directed = JointRoute.plan(from, to, [-1.0, -1.0], [1.0, 1.0], (a, b) -> b[0] >= a[0] && clear(a, b));
     for (i in 1...directed.length) check(directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),

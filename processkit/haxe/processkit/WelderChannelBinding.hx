@@ -29,7 +29,7 @@ class WelderChannelBinding {
 
   /** Called on the process owner's clock, including while engagement or shutdown is waiting. */
   public function update(now:Float, read:String->ProcessEventValue):WeldReading {
-    try return updateChannels(now, read) catch (error:Dynamic) {
+    try return updateChannels(now, read) catch (error:Exception) {
       safe();
       throw error;
     }

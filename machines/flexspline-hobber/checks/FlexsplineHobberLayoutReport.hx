@@ -96,7 +96,7 @@ class FlexsplineHobberLayoutReport {
           + ' mm</text>');
         row++;
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }
@@ -203,7 +203,7 @@ class FlexsplineHobberLayoutReport {
         loY = Math.min(loY, b.minY);
         hiY = Math.max(hiY, b.maxY);
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

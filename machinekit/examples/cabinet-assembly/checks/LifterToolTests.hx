@@ -58,7 +58,7 @@ class LifterToolTests {
         "Dock and approach must preserve the continuous planning clock");
       println('Lifter actual tool: four cup frames, typed vacuum/control/feedback, certified dock transfer, full-arm panel approach and populated harness clearance passed at ${owner.cell.timeSeconds} planning seconds.');
       owner.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       owner.dispose();
       throw error;
     }

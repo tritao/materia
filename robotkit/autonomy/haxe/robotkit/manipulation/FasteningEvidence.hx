@@ -53,7 +53,7 @@ class FasteningEvidence {
 
   public function observe(sample:FasteningAcquisition):FasteningPhase {
     if (monitor.stopped()) return phase;
-    try sample = stream.observe(sample) catch (error:Dynamic) {
+    try sample = stream.observe(sample) catch (error:Exception) {
       return refuse('$error');
     }
     var observation = sample.observation;

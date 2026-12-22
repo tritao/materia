@@ -133,7 +133,7 @@ class NativeQpStep {
         result.out_status,
         result.out_iterations,
         [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clearRows();
       throw error;
     }

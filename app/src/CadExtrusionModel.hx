@@ -29,7 +29,7 @@ class CadExtrusionModel extends CadImportedModel {
       result.component();
       document.clearHistory();
       return result;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       document.close();
       throw failure;
     }
@@ -77,7 +77,7 @@ class CadExtrusionModel extends CadImportedModel {
       if (supplier != null) result.setSupplierProduct(supplier);
       document.clearHistory();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       MachineKitRecipes.forget(document);
       document.close();
       throw error;
@@ -95,7 +95,7 @@ class CadExtrusionModel extends CadImportedModel {
       }
       result.slotMate();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       MachineKitRecipes.forget(document);
       document.close();
       throw error;
@@ -141,9 +141,9 @@ class CadExtrusionModel extends CadImportedModel {
       instance().setOverride("length", value, "mm");
       document.recompute();
       transaction.commit();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       transaction.cancel();
-      try document.recompute() catch (_:Dynamic) {}
+      try document.recompute() catch (_:Exception) {}
       throw failure;
     }
   }

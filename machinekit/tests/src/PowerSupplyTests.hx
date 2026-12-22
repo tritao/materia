@@ -49,7 +49,7 @@ class PowerSupplyTests {
   }
   static function rejects(action:Void->Void, message:String):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, message);
   }
   public static function run():Void {

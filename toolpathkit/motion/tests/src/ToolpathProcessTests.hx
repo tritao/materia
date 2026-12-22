@@ -179,7 +179,7 @@ class ToolpathProcessTests extends ToolpathTestSupport {
       cnc,
       "G21 G0 X500\nM2\n",
       [for (_ in blueprint.model.joints) 0.0],
-      Int64.ofInt(899)) catch (error:Dynamic) travelError = '$error';
+      Int64.ofInt(899)) catch (error:Exception) travelError = '$error';
     check(travelError.indexOf("G-code line 1") >= 0 && travelError.indexOf("X travel") >= 0,
       'bound CNC travel error names the G-code line and axis: $travelError');
     var result = ToolpathTestSupport.compileCnc(binding,

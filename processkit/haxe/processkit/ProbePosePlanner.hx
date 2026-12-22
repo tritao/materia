@@ -196,7 +196,7 @@ class ProbePosePlanner {
               0.002,
               contactOffset,
               checked.endJoints);
-          } catch (error:Dynamic) note(error);
+          } catch (error:Exception) note(error);
         }
         // Position-only candidates keep search cheap when they work. If none
         // survives the checked route, try the explicit tool rolls on the same
@@ -217,7 +217,7 @@ class ProbePosePlanner {
               0.002,
               contactOffset,
               checked.endJoints);
-          } catch (error:Dynamic) note(error);
+          } catch (error:Exception) note(error);
         }
       }
     }

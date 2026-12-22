@@ -16,7 +16,7 @@ class HzMotionChecks {
       var volume = common.volume();
       common.close();
       return volume;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       common.close();
       throw e;
     }
@@ -52,7 +52,7 @@ class HzMotionChecks {
         }
         if (s.massKg == null) {
           var rejected = false;
-          try mount.massProperties() catch (_:Dynamic) rejected = true;
+          try mount.massProperties() catch (_:Exception) rejected = true;
           check(rejected, "Unknown supplier mass must not become an engineering estimate");
         } else near(mount.massProperties().mass, s.massKg ?? 0, "Published purchased assembly mass");
       } else if (kind == "support") {
@@ -98,7 +98,7 @@ class HzMotionChecks {
       p.close();
     }
     var blocked = false;
-    try MotorMount.of("M60D-EK12-C", null, "hzmotion") catch (_:Dynamic) blocked = true;
+    try MotorMount.of("M60D-EK12-C", null, "hzmotion") catch (_:Exception) blocked = true;
     check(blocked, "Discrepant mount STEP is excluded from recipes");
     var oldDrawing = MotorMount.of("M60D-BK12-C", "hzmotion-pdf-2025-04-09-v1");
     near(oldDrawing.spec.baseHoles[2].x, -25, "Saved v1 drawing retains its historical transcription");

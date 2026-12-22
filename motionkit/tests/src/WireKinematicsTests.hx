@@ -72,7 +72,7 @@ class WireKinematicsTests {
     check(wire.solvePose(over, q, tolerance) == null, "a line tapered past the spring's stroke has no solution");
     var message = "";
     try wire.solvePath(new PathRequest([0.0, 1.0], [tapered, over], q, tolerance, [1.0, 1, 1, 1], [1.0, 1, 1, 1], 1))
-    catch (error:Dynamic) message = '$error';
+    catch (error:Exception) message = '$error';
     check(message.indexOf("springSlot0") >= 0 && message.indexOf("sample 1") >= 0,
       'the diagnostic names the spring and the sample: $message');
     // A wire longer than the guides' distance would hang slack: no solution either.

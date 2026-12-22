@@ -46,7 +46,7 @@ class BomDocumentTests {
     undrawn.include("axis", nestedUndrawn);
     var drawingError = "";
     try undrawn.bomDocument("test", "abc",
-      "2026-01-01T00:00:00Z") catch (error:Dynamic) drawingError = '$error';
+      "2026-01-01T00:00:00Z") catch (error:Exception) drawingError = '$error';
     if (drawingError.indexOf("axis/bracket") < 0) throw "Missing drawing must identify its assembly path";
     var child = new MachineAssembly();
     var source = new machinekit.standard.Bushing(8, 12, 10);
@@ -99,7 +99,8 @@ class BomDocumentTests {
     if (latest.releasedRevision != "B" || latest.releaseCurrent != true)
       throw "The latest issued release must determine the exported revision";
     var releaseRejected = false;
-    try machinekit.component.BomReleases.parse('{"version":2,"releases":[]}') catch (_:Dynamic) releaseRejected = true;
+    try machinekit.component.BomReleases.parse('{"version":2,"releases":[]}') catch (_:Exception) releaseRejected =
+      true;
     if (!releaseRejected) throw "Unknown release schema versions must be rejected";
     child.addComponent("first", new BomTestPart());
     child.addBomItem(new BomTestPart().bom, 2);
@@ -203,7 +204,7 @@ class BomDocumentTests {
       '{"schema":"machinekit.bom","version":1,"assembly":{}}'
     ]) {
       var rejectedSchema = false;
-      try machinekit.component.BomJson.parse(invalid) catch (_:Dynamic) rejectedSchema = true;
+      try machinekit.component.BomJson.parse(invalid) catch (_:Exception) rejectedSchema = true;
       if (!rejectedSchema) throw "BOM reader must reject unsupported or incomplete envelopes";
     }
     doc.assembly.children[0].lines[2].item.procurement = {
@@ -248,7 +249,7 @@ class BomDocumentTests {
       cuts: [{length: 2, count: 1}]
     });
     var invalidRejected = false;
-    try invalid.bomDocument("bad", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) invalidRejected = true;
+    try invalid.bomDocument("bad", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) invalidRejected = true;
     if (!invalidRejected) throw "Cuts cannot exceed the ordered stock length";
 
     var ambiguous = new MachineAssembly();
@@ -269,7 +270,7 @@ class BomDocumentTests {
     var orphan = new MachineAssembly();
     orphan.addComponent("piece", new BomIncludedPart("MISSING"));
     var rejected = false;
-    try orphan.bomDocument("orphan", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) rejected = true;
+    try orphan.bomDocument("orphan", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) rejected = true;
     if (!rejected) throw "Missing purchase owner must fail BOM export";
     var split = new MachineAssembly(), withOwner = new MachineAssembly(), withoutOwner = new MachineAssembly();
     withOwner.addComponent("owner", new BomTestPart());
@@ -277,7 +278,7 @@ class BomDocumentTests {
     split.include("ownerAssembly", withOwner);
     split.include("orphanAssembly", withoutOwner);
     var crossAssemblyRejected = false;
-    try split.bomDocument("split", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) crossAssemblyRejected = true;
+    try split.bomDocument("split", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) crossAssemblyRejected = true;
     if (!crossAssemblyRejected) throw "A purchase in another assembly cannot satisfy an orphan";
     var cylinder = new machinekit.pneumatic.PneumaticCylinder("ISO6432", 16, 20, 100);
     var cylinderAssembly = new MachineAssembly();

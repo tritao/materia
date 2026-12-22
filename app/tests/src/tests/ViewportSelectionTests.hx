@@ -214,7 +214,7 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
       ui.key(UiEventKind.KeyDown, UiKey.Space);
       ui.key(UiEventKind.KeyUp, UiKey.Space);
       check(scene.isVisible("project:tool"), "Space in a text field never changes scene visibility");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       viewport.dispose();
       scene.dispose();

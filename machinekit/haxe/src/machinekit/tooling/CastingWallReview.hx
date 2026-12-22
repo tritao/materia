@@ -81,7 +81,7 @@ class CastingWallReview {
         coverage);
       scope.close();
       return report;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -145,7 +145,7 @@ class CastingWallReview {
         try {
           var point = vertex.position();
           keys.set(ToolingCodec.canonical([point.get_x(), point.get_y(), point.get_z()]), true);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           vertex.close();
           throw error;
         }
@@ -162,7 +162,7 @@ class CastingWallReview {
         if (point) matches = contact.shape.distance(obstacle.part.shape) <= EPS;
         else {
           var common = new Model(contact.shape.common(obstacle.part.shape)), area:Float;
-          try area = common.shape.area() catch (error:Dynamic) {
+          try area = common.shape.area() catch (error:Exception) {
             common.close();
             throw error;
           }
@@ -222,7 +222,7 @@ class CastingWallReview {
       var result = 0.0;
       for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-        try result += edge.edgeLength() catch (error:Dynamic) {
+        try result += edge.edgeLength() catch (error:Exception) {
           edge.close();
           throw error;
         }
@@ -261,7 +261,7 @@ class CastingWallReview {
             // Remove the entire exact shadow of this intervening void.
             var swept:Part;
             try swept = local.own(SweptRemoval.sweep(local.own(new Part(missing.shape.cloneShape())),
-              vector(lower.axis, -2 * delta))) catch (error:Dynamic) {
+              vector(lower.axis, -2 * delta))) catch (error:Exception) {
                 if ('$error'.indexOf("Unsupported removal boundary surface") < 0) throw error;
                 var owner = ownership(missing), region = bounds(prism);
                 var id = ToolingCodec.digest({
@@ -323,7 +323,7 @@ class CastingWallReview {
         }
         local.close();
         return true;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         local.close();
         throw error;
       }
@@ -362,7 +362,7 @@ class CastingWallReview {
             true);
         }
         local.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         local.close();
         throw error;
       }
@@ -441,7 +441,7 @@ class CastingWallReview {
               }
             }
             local.close();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             local.close();
             throw error;
           }

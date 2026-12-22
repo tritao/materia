@@ -176,7 +176,7 @@ class Shape {
     var faces = 0;
     for (index in 0...count) {
       var solid = subshape(CadKit.ShapeKind.Solid, index);
-      try faces += solid.subshapeCount(CadKit.ShapeKind.Face) catch (error:Dynamic) {
+      try faces += solid.subshapeCount(CadKit.ShapeKind.Face) catch (error:Exception) {
         solid.close();
         throw error;
       }
@@ -206,7 +206,7 @@ class Shape {
       var count = ancestorCount(sub, kind);
       for (index in 0...count) result.push(ancestor(sub, kind, index));
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in result) shape.close();
       throw error;
     }
@@ -320,7 +320,7 @@ class Shape {
       var result = copy.stamped(tag, []);
       copy.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       copy.close();
       throw error;
     }
@@ -414,7 +414,7 @@ class Shape {
         linearDeflection);
       copy.close();
       return mesh;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       copy.close();
       throw error;
     }
@@ -654,7 +654,7 @@ class Shape {
       try {
         var box = bounds(), low = box.get_min(), high = box.get_max();
         extent = [low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z()];
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         return null;
       }
     }
@@ -885,7 +885,7 @@ class Shape {
       }
       copy.setThreadedFaces(attributes);
       return copy;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       copy.close();
       throw error;
     }
@@ -932,7 +932,7 @@ class Shape {
       var result = operation.resultShape();
       operation.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       operation.close();
       throw error;
     }

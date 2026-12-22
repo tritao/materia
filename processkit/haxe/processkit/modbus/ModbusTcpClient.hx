@@ -104,9 +104,9 @@ class ModbusTcpClient {
           sentBytes += encoded.length;
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
-      try close() catch (_:Dynamic) {}
+      try close() catch (_:Exception) {}
     }
   }
 }

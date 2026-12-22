@@ -96,7 +96,7 @@ class HandlePart implements Skill {
         hold,
         requested == null ? null : base_T_map.rotation().multiply(requested()),
         approach == null ? null : base_T_map.rotation().rotate(approach()).normalized());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }
@@ -116,7 +116,7 @@ class HandlePart implements Skill {
           lifecycle.fail(hold ? "the tool did not confirm a grasp" : "the tool still reports a grasp");
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
     }
     return lifecycle.status();
@@ -143,7 +143,7 @@ class HandlePart implements Skill {
   }
 
   function fail(message:String):Void {
-    try runner.abort() catch (_:Dynamic) {}
+    try runner.abort() catch (_:Exception) {}
     lifecycle.fail(message);
   }
 }

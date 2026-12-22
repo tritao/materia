@@ -74,7 +74,7 @@ class FoundationDesignTests {
         scope.own(frame.base.body.geometry()),
         "mill-base unchanged by column corner correction");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -101,7 +101,7 @@ class FoundationDesignTests {
           return parts[2];
         });
       var volume:Float;
-      try volume = common.volume() catch (error:Dynamic) {
+      try volume = common.volume() catch (error:Exception) {
         common.close();
         throw error;
       }
@@ -174,7 +174,7 @@ class FoundationDesignTests {
         openings: [materia.casting.CastingPatterns.face("body.z-max")],
         part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
           machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
-      }]) catch (error:Dynamic) failed =
+      }]) catch (error:Exception) failed =
       '$error'.indexOf("Through insert thread exits into casting material: anchor/fixing") >= 0;
     assertions++;
     if (!failed) throw "A buried tapped through-hole must be rejected by the source design";
@@ -215,7 +215,7 @@ class FoundationDesignTests {
           ],
           part: new machinekit.structural.CastInsert(insertValues.setToken("holes",
             machinekit.structural.InsertHoles.tappedThrough(choice, 25)))
-        }]) catch (error:Dynamic) {
+        }]) catch (error:Exception) {
         if ('$error'.indexOf("Through insert thread exits into casting material: anchor/fixing")
           < 0) throw error;
         accepted = false;
@@ -236,7 +236,7 @@ class FoundationDesignTests {
     assertions++;
     var negativePoint = false;
     try machinekit.design.DesignChecks.blindFastener(flat, "invalid point", 40, 20, 23.5, 27, -1, 30,
-      15.6, 1.75, 3) catch (error:Dynamic) negativePoint = '$error'.indexOf("Invalid blind drill point") >= 0;
+      15.6, 1.75, 3) catch (error:Exception) negativePoint = '$error'.indexOf("Invalid blind drill point") >= 0;
     assertions++;
     if (!negativePoint) throw "A flat bottom must not admit an invalid negative drill point";
 
@@ -254,7 +254,7 @@ class FoundationDesignTests {
       != null) throw "Hole limit overrides must be recorded without changing policy defaults";
     var rejected = false;
     try machinekit.design.ThreadedHolePolicy.resolve(spec,
-      C45Bright, {minWall: 0}) catch (e:Dynamic) rejected = '$e'.indexOf("finite and positive: minWall") >= 0;
+      C45Bright, {minWall: 0}) catch (e:Exception) rejected = '$e'.indexOf("finite and positive: minWall") >= 0;
     assertions++;
     if (!rejected) throw "Hole policy accepted a placeholder wall limit";
     var pattern = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20));
@@ -350,7 +350,7 @@ class FoundationDesignTests {
     if (shortAudit.items.filter(item -> item.subject == "through-fixing thread engagement").length
       != 1) throw "Through-hole fasteners must still enforce numeric engagement limits";
     rejected = false;
-    try machinekit.structural.InsertHoles.records('{"version":2,"holes":[]}') catch (e:Dynamic) rejected =
+    try machinekit.structural.InsertHoles.records('{"version":2,"holes":[]}') catch (e:Exception) rejected =
       '$e'.indexOf("Unsupported insert hole recipe") >= 0;
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
@@ -362,7 +362,7 @@ class FoundationDesignTests {
     if (std.process.Environment.arguments().indexOf("--export-approved-mill") >= 0) {
       for (row in [{id: "mill-base", body: frame.base.body}, {id: "mill-column", body: frame.column.body}]) {
         var part = row.body.geometry();
-        try part.shape.exportStep(root + "/" + row.id + "-simplified.step") catch (error:Dynamic) {
+        try part.shape.exportStep(root + "/" + row.id + "-simplified.step") catch (error:Exception) {
           part.close();
           throw error;
         }
@@ -377,7 +377,7 @@ class FoundationDesignTests {
       ];
       for (row in sources) {
         var part = row.part.body.geometry();
-        try part.shape.exportStep(root + "/" + row.id + "-simplified.step") catch (error:Dynamic) {
+        try part.shape.exportStep(root + "/" + row.id + "-simplified.step") catch (error:Exception) {
           part.close();
           throw error;
         }
@@ -500,12 +500,12 @@ class FoundationDesignTests {
           owned -> {
             for (cell in cells) owned.push(machinekit.tooling.ToolingBlock.placedBox(cell));
             return Solids.union(owned);
-          }) catch (error:Dynamic) {
+          }) catch (error:Exception) {
           nativeBoxes.close();
           throw error;
         }
         try same(nativeBoxes,
-          neutralBoxes, row.id + " shared box material versus native booleans") catch (error:Dynamic) {
+          neutralBoxes, row.id + " shared box material versus native booleans") catch (error:Exception) {
           nativeBoxes.close();
           neutralBoxes.close();
           throw error;
@@ -515,7 +515,7 @@ class FoundationDesignTests {
         if (kind == "bed") socketCount(row.part);
         if (kind == "bed") {
           var message = "";
-          try row.part.body.minimumSectionIy(-half, half) catch (error:Dynamic) message = '$error';
+          try row.part.body.minimumSectionIy(-half, half) catch (error:Exception) message = '$error';
           assertions++;
           if (message.indexOf("Unsupported non-box anchor material for inserts: ") != 0
             || row.part.body.embeddedAnchors().filter(anchor -> message.indexOf(anchor.owner) < 0).length

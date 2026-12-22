@@ -164,7 +164,7 @@ class WeldPlanningTests {
       near(motionkit.path.PoseMath.angle(expected, actual), 0, 1e-7, "restart preserves authored orientation");
     }
     var rejected = false;
-    try problem.recovery(problem.seamLength) catch (_:Dynamic) rejected = true;
+    try problem.recovery(problem.seamLength) catch (_:Exception) rejected = true;
     check(rejected, "restart at the completed seam is refused");
     var fixture = arm(), solver = new ManipulatorKinematics(fixture.arm), before = fixture.arm.numericSolveCount();
     var backend = motionkit.robot.BranchIk.of(fixture.arm);
@@ -277,7 +277,7 @@ class WeldPlanningTests {
         "accepted free-entry motion reaches the globally selected approach start");
       check(freeCurves.length == 4, "free entry choice covers the complete approach, weld, burnback and retreat");
       check(fixture.arm.numericSolveCount() == before, "free-start weld selection needs no numeric pose IK");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (acceptedEntry != null) acceptedEntry.dispose();
       throw error;
     }
@@ -333,7 +333,7 @@ class WeldPlanningTests {
             a: "entry", b: "blocked test route", distance: 0.0, required: 0.003
           }
             : violation;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           entry.dispose();
           throw error;
         }
@@ -373,7 +373,7 @@ class WeldPlanningTests {
       check(maintenance && restored, "recovery maintains arc across overlap then restores deposition");
       var done = recoveryProgram.progress(recoveryCompiled, new motionkit.robot.ManipulatorProgress(0, -1, 0), true);
       near(done.seamDistance, problem.seamLength, 0, "recovery completion reaches original seam extent");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       recoveryCompiled.dispose();
       throw error;
     }
@@ -468,7 +468,7 @@ class WeldPlanningTests {
       check(finished.phase == processkit.WeldPathProgram.WeldExecutionPhase.Complete
         && finished.seamDistance == problem.seamLength,
         "only confirmed execution completion closes the deposited seam");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compiled.dispose();
       throw error;
     }
@@ -564,7 +564,7 @@ class WeldPlanningTests {
       check(!arc && recoveredRun.state == processkit.ProcessRunState.Completion,
         "selected recovery completes through process lifecycle with arc off");
 
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       runner.abort();
       harness.dispose();
       throw error;
@@ -715,7 +715,7 @@ class WeldPlanningTests {
     check(!air.contact(air.approach) && !air.contact(air.retreat), "air route retains air collision margin");
     var rejected = false;
     try new processkit.WeldPathProblem(base, WRIST, [WeldCorner.AROUND],
-      "weld-task").withAirClearance(0.12) catch (error:Dynamic) rejected = '$error'.indexOf("open side") >= 0;
+      "weld-task").withAirClearance(0.12) catch (error:Exception) rejected = '$error'.indexOf("open side") >= 0;
     check(rejected, "air entry cannot invent a missing material open side");
   }
 
@@ -942,7 +942,7 @@ class WeldPlanningTests {
     // A wall right at the seam's end: no roll takes the neck and the torch clear of it, nor any way in or out.
     var tight = cell(0.452);
     var message:Null<String> = null;
-    try tight.planner.plan(seam(), tight.start) catch (error:Dynamic) message = '$error';
+    try tight.planner.plan(seam(), tight.start) catch (error:Exception) message = '$error';
     check(message != null, "a weld that cannot be done clear of the wall is refused");
     var text = message == null ? "" : message;
     check(text.indexOf("wall") >= 0 && (text.indexOf("torch") >= 0 || text.indexOf("neck") >= 0),
@@ -975,7 +975,7 @@ class WeldPlanningTests {
   static function testBranchJumpIsRefused():Void {
     var planner = new WeldPathPlanner(new BranchJumpFixture(), new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST);
     var message = "";
-    try planner.plan(seam(), [0.0]) catch (error:Dynamic) message = '$error';
+    try planner.plan(seam(), [0.0]) catch (error:Exception) message = '$error';
     check(message.indexOf("IK branch discontinuity") >= 0,
       "reachable individual poses with a joint branch jump are refused before welding");
   }

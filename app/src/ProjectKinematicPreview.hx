@@ -111,7 +111,7 @@ class ProjectKinematicPreview implements Observable {
     var query = new collisionkit.native.NativeCollisionWorld();
     var builtGeometry:KinematicGeometry;
     try builtGeometry = new KinematicGeometry(model, initial, query)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       query.dispose();
       throw error;
     }
@@ -158,7 +158,7 @@ class ProjectKinematicPreview implements Observable {
       positions -> builtGeometry.update(positions),
       follow,
       resetMaterial)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       var material = stock;
       if (material != null) material.dispose();
       builtGeometry.dispose();

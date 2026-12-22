@@ -154,7 +154,7 @@ class HotWireGcodeTests {
     near(duration(good("G4 P0.0011", tick)), 0.002, "grblHAL configured one-millisecond dwell ticks");
     var fluidRejected = false;
     try new HotWireSettings(FluidNc, mach.left, mach.right, 1000, 100, 1,
-      ["X", "Y", "Z", "A"]) catch (_:Dynamic) fluidRejected = true;
+      ["X", "Y", "Z", "A"]) catch (_:Exception) fluidRejected = true;
     check(fluidRejected, "FluidNC ABC letters cannot silently become linear inch axes");
     near(duration(good("G4 P0.00099999999", settings(FluidNc))), 0.001,
       "FluidNC rounds source P to binary32 before converting to milliseconds");

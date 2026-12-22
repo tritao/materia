@@ -22,7 +22,7 @@ class BoxPlannerTests {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var caught = false;
-    try fn() catch (e:Dynamic) caught = true;
+    try fn() catch (e:Exception) caught = true;
     check(caught, label);
   }
 
@@ -121,7 +121,7 @@ class BoxPlannerTests {
     try CoreSupports.insertCarrier(carrierPlan,
       "blocked-contact",
       F.translation(0, 0, 102),
-      {x: -20, y: -10, z: 90, width: 40, depth: 20, height: 12}) catch (error:Dynamic) blockedContact =
+      {x: -20, y: -10, z: 90, width: 40, depth: 20, height: 12}) catch (error:Exception) blockedContact =
       '$error';
     check(blockedContact.indexOf("crosses the source insert contact plane") >= 0,
       "An existing core support cannot be cut through the insert contact face");
@@ -151,7 +151,7 @@ class BoxPlannerTests {
     try CoreSupports.insertCarrier(carrierPlan,
       "round-cross",
       carrierFace,
-      {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12}) catch (error:Dynamic) nonRectangle = '$error';
+      {x: -20, y: 60, z: 90, width: 40, depth: 20, height: 12}) catch (error:Exception) nonRectangle = '$error';
     check(nonRectangle.indexOf("exact non-rectangular support intersection") >= 0,
       "A curved support is never cleared with its bounding rectangle");
     var sidePlan = CastingMoldPlanner.planSinglePocket(d);
@@ -230,7 +230,7 @@ class BoxPlannerTests {
     }
     var stageSealError = "";
     try materia.tooling.casting.DatumFixtures.validatePanelSeal(forgedSeal,
-      sourcePenetration) catch (error:Dynamic) stageSealError = '$error';
+      sourcePenetration) catch (error:Exception) stageSealError = '$error';
     check(stageSealError.indexOf("Insert penetration has no unique source hole") >= 0,
       "a service-only thread cannot qualify a pre-cast insert-sealed penetration");
     var undecided = ToolingCodec.copy(d);
@@ -253,7 +253,7 @@ class BoxPlannerTests {
     staleManufacturing.validation.filter(v -> v.rule == "fabrication.insert.inspection."
       + d.input.inserts[0].id)[0].status = materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass;
     var manufacturingError = "";
-    try CastingMoldPlanner.validate(staleManufacturing) catch (error:Dynamic) manufacturingError = '$error';
+    try CastingMoldPlanner.validate(staleManufacturing) catch (error:Exception) manufacturingError = '$error';
     check(manufacturingError.indexOf("Insert manufacturing validation differs from source") >= 0,
       "a planned inspection cannot be forged into physical inspection evidence");
     var stockRule = "tooling.precision.allowance." + d.input.inserts[0].id;
@@ -299,7 +299,7 @@ class BoxPlannerTests {
       "box fixture names its unconstrained lateral direction");
     var forged = CastingMoldPlanner.planSinglePocket(d), locationError = "";
     forged.fixtures[0].location.report.rank = 6;
-    try CastingMoldPlanner.validate(forged) catch (error:Dynamic) locationError = '$error';
+    try CastingMoldPlanner.validate(forged) catch (error:Exception) locationError = '$error';
     check(locationError.indexOf("Panel fixture location differs from source geometry") >= 0,
       "a forged fully constrained box fixture is rejected");
     check(p.panels.members.length == 5 && p.openings.length == 9, "all sockets/lands and fixing hole classified");
@@ -313,7 +313,7 @@ class BoxPlannerTests {
       depth: 1,
       height: 1
     });
-    try CastingMoldPlanner.validate(forgedSolid) catch (error:Dynamic) solidError = '$error';
+    try CastingMoldPlanner.validate(forgedSolid) catch (error:Exception) solidError = '$error';
     check(solidError.indexOf("Invalid ruled core cutting definition") >= 0,
       "finished cutting solid cannot change behind its source foam geometry");
     var missingSolid = CastingMoldPlanner.planSinglePocket(d);
@@ -407,7 +407,7 @@ class BoxPlannerTests {
     try CoreSupports.prismCutting(materia.casting.CastingProfiles.circle(0, 0, 8),
       0,
       F.identity(),
-      materia.tooling.ToolingRecipe.CoreWireAxis.Z) catch (error:Dynamic) depthError = '$error';
+      materia.tooling.ToolingRecipe.CoreWireAxis.Z) catch (error:Exception) depthError = '$error';
     check(depthError.indexOf("Invalid core cutting depth") >= 0, "zero-depth prism stock is rejected before CAD");
     check(!p.fabrication.ready && p.validation.length > 0, "readiness separate from successful planning");
     check(p.changeRequests.filter(x -> x.kind == "lifting-points").length == 1,

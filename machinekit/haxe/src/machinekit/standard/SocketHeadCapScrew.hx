@@ -286,7 +286,7 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     var part = machinekit.component.PartRecordings
       .evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));
     try pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(part,
-      floor, spec.headHeight).hulls) catch (error:Dynamic) {
+      floor, spec.headHeight).hulls) catch (error:Exception) {
         part.close();
         throw error;
       }

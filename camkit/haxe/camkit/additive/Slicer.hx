@@ -62,7 +62,7 @@ class Slicer {
       run.report.seconds = std.time.Clock.unixTime() - began;
       run.close();
       return new SliceResult(program, run.report);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       run.close();
       throw error;
     }

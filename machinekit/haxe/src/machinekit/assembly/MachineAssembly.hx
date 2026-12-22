@@ -111,7 +111,7 @@ typedef MachineAssemblyMassProperties = {
   public function withGroup(path:String, build:Void->Void):Void {
     var previous = activeGroup;
     activeGroup = checkedGroup(path);
-    try build() catch (error:Dynamic) {
+    try build() catch (error:Exception) {
       activeGroup = previous;
       throw error;
     }

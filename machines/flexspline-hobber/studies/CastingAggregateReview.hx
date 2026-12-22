@@ -147,7 +147,7 @@ class CastingAggregateReview {
       };
       std.fs.Files.writeText(dir + "/mill-base-aft-section.json", ToolingCodec.canonical(record) + "\n").unwrap();
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

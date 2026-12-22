@@ -52,7 +52,7 @@ class ClockObservationTests {
         else if (epoch == 1) harness.resetRobot(0);
       }
       robot.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }
@@ -127,7 +127,7 @@ class ClockObservationTests {
         "Regression test repeats the old numeric timestamp");
       harness.resetRobot(0);
       check(runtime.endpoint.sourceClockId() != resetClock, "Individual robot reset also invalidates its epoch");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

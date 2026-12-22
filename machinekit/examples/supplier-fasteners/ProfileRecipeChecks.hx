@@ -15,7 +15,7 @@ class ProfileRecipeChecks {
     if (!value) throw message;
   }
   static function rejected(action:Void->Void):Bool {
-    try action() catch (_:Dynamic) return true;
+    try action() catch (_:Exception) return true;
     return false;
   }
   public static function main():Void {

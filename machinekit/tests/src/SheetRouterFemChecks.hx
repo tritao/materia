@@ -26,7 +26,7 @@ class SheetRouterFemChecks {
     check(normalized.indexOf("a''b/c") >= 0, "STEP product label quotes escape");
     check(AssemblyFemExport.stepText(normalized, "a'b/c") == normalized, "STEP normalization is idempotent");
     var rejected = false;
-    try AssemblyFemExport.stepText("no data", "part") catch (_:Dynamic) rejected = true;
+    try AssemblyFemExport.stepText("no data", "part") catch (_:Exception) rejected = true;
     check(rejected, "truncated STEP rejected");
     MillFemChecks.main();
     println("Sheet router SR5: " + assertions + " exporter/centreline assertions passed");

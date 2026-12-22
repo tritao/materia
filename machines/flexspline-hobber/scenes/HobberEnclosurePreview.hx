@@ -47,7 +47,7 @@ class HobberEnclosurePreview {
       data.recipeDiagnostics = diagnostics;
       machinekit.document.MachineKitRecipes.forget(recipe);
       recipe.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       machinekit.document.MachineKitRecipes.forget(recipe);
       recipe.close();
       throw error;

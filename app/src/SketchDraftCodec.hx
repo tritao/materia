@@ -99,7 +99,7 @@ class SketchDraftCodec {
       var parsed = Json.parse(text).unwrap().asObject();
       if (parsed == null) throw "invalid sketch draft JSON";
       root = parsed;
-    } catch (_:Dynamic) throw "invalid sketch draft JSON";
+    } catch (_:Exception) throw "invalid sketch draft JSON";
     if (stringField(root,
       "format") != FORMAT || integerField(root, "version") != VERSION) throw "unsupported sketch draft format";
     var featureIndex = integerField(root, "featureIndex");

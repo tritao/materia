@@ -140,14 +140,14 @@ import haxeon.ui.widgets.text.Text;
           "integer",
           ApplicationSimulation.DETERMINISTIC);
         refreshScriptMaterialization("Physics backend override changed");
-      } catch (error:Dynamic) log("Override rejected: " + '$error');
+      } catch (error:Exception) log("Override rejected: " + '$error');
 
     })), new Keyed("mujoco", new Button("MuJoCo", null, () -> {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.MUJOCO);
       else try {
         ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.MUJOCO);
         refreshScriptMaterialization("Physics backend override changed");
-      } catch (error:Dynamic) log("Override rejected: " + '$error');
+      } catch (error:Exception) log("Override rejected: " + '$error');
 
     }))], actionRowStyle());
     var content:Array<Keyed> = [
@@ -189,7 +189,7 @@ import haxeon.ui.widgets.text.Text;
             simulation.setTimestep(result.timestep);
             documentChanged();
             log("Script reloaded; Apply/Rebuild restarts simulation");
-          } catch (error:Dynamic) log("Script reload rejected; active simulation unchanged: " + '$error');
+          } catch (error:Exception) log("Script reload rejected; active simulation unchanged: " + '$error');
 
         })), new Keyed("overrides", new Button(overrideLabel, null, () -> {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
@@ -234,13 +234,13 @@ import haxeon.ui.widgets.text.Text;
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
             refreshScriptMaterialization("Sensor rate override changed");
-          } catch (error:Dynamic) log("Override rejected: " + '$error');
+          } catch (error:Exception) log("Override rejected: " + '$error');
         }, ownership.overridesEnabled);
         var increaseRate = new Button("Rate +1 Hz", null, () -> {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
             refreshScriptMaterialization("Sensor rate override changed");
-          } catch (error:Dynamic) log("Override rejected: " + '$error');
+          } catch (error:Exception) log("Override rejected: " + '$error');
         }, ownership.overridesEnabled);
         var revertRate = new Button("Revert rate", null, () -> {
           if (ownership.revertSensorRate(sensors.robotId,

@@ -17,7 +17,7 @@ class ProjectCommandTests {
     var exe = std.process.Environment.executablePath().toString();
     var prog = std.process.Environment.programPath().toString();
     var args = exe == prog ? ["--project-command-fixture"] : [prog, "--project-command-fixture"];
-    try MateriaProjectRunner.runCommand(exe, args, "generator fixture") catch (error:Dynamic) failure =
+    try MateriaProjectRunner.runCommand(exe, args, "generator fixture") catch (error:Exception) failure =
       '$error';
     if (failure.indexOf("exit code 19") < 0 || failure.indexOf("PRIMARY_GENERATOR_CONSTRAINT") < 0
       || failure.indexOf("FINAL_GENERATOR_STACK") < 0 || failure.indexOf("generator progress") < 0

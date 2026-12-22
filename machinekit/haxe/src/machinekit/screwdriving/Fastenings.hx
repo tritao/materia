@@ -70,7 +70,7 @@ class Fastenings {
           var part = posed(entry.component.geometry(ComponentDetail.Preview), pose);
           parts.set(entry.id, part);
           threads.set(entry.id, Threads.of(part));
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           diagnostics.error("fastening.thread-reference", entry.id, '${entry.id}: $error');
         }
       }
@@ -232,13 +232,13 @@ class Fastenings {
           valid = false;
         }
         var tightening:Null<TighteningTableRow> = null;
-        try tightening = screw.tightening() catch (error:Dynamic) {
+        try tightening = screw.tightening() catch (error:Exception) {
           diagnostics.error("fastening.tightening-data", id, '$subject: $error');
           valid = false;
         }
         var torqueTarget:Null<Fastening.TighteningTorqueTarget> = null;
         try torqueTarget = Fastening.copyTorqueTarget(policy == null ? null : policy.torqueTarget)
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           diagnostics.error("fastening.torque-target", id, '$subject: $error');
           valid = false;
         }
@@ -262,7 +262,7 @@ class Fastenings {
       fastenings = [for (fastening in fastenings) if (!ambiguousSeats.exists(fastening.screw.member)) fastening];
       fastenings.sort((a, b) -> std.Comparison.compare(a.name(), b.name()));
       return new FasteningsResult(fastenings, diagnostics);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }
@@ -317,7 +317,7 @@ class Fastenings {
           try {
             if (edge.curveKind() == CadKit.CurveKind.Circle) radius = Math.min(radius, edge.edgeAxis().get_radius());
             edge.close();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             edge.close();
             throw error;
           }
@@ -337,7 +337,7 @@ class Fastenings {
         minimum: Math.min(first, last),
         maximum: Math.max(first, last)
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }
@@ -354,7 +354,7 @@ class Fastenings {
       var result = normal.dot(delta.subtract(direction.scale(delta.dot(direction)))) < 0;
       face.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }
@@ -366,7 +366,7 @@ class Fastenings {
       var end = local.bounds().get_max().get_z();
       local.close();
       return end;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }
@@ -391,7 +391,7 @@ class Fastenings {
       solid.close();
       placed.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       solid.close();
       placed.close();
       throw error;
@@ -405,7 +405,7 @@ class Fastenings {
         new Vector(z.x, z.y, z.z))));
       local.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }

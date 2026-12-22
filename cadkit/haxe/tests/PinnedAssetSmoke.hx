@@ -60,11 +60,11 @@ class PinnedAssetSmoke {
     // A wrong digest names a file that is missing; a file whose digest differs is refused.
     var refused = 0;
     try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "0")))).close()
-    catch (_:Dynamic) refused++;
+    catch (_:Exception) refused++;
     std.fs.Files.write(std.fs.Path.of(directory).join("".padStart(64, "1") + ".step").toString(),
       std.fs.Files.read(file).unwrap()).unwrap();
     try DocumentBuilder.build(b -> b.output(b.pinnedAsset("test", "".padStart(64, "1")))).close()
-    catch (_:Dynamic) refused++;
+    catch (_:Exception) refused++;
     check(refused == 2, "a missing file and a file that does not match its digest are refused");
 
     for (document in [whole, unit, reloaded]) document.close();

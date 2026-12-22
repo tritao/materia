@@ -48,7 +48,7 @@ class SheetBodyGeometry {
     try {
       measured = shape.massProperties();
       shape.close();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       shape.close();
       throw failure;
     }

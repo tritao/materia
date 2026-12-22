@@ -346,18 +346,18 @@ class ZeroErrArmPreview {
               try {
                 v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
                 common.close();
-              } catch (error:Dynamic) {
+              } catch (error:Exception) {
                 common.close();
                 throw error;
               }
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               indeterminate.push({a: entries[i].id, b: entries[j].id, error: '$error'});
               continue;
             }
             if (fixedPair) fixedVolumes.set(key, v);
             if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           for (p in placed) if (p != null) p.close();
           throw error;
         }
@@ -553,7 +553,7 @@ class ZeroErrArmPreview {
       if (std.process.Environment.arguments().indexOf("--export") >= 0) export(arm);
       if (std.process.Environment.arguments().indexOf("--motion-screen") >= 0) clearance(arm, true);
       arm.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       arm.close();
       throw error;
     }

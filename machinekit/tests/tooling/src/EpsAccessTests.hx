@@ -79,7 +79,7 @@ import materia.tooling.casting.MoldRegions;
     if (stepped) {
       var error = "";
       try machinekit.tooling.FormerManufacturing.machining("undercut",
-        region, F.identity(), recipe.panel, 0, recipe) catch (caught:Dynamic) error = '$caught';
+        region, F.identity(), recipe.panel, 0, recipe) catch (caught:Exception) error = '$caught';
       check(error.indexOf("Upper material blocks the cutter shaft") >= 0,
         "Sharing the geometry bands does not remove the router's shaft-access rejection");
     }
@@ -132,14 +132,14 @@ import materia.tooling.casting.MoldRegions;
     var intrusion = MoldRegions.moved(box(14, 14, 8, 2, 2, 2), bed.pose);
     layer.solid = Union([original, MoldRegions.moved(intrusion, F.inverse(layer.stockToMold))]);
     var fitError = "";
-    try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Dynamic) fitError = '$error';
+    try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Exception) fitError = '$error';
     check(fitError.indexOf("EPS access intersects receiver: " + core.id + "/bed") >= 0,
       "Oversized finished foam fails even when its nominal sealed envelope still fits");
     layer.solid = original;
     var cavityBefore = core.cavity;
     core.cavity = Union([cavityBefore, intrusion]);
     fitError = "";
-    try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Dynamic) fitError = '$error';
+    try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Exception) fitError = '$error';
     check(fitError.indexOf("EPS access intersects receiver: " + core.id + "/bed") >= 0,
       "An oversized sealing neck fails even when the actual foam still fits");
     core.cavity = cavityBefore;
@@ -148,7 +148,7 @@ import materia.tooling.casting.MoldRegions;
     var wrong = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
     var wrongFeature = wrong.document.input.features.filter(feature -> feature.id == "pocket")[0], message = "";
     try materia.tooling.casting.MoldFormerAccess.registeredBedAccess(wrong,
-      wrongFeature, volume, []) catch (error:Dynamic) message = '$error';
+      wrongFeature, volume, []) catch (error:Exception) message = '$error';
     check(message.indexOf("would change source casting geometry") >= 0,
       "Bed access cannot invent an opening through source resin");
   }
@@ -271,7 +271,7 @@ import materia.tooling.casting.MoldRegions;
     // unchanged, but the actual closure no longer reaches the wet boundary.
     profile.subtract = [Difference(pocket, [box(100.05, -0.05, -4, 0.1, 0.1, 1)])];
     var failure = "";
-    try machinekit.tooling.CastingMoldCad.review(plan) catch (error:Dynamic) failure = '$error';
+    try machinekit.tooling.CastingMoldCad.review(plan) catch (error:Exception) failure = '$error';
     check(failure.indexOf("Uncovered mold boundary") >= 0,
       "Removing the real closure exposes the leak to the existing exact coverage check");
   }
@@ -380,7 +380,7 @@ import materia.tooling.casting.MoldRegions;
         "Long transverse bore sweep agrees with the filled exterior sweep");
       check(tube.valid(), "A transverse bore sweep keeps the borrowed source valid");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -436,7 +436,7 @@ import materia.tooling.casting.MoldRegions;
       check(edges.join(",") == "datum->bed,mask->bed,mask->datum",
         "After cure the bed and datum release before the entry-side mask");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

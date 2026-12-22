@@ -263,7 +263,7 @@ class CellRegistration {
           violation: proof.failure,
           error: null
         };
-      } catch (error:Dynamic) return {
+      } catch (error:Exception) return {
         clear: false,
         queries: queries,
         failedWorld: index,

@@ -52,7 +52,7 @@ class ScrewdrivingMission {
           if (problem != null) diagnostics.error("screw.inaccessible",
             name,
             'Fastening "$name" cannot be driven: $problem');
-        } catch (error:Dynamic) diagnostics.error("screw.access",
+        } catch (error:Exception) diagnostics.error("screw.access",
           name, 'Fastening "$name" access check failed: $error');
       }
       try {
@@ -71,7 +71,7 @@ class ScrewdrivingMission {
           if (slot <= 0 || slot == request.slot) throw "Snug and final need distinct positive program slots";
           steps.push({kind: "screw", screw: Snug(request, slot)});
         }
-      } catch (error:Dynamic) diagnostics.error("screw.qualification",
+      } catch (error:Exception) diagnostics.error("screw.qualification",
         name,
         'Fastening "$name" has no qualified job: $error');
     }

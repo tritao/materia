@@ -72,14 +72,14 @@ class PublishedPathRestart {
         var begin = index == 0 ? sourceNs : Int64.ofInt(0);
         var full = plan.copyTrajectory();
         try geometry.push(full.sliceTicks(begin, full.durationNanoseconds()));
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           full.dispose();
           throw error;
         }
         full.dispose();
         var distance = context.copyDistance();
         try distances.push(distance.sliceTicks(begin, distance.durationNanoseconds()));
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           distance.dispose();
           throw error;
         }
@@ -207,7 +207,7 @@ class PublishedPathRestart {
       motion = null;
       release();
       return pending;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       release();
       throw error;
     }

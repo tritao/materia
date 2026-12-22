@@ -175,7 +175,7 @@ class BimHxdDocument {
       }
       model.cad.recompute();
       return Ok({model: model, elementsById: elementsById, definitionsById: definitionsById});
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       return Err(describeError(error));
     }
@@ -393,7 +393,7 @@ class BimHxdDocument {
       element.setPlacement(makePlacement(roofData.x.amount, roofData.y.amount, roofData.z.amount, 0));
       transaction.commit();
       return element;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

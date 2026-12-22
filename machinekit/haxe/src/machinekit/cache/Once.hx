@@ -31,7 +31,7 @@ class Once<T> {
       }
       lock.release();
       return current.value;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lock.release();
       throw error;
     }

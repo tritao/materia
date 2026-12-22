@@ -44,7 +44,7 @@ class ModbusTcpTests {
       103,
       1000);
     var fake = new FakeModbusServer(map, accepted[0]);
-    var failure:Dynamic = null;
+    var failure:Null<String> = null;
     var stage = "writes";
     try {
       var done:Array<Int> = [];
@@ -163,7 +163,7 @@ class ModbusTcpTests {
       if (welder.reading().fault == 0) throw "Modbus link loss did not fault the welder process interface";
       if (fake.arc || fake.wire != 0.0) throw "Modbus device lease failed to safe disconnected outputs";
       trace("Modbus TCP fake: writes, feedback bits, connection fault and independent watchdog passed");
-    } catch (error:Dynamic) failure =
+    } catch (error:Exception) failure =
       'Modbus TCP $stage: client=${client.fault}, sent=${client.sentBytes}, requests=${fake.requests}, bytes=${fake.received}, error=$error';
     client.close();
     fake.drop();

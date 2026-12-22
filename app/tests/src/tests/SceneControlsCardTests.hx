@@ -20,7 +20,7 @@ class SceneControlsCardTests {
       playing();
       println("Scene controls card tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Scene controls card tests failed: $error');
       return 1;
     }

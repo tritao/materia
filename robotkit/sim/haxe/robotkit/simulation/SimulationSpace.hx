@@ -94,7 +94,7 @@ class SimulationSpace {
         physicsSubsteps,
         backend,
         integrator);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

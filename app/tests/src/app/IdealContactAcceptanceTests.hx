@@ -24,12 +24,12 @@ class IdealContactAcceptanceTests {
       var pose = session.objectPose(box);
       acceptance.check(Math.abs(pose.z - 0.1) < 0.005, "the rigid object rests on the floor");
       var rejected = false;
-      try session.acceptance("force-search accuracy", SimulationFidelity.Physical) catch (_:Dynamic) rejected = true;
+      try session.acceptance("force-search accuracy", SimulationFidelity.Physical) catch (_:Exception) rejected = true;
       acceptance.check(rejected, "Ideal cannot certify force-search accuracy");
       acceptance.check(session.modelLayers.contacts && !session.modelLayers.driveEffects,
         "contact layer remains and authored drive effects are omitted");
       println("IDEAL_CONTACT_RESULT " + CanonicalJson.write(acceptance.result()));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       world.dispose();
       scene.dispose();

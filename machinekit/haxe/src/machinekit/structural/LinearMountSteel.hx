@@ -88,7 +88,7 @@ class LinearMountSteel extends MachineComponent {
       try {
         materia.casting.InsertStages.validateServiceHole(hole, box);
         valid = true;
-      } catch (_:Dynamic) {}
+      } catch (_:Exception) {}
       if (!valid && flangeWidth > 0) {
         var foot = {
           x: -width / 2 - flangeThickness,

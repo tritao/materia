@@ -29,7 +29,7 @@ class FeatureSubgraphEvaluator implements DefinitionEvaluator {
       result = shape.cloneShape();
       graph.close();
       return cast result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       graph.close();
       if (result != null) result.close();
       throw error;

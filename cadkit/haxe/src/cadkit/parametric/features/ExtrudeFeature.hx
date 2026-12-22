@@ -83,7 +83,7 @@ class ExtrudeFeature extends Feature {
       var result = EvaluationResult.fromOperation(centered.extrudeOperation(delta.native()));
       centered.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       centered.close();
       throw error;
     }

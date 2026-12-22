@@ -116,7 +116,7 @@ class OracleFixtures {
     // Caps reaching round into the sweep are refused, not mis-checked.
     var refused = false;
     try ExactOracle.sweptSolid(CutterProfile.ball(2 * r,
-      0.02), Arc(new Vec3(0.02, 0.01, -d), rho, 0, 1.9 * Math.PI)).close() catch (_:Dynamic) refused = true;
+      0.02), Arc(new Vec3(0.02, 0.01, -d), rho, 0, 1.9 * Math.PI)).close() catch (_:Exception) refused = true;
     Assert.check(refused, "an arc whose caps overlap its sweep is refused");
 
     camProgram();
@@ -195,7 +195,7 @@ class OracleFixtures {
       blank.close();
       CoreComparison.againstOracle(stock, moves, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, label);
       return {stock: stock, removed: removed};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       blank.close();
       throw error;
     }

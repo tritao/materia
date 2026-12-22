@@ -65,7 +65,7 @@ class ProjectLoadControl {
     cancelRequested = true;
     var process = running;
     mutex.release();
-    if (process != null) try process() catch (_:Dynamic) {}
+    if (process != null) try process() catch (_:Exception) {}
   }
 
   public function throwIfCancelled():Void {
@@ -78,7 +78,7 @@ class ProjectLoadControl {
     running = action;
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try action() catch (_:Dynamic) {}
+    if (stop) try action() catch (_:Exception) {}
   }
 
   public function detach():Void {
@@ -93,7 +93,7 @@ class ProjectLoadControl {
     running = () -> process.terminate();
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try process.terminate() catch (_:Dynamic) {}
+    if (stop) try process.terminate() catch (_:Exception) {}
   }
 
   #end

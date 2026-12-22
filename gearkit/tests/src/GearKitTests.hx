@@ -11,7 +11,7 @@ class GearKitTests {
 
   static function rejects(make:Void->GearSpec):Void {
     var rejected = false;
-    try make() catch (_:Dynamic) rejected = true;
+    try make() catch (_:Exception) rejected = true;
     check(rejected, "invalid nominal gear dimensions must be rejected");
   }
 

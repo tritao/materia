@@ -74,7 +74,7 @@ class UiRenderProfileHost {
       renderer = Renderer.create();
       return new UiRenderProfileHost(runtime, surface, renderer, width, height,
         size.out_width, size.out_height, scale.out_scale);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (renderer != null) renderer.dispose();
       runtime.dispose();
       throw error;
@@ -114,7 +114,7 @@ class UiRenderProfileHost {
     frameInfo.set(frameInfo.logicalWidth, frameInfo.logicalHeight, width, height, frameInfo.pixelScale);
     started = std.time.Clock.unixTime();
     try ui.render(renderer, surface, frameInfo)
-    catch (error:Dynamic) failure = error;
+    catch (error:Exception) failure = error;
     ended = std.time.Clock.unixTime();
     completed = true;
   }

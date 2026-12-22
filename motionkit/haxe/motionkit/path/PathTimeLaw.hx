@@ -179,7 +179,7 @@ class PathTimeLaw {
       != TrajectoryCoreConstants.MK_OK) throw 'timeLaw.source failed with MotionKit error ${result.status}';
     var retained = retain();
     try return new motionkit.planner.PathTimingSource(retained, result.out_info);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       retained.dispose();
       throw error;
     }

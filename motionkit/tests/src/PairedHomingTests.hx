@@ -95,7 +95,7 @@ class PairedHomingTests {
       if (kind == 1) f.clock = "changed";
       if (kind == 4) f.omitEdge = true;
       var rejected = false;
-      try c.update(0.01) catch (_:Dynamic) rejected = true;
+      try c.update(0.01) catch (_:Exception) rejected = true;
       check(rejected && c.status() == "Fault" && f.stops >= 2,
         "Stale state, changed clocks, reset/old edges and missing captures fault and stop both towers");
     }
@@ -105,20 +105,20 @@ class PairedHomingTests {
     slow(f, c);
     f.next([-0.001, 0.019], [true, false], [2, 0], false);
     var samplingRejected = false;
-    try c.update(0.02) catch (_:Dynamic) samplingRejected = true;
+    try c.update(0.02) catch (_:Exception) samplingRejected = true;
     check(samplingRejected && c.status() == "Fault", "Sampled contacts retain their owner-period precision budget");
     var axes = new PairedHomingFixture().axes();
     var rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], axes[0]]]) catch (_:Dynamic) rejected = true;
+    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], axes[0]]]) catch (_:Exception) rejected = true;
     check(rejected, "Paired homing refuses duplicate independent coordinates");
     var dependent = new HomingAxis("dependent", 2,
       [new JointSwitch("h2", "j2", "frame", "home", -1, -0.001, 0.0002, 0.00001, 3, null, ["j0"])],
       0.1, 1, 0, 0.1, 0.01, 0, 0.01);
     rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], dependent]]) catch (_:Dynamic) rejected = true;
+    try new PairedHomingCycle(new PairedHomingFixture(), [[axes[0], dependent]]) catch (_:Exception) rejected = true;
     check(rejected, "A member cannot home concurrently with its prerequisite");
     rejected = false;
-    try new PairedHomingCycle(new PairedHomingFixture(), [[dependent, axes[1]]]) catch (_:Dynamic) rejected = true;
+    try new PairedHomingCycle(new PairedHomingFixture(), [[dependent, axes[1]]]) catch (_:Exception) rejected = true;
     check(rejected, "A missing prerequisite cannot be silently reordered");
     {
       f = new PairedHomingFixture();
@@ -133,7 +133,7 @@ class PairedHomingTests {
       var target = [for (t in f.plan) t.position];
       f.next([target[0] + 0.001, target[1] + 0.001], [false, false], f.edges, true);
       rejected = false;
-      try c.update(0.01) catch (_:Dynamic) rejected = true;
+      try c.update(0.01) catch (_:Exception) rejected = true;
       check(rejected, "A stopped backoff must reach its actual held plan endpoint");
     }
     println("paired homing: equal displacement, independent captures, stop barriers, freshness and cancellation passed");

@@ -107,7 +107,7 @@ class Rack extends MachineComponent {
       var result = sketch.extrude(faceWidth);
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }

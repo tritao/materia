@@ -69,7 +69,7 @@ class StepNamesSmoke {
       var refused = try {
         b.label(profile, "Late profile");
         false;
-      } catch (error:Dynamic) true;
+      } catch (error:Exception) true;
       check(refused, "a step whose faces were already named cannot be named after them");
       b.output(b.unionAll([a, c, d]));
     });

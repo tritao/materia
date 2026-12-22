@@ -86,7 +86,7 @@ import nativekit.scene.GeometryData;
       var forward = zRange(scene.histories.session(plate).geometry());
       check(Math.abs(forward.low - fullZ.low) < 1e-6 && Math.abs(forward.high - fullZ.high) < 1e-6,
         "The full plate is shown again");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }

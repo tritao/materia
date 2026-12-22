@@ -109,7 +109,7 @@ class SheetFlangeGeometrySmoke {
     var first = channel.bend(1);
     try {
       var removed = channel.updateWall(1, new WallOutline(before.loops()[0], [], [["new0", "new1", "new2", "new3"]]));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
         if (diagnosis == null) throw "unexpected error type";

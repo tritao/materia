@@ -45,7 +45,7 @@ class HaxeonSmoke {
   static function selectorReportsAmbiguous(box:Shape):Bool {
     try {
       box.faces().query().surface(CadKit.SurfaceKind.Plane).normalParallelTo(Geometry.vec3(0.0, 0.0, 2.0)).unique();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var selectionError:SelectionError = cast error;
       return selectionError.kind == SelectionErrorKind.Ambiguous;
     }
@@ -347,7 +347,7 @@ class HaxeonSmoke {
     var foreignDependencyRejected = false;
     try {
       document.add(new BooleanFeature(baseFeature, foreignFeature, BooleanOperation.Cut));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       foreignDependencyRejected = true;
     }
     if (!foreignDependencyRejected) return 50;
@@ -563,7 +563,7 @@ class HaxeonSmoke {
     var deletedFailure:Null<RecomputeError> = null;
     try {
       deletedDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var recomputeError:RecomputeError = cast error;
       deletedFailure = recomputeError;
     }
@@ -577,7 +577,7 @@ class HaxeonSmoke {
     deletedFailure = null;
     try {
       deletedDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var recomputeError:RecomputeError = cast error;
       deletedFailure = recomputeError;
     }
@@ -591,7 +591,7 @@ class HaxeonSmoke {
     deletedFailure = null;
     try {
       deletedDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var recomputeError:RecomputeError = cast error;
       deletedFailure = recomputeError;
     }
@@ -674,7 +674,7 @@ class HaxeonSmoke {
     var ambiguousFailure:Null<RecomputeError> = null;
     try {
       ambiguousDocument.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var recomputeError:RecomputeError = cast error;
       ambiguousFailure = recomputeError;
     }

@@ -46,7 +46,7 @@ class EvaluationResult {
   public static function fromOperation(operation:Operation):EvaluationResult {
     try {
       return new EvaluationResult(operation.resultShape(), operation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       operation.close();
       throw error;
     }

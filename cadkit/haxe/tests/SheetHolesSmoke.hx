@@ -79,7 +79,7 @@ class SheetHolesSmoke {
     for (hole in [blind, misses]) {
       var bad = new DocumentBuilder();
       bad.output(bad.sheetHoles(plate(bad), [hole]));
-      try bad.finish().close() catch (_:Dynamic) failures++;
+      try bad.finish().close() catch (_:Exception) failures++;
     }
     check(failures == 2, "a blind hole and a hole off the sheet are errors");
     println('SheetHolesSmoke: $checks checks');

@@ -117,7 +117,7 @@ class FormerShopExport {
             var machining = FormerManufacturing.machining(id, region, pose, stock, draft, plan.document.recipe);
             job.machining = machining;
             job.pose = machining.stockToMold;
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             job.reasons.push('$error');
             status = ToolingCheckStatus.Unsupported;
             message = '$error';
@@ -180,7 +180,7 @@ class FormerShopExport {
       }
       scope.close();
       return report;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -221,7 +221,7 @@ class FormerShopExport {
       }
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -319,7 +319,7 @@ class FormerShopExport {
       try sheet = ToolingSectionDrawing.draw(part,
         board.id,
         machining.stockToMold,
-        [0, machining.heightMm / 2, machining.heightMm]) catch (error:Dynamic) {
+        [0, machining.heightMm / 2, machining.heightMm]) catch (error:Exception) {
           part.close();
           throw error;
         }

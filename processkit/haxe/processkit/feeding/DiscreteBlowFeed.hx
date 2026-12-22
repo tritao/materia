@@ -77,7 +77,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
       airOn = true;
       pending = true;
       requestAt = now;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
       throw error;
     }
@@ -89,8 +89,8 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
     try {
       io.write(airPin, false);
       airOn = false;
-    } catch (error:Dynamic) failure = '$error';
-    try feeder.safe() catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
+    try feeder.safe() catch (error:Exception) failure = '$error';
     if (failure != null) {
       fault = failure;
       throw failure;
@@ -98,7 +98,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
   }
   function fail(message:String):Void {
     fault = message;
-    try safe() catch (error:Dynamic) fault = message + "; safe outputs failed: " + '$error';
+    try safe() catch (error:Exception) fault = message + "; safe outputs failed: " + '$error';
   }
   public function poll(time:Float):Void {
     if (fault != null) return;
@@ -125,7 +125,7 @@ class DiscreteBlowFeed implements ScrewFeederDevice {
         io.write(airPin, false);
         airOn = false;
       }
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
 }
 private class ObservedBlowIo implements ScrewFeederIo {

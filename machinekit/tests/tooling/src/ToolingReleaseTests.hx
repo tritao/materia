@@ -94,7 +94,7 @@ class ToolingReleaseTests {
       for (face in epsFaces) check(unsafe.affectedIds.indexOf(face.id) >= 0,
         "Unsafe diagnostics identify the physical EPS face");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

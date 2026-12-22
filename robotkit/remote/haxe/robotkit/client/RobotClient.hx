@@ -117,7 +117,7 @@ class RobotClient {
       owned = connectedTransport;
       transport = connectedTransport.borrow();
       subscription = runtime.events.listen(onEvent);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (connection != null) connection.close();
       nativeRuntime = null;
       eventPump = null;
@@ -160,7 +160,7 @@ class RobotClient {
       owned = connectedTransport;
       transport = connectedTransport.borrow();
       subscription = events.listen(onEvent);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (connection != null) connection.close();
       eventPump = null;
       owned = null;

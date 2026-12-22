@@ -23,7 +23,7 @@ import std.fs.Files;
 
   static function reject(fn:Void->Void):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, "Invalid supplier source or mount rejected");
   }
 
@@ -34,7 +34,7 @@ import std.fs.Files;
       controls();
       println('Supplier hardware editor: $checks checks passed');
       return 0;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       println('Supplier hardware editor failed: $failure');
       return 1;
     }
@@ -104,7 +104,7 @@ import std.fs.Files;
       check(schedule.bomCsv().indexOf('"732"') >= 0 && schedule.bomCsv().indexOf('"S5IBR2020"') >= 0,
         "BOM carries SKU and actual article number");
       scene.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       scene.dispose();
       throw failure;
     }
@@ -182,7 +182,7 @@ import std.fs.Files;
         }
         reopened.dispose();
         scene.dispose();
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         scene.dispose();
         throw failure;
       }
@@ -233,7 +233,7 @@ import std.fs.Files;
         "New document clears source mount context and target");
       editor.dispose();
       fonts.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       editor.dispose();
       fonts.dispose();
       throw failure;

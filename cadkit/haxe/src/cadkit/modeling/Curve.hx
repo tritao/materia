@@ -12,7 +12,7 @@ class Curve extends Model {
     try {
       if (shape.subshapeCount(CadKit.ShapeKind.Face) > 0
         || (!isEmpty() && shape.subshapeCount(CadKit.ShapeKind.Edge) == 0)) throw "curve requires edges or wires";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -21,7 +21,7 @@ class Curve extends Model {
   public static function fromOperation(operation:Operation):Curve {
     try {
       return new Curve(operation.resultShape(), operation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       operation.close();
       throw error;
     }
@@ -36,7 +36,7 @@ class Curve extends Model {
       var result = new Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
       curve.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       curve.close();
       throw error;
     }
@@ -138,7 +138,7 @@ class Curve extends Model {
       var result = new Curve(wireShape);
       for (edge in edges) edge.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in edges) edge.close();
       throw error;
     }
@@ -162,7 +162,7 @@ class Curve extends Model {
         "wire-offset"));
       wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wire.close();
       throw error;
     }

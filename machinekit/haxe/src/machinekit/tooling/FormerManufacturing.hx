@@ -35,12 +35,12 @@ class FormerManufacturing {
     if (draftDegrees > 0) {
       bands = [{topMm: bounds.height, bottomMm: 0, contours: kernel.section(work, F.identity(), id)}];
     } else {
-      try bands = machiningBands(work, bounds.width, bounds.depth, bounds.height, id) catch (first:Dynamic) {
+      try bands = machiningBands(work, bounds.width, bounds.depth, bounds.height, id) catch (first:Exception) {
         var flip = F.fromRotationMatrix(bounds.width, 0, bounds.height, [-1, 0, 0, 0, 1, 0, 0, 0, -1]);
         pose = F.compose(pose, flip);
         work = MoldRegions.moved(region, F.inverse(pose));
         try bands = machiningBands(work,
-          bounds.width, bounds.depth, bounds.height, id) catch (second:Dynamic) throw "Former "
+          bounds.width, bounds.depth, bounds.height, id) catch (second:Exception) throw "Former "
           + id + " has no accessible single-face 2.5D setup: " + '$first' + "; " + '$second';
       }
     }
@@ -157,7 +157,7 @@ class FormerManufacturing {
           recipe);
         boxEvidence(former, result, recipe.minimumLigament, resin);
         return result;
-      } catch (error:Dynamic) reasons.push('$error');
+      } catch (error:Exception) reasons.push('$error');
     }
     result.build = Unsupported("No declared sheet can construct the panel box: " + reasons.join("; "));
     return result;
@@ -309,7 +309,7 @@ class FormerManufacturing {
       if (difference > 1e-6) throw "Former panel reconstruction differs by " + difference + " mm3";
       scope.close();
       return {differenceMm3: difference, minimumWallMm: minimum, interior: interior, seals: seals};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }
@@ -344,7 +344,7 @@ class FormerManufacturing {
       }
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (item in result) item.part.close();
       scope.close();
       throw error;

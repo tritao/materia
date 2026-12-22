@@ -42,7 +42,7 @@ class HobberLayoutProjectTests {
       run();
       println('Hobber layout project: $checks checks passed');
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Hobber layout project failed: $error');
       return 1;
     }
@@ -80,7 +80,7 @@ class HobberLayoutProjectTests {
     var refused:Null<String> = null;
     try {
       session.applyRecipeEdit("Bed rail centre", () -> layout(session).setTypedOverride("bedRailCentre", 400.0));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       refused = '$error';
     }
     check(refused != null && refused.indexOf("bedRailCentre") >= 0,

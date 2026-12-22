@@ -272,7 +272,7 @@ class LinearMountAssemblyTests {
           }),
           "  ")).unwrap();
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in parts) p.close();
       throw e;
     }

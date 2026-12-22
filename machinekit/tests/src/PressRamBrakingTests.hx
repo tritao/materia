@@ -22,7 +22,7 @@ class PressRamBrakingTests {
 
   static function rejects(work:Void->Void, message:String):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, message);
   }
 

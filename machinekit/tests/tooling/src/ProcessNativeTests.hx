@@ -104,7 +104,7 @@ class ProcessNativeTests {
           var solid = air.shape.subshape(CadKit.ShapeKind.Solid, i);
           try {
             if (solid.bounds().get_max().get_z() < 10 - 1e-7) trappedVolume += solid.volume();
-          } catch (e:Dynamic) {
+          } catch (e:Exception) {
             solid.close();
             throw e;
           }
@@ -113,7 +113,7 @@ class ProcessNativeTests {
         check(Math.abs(trappedVolume - (vented ? 0 : report.trappedPockets[0].volumeMm3)) < 1e-7,
           "trapped-air limiting volume agrees with BREP component");
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
       throw e;
     }
@@ -159,7 +159,7 @@ class ProcessNativeTests {
       }
       check(report.lowerDiameterMm <= 2 * Math.sqrt(2) + 1e-7 && report.upperDiameterMm >= 2 * Math.sqrt(2) - 1e-7,
         "native cross fixture agrees with analytic global interval");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
       throw error;
     }

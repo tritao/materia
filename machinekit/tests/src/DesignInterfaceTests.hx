@@ -167,19 +167,19 @@ class DesignInterfaceTests {
     legacy.schemaVersion = 19;
     var rejected = false;
     try MachineAssembly.fromDescription(legacy,
-      registry) catch (error:Dynamic) rejected = '$error'.indexOf("unsupported") >= 0;
+      registry) catch (error:Exception) rejected = '$error'.indexOf("unsupported") >= 0;
     check(rejected, "previous assembly schema is rejected");
     var malformed = old.describe();
     malformed.machine.designRequirements = null;
     rejected = false;
     try MachineAssembly.fromDescription(malformed,
-      registry) catch (error:Dynamic) rejected = '$error'.indexOf("Missing machine design requirements") >= 0;
+      registry) catch (error:Exception) rejected = '$error'.indexOf("Missing machine design requirements") >= 0;
     check(rejected, "current schema requires design requirements even when empty");
     var emptyText = old.encode();
     var nullRequirements = emptyText.replace('["14:designRequirements",[]]', '["14:designRequirements",null]');
     check(nullRequirements != emptyText, "negative wire fixture changes only the required array");
     var wireError = "";
-    try MachineAssembly.decode(nullRequirements, registry) catch (error:Dynamic) wireError = '$error';
+    try MachineAssembly.decode(nullRequirements, registry) catch (error:Exception) wireError = '$error';
     check(wireError.indexOf("Expected JSON wire") >= 0,
       "wire input cannot replace the required requirements array with null: " + wireError);
     var refs = rebuilt.designRequirements();

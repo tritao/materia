@@ -64,7 +64,7 @@ class CountersunkFlange {
         holes: holes,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -80,7 +80,7 @@ class CountersunkFlange {
       document.parameter("holes.count").set(holeCount);
       document.parameter("holes.circle-radius").set(circleRadius);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

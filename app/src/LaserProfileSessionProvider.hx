@@ -63,7 +63,7 @@ class LaserProfileSessionProvider implements SessionProvider {
       lasers,
       combinedPoses,
       activeMission.trackingRootEstimate)
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       captureRenderer.dispose();
       throw error;
     }

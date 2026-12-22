@@ -399,7 +399,7 @@ class HobberEnclosureChecks {
           saveReopen: true
         }),
         "  ")).unwrap();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       throw error;
     }

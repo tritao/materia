@@ -319,7 +319,7 @@ class BimInspectorDescriptors {
       || (property.value is Float)) return '${property.value}';
     try {
       return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(property.value));
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       return '${property.value}';
     }
   }

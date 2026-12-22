@@ -15,7 +15,7 @@ class BlowFeedTests {
   }
   static function rejects(run:Void->Void, label:String):Void {
     var failed = false;
-    try run() catch (_:Dynamic) failed = true;
+    try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function observed(device:ScrewFeederDevice):processkit.feeding.ScrewFeederDevice.ScrewFeederReading {

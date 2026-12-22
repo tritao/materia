@@ -60,7 +60,7 @@ class SketchAxisDistanceSmoke {
     negative.addPoint(new SketchPoint("a", 0, 0)).addPoint(new SketchPoint("b", 1, 1));
     negative.addConstraint(SketchConstraint.fixed("origin", "a")).addConstraint(SketchConstraint.distance("d", "a", "b",
       -2));
-    try negative.solve() catch (_:Dynamic) rejected = true;
+    try negative.solve() catch (_:Exception) rejected = true;
     check(rejected, "a negative plain distance is refused");
 
     // As a document feature, the dimension is a parameter that drives the sketch and survives a save.

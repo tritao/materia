@@ -81,7 +81,7 @@ class GearChecks {
     var badEffort = false;
     try {
       new PlanCheck(m, ["table/C"], options);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       badEffort = true;
     }
     check(badEffort, "unknown effort joint rejected");
@@ -130,7 +130,7 @@ class GearChecks {
     var missing = false;
     try {
       new PlanCheck(m, ["table/C"]).checkSegments(still, 8, 0, events(1 / 200));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       missing = '$e'.indexOf("spindle/B") >= 0 && '$e'.indexOf("acceleration") >= 0;
     }
     check(missing, "missing process acceleration cannot silently omit geared torque");

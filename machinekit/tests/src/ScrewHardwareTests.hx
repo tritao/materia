@@ -128,7 +128,7 @@ class ScrewHardwareTests {
   }
   static function rejects(f:Void->Void):Void {
     var refused = false;
-    try f() catch (_:Dynamic) refused = true;
+    try f() catch (_:Exception) refused = true;
     check(refused, "Unsafe hardware output must be refused");
   }
   static function profile(reverseNeedsStart:Bool = true):ScrewdriverIoProfile return new ScrewdriverIoProfile([0, 1],
@@ -265,7 +265,7 @@ class ScrewHardwareTests {
       ownedProcess.prepare();
       await(ownedProcess.ready, "Owner explicit reprepare failed");
       check(owner.reading().speed == 0, "Owner reprepare does not replay start");
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     owner.close();
     if (failure != null) throw failure;
     check(!owner.ready(), "Closed owner is never ready");
@@ -285,7 +285,7 @@ class ScrewHardwareTests {
     var timeout = "";
     try {
       var invalid = OpenProtocolClient.connect("", 0, -1);
-    } catch (error:Dynamic) timeout = '$error';
+    } catch (error:Exception) timeout = '$error';
     check(timeout.indexOf("response timeout") >= 0, "Invalid response timeout is rejected before the TCP constructor");
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
     blueprint.addJoint(new RobotRuntimeJointBlueprint(0,
@@ -321,7 +321,7 @@ class ScrewHardwareTests {
       binding.prepare();
       await(binding.ready, "Native hardware binding did not initialize");
       await(() -> {
-        try return Int64.compare(frame(runtime).sequence, Int64.ofInt(7)) == 0 catch (_:Dynamic) return false;
+        try return Int64.compare(frame(runtime).sequence, Int64.ofInt(7)) == 0 catch (_:Exception) return false;
       }, "Measured acquisition did not reach the native mission snapshot");
       var acquired = frame(runtime);
       check(Int64.compare(acquired.sourceTimestampNs,
@@ -351,7 +351,7 @@ class ScrewHardwareTests {
           {start: "start", direction: "reverse", program: "vacuum", vacuum: "program"},
           1);
       });
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     binding.close();
     runtime.dispose();
     if (failure != null) throw failure;

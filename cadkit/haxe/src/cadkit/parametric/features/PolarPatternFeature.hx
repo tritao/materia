@@ -82,7 +82,7 @@ class PolarPatternFeature extends Feature {
       var result = EvaluationResult.fromShape(Shape.compound(copies));
       for (copy in copies) copy.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (copy in copies) copy.close();
       throw error;
     }

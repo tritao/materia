@@ -75,7 +75,7 @@ class RackMount {
             throw 'Missing rack support contact ${link.first} -> ${link.second}: $gap mm';
           first.close();
           second.close();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           first.close();
           second.close();
           throw e;

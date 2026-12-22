@@ -67,7 +67,7 @@ class PlanarContactCad {
         Evaluated(area, uncovered)) : finish(ToolingCheckStatus.Pass,
         "Exact planar booleans cover the source boundary, including its holes; physical qualification is separate.",
         Evaluated(area, 0));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in shapes) shape.close();
       throw error;
     }

@@ -132,7 +132,7 @@ class SeamSolid {
         }
         result.faces.push(face);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeAll(edgeShapes);
       closeAll(faceShapes);
       throw error;

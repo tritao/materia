@@ -83,7 +83,7 @@ class WeldedFrame extends MachineComponent {
       var found = weldment().find(parts);
       for (part in parts) part.close();
       return found;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

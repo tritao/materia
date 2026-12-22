@@ -23,7 +23,7 @@ import std.toml.TomlValue;
   }
   static function refuses(action:Void->Void):Void {
     var failed = false;
-    try action() catch (_:Dynamic) failed = true;
+    try action() catch (_:Exception) failed = true;
     check(failed, "invalid job metadata is rejected");
   }
 
@@ -32,7 +32,7 @@ import std.toml.TomlValue;
       TestPaths.fromRepository(run);
       println("Mission jobs: presets, persistence, shared views, failure and simulation lock passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Mission jobs failed: " + error);
       return 1;
     }

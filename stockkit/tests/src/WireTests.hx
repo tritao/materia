@@ -13,7 +13,7 @@ class WireTests {
     var g = toolpathkit.geometry.PathGeometry.Ruled(Line(new Vec3(0, 0, 0), new Vec3(1, 0, 0)),
       Line(new Vec3(0, 0, 1), new Vec3(1, 0, 1)));
     var rejected = "";
-    try Stock.sweepMotion(tool, Path(g), Z, 0, 0) catch (error:Dynamic) rejected = '$error';
+    try Stock.sweepMotion(tool, Path(g), Z, 0, 0) catch (error:Exception) rejected = '$error';
     Assert.check(rejected.indexOf("CutMotion.Wire") >= 0, "point stock sweeps cannot silently choose a wire face");
     var program = new toolpathkit.path.ToolpathProgram([
       toolpathkit.path.ToolpathOp.Move(Cut, g, 0.01, 0, Provenance.cam(7))
@@ -26,7 +26,7 @@ class WireTests {
           new toolpathkit.setup.WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0, 1))
       ]);
     rejected = "";
-    try stockkit.CutMoves.fromProgram(program) catch (error:Dynamic) rejected = '$error';
+    try stockkit.CutMoves.fromProgram(program) catch (error:Exception) rejected = '$error';
     Assert.check(rejected.indexOf("cam:7") >= 0 && rejected.indexOf("swept slabs") >= 0,
       "stock conversion refuses wire paths with provenance even before a tool change");
     var wire = new WireSweep(new Vec3(-0.001, -0.001, 0.005),
@@ -75,7 +75,7 @@ class WireTests {
     }
     stock.restore(snapshot);
     var refused = false;
-    try stock.retainPoint(new Vec3(0.005, 0.005, 0.005)) catch (_:Dynamic) refused = true;
+    try stock.retainPoint(new Vec3(0.005, 0.005, 0.005)) catch (_:Exception) refused = true;
     Assert.check(refused && stock.components().length == 2, "anchor in kerf refused without mutation");
     stock.retainComponents([pieces[1].id, pieces[0].id, pieces[1].id]);
     Assert.near(stock.volume(), pieces[0].volume + pieces[1].volume, "duplicate IDs retain the exact material union");
@@ -85,7 +85,7 @@ class WireTests {
     for (i in 0...originalRevisions.length)
       Assert.check(originalRevisions[i] == keptRevisions[i], "keeping all components preserves preview revisions");
     refused = false;
-    try stock.retainComponents([pieces[0].id, 999]) catch (_:Dynamic) refused = true;
+    try stock.retainComponents([pieces[0].id, 999]) catch (_:Exception) refused = true;
     Assert.check(refused && stock.components().length == 2, "invalid member refuses the entire component union");
     stock.retainComponents([pieces[1].id, pieces[1].id]);
     Assert.near(stock.volume(), pieces[1].volume, "union can retain just one offcut");
@@ -104,7 +104,7 @@ class WireTests {
     Assert.check(!stock.certifiesMaterialSegment(Z, new Vec3(0.002, 0.002, 0.004), 0.006),
       "material path cannot cross the wire kerf");
     refused = false;
-    try stock.componentGroups(0) catch (_:Dynamic) refused = true;
+    try stock.componentGroups(0) catch (_:Exception) refused = true;
     Assert.check(refused && stock.components().length == 2, "exhausted grouping refuses without changing material");
     var fringe = Stock.box(lattice, 0.0001, 0, 0, 0.0002, 0.01, 0.01);
     var fragments = fringe.components();

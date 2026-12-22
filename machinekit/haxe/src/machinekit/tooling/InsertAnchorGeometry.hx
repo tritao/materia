@@ -188,7 +188,7 @@ class InsertAnchorGeometry {
           throw "Lifting blank lacks casting cover to source insert: " + candidate.id + " / " + other.id;
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       throw error;
     }
@@ -237,7 +237,7 @@ class InsertAnchorGeometry {
             if (anchor == null || other == null) continue;
             var common = anchor.intersect(other);
             var volume:Float;
-            try volume = common.volume() catch (error:Dynamic) {
+            try volume = common.volume() catch (error:Exception) {
               common.close();
               throw error;
             }
@@ -255,7 +255,7 @@ class InsertAnchorGeometry {
         finding.affectedIds = finding.affectedIds.concat(conflicts);
         checks.push(finding);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }
@@ -360,7 +360,7 @@ class InsertAnchorGeometry {
             tensileStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix tensile strength")
             : materia.casting.CastingInput.Known(tensileStrengthMPa)));
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in shapes) shape.close();
       for (part in parts) part.close();
       throw error;
@@ -375,7 +375,7 @@ class InsertAnchorGeometry {
     var minimum = Math.POSITIVE_INFINITY;
     for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
-      try minimum = Math.min(minimum, part.shape.distance(face)) catch (error:Dynamic) {
+      try minimum = Math.min(minimum, part.shape.distance(face)) catch (error:Exception) {
         face.close();
         throw error;
       }
@@ -611,7 +611,7 @@ class InsertAnchorGeometry {
             + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in shapes) shape.close();
       throw error;
     }
@@ -669,7 +669,7 @@ class InsertAnchorGeometry {
         // is not a boundary event; the first other interval end is.
         if (distance > 1e-7) depth = Math.min(depth, distance);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (intersection != null) intersection.close();
       ray.close();
       throw error;
@@ -689,7 +689,7 @@ class InsertAnchorGeometry {
     var central = machinekit.design.ThreadedHolePolicy.clearance(diameter);
     for (size in availableSizes()) {
       var hole:materia.casting.InsertHole;
-      try hole = holeForStock(size, thickness, material) catch (_:Dynamic) continue;
+      try hole = holeForStock(size, thickness, material) catch (_:Exception) continue;
       var nominal = HexFlangeBolt.catalog().get(size);
       var edge = Math.max(hole.limits.minWall + nominal.diameter / 2, nominal.flangeDiameter / 2);
       var separation = diameter / 2 + nominal.diameter / 2 + Math.max(central.minWall, hole.limits.minWall);
@@ -713,7 +713,7 @@ class InsertAnchorGeometry {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
-        throw reason;
+        throw [for (issue in reason) issue.message].join("; ");
     };
     var stock = materia.casting.InsertFinishing.box(raw);
     if (stock == null) throw "Anchor outer land requires rectangular source steel: " + id;
@@ -755,7 +755,7 @@ class InsertAnchorGeometry {
       context:InsertAnchorContext,
       liftingShareN:Float):CastInsert {
     var known = derived.get(derivationKey(source, rule, context, liftingShareN), () -> {
-      try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Dynamic) {
+      try return Built(build(source, rule, context, liftingShareN).values().copy()) catch (error:Exception) {
         if ((error is InsertAnchorScreenDefect)) throw error;
         return Failed('$error');
       }
@@ -803,7 +803,7 @@ class InsertAnchorGeometry {
       case Resolved(result):
         result;
       case Invalid(reason), Unsupported(reason):
-        throw reason;
+        throw [for (issue in reason) issue.message].join("; ");
     };
     var stock = materia.casting.InsertFinishing.box(steel);
     if (stock == null) throw "Back-face anchor rule requires rectangular steel";
@@ -811,7 +811,7 @@ class InsertAnchorGeometry {
     for (size in availableSizes()) {
       if (rule.allowedNominalDiametersMm.indexOf(HexFlangeBolt.catalog().get(size).diameter) < 0) continue;
       var nominal = HexFlangeBolt.catalog().get(size), hole:materia.casting.InsertHole;
-      try hole = holeForStock(size, stock.height, source.insertMaterial().grade) catch (error:Dynamic) {
+      try hole = holeForStock(size, stock.height, source.insertMaterial().grade) catch (error:Exception) {
         failures.push(size + ": " + '$error');
         continue;
       }
@@ -846,7 +846,7 @@ class InsertAnchorGeometry {
       var result = selectPattern(source, spec, rule, context, stock, choices, failures, liftingShareN, window);
       if (window != null) window.region.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (window != null) window.region.close();
       throw error;
     }
@@ -950,7 +950,7 @@ class InsertAnchorGeometry {
         var cropped = body.intersect(window);
         scope.close();
         return cropped;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         scope.close();
         throw error;
       }
@@ -976,7 +976,7 @@ class InsertAnchorGeometry {
               != CadKit.CurveKind.Line) throw "Anchor analytic screen requires exact straight boundary edges";
             var a = edge.positionAt(0), b = edge.positionAt(1);
             edges.push({a: {x: a.get_x(), y: a.get_y(), z: a.get_z()}, b: {x: b.get_x(), y: b.get_y(), z: b.get_z()}});
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             edge.close();
             throw error;
           }
@@ -984,7 +984,7 @@ class InsertAnchorGeometry {
         }
         if (edges.length < 3) throw "Anchor source face has no finite planar trim";
         result.push({normal: {x: n.get_x(), y: n.get_y(), z: n.get_z()}, edges: edges});
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw error;
       }
@@ -1082,14 +1082,14 @@ class InsertAnchorGeometry {
               if (dx * dx + dy * dy + dz * dz < cover * cover && exposed.shape.distance(face) + 1e-7 < cover) {
                 accepted = false;
               }
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               face.close();
               throw error;
             }
             face.close();
             if (!accepted) break;
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           for (part in owned) part.close();
           bolts.close();
           throw error;
@@ -1145,7 +1145,7 @@ class InsertAnchorGeometry {
     var result:Array<machinekit.structural.BoxMaterialVolume.KeyedSolid> = [];
     for (row in rows) {
       var components:Array<InsertAnchorGeometry.InsertAnchorComponent>;
-      try components = InsertAnchorGeometry.components(row.spec) catch (error:Dynamic) throw "Insert "
+      try components = InsertAnchorGeometry.components(row.spec) catch (error:Exception) throw "Insert "
         + row.owner + ": " + '$error';
       for (hardware in components) {
         var pose = F.compose(row.pose, hardware.pose), screw = hardware.part;
@@ -1166,7 +1166,7 @@ class InsertAnchorGeometry {
     try {
       for (row in rows) {
         var components:Array<InsertAnchorGeometry.InsertAnchorComponent>;
-        try components = InsertAnchorGeometry.components(row.spec) catch (error:Dynamic) throw "Insert "
+        try components = InsertAnchorGeometry.components(row.spec) catch (error:Exception) throw "Insert "
           + row.owner + ": " + '$error';
         for (hardware in components) {
           // Named by the insert and its role, so every anchor's faces are told apart on the casting.
@@ -1179,7 +1179,7 @@ class InsertAnchorGeometry {
           occupancy.shape.setThreadedFaces([]);
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in result) part.close();
       cache.close();
       throw error;

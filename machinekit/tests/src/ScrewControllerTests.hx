@@ -64,7 +64,7 @@ class ScrewControllerTests {
   }
   static function rejects(f:Void->Void):Void {
     var refused = false;
-    try f() catch (_:Dynamic) refused = true;
+    try f() catch (_:Exception) refused = true;
     check(refused, "Malformed controller input must be refused");
   }
   static function result(id:String = "4294967295", ok:Bool = true):OpenProtocolFrame {
@@ -440,7 +440,7 @@ class ScrewControllerTests {
       check(client.safeAcknowledged(), "TCP disable acknowledged after result");
       check([for (request in script.requests) request.mid].join(",") == "1,42,60,18,43,62,42",
         "TCP uses exactly the commissioned protocol commands");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     client.close();
     for (transport in accepted) TransportInterop.close(transport);
     subscription.dispose();

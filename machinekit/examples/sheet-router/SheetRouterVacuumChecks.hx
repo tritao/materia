@@ -112,7 +112,7 @@ class SheetRouterVacuumChecks {
         });
         stock.dispose();
         snapshot.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         stock.dispose();
         snapshot.dispose();
         throw error;

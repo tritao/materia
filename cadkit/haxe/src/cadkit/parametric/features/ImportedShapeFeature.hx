@@ -25,7 +25,7 @@ class ImportedShapeFeature extends Feature {
     try {
       context.checkCancelled();
       return EvaluationResult.fromShape(imported);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       imported.close();
       throw error;
     }

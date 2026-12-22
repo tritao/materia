@@ -86,7 +86,7 @@ import materia.project.MaterialLibrary;
         "metallic edit succeeds");
       check(PropertyValue.same(binding.read(), PropertyValue.Enum("custom")),
         "edited library finish is shown as Custom");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -142,7 +142,7 @@ import materia.project.MaterialLibrary;
       scene.setPositionXY("tower", 2.0, 0.0);
       check(scene.environmentRevision > environment,
         "a collision object's position changes the physics environment");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -721,7 +721,7 @@ import materia.project.MaterialLibrary;
         "reopen preserves dimensions, finish, colour, and collision settings");
       check(!session.scene.document.isDirty && !session.scene.document.canUndo,
         "reopened document starts clean with fresh history");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
       if (std.fs.Files.metadata(directory).isOk()) std.fs.Files.delete(directory).unwrap();
@@ -798,7 +798,7 @@ import materia.project.MaterialLibrary;
       near(scene.info("box").localTransform().element(13), 0.0, "large nudge undo is independent");
       scene.document.undo();
       near(scene.info("box").localTransform().element(12), -1.5, "small nudge undo is independent");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -1133,7 +1133,7 @@ import materia.project.MaterialLibrary;
       sensors: emptyLegacySensors
     };
     var legacyRejected = false;
-    try new SensorConfiguration(legacyRecord) catch (error:Dynamic) legacyRejected = '$error'
+    try new SensorConfiguration(legacyRecord) catch (error:Exception) legacyRejected = '$error'
       == "Unsupported robot authoring schema version";
     check(legacyRejected, "the robot authoring record rejects older unversioned formats");
     session.sensors.selectRobot("materia/robot");
@@ -1318,7 +1318,7 @@ import materia.project.MaterialLibrary;
       var tower = scene.items()[1];
       check(nearValue(tower.red, 0.92) && nearValue(tower.green, 0.48) && nearValue(tower.blue, 0.22),
         "perspective snapshot retains shared object colour");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -1525,7 +1525,7 @@ import materia.project.MaterialLibrary;
 
       chromeRetention(app, frame);
 
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       app.dispose();
       fonts.dispose();
       throw error;
@@ -1621,7 +1621,7 @@ import materia.project.MaterialLibrary;
         "box");
       check(hiddenHoverView.hoverOverrideCount() == 0,
         "a hidden object shows no hover highlight in the render view");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       scene.dispose();
       throw error;
@@ -1644,7 +1644,7 @@ import materia.project.MaterialLibrary;
         && overlays[0].get_node().get_value() == faceNode.stableValue()
         && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
         "CAD face hover tints the dedicated face node, preserving the whole-object presentation");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -1716,7 +1716,7 @@ import materia.project.MaterialLibrary;
         && overlays[0].get_node().get_value() == faceNode.stableValue()
         && overlays[0].get_node().get_value() != scene.info(hit.id).node().stableValue(),
         "CAD preview face hover tints the dedicated face node, preserving the whole-object presentation");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -1779,7 +1779,7 @@ import materia.project.MaterialLibrary;
       var elsewhere = scene.configureRenderView(new SceneView(), moved.viewProjection(4.0 / 3.0), [pose], "scene",
         -1);
       check(elsewhere.poseOverrideCount() == 1, "no overlay pose without a hovered face");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -1801,7 +1801,7 @@ import materia.project.MaterialLibrary;
     view.replacePoses([second], [Transform.identity()]);
     check(view.poseOverrideCount() == 1, "bulk replacement discards incremental poses");
     var rejected = false;
-    try view.replacePoses([first, second], [Transform.identity()]) catch (error:Dynamic) rejected = true;
+    try view.replacePoses([first, second], [Transform.identity()]) catch (error:Exception) rejected = true;
     check(rejected && view.poseOverrideCount() == 1, "invalid bulk replacement preserves existing poses");
     view.clearPoses();
     check(view.poseOverrideCount() == 0, "clearing removes packed poses");
@@ -1904,7 +1904,7 @@ import materia.project.MaterialLibrary;
       sensorWorkflow();
       println("Scene editing tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       println("Scene editing tests failed: " + '$error');
       println(std.StackTrace.toString(std.StackTrace.exceptionStack()));

@@ -113,7 +113,7 @@ class AssemblyIntegrityTests {
       check(machinekit.assembly.OccurrenceNames.problems(id).length > 0, 'unreadable occurrence $id rejected');
     var namingRejected = false;
     try machinekit.assembly.OccurrenceNames.requireReadable(["sound-role", "anchor-deadbeef"])
-    catch (_:Dynamic) namingRejected = true;
+    catch (_:Exception) namingRejected = true;
     check(namingRejected, "export naming check rejects unreadable paths");
     var badNames = new AxisBuilder();
     badNames.place("anchor-deadbeef", new GantryPlate("TEST-NAMING-PLATE", "Naming test", 20, 20, 5),

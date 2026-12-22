@@ -161,7 +161,7 @@ class DesignInterfaces implements ComponentFacet {
         h.frame, h.id + "-relief"));
       if (h.counterbore != null) tools.push(drillingTool(Part.cylinderSpan(h.counterbore.radius, -1,
         h.counterbore.depth), h.frame, h.id + "-counterbore"));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (t in tools) t.close();
       throw e;
     }
@@ -197,7 +197,7 @@ class DesignInterfaces implements ComponentFacet {
       var placed = PosedParts.moved(part, frame);
       part.close();
       return Solids.named(placed, id);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (!part.shape.isClosed()) part.close();
       throw error;
     }

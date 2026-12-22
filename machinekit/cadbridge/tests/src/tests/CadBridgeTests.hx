@@ -231,7 +231,7 @@ class CadBridgeTests {
     check(approx(legacy.tensor[0], 4e-6, 1e-15) && approx(legacy.tensor[8], 1e-5, 1e-15),
       "Unit-density CAD inertia converts with mass per volume and squared length units");
     var rejected = false;
-    try cadbridge.AssemblyPartInertia.resolve(part, 0.001, 0, [0.0, 0.0, 0.0]) catch (_:Dynamic) rejected = true;
+    try cadbridge.AssemblyPartInertia.resolve(part, 0.001, 0, [0.0, 0.0, 0.0]) catch (_:Exception) rejected = true;
     check(rejected, "Invalid free-body mass must fail before native creation");
   }
 
@@ -396,13 +396,13 @@ class CadBridgeTests {
     missingTensor.addComponent("declared", new BridgeMassPart(false));
     var rejected = false;
     try MachineAssemblyMassBridge.applyToLink(missingTensor,
-      new Link("missing")) catch (error:Dynamic) rejected = '$error'.indexOf("declared") >= 0;
+      new Link("missing")) catch (error:Exception) rejected = '$error'.indexOf("declared") >= 0;
     check(rejected, "missing declared inertia identifies the member");
 
     assembly.addBomItem({partNumber: "UNMODELLED-LINE", description: "line", quantity: 1, material: "steel"});
     rejected = false;
     try MachineAssemblyMassBridge.payloadViolation(assembly,
-      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Dynamic) rejected = '$error'.indexOf("UNMODELLED-LINE") >= 0;
+      limits, 0.5, 0.2, 0.2, 0.2) catch (error:Exception) rejected = '$error'.indexOf("UNMODELLED-LINE") >= 0;
     check(rejected, "unaccounted BOM mass prevents a payload decision");
   }
 
@@ -445,7 +445,7 @@ class CadBridgeTests {
       "suction bridge follows the actual vacuum service chain");
     var rejected = false;
     try SuctionCapacityBridge.toGrip(effector,
-      "cup", 70, 0.5, 2) catch (error:Dynamic) rejected = '$error'.indexOf("rating") >= 0;
+      "cup", 70, 0.5, 2) catch (error:Exception) rejected = '$error'.indexOf("rating") >= 0;
     check(rejected, "cup vacuum cannot exceed upstream generator rating");
   }
 
@@ -678,13 +678,13 @@ class CadBridgeTests {
       ProcessEventValue.Digital(true),
       Int64.ofInt(300),
       Int64.ofInt(310),
-      1)) catch (_:Dynamic) rejected = true;
+      1)) catch (_:Exception) rejected = true;
     check(rejected, "inactive configuration channels are not bound");
     rejected = false;
     try EndEffectorRuntimeBridge.toRuntime(set,
       "cup",
       "contact",
-      [EndEffectorControlBinding.Gripper("wrong", "tool/body", "open", "close")]) catch (_:Dynamic) rejected = true;
+      [EndEffectorControlBinding.Gripper("wrong", "tool/body", "open", "close")]) catch (_:Exception) rejected = true;
     check(rejected, "binding a capability to missing actuator ports is rejected");
     var combo = EndEffectorRuntimeBridge.toRuntime(set,
       "combo",
@@ -812,7 +812,7 @@ class CadBridgeTests {
       Int64.ofInt(11),
       Int64.ofInt(10),
       null,
-      staleLock) catch (error:Dynamic) staleRejected = '$error'.indexOf("stale") >= 0;
+      staleLock) catch (error:Exception) staleRejected = '$error'.indexOf("stale") >= 0;
     check(staleRejected, "CAD changer factory rejects stale initial lock and identity feedback");
     var changer = EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(set,
       "contact",
@@ -845,7 +845,7 @@ class CadBridgeTests {
     independentSelection.select(independentShort, Int64.ofInt(5));
     var rejected = false;
     try independentSelection.select(independentLong,
-      Int64.ofInt(6)) catch (error:Dynamic) rejected = '$error'.indexOf("share one changer lock") >= 0;
+      Int64.ofInt(6)) catch (error:Exception) rejected = '$error'.indexOf("share one changer lock") >= 0;
     check(rejected && independentSelection.active() == independentShort,
       "separate per-configuration lock simulations cannot masquerade as one changer");
 
@@ -860,7 +860,7 @@ class CadBridgeTests {
     var foreignClockSelection = new ToolRuntimeSelection();
     rejected = false;
     try foreignClockSelection.select(foreignClockTool,
-      Int64.ofInt(5)) catch (error:Dynamic) rejected = '$error'.indexOf("does not match selection clock") >= 0;
+      Int64.ofInt(5)) catch (error:Exception) rejected = '$error'.indexOf("does not match selection clock") >= 0;
     check(rejected, "tool selection rejects changer feedback from another clock");
 
     var selection = new ToolRuntimeSelection();
@@ -876,7 +876,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(12)) catch (error:Dynamic) rejected = '$error'.indexOf("state reports engagement") >= 0;
+      Int64.ofInt(12)) catch (error:Exception) rejected = '$error'.indexOf("state reports engagement") >= 0;
     check(rejected && selection.active() == shortTool && !lock.observation().locked,
       "unlocked changer state prevents premature TCP and capability selection");
     lock.detachTool(Int64.ofInt(12));
@@ -889,7 +889,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(15)) catch (error:Dynamic) rejected = '$error'.indexOf("selection requested") >= 0;
+      Int64.ofInt(15)) catch (error:Exception) rejected = '$error'.indexOf("selection requested") >= 0;
     check(rejected && selection.active() == shortTool,
       "locked changer with the wrong measured identity cannot select another TCP");
     selection.apply(new FiredProcessEvent(Int64.ofInt(3),
@@ -908,7 +908,7 @@ class CadBridgeTests {
       1));
     rejected = false;
     try selection.select(longTool,
-      Int64.ofInt(18)) catch (error:Dynamic) rejected = '$error'.indexOf("newer than the tool selection event")
+      Int64.ofInt(18)) catch (error:Exception) rejected = '$error'.indexOf("newer than the tool selection event")
       >= 0;
     check(rejected, "tool selection rejects changer feedback newer than its event time");
     selection.select(longTool, Int64.ofInt(20));
@@ -1054,7 +1054,7 @@ class CadBridgeTests {
       std.wire.JsonWire.decode<materia.assembly.AssemblyDefinition>(std.wire.JsonWire.encode(flat)).unwrap();
     bad.definitions[0].robotFlangeConnector = "absent";
     var rejected = false;
-    try materia.assembly.AssemblyDefinitionCodec.validate(bad) catch (_:Dynamic) rejected = true;
+    try materia.assembly.AssemblyDefinitionCodec.validate(bad) catch (_:Exception) rejected = true;
     check(rejected, "a physical flange cannot name a missing face connector");
   }
 
@@ -1581,11 +1581,11 @@ class CadBridgeTests {
       "partitioning does not mutate the authored cell assembly");
     var rejected = false;
     try cadbridge.AssemblyToolPartition.split(family, ["toolBase", "jaw"], familyState.record())
-    catch (_:Dynamic) rejected = true;
+    catch (_:Exception) rejected = true;
     check(rejected, "overlapping removable tools cannot duplicate a body's mass or ownership");
     rejected = false;
     try cadbridge.AssemblyToolPartition.split(family, ["jaw"], familyState.record())
-    catch (_:Dynamic) rejected = true;
+    catch (_:Exception) rejected = true;
     check(rejected, "a moving internal tool joint cannot be mistaken for a removable fixed mount");
 
     var familyPhysical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {

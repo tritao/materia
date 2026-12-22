@@ -226,7 +226,7 @@ class SupportedSfu20Axis extends MachineAssembly {
       }
       cache.close();
       return rows;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       cache.close();
       throw e;
     }

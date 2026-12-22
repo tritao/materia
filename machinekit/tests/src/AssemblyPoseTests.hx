@@ -16,7 +16,7 @@ class AssemblyPoseTests {
 
   static function refuses(work:Void->Void):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, "Invalid pose input must refuse");
   }
 

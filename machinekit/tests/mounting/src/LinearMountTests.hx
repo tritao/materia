@@ -14,7 +14,7 @@ class LinearMountTests {
   }
   static function rejected(work:() -> Void, message:String):Void {
     var fails = false;
-    try work() catch (_:Dynamic) fails = true;
+    try work() catch (_:Exception) fails = true;
     check(fails, message);
   }
   static function allocation():MountHoleErrorAllocation return {

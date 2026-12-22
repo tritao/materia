@@ -43,7 +43,7 @@ class ContactRegistrationRunner {
       sourceClock = snapshot.sourceClockId;
       startJoints = [for (index in probe.motion.jointIndices) snapshot.positions.get(index)];
       beginStage(sequence.start());
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
     if (probe.failure != null) fail(cast probe.failure);
   }
 
@@ -146,7 +146,7 @@ class ContactRegistrationRunner {
           returning = true;
         }
       }
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
   function beginStage(request:ContactProbeRequest):Void {
     var stage = sequence.activeStage();
@@ -181,8 +181,8 @@ class ContactRegistrationRunner {
     failure = reason;
     active = false;
     if (returning) {
-      try probe.motion.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
-      try probe.motion.abort() catch (_:Dynamic) {}
+      try probe.motion.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
+      try probe.motion.abort() catch (_:Exception) {}
     }
     acceptedFrame = null;
     returning = false;

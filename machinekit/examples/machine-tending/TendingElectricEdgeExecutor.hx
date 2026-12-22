@@ -136,6 +136,6 @@ class TendingElectricEdgeExecutor {
         started = false;
         if (index == edges.length) complete = true;
       }
-    } catch (error:Dynamic) stop("Runtime feedback/driver failure: " + '$error');
+    } catch (error:Exception) stop("Runtime feedback/driver failure: " + '$error');
   }
 }

@@ -532,7 +532,7 @@ class DocumentCodec {
 
       if (evaluate) document.recompute();
       return document;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (document != null) document.close();
       var detail = (error is ParametricError) ? (cast error:ParametricError).message
         : (error is Exception) ? (cast error:Exception).message : '$error';

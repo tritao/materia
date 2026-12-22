@@ -81,7 +81,7 @@ class ScrewdrivingAccess implements ScrewAccess {
     if (selected.length != 1) return "access has no unique qualified job";
     var saved = [for (joint in joints) state.joint(joint)], savedFeed = state.joint(feed);
     var result:Null<String> = null;
-    try result = check(selected[0]) catch (error:Dynamic) result = '$error';
+    try result = check(selected[0]) catch (error:Exception) result = '$error';
     for (i in 0...joints.length) state.setJoint(joints[i], saved[i]);
     state.setJoint(feed, savedFeed);
     return result;
@@ -261,7 +261,7 @@ class ScrewdrivingAccess implements ScrewAccess {
                 obstacle.close();
                 if (volume > 1e-3) throw '$label: held ${job.screw} hits $id ($volume mm³)';
               }
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               payload.close();
               throw error;
             }
@@ -269,7 +269,7 @@ class ScrewdrivingAccess implements ScrewAccess {
           }
           current = q;
           found = true;
-        } catch (error:Dynamic) if (collision == null) collision = '$error';
+        } catch (error:Exception) if (collision == null) collision = '$error';
       }
       if (!found) return collision == null ? '$label: full socket orientation is unreachable' : collision;
     }

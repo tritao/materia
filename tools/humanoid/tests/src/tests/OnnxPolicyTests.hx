@@ -44,7 +44,7 @@ class OnnxPolicyTests {
 
   static function expectThrow(action:() -> Void, what:String):Void {
     var threw = false;
-    try action() catch (_:Dynamic) threw = true;
+    try action() catch (_:Exception) threw = true;
     if (!threw) throw 'expected $what to be rejected';
   }
 

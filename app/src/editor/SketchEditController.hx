@@ -140,11 +140,11 @@ import std.Observable;
   public function runCadEdit(session:CadDocumentSession, sync:Void->Void, edit:CadDocumentSession->Void,
       rollback:CadDocumentSession->Void):Void {
     session.perform(edit);
-    try sync() catch (error:Dynamic) {
+    try sync() catch (error:Exception) {
       try {
         session.perform(rollback);
         sync();
-      } catch (_:Dynamic) {}
+      } catch (_:Exception) {}
       throw error;
     }
   }
@@ -352,7 +352,7 @@ import std.Observable;
         index++;
       }
       native.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       native.close();
       throw error;
     }
@@ -422,7 +422,7 @@ import std.Observable;
       var profile = draft.sketch.buildProfile();
       profile.close();
       return true;
-    } catch (_:Dynamic) return false;
+    } catch (_:Exception) return false;
   }
 
   public function summary():Null<String> {

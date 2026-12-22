@@ -27,7 +27,7 @@ class VisionKitSmokeTests {
       != calibration.calibrationTime || decoded.boardDescription != calibration.boardDescription
       || decoded.source != calibration.source) throw "calibration JSON round-trip failed";
     var rejected = false;
-    try CameraCalibration.fromJson('{"version":2,"cameraModel":{}}') catch (_:Dynamic) rejected = true;
+    try CameraCalibration.fromJson('{"version":2,"cameraModel":{}}') catch (_:Exception) rejected = true;
     if (!rejected) throw "unsupported calibration version accepted";
     for (bad in [
       calibration.toJson().replace('"width":64', '"width":"64"'),
@@ -35,11 +35,11 @@ class VisionKitSmokeTests {
       calibration.toJson().replace('"source":"test fixture"', '"source":5')
     ]) {
       rejected = false;
-      try CameraCalibration.fromJson(bad) catch (_:Dynamic) rejected = true;
+      try CameraCalibration.fromJson(bad) catch (_:Exception) rejected = true;
       if (!rejected) throw "malformed calibration field accepted";
     }
     rejected = false;
-    try new CameraModel(64, 48, Math.NaN, 40, 32, 24) catch (_:Dynamic) rejected = true;
+    try new CameraModel(64, 48, Math.NaN, 40, 32, 24) catch (_:Exception) rejected = true;
     if (!rejected) throw "NaN camera model accepted";
     var map = new UndistortMap(new CameraModel(64, 48, 40, 40, 32, 24));
     var input = Bytes.alloc(64 * 48);

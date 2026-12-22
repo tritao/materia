@@ -57,7 +57,7 @@ private class WeldRunSearch {
         if (end == null || end.length != joints) throw "Checker returned an incompatible joint posture";
         for (value in end) if (!Math.isFinite(value)) throw "Checker returned a nonfinite joint posture";
         end = end.copy();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (reasons.length < 8) reasons.push('segments $from..$to: ${error}');
         continue;
       }

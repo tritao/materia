@@ -247,9 +247,9 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       "motion certificate identifies the obstructing member and its time interval");
     var badDimension = false, badSpeed = false;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [0.5],
-      16) catch (_:Dynamic) badDimension = true;
+      16) catch (_:Exception) badDimension = true;
     try motionkit.robot.JointPathTiming.certified(scene.space, blocked, [Math.NaN, 0.5],
-      16) catch (_:Dynamic) badSpeed = true;
+      16) catch (_:Exception) badSpeed = true;
     check(badDimension, "motion certificate refuses mismatched joint bounds");
     check(badSpeed, "motion certificate refuses nonfinite joint bounds");
     blocked.dispose();

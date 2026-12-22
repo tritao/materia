@@ -104,7 +104,7 @@ class SerialRuntimeEndpoint {
       var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, binding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
       return runtime;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       runtime.dispose();
       throw error;
     }

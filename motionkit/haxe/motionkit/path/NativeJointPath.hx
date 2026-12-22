@@ -107,7 +107,7 @@ class NativeJointPath {
     try {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, true);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (geometry != null) geometry.dispose();
       created.out_stream.close();
       throw error;
@@ -141,7 +141,7 @@ class NativeJointPath {
     try {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, true);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (geometry != null) geometry.dispose();
       created.out_stream.close();
       throw error;
@@ -196,7 +196,7 @@ class NativeJointPath {
     try {
       geometry = retain();
       return new motionkit.planner.PathTimingStream(created.out_stream, geometry, limits.requireFeasiblePath);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (geometry != null) geometry.dispose();
       created.out_stream.close();
       throw error;

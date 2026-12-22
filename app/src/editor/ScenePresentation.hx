@@ -106,7 +106,8 @@ import nativekit.scene.ChangeSet;
       }
     } catch (error:Exception) {
       if (nextSpatial != null) try nextSpatial.dispose() catch (cleanupError:Exception) {
-        _ = std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose spatial index: ${cleanupError.message}\n');
+        _ = std.io.Stdio.stderr()
+          .writeText('ScenePresentation: failed to dispose spatial index: ${cleanupError.message}\n');
       }
       if (next != null) try next.dispose() catch (cleanupError:Exception) {
         _ = std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose snapshot: ${cleanupError.message}\n');
@@ -120,8 +121,8 @@ import nativekit.scene.ChangeSet;
     snapshot = next;
     if (nextSpatial != null) spatial = nextSpatial;
     presentationStale = false;
-    if (nextSpatial != null) try previousSpatial.dispose() catch (_:Dynamic) {}
-    try previousSnapshot.dispose() catch (_:Dynamic) {}
+    if (nextSpatial != null) try previousSpatial.dispose() catch (_:Exception) {}
+    try previousSnapshot.dispose() catch (_:Exception) {}
   }
 
   /** Ensures a hidden child node contains exactly one CAD or preview face for hover rendering. */
@@ -167,7 +168,7 @@ import nativekit.scene.ChangeSet;
         var result = session.model.geometryFor(face, true);
         face.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw error;
       }

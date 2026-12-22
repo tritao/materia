@@ -133,7 +133,7 @@ class MountingHoles {
       var fused = Part.fuseAll(tools);
       for (part in tools) part.close();
       return fused;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in tools) part.close();
       throw error;
     }

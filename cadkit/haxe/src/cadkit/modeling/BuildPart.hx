@@ -33,7 +33,7 @@ class BuildPart {
     try {
       add(part, mode);
       part.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -116,7 +116,7 @@ class BuildPart {
       var result = builder.finish();
       builder.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }

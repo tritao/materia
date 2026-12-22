@@ -183,7 +183,7 @@ class KinematicsKitTests {
         "relative pair coefficients enclose actual FK separation with common motion, a slide and affine followers");
     }
     var refused = false;
-    try reach.coefficients(a, -1, b, 0.1) catch (_:Dynamic) refused = true;
+    try reach.coefficients(a, -1, b, 0.1) catch (_:Exception) refused = true;
     check(refused, "relative motion coefficients reject invalid geometry radii");
   }
 
@@ -227,7 +227,7 @@ class KinematicsKitTests {
     check(kinematicskit.KinematicPeriods.equivalent(model, [0.3], [0.3]),
       "identical coordinates retain every mechanical pose");
     var refused = false;
-    try kinematicskit.KinematicPeriods.equivalent(model, [0.0], [Math.NaN]) catch (_:Dynamic) refused = true;
+    try kinematicskit.KinematicPeriods.equivalent(model, [0.0], [Math.NaN]) catch (_:Exception) refused = true;
     check(refused, "nonfinite periodic configurations are refused");
     check(!kinematicskit.KinematicPeriods.equivalent(model, [-1e308], [1e308]),
       "a nonrepresentable periodic coordinate difference cannot certify equivalent geometry");
@@ -507,7 +507,7 @@ class KinematicsKitTests {
     twice.addJoint("q", JointKind.Revolute, tb, t2, Transform3.identity(), Transform3.identity(), z);
     twice.couple("p", "q", 1.0, 0.0);
     twice.couple("q", "p", 1.0, 0.0);
-    try twice.build() catch (error:Dynamic) threw = true;
+    try twice.build() catch (error:Exception) threw = true;
     check(threw, "terms that form a cycle are rejected");
   }
 
@@ -1582,7 +1582,7 @@ class KinematicsKitTests {
 
   static function rejects(action:Void->Void, message:String):Void {
     var threw = false;
-    try action() catch (_:Dynamic) threw = true;
+    try action() catch (_:Exception) threw = true;
     check(threw, message);
   }
 }

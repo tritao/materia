@@ -68,7 +68,7 @@ class CounterboredEnclosureLid {
         holes: holes,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -85,7 +85,7 @@ class CounterboredEnclosureLid {
       document.parameter("holes.spacing-x").set(width - 2 * EDGE_CLEARANCE);
       document.parameter("holes.spacing-y").set(depth - 2 * EDGE_CLEARANCE);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

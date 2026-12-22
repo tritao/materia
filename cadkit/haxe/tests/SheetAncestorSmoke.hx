@@ -27,7 +27,7 @@ class SheetAncestorSmoke {
         check(inherited.length == 1 && names.indexOf(inherited[0]) >= 0, "ancestor retains its source's opaque name");
         face.close();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (face in parents) face.close();
       edge.close();
       source.close();
@@ -47,20 +47,20 @@ class SheetAncestorSmoke {
               check(faces[0].surfaceKind() == CadKit.SurfaceKind.Cylinder,
                 "periodic seam belongs to the cylinder skin");
             } else check(faces.length == 2, "cylinder cap edge joins two faces");
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             for (face in faces) face.close();
             throw error;
           }
           for (face in faces) face.close();
           member.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           member.close();
           throw error;
         }
       }
       check(seams == 1, "cylinder exposes one periodic seam");
       cylinder.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cylinder.close();
       throw error;
     }

@@ -70,7 +70,7 @@ class CoalPrismQuery implements SheetCollisionQuery {
         if (values.length != 3) throw "CollisionKit returned an incomplete convex witness";
         for (value in values) if (!Math.isFinite(value)) throw "CollisionKit returned a nonfinite convex witness";
       }
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       world.dispose();
       throw new SheetDiagnosis("press.collision-query",
         "CollisionKit convex query failed: " + '$failure',

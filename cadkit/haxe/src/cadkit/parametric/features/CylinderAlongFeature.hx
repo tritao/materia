@@ -58,7 +58,7 @@ class CylinderAlongFeature extends Feature {
       var placed = new Location(new Plane(start, crossAxis(), axis)).apply(cylinder);
       cylinder.close();
       return EvaluationResult.fromShape(placed);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cylinder.close();
       throw error;
     }

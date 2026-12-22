@@ -94,7 +94,7 @@ class DepthCaptureTests {
     check(!source.captureDue(0.501), "Source must not burst synthetic historical observations after missed ticks");
     check(source.deliver(0.52).length == 1, "Source must deliver only the actual resumed capture");
     var backwardsRejected = false;
-    try source.captureDue(0.51) catch (_:Dynamic) backwardsRejected = true;
+    try source.captureDue(0.51) catch (_:Exception) backwardsRejected = true;
     check(backwardsRejected, "Source must reject a backwards capture clock");
     check(source.capture(0.6, renderer, snapshot, pose, plantView, new LaserPoint(0, 0, 0)),
       "Source must capture before clearing");
@@ -109,7 +109,7 @@ class DepthCaptureTests {
       "Camera rotation must preserve metric capture-frame coordinates");
     var reflected = Transform.identity().set(5, -1);
     var rejected = false;
-    try sensor.viewProjection(reflected) catch (_:Dynamic) rejected = true;
+    try sensor.viewProjection(reflected) catch (_:Exception) rejected = true;
     check(rejected, "Reflection is not a rigid camera orientation");
     snapshot.dispose();
     renderer.dispose();
@@ -174,7 +174,7 @@ class DepthCaptureTests {
       "Delivered rendered corner must recover work-frame correction using its capture pose");
     var staleRejected = false;
     try tracker.measure(0.101, new Vec3(0.2, 0, 0), new Vec3(0, 0, 1), new Vec3(1, -1, 0), new Vec3(1, 1, 0))
-    catch (_:Dynamic) staleRejected = true;
+    catch (_:Exception) staleRejected = true;
     check(staleRejected, "Rendered source cannot keep an old measurement fresh by polling it");
     println('Rendered seam: ${profile.points.length} profile points, measured correction ${measured.correction.toArray()}, residual ${measured.maxResidualMeters} m; passed');
     snapshot.dispose();

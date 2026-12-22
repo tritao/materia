@@ -13,7 +13,7 @@ class PanelTransferTests {
   }
   static function refuses(work:Void->Void):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, "Invalid panel operation must refuse");
   }
   public static function main():Void {
@@ -122,7 +122,7 @@ class PanelTransferTests {
         "Panel pickup and enclosure placement must consume explicit qualified pose inputs");
       println('Populated plate transfer: pickup faults, retained children, certified lift/placement, moved screw collision geometry and enclosure seating passed at ${owner.cell.timeSeconds} planning seconds.');
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

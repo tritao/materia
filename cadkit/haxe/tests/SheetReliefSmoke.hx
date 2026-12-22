@@ -55,7 +55,7 @@ class SheetReliefSmoke {
       try {
         var edge = SheetEdgeReference.fromFace(graph, face);
         if (edge.identity == "sketch:edge0") return face;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (!(error is SheetDiagnosis)) {
           face.close();
           throw error;
@@ -137,7 +137,7 @@ class SheetReliefSmoke {
       var refused = false;
       try {
         document.recompute();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
         if (failure != null) {
           var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
@@ -172,7 +172,7 @@ class SheetReliefSmoke {
     var invalid = false;
     try {
       var unused = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";
     }

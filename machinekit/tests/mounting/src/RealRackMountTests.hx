@@ -9,7 +9,7 @@ class RealRackMountTests {
   }
   static function reject(fn:Void->Void, label:String):Void {
     var rejected = false;
-    try fn() catch (_:Dynamic) rejected = true;
+    try fn() catch (_:Exception) rejected = true;
     check(rejected, label);
   }
   public static function main():Void {

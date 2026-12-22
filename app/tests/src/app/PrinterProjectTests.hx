@@ -207,7 +207,7 @@ class PrinterProjectTests {
       }
       println('printer: homed in ${ticks * 0.01} s');
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }
@@ -1018,7 +1018,7 @@ class PrinterProjectTests {
       80) == "a.b:80",
       "the Host header brackets an IPv6 literal");
     var refused = false;
-    try PrinterLink.parse("host:port") catch (_:Dynamic) refused = true;
+    try PrinterLink.parse("host:port") catch (_:Exception) refused = true;
     check(refused, "an address with a bad port is refused");
     fake.route = [[10.0, 10.0, 0.2, 0.0], [60.0, 10.0, 0.2, 5.0], [60.0, 60.0, 0.2, 10.0]];
     fake.speed = 30.0;
@@ -1115,7 +1115,7 @@ class PrinterProjectTests {
   static function checkPrinterFeedOverride(player:PrintProgramPlayer):Void {
     for (scale in [0.5, 2.0]) {
       var refusal = "";
-      try player.setSpeedOverride(scale) catch (error:Dynamic) refusal = '$error';
+      try player.setSpeedOverride(scale) catch (error:Exception) refusal = '$error';
       check(refusal.indexOf("needs J7 timing") >= 0, "TOPP-RA printer explains unavailable feed override");
       check(player.speedOverride == 1.0, "refused printer override preserves programmed feed");
     }

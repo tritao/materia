@@ -107,7 +107,7 @@ class SheetProcessRuleSmoke {
         near(FlatPattern.of(restored.sheet()).bends()[0].allowance,
           Math.PI / 2 * 2.57,
           "saved process develops the same blank");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         loaded.close();
         throw error;
       }
@@ -131,7 +131,7 @@ class SheetProcessRuleSmoke {
       check(document.undo(), "undo stock change");
       document.recompute();
       near(flange.sheet().bends()[0].radius, 2, "undo restores calibrated graph");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }

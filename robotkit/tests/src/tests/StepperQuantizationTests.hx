@@ -41,7 +41,7 @@ class StepperQuantizationTests {
             throw "Simulation exceeded the device's half-step quantization bound";
           assertions++;
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         harness.dispose();
         throw error;
       }

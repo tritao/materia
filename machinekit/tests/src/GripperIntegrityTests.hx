@@ -43,7 +43,7 @@ class GripperIntegrityTests {
       try {
         if (!part.valid() || part.solidCount() != 1)
           throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }

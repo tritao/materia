@@ -21,7 +21,7 @@ class CableHarnessCheck {
       try {
         require(roundtrip.valid() && roundtrip.solidCount() == 4, "STEP roundtrip failed");
         require(Math.abs(roundtrip.volume() - expected) < 1e-5, "STEP volume changed");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         roundtrip.close();
         throw error;
       }
@@ -45,7 +45,7 @@ class CableHarnessCheck {
           "Placement did not move bounds");
         require(Math.abs(after.get_max().get_z() - before.get_max().get_z() - 20) < 1e-6,
           "Placement did not move upper bounds");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         shifted.close();
         throw error;
       }
@@ -56,7 +56,7 @@ class CableHarnessCheck {
       var rejected = false;
       try {
         new CableHarness(materia.project.CanonicalJson.write(invalid));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         rejected = true;
       }
       require(rejected, "Invalid wire diameter accepted");
@@ -72,7 +72,7 @@ class CableHarnessCheck {
         }),
         "  ") + "\n").unwrap();
       println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       part.close();
       throw error;
     }

@@ -154,7 +154,7 @@ class DocumentBuilder {
     check();
     var previous = document.currentGroup;
     document.currentGroup = name;
-    try body() catch (error:Dynamic) {
+    try body() catch (error:Exception) {
       document.currentGroup = previous;
       throw error;
     }
@@ -1054,7 +1054,7 @@ class DocumentBuilder {
       document.recompute();
       finished = true;
       return document;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       finished = true;
       document.close();
       throw error;
@@ -1072,7 +1072,7 @@ class DocumentBuilder {
     try {
       callback(builder);
       return builder.finish();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }

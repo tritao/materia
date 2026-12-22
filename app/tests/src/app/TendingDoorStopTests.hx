@@ -100,10 +100,10 @@ class TendingDoorStopTests {
         travel(false);
         println('door stop cycle ${cycle + 1}: bounds ${low * 1000}..${high * 1000} mm');
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.members = originalMembers;
-      try simulation.dispose() catch (_:Dynamic) {}
-      try session.dispose() catch (_:Dynamic) {}
+      try simulation.dispose() catch (_:Exception) {}
+      try session.dispose() catch (_:Exception) {}
       throw 'Door stop $phase: $error';
     }
     simulation.members = originalMembers;

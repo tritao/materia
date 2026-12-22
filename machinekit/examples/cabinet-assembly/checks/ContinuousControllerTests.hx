@@ -33,7 +33,7 @@ class ContinuousControllerTests {
       check(exchange.cell.pose("arm/tool/tool/half").translation().sub(driver.translation()).norm() < 1e-12,
         "Handoff must preserve the picked driver pose");
       var failure:Null<String> = null;
-      try sequence.run() catch (error:Dynamic) failure = '${error}';
+      try sequence.run() catch (error:Exception) failure = '${error}';
       if (missingSecond) {
         check(failure != null && failure.indexOf("no screw") >= 0,
           'Missing screw must refuse through the shared runner: $failure');
@@ -66,7 +66,7 @@ class ContinuousControllerTests {
       println('Continuous seated controller/tool exchange ${missingSecond ? "missing-second-screw refusal" : "both screws"} passed: ${exchange.cell.timeSeconds} planning seconds.');
       sequence.dispose();
       exchange.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (sequence != null) sequence.dispose();
       exchange.dispose();
       throw error;

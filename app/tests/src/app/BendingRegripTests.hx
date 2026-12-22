@@ -114,7 +114,7 @@ class BendingRegripTests {
       if (collisions != 0) throw 'Physical regrip had $collisions unintended robot contacts';
       if (minimumMargin < 0.1) throw 'Physical regrip joint margin $minimumMargin is below 10 percent';
       println('Physical regrip on ${target.occurrence} passed: ${active.simulationTime()} s, measured grip shift $shift m, joint margin=$minimumMargin, collisions=$collisions');
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       simulation.dispose();
       project.dispose();
       throw failure;

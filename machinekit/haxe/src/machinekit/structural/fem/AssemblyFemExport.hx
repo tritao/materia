@@ -121,7 +121,7 @@ class AssemblyFemExport {
               std.fs.Files.writeText(folder + "/" + file, text).unwrap();
               digest = Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
             }
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             part.close();
             throw error;
           }

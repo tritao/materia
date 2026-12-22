@@ -59,7 +59,7 @@ class BrowserExampleDownload {
       }
       control.throwIfCancelled();
       for (i in 0...files.length) BrowserFiles.store(files[i].path, received[i]);
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     MateriaWebFiles.materia_example_cancel(id);
     control.detach();
     finished = true;

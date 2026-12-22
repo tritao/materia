@@ -191,7 +191,7 @@ private typedef InputProbe = {
       if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
       run(output, cycles, scenario, heapDumpPath);
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Headless editor profile failed: " + '$error');
       return 1;
     }
@@ -320,7 +320,7 @@ private typedef InputProbe = {
         Collector.collectFully();
         Collector.writeHeapDump(heapDumpPath);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       unregisterCensusEditor(editor);
       editor.dispose();
       fonts.dispose();
@@ -695,7 +695,7 @@ private typedef InputProbe = {
           throw "Standalone view did not remount the inspection camera";
         submit(cameraEditor, frame, frames, "camera-public-remount", cycle);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       unregisterCensusEditor(cameraEditor);
       cameraEditor.dispose();
       throw error;

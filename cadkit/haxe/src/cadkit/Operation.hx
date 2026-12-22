@@ -28,7 +28,7 @@ class Operation {
         attribute: attribute,
         face: input.subshape(CadKit.ShapeKind.Face, Threads.namedIndex(input, attribute.faceName))
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -83,7 +83,7 @@ class Operation {
         result.gap = resultGap == "" ? "operation" : resultGap;
       }
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.close();
       throw error;
     }

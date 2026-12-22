@@ -14,7 +14,7 @@ class LinearMountAccessTests {
   }
   static function reject(work:() -> Void, text:String):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, text);
   }
   public static function main():Void {
@@ -184,7 +184,7 @@ class LinearMountAccessTests {
           }),
           "  ")).unwrap();
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (p in parts) p.close();
       throw error;
     }

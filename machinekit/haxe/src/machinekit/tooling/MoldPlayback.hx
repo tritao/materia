@@ -206,7 +206,7 @@ class MoldPlayback {
       var pose = poses.get(m.id);
       if (pose == null) throw 'Missing solved pose for "${m.id}"';
       var local = m.component.geometry(), world:Part;
-      try world = PosedParts.moved(local, pose) catch (error:Dynamic) {
+      try world = PosedParts.moved(local, pose) catch (error:Exception) {
         local.close();
         throw error;
       }

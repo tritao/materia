@@ -76,7 +76,7 @@ class UniformContactTests {
         "Uniform defaults and authored overrides must yield identical native violations");
       a.dispose();
       b.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       a.dispose();
       b.dispose();
       throw error;

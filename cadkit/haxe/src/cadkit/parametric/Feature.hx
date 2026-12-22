@@ -156,8 +156,8 @@ class Feature {
         updates.push(reference.prepareRemap(result == null ? producer.currentShape() : result.shape));
       }
       return updates;
-    } catch (error:Dynamic) {
-      for (update in updates) try update.dispose() catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      for (update in updates) try update.dispose() catch (_:Exception) {}
       throw error;
     }
   }

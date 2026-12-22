@@ -66,7 +66,7 @@ class DhGripperJaws {
         var volume = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
         overlap.close();
         if (volume > 0.001) throw 'Jaw interference at $opening mm: $volume mm3';
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         l.close();
         r.close();
         pl.close();
@@ -86,7 +86,7 @@ class DhGripperJaws {
       var rejected = false;
       try {
         state.setJoint(MASTER, invalid);
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         rejected = true;
       }
       if (!rejected) throw "Out-of-range jaw position accepted";
@@ -94,7 +94,7 @@ class DhGripperJaws {
     var rejected = false;
     try {
       state.setJoint("jaw-opening-follower", 1);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     if (!rejected) throw "Coupled jaw accepted independent motion";

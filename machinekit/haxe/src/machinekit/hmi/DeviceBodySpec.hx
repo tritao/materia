@@ -31,7 +31,7 @@ class DeviceBodySpec {
     try {
       builder.output(record(builder));
       return machinekit.component.PartRecordings.solid(builder.finish());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }

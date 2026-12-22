@@ -30,7 +30,7 @@ class ToolProfilePrism {
     try {
       for (piece in section.convexPieces()) result.push(extrude(piece));
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in result) part.close();
       throw error;
     }
@@ -55,7 +55,7 @@ class ToolProfilePrism {
       wire.close();
       for (edge in edges) edge.close();
       return part;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (sketch != null) sketch.close();
       if (wire != null) wire.close();
       for (edge in edges) edge.close();

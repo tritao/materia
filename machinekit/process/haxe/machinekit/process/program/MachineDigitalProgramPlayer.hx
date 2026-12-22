@@ -102,7 +102,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
           true,
           events);
         robot.robot.submit(RobotCommand.ExecutionPlan(plan));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         fail('Machine output plan submission failed: ${error}');
         return;
       }

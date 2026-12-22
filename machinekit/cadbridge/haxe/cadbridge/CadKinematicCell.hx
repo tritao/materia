@@ -56,7 +56,7 @@ class CadKinematicCell {
           !selected.exists(entry.id));
       }
       return cell;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.dispose();
       throw error;
     }

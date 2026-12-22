@@ -69,7 +69,7 @@ class HydraulicRuntimeTests {
       near(position(runtime), 0, 1e-6, 'zero pressure cannot drive the ram backend $backend');
       near(runtime.snapshot().effort.get(0), 0, 1e-6, 'zero pressure supplies no effort backend $backend');
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }
@@ -142,7 +142,7 @@ class HydraulicRuntimeTests {
       step(harness, 2001, 2101);
       near(position(runtime), emergency, 0.0003, 'safe coils close valve backend $backend');
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

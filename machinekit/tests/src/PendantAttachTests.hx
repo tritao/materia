@@ -44,11 +44,11 @@ class PendantAttachTests {
       == "pendant/jog/wheel/encoder", "the wheel's joint is prefixed");
     // A machine with no joint to jog is refused, not left with a dead wheel; so is a profile axis the machine lacks.
     var refused = false;
-    try PendantMachine.attachedTo(new machinekit.assembly.MachineAssembly()) catch (_:Dynamic) refused = true;
+    try PendantMachine.attachedTo(new machinekit.assembly.MachineAssembly()) catch (_:Exception) refused = true;
     check(refused, "a machine without a joint cannot take a pendant");
     refused = false;
     try PendantMachine.attachedTo(stage,
-      machinekit.operator.ReferenceOperatorProfiles.drillTap()) catch (_:Dynamic) refused = true;
+      machinekit.operator.ReferenceOperatorProfiles.drillTap()) catch (_:Exception) refused = true;
     check(refused, "a profile with an axis the stage lacks is refused");
     // The whole scene builds with the pendant's joints under the machine's, and the display carries the machine's profile.
     var scene = SceneArtifact.decode(XyzStagePreview.withPendant());
@@ -69,11 +69,11 @@ class PendantAttachTests {
       "the carriage travels the stage's stroke");
     var wrong = false;
     try PendantMachine.attachedTo(axis, LinearStage.operator(),
-      ["x" => "no-such-joint"]) catch (_:Dynamic) wrong = true;
+      ["x" => "no-such-joint"]) catch (_:Exception) wrong = true;
     check(wrong, "an axis bound to a joint the machine lacks is refused");
     // Without a binding, the profile's axis id has to be a joint's id.
     var unbound = false;
-    try PendantMachine.attachedTo(axis, LinearStage.operator()) catch (_:Dynamic) unbound = true;
+    try PendantMachine.attachedTo(axis, LinearStage.operator()) catch (_:Exception) unbound = true;
     check(unbound, "a profile axis with no binding and no joint of that id is refused");
     var linearScene = SceneArtifact.decode(LinearStagePreview.withPendant());
     var linearDefinition = linearScene.assemblyDefinition;

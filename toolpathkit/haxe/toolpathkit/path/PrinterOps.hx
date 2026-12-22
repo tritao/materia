@@ -49,7 +49,7 @@ class PrinterOps {
         if (!Math.isFinite(speed) || speed <= 0.0) fail("FilamentMove needs a positive finite speed");
       case Heat(heater, celsius, _, _):
         if (heater == null || heater.length == 0) fail("Heat needs a heater name");
-        try HeatSetpoints.validate(celsius) catch (error:Dynamic) fail('$error');
+        try HeatSetpoints.validate(celsius) catch (error:Exception) fail('$error');
       case Fan(fan, duty, _):
         if (fan == null || fan.length == 0) fail("Fan needs a fan name");
         if (!Math.isFinite(duty) || duty < 0.0 || duty > 1.0) fail("Fan duty must be from 0 to 1");

@@ -66,7 +66,7 @@ class AssemblyDocuments {
       var result = writeDefinition(document, definition, resolve);
       if (transaction != null) transaction.commit();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (transaction != null) transaction.cancel();
       throw error;
     }

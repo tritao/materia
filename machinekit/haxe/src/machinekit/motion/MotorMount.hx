@@ -374,7 +374,7 @@ class MotorMount extends MachineComponent {
       var centre = p.massProperties().centerOfMass;
       p.close();
       declareMass(published, centre);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       p.close();
       throw e;
     }

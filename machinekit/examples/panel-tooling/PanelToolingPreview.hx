@@ -46,7 +46,7 @@ class PanelToolingPreview {
     std.fs.Files.writeText(dir + "/" + p.id + ".dxf", Dxf.write(drawing)).unwrap();
     std.fs.Files.writeText(dir + "/" + p.id + ".panel.json", PanelCodec.encode(p)).unwrap();
     var shape = ToolingPanel.fromPlan(p).geometry();
-    try shape.shape.exportStep(dir + "/" + p.id + ".step") catch (e:Dynamic) {
+    try shape.shape.exportStep(dir + "/" + p.id + ".step") catch (e:Exception) {
       shape.close();
       throw e;
     }
@@ -143,7 +143,8 @@ class PanelToolingPreview {
         driver.close();
         wrench.close();
         try PanelKit.checkToolAccess(plan,
-          [{id: "bolt-driver", clearance: worldDriver}, {id: "nut-wrench", clearance: worldWrench}]) catch (e:Dynamic) {
+          [{id: "bolt-driver", clearance: worldDriver}, {id: "nut-wrench", clearance: worldWrench}]) catch (e:Exception)
+          {
           worldDriver.close();
           worldWrench.close();
           throw e;

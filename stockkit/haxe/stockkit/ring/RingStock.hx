@@ -138,7 +138,7 @@ class RingStock implements gearkit.GearRings {
       var result = compareStock(reference);
       reference.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       reference.dispose();
       throw error;
     }
@@ -170,7 +170,7 @@ class RingStock implements gearkit.GearRings {
         sources.output);
       mesh.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       mesh.close();
       throw error;
     }

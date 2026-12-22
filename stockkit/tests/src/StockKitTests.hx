@@ -96,11 +96,11 @@ class StockKitTests {
 
     var rejected = false;
     try new CutterProfile([Line(0,
-      0, 0.003, 0, Cutting), Line(0.003, 0.001, 0.003, 0.01, Cutting)]) catch (_:Dynamic) rejected = true;
+      0, 0.003, 0, Cutting), Line(0.003, 0.001, 0.003, 0.01, Cutting)]) catch (_:Exception) rejected = true;
     Assert.check(rejected, "a gap in the profile is rejected");
     rejected = false;
     try new CutterProfile([Line(0,
-      0, 0.003, 0.002, Cutting), Line(0.003, 0.002, 0.004, 0.001, Cutting)]) catch (_:Dynamic) rejected = true;
+      0, 0.003, 0.002, Cutting), Line(0.003, 0.002, 0.004, 0.001, Cutting)]) catch (_:Exception) rejected = true;
     Assert.check(rejected, "an overhanging profile is rejected");
   }
 }

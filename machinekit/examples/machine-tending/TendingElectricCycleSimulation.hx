@@ -209,7 +209,7 @@ class TendingElectricCycleSimulation {
           running: running
         });
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (injectGraspFailure && injected) {
         require(clamped && part == 0 && !held.exists("a") && held.exists("b") && held.get("b") == 1 && cuts == 1,
           "Grasp failure opened the vise or lost a part");

@@ -208,7 +208,7 @@ class MachineTendingProjectTests {
       "a mission's typed output callback writes through its owning controller");
     var crossControllerWriteRejected = false;
     try writerBus.writeControllerSignal(first.to.controller, first.name,
-      true) catch (_:Dynamic) crossControllerWriteRejected = true;
+      true) catch (_:Exception) crossControllerWriteRejected = true;
     check(crossControllerWriteRejected, "a robot mission cannot write an output owned by the CNC cabinet");
     // This scenario isolates cabinet outputs, physical valves and belt refresh when no CNC player
     // owns the spindle; the full physical cut is covered by checkTendingRobotInterface.
@@ -406,7 +406,7 @@ class MachineTendingProjectTests {
       check(Math.abs(target.snapshot().velocities.get(spindleIndex)) > 0.9 * spindleSpeed,
         "an emergency-stopped spindle coasts instead of applying full braking torque");
       println('tending controllers: ${ids.length} robots, ${[for (_ in joints.keys()) _].length} disjoint joints');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -660,7 +660,7 @@ class MachineTendingProjectTests {
       println('parallel gripper: 50 physical round trips, ${Math.round(worstSlip * 1000000) / 1000} mm peak slip, '
         + '${Math.round(worstPickupSeatSlip * 1000000) / 1000} mm pickup seating, '
         + '${Math.round(peakArmTorque * 100) / 100} N m peak arm torque, empty grasp reported');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -1167,7 +1167,7 @@ class MachineTendingProjectTests {
         + '${finished.finishedMass} kg / ${finished.targetMass} kg, held ${blankTravel * 1000} mm');
       println('tending robot interface: one physical CNC pass, ${coastTicks * 0.01} s spindle coast-down, '
         + '${simulation.activeSession().simulationTime()} s total');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.dispose();
       session.dispose();
       throw error;
@@ -1250,7 +1250,7 @@ class MachineTendingProjectTests {
       probe.afterSimulationStep(physics.sourceTimestampNs());
       check(probe.intruders.length == 1 && probe.intruders[0].indexOf("object 0") >= 0,
         "A small zone inside the free blank detects its confirmed two-pad contact grasp");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       probe.dispose();
       probeRuntime.dispose();
       throw error;
@@ -1386,7 +1386,7 @@ class MachineTendingProjectTests {
       function faultState():String {
         var rawDoor = "unavailable";
         try rawDoor = ("" + (mission.simulation.jointSample(cncState.parts[0].robotIndex,
-          doorJoint).get_position() * 1000)) catch (_:Dynamic) {}
+          doorJoint).get_position() * 1000)) catch (_:Exception) {}
         return 'step ${mission.stepIndex}, ${machineJoints()}, raw door $rawDoor mm, '
           + 'open ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_OPEN)}, '
           + 'closed ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_CLOSED)}, '
@@ -1784,9 +1784,9 @@ class MachineTendingProjectTests {
         'C5b machining acceptance: maximum gouge depth ${restartedDepth * 1000} mm <= 0.01 mm against CAD; volume ${restartedGouge * 1e9} mm³');
       println('tending faults: emergency stop mid-carry and mid-cut, missing part, occupied outfeed, stuck jaw '
         + 'on unclamp and clamp, door jam and air loss idle and mid-cut recovered; job finished at ${now()} s');
-    } catch (error:Dynamic) {
-      try simulation.dispose() catch (_:Dynamic) {}
-      try session.dispose() catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      try simulation.dispose() catch (_:Exception) {}
+      try session.dispose() catch (_:Exception) {}
       throw 'Tending fault scenario "$scenario": $error';
     }
     simulation.dispose();
@@ -1939,7 +1939,7 @@ class MachineTendingProjectTests {
         stopFrames: stopFrames,
         slowestStopFrameMilliseconds: slowestStopFrame * 1000
       }));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (stopGate != null) stopGate.release();
       editor.dispose();
       fonts.dispose();
@@ -2797,7 +2797,7 @@ class MachineTendingProjectTests {
         productionDeadline += timeout != null ? timeout : condition != null ? condition.timeout : 1.0;
       }
       while (!mission.finished && simulation.activeSession().simulationTime() < productionDeadline) {
-        try simulation.step() catch (error:Dynamic)
+        try simulation.step() catch (error:Exception)
           throw 'Tending production step ${mission.stepIndex}/${mission.mission.steps.length}: $error';
         // Fail at the first observed C4 miss instead of machining the remaining
         // blanks before reporting the same unchanged carry bound.
@@ -2980,10 +2980,10 @@ class MachineTendingProjectTests {
       check(normalDoorCloses == 5 && normalDoorCloseTicks > 0 && !normalDoorClosing,
         'all five normal door closes, including the final empty-machine close, keep the robot outside the zone '
         + '($normalDoorCloses closes, $normalDoorCloseTicks ticks)');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var cleanupError:Null<String> = null;
-      try simulation.dispose() catch (disposeError:Dynamic) cleanupError = '$disposeError';
-      try session.dispose() catch (disposeError:Dynamic) {
+      try simulation.dispose() catch (disposeError:Exception) cleanupError = '$disposeError';
+      try session.dispose() catch (disposeError:Exception) {
         var sessionError = '$disposeError';
         cleanupError = cleanupError == null ? sessionError : cleanupError + "; " + sessionError;
       }

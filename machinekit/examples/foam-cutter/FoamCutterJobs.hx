@@ -111,7 +111,7 @@ class FoamCutterJobs {
       try {
         foam = raw.translated(new Vector((minX + maxX) * 500, length * 500, bottom * 1000));
         raw.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         raw.close();
         throw error;
       }
@@ -127,7 +127,7 @@ class FoamCutterJobs {
       scene.wireCutting = FoamCutterHeating.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
       target.close();
       return SceneArtifact.encode(scene);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       target.close();
       throw error;
     }

@@ -42,7 +42,7 @@ import nativekit.scene.Transform;
       run();
       println("Scene collision tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Scene collision tests failed: $error');
       return 1;
     }

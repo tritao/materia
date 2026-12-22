@@ -25,7 +25,7 @@ class CabinetPlanningChecksRunner {
         world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
         if (world.colliding(0).length == 0) throw "Gauge moved into cabinet material must collide";
         world.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         world.dispose();
         throw error;
       }

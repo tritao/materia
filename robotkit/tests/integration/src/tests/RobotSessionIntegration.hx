@@ -53,7 +53,7 @@ class RobotSessionIntegration {
         || safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "old plan survived controller disconnect");
       println("robotd RKD6 minimal-device integration passed");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     first.close();
     second.close();
     runtime.dispose();
@@ -161,7 +161,7 @@ class RobotSessionIntegration {
         try {
           var hadEvent = controller.poll();
           if (!hadEvent) controller.wait(0.01);
-        } catch (_:Dynamic) {}
+        } catch (_:Exception) {}
       }
       if (controller.isConnected()) throw "robotd left the silent controller socket open after lease expiry";
       controller.close();
@@ -188,7 +188,7 @@ class RobotSessionIntegration {
         () -> safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "new lease owner could not explicitly reset the expired safety stop");
       println('robotd lease heartbeat and timeout test passed (${timeoutMs}ms)');
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     controller.close();
     replacement.close();
     runtime.dispose();
@@ -205,7 +205,7 @@ class RobotSessionIntegration {
       waitFor(first, () -> first.isReady(), "local-owner server did not greet client");
       if (first.hasControlLease()) throw "remote controller stole local behavior ownership";
       var rejected = false;
-      try first.sendJointTarget(0, 2, 1.0) catch (_:Dynamic) rejected = true;
+      try first.sendJointTarget(0, 2, 1.0) catch (_:Exception) rejected = true;
       if (!rejected) throw "remote command was accepted while local behavior owned control";
       observer.connectWithEvents(host, port, runtime.events);
       waitFor(observer, () -> observer.isReady(), "local observer did not connect");
@@ -220,7 +220,7 @@ class RobotSessionIntegration {
         () -> positionOf(observer) != afterClose,
         "denied controller disconnect stopped local behavior");
       println("robotd local behavior ownership test passed");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     first.close();
     observer.close();
     runtime.dispose();
@@ -257,7 +257,7 @@ class RobotSessionIntegration {
       var observerCommandRejected = false;
       try {
         observer.sendJointTarget(0, 1, 0.25);
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         observerCommandRejected = true;
       }
       if (!observerCommandRejected) throw "observer command was not rejected by the client lease boundary";
@@ -271,11 +271,11 @@ class RobotSessionIntegration {
         [0.0, 0.0, 0.0],
         [new robotkit.execution.TrajectorySegment(Int64.ofInt(0),
         Int64.ofInt(100000000),
-        [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])])) catch (_:Dynamic) observerPlanRejected = true;
+        [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])])) catch (_:Exception) observerPlanRejected = true;
       if (!observerPlanRejected) throw "observer plan was not rejected by the client lease boundary";
 
       var observerNormalStopRejected = false;
-      try observer.stop("observer normal stop", false) catch (_:Dynamic) observerNormalStopRejected = true;
+      try observer.stop("observer normal stop", false) catch (_:Exception) observerNormalStopRejected = true;
       if (!observerNormalStopRejected)
         throw "observer non-emergency stop was not rejected by the client lease boundary";
       // Emergency stop must remain transmissible even without a control lease.
@@ -350,11 +350,11 @@ class RobotSessionIntegration {
           "reconnected controller command did not reach runtime");
         println('robotd session test passed: observer=${sessionOf(observer)} '
           + 'controller=${oldSession} reconnect=${sessionOf(reconnect)}');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         failure = '$stage: $error';
       }
       reconnect.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$stage: $error';
     }
     controller.close();

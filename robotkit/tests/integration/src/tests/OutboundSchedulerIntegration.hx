@@ -42,7 +42,7 @@ class OutboundSchedulerIntegration {
       var scheduler = new OutboundScheduler(server, 256);
       var oldVersion = new robotkit.protocol.Hello(1, "old-client", "robotkit-v1", "observer");
       var unsupportedRejected = false;
-      try RobotProtocol.decodeHello(RobotProtocol.hello(oldVersion)) catch (_:Dynamic) unsupportedRejected = true;
+      try RobotProtocol.decodeHello(RobotProtocol.hello(oldVersion)) catch (_:Exception) unsupportedRejected = true;
       if (!unsupportedRejected) throw "old protocol version was accepted";
       scheduler.configure([]);
       if (!scheduler.shouldOffer(OutboundFamily.Camera,
@@ -53,7 +53,7 @@ class OutboundSchedulerIntegration {
         throw "unknown future subscription family changed known subscriptions";
       var invalidRate = false;
       try scheduler.configure([new StreamSubscription("camera",
-        1.0), new StreamSubscription("sensor", -1.0)]) catch (_:Dynamic) invalidRate = true;
+        1.0), new StreamSubscription("sensor", -1.0)]) catch (_:Exception) invalidRate = true;
       if (!invalidRate || !scheduler.subscribed(OutboundFamily.Sensor) || scheduler.subscribed(OutboundFamily.Camera))
         throw "invalid subscription partially replaced active configuration";
       if (scheduler.shouldOffer(OutboundFamily.Camera, "filtered", Int64.ofInt(1),
@@ -139,7 +139,7 @@ class OutboundSchedulerIntegration {
       if (receiveOne(client.borrow(),
         stream, runtime) != "essential") throw "essential frame was blocked by over-budget bulk traffic";
       println("robotd outbound scheduler latest-wins and fairness passed");
-    } catch (error:Dynamic) failure = error;
+    } catch (error:Exception) failure = error;
     subscription.dispose();
     client.close();
     var acceptedHandle = accepted;

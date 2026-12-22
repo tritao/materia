@@ -40,7 +40,7 @@ class LimitInputsTests {
     check(inputs.active(0, isTripped, isReferenced), "a plain limit trips before referencing too");
     var refused = false;
     try new JointSwitch("bad", "x", "frameX", "limit", 1, 0.5, 0.0002, 0.00002, 1, null, null, true)
-    catch (_:Dynamic) refused = true;
+    catch (_:Exception) refused = true;
     check(refused, "only a home switch can also be its end's limit");
 
     // The flag survives the model's codec; a switch without it encodes as before.

@@ -51,7 +51,7 @@ class PartRecordingTests {
 
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
-    try action() catch (error:Dynamic) message = '$error';
+    try action() catch (error:Exception) message = '$error';
     check(message != null && message.indexOf(expected) >= 0, '$what: got "$message", expected "$expected"');
   }
 

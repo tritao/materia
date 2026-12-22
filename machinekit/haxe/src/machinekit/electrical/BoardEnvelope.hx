@@ -230,7 +230,7 @@ class BoardEnvelope {
       fields.set("holes", JObject(holes));
       var footprint = PlanarRegion.section(solid.shape, (box.minZ + box.maxZ) / 2);
       try fields.set("zones",
-        zones(posed, components, poses, toBoard, box, footprint, spec, rect)) catch (error:Dynamic) {
+        zones(posed, components, poses, toBoard, box, footprint, spec, rect)) catch (error:Exception) {
         footprint.shape.close();
         throw error;
       }
@@ -272,7 +272,7 @@ class BoardEnvelope {
       }
       region.shape.close();
       return points;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       region.shape.close();
       throw error;
     }

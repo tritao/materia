@@ -62,7 +62,7 @@ class SelectionRecipe {
           hi = Selection.center(last).dot(axis);
           first.close();
           last.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           first.close();
           last.close();
           throw error;
@@ -79,7 +79,7 @@ class SelectionRecipe {
       var result = selection.all();
       selection.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       selection.close();
       throw error;
     }

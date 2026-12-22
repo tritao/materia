@@ -82,7 +82,7 @@ class ReplicationContactCad {
                   }
               }
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           for (part in parts) part.close();
           throw error;
         }
@@ -168,7 +168,7 @@ class ReplicationContactCad {
         hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
       var placed = own(PosedParts.moved(ray, hole.frame)), common = placed.shape.common(layer.shape);
       var intersects:Bool;
-      try intersects = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 catch (error:Dynamic) {
+      try intersects = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 catch (error:Exception) {
         common.close();
         throw error;
       }

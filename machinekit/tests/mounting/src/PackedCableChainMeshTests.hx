@@ -36,7 +36,7 @@ class PackedCableChainMeshTests {
         near(mesh.maximum[2], hi.get_z(), "native Z max");
         // 32 chordal bend facets approximate the native loft; account for that discretization.
         check(Math.abs(volume / body.volume() - 1) < 0.015, "native hollow volume agrees within bend discretization");
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         body.close();
         throw e;
       }

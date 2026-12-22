@@ -45,7 +45,7 @@ class HobberGERangeChecks {
         state.forwardKinematics();
         count++;
 
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         throw error;
       }
     }

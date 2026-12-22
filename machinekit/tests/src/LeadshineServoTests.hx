@@ -125,7 +125,7 @@ class LeadshineServoTests {
       != null) throw "Conflicting graphs must remain blocked";
     for (args in [{t: 0.0, c: 0.2}, {t: 10.0, c: -1.0}, {t: Math.NaN, c: 0.2}]) {
       var rejected = false;
-      try motor.mountingCutout(args.t, args.c) catch (_:Dynamic) rejected = true;
+      try motor.mountingCutout(args.t, args.c) catch (_:Exception) rejected = true;
       if (!rejected) throw "Invalid cutout accepted";
     }
     println('Leadshine: all ${names.length} variants, geometry, interfaces, ratings and recipes passed');

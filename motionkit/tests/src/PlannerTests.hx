@@ -769,7 +769,7 @@ class PlannerTests extends MotionKitTestSupport {
       policy);
     function refuses(action:() -> Void, label:String):Void {
       var rejected = false;
-      try action() catch (_:Dynamic) rejected = true;
+      try action() catch (_:Exception) rejected = true;
       check(rejected, label);
     }
     refuses(() -> {
@@ -1160,7 +1160,7 @@ class PlannerTests extends MotionKitTestSupport {
       try {
         new motionkit.trajectory.ShaperImpulses(delays, amplitudes);
         return false;
-      } catch (_:Dynamic) return true;
+      } catch (_:Exception) return true;
     }
     check(rejects([0.0, 0.01], [0.5, -0.5]) && rejects([-0.01], [1.0]) && rejects([], [])
       && rejects([for (i in 0...9) i * 0.001],
@@ -1169,7 +1169,7 @@ class PlannerTests extends MotionKitTestSupport {
     check(rejects([0.01, 0.0], [1.0, 1.0]) && rejects([0.0], [Math.POSITIVE_INFINITY]),
       "unordered delays and infinite amplitudes cannot invalidate the continuous residual bound");
     var refused = false;
-    try original.shape([impulses.delays], [impulses.amplitudes]) catch (_:Dynamic) refused = true;
+    try original.shape([impulses.delays], [impulses.amplitudes]) catch (_:Exception) refused = true;
     check(refused, "shaping needs impulses for every joint");
     // The shapers' impulses add up to one and cancel their mode (ZV exactly, MZV to 3 % at a damping of 0.1, EI to 5 %), and MZV stays low in a band around it.
     for (kind in [
@@ -1201,7 +1201,7 @@ class PlannerTests extends MotionKitTestSupport {
     try motionkit.trajectory.InputShaper.forFrequencyBand(motionkit.trajectory.InputShaper.InputShaperKind.ZV,
       10.0,
       200.0,
-      0.1) catch (_:Dynamic) bandRefused = true;
+      0.1) catch (_:Exception) bandRefused = true;
     check(bandRefused, "an impulse family that cannot suppress the requested band must be refused");
     original.dispose();
     shaped.dispose();

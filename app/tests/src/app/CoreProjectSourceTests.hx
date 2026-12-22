@@ -232,14 +232,14 @@ class CoreProjectSourceTests {
     var zeroRejected = false;
     try {
       var invalid = policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0, 0.7, 10.0, 0.0));
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       zeroRejected = true;
     }
     if (!zeroRejected) throw "A zero hardware acceleration cap must forbid motion";
     var missingRejected = false;
     try {
       var invalid = policy.rates(JointType.Revolute, new JointLimits(-1.0, 1.0));
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       missingRejected = true;
     }
     if (!missingRejected) throw "Joint-motion policy must not fabricate a mechanical speed cap";
@@ -546,10 +546,10 @@ class CoreProjectSourceTests {
         var failed = false;
         try restored.restoreLiveState(std.json.Json
           .print(std.json.JsonValue.Object(std.json.JsonObject.of(invalidFields))))
-        catch (_:Dynamic) failed = true;
+        catch (_:Exception) failed = true;
         check(failed && restored.scene == previousScene && restored.isDirty(),
           "failed restore leaves the current document intact");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         restored.dispose();
         throw error;
       }
@@ -601,7 +601,7 @@ class CoreProjectSourceTests {
       check(session.discardStaleEdits() && session.staleEdits().length == 0,
         "stale edit can be discarded through history");
       check(session.document.undo() && session.staleEdits().length == 1, "discarding stale edits is undoable");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
       println('Project source test failed during $stage');

@@ -262,7 +262,7 @@ class BendingCellTests {
       if (Math.abs(angle - target) > Math.PI / 360)
         throw 'Bending cell released angle $angle differs from $target by more than 0.5 degrees';
       println('Physical bending cell integration passed: $cycleSeconds s, angle=$angle, follow=$maximumFollow m, collisions=$collisions, joint margin=$minimumMargin');
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       simulation.dispose();
       project.dispose();
       throw 'Bending cell at step $observedStep, time $observedTime s: $failure';

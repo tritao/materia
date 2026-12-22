@@ -58,7 +58,7 @@ class BendingToolGripCheck implements GripCheck {
         hulls.push(hull);
         names.push(member.id);
         cupHulls.push(contactMembers.indexOf(member.id) >= 0);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }
@@ -125,7 +125,7 @@ class BendingToolGripCheck implements GripCheck {
                 ]));
             }
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         world.dispose();
         throw error;
       }

@@ -20,7 +20,7 @@ class RulednessTests {
 
   static function refuses(action:Void->Void, message:String):Void {
     var caught = false;
-    try action() catch (_:Dynamic) caught = true;
+    try action() catch (_:Exception) caught = true;
     check(caught, message);
   }
 
@@ -129,7 +129,7 @@ class RulednessTests {
     check(report.deviationBound - report.worstDeviation <= 3 * report.tolerance / 8 + 1e-12,
       "adaptive distance bound closes to its stated resolution and chord allowances");
     var diagnostic = "";
-    try report.requireRuled() catch (error:Dynamic) diagnostic = '$error';
+    try report.requireRuled() catch (error:Exception) diagnostic = '$error';
     check(diagnostic.indexOf("deviation") >= 0 && diagnostic.indexOf("station") >= 0,
       "non-ruled solid diagnostic names its deviation and section station");
     sphere.close();

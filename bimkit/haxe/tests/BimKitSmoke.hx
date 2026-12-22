@@ -121,15 +121,15 @@ class BimKitSmoke {
       && groundBase.elementId.value == base.id.value && groundTop.elementId.value == upper.id.value,
       "Storey contents and Level datums are persistent relationships and references");
     var invalidAggregate = false;
-    try model.aggregate(project.id, building.id) catch (_:Dynamic) invalidAggregate = true;
+    try model.aggregate(project.id, building.id) catch (_:Exception) invalidAggregate = true;
     check(invalidAggregate, "spatial aggregation validates its BIM class hierarchy");
     var invalidLevels = false;
     try model.setStoreyLevels(ground.id,
       new cadkit.parametric.ElementReference(model.cad.id, upper.id),
-      new cadkit.parametric.ElementReference(model.cad.id, base.id)) catch (_:Dynamic) invalidLevels = true;
+      new cadkit.parametric.ElementReference(model.cad.id, base.id)) catch (_:Exception) invalidLevels = true;
     check(invalidLevels, "Storey base and top Levels retain vertical ordering validation");
     var deletionBlocked = false;
-    try model.cad.removeElement(wall.id) catch (_:Dynamic) deletionBlocked = true;
+    try model.cad.removeElement(wall.id) catch (_:Exception) deletionBlocked = true;
     check(deletionBlocked && model.cad.findElement(wall.id) != null,
       "core element deletion refuses a live spatial relationship endpoint");
 
@@ -225,7 +225,7 @@ class BimKitSmoke {
     check(datedIfc == datedIfcAgain && datedIfc.indexOf(".ADDED.,$,$,$,1704164645)") >= 0,
       "IFC header and OwnerHistory timestamps are deterministic and use the same UTC instant");
     var invalidTimestamp = false;
-    try model.exportIfc("2024-02-30T03:04:05") catch (_:Dynamic) invalidTimestamp = true;
+    try model.exportIfc("2024-02-30T03:04:05") catch (_:Exception) invalidTimestamp = true;
     check(invalidTimestamp, "IFC export rejects impossible calendar dates");
     var rootGuidPattern =
       Regex.compile("^#[0-9]+=(IFCPROJECT|IFCSITE|IFCBUILDING|IFCBUILDINGSTOREY|IFCSPACE|IFCWALL|IFCSLAB|IFCWINDOW|IFCDOOR|IFCWINDOWTYPE|IFCDOORTYPE|IFCOPENINGELEMENT|IFCPROPERTYSET|IFCREL[A-Z]+)\\('([^']+)'")
@@ -347,7 +347,7 @@ class BimKitSmoke {
     check(parentId(first) == firstWall.id.value && first.localPlacement.location.plane.origin.x == 1000,
       "host coordinates derive the instance placement");
     var placementRejected = false;
-    try first.setPlacement(Placement.identity()) catch (_:Dynamic) placementRejected = true;
+    try first.setPlacement(Placement.identity()) catch (_:Exception) placementRejected = true;
     check(placementRejected, "hosted instances reject independently editable placement");
     check(model.openingsForWall(firstWall.id).length == 1,
       "host opening index is derived from authoritative relationships");
@@ -357,7 +357,7 @@ class BimKitSmoke {
     var committed = firstWall.shape().volume();
     var committedWindow = first.shape();
     var invalidResize = false;
-    try definition.setDefault("width", 2200) catch (error:Dynamic) {
+    try definition.setDefault("width", 2200) catch (error:Exception) {
       var typed:BimError = cast error;
       invalidResize = typed.message.indexOf(first.id.value) >= 0 && typed.message.indexOf(second.id.value) >= 0;
     }
@@ -365,7 +365,7 @@ class BimKitSmoke {
       && first.shape() == committedWindow && definition.input("width").defaultValue == 1200,
       "definition edits reject overlapping openings before changing committed shapes");
     var failed = false;
-    try model.moveOpening(second.id, 1500, 900) catch (error:Dynamic) {
+    try model.moveOpening(second.id, 1500, 900) catch (error:Exception) {
       var typed:BimError = cast error;
       failed = typed.message.indexOf(first.id.value) >= 0;
     }
@@ -385,7 +385,7 @@ class BimKitSmoke {
       if (previousValidator != null) previousValidator();
     };
     failed = false;
-    try model.rehostOpening(first.id, secondWall.id, 500, 700) catch (_:Dynamic) failed = true;
+    try model.rehostOpening(first.id, secondWall.id, 500, 700) catch (_:Exception) failed = true;
     model.cad.beforeRecompute = validator;
     model.cad.recompute();
     check(failed && model.relationship(first.id).wallId.value == firstWall.id.value
@@ -412,7 +412,7 @@ class BimKitSmoke {
     var fixedBody:cadkit.parametric.features.BlockFeature = cast role.body;
     fixedBody.x.set(1000);
     failed = false;
-    try model.cad.recompute() catch (_:Dynamic) failed = true;
+    try model.cad.recompute() catch (_:Exception) failed = true;
     check(failed && secondWall.shape().volume() == 5000.0 * 250 * 3000 - 1200.0 * 250 * 1500,
       "wall resizing validates hosted opening bounds before committing geometry");
     check(model.undo(), "invalid wall resize is undoable");
@@ -423,7 +423,7 @@ class BimKitSmoke {
       "wall thickness changes update opening tool depth in one transaction");
     var resizedVolume = secondWall.shape().volume();
     failed = false;
-    try model.resizeWall(secondWall.id, 1000, 300) catch (_:Dynamic) failed = true;
+    try model.resizeWall(secondWall.id, 1000, 300) catch (_:Exception) failed = true;
     check(failed && secondWall.shape().volume() == resizedVolume,
       "invalid wall resize rolls back dimensions, tools, and committed geometry");
 
@@ -435,7 +435,7 @@ class BimKitSmoke {
     var restored:BimDocument;
     try {
       restored = BimCodec.decode(BimCodec.encode(model));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var decodeError:BimError = cast error;
       throw decodeError.message;
     }
@@ -490,7 +490,7 @@ class BimKitSmoke {
     failed = false;
     try BimCodec.decode(Json.print(withField(duplicateRoot,
       "relationships",
-      JsonValue.List(duplicatedRelationships)))) catch (_:Dynamic) failed = true;
+      JsonValue.List(duplicatedRelationships)))) catch (_:Exception) failed = true;
     check(failed, "duplicate persistent relationship identities are rejected during reload");
     afterDeletion.close();
     restored.close();
@@ -534,7 +534,7 @@ class BimKitSmoke {
     var committedWindowZ = repeated.windows[0].shape().bounds().get_min().get_z();
     repeated.upper.setElevation(100);
     failed = false;
-    try repeated.model.cad.recompute() catch (_:Dynamic) failed = true;
+    try repeated.model.cad.recompute() catch (_:Exception) failed = true;
     check(failed && repeated.firstWall.shape().volume() == committedVolume
       && repeated.windows[0].shape().bounds().get_min().get_z() == committedWindowZ,
       "crossed levels preserve committed wall geometry and window placement");

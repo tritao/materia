@@ -48,17 +48,17 @@ class ScriptOwnership {
     }
     baseline = new ScriptedSetup();
     var provider = SetupScriptRegistry.provider(reference);
-    try provider().evaluate(baseline) catch (error:Dynamic) {
+    try provider().evaluate(baseline) catch (error:Exception) {
       baseline.dispose();
       throw error;
     }
-    try validateSetup(baseline, reference) catch (error:Dynamic) {
+    try validateSetup(baseline, reference) catch (error:Exception) {
       baseline.dispose();
       throw error;
     }
     configurationVersion = baseline.version;
     configurationSha256 = contentHash(baseline);
-    if (record != null) try verifyIdentity(record) catch (error:Dynamic) {
+    if (record != null) try verifyIdentity(record) catch (error:Exception) {
       baseline.dispose();
       throw error;
     }
@@ -68,11 +68,11 @@ class ScriptOwnership {
   public function reload():ScriptMaterialization {
     var candidate = new ScriptedSetup(), previous = baseline;
     var provider = SetupScriptRegistry.provider(reference);
-    try provider().evaluate(candidate) catch (error:Dynamic) {
+    try provider().evaluate(candidate) catch (error:Exception) {
       candidate.dispose();
       throw error;
     }
-    try validateSetup(candidate, reference) catch (error:Dynamic) {
+    try validateSetup(candidate, reference) catch (error:Exception) {
       candidate.dispose();
       throw error;
     }
@@ -84,7 +84,7 @@ class ScriptOwnership {
       var result = materialize();
       previous.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       baseline = previous;
       configurationVersion = previous.version;
       configurationSha256 = contentHash(previous);
@@ -107,7 +107,7 @@ class ScriptOwnership {
         || !Math.isFinite(settings.timestep) || settings.timestep <= 0) throw "Invalid overridden simulation settings";
       var scene = new EditorScene(objects, document);
       return {scene: scene, sensors: sensors, backend: settings.backend, timestep: settings.timestep};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sensors.dispose();
       throw error;
     }
@@ -135,7 +135,7 @@ class ScriptOwnership {
     var k = key(targetId, property), had = overrides.exists(k), before = overrides.get(k);
     if (had && before != null && before.kind == next.kind && before.encodedValue == next.encodedValue) return false;
     overrides.set(k, next);
-    try validateCandidate(k) catch (error:Dynamic) {
+    try validateCandidate(k) catch (error:Exception) {
       if (had) overrides.set(k, cast before);
       else overrides.remove(k);
       refreshDiagnostics();
@@ -293,7 +293,7 @@ class ScriptOwnership {
       var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
       applyOverrides(sensors, objects, settings);
       validateSensors(sensors);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (diagnostics.length == 0) diagnostics = ['$error'];
     }
     if (sensors != null) sensors.dispose();
@@ -315,7 +315,7 @@ class ScriptOwnership {
         || !Math.isFinite(object.z) || !Math.isFinite(object.width) || !Math.isFinite(object.height)
         || !Math.isFinite(object.depth) || object.width <= 0 || object.height <= 0 || object.depth <= 0
         || !Math.isFinite(object.mass) || object.mass <= 0) throw "Invalid overridden environment object";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sensors.dispose();
       throw error;
     }
@@ -539,7 +539,7 @@ class ScriptOwnership {
   static function overrideValue(item:ScriptOverrideRecord):Dynamic {
     try {
       return DocumentCodec.parseJson(item.encodedValue);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw 'Invalid ${item.property} override value: ' + '$error';
     }
   }

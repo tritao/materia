@@ -41,7 +41,7 @@ class StockComponentsChecks {
     var invalid = false;
     try {
       scan([[[interval(0, 2), interval(1, 3)]]]);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       invalid = true;
     }
     check(invalid, "overlapping intervals are rejected");
@@ -80,7 +80,7 @@ class StockComponentsChecks {
       check(StockComponents.measure(stock).length == 1, "native 0.5 mm onion skin retains the part");
       stock.dispose();
       snapshot.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       snapshot.dispose();
       throw error;

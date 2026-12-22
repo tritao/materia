@@ -417,7 +417,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       profileLoadEnd("snapshot", phaseStarted);
       phaseStarted = profileLoadStart();
       var nextSpatial:SpatialIndex;
-      try nextSpatial = SpatialIndex.create(nextSnapshot) catch (error:Dynamic) {
+      try nextSpatial = SpatialIndex.create(nextSnapshot) catch (error:Exception) {
         nextSnapshot.dispose();
         throw error;
       }
@@ -429,7 +429,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       previousSnapshot.dispose();
       profileLoadEnd("spatialIndex", phaseStarted);
       if (extrusionPlacement.refresh()) publish();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (session in cadSessions) session.close();
       cadSessions = new Map();
       spatial.dispose();
@@ -566,11 +566,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
           meshSnapshot));
         if (session != null) cadSessions.set(id, session);
         profileLoadEnd("applicationBookkeeping", phaseStarted);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         transaction.dispose();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (session != null) session.close();
       throw error;
     }
@@ -661,7 +661,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var commitStarted = profileLoadStart();
       transaction.commit();
       profileLoadEnd("transactionCommit", commitStarted);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -898,7 +898,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var best:Null<String> = null, bestDistance = radius;
     for (point in sketch.points()) {
       var at = [point.x, point.y];
-      if (solution != null) try at = solution.point(point.id) catch (_:Dynamic) {}
+      if (solution != null) try at = solution.point(point.id) catch (_:Exception) {}
       var d = Math.sqrt((at[0] - x) * (at[0] - x) + (at[1] - y) * (at[1] - y));
       if (d <= bestDistance) {
         best = point.id;
@@ -964,7 +964,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function supportSelectionForFace(support:Shape, face:Shape, normal:Vector):Null<SelectionRecipe> {
     var recipe = new SelectionRecipe("face", "plane", normal, "max", normal, 1, 0.000001);
     var matches:Array<Shape>;
-    try matches = recipe.resolve(support) catch (_:Dynamic) return null;
+    try matches = recipe.resolve(support) catch (_:Exception) return null;
     var isSelectedFace = matches.length == 1 && matches[0].sameAs(face);
     for (match in matches) match.close();
     return isSelectedFace ? recipe : null;
@@ -1355,7 +1355,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       replacement = sketch.resolveSupportFace(fingerprint);
       resolved = true;
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     if (replacement != null) replacement.close();
     return resolved;
   }
@@ -1463,7 +1463,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
           if (1.0 - Math.abs(direction.dot(Vector.Z())) <= 0.000001) count++;
         }
         edge.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         edge.close();
         throw error;
       }
@@ -1486,7 +1486,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         if (publishAsOutput) owner.document.setOutputTracked(feature);
         owner.document.recompute();
         transaction.commit();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         transaction.cancel();
         throw error;
       }
@@ -1497,7 +1497,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         owner.document.setOutputTracked(previousOutput);
         owner.document.recompute();
         transaction.commit();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         transaction.cancel();
         throw error;
       }
@@ -1516,7 +1516,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (index == null) return null;
     try {
       return requireCadSession(id).document.featureAt(index);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       return null;
     }
   }
@@ -1562,7 +1562,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (supplier != null) model.setSupplierProduct(supplier);
       graph = model.encode();
       dimensions = model.sceneDimensions();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       throw error;
     }
@@ -1612,7 +1612,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (slotMate != null) model.setSlotMate(slotMate);
       graph = model.encode();
       dimensions = model.sceneDimensions();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       throw error;
     }
@@ -1648,7 +1648,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       graph = imported.encode();
       dimensions = imported.sceneDimensions();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       imported.close();
       throw failure;
     }
@@ -1856,7 +1856,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
           var brokenBefore = owner.document.brokenReferences();
           try {
             redo(owner);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             for (reference in owner.document.brokenReferences()) {
               if (reference.state != ReferenceState.Ambiguous
                 || reference.candidates().length == 0 || brokenBefore.indexOf(reference) >= 0) continue;
@@ -1906,11 +1906,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       return feature.topologyReferenceAt(activeChoice.referenceIndex);
     }
     // Clear what the failed attempt left behind, then apply the edit, retargeting the reference where it is ambiguous.
-    try requireCadSession(activeChoice.id).perform(activeChoice.undo) catch (_:Dynamic) {}
+    try requireCadSession(activeChoice.id).perform(activeChoice.undo) catch (_:Exception) {}
     return applyCadEdit(activeChoice.id, activeChoice.label, owner -> {
       try {
         activeChoice.redo(owner);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         var reference = referenceIn(owner);
         if (reference.state != ReferenceState.Ambiguous) throw error;
         reference.retarget(replacement);
@@ -1930,7 +1930,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       requireCadSession(choice.id).perform(choice.undo);
       syncCadSession(choice.id);
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
   }
 
   /** Set any feature's named parameter (`slot.x`, `block.x`) as one undoable edit. */
@@ -1982,7 +1982,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var priorIndex = selectedCadFaceIndex;
       var index = -1;
       try index = remapSelectedCadFace(session,
-        selectedCadFace, fingerprint) catch (_:Dynamic) clearSelectedCadFace();
+        selectedCadFace, fingerprint) catch (_:Exception) clearSelectedCadFace();
       if (index < 0) clearSelectedCadFace();
       if (priorIndex != index) {
         selection.changed(this);
@@ -2029,7 +2029,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       selection.selectedCadFaceFingerprint = currentFingerprint;
       session.selectedTopology = currentFingerprint;
       return index;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       currentFace.close();
       throw error;
     }
@@ -2046,7 +2046,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       selection.selectedCadFaceX = x;
       selection.selectedCadFaceY = y;
       session.selectedTopology = fingerprint;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }
@@ -2113,7 +2113,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       transaction.setName(runtimeFor(id).node, label);
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -2247,7 +2247,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       for (update in changed) transaction.setTransform(update.runtime.node,
         objectTransform(update.x, update.y, update.z, update.rotation));
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -2574,7 +2574,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       var feature = requireCadSession(selectedId).document.featureAt(index);
       return feature.active && (feature is ConstrainedSketchFeature);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       return false;
     }
   }
@@ -2739,7 +2739,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         if (shape == null) throw "CAD output has no evaluated faces";
         var face = shape.subshape(CadKit.ShapeKind.Face, index);
         installSelectedCadFace(session, face, index, hit.worldX() - item.x, hit.worldY() - item.y);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         clearSelectedCadFace();
       }
     }
@@ -2768,14 +2768,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var node = info(id).worldTransform();
       point = SelectionReference.localPointMm([for (i in 0...16) node.element(i)], hit.worldX(), hit.worldY(),
         hit.worldZ());
-    } catch (error:Dynamic) {}
+    } catch (error:Exception) {}
     var name:Null<String> = null;
     if (isCadKind(item.kind)) try {
       var output = requireCadSession(id).document.outputFeatureOrNull();
       var shape = output == null ? null : output.currentShape();
       if (shape != null
         && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
-    } catch (error:Dynamic) {}
+    } catch (error:Exception) {}
     return new PickedFace(index, point, name);
   }
 
@@ -2888,7 +2888,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       transaction.setTransform(runtime.node, current);
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -2947,7 +2947,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       transaction.setVisibility(runtimeFor(id).node, app.editor.SceneVisibility.shown(visible, item.hiddenBy));
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -2983,7 +2983,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         failIfInjected("prepare.existing-geometry");
         failIfInjected("prepare.existing-object");
         changes = transaction.commitWithChanges();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         transaction.dispose();
         if (geometry != null) geometry.dispose();
         throw error;
@@ -3080,7 +3080,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       transaction.setMaterial(runtime.node, material);
       failIfInjected("prepare.existing-material");
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       if (material != null) material.dispose();
       throw error;
@@ -3143,7 +3143,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         var visual = new WorkerVisual(scene, runtimeFor(item.id).node, worker.asset);
         workerVisuals.set(item.id, visual);
         for (node in visual.nodes()) bridge.mapNode(node, item.id);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         // A missing asset leaves the authored worker and its selection proxy editable.
         failedWorkerVisualAssets.set(item.id, worker.asset);
         println('materia: worker ${item.id} preview failed: $error');
@@ -3240,7 +3240,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** A reference dimension's measured value in the draft's solution (its stored value until it has one). */
   function measuredDimension(constraintId:String):Float {
     var solution = sketchController.solution();
-    if (solution != null) try return solution.measured(constraintId) catch (_:Dynamic) {}
+    if (solution != null) try return solution.measured(constraintId) catch (_:Exception) {}
     return sketchConstraint(constraintId).value;
   }
 
@@ -3655,7 +3655,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var updated:Array<NodeId> = [];
     try {
       for (id => data in changed) updateRuntimeGeometry(id, data, updated);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       // Keep derived caches consistent with any geometry already accepted by SceneKit.
       if (updated.length > 0) publishRuntimeNodes(updated);
       throw error;
@@ -3680,7 +3680,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       setGeometryData(geometry, data);
       transaction.setGeometry(runtime.node, geometry);
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       if (geometry != null) geometry.dispose();
       throw error;
@@ -3707,7 +3707,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (parts != null) for (node in parts.nodes) transaction.destroyNode(node);
       if (original != null) transaction.setGeometry(runtime.node, original);
       changes = transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -3750,7 +3750,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
           try {
             for (node in parts.nodes) transaction.destroyNode(node);
             queueRenderChanges(transaction.commitWithChanges());
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             transaction.dispose();
             throw error;
           }
@@ -3814,7 +3814,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         open.setGeometry(node, geometry);
         open.setMaterial(node, runtime.material);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (transaction != null) transaction.dispose();
       for (part in created) part.geometry.dispose();
       throw error;
@@ -3846,7 +3846,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     try {
       transaction.setTransform(node, transform);
       transaction.commit();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.dispose();
       throw error;
     }
@@ -4000,7 +4000,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     pendingRenderChanges = null;
     var sketchEdit = activeSketchEdit;
     if (sketchEdit != null) {
-      try sketchEdit.cancel() catch (_:Dynamic) {}
+      try sketchEdit.cancel() catch (_:Exception) {}
       activeSketchEdit = null;
       activeSketchObjectId = null;
       sketchEditPlaneValue = null;

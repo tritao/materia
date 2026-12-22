@@ -82,7 +82,7 @@ class ReplicationContactTests {
       "source-derived replication layer has exact finite CAD contact coverage");
     var steel = insert.geometry();
     try near(steel.volume(),
-      40 * 30 * 20, "replication layer is not silently added to the steel") catch (error:Dynamic) {
+      40 * 30 * 20, "replication layer is not silently added to the steel") catch (error:Exception) {
       steel.close();
       throw error;
     }
@@ -210,12 +210,12 @@ class ReplicationContactTests {
       var invalid = F.identity(), error = "";
       invalid.qw = 0;
       try machinekit.tooling.PlanarContactCad.coverage(master,
-        F.identity(), target, invalid) catch (failure:Dynamic) error = '$failure';
+        F.identity(), target, invalid) catch (failure:Exception) error = '$failure';
       check(error.indexOf("finite position and unit rotation") >= 0,
         "invalid reference frames are rejected before native contact operations");
       check(master.valid() && target.valid(), "coverage borrows and preserves its source solids");
       near(master.volume(), 200, "borrowed master remains usable after repeated checks");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

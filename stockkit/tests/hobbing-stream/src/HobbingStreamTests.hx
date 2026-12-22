@@ -51,13 +51,13 @@ class HobbingStreamTests {
         worker.wait();
         var mesh = worker.take();
         if (mesh == null || mesh.triangleCount == 0) throw "missing ring preview";
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         worker.dispose();
         throw e;
       }
       worker.dispose();
       println('Hobbing stream: HB3 difference ${worst*1000} um; ${stream.passes} exact windows; peak ${stream.peakFrames} samples; ${actual.bytes()} bytes');
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       forces.dispose();
       sweep.dispose();
       actual.dispose();

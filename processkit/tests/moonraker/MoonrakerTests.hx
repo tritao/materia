@@ -73,17 +73,17 @@ class MoonrakerTests {
     var chunked = new HttpFrameStream();
     chunked.feed(Bytes.ofString("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"));
     var refused = false;
-    try chunked.nextResponse() catch (_:Dynamic) refused = true;
+    try chunked.nextResponse() catch (_:Exception) refused = true;
     check(refused, "chunked transfer coding is refused");
     var huge = new HttpFrameStream();
     huge.feed(Bytes.ofString("HTTP/1.1 200 OK\r\nContent-Length: 999999999999\r\n\r\n"));
     refused = false;
-    try huge.nextResponse() catch (_:Dynamic) refused = true;
+    try huge.nextResponse() catch (_:Exception) refused = true;
     check(refused, "a length beyond the limit is refused");
     var garbled = new HttpFrameStream();
     garbled.feed(Bytes.ofString("NOT HTTP\r\n\r\n"));
     refused = false;
-    try garbled.nextResponse() catch (_:Dynamic) refused = true;
+    try garbled.nextResponse() catch (_:Exception) refused = true;
     check(refused, "a status line that is not HTTP is refused");
   }
 
@@ -169,17 +169,17 @@ class MoonrakerTests {
     var refused = false;
     var reserved = new WebSocketReader();
     reserved.feed(fromHex("c10548656c6c6f"));
-    try reserved.next() catch (_:Dynamic) refused = true;
+    try reserved.next() catch (_:Exception) refused = true;
     check(refused, "a reserved bit is refused");
     refused = false;
     var orphan = new WebSocketReader();
     orphan.feed(fromHex("800148"));
-    try orphan.next() catch (_:Dynamic) refused = true;
+    try orphan.next() catch (_:Exception) refused = true;
     check(refused, "a continuation with nothing to continue is refused");
     refused = false;
     var huge = new WebSocketReader();
     huge.feed(fromHex("827f0000000100000000"));
-    try huge.next() catch (_:Dynamic) refused = true;
+    try huge.next() catch (_:Exception) refused = true;
     check(refused, "a frame beyond the limit is refused");
   }
 
@@ -217,11 +217,11 @@ class MoonrakerTests {
       && kept.bed.target == 60 && kept.progress == 0.42 && kept.filename == "tab.gcode",
       "what a later reply leaves out keeps the last value, not zero");
     var refused = false;
-    try MoonrakerStatus.parse(Json.parse('{"error":{"message":"no"}}').unwrap()) catch (_:Dynamic) refused = true;
+    try MoonrakerStatus.parse(Json.parse('{"error":{"message":"no"}}').unwrap()) catch (_:Exception) refused = true;
     check(refused, "a reply with no status is refused");
     refused = false;
     try MoonrakerStatus.parse(Json.parse('{"result":{"status":{"motion_report":{"live_position":"here"}}}}').unwrap())
-    catch (_:Dynamic) refused = true;
+    catch (_:Exception) refused = true;
     check(refused, "a position that is not a list is refused");
   }
 
@@ -317,7 +317,7 @@ class MoonrakerTests {
     check(fake.scripts.length == 0 && fake.restarts == 0,
       "import sends no movement, shaper changes or firmware writes");
     var unsafe = false;
-    try client.downloadFile("config", "../outside.csv", _ -> {}) catch (_:Dynamic) unsafe = true;
+    try client.downloadFile("config", "../outside.csv", _ -> {}) catch (_:Exception) unsafe = true;
     check(unsafe, "artifact path cannot escape the named Moonraker root");
 
     // An upload that starts a print: a file large enough to cross several reads.

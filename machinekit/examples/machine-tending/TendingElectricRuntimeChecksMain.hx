@@ -65,7 +65,7 @@ class TendingElectricRuntimeChecksMain {
           || profile.registration.extraction == null || profile.registration.extraction.numericalPenetrationLimitMm
           != 0.001) throw "Vise regrasp needs bounded observed registration, with hardware qualification withheld";
         var rejected = false;
-        try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Dynamic) rejected = true;
+        try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Exception) rejected = true;
         if (!rejected) throw "Registered grasp was flattened into ordinary waypoint playback";
       }
       if (outgoing[0].stockOwner == "tool" && (outgoing[0].kind != "guardedJointEdge"

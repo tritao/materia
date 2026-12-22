@@ -99,7 +99,7 @@ class ProgramPlanner {
         blocks.finish(nextPlanId);
         fixedPlans = true;
         stopped = true;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (block in owned) for (plan in block.plans) plan.dispose();
         throw error;
       }
@@ -114,7 +114,7 @@ class ProgramPlanner {
     var compilation:ProgramPlanningWork;
     var preparedAt = std.time.Clock.unixTime();
     try compilation = workerCompiler.begin(program, initialQ, firstPlanId, firstOp, sink);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       dispose();
       throw error;
     }
@@ -127,7 +127,7 @@ class ProgramPlanner {
     cooperative = compilation;
     #else
     try Thread.spawn("ProgramPlanner", () -> self.work(compilation))
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       // Registration and source ownership precede thread launch. A refused
       // launch must retire both, just as a completed worker does.
       finishCompilation(compilation);
@@ -260,7 +260,7 @@ class ProgramPlanner {
         var more = advanceCompilation(compilation);
         if (!more) break;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       deliver(Failed('$error'));
     }
     finishCompilation(compilation);
@@ -308,7 +308,7 @@ class ProgramPlanner {
     if (!required && secondsAhead() >= lookaheadSeconds) return;
     try {
       if (!advanceCompilation(compilation)) finishCompilation(compilation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       deliver(Failed('$error'));
       finishCompilation(compilation);
     }

@@ -56,7 +56,7 @@ import nativekit.scene.SceneView;
       check(scene.revision == content && scene.fullReconciliationCount == reconciliations
         && scene.spatialFullRebuildCount == spatialRebuilds && scene.takeRenderChanges() == null,
         "selection does not rebuild scene content or renderer resources");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       renderer.dispose();
       scene.dispose();
       throw error;

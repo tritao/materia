@@ -240,7 +240,7 @@ class PrinterKlipperTests {
 
     // The reader refuses what is not a config.
     var refused = false;
-    try KlipperConfig.parse("step_pin: PA0") catch (_:Dynamic) refused = true;
+    try KlipperConfig.parse("step_pin: PA0") catch (_:Exception) refused = true;
     check(refused, "a key outside any section is refused");
 
     // The export directory: the config, the pins and the bracket as Klipper G-code.

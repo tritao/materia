@@ -20,7 +20,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       run();
       println("Sketch panel tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Sketch panel tests failed: $error');
       return 1;
     }

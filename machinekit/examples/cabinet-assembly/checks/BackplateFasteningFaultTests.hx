@@ -23,7 +23,7 @@ class BackplateFasteningFaultTests {
     var sequence = new CabinetControllerSequence(owner, jobs[2].screw);
     try {
       var failure:Null<String> = null;
-      try sequence.run() catch (error:Dynamic) failure = '${error}';
+      try sequence.run() catch (error:Exception) failure = '${error}';
       check(failure != null && failure.indexOf("no screw") >= 0, 'Missing later-module screw must refuse: $failure');
       check(sequence.results.length == 2 && sequence.modeledSeconds > 0,
         "Only the preceding two actual fasteners may complete");
@@ -37,7 +37,7 @@ class BackplateFasteningFaultTests {
       println('Backplate missing-third-screw refusal preserved two attachments at ${sequence.planner.timeSeconds} planning seconds.');
       sequence.dispose();
       owner.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sequence.dispose();
       owner.dispose();
       throw error;

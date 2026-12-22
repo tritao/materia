@@ -23,7 +23,7 @@ class SketchRegionsSmoke {
       var result = geometry.regions();
       geometry.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

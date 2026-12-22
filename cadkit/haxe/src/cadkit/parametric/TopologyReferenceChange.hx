@@ -41,7 +41,7 @@ class TopologyReferenceChange implements DocumentChange {
     }
     try {
       reference.restore(topology, fingerprint, target);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (topology != null) topology.close();
       throw error;
     }

@@ -375,10 +375,11 @@ class ModelCodecAndImportTests {
         entry.name == "schemaVersion" ? std.json.JsonValue.Integer(std.Int64.ofInt(version)) : entry.value)
     ]));
     var oldProfileError = "";
-    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(0)) catch (error:Dynamic) oldProfileError =
+    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(0)) catch (error:Exception) oldProfileError =
       '$error';
     var futureProfileError = "";
-    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(99)) catch (error:Dynamic) futureProfileError =
+    try robotkit.profile.RobotProfileCodec.fromRecord(withSchemaVersion(99)) catch (error:Exception)
+      futureProfileError =
       '$error';
     check(oldProfileError == "Unsupported RobotProfile schema version" && futureProfileError == oldProfileError,
       "all unsupported profile versions have one rejection message");
@@ -727,7 +728,7 @@ class ModelCodecAndImportTests {
     model.addEncoder(robotkit.model.Encoder.perRevolution("shaft",
       "turn", robotkit.model.EncoderKind.Incremental, 1.0));
     var duplicated = false;
-    try RobotModelCodec.encode(model) catch (_:Dynamic) duplicated = true;
+    try RobotModelCodec.encode(model) catch (_:Exception) duplicated = true;
     check(duplicated, "a duplicate encoder id is refused");
     model.encoders.pop();
 
@@ -749,7 +750,7 @@ class ModelCodecAndImportTests {
       "its position is within half a count of the joint's");
     var invalid = false;
     try new robotkit.model.Encoder("bad",
-      "turn", robotkit.model.EncoderKind.Incremental, 0.0) catch (_:Dynamic) invalid = true;
+      "turn", robotkit.model.EncoderKind.Incremental, 0.0) catch (_:Exception) invalid = true;
     check(invalid, "an encoder needs a resolution");
   }
 

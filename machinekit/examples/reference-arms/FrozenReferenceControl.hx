@@ -19,7 +19,7 @@ class FrozenReferenceControl {
     var build = DIRECTORY + "/build/reference-control";
     if (!std.fs.Files.metadata(build).isOk()) std.fs.Files.createDirectory(build).unwrap();
     var stub = new ERobDriveStub(), denied = false;
-    try ERobDriveStub.requireHardwareReady(profile) catch (_:Dynamic) denied = true;
+    try ERobDriveStub.requireHardwareReady(profile) catch (_:Exception) denied = true;
     check(denied, "Uncommissioned profile reached hardware");
     stub.configure(6);
     stub.command(0.0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
@@ -27,7 +27,7 @@ class FrozenReferenceControl {
     try stub.command(0.0,
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch (_:Dynamic) rejected = true;
+      [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch (_:Exception) rejected = true;
     check(rejected, "Stub accepted stale command");
     stub.close();
     if (std.process.Environment.arguments().indexOf("--replay-approved") >= 0) {

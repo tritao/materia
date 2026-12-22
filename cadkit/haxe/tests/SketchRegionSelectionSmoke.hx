@@ -52,7 +52,7 @@ class SketchRegionSelectionSmoke {
     document.setOutput(extrusion);
     // The default takes closed loops and refuses curves that overlap.
     var refused = false;
-    try document.recompute() catch (_:Dynamic) refused = true;
+    try document.recompute() catch (_:Exception) refused = true;
     expect(refused, "overlapping circles are an error by default");
     feature.selectRegions(names(feature.availableRegions(), false, true));
     near(volume(document), LENS * 2, "the lens, extruded", 1e-4);
@@ -118,7 +118,7 @@ class SketchRegionSelectionSmoke {
     // Pull the circles apart until they no longer meet: the lens is gone, and the error says what is left.
     gap.set(12);
     var message = "";
-    try document.recompute() catch (error:Dynamic) message = '$error';
+    try document.recompute() catch (error:Exception) message = '$error';
     expect(message.indexOf("no longer exists") >= 0 && message.indexOf(lensName[0]) >= 0,
       "a vanished region is reported by name: " + message);
     expect(message.indexOf("the sketch has") >= 0, "with the regions it has now: " + message);

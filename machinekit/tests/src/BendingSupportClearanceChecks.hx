@@ -39,7 +39,7 @@ class BendingSupportClearanceChecks {
           if (hit == null || (hit.a != wanted && hit.b != wanted) || hit.required != margin)
             throw 'Support working policy lost its selected member or margin: cupGap=${test.cupGap} column=${test.column} barGap=${test.barGap} working=${test.working} expected=${test.expected}';
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         world.dispose();
         throw error;
       }

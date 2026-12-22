@@ -273,7 +273,7 @@ class MachineAssemblyDescriptionTests {
       var wrong = new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
         new machinekit.power.AcRmsVoltage(230), 50),
         new machinekit.power.DcCurrent(20));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       wrongMains = true;
     }
     if (!wrongMains) throw "A three-phase rectifier accepted single-phase mains";
@@ -286,7 +286,7 @@ class MachineAssemblyDescriptionTests {
     MotorDriver.validateVoltage(highDriver.rating, dc.voltage);
     var wrongBus = false;
     try MotorDriver.validateVoltage(highDriver.rating, new machinekit.power.DcVoltage(310));
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       wrongBus = true;
     }
     if (!wrongBus) throw "A 400 V class amplifier accepted a 200 V class DC bus";
@@ -308,7 +308,7 @@ class MachineAssemblyDescriptionTests {
       lowLoad.check(new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)),
         new machinekit.power.DcVoltage(48),
         "lv");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       lowRejected = true;
     }
     if (!lowRejected || lowLoad.peakPower > 800 || lowLoad.regenerativePower
@@ -344,7 +344,7 @@ class MachineAssemblyDescriptionTests {
       var rejected = false;
       try {
         var invalid = definition(bank(bad.current, bad.regeneration));
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         rejected = true;
       }
       if (!rejected) throw "A shared supply accepted excessive servo power or regeneration";
@@ -359,21 +359,21 @@ class MachineAssemblyDescriptionTests {
     var undercurrent = false, undervoltage = false;
     try {
       load.check(driver, new machinekit.power.DcVoltage(310), "z");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       undercurrent = true;
     }
     try {
       load.check(new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)),
         new machinekit.power.DcVoltage(48),
         "z");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       undervoltage = true;
     }
     if (!undercurrent || !undervoltage) throw "Servo winding current and back-EMF constraints were not enforced";
     var noRoot = false;
     try {
       var invalid = new machinekit.motion.LeadScrewThread(Ball, 16, 5);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       noRoot = true;
     }
     if (!noRoot) throw "An unspecified ball race root was silently guessed";
@@ -518,7 +518,7 @@ class MachineAssemblyDescriptionTests {
       var oldRejected = false;
       var oldVersion:machinekit.assembly.MachineAssemblyDescription.DescriptionVersion = {schemaVersion: version};
       var oldText = std.wire.JsonWire.encode(oldVersion);
-      try MachineAssembly.decode(oldText) catch (error:Dynamic) oldRejected =
+      try MachineAssembly.decode(oldText) catch (error:Exception) oldRejected =
         '$error'.indexOf('expected v${MachineAssembly.SCHEMA_VERSION}') >= 0;
       if (!oldRejected) throw 'The v$version machine schema needs a clear rejection';
     }
@@ -692,7 +692,7 @@ class MachineAssemblyDescriptionTests {
       1e-3);
     near(long.criticalSpeed(Fixed, Free, 300) * rpm, 4 * 706.1, "as does a support halfway", 1e-3);
     var caught = false;
-    try long.criticalSpeed(Free, Free) catch (error:Dynamic) caught = true;
+    try long.criticalSpeed(Free, Free) catch (error:Exception) caught = true;
     if (!caught) throw "A screw with both ends free has nothing to hold it";
 
     var assembly = new MachineAssembly();
@@ -772,7 +772,7 @@ class MachineAssemblyDescriptionTests {
     if (driveRecord == null
       || driveRecord.near != Fixed || driveRecord.far != Free) throw "The drive records how its screw is held";
     caught = false;
-    try assembly.supportScrew("lead", Free, Free) catch (error:Dynamic) caught = true;
+    try assembly.supportScrew("lead", Free, Free) catch (error:Exception) caught = true;
     if (!caught) throw "Two free ends are refused";
 
     // A GT2 belt's stiffness: EA from its width, over the strand and the rest of the loop.
@@ -840,7 +840,7 @@ class MachineAssemblyDescriptionTests {
       < 0) throw "A rebuilt coupling warns about the transmission whose stored snapshot changed";
     var readOnly = false;
     try assembly.addCoupling("belt",
-      "turn", "pulley-turn", 2) catch (error:Dynamic) readOnly = '$error'.indexOf("read-only") >= 0;
+      "turn", "pulley-turn", 2) catch (error:Exception) readOnly = '$error'.indexOf("read-only") >= 0;
     if (!readOnly) throw "A transmission-owned coupling must reject edits by id";
     near(term(changed("belt-part", "width", SavedValue.Number(12)), "belt").stiffness,
       2 * attachedStiffness,
@@ -880,7 +880,7 @@ class MachineAssemblyDescriptionTests {
       "non-belt transmission damping survives saved assembly reconstruction");
     var invalidDamping = false;
     try assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, State(-1.0))
-    catch (error:Dynamic) invalidDamping = '$error'.indexOf("damping ratio") >= 0;
+    catch (error:Exception) invalidDamping = '$error'.indexOf("damping ratio") >= 0;
     if (!invalidDamping) throw "Negative transmission damping was accepted";
     near(term(assembly, "lead").dampingRatio, 1.0, "a rejected damping edit leaves the drive unchanged");
     assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, Clear);
@@ -1046,7 +1046,7 @@ class MachineAssemblyDescriptionTests {
       || prefixedMotor.microsteps != 32) throw "Included motor and driver references must retain their prefix";
     near(prefixedMotor.maxEffort, derated.maxEffort, "inclusion resolves the same current-limited torque");
     var rejectedDriver = false;
-    try assembly.addMotor("bad-driver", "turn", "motor", "base") catch (_:Dynamic) rejectedDriver = true;
+    try assembly.addMotor("bad-driver", "turn", "motor", "base") catch (_:Exception) rejectedDriver = true;
     if (!rejectedDriver) throw "A non-driver member cannot supply an actuator";
     assembly.addComponent("wrong-family",
       new MotorDriver("GENERIC-SERVO-AMP",
@@ -1055,10 +1055,10 @@ class MachineAssemblyDescriptionTests {
       new machinekit.power.DcVoltage(24)));
     rejectedDriver = false;
     try assembly.addMotor("bad-family", "turn", "motor",
-      "wrong-family") catch (error:Dynamic) rejectedDriver = '$error'.indexOf("different drive families") >= 0;
+      "wrong-family") catch (error:Exception) rejectedDriver = '$error'.indexOf("different drive families") >= 0;
     if (!rejectedDriver) throw "Motor and driver families must match";
     rejectedDriver = false;
-    try driverChanged(3, 24, 16) catch (_:Dynamic) rejectedDriver = true;
+    try driverChanged(3, 24, 16) catch (_:Exception) rejectedDriver = true;
     if (!rejectedDriver) throw "Driver current above the motor's rating must be rejected";
     if (actuatorsOf(definition(assembly)).length
       != 1) throw "Rejected bindings must leave the original actuator intact";
@@ -1182,7 +1182,7 @@ class MachineAssemblyDescriptionTests {
       || hosted[0].joint != "cell/turn" || actuatorsOf(definition(host))[0].encoder
       != "cell/closed-encoder") throw "An included assembly's encoder is prefixed with it";
     var rejected = false;
-    try railed.addEncoder("bad", "slide", "base") catch (_:Dynamic) rejected = true;
+    try railed.addEncoder("bad", "slide", "base") catch (_:Exception) rejected = true;
     if (!rejected) throw "A part that is not an encoder cannot read a joint";
     // Rebuilt with the NEMA 17 in the motor's place, the actuator follows the motor.
     var description:MachineAssemblyDescription =
@@ -1280,7 +1280,7 @@ class MachineAssemblyDescriptionTests {
     }
     if (victim == null) throw "Assembly member is not an instance";
     var missing = false;
-    try document.removeElement(victim.id) catch (error:Dynamic) missing =
+    try document.removeElement(victim.id) catch (error:Exception) missing =
       '$error'.indexOf("target of relationship") >= 0;
     if (!missing) throw "Deleting a joint endpoint silently discarded a relationship";
     document.close();
@@ -1469,10 +1469,10 @@ class MachineAssemblyDescriptionTests {
       belt.clampDistance(0, middleX, middleY),
       "clamp span follows the physical connector");
     var wrapRejected = false;
-    try belt.clampDistanceAt(run.startX, run.startY) catch (error:Dynamic) wrapRejected = true;
+    try belt.clampDistanceAt(run.startX, run.startY) catch (error:Exception) wrapRejected = true;
     if (!wrapRejected) throw "A clamp on a pulley wrap must be rejected";
     var missingRejected = false;
-    try belt.clampDistanceAt(middleX, middleY + 3) catch (error:Dynamic) missingRejected = true;
+    try belt.clampDistanceAt(middleX, middleY + 3) catch (error:Exception) missingRejected = true;
     if (!missingRejected) throw "A clamp outside straight spans must be rejected";
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
@@ -1588,7 +1588,7 @@ class MachineAssemblyDescriptionTests {
     close(statedSpring, 12, "reduction honors stated stiffness");
     var wrong = false;
     try TimingBelt.reduction(belt,
-      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (error:Dynamic) wrong = true;
+      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (error:Exception) wrong = true;
     if (!wrong) throw "Belt reduction accepted different tooth profiles";
     assembly.addComponent("disconnected-terminal", new TestPowerPass());
     assembly.connectPorts("disconnected-feed", "disconnected-terminal", "output", "amplifier", "power");

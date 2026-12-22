@@ -47,7 +47,7 @@ class ParametricFlange {
         holes: holes,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -63,7 +63,7 @@ class ParametricFlange {
       document.parameter("bolts.count").set(boltCount);
       document.parameter("bolts.circle-radius").set(boltCircleRadius);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

@@ -20,7 +20,7 @@ class InsertStageTests {
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
   static function rejects(fn:Void->Void, expected:String):Void {
     var error = "";
-    try fn() catch (e:Dynamic) error = '$e';
+    try fn() catch (e:Exception) error = '$e';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
   public static function main():Void run();
@@ -292,7 +292,7 @@ class InsertStageTests {
       near(postRaw.volume(), postWitness.volume(), "future bore is solid steel during casting at its actual location");
       near(postService.volume(), 0, "future bore exists after drilling in service");
       near(preRaw.volume(), 0, "declared pre-cast bore already exists at its own location");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       throw error;
     }

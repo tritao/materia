@@ -9,7 +9,7 @@ class FasteningPhaseTests {
   }
   static function refuses(action:Void->Void):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, "Invalid phase must refuse");
   }
   public static function main():Void run(false);
@@ -87,7 +87,7 @@ class FasteningPhaseTests {
       println('Fastening phases${relocate ? " with observed fixture relocation" : ""}: twenty-job source, two actual controller phases, atomic preflight faults and retained recipe/canonical attachments passed at ${owner.cell.timeSeconds} planning seconds.');
       sequence.dispose();
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (sequence != null) sequence.dispose();
       assembly.dispose();
       throw error;

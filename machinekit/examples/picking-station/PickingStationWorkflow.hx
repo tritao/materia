@@ -72,7 +72,7 @@ class PickingStationWorkflow {
           return usage();
       }
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       _ = std.io.Stdio.stderr().writeText("Picking-station sheet workflow: " + '$error' + "\n");
       return 1;
     }

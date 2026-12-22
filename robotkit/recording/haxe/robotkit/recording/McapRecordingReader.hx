@@ -117,7 +117,7 @@ class McapRecordingReader {
         if (entry == null) break;
         recording.ingest(entry);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       reader.close();
       throw error;
     }

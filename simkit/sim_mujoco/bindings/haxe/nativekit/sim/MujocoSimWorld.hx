@@ -27,7 +27,7 @@ class MujocoSimWorld {
     // its only other supported level. Keep world-only checks in the guard.
     var actual = options != null && options.fidelity == SimulationFidelity.Ideal
       ? SimulationFidelity.Ideal : SimulationFidelity.Physical;
-    try SimulationAcceptance.observe(actual) catch (error:Dynamic) {
+    try SimulationAcceptance.observe(actual) catch (error:Exception) {
       result.out_world.close();
       throw error;
     }

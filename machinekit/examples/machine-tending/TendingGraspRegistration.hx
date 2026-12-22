@@ -99,7 +99,7 @@ class TendingGraspRegistration {
       }
       world.dispose();
       return minimum;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }
@@ -379,7 +379,7 @@ class TendingGraspRegistration {
       };
       world.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }
@@ -390,7 +390,7 @@ class TendingGraspRegistration {
       carried:Array<{side:String, object:SimObject}>):Dynamic {
     var time = sim.simulationTime(), q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()];
     var positive = check(scene, sim, fixed, carried, q, q, 0.12, -1, []), rejected = false;
-    try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Dynamic) {
+    try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Exception) {
       if ('$error'.indexOf("blocked or unproven") < 0) throw error;
       rejected = true;
     }

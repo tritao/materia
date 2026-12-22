@@ -77,7 +77,7 @@ class ProcessRateScheduleTests {
       [0.0, 1.0],
       [new PathEvent(0.01, "wire", EventValue.Analog(3))],
       true,
-      8) catch (_:Dynamic) internalRejected = true;
+      8) catch (_:Exception) internalRejected = true;
     check(internalRejected, "section boundaries cannot hide an internal continuous-process transition");
     var roundedEnd = ProcessRateSchedule.timedSection("wire",
       2,
@@ -93,7 +93,7 @@ class ProcessRateScheduleTests {
 
   static function rejects(distances:Array<Float>, times:Array<Float>):Void {
     var failed = false;
-    try ProcessRateSchedule.section("wire", 2.0, distances, times) catch (_:Dynamic) failed = true;
+    try ProcessRateSchedule.section("wire", 2.0, distances, times) catch (_:Exception) failed = true;
     check(failed, "invalid timing is rejected before scheduling outputs");
   }
 

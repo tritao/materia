@@ -85,7 +85,7 @@ class ProcurementTests {
     var assumedRecipes = 0;
     for (recipe in machinekit.component.MachineKitComponents.standard().all()) {
       var candidate:MachineComponent;
-      try candidate = recipe.create() catch (_:Dynamic) continue;
+      try candidate = recipe.create() catch (_:Exception) continue;
       if (!(candidate is AssumedCatalogComponent)) continue;
       assumedRecipes++;
       var item = candidate.bom;
@@ -452,12 +452,12 @@ class ProcurementTests {
     var incomplete = new machinekit.assembly.MachineAssembly();
     incomplete.addComponent("incomplete", missingRequirement);
     var missingRejected = false;
-    try incomplete.bomDocument("incomplete", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) missingRejected = true;
+    try incomplete.bomDocument("incomplete", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) missingRejected = true;
     if (!missingRejected) throw "An assumed purchase without requirements must fail export";
     var undeclared = new machinekit.assembly.MachineAssembly();
     undeclared.addBomItem({partNumber: "UNDECLARED", description: "Undeclared", quantity: 1, material: null});
     var intentRejected = false;
-    try undeclared.bomDocument("undeclared", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) intentRejected = true;
+    try undeclared.bomDocument("undeclared", "abc", "2026-01-01T00:00:00Z") catch (_:Exception) intentRejected = true;
     if (!intentRejected) throw "Missing procurement intent must fail export";
     var noMaturity = new machinekit.assembly.MachineAssembly();
     noMaturity.addBomItem({
@@ -468,15 +468,16 @@ class ProcurementTests {
       procurement: Buy(null, null, null)
     });
     var maturityRejected = false;
-    try noMaturity.bomDocument("no-maturity", "abc", "2026-01-01T00:00:00Z") catch (_:Dynamic) maturityRejected = true;
+    try noMaturity.bomDocument("no-maturity", "abc",
+      "2026-01-01T00:00:00Z") catch (_:Exception) maturityRejected = true;
     if (!maturityRejected) throw "Missing engineering maturity must fail export";
     if (ProcurementCodec.document(NotSupplied).kind != "NotSupplied") throw "Not-supplied intent";
     var rejected = false;
-    try ProcurementCodec.document(Make("")) catch (_:Dynamic) rejected = true;
+    try ProcurementCodec.document(Make("")) catch (_:Exception) rejected = true;
     if (!rejected) throw "A made part requires a process";
     var precisionRejected = false;
     try ProcurementCodec.requirement("inertia", "kg m2", null, null,
-      0.00001) catch (_:Dynamic) precisionRejected = true;
+      0.00001) catch (_:Exception) precisionRejected = true;
     if (!precisionRejected) throw "Requirements must not silently round a nonzero value to zero";
 
   }

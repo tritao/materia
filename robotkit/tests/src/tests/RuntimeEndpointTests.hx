@@ -129,7 +129,7 @@ class RuntimeEndpointTests {
       throw "Remote capability round trip lost limits or contracts";
     encoded.controlModes.push("unknown");
     var invalidModeRejected = false;
-    try robotkit.protocol.CapabilityCodec.decode(encoded, "test/remote") catch (_:Dynamic) invalidModeRejected = true;
+    try robotkit.protocol.CapabilityCodec.decode(encoded, "test/remote") catch (_:Exception) invalidModeRejected = true;
     if (!invalidModeRejected) throw "Unknown remote control mode was accepted";
     var bounded = new robotkit.runtime.RuntimeRobotAdapter("test/bounded",
       runtime,
@@ -156,7 +156,7 @@ class RuntimeEndpointTests {
       [0.0],
       [new robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[0.0, 0.1]])]);
     var limitRejected = false;
-    try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Dynamic) limitRejected = true;
+    try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Exception) limitRejected = true;
     if (!limitRejected) throw "Adapter accepted a plan above its advertised polynomial degree";
     var inflatedRejected = false;
     try new robotkit.runtime.RuntimeRobotAdapter("test/inflated",
@@ -174,7 +174,7 @@ class RuntimeEndpointTests {
       true,
       true,
       true,
-      trajectorykit.validation.ValidationGuarantee.Unchecked)) catch (_:Dynamic) inflatedRejected = true;
+      trajectorykit.validation.ValidationGuarantee.Unchecked)) catch (_:Exception) inflatedRejected = true;
     if (!inflatedRejected) throw "Adapter allowed a policy to invent endpoint capabilities";
     if (bounded.status() != robotkit.core.RobotStatus.Ready) throw "Adapter lost ready status";
     endpoint.forceSafetyFault = true;
@@ -186,7 +186,7 @@ class RuntimeEndpointTests {
     runtime.dispose();
     if (endpoint.closes != 1) throw "Runtime did not release its endpoint exactly once";
     var rejected = false;
-    try runtime.start() catch (_:Dynamic) rejected = true;
+    try runtime.start() catch (_:Exception) rejected = true;
     if (!rejected) throw "Disposed runtime accepted a start";
     return 26;
   }

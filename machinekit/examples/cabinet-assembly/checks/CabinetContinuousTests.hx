@@ -77,7 +77,7 @@ class CabinetContinuousTests {
     });
     try {
       var clock = owner.cell.timeSeconds, premature = false;
-      try execution.close() catch (_:Dynamic) premature = true;
+      try execution.close() catch (_:Exception) premature = true;
       check(premature && owner.cell.timeSeconds == clock && samples.length == 0
         && assembly.recipe.run.completed().length == 8,
         "Premature closure must refuse before calling process sources, moving or changing prepared recipe inputs");
@@ -96,7 +96,7 @@ class CabinetContinuousTests {
         return;
       }
       var finalFailure:Null<String> = null;
-      try execution.run() catch (error:Dynamic) finalFailure = '$error';
+      try execution.run() catch (error:Exception) finalFailure = '$error';
       check(finalFailure != null && finalFailure.indexOf("accept-product failed: continuity/power-controller") >= 0,
         'Final electrical failure must name its channel after actual closure: $finalFailure');
       var currentFastening:Null<CabinetControllerSequence> = assembly.fastening;
@@ -152,7 +152,7 @@ class CabinetContinuousTests {
       println("Whole-cabinet runtime gate: " + (wallSeconds < 60 ? "PASS" : "OPEN (over budget)"));
       println('Continuous cabinet: all 36 operations, 20 fastenings, 8 harnesses, 2 panels and electrical failure/retry recipes passed at ${owner.cell.timeSeconds} planning seconds.');
       assembly.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       assembly.dispose();
       throw error;
     }

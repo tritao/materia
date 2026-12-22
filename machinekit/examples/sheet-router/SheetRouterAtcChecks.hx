@@ -72,7 +72,7 @@ class SheetRouterAtcChecks {
       "an exchange cannot start from an unvalidated service-bay pose");
     try {
       new SheetRouterAtcSimulation(recovered, "", false).run(1);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       denied = true;
     }
     check(denied, "in-progress disk state needs explicit physical recovery");
@@ -145,7 +145,7 @@ class SheetRouterAtcChecks {
           try {
             clearance.check(state);
             physical.verifySpecial(state, fixture);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             throw 'ATC pocket sweep Y=$bed $label q=' + q + ': ' + error;
           }
           assertions++;
@@ -245,7 +245,7 @@ class SheetRouterAtcChecks {
         }
         clearance.close();
         physical.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         clearance.close();
         physical.close();
         throw error;
@@ -301,7 +301,7 @@ class SheetRouterAtcChecks {
         println('SR7 cover/setter Y=$bed: 34 native poses pass');
         _ = std.io.Stdio.stdout().flush();
         clearance.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         clearance.close();
         throw error;
       }

@@ -63,7 +63,7 @@ class MissionCellSignals {
   /** Switches off every output the mission energized. */
   public function deenergize():Void {
     var writer = output;
-    if (writer != null) for (name in energized.keys()) try writer(name, false) catch (_:Dynamic) {}
+    if (writer != null) for (name in energized.keys()) try writer(name, false) catch (_:Exception) {}
     energized = new Map<String, Bool>();
   }
 

@@ -27,7 +27,7 @@ class FoamOffset {
     try {
       offset = region.offset(distance * 1000);
       region.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       region.close();
       throw error;
     }
@@ -36,7 +36,7 @@ class FoamOffset {
       if (profile.signedArea * result.signedArea < 0) result = result.reversed();
       offset.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       offset.close();
       throw error;
     }
@@ -71,7 +71,7 @@ class FoamOffset {
       try {
         face = Sketch.face(wire);
         wire.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         wire.close();
         throw error;
       }
@@ -79,11 +79,11 @@ class FoamOffset {
         var result = new PlanarRegion(face.shape.cloneShape());
         face.close();
         return result;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         face.close();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (piece in pieces) piece.close();
       throw error;
     }

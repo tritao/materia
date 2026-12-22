@@ -23,7 +23,7 @@ class CastingMoldTests {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (e:Dynamic) failed = true;
+    try fn() catch (e:Exception) failed = true;
     check(failed, label);
   }
 
@@ -227,7 +227,7 @@ class CastingMoldTests {
       "lifting declarations enter the source fingerprint");
     twin.input.liftingPoints.push({id: "duplicate", insertId: plate.id, holeId: first.id});
     var duplicate = "";
-    try ToolingCodec.copyInput(twin.input) catch (error:Dynamic) duplicate = '$error';
+    try ToolingCodec.copyInput(twin.input) catch (error:Exception) duplicate = '$error';
     check(duplicate == "Duplicate source lifting thread: " + plate.id + "/" + first.id,
       "one physical thread cannot satisfy two lifting-point declarations");
     var manufacturing = switch insert.origin {

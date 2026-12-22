@@ -18,7 +18,7 @@ class CabinetScrewToolChecks {
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6, message);
   static function rejects(action:Void->Void, message:String):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, message);
   }
   public static function run():Void {

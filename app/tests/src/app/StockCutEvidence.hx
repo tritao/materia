@@ -35,7 +35,7 @@ class StockCutEvidence {
         captured.history,
         [{phase: "finished", moves: captured.history.length, deviation: cut.deviation()}],
         folder + '/finished-cut-${index + 1}.json');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       captured.dispose();
       throw error;
     }

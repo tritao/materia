@@ -30,7 +30,7 @@ class PartRecordings {
     try {
       checkParameters(component, document);
       return document;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }
@@ -51,7 +51,7 @@ class PartRecordings {
       var key = builder.digest(), datums = datumFrames(component, builder);
       builder.close();
       return {key: key, datums: datums};
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -101,7 +101,7 @@ class PartRecordings {
       });
       builder.output(result);
       return builder;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -119,7 +119,7 @@ class PartRecordings {
       var part = new Part(document.result().cloneShape());
       document.close();
       return part;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }
@@ -131,7 +131,7 @@ class PartRecordings {
       var text = DocumentCodec.encode(document);
       document.close();
       return text;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       document.close();
       throw error;
     }
@@ -173,7 +173,7 @@ class PartRecordings {
       case _:
     }
     for (name => value in inputs) {
-      var named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Dynamic) null;
+      var named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Exception) null;
       if (named == null)
         throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
       if (named.role != ParameterRole.Editable)

@@ -211,7 +211,7 @@ class MillFramePreview {
       member.component.description,
       cache.posed(member.component, poses.get(member.id)),
       member.component.materialId));
-    catch (e:Dynamic) {
+    catch (e:Exception) {
       cache.close();
       throw e;
     }

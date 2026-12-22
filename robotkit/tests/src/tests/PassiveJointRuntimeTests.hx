@@ -48,7 +48,7 @@ class PassiveJointRuntimeTests {
           true);
         if (passive) {
           var rejected = false;
-          try runtime.submitTargets([JointTarget.position(0, 0)], 1) catch (_:Dynamic) rejected = true;
+          try runtime.submitTargets([JointTarget.position(0, 0)], 1) catch (_:Exception) rejected = true;
           if (!rejected) throw 'Passive hinge accepted a host target backend $backend';
           assertions++;
         }
@@ -58,7 +58,7 @@ class PassiveJointRuntimeTests {
           : Math.abs(measured) > 0.001)) throw 'Gravity hinge passive=$passive backend=$backend measured=$measured';
         assertions++;
         harness.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         harness.dispose();
         throw error;
       }

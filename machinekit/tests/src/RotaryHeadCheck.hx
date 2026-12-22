@@ -167,7 +167,7 @@ class RotaryHeadCheck {
           }
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       parts.close();
       throw error;
     }
@@ -198,7 +198,7 @@ class RotaryHeadCheck {
         if (outside ? overlap <= 1e-3 : overlap
           > 1e-3) throw 'Tilt stop geometry disagrees with travel: side=$side outside=$outside overlap=$overlap';
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       parts.close();
       throw error;
     }

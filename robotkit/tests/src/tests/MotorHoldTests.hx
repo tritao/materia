@@ -72,18 +72,18 @@ class MotorHoldTests {
     for (invalid in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       actuator.servoDampingRatio = invalid;
       var rejected = false;
-      try MotorHold.of(robot, actuator) catch (_:Dynamic) rejected = true;
+      try MotorHold.of(robot, actuator) catch (_:Exception) rejected = true;
       if (!rejected) throw "Invalid bandwidth gain models must fail explicitly";
     }
     actuator.servoDampingRatio = 1.0;
     actuator.servoStiffness = 1.0;
     var ambiguous = false;
-    try MotorHold.of(robot, actuator) catch (_:Dynamic) ambiguous = true;
+    try MotorHold.of(robot, actuator) catch (_:Exception) ambiguous = true;
     if (!ambiguous) throw "Authored and derived gains must not silently override each other";
     actuator.servoStiffness = 0.0;
     actuator.drive = robotkit.model.ActuatorDrive.StepperDrive.stepsOnly(200);
     var wrongDrive = false;
-    try MotorHold.of(robot, actuator) catch (_:Dynamic) wrongDrive = true;
+    try MotorHold.of(robot, actuator) catch (_:Exception) wrongDrive = true;
     if (!wrongDrive) throw "Explicit servo tuning on a non-servo cannot silently fall back to the generic law";
     compliantLoadTuning();
     rapidHoldProjection();

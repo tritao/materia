@@ -221,7 +221,7 @@ class BeltStretch {
       wraps,
       null,
       belt.statedCordRigidity,
-      belt.statedDampingRatio) catch (error:Dynamic)
+      belt.statedDampingRatio) catch (error:Exception)
       throw new TransmissionDesignError('Belt "${path.belt}" wrap geometry is incompatible; update its pulley attachments: $error');
   }
 

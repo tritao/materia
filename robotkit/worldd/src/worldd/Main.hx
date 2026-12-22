@@ -57,7 +57,7 @@ class Main {
       }
       if (snapshot == null) snapshot = host.world.snapshot();
       println('worldd: robots=${snapshot.robotIds().length} ' + 'sequence=${snapshot.sequence} ticks=$tickCount');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       host.close();
       if (runtime != null) runtime.dispose();
       throw error;

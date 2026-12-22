@@ -18,7 +18,7 @@ class CastingRegionCad {
       scope.release(result);
       scope.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

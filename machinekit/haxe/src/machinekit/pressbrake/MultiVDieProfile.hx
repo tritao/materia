@@ -64,7 +64,7 @@ class MultiVDieProfile {
           cutter.close();
           die.close();
           blank.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if (placed != null) placed.close();
           if (cutter != null) cutter.close();
           if (die != null) die.close();
@@ -73,7 +73,7 @@ class MultiVDieProfile {
         }
       }
       return block;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       block.close();
       throw error;
     }

@@ -43,7 +43,7 @@ class RadialPinionTests {
         PosedParts.scope(cache -> {
           for (member in machine.components()) if (member.id.startsWith(id)) {
             var solid:cadkit.modeling.Part;
-            try solid = cache.local(member.component) catch (e:Dynamic) {
+            try solid = cache.local(member.component) catch (e:Exception) {
               throw "Pivot part " + member.id + ": " + '$e';
             }
             check(solid.valid(), "valid physical part " + member.id);

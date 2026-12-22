@@ -41,17 +41,17 @@ class WireHeatTests {
     near(slow.coldPreheatSeconds(0.5, 50), 2 * analytic, 0.0100001,
       "parallel preheat waits for the slowest installed wire");
     var failure = "";
-    try cold.coldPreheatSeconds(0.5, 70) catch (error:Dynamic) failure = '$error';
+    try cold.coldPreheatSeconds(0.5, 70) catch (error:Exception) failure = '$error';
     check(failure.indexOf("cannot reach") >= 0, "preheat refuses an unattainable equilibrium temperature");
     failure = "";
-    try cold.coldPreheatSeconds(0.5, 50, 0.01) catch (error:Dynamic) failure = '$error';
+    try cold.coldPreheatSeconds(0.5, 50, 0.01) catch (error:Exception) failure = '$error';
     check(failure.indexOf("forecast horizon") >= 0, "preheat obeys its time horizon");
     failure = "";
-    try cold.coldPreheatSeconds(0.5, 50, 120, 0.01, 1) catch (error:Dynamic) failure = '$error';
+    try cold.coldPreheatSeconds(0.5, 50, 120, 0.01, 1) catch (error:Exception) failure = '$error';
     check(failure.indexOf("sample budget") >= 0, "preheat obeys its calculation budget");
     var undersized = new WireSupplyPlant([new WireThermalSpec("load", 0.1, 0, 10000, 0.01)], 10, 1, 20, 0.1, 1, 40, 80);
     failure = "";
-    try undersized.coldPreheatSeconds(1, 400) catch (error:Dynamic) failure = '$error';
+    try undersized.coldPreheatSeconds(1, 400) catch (error:Exception) failure = '$error';
     check(failure.indexOf("cutout") >= 0, "preheat refuses a transformer trip before the wire is hot");
     var one = plant(1);
     var tau = one.wires[0].timeConstant();
@@ -78,7 +78,7 @@ class WireHeatTests {
       "over-current heats the transformer until its thermal cutout trips");
     overloaded.step(0, 0);
     var refused = false;
-    try overloaded.resetCutout() catch (_:Dynamic) refused = true;
+    try overloaded.resetCutout() catch (_:Exception) refused = true;
     check(refused, "hot transformer cannot be reset");
     var before = overloaded.temperature(0);
     overloaded.step(1, 0.5);
@@ -94,13 +94,13 @@ class WireHeatTests {
     var binding = new HeaterBinding(10, 20, 10, 6);
     near(binding.command(Power(10)), 10, 1e-12, "power maps to nominal voltage, not PID temperature");
     refused = false;
-    try binding.command(Temperature(200)) catch (_:Dynamic) refused = true;
+    try binding.command(Temperature(200)) catch (_:Exception) refused = true;
     check(refused, "wire binding refuses a temperature target");
     refused = false;
-    try new HeaterBinding().command(Power(10)) catch (_:Dynamic) refused = true;
+    try new HeaterBinding().command(Power(10)) catch (_:Exception) refused = true;
     check(refused, "printer binding refuses a power target");
     refused = false;
-    try binding.command(Power(40)) catch (_:Dynamic) refused = true;
+    try binding.command(Power(40)) catch (_:Exception) refused = true;
     check(refused, "preflight refuses supply current excess");
     var channels = new ToolpathChannels("");
     var machine = new MachineBinding("work", "x", "y", "z", 0.1, channels);

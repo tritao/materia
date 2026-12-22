@@ -53,7 +53,7 @@ class TendingVisionFrameTests {
       var looks = [for (step in mission.mission.steps) if (step.kind == "look" && step.look != null) step.look];
       if (looks.length == 0) throw "Vision frame fixture needs a look";
       checkFrames(perception, looks[0]);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.simulation.dispose();
       cell.session.dispose();
       throw error;
@@ -106,7 +106,7 @@ class TendingVisionFrameTests {
       look.update(snapshot, 0.01);
       ProjectSourceTestSupport.check(look.failure != null && look.failure.message.indexOf("markers") >= 0,
         "A fresh matching pair reaches marker registration and reports the deliberately blank image");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       perception.trigger = trigger;
       throw error;
     }

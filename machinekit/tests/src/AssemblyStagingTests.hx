@@ -44,10 +44,10 @@ class AssemblyStagingTests {
       }
       var record = scene.assemblyState;
       var refused = false;
-      try AssemblyStaging.freeAtCurrentPose(scene, ["missing"]) catch (_:Dynamic) refused = true;
+      try AssemblyStaging.freeAtCurrentPose(scene, ["missing"]) catch (_:Exception) refused = true;
       if (!refused || scene.assemblyState != record) throw "Invalid staging must refuse without changing the scene";
       refused = false;
-      try AssemblyStaging.freeAtCurrentPose(scene, [freed, freed]) catch (_:Dynamic) refused = true;
+      try AssemblyStaging.freeAtCurrentPose(scene, [freed, freed]) catch (_:Exception) refused = true;
       if (!refused || scene.assemblyState != record) throw "Duplicate staging must refuse without changing the scene";
     }
     var moving = new AssemblyModel("mm");
@@ -63,7 +63,7 @@ class AssemblyStagingTests {
       assemblyState: moving.initialState().record()
     };
     var refused = false;
-    try AssemblyStaging.freeAtCurrentPose(scene, ["slider"]) catch (_:Dynamic) refused = true;
+    try AssemblyStaging.freeAtCurrentPose(scene, ["slider"]) catch (_:Exception) refused = true;
     if (!refused) throw "Staging must preserve moving-joint ownership";
     println("Assembly staging: released parent/child world poses and invalid/moving ownership checks passed.");
   }

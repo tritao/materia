@@ -131,7 +131,7 @@ class ArcEndpointsSmoke {
       near(meetings[0].firstT, 1, "at the arc's end");
       near(meetings[0].secondT, 0, "at the line's start");
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }

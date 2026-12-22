@@ -89,7 +89,7 @@ class ScrewEscapePlanner implements MotionPlanner {
     var result:Null<String> = null;
     try {
       result = escape.invalid(q);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       enableEscapeMargins(false);
       throw error;
     }
@@ -102,7 +102,7 @@ class ScrewEscapePlanner implements MotionPlanner {
     var result:Array<Bool> = [];
     try {
       result = escape.edgesClear(edges, count);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       enableEscapeMargins(false);
       throw error;
     }

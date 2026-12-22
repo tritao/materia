@@ -329,7 +329,7 @@ class CamJob {
     var rings:Array<CamContour> = [];
     while (rounds < 10000) {
       var path:CamContour;
-      try path = contour.inset(inset) catch (error:Dynamic) {
+      try path = contour.inset(inset) catch (error:Exception) {
         var message = '$error';
         if (message.indexOf("exhausted") >= 0 || message.indexOf("zero area") >= 0
           || message.indexOf("distinct vertices") >= 0 || message.indexOf("self-intersects") >= 0) break;

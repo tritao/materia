@@ -124,7 +124,7 @@ class RobotWorldTests {
           1,
           {fidelity: level});
         unsupported.dispose();
-      } catch (_:Dynamic) {
+      } catch (_:Exception) {
         rejected = true;
       }
       if (!rejected) throw "SimulationSpace forwards explicit fidelity and rejects unsupported execution";
@@ -134,7 +134,7 @@ class RobotWorldTests {
     try {
       var unsupported = robotkit.simulation.SimulationSpace.create(99, 0.01);
       unsupported.dispose();
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       unknownRejected = true;
     }
     if (!unknownRejected) throw "unknown backend must not silently select deterministic execution";

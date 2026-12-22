@@ -23,7 +23,7 @@ class BoxMoldTests {
 
   static function rejects(fn:Void->Void, label:String, ?expected:String):Void {
     var caught = false, message = "";
-    try fn() catch (e:Dynamic) {
+    try fn() catch (e:Exception) {
       caught = true;
       message = '$e';
       println("Expected rejection: " + message);
@@ -67,7 +67,7 @@ class BoxMoldTests {
           "exact curved core geometry is invariant under stock wire-axis selection: " + axis);
       }
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

@@ -66,7 +66,7 @@ class SheetBendCutSmoke {
     var refused = false;
     try {
       var unused = source.evaluate(source.flat());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) refused = diagnosis.code == "sheet.cut-isolated-bend-patch";
     }
@@ -82,7 +82,7 @@ class SheetBendCutSmoke {
     var detached = false;
     try {
       var unused = divided.evaluate(divided.flat());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) detached = diagnosis.code == "sheet.cut-bend-disconnected";
     }
@@ -269,7 +269,7 @@ class SheetBendCutSmoke {
     var refused = false;
     try {
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var failure = (cast RecomputeError:Class<RecomputeError>).downcast(error);
       if (failure != null) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);

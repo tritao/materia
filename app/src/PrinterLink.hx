@@ -89,7 +89,7 @@ class PrinterLink {
         if (listener != null) listener(reply);
       };
       opened.subscribe();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       disconnect();
       error = '$failure';
       throw failure;

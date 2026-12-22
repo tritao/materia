@@ -79,7 +79,7 @@ class PairedHomingCycle implements HomingProcedure {
 
   public function start():Void {
     if (phase != Idle) throw "Paired homing has already started";
-    try beginGroup() catch (error:Dynamic) fail(error);
+    try beginGroup() catch (error:Exception) fail(error);
   }
 
   public function cancel():Void {
@@ -89,10 +89,10 @@ class PairedHomingCycle implements HomingProcedure {
     stop();
   }
 
-  function fail(error:Dynamic):Void {
+  function fail(error:Exception):Void {
     fault = '$error';
     phase = Fault;
-    try stop() catch (_:Dynamic) {}
+    try stop() catch (_:Exception) {}
     throw error;
   }
 
@@ -301,7 +301,7 @@ class PairedHomingCycle implements HomingProcedure {
         case _:
       }
       return isActive();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail(error);
       return false;
     }

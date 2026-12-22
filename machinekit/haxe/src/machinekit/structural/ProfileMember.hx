@@ -121,7 +121,7 @@ class ProfileMember extends MachineComponent {
   static function portableSlot(slot:TSlotExtrusion):Bool {
     if (slot.systemId == null || (slot.sectionVariantId != null && slot.drawingSection() == null)) return false;
     var expected:TSlotExtrusion;
-    try expected = TSlotExtrusion.forSystem(slot.systemId, slot.size, slot.height) catch (_:Dynamic) return false;
+    try expected = TSlotExtrusion.forSystem(slot.systemId, slot.size, slot.height) catch (_:Exception) return false;
     var designation = expected.designation + (slot.sectionVariantId == null ? "" : "-SECTION-" + slot.sectionVariantId);
     if (slot.designation != designation || slot.family != expected.family) return false;
     if (slot.slotWidth != expected.slotWidth || slot.slotDepth != expected.slotDepth

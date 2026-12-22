@@ -120,7 +120,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
       var wire = Curve.wire(edges);
       for (edge in edges) edge.close();
       return wire;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in edges) edge.close();
       throw error;
     }
@@ -136,7 +136,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
         new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
       var face = Sketch.face(wires[0], wires.slice(1));
       var part:Part;
-      try part = face.extrude(length) catch (error:Dynamic) {
+      try part = face.extrude(length) catch (error:Exception) {
         face.close();
         throw error;
       }
@@ -153,7 +153,7 @@ class DrawingExtrusionProfile implements StructuralProfile {
         throw "Drawing extrusion does not reproduce section area";
       }
       return part;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (wire in wires) wire.close();
       throw error;
     }

@@ -214,7 +214,7 @@ class WeldTrackingGpuTests {
     ]);
     var timedOut = false;
     for (_ in 0...10) {
-      try engagement.update(runtime.pollEvents()) catch (_:Dynamic) {
+      try engagement.update(runtime.pollEvents()) catch (_:Exception) {
         timedOut = true;
         break;
       }
@@ -224,7 +224,7 @@ class WeldTrackingGpuTests {
       "Servo engagement must enforce the authored input timeout");
     engagement.start([motionkit.program.MotionOp.Dwell(0.1)]);
     var lostRecords = false;
-    try engagement.update({events: [], overflow: true}) catch (_:Dynamic) lostRecords = true;
+    try engagement.update({events: [], overflow: true}) catch (_:Exception) lostRecords = true;
     check(lostRecords && engagement.failure != null, "Lost output acknowledgments must fail the servo engagement");
     runtime.pollEvents();
     engagement.start(processkit.WeldEngagementPolicy.ignition(parameters, channels));

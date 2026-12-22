@@ -153,7 +153,7 @@ class BendingCellLayoutTests {
 
   static function rejected(label:String, action:Void->Void, reason:String):Void {
     var observed:Null<String> = null;
-    try action() catch (failure:Dynamic) observed = '$failure';
+    try action() catch (failure:Exception) observed = '$failure';
     if (observed == null || observed.indexOf(reason) < 0)
       throw 'Saved bending $label did not produce its named diagnosis: $observed';
   }

@@ -199,7 +199,7 @@ class CutMoveTests {
     Assert.check(tool.profile() == ball, "shaped tool simulates its own shape");
     Assert.check(tool.withLength(0.09).cutter == ball, "a new length keeps the shape");
     var rejected = false;
-    try new Tool(4, 0.08, 0.008, ball) catch (_:Dynamic) rejected = true;
+    try new Tool(4, 0.08, 0.008, ball) catch (_:Exception) rejected = true;
     Assert.check(rejected, "a diameter that contradicts the shape is rejected");
 
     var plain = new Tool(5, 0.0, 0.004);
@@ -210,7 +210,7 @@ class CutMoveTests {
       1e-15);
     Assert.near(new Tool(5, 0.03, 0.004).profile().height(), 0.03, "or flutes over its whole length", 1e-15);
     rejected = false;
-    try new Tool(6, 0.0, 0.0).profile() catch (_:Dynamic) rejected = true;
+    try new Tool(6, 0.0, 0.0).profile() catch (_:Exception) rejected = true;
     Assert.check(rejected, "a tool with no size has nothing to simulate");
 
     var library = new toolpathkit.tool.ToolLibrary();
@@ -248,7 +248,7 @@ class CutMoveTests {
     try new CamJob(0.005, 12000).pocket(contour, small, -0.002, 0.01, 0.0015, 0.001).profile(contour,
       new Tool(2, 0.0, 0.004),
       -0.003,
-      0.01) catch (_:Dynamic) rejected = true;
+      0.01) catch (_:Exception) rejected = true;
     Assert.check(rejected, "a CAM job cannot reuse a tool number for another tool");
   }
 

@@ -41,7 +41,7 @@ class Sections {
         ixy: -properties.inertia.xy / SLICE,
         torsion: profile.torsionConstant()
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       slice.close();
       throw error;
     }

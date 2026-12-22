@@ -51,7 +51,7 @@ import materia.project.SceneArtifact;
         && scene.document.history.undoCount == history,
         "Selecting steps leaves engineering and history unchanged");
       println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }

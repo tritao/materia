@@ -14,7 +14,7 @@ class Part extends Model {
     super(shape, operation);
     try {
       if (!isEmpty() && solidCount() == 0) throw "part requires solids";
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -23,7 +23,7 @@ class Part extends Model {
   public static function fromOperation(operation:Operation):Part {
     try {
       return new Part(operation.resultShape(), operation);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       operation.close();
       throw error;
     }
@@ -42,7 +42,7 @@ class Part extends Model {
         Model.alignment(height, alignZ)).native());
       shape.close();
       return new Part(placed);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       shape.close();
       throw error;
     }
@@ -59,7 +59,7 @@ class Part extends Model {
       var result = base.translated(new Vector(x, y, z0));
       base.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       base.close();
       throw error;
     }
@@ -72,7 +72,7 @@ class Part extends Model {
       var result = sketch.revolve(Axis.Z(), angle);
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }
@@ -87,7 +87,7 @@ class Part extends Model {
       var result = base.placed(placement);
       base.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       base.close();
       throw error;
     }
@@ -105,7 +105,7 @@ class Part extends Model {
       var result = base.placed(new Location(new Plane(origin, xDirection, axis)));
       base.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       base.close();
       throw error;
     }
@@ -118,7 +118,7 @@ class Part extends Model {
       var result = sketch.extrude(z1 - z0);
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }
@@ -156,7 +156,7 @@ class Part extends Model {
       left.close();
       right.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       left.close();
       if (right != null) right.close();
       throw error;
@@ -210,7 +210,7 @@ class Part extends Model {
         "loft"));
       for (wire in wires) wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (wire in wires) wire.close();
       throw error;
     }
@@ -239,7 +239,7 @@ class Part extends Model {
         () -> new Shape(CadKit.loftChecked(Model.refs(shapes), 1, ruled ? 1 : 0))));
       for (wire in wires) wire.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (wire in wires) wire.close();
       throw error;
     }
@@ -297,7 +297,7 @@ class Part extends Model {
       var result = joined(this, tool, Subtract);
       tool.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       tool.close();
       throw error;
     }
@@ -328,7 +328,7 @@ class Part extends Model {
       var result = fromOperation(shape.filletEdgesOperation(edges, radius));
       for (edge in edges) edge.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in edges) edge.close();
       throw error;
     }
@@ -340,7 +340,7 @@ class Part extends Model {
       var result = fromOperation(shape.chamferEdgesOperation(edges, distance));
       for (edge in edges) edge.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in edges) edge.close();
       throw error;
     }

@@ -144,7 +144,7 @@ class CoreXyTests extends MotionKitTestSupport {
       1e-8);
     var tooFast = Trajectory.fromPositionSamples([0.0, 1.0], [[0.0, 0.0], [1.0, 1.0]]);
     var rejected = false;
-    try motors.validate(tooFast) catch (_:Dynamic) rejected = true;
+    try motors.validate(tooFast) catch (_:Exception) rejected = true;
     check(rejected, "a lowered path exceeding a motor's sum is rejected");
     for (trajectory in [single,
       diagonal, opposite, tooFast, timedSingle.trajectory, timedDiagonal.trajectory]) trajectory.dispose();
@@ -171,7 +171,7 @@ class CoreXyTests extends MotionKitTestSupport {
         coefficients: coefficients
       }]);
       var refused = false;
-      try driveLimited.validate(excessive) catch (_:Dynamic) refused = true;
+      try driveLimited.validate(excessive) catch (_:Exception) refused = true;
       check(refused, "motor-space certification rejects an isolated acceleration or jerk excess below its speed cap");
       excessive.dispose();
     }
@@ -203,7 +203,7 @@ class CoreXyTests extends MotionKitTestSupport {
       0,
       false,
       [3.0, 3.0],
-      ["fixture x", "fixture y"])) catch (_:Dynamic) missing = true;
+      ["fixture x", "fixture y"])) catch (_:Exception) missing = true;
     check(missing, "a jerk-timed augmented path rejects an unstated shared-drive jerk");
     var affine = new motionkit.planner.AffinePathTiming(1e-9);
     var jerkTimed = driveLimited.time(affine,

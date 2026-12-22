@@ -137,7 +137,7 @@ import robotkit.world.RobotWorld;
         == null)
         throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
       println('mobile wire-clearance posture: ${tip.sub(actual).norm()} m sensor/FK error; wire gap $wireGap m; physical touch rejected');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       simulation.clear();
       session.dispose();
       throw error;
@@ -334,7 +334,7 @@ import robotkit.world.RobotWorld;
           || entry.bead.gaps() > 0) throw "Registered mobile weld has a wrong leg or gap";
         println('mobile contact registration ($backend): $touchEpisodes touch episodes, '
           + '${error * 1000} mm seam-frame error, ${worstTipError * 1000} mm tip error; first weld passes');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -417,7 +417,7 @@ import robotkit.world.RobotWorld;
         if (Math.abs(mission.robot.robot.snapshot().positions.get(indices[0]))
           > 0.005) throw "Reacquired joint owner missed its target";
         println('mobile joint handoff ($backend): cached owner 0.2 rad, independent owner 0.4 rad, reacquired owner 0 rad');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -719,7 +719,7 @@ import robotkit.world.RobotWorld;
           lengths.push('${Math.round(bead.extent() * 10000) / 10}');
         }
         println('mobile welding ($backend): $stations stations, $seamCount seams, ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s; legs ${legs.join("/")} mm, lengths ${lengths.join("/")} mm, clear stow; energy ${trips.dockTrips} dock trips, ${Math.round(trips.chargedWattHours * 10) / 10} Wh in ${Math.round(trips.chargeSeconds * 10) / 10} s');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -766,7 +766,7 @@ import robotkit.world.RobotWorld;
         }
         base.stop();
         println('mobile welder ($backend): ${Math.round(dx * 1000)} mm in $travel s; battery and source follow chassis');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;
@@ -844,7 +844,7 @@ import robotkit.world.RobotWorld;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))
           throw "External workpiece collision is missing from the weld planner";
         println('mobile weld frames ($backend): CAD centre restored, 12/-8 mm live displacement follows motion and bead');
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         simulation.clear();
         session.dispose();
         throw error;

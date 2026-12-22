@@ -52,7 +52,7 @@ class RobotWorldTestSupport {
 
   public static function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
-    try action() catch (_:Dynamic) didThrow = true;
+    try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
   }
 

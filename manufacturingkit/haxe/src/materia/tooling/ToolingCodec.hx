@@ -353,7 +353,7 @@ class ToolingCodec {
       origin: CastingRecordCodec.field(raw, "origin"),
       anchorage: CastingRecordCodec.field(raw, "anchorage"),
       interfaces: CastingRecordCodec.field(raw, "interfaces")
-    }) catch (error:Dynamic) throw "Invalid insert " + string(raw,
+    }) catch (error:Exception) throw "Invalid insert " + string(raw,
       "id") + ": " + '$error';
     var body = source.body;
     var material = materia.casting.InsertMaterial.InsertMaterials.snapshot(CastingRecordCodec.field(raw, "material"));

@@ -56,7 +56,7 @@ class MirrorFeature extends Feature {
       reflected.close();
       reflection.close();
       return EvaluationResult.fromShape(compound);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (reflected != null) reflected.close();
       reflection.close();
       throw error;

@@ -22,7 +22,7 @@ class PlanControlRegression {
     var explicit = make(segments, [for (_ in 0...6) 2.0]);
     if (explicit.controlAcceleration.get(5) != 2.0) throw "Explicit joint acceleration lost";
     var rejected = false;
-    try make(segments, [for (_ in 0...4) 2.0]) catch (_:Dynamic) rejected = true;
+    try make(segments, [for (_ in 0...4) 2.0]) catch (_:Exception) rejected = true;
     if (!rejected) throw "Segment-sized control acceleration accepted";
     println("Default and explicit joint arrays pass; segment-sized array rejected");
   }

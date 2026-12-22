@@ -162,12 +162,12 @@ class BimHxdTests {
           && reopened.containedElements(hxdUpper.id).length == 5
           && reopened.allWallRoles().length == 5,
           "compiled HXD BimDocument survives BimCodec JSON round-trip");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.close();
         throw error;
       }
       reopened.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fixture.close();
       hxd.close();
       throw error;
@@ -229,7 +229,7 @@ class BimHxdTests {
       // 3. Invalid geometric edit (shrinking window wall too small for hosted windows) fails cleanly
       final invalidShrink = doc.editField("0501", "length", Units.lengthMm(1000));
       check(invalidShrink.isErr(), "wall resize violating hosted opening bounds fails compilation cleanly");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (withOptional != null) withOptional.close();
       if (resized != null) resized.close();
       doc.close();
@@ -308,7 +308,7 @@ class BimHxdTests {
         check(movedSpace.exportIfc("2026-01-01T00:00:00").contains("IFCSPACE("),
           "recompiled model after Rename + Move exports cleanly to IFC4");
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (movedSpace != null) movedSpace.close();
       if (moved != null) moved.close();
       if (renamed != null) renamed.close();
@@ -434,7 +434,7 @@ facility "Workshop Annex" #a001 {
       // Verify fixed 2-segment slug helper on edge-case names
       check(HxdPath.slug("2nd Floor - North!") == "_2nd_floor_north",
         "slug normalizes leading digits and punctuation into valid identifiers");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       doc.close();
       throw error;
     }

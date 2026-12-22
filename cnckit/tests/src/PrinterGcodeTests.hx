@@ -313,7 +313,7 @@ class PrinterGcodeTests {
 
   static function refused():Void {
     var rejected = false;
-    try new CncController(LinuxCnc, null, new PrinterSettings()) catch (_:Dynamic) rejected = true;
+    try new CncController(LinuxCnc, null, new PrinterSettings()) catch (_:Exception) rejected = true;
     check(rejected, "a LinuxCNC controller has no printer settings");
     var defaults:PrinterSettings = cast new CncController(Printer).printer;
     check(defaults.filamentDiameter == 0.00175, "a printer controller defaults to 1.75 mm filament");
@@ -338,19 +338,19 @@ class PrinterGcodeTests {
           new toolpathkit.setup.WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0, 1))
       ]);
     var wireError = "";
-    try CncWriter.write(wire, new CncController(LinuxCnc)) catch (error:Dynamic) wireError = '$error';
+    try CncWriter.write(wire, new CncController(LinuxCnc)) catch (error:Exception) wireError = '$error';
     check(wireError.indexOf("hot-wire post") >= 0, "CNC post cannot silently drop a wire station: " + wireError);
     wireError = "";
-    try PrinterWriter.write(wire, controller()) catch (error:Dynamic) wireError = '$error';
+    try PrinterWriter.write(wire, controller()) catch (error:Exception) wireError = '$error';
     check(wireError.indexOf("wire station") >= 0, "printer post cannot silently drop a wire station: " + wireError);
     var cncOnly = new ToolpathProgram([ToolpathOp.Spindle(Clockwise, 1000, span)],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
     var message = "";
-    try PrinterWriter.write(cncOnly, controller()) catch (error:Dynamic) message = '$error';
+    try PrinterWriter.write(cncOnly, controller()) catch (error:Exception) message = '$error';
     check(message.indexOf("no spindle") >= 0, "the printer writer refuses a spindle: " + message);
     message = "";
-    try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Dynamic) message = '$error';
+    try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Exception) message = '$error';
     check(message.indexOf("printer controller") >= 0, "and a CNC controller");
     message = "";
     var heater = new ToolpathProgram([
@@ -358,7 +358,7 @@ class PrinterGcodeTests {
     ],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
-    try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = '$error';
+    try PrinterWriter.write(heater, controller(), Marlin) catch (error:Exception) message = '$error';
     check(message.indexOf("no heater") >= 0, "Marlin has no generic heater: " + message);
     check(PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40")
       >= 0,

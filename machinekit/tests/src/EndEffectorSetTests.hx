@@ -96,7 +96,7 @@ class EndEffectorSetTests {
       label:String):Void if (Math.abs(actual - expected) > 1e-6) throw '$label: expected $expected, got $actual';
 
   static function fails(action:() -> Void, fragment:String):Void {
-    try action() catch (e:Dynamic) {
+    try action() catch (e:Exception) {
       if ('$e'.indexOf(fragment) < 0) throw 'Expected "$fragment", got $e';
       return;
     }

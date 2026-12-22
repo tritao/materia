@@ -44,19 +44,19 @@ class SweptRemoval {
         var pose = F.fromRotationMatrix(origin.x, origin.y, origin.z, [u.x, d.x, w.x, u.y, d.y, w.y, u.z, d.z, w.z]);
         var box = Part.box(length, 2 * length, 2 * length);
         var local:Part;
-        try local = box.translated(new Vector(sign * length / 2, 0, -length)) catch (e:Dynamic) {
+        try local = box.translated(new Vector(sign * length / 2, 0, -length)) catch (e:Exception) {
           box.close();
           throw e;
         }
         box.close();
         var clip:Part;
-        try clip = PosedParts.moved(local, pose) catch (e:Dynamic) {
+        try clip = PosedParts.moved(local, pose) catch (e:Exception) {
           local.close();
           throw e;
         }
         local.close();
         var half:Shape;
-        try half = face.common(clip.shape) catch (e:Dynamic) {
+        try half = face.common(clip.shape) catch (e:Exception) {
           clip.close();
           throw e;
         }
@@ -67,13 +67,13 @@ class SweptRemoval {
             try {
               prism(sub, delta, pieces);
               sub.close();
-            } catch (e:Dynamic) {
+            } catch (e:Exception) {
               sub.close();
               throw e;
             }
           }
           half.close();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           half.close();
           throw e;
         }
@@ -107,7 +107,7 @@ class SweptRemoval {
           } else if (strict) throw "Unsupported removal boundary surface";
           else complete = false;
           face.close();
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           face.close();
           throw 'Boundary face $i ($kind): ' + '$e';
         }
@@ -119,7 +119,7 @@ class SweptRemoval {
         throw "Invalid union of boundary sweeps";
       }
       return {part: result, complete: complete};
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in pieces) if (!p.shape.isClosed()) p.close();
       throw e;
     }
@@ -135,7 +135,7 @@ class SweptRemoval {
       var volume = common.volume();
       common.close();
       return volume;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       common.close();
       throw e;
     }
@@ -197,14 +197,14 @@ class SweptRemoval {
       if (candidates.length == 0) continue;
       var swept:{part:Part, complete:Bool};
       try swept = boundarySweep(a.part,
-        delta, false) catch (error:Dynamic) throw 'Removal sweep ${a.id}: ' + '$error';
+        delta, false) catch (error:Exception) throw 'Removal sweep ${a.id}: ' + '$error';
       var outer:Null<Part> = null;
       try {
         if (!swept.complete) {
           var size = outerHi.subtract(outerLo);
           var box = Part.box(size.x, size.y, size.z);
           try outer = box.translated(new Vector((outerLo.x + outerHi.x) / 2,
-            (outerLo.y + outerHi.y) / 2, outerLo.z)) catch (e:Dynamic) {
+            (outerLo.y + outerHi.y) / 2, outerLo.z)) catch (e:Exception) {
               box.close();
               throw e;
             }
@@ -221,7 +221,7 @@ class SweptRemoval {
         }
         swept.part.close();
         if (outer != null) outer.close();
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         swept.part.close();
         if (outer != null) outer.close();
         throw e;

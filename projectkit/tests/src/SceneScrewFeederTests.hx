@@ -15,7 +15,7 @@ class SceneScrewFeederTests {
     var failure = false;
     try {
       var result = SceneScrewFeeders.decode(source);
-    } catch (_:Dynamic) failure = true;
+    } catch (_:Exception) failure = true;
     check(failure, "Feeder wire must reject an invalid integer");
   }
   public static function run():Void {
@@ -104,7 +104,7 @@ class SceneScrewFeederTests {
     function invalid(change:Void->Void, restore:Void->Void):Void {
       change();
       var failed = false;
-      try SceneScrewFeeders.validate([feed], feedMission, scene) catch (_:Dynamic) failed = true;
+      try SceneScrewFeeders.validate([feed], feedMission, scene) catch (_:Exception) failed = true;
       restore();
       check(failed, "Invalid feeder ownership or commissioning must be rejected");
     }

@@ -150,7 +150,7 @@ class TimedMotionBuffer {
       result.finalInput = true;
       if (prefix != null) prefix.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (prefix != null) prefix.dispose();
       result.dispose();
       throw error;
@@ -236,7 +236,7 @@ class TimedMotionBuffer {
       },
       projection,
       drivenJoint);
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       raw.dispose();
       throw error;
     }
@@ -316,7 +316,7 @@ class TimedMotionBuffer {
       revision = current;
       for (part in owned) part.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.dispose();
       if (output != null) output.dispose();
       if (retained != null) retained.dispose();

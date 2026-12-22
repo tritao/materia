@@ -87,12 +87,12 @@ class StockSimulationTests {
           && reopened.stockSimulation(id).moveCount() == simulation.moveCount(),
           "a saved stock simulation reopens with the same program");
         reopened.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
       scene.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       println("Stock simulation test failed: " + '$error');
       return 1;

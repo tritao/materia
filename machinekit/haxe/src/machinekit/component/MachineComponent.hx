@@ -359,7 +359,7 @@ class MachineComponent {
       probe.close();
       recordsGeometry = records;
       return records;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       probe.close();
       throw error;
     }
@@ -500,7 +500,7 @@ class MachineComponent {
    */
   public function geometryWithMass(detail:ComponentDetail = Preview):{part:Part, mass:MassProperties} {
     var part = geometry(detail);
-    try return {part: part, mass: resolveMass(detail, part)} catch (error:Dynamic) {
+    try return {part: part, mass: resolveMass(detail, part)} catch (error:Exception) {
       part.close();
       throw error;
     }
@@ -567,7 +567,7 @@ class MachineComponent {
         physical.centerOfMass,
         effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
         physical.inertiaAtDensity(density * 1e-9));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (owned) part.close();
       throw error;
     }

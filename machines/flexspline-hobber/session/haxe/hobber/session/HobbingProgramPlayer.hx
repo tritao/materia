@@ -73,7 +73,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     if (!allowed && (started || parkStarted) && motion.running && !guardStopRequested) {
       guardStopRequested = true;
       guardInterrupted = true;
-      try motion.stop() catch (error:Dynamic) {
+      try motion.stop() catch (error:Exception) {
         failure = "Guard stop: " + '$error';
         robot.robot.stop(robotkit.core.StopMode.Emergency);
       }
@@ -396,7 +396,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
           if (scenario == "loading") scenarioStage = "opening-unload";
         }
       } else if (handling != null) setCompleted(handling.unload(handlingClock - unloadStart));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       failure = '$e';
       motion.abort();
     }
@@ -425,7 +425,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             b: contact.otherLink < 0 ? "environment" : robot.model.links[contact.otherLink].id,
             distanceM: contact.distance
           });
-        } catch (ignored:Dynamic) {}
+        } catch (ignored:Exception) {}
         println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
           t: traceTime,
           x: axes.x,
@@ -458,7 +458,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       elapsed = session.simulationTime() - startTime;
       if (stock.maxBytes > 128 * 1024 * 1024
         || stock.stream.peakFrames > 4096) throw "Hobbing allocation budget exceeded";
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       failure = '$e';
       motion.abort();
     }

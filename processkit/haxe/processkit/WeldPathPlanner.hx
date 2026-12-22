@@ -383,7 +383,7 @@ class WeldPathPlanner {
         trajectory.evaluate(trajectory.durationSeconds).positions.copy();
       compiled.dispose();
       return end;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (compiled != null) compiled.dispose();
       unreachable.push('$label, compiled motion: $error');
       return null;

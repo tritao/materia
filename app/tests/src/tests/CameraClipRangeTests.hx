@@ -88,15 +88,15 @@ import nativekit.scene.SceneRenderer;
         viewport.fitCameraClipRange();
         check(Math.abs(replay.camera.clipNear - viewport.camera.clipNear) < 1e-12,
           "replayed view fits the same near plane");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         replay.dispose();
         throw error;
       }
       replay.dispose();
       var rejected = false;
-      try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Dynamic) rejected = true;
+      try app.editor.ViewportState.ViewportStates.decode('{"format":"other"}') catch (_:Exception) rejected = true;
       check(rejected, "other formats are rejected");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       viewport.dispose();
       scene.dispose();
       throw error;

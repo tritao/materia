@@ -97,7 +97,7 @@ import materia.project.SceneArtifact;
       scene.prepareFrame();
       check(!scene.presentation.sourceFaces.entries.keys().hasNext(),
         "Removed source occurrences retire owned overlays without disposing borrowed geometry twice");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }

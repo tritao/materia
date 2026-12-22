@@ -262,7 +262,7 @@ class ToolingProcessExport {
         difference = missing.volume() + extra.volume();
         if (!Math.isFinite(difference) || difference > Math.max(1e-5,
           actual.volume() * 1e-9)) throw "Fill-region/actual foundation symmetric difference: " + difference;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (part in resources) part.close();
         throw error;
       }

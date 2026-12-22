@@ -135,7 +135,7 @@ class DhCustomFingers {
             if (Math.abs(finger.distance(stock.shape) - (gap - 60) / 2)
               > 0.001) throw 'Wrong blank clearance at $gap mm gap';
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           l.close();
           r.close();
           throw error;
@@ -153,7 +153,7 @@ class DhCustomFingers {
       println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
       println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
       println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.close();
       throw error;
     }

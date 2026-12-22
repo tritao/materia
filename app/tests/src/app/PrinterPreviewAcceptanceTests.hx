@@ -118,7 +118,7 @@ class PrinterPreviewAcceptanceTests {
         std.time.Clock.sleep(0.001);
       }
       check(!editor.simulation.isActive() && editor.simulationStop == null, "Stop retires the physical session");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }

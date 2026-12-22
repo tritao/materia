@@ -21,7 +21,7 @@ class MillMoldChecks {
 
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (e:Dynamic) {
+    try fn() catch (e:Exception) {
       failed = true;
       println("Expected mold rejection: " + '$e');
     }
@@ -91,7 +91,7 @@ class MillMoldChecks {
           extra < 0 ? "mill witness sphere lies inside actual foundation CAD"
           : "enlarged mill witness crosses actual foundation CAD");
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) if (!part.shape.isClosed()) part.close();
       throw error;
     }
@@ -128,7 +128,7 @@ class MillMoldChecks {
       missing = source.subtract(reconstructed);
       extra = reconstructed.subtract(source);
       verify(missing.volume() + extra.volume() < 1e-5, "Stepped column mold reconstructs the exact source resin");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (extra != null) extra.close();
       if (missing != null) missing.close();
       reconstructed.close();
@@ -156,7 +156,7 @@ class MillMoldChecks {
         "CAD review owns its " + name + " evidence");
     var missingContext = "";
     try machinekit.structural.FoundationIntegrity.castingReview(frame.base,
-      p.document) catch (error:Dynamic) missingContext = '$error';
+      p.document) catch (error:Exception) missingContext = '$error';
     check(missingContext.indexOf("Foundation casting review source differs from document") >= 0,
       "design review cannot silently trust the mold document's assembly context");
     var design = machinekit.structural.FoundationIntegrity.castingReview(frame.base,
@@ -303,7 +303,7 @@ class MillMoldChecks {
       var invalid = materia.tooling.ToolingCodec.copyInput(p.document.input);
       invalid.features[0].kind = cast "future-feature";
       materia.tooling.ToolingCodec.copyInput(invalid);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       unknown = '$e';
     }
     check(unknown.indexOf("Unknown casting feature kind") >= 0, "unknown feature kinds cannot inherit a strategy");
@@ -397,17 +397,17 @@ class MillMoldChecks {
     var savedFingerprint = review.fingerprint, staleError = "";
     review.fingerprint = "stale";
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds) catch (error:Dynamic) staleError = '$error';
+      review, memberIds) catch (error:Exception) staleError = '$error';
     review.fingerprint = savedFingerprint;
     check(staleError.indexOf("Stale playback review") >= 0, "playback rejects stale CAD evidence");
     var missingError = "";
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds.filter(id -> id != "bed")) catch (error:Dynamic) missingError = '$error';
+      review, memberIds.filter(id -> id != "bed")) catch (error:Exception) missingError = '$error';
     check(missingError.indexOf("Unknown playback member: bed") >= 0, "playback cannot silently omit a checked member");
     var group = review.assemblyGroups[0], cycleError = "";
     group.members.push(group.id);
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds) catch (error:Dynamic) cycleError = '$error';
+      review, memberIds) catch (error:Exception) cycleError = '$error';
     group.members.pop();
     check(cycleError.indexOf("Cyclic playback group") >= 0, "playback reports cyclic group expansion");
     println('MillMoldChecks: $assertions assertions passed');

@@ -30,7 +30,7 @@ class ExactOracle {
       var result = section.revolve(new Axis(new Vector(tip.x, tip.y, tip.z), Vector.Z()));
       section.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       section.close();
       throw error;
     }
@@ -104,7 +104,7 @@ class ExactOracle {
         var next:Part;
         try {
           next = current.subtract(sweep);
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           sweep.close();
           throw 'exact oracle failed to cut move $index: $error';
         }
@@ -120,7 +120,7 @@ class ExactOracle {
         volume = remaining;
       }
       return current;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       current.close();
       throw error;
     }
@@ -174,7 +174,7 @@ class ExactOracle {
       inside.close();
       probe.close();
       return merged;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (inside != null) inside.close();
       probe.close();
       throw error;
@@ -194,13 +194,13 @@ class ExactOracle {
       var section = sectionFace(profile, a, side, 0.0, false);
       try {
         parts.push(Part.fromOperation(section.shape.extrudeOperation(along.native())));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         section.close();
         throw error;
       }
       section.close();
       return fuse(parts);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }
@@ -219,7 +219,7 @@ class ExactOracle {
       var result = section.revolve(new Axis(tip, counterClockwise ? Vector.Z() : Vector.Z().scale(-1)), Math.PI);
       section.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       section.close();
       throw error;
     }
@@ -237,7 +237,7 @@ class ExactOracle {
       var top = lower.z + profile.height();
       parts.push(Part.cylinderSpan(profile.topRadius(), top, top + rise, lower.x, lower.y));
       return fuse(parts);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }
@@ -273,7 +273,7 @@ class ExactOracle {
         var full = Math.abs(sweep) >= 2 * Math.PI - 1e-12;
         parts.push(section.revolve(new Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
           full ? 2 * Math.PI : Math.abs(sweep)));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         section.close();
         throw error;
       }
@@ -286,7 +286,7 @@ class ExactOracle {
         parts.push(halfTool(profile, c.add(v.scale(radius)), v, sweep > 0));
       }
       return fuse(parts);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }
@@ -338,11 +338,11 @@ class ExactOracle {
         var face = Sketch.face(wire, [], new Plane(origin, side, side.cross(up).normalized()));
         wire.close();
         return face;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         wire.close();
         throw error;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (curve in curves) curve.close();
       throw error;
     }

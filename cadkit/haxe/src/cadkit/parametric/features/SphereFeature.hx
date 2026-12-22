@@ -34,7 +34,7 @@ class SphereFeature extends Feature {
       var placed = new Location(new Plane(centre, Vector.X(), Vector.Z())).apply(sphere);
       sphere.close();
       return EvaluationResult.fromShape(placed);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sphere.close();
       throw error;
     }

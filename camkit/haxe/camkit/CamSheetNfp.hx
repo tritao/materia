@@ -81,7 +81,7 @@ class CamSheetNfp {
       face.close();
       stats.decompositions++;
       return pieces;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (w in wires) w.close();
       if (face != null) face.close();
       throw error;

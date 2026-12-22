@@ -85,7 +85,7 @@ class EndEffectorExampleChecks {
     unfed.exposePort("robotSignal", "tool/robot/master", "signalIn");
     unfed.exposePort("lock", "tool/robot/master", "lock");
     var failure = "";
-    try unfed.validate() catch (error:Dynamic) failure = '$error';
+    try unfed.validate() catch (error:Exception) failure = '$error';
     check(failure.indexOf("tool/tool/cup/vacuum") >= 0
       && failure.indexOf("tool/robot/master/airIn1") >= 0 && failure.indexOf("is not supplied") >= 0,
       "Unfed cell reports the complete cup service chain");

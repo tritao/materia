@@ -33,9 +33,9 @@ class HobbingSpindleSamplingTests {
       stock.follow(4, new HobbingAxes(35, 0, 100, 0, 0.2, 0), false);
       check(stock.stream.lastTime == 4, "Sampling stays active when measured speed leaves the ready band");
       var reversed = false;
-      try stock.follow(5, new HobbingAxes(35, 0, 100, 0, 0.15, 0), false) catch (_:Dynamic) reversed = true;
+      try stock.follow(5, new HobbingAxes(35, 0, 100, 0, 0.15, 0), false) catch (_:Exception) reversed = true;
       check(reversed, "Actual reversal after spindle readiness still rejects the cut");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

@@ -23,7 +23,7 @@ class FaceWorkplane {
       var result = fromFace(face, xDirection, offset, flip);
       face.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       face.close();
       throw error;
     }

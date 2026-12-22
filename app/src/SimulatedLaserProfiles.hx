@@ -194,7 +194,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
             || packet.profile.sequence > previous.profile.sequence) latest.set(configuration.id, packet);
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       beforeReset();
     }

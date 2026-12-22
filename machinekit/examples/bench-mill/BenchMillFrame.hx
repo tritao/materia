@@ -228,7 +228,7 @@ private class MillCastingSizing {
     std.Comparison.sort(sizes);
     for (size in sizes) try {
       return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
       failures.push('$size' + " mm: " + '$error');
     }

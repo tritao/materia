@@ -80,7 +80,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       var clear = world.violation(new collisionkit.CollisionMargins(groups, clearance)) == null;
       world.dispose();
       return clear;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }

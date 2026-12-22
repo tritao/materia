@@ -27,7 +27,7 @@ class DeviceBindingTests {
       '$message: $actual, expected $expected');
     function fails(action:Void->Void, fragment:String, message:String):Void {
       var text:Null<String> = null;
-      try action() catch (error:Dynamic) text = '$error';
+      try action() catch (error:Exception) text = '$error';
       check(text != null && text.indexOf(fragment) >= 0, '$message (got: $text)');
     }
 

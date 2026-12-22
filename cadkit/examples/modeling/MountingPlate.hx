@@ -22,7 +22,7 @@ class MountingPlate {
         try {
           b.fillet(corners, 2);
           corners.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           corners.close();
           throw error;
         }
@@ -35,7 +35,7 @@ class MountingPlate {
     try {
       plate.exportStep("mounting-plate.step");
       plate.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       plate.close();
       throw error;
     }

@@ -105,7 +105,7 @@ class HobberFootChecks {
           || m.id == "footNut" + i || m.id == "footLocknut" + i || m.id == "foot" + i).length == 4,
           "four separate physical components per foot");
       }
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       plateShape.close();
       body.close();
       cache.close();

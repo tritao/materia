@@ -44,7 +44,7 @@ class SheetRouterChecks {
       }
       pinion.close();
       placedRack.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       pinion.close();
       placedRack.close();
       throw error;
@@ -155,7 +155,7 @@ class SheetRouterChecks {
             assertions++;
           }
           clearance.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           clearance.close();
           throw error;
         }

@@ -259,7 +259,8 @@ import std.bytes.Bytes;
     var counts = [for (_ in 0...width * height) 0], last = [for (_ in 0...width * height) -1];
     var edge = 0, scene = editor.scene;
     for (item in scene.items()) {
-      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
+      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+        null;
       if (runtime == null) continue;
       var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
@@ -337,7 +338,8 @@ import std.bytes.Bytes;
     var scanned = 0, withRuntime = 0, withCad = 0, strokes = 0, nearest = Math.POSITIVE_INFINITY, nearestId = "";
     for (item in scene.items()) {
       scanned++;
-      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
+      var runtime:Null<app.EditorScene.EditorSceneRuntimeObject> = try scene.runtimeFor(item.id) catch (_:Exception)
+        null;
       if (runtime == null) continue;
       withRuntime++;
       var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));

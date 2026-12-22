@@ -51,7 +51,7 @@ class HomingTests {
     for (limit in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var rejected = false;
       try new HomingAxis("z",
-        0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02, null, null, limit) catch (_:Dynamic) rejected = true;
+        0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02, null, null, limit) catch (_:Exception) rejected = true;
       check(rejected, "Invalid homing capture caps are rejected");
     }
     var slow = new motionkit.robot.HomingDynamics(2.0, 20.0, 0.1, 0.02);
@@ -73,7 +73,7 @@ class HomingTests {
     check(ordered[0].id == "axis-lift", "Authored dependencies determine order without XYZ naming");
     for (invalid in [[home("rail", ["missing"])], [home("rail", ["lift"]), home("lift", ["rail"])]]) {
       var rejected = false;
-      try motionkit.robot.HomingSequence.order(invalid) catch (_:Dynamic) rejected = true;
+      try motionkit.robot.HomingSequence.order(invalid) catch (_:Exception) rejected = true;
       check(rejected, "Homing rejects missing prerequisites and dependency cycles");
     }
     var active = new HomingFixture();
@@ -110,7 +110,7 @@ class HomingTests {
     wrongBackoff.setpointPosition = wrongBackoffTarget + 0.001;
     wrongBackoff.next(wrongBackoffTarget, false, false, 1, 1, true);
     var wrongBackoffRejected = false;
-    try wrongBackoffCycle.update(0.01) catch (_:Dynamic) wrongBackoffRejected = true;
+    try wrongBackoffCycle.update(0.01) catch (_:Exception) wrongBackoffRejected = true;
     check(wrongBackoffRejected && wrongBackoffCycle.status() == "Fault",
       "A measured position cannot hide the wrong held backoff endpoint");
     var sampled = new HomingFixture();
@@ -127,14 +127,14 @@ class HomingTests {
     omitted.omitCapture = true;
     omitted.next(-0.002, true, true, 2, 1);
     var rejectedCapture = false;
-    try omittedCycle.update(0.01) catch (_:Dynamic) rejectedCapture = true;
+    try omittedCycle.update(0.01) catch (_:Exception) rejectedCapture = true;
     check(rejectedCapture && omittedCycle.status() == "Fault",
       "A captured-edge source cannot silently fall back to sampled positions");
     var missing = new HomingFixture(), missingCycle = missing.cycle();
     missingCycle.start();
     missing.next(-0.01, false, false, 0, 0, true);
     var missingRejected = false;
-    try missingCycle.update(0.01) catch (_:Dynamic) missingRejected = true;
+    try missingCycle.update(0.01) catch (_:Exception) missingRejected = true;
     check(missingRejected && missingCycle.status() == "Fault",
       "A search ending without a switch faults instead of waiting forever");
     var stuck = new HomingFixture();
@@ -144,7 +144,7 @@ class HomingTests {
     for (_ in 0...2000) {
       if (!stuckCycle.isActive()) break;
       stuck.next(stuck.moves[stuck.moves.length - 1], true, true, 1, 1);
-      try stuckCycle.update(0.01) catch (_:Dynamic) {}
+      try stuckCycle.update(0.01) catch (_:Exception) {}
     }
     check(stuckCycle.status() == "Fault" && stuck.events.indexOf("end") >= 0,
       "A switch stuck active faults at bounded release travel and closes the squaring scope");
@@ -153,7 +153,7 @@ class HomingTests {
     changed.captured = false;
     changed.next(-0.001, true, false, 2, 0);
     var changedRejected = false;
-    try changedCycle.update(0.01) catch (_:Dynamic) changedRejected = true;
+    try changedCycle.update(0.01) catch (_:Exception) changedRejected = true;
     check(changedRejected && changedCycle.status() == "Fault", "Capture capabilities cannot change during homing");
     var delayed = new DelayedHomingFixture(), delayedCycle = delayed.cycle();
     approach(delayed, delayedCycle);
@@ -223,7 +223,7 @@ class HomingTests {
     wrong.setpointPosition = 0.001;
     wrong.next(0, false, false, 2, 1);
     var wrongTarget = false;
-    try wrongCycle.update(0.01) catch (error:Dynamic) wrongTarget = '$error'.indexOf("held coordinate") >= 0;
+    try wrongCycle.update(0.01) catch (error:Exception) wrongTarget = '$error'.indexOf("held coordinate") >= 0;
     check(wrongTarget && wrongCycle.status() == "Fault",
       "A drained return at the wrong counter target faults instead of waiting forever");
 
@@ -232,7 +232,7 @@ class HomingTests {
     approach(driver, cycle);
     driver.next(-0.001, true, false, 1, 0);
     var rejected = false;
-    try cycle.update(0.01) catch (_:Dynamic) rejected = true;
+    try cycle.update(0.01) catch (_:Exception) rejected = true;
     check(rejected && cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
       "An old edge capture must fault and close squaring");
 
@@ -241,7 +241,7 @@ class HomingTests {
     cycle.start();
     driver.failStop = true;
     var cancelError:Null<String> = null;
-    try cycle.cancel() catch (error:Dynamic) cancelError = '$error';
+    try cycle.cancel() catch (error:Exception) cancelError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
       && cancelError != null && cancelError.indexOf("stop failed") >= 0
       && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
@@ -255,7 +255,7 @@ class HomingTests {
     driver.omitCapture = true;
     driver.next(-0.002, true, true, 2, 1);
     var updateError:Null<String> = null;
-    try cycle.update(0.01) catch (error:Dynamic) updateError = '$error';
+    try cycle.update(0.01) catch (error:Exception) updateError = '$error';
     check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
       && updateError != null && updateError.indexOf("stop failed") >= 0
       && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,

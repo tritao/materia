@@ -82,7 +82,7 @@ class PanelKit {
       var world = PosedParts.moved(local, pose);
       local.close();
       return world;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       local.close();
       throw e;
     }
@@ -104,7 +104,7 @@ class PanelKit {
       var report = SweptRemoval.analyze(members);
       for (p in parts) p.close();
       return report;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in parts) p.close();
       throw e;
     }
@@ -125,7 +125,7 @@ class PanelKit {
           if (volume > contactVolumeToleranceMm3) throw 'Blocked tool access ${access.id}/${m.panel.id}';
         }
         world.close();
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         world.close();
         throw e;
       }

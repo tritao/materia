@@ -279,7 +279,7 @@ import nativekit.scene.Transaction;
       }
       owner.failIfInjected("transaction.before-commit");
       committedChanges = prepared.transaction.commitWithChanges();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       prepared.abort();
       throw error;
     }
@@ -312,12 +312,12 @@ import nativekit.scene.Transaction;
             owner.selection.selectedCadFaceX = previousFaceX;
             owner.selection.selectedCadFaceY = previousFaceY;
           }
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           restoredFace = -1;
         }
       }
     }
-    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Dynamic) {}
+    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {}
     prepared.retire();
     var nextSelected = owner.object(selection);
     var propertySchemaChanged = previousSelectedId != selection
@@ -358,10 +358,10 @@ private class PreparedSceneEdit {
   }
 
   public function abort():Void {
-    try transaction.dispose() catch (_:Dynamic) {}
-    for (geometry in createdGeometry) try geometry.dispose() catch (_:Dynamic) {}
-    for (material in createdMaterials) try material.dispose() catch (_:Dynamic) {}
-    for (session in stagedCadSessions) try session.close() catch (_:Dynamic) {}
+    try transaction.dispose() catch (_:Exception) {}
+    for (geometry in createdGeometry) try geometry.dispose() catch (_:Exception) {}
+    for (material in createdMaterials) try material.dispose() catch (_:Exception) {}
+    for (session in stagedCadSessions) try session.close() catch (_:Exception) {}
   }
 
   /** Retirement happens only after the native scene no longer references these handles. */
@@ -372,10 +372,10 @@ private class PreparedSceneEdit {
     var disposedGeometry:Array<Geometry> = [];
     for (geometry in retiredGeometry) if (activeGeometry.indexOf(geometry) < 0
       && disposedGeometry.indexOf(geometry) < 0) {
-      try geometry.dispose() catch (_:Dynamic) {}
+      try geometry.dispose() catch (_:Exception) {}
       disposedGeometry.push(geometry);
     }
-    for (material in retiredMaterials) try material.dispose() catch (_:Dynamic) {}
-    for (session in retiredCadSessions) try session.close() catch (_:Dynamic) {}
+    for (material in retiredMaterials) try material.dispose() catch (_:Exception) {}
+    for (session in retiredCadSessions) try session.close() catch (_:Exception) {}
   }
 }

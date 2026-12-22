@@ -52,7 +52,7 @@ class McapRobotRecording implements RobotRecordingSink {
     memory = retainInMemory ? staging : null;
     try {
       for (channel in this.channels.channels()) registerChannel(channel);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       owner.close();
       throw error;
     }

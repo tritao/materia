@@ -111,7 +111,7 @@ class CncController {
   public function setToolLength(h:Int, length:Float):Void {
     var mapped = hTools.get(h);
     var toolId = mapped != null ? mapped : h;
-    var old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Dynamic) null;
+    var old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Exception) null;
     toolLibrary.set(old == null ? new Tool(toolId, length, 0.0) : old.withLength(length));
   }
 

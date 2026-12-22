@@ -55,7 +55,7 @@ class ConstrainedMountingPlate {
         extrusion: extrusion,
         finish: finish
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       builder.close();
       throw error;
     }
@@ -154,7 +154,7 @@ class ConstrainedMountingPlate {
       document.parameter("holes.clearance").set(clearance);
       document.parameter("holes.radius").set(radius);
       document.recompute();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

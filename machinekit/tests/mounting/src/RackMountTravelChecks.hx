@@ -343,7 +343,7 @@ class RackMountTravelChecks {
           }
           if (!failed) proofs++;
         }
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (p in parts) p.shape.close();
         throw e;
       }

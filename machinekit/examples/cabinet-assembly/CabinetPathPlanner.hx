@@ -274,7 +274,7 @@ class CabinetPathPlanner {
       if (direct != null) return [from, cast direct];
       var last = "No connecting route";
       for (candidate in candidates) {
-        try return route(from, candidate, activeScrew) catch (error:Dynamic) last = '${error}';
+        try return route(from, candidate, activeScrew) catch (error:Exception) last = '${error}';
       }
       throw 'Cabinet routes to ${candidates.length} clear IK endpoints refused: $last';
     });
@@ -457,7 +457,7 @@ class CabinetPathPlanner {
         certificates.push({revision: revision, screw: activeScrew, from: from.copy(), to: to.copy()});
       }
       return valid;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       closeCollisionSpace();
       throw error;
     }
@@ -499,7 +499,7 @@ class CabinetPathPlanner {
     if (work == null) throw "Collision query scope needs work";
     queryDepth++;
     var result:T;
-    try result = work() catch (error:Dynamic) {
+    try result = work() catch (error:Exception) {
       leaveCollisionChecks();
       throw error;
     }
@@ -567,7 +567,7 @@ class CabinetPathPlanner {
       };
       querySpace = current;
       return current;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }

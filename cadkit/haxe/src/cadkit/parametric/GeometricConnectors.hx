@@ -188,7 +188,7 @@ class GeometricConnectors {
       var fingerprint = TopologyFingerprint.capture(subshape);
       subshape.close();
       return new GeometricConnector(name, fingerprint, feature.kind, feature.direction, feature.radius, flip);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       subshape.close();
       throw error;
     }

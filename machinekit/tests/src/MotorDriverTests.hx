@@ -10,7 +10,7 @@ class MotorDriverTests {
     var failed = false;
     try {
       var driver = build();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failed = true;
     }
     check(failed, message);

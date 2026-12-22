@@ -67,7 +67,7 @@ class Mesh {
         linearDeflection);
       native.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       native.close();
       throw error;
     }

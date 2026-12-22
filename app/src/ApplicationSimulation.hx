@@ -727,7 +727,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           world.attach(robot);
           attached.push(robot.id());
         }
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         for (id in attached) world.detach(id);
         for (robot in previousRobots) world.attach(robot);
         throw failure;
@@ -781,10 +781,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       for (zone in previousZones) zone.dispose();
       for (robot in previousRobots) robot.close();
       return true;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       error = '$failure';
       if (environmentTopologyOpen
-        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Dynamic) {}
+        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Exception) {}
       if (!sheetsRegistered) for (stock in candidateSheets) stock.dispose();
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateCameras != null && candidateCameras != cameras) candidateCameras.dispose();
@@ -964,7 +964,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     try {
       if (paced) session.stepPaced();
       else session.step(timestamp == null ? Int64.ofInt(0) : timestamp);
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       var robots = simulation;
       if (robots != null) {
         var rejected = robots.rejection();
@@ -1155,7 +1155,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       }
       return;
     }
-    try pumpOwner(true) catch (failure:Dynamic) {
+    try pumpOwner(true) catch (failure:Exception) {
       stop();
       error = "Physics playback stopped: " + '$failure';
     }
@@ -1225,7 +1225,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           }
           std.time.Clock.sleep(0.001);
         }
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         playbackMutex.acquire();
         playbackFailure = '$failure';
         playbackMutex.release();
@@ -1320,7 +1320,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     try {
       for (visual in beltVisuals) visual.present(physics);
       for (visual in cableChainVisuals) visual.present(physics);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (physics != null) physics.dispose();
       if (frame != null) frame.dispose();
       throw error;
@@ -1340,7 +1340,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         if (index >= 0) robotSensorFrames[index] = frames;
       }
       if (!playbackActive) world.pump();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (physics != null) physics.dispose();
       if (frame != null) frame.dispose();
       throw error;
@@ -1405,7 +1405,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     }
     var sheets:Array<SheetStockPresentation>;
     try sheets = [for (stock in sheetStocks) stock.capturePresentation()]
-    catch (error:Dynamic) {
+    catch (error:Exception) {
       if (physics != null) physics.dispose();
       throw error;
     }
@@ -1436,7 +1436,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
         });
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       frame.dispose();
       throw error;
     }

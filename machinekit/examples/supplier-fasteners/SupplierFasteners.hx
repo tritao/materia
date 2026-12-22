@@ -51,7 +51,7 @@ class SupplierFasteners {
           try {
             if (!roundtrip.valid()
               || Math.abs(roundtrip.volume() - part.volume()) > 0.0001) throw "STEP roundtrip changed fastener volume";
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             roundtrip.close();
             throw error;
           }
@@ -61,7 +61,7 @@ class SupplierFasteners {
           for (j in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(j), 2));
           digest = hex.toString();
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }
@@ -119,11 +119,11 @@ class SupplierFasteners {
     std.fs.Files.writeText(output + "/fasteners.assembly.json", assembly.encode()).unwrap();
     // Cut stock is configured at runtime: a supplier SKU does not invent a cut length.
     var missingLengthRejected = false;
-    try library.create("vallder", "1058001") catch (_:Dynamic) missingLengthRejected = true;
+    try library.create("vallder", "1058001") catch (_:Exception) missingLengthRejected = true;
     if (!missingLengthRejected) throw "Rail binding silently chose a cut length";
     var overrideRejected = false;
     try library.create("vallder",
-      mappings[0].sku, new ComponentValues().setToken("size", "M20")) catch (_:Dynamic) overrideRejected = true;
+      mappings[0].sku, new ComponentValues().setToken("size", "M20")) catch (_:Exception) overrideRejected = true;
     if (!overrideRejected) throw "Supplier-bound screw size was overridden";
     var rail = library.create("vallder", "1058001", new ComponentValues().setNumber("length", 300));
     var railShape = rail.geometry();
@@ -159,7 +159,7 @@ class SupplierFasteners {
       if (section.system_id != null) {
         var mismatchedBoundsRejected = false;
         try TSlotExtrusion.forSystem("TSLOT-40-SLOT8",
-          120, 120, drawing) catch (_:Dynamic) mismatchedBoundsRejected = true;
+          120, 120, drawing) catch (_:Exception) mismatchedBoundsRejected = true;
         if (!mismatchedBoundsRejected) throw "Section variant attached to a different sized family";
       }
       var profile:StructuralProfile = section.system_id == null ? drawing : TSlotExtrusion.forSystem(section.system_id,
@@ -234,7 +234,7 @@ class SupplierFasteners {
     for (asset in assets) if (asset.usable_geometry == true && asset.identity_status == "table_linked") {
       var wrongHashRejected = false;
       try new SupplierCadComponent(output + "/" + asset.file,
-        "invalid", "test", "Test") catch (_:Dynamic) wrongHashRejected = true;
+        "invalid", "test", "Test") catch (_:Exception) wrongHashRejected = true;
       if (!wrongHashRejected) throw "Supplier CAD hash mismatch accepted";
       var reference = new SupplierCadComponent(output + "/" + asset.file,
         asset.sha256,
@@ -246,7 +246,7 @@ class SupplierFasteners {
         || reference.connectors().length != 0) throw "Invalid CAD reference ownership or inferred mounts";
       shape.close();
       var useAfterCloseRejected = false;
-      try reference.geometry() catch (_:Dynamic) useAfterCloseRejected = true;
+      try reference.geometry() catch (_:Exception) useAfterCloseRejected = true;
       if (!useAfterCloseRejected) throw "Supplier import did not close";
       save(output + "/imported-reference-example.json",
         {bom: reference.bom, assetId: asset.asset_id, geometrySource: "supplier_cad",

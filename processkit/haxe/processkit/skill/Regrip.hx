@@ -37,7 +37,7 @@ class Regrip implements Skill {
     placing = true;
     transferring = false;
     active = null;
-    try begin(place) catch (failure:Dynamic) fail('$failure');
+    try begin(place) catch (failure:Exception) fail('$failure');
   }
 
   function begin(factory:Void->Skill):Void {
@@ -77,7 +77,7 @@ class Regrip implements Skill {
           cancel();
         case _:
       }
-    } catch (failure:Dynamic) fail('$failure');
+    } catch (failure:Exception) fail('$failure');
     return lifecycle.status();
   }
 
@@ -101,7 +101,7 @@ class Regrip implements Skill {
   }
 
   function fail(reason:String):Void {
-    try stopChild() catch (cleanup:Dynamic) {
+    try stopChild() catch (cleanup:Exception) {
       reason += "; stopping the child failed: " + '$cleanup';
     }
     lifecycle.fail(reason);

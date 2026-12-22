@@ -38,7 +38,7 @@ class ScriptedSetupTests {
       run();
       println("Scripted setup tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Scripted setup tests failed: " + '$error');
       return 1;
     }
@@ -246,7 +246,7 @@ class ScriptedSetupTests {
       () -> new FailingReloadScript(),
       SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
     var failed = false;
-    try session.reloadScript() catch (_:Dynamic) failed = true;
+    try session.reloadScript() catch (_:Exception) failed = true;
     check(failed && session.generation == generation && simulation.isRunning(),
       "failed reload preserves both published configuration and running simulation");
     SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,

@@ -174,7 +174,7 @@ class RuntimeHomingDriver implements HomingGroupDriver {
         tolerances,
         ExecutionPlanPurpose.Homing);
       robot.submit(RobotCommand.ExecutionPlan(plan));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       trajectory.dispose();
       throw 'Homing group ${[for (target in targets) target.joint + ":" + target.position].join(",")} failed: $error; session=${snapshot.sessionState} active=${snapshot.trajectoryActive} queue=${snapshot.trajectoryQueueDepth} observed=${snapshot.positions.toArray()} held=${snapshot.setpointPositions.toArray()}';
     }

@@ -12,7 +12,7 @@ private class Recorder implements JogSink {
 class PendantJogDriverTests {
   static function rejects(message:String, body:() -> Void):Void {
     var failed = false;
-    try body() catch (_:Dynamic) failed = true;
+    try body() catch (_:Exception) failed = true;
     if (!failed) throw 'Expected rejection: $message';
   }
   /** An event as the controller would send it: through the generated codec, constraints and all. */

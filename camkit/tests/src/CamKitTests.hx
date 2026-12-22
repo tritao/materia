@@ -107,7 +107,7 @@ class CamKitTests {
     near(MillingForces.peakToothForce(800, twoFlute, 0.02, 8000, 0.002), 120, "milling tooth force is kc · ap · fz");
     var unknownFlutes = new Tool(2, 0.03, 0.006);
     var refused = false;
-    try MillingForces.peakToothForce(800, unknownFlutes, 0.02, 8000, 0.002) catch (_:Dynamic) refused = true;
+    try MillingForces.peakToothForce(800, unknownFlutes, 0.02, 8000, 0.002) catch (_:Exception) refused = true;
     check(refused, "milling force refuses a tool of unknown flute count");
     // A tended machine's program ends parked at its load position: straight up in machine coordinates, then across.
     var parkTool = new Tool(3, 0.0, 0.002);
@@ -131,7 +131,7 @@ class CamKitTests {
     }, "the program still ends after parking");
     var low = false;
     try new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
-      .endAt(new Vec3(0.0, 0.0, 0.0)).finish() catch (_:Dynamic) low = true;
+      .endAt(new Vec3(0.0, 0.0, 0.0)).finish() catch (_:Exception) low = true;
     check(low, "a CAM end position below the last retract is refused");
     var placement:materia.sheet.SheetPartPlacement = {
       id: "gantry-bracket",
@@ -244,7 +244,7 @@ class CamKitTests {
     var tight = new CamTestRig();
     tight.setTravelEnvelope([0.0, 0.0, -0.01], [0.02, 0.02, 0.01]);
     var travelMessage = "";
-    try CamTestLowering.lower(program, tight) catch (error:Dynamic) travelMessage = '$error';
+    try CamTestLowering.lower(program, tight) catch (error:Exception) travelMessage = '$error';
     check(travelMessage.indexOf("X travel") >= 0 && travelMessage.indexOf("cam:1") >= 0,
       "direct CAM lowering checks machine travel with operation source span");
     var hasProfileSpan = false, hasPocketSpan = false, hasDrillSpan = false;

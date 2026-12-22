@@ -44,7 +44,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
     if (canResume()) {
       lifecycle.begin();
       frames.reset();
-      try runner.resume() catch (error:Dynamic) fail('$error');
+      try runner.resume() catch (error:Exception) fail('$error');
       return;
     }
     lifecycle.begin();
@@ -56,14 +56,14 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
         return;
       }
       startRunner();
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
   function startRunner():Void {
     try {
       var state = localization.state();
       if (state == null) throw "DriveScrew has no robot pose";
       runner.run(plan().transformed(SpatialOps.fromPose2(state.pose).inverse()));
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
   public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
     if (!lifecycle.isRunning()) return lifecycle.status();
@@ -90,7 +90,7 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
         if (failure != null) fail(failure);
         else if (runner.completed()) lifecycle.succeed("screw tightened and tool retracted");
       }
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
     return lifecycle.status();
   }
   public function cancel():Void {
@@ -104,10 +104,10 @@ class DriveScrew implements robotkit.skill.ResumableSkill {
   function fail(message:String):Void {
     try {
       if (!prepared && prepare != null) prepare.cancel();
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     try {
       if (runner.running()) runner.abort();
-    } catch (_:Dynamic) {}
+    } catch (_:Exception) {}
     lifecycle.fail(message);
   }
 }

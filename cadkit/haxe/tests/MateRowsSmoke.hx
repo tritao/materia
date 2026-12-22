@@ -192,7 +192,7 @@ class MateRowsSmoke {
       var copyMates = copy.mates;
       if (copyMates != null) entry.change(copyMates[0]);
       var threw = false;
-      try AssemblyDefinitionCodec.validate(copy) catch (_:Dynamic) threw = true;
+      try AssemblyDefinitionCodec.validate(copy) catch (_:Exception) threw = true;
       check(threw, '${entry.label} is refused');
     }
   }

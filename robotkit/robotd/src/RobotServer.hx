@@ -153,12 +153,12 @@ class RobotServer {
       if (simulation != null) simulation.start();
       else runtime.start();
       TransportInterop.listen(port, listenAddress);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var stopError:Null<Dynamic> = null;
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();
-      } catch (cleanupError:Dynamic) {
+      } catch (cleanupError:Exception) {
         stopError = cleanupError;
         _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
@@ -168,13 +168,13 @@ class RobotServer {
     };
     try {
       subscription = nativeRuntime.events.listen(onEvent);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       listener.close();
       var stopError:Null<Dynamic> = null;
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();
-      } catch (cleanupError:Dynamic) {
+      } catch (cleanupError:Exception) {
         stopError = cleanupError;
         _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
@@ -204,7 +204,7 @@ class RobotServer {
         if (nextDeployment != null) stopped = true;
         if (onceMode && servedState && client == null && observers.length == 0) stopped = true;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dispose();
       throw error;
     }
@@ -335,7 +335,7 @@ class RobotServer {
     var accepted = new TransportHandle(data.getInt32(4));
     if (!accepted.isValid()) return;
     var scheduler:OutboundScheduler;
-    try scheduler = new OutboundScheduler(accepted, bulkBudgetBytes) catch (error:Dynamic) {
+    try scheduler = new OutboundScheduler(accepted, bulkBudgetBytes) catch (error:Exception) {
       println('robotd: rejecting connection: $error');
       TransportInterop.close(accepted);
       return;
@@ -399,17 +399,18 @@ class RobotServer {
       case RobotMessageType.DeploymentChange:
         if (client != null) handleDeploymentChange(client, sessionId, frame);
       case RobotMessageType.Hello:
-        try handleHello(RobotProtocol.decodeHello(frame)) catch (error:Dynamic) sendFault(400,
+        try handleHello(RobotProtocol.decodeHello(frame)) catch (error:Exception) sendFault(400,
           'invalid Hello payload: $error',
           false);
       case RobotMessageType.JointTargets:
         handleJointTargets(frame, RobotProtocol.decodeJointTargets(frame));
       case RobotMessageType.PlanSubmission:
-        try handlePlanSubmission(frame, RobotProtocol.decodePlanSubmission(frame)) catch (error:Dynamic) sendFault(422,
+        try handlePlanSubmission(frame,
+          RobotProtocol.decodePlanSubmission(frame)) catch (error:Exception) sendFault(422,
           'invalid plan payload: $error',
           false);
       case RobotMessageType.PathControl:
-        try handlePathControl(frame, RobotProtocol.decodePathControl(frame)) catch (error:Dynamic) sendFault(422,
+        try handlePathControl(frame, RobotProtocol.decodePathControl(frame)) catch (error:Exception) sendFault(422,
           'invalid path control payload: $error',
           false);
       case RobotMessageType.Stop:
@@ -424,7 +425,7 @@ class RobotServer {
             runtime.resetSafety64(nextRuntimeSequence());
             lastRequestSequence = frame.sequence;
             servedState = true;
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             sendFault(422, 'safety reset rejected: $error', false);
           }
         }
@@ -457,7 +458,7 @@ class RobotServer {
       return;
     }
     var value:Hello;
-    try value = RobotProtocol.decodeHello(frame) catch (error:Dynamic) {
+    try value = RobotProtocol.decodeHello(frame) catch (error:Exception) {
       sendTo(transport,
         observerSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -586,7 +587,7 @@ class RobotServer {
       // Validate the complete configured deployment before relinquishing the current host.
       new RobotDeployment(path);
       nextDeployment = path;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sendTo(transport,
         targetSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -688,7 +689,7 @@ class RobotServer {
       return;
     }
     var value:Stop;
-    try value = RobotProtocol.decodeStop(frame) catch (error:Dynamic) {
+    try value = RobotProtocol.decodeStop(frame) catch (error:Exception) {
       sendTo(transport,
         targetSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -726,7 +727,7 @@ class RobotServer {
         lastRequestSequence = frame.sequence;
       }
       servedState = true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sendTo(transport,
         targetSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -792,7 +793,7 @@ class RobotServer {
       runtime.submitTargets64(targets, nextRuntimeSequence(), null, expiresAtNs);
       lastRequestSequence = value.sequence;
       servedState = true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sendFault(422, 'command batch rejected: $error', false);
     }
   }
@@ -828,7 +829,7 @@ class RobotServer {
       servedState = true;
     } catch (error:RobotRuntimeError) {
       sendFault(error.status, error.toString(), false);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sendFault(422, 'plan rejected: $error', false);
     }
   }
@@ -860,7 +861,7 @@ class RobotServer {
       servedState = true;
     } catch (error:RobotRuntimeError) {
       sendFault(error.status, error.toString(), false);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sendFault(422, 'path control rejected: $error', false);
     }
   }

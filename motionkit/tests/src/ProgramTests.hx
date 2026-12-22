@@ -94,11 +94,11 @@ class ProgramTests extends MotionKitTestSupport {
     check(mixed.spent == budget.spent, "fresh successor windows cannot reset accumulated geometry error");
     var rejected = false;
     try new motionkit.robot.RetimingErrorBudget(reserved, reserved[2] * 2);
-    catch (_:Dynamic) rejected = true;
+    catch (_:Exception) rejected = true;
     check(rejected, "exhausted joint geometry admission refuses");
     rejected = false;
     try motionkit.planner.PathLoweringBudget.select(original, [1e-9, 1e-6, 5e-12]);
-    catch (_:Dynamic) rejected = true;
+    catch (_:Exception) rejected = true;
     check(rejected, "publication cannot enlarge a backend's lowering allowance");
     var tiny = runtime.FloatBits.fromInt64(Int64.ofInt(5));
     var half = motionkit.robot.RetimingErrorBudget.nativeAllowance(tiny);
@@ -241,7 +241,7 @@ class ProgramTests extends MotionKitTestSupport {
             null,
             robotkit.execution.ExecutionPlanPurpose.Program,
             new robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001));
-        } catch (error:Dynamic) refused = '$error'.indexOf("checked law") >= 0;
+        } catch (error:Exception) refused = '$error'.indexOf("checked law") >= 0;
         check(refused, "J7 publication refuses a forged jerkUnchecked flag");
       }
       var owned = plan.retainContext();
@@ -454,7 +454,7 @@ class ProgramTests extends MotionKitTestSupport {
       // The Cartesian timing fixture starts at its declared fixed origin;
       // the physical gantry fixture still performs its normal switch homing.
       try tick = curve == null ? homeGantryFixture(blueprint, runtime, harness, robot) + 1 : 1;
-      catch (error:Dynamic) {
+      catch (error:Exception) {
         harness.dispose();
         throw error;
       }
@@ -897,7 +897,7 @@ class ProgramTests extends MotionKitTestSupport {
           new JsonField("ownerPeriodSeconds", JsonValue.Number(0.001))
         ])));
         check(motion.shutdownPlanning() == 0, "path-control worker retires before simulation teardown");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         motion.shutdownPlanning();
         harness.dispose();
         throw error;
@@ -947,16 +947,16 @@ class ProgramTests extends MotionKitTestSupport {
       accelerations,
       jerks,
       [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
-      new StartTolerances([0.00001], [for (_ in ids) 0.02], [for (_ in ids) 0.02])) catch (_:Dynamic) rejectedLength =
+      new StartTolerances([0.00001], [for (_ in ids) 0.02], [for (_ in ids) 0.02])) catch (_:Exception) rejectedLength =
       true;
     check(rejectedLength, "program compiler rejects incomplete start tolerances");
     var rejectedNegative = false;
     try new StartTolerances([0.00001,
-      -1.0, 0.00001], [0.02, 0.02, 0.02], [0.02, 0.02, 0.02]) catch (_:Dynamic) rejectedNegative = true;
+      -1.0, 0.00001], [0.02, 0.02, 0.02], [0.02, 0.02, 0.02]) catch (_:Exception) rejectedNegative = true;
     check(rejectedNegative, "program compiler rejects negative start tolerances");
     var rejectedNonfinite = false;
     try new StartTolerances([0.00001,
-      Math.NaN, 0.00001], [0.02, 0.02, 0.02], [0.02, 0.02, 0.02]) catch (_:Dynamic) rejectedNonfinite = true;
+      Math.NaN, 0.00001], [0.02, 0.02, 0.02], [0.02, 0.02, 0.02]) catch (_:Exception) rejectedNonfinite = true;
     check(rejectedNonfinite, "program compiler rejects non-finite start tolerances");
 
     var compiler = new ProgramCompiler(solver,
@@ -1008,7 +1008,7 @@ class ProgramTests extends MotionKitTestSupport {
       plan.copyVelocityTolerances(),
       plan.copyAccelerationTolerances());
     var rejectedAtRuntime = false;
-    try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Dynamic) {
+    try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
         var nativeError:RobotRuntimeError = cast error;
         rejectedAtRuntime = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE;
@@ -1424,7 +1424,7 @@ class ProgramTests extends MotionKitTestSupport {
           goal[joint],
           "uncoupled single-coordinate move preserves the other joints",
           1e-6);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         single.dispose();
         throw error;
       }
@@ -1574,7 +1574,7 @@ class ProgramTests extends MotionKitTestSupport {
     var branchError = "";
     try branchCompiler.compile(new MotionProgram([MotionOp.FollowPath(branchPath, "work", 0.1, [])]),
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0],
-      Int64.ofInt(400)) catch (error:Dynamic) branchError = '$error';
+      Int64.ofInt(400)) catch (error:Exception) branchError = '$error';
     check(branchError.indexOf("op 0 IK discontinuity at path distance") >= 0,
       "a wrist-branch jump is rejected with its op and path distance");
 
@@ -1656,7 +1656,7 @@ class ProgramTests extends MotionKitTestSupport {
       0.05);
     var limitError = "";
     try boundedCompiler.compile(linearProgram,
-      [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Dynamic) limitError = '$error';
+      [0.0, 0.0, 0.0, 0.0, 0.1, 0.0], Int64.ofInt(501)) catch (error:Exception) limitError = '$error';
     check(limitError.indexOf("op 0 joint limit 0 at path distance") >= 0,
       "path joint-limit diagnostics identify the op, joint, and distance");
     var yaw = new Transform3(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(Math.PI / 4.0), Math.cos(Math.PI / 4.0));

@@ -348,11 +348,12 @@ class CellCollisionCorpus {
     clearance.apply(robotkit.manipulation.ClearanceChange.OpenWindow("stock", "vise-seat", null), [0.0]);
     var refused = false;
     try clearance.apply(robotkit.manipulation.ClearanceChange.Attach("stock",
-      "moving", []), [0.0]) catch (_:Dynamic) refused = true;
+      "moving", []), [0.0]) catch (_:Exception) refused = true;
     check(refused && clearance.violation([0.0]) == null,
       "attachment during an open body window is refused without wiping its permission");
     refused = false;
-    try clearance.apply(robotkit.manipulation.ClearanceChange.Detach("stock"), [0.0]) catch (_:Dynamic) refused = true;
+    try clearance.apply(robotkit.manipulation.ClearanceChange.Detach("stock"),
+      [0.0]) catch (_:Exception) refused = true;
     check(refused, "detach during an open body window is refused");
     clearance.apply(robotkit.manipulation.ClearanceChange.CloseWindow("stock", "vise-seat"), [0.0]);
     check(clearance.violation([0.0]) == null, "closing the surviving window restores the seat rule");
@@ -426,7 +427,7 @@ class CellCollisionCorpus {
       var member = [{part: "ambiguous-jaw", link: 1, vertices: cube(0, 0, 0, 0.01)}];
       moving.mechanism("arm", arm.robot, linkShapes(member), poses);
       moving.mechanism("mill", arm.robot, linkShapes(member), poses);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       refused = true;
     }
     check(refused, "two controllers cannot claim one moving physical occurrence");

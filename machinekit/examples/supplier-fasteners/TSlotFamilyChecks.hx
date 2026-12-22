@@ -44,7 +44,7 @@ class TSlotFamilyChecks {
       check(profile.slotPositions(0)[0] != 999, "Slot positions are defensive copies");
     }
     var rejected = false;
-    try TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 60) catch (_:Dynamic) rejected = true;
+    try TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 60) catch (_:Exception) rejected = true;
     check(rejected, "Reject dimensions outside the modular grid");
     // Existing table hardware retains the legacy geometry and catalog interface.
     var legacy = TSlotExtrusion.forProfile("HFS5-2020"), old = legacy.geometry(25);

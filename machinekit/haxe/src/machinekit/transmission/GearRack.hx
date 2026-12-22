@@ -114,7 +114,7 @@ class GearRack extends MachineComponent {
       var result = PosedParts.moved(raw, AxisBuilder.orient(start, y, z, [0.0, 1, 0], [1.0, 0, 0]));
       raw.close();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       raw.close();
       throw e;
     }
@@ -134,7 +134,7 @@ class GearRack extends MachineComponent {
         spec.faceWidthMm + 0.1,
         y,
         z), "pin-pilot" + (k + 1)));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       body.close();
       for (t in tools) t.close();
       throw e;

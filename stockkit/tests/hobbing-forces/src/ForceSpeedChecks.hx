@@ -119,7 +119,7 @@ class ForceSpeedChecks {
       sweep.dispose();
       stock.dispose();
       return result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       loads.dispose();
       sweep.dispose();
       stock.dispose();
@@ -248,7 +248,7 @@ class ForceSpeedChecks {
         new JsonField("scope",
           Text("short reference-geometry virgin engagement plus common-precut midface; full-stroke peak/mean validation still required; metrology tolerance unchanged"))
       ]))));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       seed.dispose();
       throw e;
     }

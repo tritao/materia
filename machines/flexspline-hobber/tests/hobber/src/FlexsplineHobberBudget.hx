@@ -320,7 +320,7 @@ class FlexsplineHobberBudget {
       var first = 8400, count = 100, started = std.time.Clock.unixTime();
       try {
         for (pass in passes.slice(first - 2400, first)) seed.cutPassMany(domains, motion.axesAt, pass, 0.002 / 16);
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         seed.dispose();
         stock.dispose();
         if (cross != null) cross.dispose();
@@ -359,7 +359,7 @@ class FlexsplineHobberBudget {
             crossSeconds += std.time.Clock.unixTime() - began;
           }
         }
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         sweep.dispose();
         stock.dispose();
         if (cross != null) cross.dispose();
@@ -427,7 +427,7 @@ class FlexsplineHobberBudget {
           wallSeconds: std.time.Clock.unixTime() - started,
           scope: "timing only; entry windows; no acceptance or full-run extrapolation"
         }));
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         sweep.dispose();
         stock.dispose();
         throw e;

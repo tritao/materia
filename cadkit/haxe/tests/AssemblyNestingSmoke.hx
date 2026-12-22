@@ -147,7 +147,7 @@ class AssemblyNestingSmoke {
   }
 
   static function reject(action:Void->Void, message:String):Void {
-    try action() catch (_:Dynamic) return;
+    try action() catch (_:Exception) return;
     throw 'Expected invalid $message to be rejected';
   }
 

@@ -59,7 +59,7 @@ class HobberFoundationSizing {
           placements: FoundationSizing.anchors(placed, single, body, false, points),
           liftingPoints: points
         };
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         failures.push(size + " mm: " + '$error');
       }
@@ -112,7 +112,7 @@ class HobberFoundationSizing {
           var b = machinekit.assembly.PosedParts.boxOf(solid);
           if (b.maxZ > d[2] - LIFT_THICKNESS_MM && b.minZ < d[2]) topY = Math.min(topY, b.minY - cover);
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         scope.close();
         throw error;
       }
@@ -157,7 +157,7 @@ class HobberFoundationSizing {
         resin,
         d,
         cover);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (steel != null) steel.close();
       resin.close();
       throw error;
@@ -230,7 +230,7 @@ class HobberFoundationSizing {
       try {
         machinekit.tooling.InsertAnchorGeometry.derive(id, part, rule, FootprintOnly, liftingShareN);
         return true;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect)) throw error;
         return false;
       }
@@ -292,7 +292,7 @@ class HobberFoundationSizing {
                 openings: site.openings
               };
               break;
-            } catch (error:Dynamic) {
+            } catch (error:Exception) {
               if ((error is machinekit.tooling.InsertAnchorGeometry.InsertAnchorScreenDefect))
                 throw error;
               failures.push(width + " x " + stock.depth + " mm, turn " + turn + ": " + '$error');
@@ -305,7 +305,7 @@ class HobberFoundationSizing {
         result.push(chosen);
         neighbours.add(chosenHardware);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (neighbours != null) neighbours.close();
       resin.close();
       throw error;

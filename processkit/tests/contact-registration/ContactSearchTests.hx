@@ -212,7 +212,7 @@ class ContactSearchTests {
       "tool_contact",
       "arm/base",
       0.0,
-      0.0002001) catch (_:Dynamic) excessiveOvershoot = true;
+      0.0002001) catch (_:Exception) excessiveOvershoot = true;
     check(excessiveOvershoot, "Stopping travel cannot exceed the configured sensor-age bound");
     digital = new ContactSearch(new Vec3(), new Vec3(0, 0, -1), 0.1, 0.01, 0.02, 0.002, 0, "tool_contact", "arm/base");
     digital.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));

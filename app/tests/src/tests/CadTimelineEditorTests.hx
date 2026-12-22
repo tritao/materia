@@ -77,7 +77,7 @@ class CadTimelineEditorTests {
         check(reopened.cadSession("plate").document.rollbackIndex == -1
           && reopened.cadFeatureCount("plate") == count,
           "The marker is view state: a saved scene keeps the whole history");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         reopened.dispose();
         throw error;
       }
@@ -87,7 +87,7 @@ class CadTimelineEditorTests {
       check(document.rollbackIndex == -1 && !scene.canRollForward(), "The marker is cleared");
       check(depth(scene) > 0.005, "The full plate with bosses and tongue is shown again: " + depth(scene));
       check(scene.cadFeatureNameAt("plate", bosses).indexOf("Rolled back") < 0, "No row is marked rolled back");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

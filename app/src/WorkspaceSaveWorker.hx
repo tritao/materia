@@ -54,7 +54,7 @@ class WorkspaceSaveWorker {
     try {
       storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));
       lastError = null;
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       lastError = '$failure';
       unreportedError = true;
     }
@@ -184,7 +184,7 @@ class WorkspaceSaveWorker {
 
       var error:Null<String> = null;
       try storage.save(key, DockWorkspaceSnapshotCodec.encode(snapshot));
-      catch (failure:Dynamic) error = '$failure';
+      catch (failure:Exception) error = '$failure';
 
       state.acquire();
       completedGeneration = generation;

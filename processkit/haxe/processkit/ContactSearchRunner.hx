@@ -99,7 +99,7 @@ class ContactSearchRunner {
         > 1e-5) observedRest = false;
       // Submitted zeros take effect on the next owner tick. A program may take over only after rest is observed.
       if (!search.running() && tick.atRest && observedRest) stopped = true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       search.cancel();
       servo.stop();
       throw error;

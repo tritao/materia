@@ -43,7 +43,7 @@ import tests.HeadlessEditorProfile.Target;
     function step(action:String, cycle:Int):Void {
       editor.invalidateView();
       try HeadlessEditorProfile.submit(editor, frame, frames, action, cycle)
-      catch (error:Dynamic) throw "Machine retention " + action + "/" + cycle + ": " + '$error';
+      catch (error:Exception) throw "Machine retention " + action + "/" + cycle + ": " + '$error';
     }
     function target(control:Target):RenderNode {
       var root = editor.ui.root;
@@ -177,7 +177,7 @@ import tests.HeadlessEditorProfile.Target;
         step("machine-replaced", cycle);
         near(fieldValue(), 0, "Machine document replacement retained its old draft or pose");
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }

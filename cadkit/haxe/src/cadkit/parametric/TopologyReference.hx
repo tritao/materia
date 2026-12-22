@@ -202,7 +202,7 @@ class TopologyReference {
               method = ResolutionMethod.Selection;
               for (index in 1...selected.length) selected[index].close();
             }
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             if ((error is ParametricError)) {
               var parametric:ParametricError = cast error;
               nextAmbiguous = parametric.referenceState == ReferenceState.Ambiguous;
@@ -229,7 +229,7 @@ class TopologyReference {
         false,
         method,
         candidates);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (next != null) next.close();
       throw error;
     }
@@ -266,7 +266,7 @@ class TopologyReference {
       var element = result.subshape(kind, index);
       try {
         captured.push(TopologyFingerprint.capture(element));
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         element.close();
         throw error;
       }

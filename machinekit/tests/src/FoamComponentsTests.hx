@@ -44,7 +44,7 @@ class FoamComponentsTests {
     near(spring.tension(0), 20.0, "spring preload at zero stretch");
     near(spring.tension(40), 34.0, "spring tension at 40 mm stretch");
     var rejectedSpring = false;
-    try spring.tension(spring.spec.maxExtension + 1) catch (_:Dynamic) rejectedSpring = true;
+    try spring.tension(spring.spec.maxExtension + 1) catch (_:Exception) rejectedSpring = true;
     check(rejectedSpring, "spring rejects stretch past rating");
 
     // WireComb slots and electrical conductivity.
@@ -60,7 +60,7 @@ class FoamComponentsTests {
     check(one.volts > 0 && one.volts <= supply.spec.maxVolts && one.amps <= supply.spec.ratedCurrent,
       "single-wire setting fits supply");
     var overCurrent = false;
-    try supply.setting(45.0, wire.resistance(400), 50) catch (_:Dynamic) overCurrent = true;
+    try supply.setting(45.0, wire.resistance(400), 50) catch (_:Exception) overCurrent = true;
     check(overCurrent, "supply rejects current overload");
 
     // PowerCable ratings, loop resistance and invalid section rejection.
@@ -68,7 +68,7 @@ class FoamComponentsTests {
     near(cable.ratedCurrent(), 25.0, "2.5 mm2 cable current rating");
     check(cable.loopResistance() > 0 && cable.bomItem().partNumber == "CABLE-FLEX-1x2.5-L3000", "cable BOM");
     var badCable = false;
-    try new PowerCable(2.0, 1, 1000) catch (_:Dynamic) badCable = true;
+    try new PowerCable(2.0, 1, 1000) catch (_:Exception) badCable = true;
     check(badCable, "cable rejects non-standard gauge");
 
     // PowerSwitch kinds and ports.

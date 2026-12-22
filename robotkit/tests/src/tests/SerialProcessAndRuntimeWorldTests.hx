@@ -102,7 +102,7 @@ import tests.RobotWorldTestSupport.throws;
       '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       layout,
-      1e-6) catch (_:Dynamic) failed = true;
+      1e-6) catch (_:Exception) failed = true;
     if (robot != null) robot.close();
     check(failed, "serial adapter reports an unavailable device path through Haxe FFI");
     var timingMessage = "";
@@ -115,7 +115,7 @@ import tests.RobotWorldTestSupport.throws;
       1e-6,
       115200,
       Int64.ofInt(1000000),
-      Int64.ofInt(2000000)) catch (error:Dynamic) timingMessage = '$error';
+      Int64.ofInt(2000000)) catch (error:Exception) timingMessage = '$error';
     check(timingMessage.indexOf("serialEndpoint.create") >= 0, "serial construction reports an unavailable device");
     var unwiredMessage = "";
     try new SerialRobot("unwired",
@@ -124,7 +124,7 @@ import tests.RobotWorldTestSupport.throws;
       '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       new DeviceLayout([]),
-      1e-6) catch (error:Dynamic) unwiredMessage = '$error';
+      1e-6) catch (error:Exception) unwiredMessage = '$error';
     check(unwiredMessage.indexOf("from 1 to 64") >= 0, "a serial robot needs a wired layout, not a default one");
   }
 
@@ -151,7 +151,7 @@ import tests.RobotWorldTestSupport.throws;
     function loads(text:String):String {
       std.fs.Files.writeText(legacyPath, text).unwrap();
       var message = "";
-      try new SerialDeployment(legacyPath) catch (error:Dynamic) message = '$error';
+      try new SerialDeployment(legacyPath) catch (error:Exception) message = '$error';
       std.fs.Files.delete(legacyPath).unwrap();
       return message;
     }
@@ -465,7 +465,7 @@ import tests.RobotWorldTestSupport.throws;
       < 1e-6 && Math.abs(pressureForce(1) - viseDrive.extensionForce()) < 1e-6,
       "emergency stop drops door and vise coils while latched valves retain supply force");
     var rejected = false;
-    try runtime.submitPosition(0, 0.1, 2) catch (_:Dynamic) rejected = true;
+    try runtime.submitPosition(0, 0.1, 2) catch (_:Exception) rejected = true;
     check(rejected, "host position commands cannot take ownership of a process-driven joint");
     rejected = false;
     try {
@@ -485,7 +485,7 @@ import tests.RobotWorldTestSupport.throws;
         null,
         true),
         3);
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     check(rejected, "trajectory validation rejects a moving process-driven joint");
     simulationHarness.dispose();
 
@@ -559,7 +559,7 @@ import tests.RobotWorldTestSupport.throws;
       held.step();
       check(Math.abs(retained.snapshot().effort.get(0) - released) < 1e-9,
         "The opposite port also retains pressure when supply and coils drop");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ordinary.dispose();
       held.dispose();
       throw error;
@@ -818,7 +818,7 @@ import tests.RobotWorldTestSupport.throws;
     var duplicateRejected = false;
     try world.submit("sim-a",
       RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.1), robotkit.core.JointTarget.effort(0, 2.0)],
-      null)) catch (_:Dynamic) duplicateRejected = true;
+      null)) catch (_:Exception) duplicateRejected = true;
     check(duplicateRejected, "simulated adapter rejects an ambiguous atomic batch");
     world.submit("sim-a",
       RobotCommand.JointTargets([
@@ -1086,7 +1086,7 @@ import tests.RobotWorldTestSupport.throws;
       for (_ in 0...250) overload.step();
       check(overload.simulation.jointSample(0, 0).get_position() < -0.001,
         "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       overload.dispose();
       throw error;
     }

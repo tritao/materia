@@ -79,7 +79,7 @@ class RouterMountClearanceTests {
           println(materia.project.CanonicalJson.write(result));
           _ = std.io.Stdio.stdout().flush();
         }
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (p in candidates) p.close();
         for (p in members) p.close();
         throw e;

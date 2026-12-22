@@ -54,13 +54,13 @@ class ContactRegistrationPrecisionTests {
       "Fine entry clears the bounded coarse observation without a long precision search");
     var rejected = false;
     try precision.contactError([new Vec3(),
-      new Vec3(), new Vec3()], normals[0], [], 0.00001) catch (_:Dynamic) rejected = true;
+      new Vec3(), new Vec3()], normals[0], [], 0.00001) catch (_:Exception) rejected = true;
     check(rejected, "A degenerate triangle cannot receive a precision budget");
     rejected = false;
-    try request.withPrecision(0, 0, 0.02) catch (_:Dynamic) rejected = true;
+    try request.withPrecision(0, 0, 0.02) catch (_:Exception) rejected = true;
     check(rejected, "Zero contact precision is rejected");
     rejected = false;
-    try request.withPrecision(0.00001, 0.00001, 0.02) catch (_:Dynamic) rejected = true;
+    try request.withPrecision(0.00001, 0.00001, 0.02) catch (_:Exception) rejected = true;
     check(rejected, "Calibrated error cannot consume the whole budget and leave no room for acquisition age");
     println('Contact registration precision: $checks assertions passed');
   }

@@ -539,7 +539,7 @@ class DhDualToolPreview {
       for (shape in owned) shape.close();
       envelopes = new Map();
       return bytes;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (shape in owned) shape.close();
       envelopes = new Map();
       throw error;

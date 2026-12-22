@@ -195,7 +195,7 @@ class WeldProbeGeometry {
         var placed:Part;
         try placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
           new Vector(x.x, x.y, x.z),
-          new Vector(z.x, z.y, z.z)))) catch (error:Dynamic) {
+          new Vector(z.x, z.y, z.z)))) catch (error:Exception) {
             local.close();
             throw error;
           }
@@ -206,7 +206,7 @@ class WeldProbeGeometry {
       var result = of(parts, weldment.members);
       for (part in parts) part.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.close();
       throw error;
     }

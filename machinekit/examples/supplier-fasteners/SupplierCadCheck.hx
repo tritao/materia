@@ -96,7 +96,7 @@ class SupplierCadCheck {
       };
       std.fs.Files.writeText(resultPath,
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       shape.close();
       throw error;
     }

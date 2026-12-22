@@ -50,11 +50,11 @@ class ScrewEntryTests {
     check(Math.abs(exactPeriod.linearX - quantizedPeriod.linearX) < 1e-12,
       "A one-nanosecond clock quantization excess integrates only the commissioned period");
     var rejected = false;
-    try controller.step(Wrench3.zero(), 0.010000003) catch (_:Dynamic) rejected = true;
+    try controller.step(Wrench3.zero(), 0.010000003) catch (_:Exception) rejected = true;
     check(rejected, "An integration period beyond the commissioned bound is rejected");
     rejected = false;
     try new CartesianAdmittance(Wrench3.zero(),
-      [1, 0, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], 0.1, 0.1, 0.01) catch (_:Dynamic) rejected = true;
+      [1, 0, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], 0.1, 0.1, 0.01) catch (_:Exception) rejected = true;
     check(rejected, "Missing or zero commissioned gains cannot silently enable force control");
 
     // A contact observation locates the opening. Queued braking then coasts outside the existing 0.5 mm lead-in.
@@ -142,7 +142,7 @@ class ScrewEntryTests {
       [1, 1, 1, 1, 1, 1],
       0.004,
       0.01,
-      0.01)) catch (_:Dynamic) rejected = true;
+      0.01)) catch (_:Exception) rejected = true;
     check(rejected, "The admittance may regulate only the axial contact force");
     println('Screw entry control: $checks assertions passed');
   }

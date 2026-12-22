@@ -58,7 +58,7 @@ class BendingSupportPlacement {
     var clearance = new BendingReachClearance(arm, reference, Transform3.identity(), [], [], fixtures, supportContact);
     var velocity = motionkit.robot.PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION).velocity;
     try timing.handling(target, hold, axis, lift, plan -> clearance.checkMotion(plan, velocity))
-    catch (failure:Dynamic) {
+    catch (failure:Exception) {
       clearance.dispose();
       throw failure;
     }
@@ -115,7 +115,7 @@ class BendingSupportPlacement {
           var ready = cell.arm.ready();
           var clearance = new BendingReachClearance(arm, ready, cell.baseFromPress, [], fixedStock, fixtures);
           var violation:Null<String>;
-          try violation = clearance.violation(ready) catch (failure:Dynamic) {
+          try violation = clearance.violation(ready) catch (failure:Exception) {
             clearance.dispose();
             throw failure;
           }
@@ -132,7 +132,7 @@ class BendingSupportPlacement {
           checkHandling(arm, nextAbove, fixtures, handling, pickup, true, axis, vertical,
             candidate.support.occurrence);
         }
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         var reason = '$failure';
         if (reasons.length < 3) reasons.push(reason);
         if (std.process.Environment.variable("PROCESS_PATH_PROFILE") == "1") {
@@ -177,7 +177,7 @@ class BendingSupportPlacement {
     }
     var solid = new cadkit.modeling.Part(cadkit.sheetmetal.SheetSolid.build(sheet, material));
     var centre:Vector;
-    try centre = solid.massProperties().centerOfMass catch (failure:Dynamic) {
+    try centre = solid.massProperties().centerOfMass catch (failure:Exception) {
       solid.close();
       throw failure;
     }

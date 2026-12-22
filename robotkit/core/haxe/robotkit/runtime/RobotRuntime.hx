@@ -110,7 +110,7 @@ class RobotRuntime {
   public static function create(blueprint:RobotRuntimeBlueprint, ?endpoint:RuntimeEndpoint):RobotRuntime {
     if (blueprint == null) throw "Runtime requires a compiled blueprint";
     if (endpoint == null) endpoint = RuntimeEndpoints.inMemory(blueprint);
-    try return new RobotRuntime(endpoint, blueprint) catch (error:Dynamic) {
+    try return new RobotRuntime(endpoint, blueprint) catch (error:Exception) {
       endpoint.close();
       throw error;
     }
@@ -251,7 +251,7 @@ class RobotRuntime {
           events);
       }
       check(status, "runtime.submitPlan");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -337,7 +337,7 @@ class RobotRuntime {
           record.get_cause()));
       }
       overflow = eventBatchScratch.get_overflow() != 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -507,7 +507,7 @@ class RobotRuntime {
       limits.allowHomeRelease(switchId);
       references = candidate;
       externalMutex.release();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       referenceMutex.release();
       throw error;
     }
@@ -542,7 +542,7 @@ class RobotRuntime {
       }
       check(status, "runtime.calibrateHomeDrives");
       references = candidate;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       referenceMutex.release();
       throw error;
     }
@@ -558,7 +558,7 @@ class RobotRuntime {
       var zero = references.homeDriveOffset(switchId);
       referenceMutex.release();
       return zero;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       referenceMutex.release();
       throw error;
     }
@@ -571,7 +571,7 @@ class RobotRuntime {
       var ready = references.isReferenced(joint);
       referenceMutex.release();
       return ready;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       referenceMutex.release();
       throw error;
     }
@@ -585,7 +585,7 @@ class RobotRuntime {
       var zero = references.offset(joint);
       referenceMutex.release();
       return zero;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       referenceMutex.release();
       throw error;
     }
@@ -601,7 +601,7 @@ class RobotRuntime {
       var positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
       scratchMutex.release();
       return positions;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -620,7 +620,7 @@ class RobotRuntime {
         snapshotScratch.get_position(index)],
         [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_setpoint_position(index)],
         snapshotScratch.get_source_timestamp_ns());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -639,7 +639,7 @@ class RobotRuntime {
       var count = snapshotScratch.get_joint_count();
       if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
       for (index in 0...count) target[index] = snapshotScratch.get_position(index);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -663,7 +663,7 @@ class RobotRuntime {
       check(endpoint.observe(snapshotScratch), "runtime.status");
       result = snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
         || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT ? Fault : Ready;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -682,7 +682,7 @@ class RobotRuntime {
       result = new RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
         snapshotScratch.get_position(index)],
         snapshotScratch.get_source_timestamp_ns());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -703,7 +703,7 @@ class RobotRuntime {
       if (target.length != count) throw 'Joint-observation target has ${target.length} entries; runtime has $count';
       for (index in 0...count) target[index] = snapshotScratch.get_position(index);
       sourceTimestampNs = snapshotScratch.get_source_timestamp_ns();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
@@ -759,14 +759,14 @@ class RobotRuntime {
         cachedExternalVersion = version;
         cachedNativeSensorCount = native.sensors.length;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scratchMutex.release();
       throw error;
     }
     scratchMutex.release();
     if (poll != null) {
       sensorPollMutex.acquire();
-      try poll(native) catch (error:Dynamic) {
+      try poll(native) catch (error:Exception) {
         sensorPollMutex.release();
         throw error;
       }
@@ -919,7 +919,7 @@ class RobotRuntime {
       }, joint -> references.isReferenced(joint));
       // Serialize frame changes and native aggregation so concurrent publishers
       // cannot release one input over another's active update.
-      try check(endpoint.limitInput(limitJoint, active), "runtime.limitInput") catch (error:Dynamic) {
+      try check(endpoint.limitInput(limitJoint, active), "runtime.limitInput") catch (error:Exception) {
         externalMutex.release();
         throw error;
       }

@@ -129,7 +129,7 @@ class CastingMoldViewTests {
     check(restoredFrame != null && restoredFrame.qx == 1, "Display orientation survives artifact encoding");
     presentation.views[1].displayTransform = {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 2};
     var rejected = false;
-    try materia.presentation.PresentationCodec.validate(definition, presentation) catch (_:Dynamic) rejected = true;
+    try materia.presentation.PresentationCodec.validate(definition, presentation) catch (_:Exception) rejected = true;
     check(rejected, "Invalid display rotations are rejected");
     println('CastingMoldViewTests: $assertions assertions passed');
   }

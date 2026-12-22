@@ -39,7 +39,7 @@ class ProjectUiFrameTests {
       editor.session.projectReference = null;
       editor.submit(frame);
       check(editor.projectUiReference == null, "closing the project clears its prepared extension reference");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       fonts.dispose();
       throw error;

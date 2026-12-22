@@ -22,7 +22,7 @@ class ToolServicePreview {
   }
   static function reject(fn:Void->Void, label:String):Void {
     var caught = false;
-    try fn() catch (_:Dynamic) caught = true;
+    try fn() catch (_:Exception) caught = true;
     assert(caught, 'Expected rejection: $label');
   }
   static function posed(part:Part, f:AssemblyFrame):Part {

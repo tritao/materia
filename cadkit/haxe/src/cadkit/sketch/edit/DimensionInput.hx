@@ -93,7 +93,7 @@ class DimensionInput {
       // Only a value that follows other parameters is kept as an expression; "42 mm" is just 42 mm.
       var stored:Null<String> = expression.dependencies.length > 0 ? source : null;
       return new DimensionInput(canonical, shown, stored, name, expression.dependencies.copy(), null);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       return failure('$error');
     }
   }
@@ -119,7 +119,7 @@ class DimensionInput {
         return failure("expected a whole number of one or more");
       return new DimensionInput(value.value, value.value, expression.dependencies.length > 0 ? source : null, null,
         expression.dependencies.copy(), null);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       return failure('$error');
     }
   }

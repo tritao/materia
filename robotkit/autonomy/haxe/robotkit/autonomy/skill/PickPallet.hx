@@ -108,7 +108,7 @@ class PickPallet implements Skill {
     if (!lifecycle.isRunning()) return;
     var value:Null<GoTo> = approach;
     if (value != null) value.cancel();
-    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Dynamic) {}
+    try forks.robot.stop(robotkit.core.StopMode.Normal) catch (_:Exception) {}
     lifecycle.cancel();
   }
 
@@ -124,7 +124,7 @@ class PickPallet implements Skill {
         forks.command(liftHeightMeters, tiltRadians, spreadMeters);
         forks.setLoadState(LoadState.detected(payload));
         stage = WaitForLoadConfirmation;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         lifecycle.fail('$error');
       }
     case Cancelled:

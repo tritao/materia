@@ -69,7 +69,7 @@ class MainWeb {
         return created;
       }, options);
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       record(error);
       return 1;
     }
@@ -85,7 +85,7 @@ class MainWeb {
     try {
       active.tick();
       return 1;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       record(error);
       return -1;
     }
@@ -104,7 +104,7 @@ class MainWeb {
       var path = BrowserFiles.storeArtifact(name.data.toString(), content.data);
       app.documents.requestOpenPath(path);
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       record(error);
       return 4;
     }
@@ -141,7 +141,7 @@ class MainWeb {
       var state:Dynamic = null, stateError:Null<String> = null;
       try {
         state = app.diagnosticState();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         stateError = '$error';
       }
       var stored:Array<String> = [];
@@ -174,7 +174,7 @@ class MainWeb {
         widgets: widgets
       })));
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       record(error);
       return 2;
     }

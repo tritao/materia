@@ -28,7 +28,7 @@ class PresentationExportInvariantTests {
           try {
             parts.push(PosedParts.moved(local, runtime.worldPose(row.id)));
             local.close();
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             local.close();
             throw error;
           }
@@ -37,13 +37,13 @@ class PresentationExportInvariantTests {
         try {
           shape.exportStep(stepPath);
           shape.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           shape.close();
           throw error;
         }
         for (part in parts) part.close();
         return std.fs.Files.read(stepPath).unwrap();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         for (part in parts) part.close();
         throw error;
       }
@@ -85,13 +85,13 @@ class PresentationExportInvariantTests {
       }
       std.process.Environment.setVariable("SOURCE_DATE_EPOCH", "invalid");
       var rejected = false;
-      try exportStep() catch (_:Dynamic) rejected = true;
+      try exportStep() catch (_:Exception) rejected = true;
       check(rejected && std.fs.Files.read(stepPath).unwrap().compare(baseline) == 0,
         "An invalid timestamp is rejected before changing an existing export");
       restore();
       viewport.resetPresentation();
       println('Presentation exports: $checks checks passed');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       restore();
       throw error;
     }

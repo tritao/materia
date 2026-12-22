@@ -42,7 +42,7 @@ class SceneDocumentController implements Observable {
     || pending != null || trustedOpen != null || error != null || (busy != null && busy());
 
   public function requestNew():Void interrupt(() -> {
-    try session.newDocument() catch (failure:Dynamic) {
+    try session.newDocument() catch (failure:Exception) {
       fail(failure);
       return;
     }
@@ -58,7 +58,7 @@ class SceneDocumentController implements Observable {
 
   /** Runs a document-replacing action after the unsaved-change prompt, reporting failures as errors. */
   public function requestRun(action:Void->Void):Void interrupt(() -> {
-    try action() catch (failure:Dynamic) {
+    try action() catch (failure:Exception) {
       fail(failure);
       return;
     }
@@ -88,7 +88,7 @@ class SceneDocumentController implements Observable {
         return;
       }
       session.open(path);
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       fail(failure);
       return;
     }
@@ -101,7 +101,7 @@ class SceneDocumentController implements Observable {
     trustedOpen = null;
     trustReference = null;
     if (allow) {
-      try session.open(path) catch (failure:Dynamic) {
+      try session.open(path) catch (failure:Exception) {
         fail(failure);
         return;
       }
@@ -151,7 +151,7 @@ class SceneDocumentController implements Observable {
           nativeConfirmation = false;
           if (choice == null) changed();
           else resolve(choice);
-        }) catch (_:Dynamic) nativeConfirmation = false;
+        }) catch (_:Exception) nativeConfirmation = false;
       }
       changed();
     } else action();
@@ -166,7 +166,7 @@ class SceneDocumentController implements Observable {
   function saveThen(as:Bool, after:Null<Void->Void>):Void {
     final afterSave = after;
     var write = (path:String) -> {
-      try session.save(path) catch (failure:Dynamic) {
+      try session.save(path) catch (failure:Exception) {
         fail(failure);
         return;
       }
@@ -190,7 +190,7 @@ class SceneDocumentController implements Observable {
       }
       changed();
       if (path != null) accepted(path);
-    }) catch (failure:Dynamic) {
+    }) catch (failure:Exception) {
       choosing = false;
       fail(failure);
     }

@@ -53,7 +53,7 @@ class SketchFeature extends Feature {
       var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
       sketch.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }

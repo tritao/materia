@@ -108,7 +108,7 @@ class WelderDeviceTests {
         hardware.supplyFault(false);
         std.time.Clock.sleep(0.2);
       }
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     owner.close();
     hardware.close();
     subscription.dispose();
@@ -202,7 +202,7 @@ class WelderDeviceTests {
       // The program turns its channels off; TCP feedback can still be awaiting its acknowledged off write.
       if (welder.wireSpeed() != 0.0 || (virtualDevice && welder.reading().arc)) throw "Mission left welding outputs on";
       println('${virtualDevice ? "RKD6" : "Modbus"} CAD mission passed: ${active.simulationTime()} s, leg ${leg * 1000} mm, bead ${bead.extent() * 1000} mm, no gap');
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     simulation.clear();
     session.dispose();
     if (failure != null) throw failure;

@@ -25,14 +25,14 @@ class EnclosureRuntimeTests {
       var runtime = haxeon.platform.app.Runtime.start();
       try {
         run(runtime.events);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         runtime.dispose();
         throw error;
       }
       runtime.dispose();
       println('Live enclosure runtime: $checks checks passed');
       return 0;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       println('Live enclosure runtime failed: $e');
       return 1;
     }
@@ -68,7 +68,7 @@ class EnclosureRuntimeTests {
     var badMountRejected = false;
     try {
       cadbridge.AssemblySimulationBridge.toRobotModel(badMountDefinition, physical);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       badMountRejected = '$e'.indexOf("Inconsistent rigid assembly closure") >= 0;
     }
     check(badMountRejected, "Inconsistent mounts inside one rigid body are rejected before physics");
@@ -85,7 +85,7 @@ class EnclosureRuntimeTests {
     var cameraRejected = false;
     try {
       SceneArtifact.encode(badCamera);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       cameraRejected = true;
     }
     check(cameraRejected, "Artifact rejects missing camera anchors");
@@ -93,7 +93,7 @@ class EnclosureRuntimeTests {
     cameraRejected = false;
     try {
       SceneArtifact.encode(badCamera);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       cameraRejected = true;
     }
     check(cameraRejected, "Artifact rejects invalid camera scale");
@@ -108,7 +108,7 @@ class EnclosureRuntimeTests {
     var rejected = false;
     try {
       SceneArtifact.encode(invalid);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "Artifact rejects hazardous-motion feedback bound to the door itself");
@@ -121,7 +121,7 @@ class EnclosureRuntimeTests {
       try {
         check(fullScene.rebuild(project.sensors, project.scene, project),
           "Full collision scene builds: " + fullScene.error);
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         fullScene.dispose();
         throw e;
       }
@@ -501,7 +501,7 @@ class EnclosureRuntimeTests {
       fonts.dispose();
       simulation.dispose();
       project.dispose();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       simulation.dispose();
       project.dispose();
       throw e;
@@ -522,7 +522,7 @@ class EnclosureRuntimeTests {
     var rejected = false;
     try {
       robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 2, 1);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "Combined collision capacity remains bounded");
@@ -531,7 +531,7 @@ class EnclosureRuntimeTests {
     rejected = false;
     try {
       robotkit.simulation.SimulationCollisionPacking.pack(shapes, pairs, 3, 1);
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "Paired or primitive shapes cannot spill into hull storage");

@@ -21,7 +21,7 @@ class MoldAssemblyPlannerTests {
     evidence: {kind: ManualOperation, checkedMember: null, blockers: [], travelMm: 0, toleranceMm3: 0}
   };
   static function rejects(steps:Array<MoldAssemblyStep>):Bool {
-    try MoldAssemblyPlanner.order(steps) catch (_:Dynamic) return true;
+    try MoldAssemblyPlanner.order(steps) catch (_:Exception) return true;
     return false;
   }
   public static function main():Void {

@@ -77,7 +77,7 @@ class MillMotorStudyChecks {
       println('Selected drive ${p.name}: geometry and reconstruction passed');
     }
     var rejected = false;
-    try MillMotorStudy.selection(c.frame, "ELM2M-2900LD180FT-H", 8, 18) catch (_:Dynamic) rejected = true;
+    try MillMotorStudy.selection(c.frame, "ELM2M-2900LD180FT-H", 8, 18) catch (_:Exception) rejected = true;
     if (!rejected) throw "Pulley with insufficient material around bore must be rejected";
     println("Selectable mill drive checks passed");
   }

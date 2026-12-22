@@ -52,7 +52,7 @@ class HobbingForces {
     var snapshot = stock.snapshot();
     try {
       previous.restore(snapshot);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       snapshot.dispose();
       throw e;
     }

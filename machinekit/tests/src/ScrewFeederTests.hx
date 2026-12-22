@@ -11,7 +11,7 @@ class ScrewFeederTests {
   }
   static function rejects(work:Void->Void, detail:String):Void {
     var failed = false;
-    try work() catch (_:Dynamic) failed = true;
+    try work() catch (_:Exception) failed = true;
     check(failed, detail);
   }
   static function observed(device:ScrewFeederDevice):processkit.feeding.ScrewFeederDevice.ScrewFeederReading {

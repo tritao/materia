@@ -107,7 +107,7 @@ class MillMissionTests {
         id + " capped 200% request matches 100% execution: " + timings);
       println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
       _ = std.io.Stdio.stdout().flush();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       throw error;
     }
@@ -118,7 +118,7 @@ class MillMissionTests {
       run();
       println("Mill missions: both configurations completed their CNC mission");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println("Mill missions failed: " + error);
       return 1;
     }

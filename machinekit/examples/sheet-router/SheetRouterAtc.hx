@@ -218,7 +218,7 @@ class SheetRouterAtc {
     try {
       checkpoint(stateJson());
       return true;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail("persistence_failed");
       return false;
     }
@@ -242,7 +242,7 @@ class SheetRouterAtc {
     var incoming:RouterTool;
     try {
       incoming = tool(number);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail("unknown_tool");
       return;
     }

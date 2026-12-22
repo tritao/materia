@@ -32,7 +32,7 @@ class GantryChecks {
     var thread = new LeadScrewThread(MetricTrapezoidal, 12, 3);
     var drives:Array<GantryDrive> = [Screw(thread), Belt(TimingBeltProfile.GT2, 20, 9), Rack(1, 20, 8)];
     var failures:Array<String> = [];
-    for (drive in drives) try runDrive(drive) catch (error:Dynamic) failures.push('$drive'
+    for (drive in drives) try runDrive(drive) catch (error:Exception) failures.push('$drive'
       + ": " + '$error');
     if (failures.length > 0) throw failures.join("\n");
     var table = new Gantry(new GantrySpec(200,
@@ -71,7 +71,7 @@ class GantryChecks {
       near(before.volume() - after.volume(), Math.PI * 6.35 * 6.35 / 4 * 8, "OCCT removes the shaft bore volume", 1e-3);
       before.close();
       after.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       before.close();
       after.close();
       throw error;
@@ -79,7 +79,7 @@ class GantryChecks {
     var rejected = false;
     try {
       var impossible = new SpurGear(1, 20, 8, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 20);
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     check(rejected, "a shaft bore cannot remove the tooth roots");
   }
 
@@ -161,7 +161,7 @@ class GantryChecks {
           checkShaftTips(gantry, definition, state);
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       clearance.close();
       throw error;
     }

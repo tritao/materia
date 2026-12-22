@@ -18,7 +18,7 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
       try {
         var joint = app.session.convertMatesToJoint(id);
         app.log("Mates replaced by joint " + joint);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         app.log("Could not make a joint: " + '$error');
       }
       app.documentChanged();

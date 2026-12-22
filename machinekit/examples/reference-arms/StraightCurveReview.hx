@@ -53,7 +53,7 @@ class StraightCurveReview {
     try {
       proof = new JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
       clear = proof.check();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       error = '$failure';
     }
     clearance.world.dispose();

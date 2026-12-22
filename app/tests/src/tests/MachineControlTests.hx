@@ -24,7 +24,7 @@ import materia.assembly.AssemblyFrames;
   }
   static function refused(fn:Void->Void, message:String):Void {
     var rejected = false;
-    try fn() catch (_:Dynamic) rejected = true;
+    try fn() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
   static function topology(session:ProjectDocumentSession):cadkit.modeling.CompiledAssembly {
@@ -164,7 +164,7 @@ import materia.assembly.AssemblyFrames;
       ui.dispose();
       fonts.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       fonts.dispose();
       session.dispose();
@@ -296,7 +296,7 @@ import materia.assembly.AssemblyFrames;
       ui.dispose();
       fonts.dispose();
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       ui.dispose();
       fonts.dispose();
       session.dispose();
@@ -381,7 +381,7 @@ import materia.assembly.AssemblyFrames;
         MachineControlModel.set(session, "tilt", MachineControlModel.enteredPosition(bounded, 450), true);
       }, "bounded rotary stops still reject wrapped equivalents");
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }
@@ -431,7 +431,7 @@ import materia.assembly.AssemblyFrames;
       check(field.accessibleValue() == "0", "rounding at the wrap never displays 360");
       editor.dispose();
       fonts.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       fonts.dispose();
       throw error;
@@ -479,7 +479,7 @@ import materia.assembly.AssemblyFrames;
       }
       editor.dispose();
       fonts.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       fonts.dispose();
       throw error;
@@ -596,7 +596,7 @@ import materia.assembly.AssemblyFrames;
       editor.dispose();
       fonts.dispose();
       println('Spindle view: $checks checks passed');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       editor.dispose();
       fonts.dispose();
       throw error;
@@ -711,7 +711,7 @@ import materia.assembly.AssemblyFrames;
       check(session.isDirty(), "undo saved initial pose is a persistent edit");
       near(session.initialJointCoordinate("x", -1), 0, "undo initial pose restores previous authoring state");
       session.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }
@@ -777,7 +777,7 @@ import materia.assembly.AssemblyFrames;
           90, "rotary position uses degrees");
         gestureChecks(session);
         session.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         session.dispose();
         throw error;
       }

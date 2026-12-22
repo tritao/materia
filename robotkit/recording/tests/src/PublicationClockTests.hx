@@ -62,7 +62,7 @@ class PublicationClockTests {
       try {
         var missing = MessagePack.decode<PlanSubmission>(omitField(encoded, 18)).unwrap();
         missing.toWorld();
-      } catch (_:Dynamic) oldPayloadRejected = true;
+      } catch (_:Exception) oldPayloadRejected = true;
       check(oldPayloadRejected, "old remote payload without required policy field admitted");
       var decoded = MessagePack.decode<PlanSubmission>(encoded).unwrap();
       var copy = decoded.toWorld();
@@ -73,7 +73,7 @@ class PublicationClockTests {
       check(clock.derivativeMargin == 0.001 && clock.restartFromHeld == restart, "remote reserve/restart lost");
       decoded.pathClock = null;
       var refused = false;
-      try decoded.toWorld() catch (_:Dynamic) refused = true;
+      try decoded.toWorld() catch (_:Exception) refused = true;
       check(refused, "missing mandatory policy admitted");
       var command = RobotRecordingCodec.command(RobotCommand.ExecutionPlan(plan), "clock-test");
       var recording = MessagePack.decode<RecordingCommandMsg>(MessagePack.encode(command)).unwrap();
@@ -103,7 +103,7 @@ class PublicationClockTests {
       }
       encoded.feedScale = 0;
       var rejected = false;
-      try RobotRecordingCodec.readCommand(encoded) catch (_:Dynamic) rejected = true;
+      try RobotRecordingCodec.readCommand(encoded) catch (_:Exception) rejected = true;
       check(rejected, "zero recorded feed override admitted");
     }
     println('Publication clock transport tests passed ($assertions assertions)');

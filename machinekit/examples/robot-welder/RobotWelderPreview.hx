@@ -178,7 +178,7 @@ class RobotWelderChecks {
   public static function run():Void {
     PosedParts.scope(posed -> {
       clearance = posed;
-      try runChecks() catch (error:Dynamic) {
+      try runChecks() catch (error:Exception) {
         clearance = null;
         throw error;
       }
@@ -313,7 +313,7 @@ class RobotWelderChecks {
     open.addComponent("source", new WeldingPowerSource());
     open.addComponent("feeder", new machinekit.welding.WireFeeder());
     var failed = false;
-    try WeldingEquipment.of(open, []) catch (_:Dynamic) failed = true;
+    try WeldingEquipment.of(open, []) catch (_:Exception) failed = true;
     if (!failed) throw "A power source with no work clamp should be refused";
     println('robot welder: torch tool grounded on ${grounded.join(", ")}');
   }
@@ -428,7 +428,7 @@ class RobotWelderChecks {
     if (!rejected.diagnostics.hasErrors()
       || rejected.steps.length != 0) throw "A seam that cannot be welded should stop the mission";
     var message = "";
-    try rejected.require() catch (error:Dynamic) message = '$error';
+    try rejected.require() catch (error:Exception) message = '$error';
     if (message.indexOf(refused) < 0
       || message.indexOf("out of reach") < 0) throw 'The error should name the seam and why: $message';
 
@@ -436,7 +436,7 @@ class RobotWelderChecks {
     var broken = cell.weldment().join("work/basePlate", "work/beam", 5);
     var missing = RobotWelderPreview.mission(cell, 0.001, null, broken);
     var text = "";
-    try missing.require() catch (error:Dynamic) text = '$error';
+    try missing.require() catch (error:Exception) text = '$error';
     if (text.indexOf("work/beam") < 0
       || missing.steps.length != 0) throw 'A joint with no seam should stop the mission, naming the members: $text';
     println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
@@ -488,7 +488,7 @@ class RobotWelderChecks {
     near(lossy.travelSpeed / standard.travelSpeed, 0.8 / 0.95, "a wire that deposits less travels slower", 1e-9);
     var refused = false;
     try WeldingRecipe.fillet(5,
-      {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 6}) catch (_:Dynamic) refused = true;
+      {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 6}) catch (_:Exception) refused = true;
     if (!refused)
       throw "A 5 mm fillet needs 8 m/min of wire, which a 6 m/min feeder cannot give: the recipe should be refused";
     var feeder = new WeldingCell().feeder;
@@ -623,7 +623,7 @@ class RobotWelderChecks {
             id);
         }
         for (part in TORCH_PARTS) for (other in fixed) checkApart(cell, state, part, other);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         throw 'At ${entry.label}: $error';
       }
     }
@@ -741,7 +741,7 @@ class CellAccess implements WeldAccess {
           state,
           part,
           other);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         result = 'the arm or torch hits the cell ($where): $error';
       }
     }

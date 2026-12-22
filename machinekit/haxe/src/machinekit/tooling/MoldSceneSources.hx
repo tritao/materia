@@ -28,14 +28,14 @@ class MoldSceneSources {
             var area = 0.0;
             for (i in 0...common.subshapeCount(CadKit.ShapeKind.Face)) {
               var patch = common.subshape(CadKit.ShapeKind.Face, i);
-              try area += patch.faceArea() catch (error:Dynamic) {
+              try area += patch.faceArea() catch (error:Exception) {
                 patch.close();
                 throw error;
               }
               patch.close();
             }
             if (area > 1e-8) indices.push(index);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             if (common != null) common.close();
             face.close();
             throw error;
@@ -43,7 +43,7 @@ class MoldSceneSources {
           common.close();
           face.close();
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         if (world != null) world.close();
         local.close();
         throw error;

@@ -13,7 +13,7 @@ class FasteningEvidenceTests {
 
   static function refusesTrace(evidence:ScrewFasteningEvidence):Void {
     var refused = false;
-    try evidence.acceptedObservations() catch (_:Dynamic) refused = true;
+    try evidence.acceptedObservations() catch (_:Exception) refused = true;
     check(refused, "Incomplete or failed evidence must not produce accepted recipe observations");
   }
 
@@ -178,7 +178,7 @@ class FasteningEvidenceTests {
     check(replay.phase == Complete, "The shared recipe replay boundary disagrees with live acceptance");
     var modelPhysicalRejected = false;
     try new FasteningEvidence(policy(), "screw", ProcessModel,
-      "physical") catch (_:Dynamic) modelPhysicalRejected = true;
+      "physical") catch (_:Exception) modelPhysicalRejected = true;
     check(modelPhysicalRejected, "A physical policy must not accept process-model torque");
     var accepted = evidence.acceptedObservations();
     accepted[0].fastenerId = "edited";

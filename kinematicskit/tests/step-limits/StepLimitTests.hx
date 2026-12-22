@@ -65,7 +65,8 @@ class StepLimitTests {
     var invalid = new StepLimits();
     invalid.previousVelocity = [Math.NaN];
     var rejected = false;
-    try invalid.bounds(problem, new KinematicState(model, [0.0]), 0.01, [0.0], [0.0]) catch (_:Dynamic) rejected = true;
+    try invalid.bounds(problem, new KinematicState(model, [0.0]), 0.01, [0.0],
+      [0.0]) catch (_:Exception) rejected = true;
     check(rejected, "Invalid previous velocity fails before producing QP bounds");
     println('Step limits: $checks assertions passed');
   }

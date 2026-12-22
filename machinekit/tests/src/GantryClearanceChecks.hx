@@ -68,7 +68,7 @@ class GantryClearanceChecks {
         localParts.set(member.id, part);
         localBoxes.set(member.id, PosedParts.boxOf(part));
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -126,7 +126,7 @@ class GantryClearanceChecks {
         var volume = common.volume();
         common.close();
         return volume;
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         common.close();
         throw error;
       }
@@ -205,7 +205,7 @@ class GantryClearanceChecks {
         if (volume > 0.05) throw 'Rack/pinion tooth interference ${pair.pinion}: $volume mm³';
       }
       dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dispose();
       throw error;
     }

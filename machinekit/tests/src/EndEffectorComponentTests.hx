@@ -76,7 +76,7 @@ class EndEffectorComponentTests {
     mismatch.connectPorts("bad-fit", "fitting", "thread", "hose", "input");
     mismatch.validateStructure();
     var rejectedFit = false;
-    try mismatch.validate() catch (error:Dynamic) rejectedFit = '$error'.indexOf("mismatched interfaces") >= 0;
+    try mismatch.validate() catch (error:Exception) rejectedFit = '$error'.indexOf("mismatched interfaces") >= 0;
     if (!rejectedFit) throw "Mismatched physical service interfaces must fail validation";
     if (!PortInterfaces.compatible(vendorCup.port("vacuum").iface,
       vendorFitting.port("thread").iface) || PortInterfaces.compatible(Thread("G1/4-F"),
@@ -247,7 +247,7 @@ class EndEffectorComponentTests {
           throw "A half turn must reverse the jaw axis without changing the insertion axis";
       }
     var noFit = false;
-    try Grasp.find(faces, hull, new Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Dynamic) noFit = true;
+    try Grasp.find(faces, hull, new Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Exception) noFit = true;
     if (!noFit) throw "Grasp planner accepted a blank outside the jaw opening range";
     var squareFaces:Array<GraspPlane> = [
       {origin: new Vec3(-30, 0, 15), normal: new Vec3(-1, 0, 0)},
@@ -397,7 +397,7 @@ class EndEffectorComponentTests {
       18).designation || ratedGenerator.designation
       == new VacuumGenerator().designation) throw "Rated suction components must retain distinct design data";
     var rejected = false;
-    try new SuctionCup(40, 18, 2000) catch (_:Dynamic) rejected = true;
+    try new SuctionCup(40, 18, 2000) catch (_:Exception) rejected = true;
     if (!rejected) throw "Suction cup accepted an effective area larger than its face";
     for (component in components) {
       var properties = component.massProperties();

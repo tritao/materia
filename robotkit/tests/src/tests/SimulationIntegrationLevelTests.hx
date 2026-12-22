@@ -78,7 +78,7 @@ class SimulationIntegrationLevelTests {
         if (space.requiredSubsteps != expected)
           throw 'Level $level requires ${space.requiredSubsteps} steps, expected $expected';
         if (space.session.fidelity != level) throw "Selecting integration must not change the session's fidelity";
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         space.dispose();
         throw error;
       }

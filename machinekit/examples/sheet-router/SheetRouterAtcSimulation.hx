@@ -226,7 +226,7 @@ class SheetRouterAtcSimulation {
     try {
       clearance.check(state);
       assembly.verifySpecial(state, atc);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw 'ATC clearance at ' + q + ' action=' + atc.action + ' loaded=' + atc.loaded + ': ' + error;
     }
     if (Math.isFinite(lastQ[0])) maximumGeometrySpacingMm = Math.max(maximumGeometrySpacingMm, distance(lastQ, q));

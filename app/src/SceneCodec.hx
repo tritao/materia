@@ -288,7 +288,8 @@ class SceneCodec {
       if (overrideVersion == 1) overrideValue = DocumentCodec.fromJson(field(item, "value"));
       else {
         var encoded = stringField(item, "encodedValue");
-        try overrideValue = DocumentCodec.parseJson(encoded) catch (_:Dynamic) throw "Invalid encoded script override";
+        try overrideValue = DocumentCodec.parseJson(encoded) catch (_:Exception)
+          throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);
       overrides.push(ScriptOwnership.overrideRecord(stringField(item, "targetId"),
@@ -451,7 +452,8 @@ class SceneCodec {
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
         // A malformed job remains editable and is reported by the worker inspector.
         try HumanJobSpec.parse(worker.job) catch (error:Exception) {
-          _ = std.io.Stdio.stderr().writeText('SceneCodec: deferred malformed worker job "${worker.job}": ${error.message}\n');
+          _ = std.io.Stdio.stderr()
+            .writeText('SceneCodec: deferred malformed worker job "${worker.job}": ${error.message}\n');
         }
       } else {
         var workerField = value.field("worker");

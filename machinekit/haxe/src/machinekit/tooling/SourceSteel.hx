@@ -22,7 +22,7 @@ class SourceSteel {
   public function new(rows:Array<CastInsertPlacement>) {
     try {
       for (row in rows) add(row);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close();
       throw error;
     }
@@ -31,7 +31,7 @@ class SourceSteel {
   /** A neighbour placed after construction, such as a lifting insert just chosen. */
   public function add(row:CastInsertPlacement):Void {
     var blank = machinekit.structural.InsertBodies.part(row.part.bodySpec()), own:PosedParts.PartBox;
-    try own = PosedParts.carried(PosedParts.boxOf(blank), row.pose) catch (error:Dynamic) {
+    try own = PosedParts.carried(PosedParts.boxOf(blank), row.pose) catch (error:Exception) {
       blank.close();
       throw error;
     }
@@ -68,7 +68,7 @@ class SourceSteel {
       }
       var blank = own(Part.fuseAll(blanks));
       placed = PosedParts.moved(blank, row.pose);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in owned) part.close();
       throw error;
     }

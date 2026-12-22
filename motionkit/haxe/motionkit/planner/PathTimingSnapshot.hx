@@ -63,7 +63,7 @@ class RetainedPathLaw {
         if (Int64.compare(low, cursor) != 0) throw "Distance snapshot has a clock gap";
         var source = window.law.copyTrajectory();
         try parts.push(source.sliceTicks(Int64.sub(low, window.beginNs), Int64.sub(high, window.beginNs)));
-        catch (error:Dynamic) {
+        catch (error:Exception) {
           source.dispose();
           throw error;
         }
@@ -74,7 +74,7 @@ class RetainedPathLaw {
       var result = motionkit.trajectory.Trajectory.concatenate(parts);
       for (part in parts) part.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts) part.dispose();
       throw error;
     }
@@ -86,7 +86,7 @@ class RetainedPathLaw {
     try {
       for (window in windows) owned.push(new RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
       return new PathTimingSnapshot(owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
     }
@@ -118,7 +118,7 @@ class RetainedPathLaw {
         Int64.compare(window.endNs, anchorNs) < 0 ? window.endNs : anchorNs));
       owned.push(new RetainedPathLaw(replacement.retain(), anchorNs, replacementEnd));
       return new PathTimingSnapshot(owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
     }
@@ -139,7 +139,7 @@ class RetainedPathLaw {
         owned.push(new RetainedPathLaw(window.law.retain(), begin, end));
       }
       return new PathTimingSnapshot(owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
     }
@@ -168,7 +168,7 @@ class RetainedPathLaw {
         Int64.compare(window.endNs, anchorNs) < 0 ? window.endNs : anchorNs));
       for (window in suffix.windows) owned.push(new RetainedPathLaw(window.law.retain(), window.beginNs, window.endNs));
       return new PathTimingSnapshot(owned);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (window in owned) window.law.dispose();
       throw error;
     }

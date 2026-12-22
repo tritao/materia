@@ -19,7 +19,7 @@ class ScrewdrivingEquipmentTests {
   }
   static function rejects(run:Void->Void, message:String):Void {
     var refusal = "";
-    try run() catch (error:Dynamic) refusal = '$error';
+    try run() catch (error:Exception) refusal = '$error';
     check(refusal.indexOf(message) >= 0, 'Expected "$message", got "$refusal"');
   }
   public static function run():Void {

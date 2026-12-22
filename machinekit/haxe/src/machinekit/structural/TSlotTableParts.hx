@@ -21,7 +21,7 @@ class TSlotTableParts {
       var result = new Part(Threads.attach(raw.shape, "bore:cyl.side", thread, AxisMinimum));
       raw.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       raw.close();
       throw error;
     }

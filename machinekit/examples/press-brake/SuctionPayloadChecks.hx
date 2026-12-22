@@ -58,7 +58,7 @@ class SuctionPayloadChecks {
           side ? "A nearby side contact cannot seal the declared cup face"
           : "A contact at the declared cup face must seal");
         harness.dispose();
-      } catch (failure:Dynamic) {
+      } catch (failure:Exception) {
         harness.dispose();
         throw failure;
       }
@@ -134,7 +134,7 @@ class SuctionPayloadChecks {
         "Valve-off must forget the seal without releasing the press-owned root");
       harness.stop();
       joint.dispose();
-    } catch (failure:Dynamic) {
+    } catch (failure:Exception) {
       harness.dispose();
       throw failure;
     }

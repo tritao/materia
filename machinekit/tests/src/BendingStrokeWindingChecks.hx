@@ -52,7 +52,7 @@ class BendingStrokeWindingChecks {
     singular[4] = 0;
     var refused = false;
     try BendingStrokeWinding.choose(arm, lifts, entry, [entry.copy(), singular], reference)
-    catch (_:Dynamic) refused = true;
+    catch (_:Exception) refused = true;
     if (!refused) throw "Rotary winding must not hide a singular later stroke";
     println("Bending stroke winding passed: nearer return, full link poses, whole-stroke margins and wrist conditioning retained");
   }

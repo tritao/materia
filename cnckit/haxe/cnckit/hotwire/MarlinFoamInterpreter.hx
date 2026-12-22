@@ -129,7 +129,7 @@ class MarlinFoamInterpreter {
           try {
             geometry = settings.geometry(q, next);
             RuledGeometry.length(geometry);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             fail(block, 'Invalid Marlin wire geometry: $error');
             return;
           }
@@ -141,12 +141,12 @@ class MarlinFoamInterpreter {
         var p = values.get("P"), s = values.get("S"), seconds = 0.0;
         if (s != null) {
           // Marlin S seconds converts a float to integer milliseconds.
-          try seconds = settings.marlinDwellSeconds(s.value) catch (error:Dynamic) {
+          try seconds = settings.marlinDwellSeconds(s.value) catch (error:Exception) {
             fail(block, '$error');
             return;
           }
         } else if (p != null) {
-          try seconds = settings.dwellSeconds(p.value) catch (error:Dynamic) {
+          try seconds = settings.dwellSeconds(p.value) catch (error:Exception) {
             fail(block, '$error');
             return;
           }

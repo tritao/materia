@@ -138,7 +138,7 @@ class PosedParts {
         var shared = sharedVolume(at(a), at(b));
         if (shared > limit) throw describe(ids[a], ids[b], shared);
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       dispose();
       throw error;
     }
@@ -153,7 +153,7 @@ class PosedParts {
   /** Runs `body` with a new `PosedParts` and closes it afterwards, including when `body` throws. */
   public static function scope(body:PosedParts->Void):Void {
     var parts = new PosedParts();
-    try body(parts) catch (error:Dynamic) {
+    try body(parts) catch (error:Exception) {
       parts.close();
       throw error;
     }

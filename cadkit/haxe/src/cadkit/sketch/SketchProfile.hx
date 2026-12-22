@@ -214,7 +214,7 @@ class SketchProfile {
       if (result == null)
         throw new ProfileError("empty", [], "no regions to build a profile from");
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (curve in curves)
         curve.close();
       if (result != null)
@@ -250,7 +250,7 @@ class SketchProfile {
         if (region.filled())
           chosen.push(region);
       geometry.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       geometry.close();
       throw error;
     }
@@ -324,7 +324,7 @@ class SketchProfile {
       for (part in parts)
         part.close();
       return wire;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts)
         part.close();
       throw error;
@@ -457,7 +457,7 @@ class SketchProfile {
       for (curve in curves)
         curve.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (curve in curves)
         curve.close();
       if (result != null)
@@ -503,7 +503,7 @@ class SketchProfile {
       for (part in parts)
         part.close();
       return wire;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in parts)
         part.close();
       throw error;

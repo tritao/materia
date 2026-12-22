@@ -106,7 +106,7 @@ private class PartHistory {
     var model = CadPartModel.decodeHistory(graph, origin, scale);
     try {
       opened = new CadDocumentSession(model);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       model.close();
       throw error;
     }

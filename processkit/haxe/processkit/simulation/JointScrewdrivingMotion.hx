@@ -120,7 +120,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
         throw "Joint pose owner did not commit the certified sample";
       expected = sample;
       if (fraction == 1) completeEdge(sample);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
       goal = null;
       origin = null;
@@ -150,7 +150,7 @@ class JointScrewdrivingMotion implements ScrewdrivingMotion {
       for (i in 0...checked.length) if (Math.abs(checked[i] - expected[i]) > 1e-9)
         throw "Joint state changed during zero-length edge qualification";
       completeEdge(expected.copy());
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fault = '$error';
       goal = null;
       origin = null;

@@ -34,7 +34,7 @@ class PrintingPartTests {
         1e-9);
     }
     var channelRejected = false;
-    try frontEnd.inputName(2) catch (_:Dynamic) channelRejected = true;
+    try frontEnd.inputName(2) catch (_:Exception) channelRejected = true;
     if (!channelRejected) throw "ADC front end accepted an unwired channel";
     var frontEndRecipe = frontEnd.componentType();
     if (frontEndRecipe == null) throw "Controller front end has no recipe";
@@ -61,7 +61,7 @@ class PrintingPartTests {
         'the curve inverts at $celsius C',
         1e-9);
     var rejected = false;
-    try thermistor.resistance(-300) catch (_:Dynamic) rejected = true;
+    try thermistor.resistance(-300) catch (_:Exception) rejected = true;
     if (!rejected) throw "A temperature below absolute zero has no resistance";
 
     // A 24 V, 40 W cartridge is 14.4 ohms and draws 40 W on 24 V, and a quarter of that on 12.

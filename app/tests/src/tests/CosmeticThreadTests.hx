@@ -59,7 +59,7 @@ import std.reactive.Effect;
       var result:CadGeometryData = cast CadSceneGeometry.fromMesh(threaded.shape.tessellate(), threaded.shape);
       threaded.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       threaded.close();
       throw error;
     }
@@ -231,7 +231,7 @@ import std.reactive.Effect;
       try {
         scene.prepareFrame();
         check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         scene.dispose();
         throw error;
       }
@@ -403,14 +403,14 @@ import std.reactive.Effect;
         if (point == "transaction.before-commit") throw "abort thread deletion";
       };
       var rejected = false;
-      try scene.deleteSelected() catch (_:Dynamic) rejected = true;
+      try scene.deleteSelected() catch (_:Exception) rejected = true;
       scene.failureInjection = null;
       check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
         "failed deletion retains the object and derived child");
       check(scene.deleteSelected(), "threaded object can be deleted");
       scene.prepareFrame();
       check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

@@ -74,7 +74,7 @@ class PathMergeBudgetChecks {
       println("Path merge-budget integration checks passed");
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
       throw error;

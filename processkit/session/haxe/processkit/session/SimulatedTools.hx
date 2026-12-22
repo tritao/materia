@@ -239,7 +239,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
         == candidate.mount.occurrence) occurrence];
       if (sensorOccurrence.length != 1) continue;
       var sensorPart:Null<AssemblyPart> = null;
-      try sensorPart = robot.part("project:" + candidate.mount.occurrence) catch (_:Dynamic) {}
+      try sensorPart = robot.part("project:" + candidate.mount.occurrence) catch (_:Exception) {}
       if (sensorPart == null) continue;
       var contactLinks = downstreamContactLinks(robot.model, sensorPart.linkIndex, part.linkIndex);
       if (contactLinks == null) continue;

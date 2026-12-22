@@ -67,7 +67,7 @@ class ResonanceTests {
         0,
         kind == 3 ? 0.04 : kind == 4 ? 0.3 : 0.2,
         "spectrum",
-        "decay") catch (_:Dynamic) refused = true;
+        "decay") catch (_:Exception) refused = true;
       check(refused,
         'refuse mixed modes, mismatched artifacts, PSD as damping evidence, too few cycles or out-of-capture interval ($kind)');
     }

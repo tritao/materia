@@ -361,7 +361,7 @@ class ToolpathMotionBinding {
     var loweredProgram = lowered.program;
     if (loweredProgram == null) throw "toolpath has no executable motion";
     var compiled:CompiledProgram;
-    try compiled = compiler.compile(loweredProgram, initialJoints, firstPlanId) catch (error:Dynamic) {
+    try compiled = compiler.compile(loweredProgram, initialJoints, firstPlanId) catch (error:Exception) {
       var message = '$error', prefix = "Motion program op ", start = message.indexOf(prefix);
       if (machine.wire != null && start >= 0) {
         var index = parseLeadingInt(message.substring(start + prefix.length));
@@ -381,7 +381,7 @@ class ToolpathMotionBinding {
         process == null ? 24 : process.maxDepth, process == null ? 100000 : process.maxCells);
       if (process != null) WireCompiledClearance.validate(compiled, cast solver, wire, lowered.sourceMap,
         initialJoints);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       compiled.dispose();
       throw error;
     }

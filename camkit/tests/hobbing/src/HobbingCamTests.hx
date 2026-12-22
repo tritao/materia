@@ -19,7 +19,7 @@ class HobbingCamTests {
     var error = "";
     try {
       f();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       error = '$e';
     }
     check(error.indexOf(text) >= 0, 'expected $text, got $error');
@@ -76,7 +76,7 @@ class HobbingCamTests {
       plannedSeconds = planned.durationSeconds();
       check(Math.abs(plannedSeconds / pass.seconds - 1) < 0.01,
         "MotionKit planned cutting cycle agrees within one percent");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       planned.dispose();
       throw e;
     }
@@ -224,7 +224,7 @@ class HobbingCamTests {
       check(cuttingFinalEndsAtRest, "final cutting chunk ends at rest");
       check(Math.abs(cuttingSeconds / pass.seconds - 1) < 0.01,
         "complete lowered cut plans to nominal work-revolution time");
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       compiled.dispose();
       throw e;
     }

@@ -29,7 +29,7 @@ class CastingFeatureContours {
       if (raw.filter(segment -> segment.center
         != null).length > 0) throw "Authored arc profile cannot also request implicit corner fillets";
       return CastingProfiles.roundedPolygon([for (segment in raw) segment.start], radius);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw "Casting feature " + feature.id + ": " + '$error';
     }
   }

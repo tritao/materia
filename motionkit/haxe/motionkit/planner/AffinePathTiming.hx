@@ -67,13 +67,13 @@ class AffinePathTiming implements StreamingPathTimingBackend {
         maxPendingWindows,
         MotionKitNativeConstants.MK_PATH_TIMING_AFFINE_JERK);
       if (distanceShaper != null) try stream.shapeDistance(distanceShaper, shapingStageBudget, shapingRefinementPasses);
-      catch (error:Dynamic) {
+      catch (error:Exception) {
         stream.dispose();
         throw error;
       }
       native.dispose();
       return stream;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       native.dispose();
       throw error;
     }

@@ -71,7 +71,7 @@ class CoreComparison {
           raysCompared++;
         });
       stock.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }
@@ -100,7 +100,7 @@ class CoreComparison {
       stock.dispose();
       var box = (maxX - minX) * (maxY - minY) * (maxZ - minZ), expected = oracle.volume();
       Assert.near(enclosed(mesh), expected, '$label: contoured volume', CONTOUR_TOLERANCE * (box - expected));
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }
@@ -162,7 +162,7 @@ class CoreComparison {
         raysCompared++;
       });
       stock.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }
@@ -265,7 +265,7 @@ class CoreComparison {
     var stock = Stock.box(lattice, minX, minY, minZ, maxX, maxY, maxZ);
     try {
       stock.cut(moves);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       stock.dispose();
       throw error;
     }

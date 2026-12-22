@@ -31,7 +31,7 @@ class ClosureDesignTests {
         check(Math.abs(part.volume() - Math.PI * (16 - 1.25 * 1.25) * 118) < 1e-5,
           "Boss CAD must keep its full through bore and agree with collision material");
         part.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         part.close();
         throw error;
       }

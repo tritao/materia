@@ -208,7 +208,7 @@ class ToolRuntimeTests {
         check(legacy.runtime.snapshot().faultCode == 0,
           "ordinary assembly startup still supports its original joint actuation");
         legacyHarness.dispose();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         legacyHarness.dispose();
         throw error;
       }
@@ -259,7 +259,7 @@ class ToolRuntimeTests {
       }
       var armLink = arm.part("project:arm").linkIndex;
       var toolRoot = [for (link in tools[0].model.links) link.id].indexOf(tools[0].rootLink);
-      try harness.simulation.createRobotFixedFollower(0, armLink, 1, toolRoot) catch (error:Dynamic)
+      try harness.simulation.createRobotFixedFollower(0, armLink, 1, toolRoot) catch (error:Exception)
         throw 'Manual tool mount on backend $backend (arm link $armLink, tool root $toolRoot): $error';
       var parked = harness.simulation.linkPose(2, 0);
       var dock = harness.spawnBox(parked.position, [0.01, 0.01, 0.01]);
@@ -274,7 +274,7 @@ class ToolRuntimeTests {
         "the other floating tool stays physically parked at its dock");
       harness.dispose();
       document.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       document.dispose();
       throw error;
@@ -352,7 +352,7 @@ class ToolRuntimeTests {
       var unknown = simulation.createRobotFixedFollower(0, 1, entry.robotIndex, 0);
       space.session.step();
       var rejected = false;
-      try feedback.lock.observation() catch (error:Dynamic)
+      try feedback.lock.observation() catch (error:Exception)
         rejected = '$error'.indexOf("uncommissioned physical attachment") >= 0;
       var missingInput = feedback.input("locked");
       check(rejected && missingInput != null && missingInput.value == null,
@@ -372,7 +372,7 @@ class ToolRuntimeTests {
       check(Math.abs(heldAfterReset.position[0] - resetTool.position[0]) < 1e-5,
         "reset does not leave a tool pose for its follower to snap back on the next tick");
       application.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       application.dispose();
       throw error;
     }

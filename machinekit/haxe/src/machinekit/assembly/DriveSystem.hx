@@ -171,7 +171,7 @@ class DriveSystem {
         mechanical.elasticNetworks.push(network);
       } catch (error:TransmissionDesignError) {
         flat.diagnostics.error("transmission.parts", path.belt, error.message);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         flat.diagnostics.error("transmission.parts", path.belt, '$error');
       }
     }
@@ -184,7 +184,7 @@ class DriveSystem {
         try {
           resolveSwitch(flat, contact, state);
           switches.push(contact);
-        } catch (error:Dynamic) flat.diagnostics.error("assembly.switch-geometry", contact.id, '$error');
+        } catch (error:Exception) flat.diagnostics.error("assembly.switch-geometry", contact.id, '$error');
       }
     }
   }

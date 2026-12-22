@@ -100,7 +100,7 @@ class SceneFileDialogs {
           }
           #end
           var path:String;
-          try path = localPath(items[0].uri) catch (failure:Dynamic) {
+          try path = localPath(items[0].uri) catch (failure:Exception) {
             complete(null, '$failure');
             return;
           }
@@ -143,7 +143,7 @@ class SceneFileDialogs {
           try {
             if (ProjectSourceLoader.isPrebuilt(path)) path = BrowserFiles.storeArtifact(item.displayName, data);
             else BrowserFiles.store(path, data);
-          } catch (failure:Dynamic) {
+          } catch (failure:Exception) {
             complete(null, '$failure');
             return;
           }

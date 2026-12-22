@@ -234,7 +234,7 @@ class CabinetToolExchange {
       cell.observe(gripperRoot, cell.pose(master).compose(masterMate).compose(halfMate.inverse()));
       cell.attach(gripperRoot, master, halfMate, masterMate, 0.0002, 0.001);
       planner.observeScene(observations, policy, synchronize, exactGeometry);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cell.dispose();
       throw error;
     }
@@ -460,7 +460,7 @@ class CabinetToolExchange {
       return path.slice(1);
     }
     var waypoints:Array<Array<Float>>;
-    try waypoints = planner.withCollisionChecks(() -> prepare(planner.coordinates(), target)) catch (error:Dynamic)
+    try waypoints = planner.withCollisionChecks(() -> prepare(planner.coordinates(), target)) catch (error:Exception)
       throw 'Dock path (active=$active, docking=$docking, target=${target.translation().toArray()}): $error';
     for (waypoint in waypoints) {
       var motion = planner.edgeMotion(waypoint, [for (_ in 0...6) 1.0], () -> null, [for (_ in 0...6) 0.5]);
@@ -564,7 +564,7 @@ class CabinetToolExchange {
     }
     planner.observationsChanged();
     var clear = false;
-    try clear = planner.certify(planner.coordinates(), planner.coordinates()) catch (error:Dynamic) {
+    try clear = planner.certify(planner.coordinates(), planner.coordinates()) catch (error:Exception) {
       toolSweep.clear();
       state.setJoint(joint, previous);
       gripContact = previousContact;

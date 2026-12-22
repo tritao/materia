@@ -21,7 +21,7 @@ class PanelTests {
     var message = "";
     try {
       fn();
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       message = '$e';
     }
     check(message.length > 0 && message.indexOf(expected) >= 0, 'Expected $expected, got $message');
@@ -220,7 +220,7 @@ class PanelTests {
     var cyclicMessage = "";
     try PanelAssemblyPlan.topological(["dependent", "a", "b"],
       [{movingId: "dependent", blockerId: "a"}, {movingId: "a", blockerId: "b"}, {movingId: "b", blockerId: "a"}])
-    catch (e:Dynamic) cyclicMessage = '$e';
+    catch (e:Exception) cyclicMessage = '$e';
     check(cyclicMessage == "Cyclic panel blocking graph: a, b; edges: a -> b, b -> a",
       "cycle diagnostic excludes downstream dependents");
     println('PanelTests: $count assertions passed');

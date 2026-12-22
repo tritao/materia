@@ -31,7 +31,7 @@ class SimulationFidelityRuntime {
       try {
         var unsupported = MujocoSimWorld.create(scene, {fidelity: level});
         unsupported.dispose();
-      } catch (_:Dynamic) rejected = true;
+      } catch (_:Exception) rejected = true;
       if (!rejected) return 3;
     }
     var idealWorld = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
@@ -48,14 +48,14 @@ class SimulationFidelityRuntime {
     try SimulationAcceptance.run("model world rejection", SimulationRequirement.Model, () -> {
       var invalid = MujocoSimWorld.create(scene);
       invalid.dispose();
-    }) catch (_:Dynamic) rejectedModel = true;
+    }) catch (_:Exception) rejectedModel = true;
     if (!rejectedModel) return 6;
     var rejectedLower = false;
     try SimulationAcceptance.run("force needs Physical",
       SimulationRequirement.AtLeast(SimulationFidelity.Physical, false), () -> {
         var invalid = MujocoSimWorld.create(scene, {fidelity: SimulationFidelity.Ideal});
         invalid.dispose();
-      }) catch (_:Dynamic) rejectedLower = true;
+      }) catch (_:Exception) rejectedLower = true;
     if (!rejectedLower) return 7;
     SimulationAcceptance.run("restored world scope",
       SimulationRequirement.AtLeast(SimulationFidelity.Ideal, false), () -> {
@@ -77,7 +77,7 @@ class SimulationFidelityRuntime {
     try {
       var world = MujocoSimWorld.create(scene, {fidelity: level});
       world.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }
@@ -88,7 +88,7 @@ class SimulationFidelityRuntime {
     var finished = new Semaphore();
     var problem:Null<Dynamic> = null;
     Thread.spawn("SimulationFidelityRuntime", SimulationAcceptance.bindCurrentScope(() -> {
-      try body() catch (error:Dynamic) problem = error;
+      try body() catch (error:Exception) problem = error;
       finished.release();
     }));
     if (!finished.tryAcquire(30.0)) throw "Fidelity worker timed out";
@@ -97,7 +97,7 @@ class SimulationFidelityRuntime {
 
   static function rejectWorker(requirement:SimulationRequirement, level:SimulationFidelity, message:String):Bool {
     try SimulationAcceptance.run("worker admission", requirement, () -> inWorker(() -> ownedWorld(level)))
-    catch (error:Dynamic) return '$error'.indexOf(message) >= 0;
+    catch (error:Exception) return '$error'.indexOf(message) >= 0;
     return false;
   }
 

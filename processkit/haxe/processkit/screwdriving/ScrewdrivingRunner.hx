@@ -477,7 +477,7 @@ class ScrewdrivingRunner {
           if (motion.completed()) phase = Recovered;
         case _:
       }
-    } catch (error:Dynamic) fail('$error');
+    } catch (error:Exception) fail('$error');
   }
   /**
    * An optional owner acknowledgement supplements measured speed; this
@@ -525,8 +525,8 @@ class ScrewdrivingRunner {
     outputs.start(false);
     outputs.reverse(false);
     var activeEntry = entrySearch;
-    if (activeEntry != null && activeEntry.running()) try activeEntry.cancel() catch (_:Dynamic) {}
-    try motion.abort() catch (_:Dynamic) {}
+    if (activeEntry != null && activeEntry.running()) try activeEntry.cancel() catch (_:Exception) {}
+    try motion.abort() catch (_:Exception) {}
     phase = Failed;
     var selected = plan;
     failureMessage = selected == null ? message : 'Fastening "${selected.fastening}": $message';

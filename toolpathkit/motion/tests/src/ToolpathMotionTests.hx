@@ -149,7 +149,7 @@ class ToolpathMotionTests {
     try ToolpathMotion.lower(pathProgram([
       ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(60.0), true, origin)
     ]),
-      new MachineBinding("work", "x", "y", "z", 0.25, new toolpathkit.motion.ToolpathChannels(""))) catch (_:Dynamic)
+      new MachineBinding("work", "x", "y", "z", 0.25, new toolpathkit.motion.ToolpathChannels(""))) catch (_:Exception)
       refused = true;
     if (!refused) throw "a mill has no heaters";
   }
@@ -203,7 +203,7 @@ class ToolpathMotionTests {
           new toolpathkit.setup.WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0, 1))
       ]);
     var wireError = "";
-    try ToolpathMotion.lower(wireProgram, machine) catch (error:Dynamic) wireError = '$error';
+    try ToolpathMotion.lower(wireProgram, machine) catch (error:Exception) wireError = '$error';
     if (wireError.indexOf("cam:7") < 0 || wireError.indexOf("wire motion binding") < 0)
       throw 'Point motion must refuse paired stations with provenance: $wireError';
     var result = ToolpathMotion.lower(pathProgram([
@@ -226,7 +226,7 @@ class ToolpathMotionTests {
     var rejected = false;
     try ToolpathMotion.lower(pathProgram([ToolpathOp.Move(Cut,
       PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin)]),
-      machine) catch (error:Dynamic) {
+      machine) catch (error:Exception) {
       rejected = '$error'.indexOf("X travel") >= 0;
     }
     if (!rejected) throw "machine travel was not checked";
@@ -249,7 +249,7 @@ class ToolpathMotionTests {
     ]) {
       rejected = false;
       try ToolpathMotion.lower(pathProgram([printing]),
-        machine) catch (error:Dynamic) rejected = '$error'.indexOf("need a printer binding") >= 0;
+        machine) catch (error:Exception) rejected = '$error'.indexOf("need a printer binding") >= 0;
       if (!rejected) throw "printing operations must be refused until a printer binding lowers them";
     }
     var probeOps = [ToolpathOp.Move(Cut,

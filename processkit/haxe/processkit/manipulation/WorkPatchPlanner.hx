@@ -183,7 +183,7 @@ class WorkPatchPlanner {
               toolJointStep,
               maxToolStep,
               checkApproach);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             if (collisionChecker != null) collisionChecker.world.dispose();
             throw error;
           }

@@ -131,7 +131,7 @@ class WeldContactSelection {
         if (!sameJoints(entry, observed)) prepare.motion.approachJoints(entry, observed);
         var stage = select(count, normals, envelope, entry);
         return new ContactRegistrationStage(stage.normal, stage.offset, stage.probes, entry);
-      } catch (error:Dynamic) reasons.push('$error');
+      } catch (error:Exception) reasons.push('$error');
     }
     throw 'No checked $count-contact stage from the measured posture or saved start: ${reasons.join("; ")}';
   }
@@ -276,7 +276,7 @@ class WeldContactSelection {
               from = cast checked.approachJoints;
             }
             return new ContactRegistrationStage(normal, stage.face.offset() * 0.001, probes);
-          } catch (error:Dynamic) {
+          } catch (error:Exception) {
             var key = stage.face.name() + (discover ? ":global" : ":observed");
             if (!reported.exists(key)) {
               reported.set(key, true);

@@ -53,7 +53,7 @@ class StockPreviewWorker {
     try {
       snapshot = source.snapshot(withHistory);
       revisions = source.tileRevisions();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       if (snapshot != null) snapshot.dispose();
       condition.acquire();
       busy = false;
@@ -137,7 +137,7 @@ class StockPreviewWorker {
           meshes.push(mesh);
         }
         update = new StockPreviewUpdate(chunks, meshes, contoured.chunksX, contoured.chunksY);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         problem = '$error';
       }
       taken.dispose();

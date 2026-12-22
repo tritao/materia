@@ -137,7 +137,7 @@ class DatumFixtureLocation {
             depth: bounds.depth,
             height: 1
           });
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           if ('$error'.indexOf("axis-aligned") < 0) throw error;
           footprint = ContactFootprint.Unsupported("Oblique steel contact needs an exact finite-face contact model");
         }

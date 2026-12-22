@@ -256,7 +256,7 @@ class MotionKitTestSupport {
     function step():Void {
       machine.update();
       tick++;
-      try simulationHarness.step() catch (error:Dynamic)
+      try simulationHarness.step() catch (error:Exception)
         throw 'gantry trial (queue $queueSupport, event at $eventTick) failed at tick $tick: $error';
       var observation = robot.snapshot();
       var position = observation.setpointPositions.get(0), counter = observation.positions.get(0);
@@ -452,7 +452,7 @@ class MotionKitTestSupport {
 
   public function throws(action:Void->Void, message:String):Void {
     var didThrow = false;
-    try action() catch (_:Dynamic) didThrow = true;
+    try action() catch (_:Exception) didThrow = true;
     check(didThrow, message);
   }
 }

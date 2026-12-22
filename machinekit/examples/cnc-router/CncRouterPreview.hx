@@ -97,7 +97,7 @@ class CncRouterChecks {
   public static function withGeometry(check:Void->Void):Void {
     PosedParts.scope(posed -> {
       clearance = posed;
-      try check() catch (error:Dynamic) {
+      try check() catch (error:Exception) {
         clearance = null;
         throw error;
       }

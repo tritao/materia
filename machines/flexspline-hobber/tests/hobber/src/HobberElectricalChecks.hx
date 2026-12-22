@@ -34,7 +34,7 @@ class HobberElectricalChecks {
         throw "Electrical layout must mount the rectifier, the 48 V supply, the BiSS master and five drives (A has its own amplifier)";
       cache.close();
       println("Electrical rack: floor support and eight flush, non-overlapping device mounts passed");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       throw error;
     }

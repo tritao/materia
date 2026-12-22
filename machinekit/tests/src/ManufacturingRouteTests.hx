@@ -9,7 +9,7 @@ class ManufacturingRouteTests {
 
   static function rejects(action:Void->Void, label:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, '$label should be rejected');
   }
 

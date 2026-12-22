@@ -11,7 +11,7 @@ class WristInterfaceChecks {
   }
   static function reject(fn:Void->Void, label:String):Void {
     var caught = false;
-    try fn() catch (_:Dynamic) caught = true;
+    try fn() catch (_:Exception) caught = true;
     check(caught, "Expected rejection: " + label);
   }
   static function profile(profiles:Array<WristProfile>, id:String):WristProfile {

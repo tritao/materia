@@ -67,7 +67,7 @@ class HelicalPinion extends AssumedCatalogComponent {
             a = handSign() * 2 * z * Math.tan(n("helixAngle")) / pitchDiameter();
           sections.push(wire.placed(ToothOutline.at(z, a)));
         }
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         wire.close();
         throw error;
       }
@@ -92,7 +92,7 @@ class HelicalPinion extends AssumedCatalogComponent {
       });
       return n("bore") == 0 ? body : Solids.cut(body,
         [Solids.named(Part.cylinderSpan(n("bore") / 2, -1, n("faceWidth") + 1), "shaft-bore")]);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (section in sections) section.close();
       throw error;
     }

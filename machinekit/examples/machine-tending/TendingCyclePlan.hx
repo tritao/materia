@@ -141,7 +141,7 @@ class TendingCyclePlanChecks {
     var refused = false;
     try {
       var rejected = make();
-    } catch (_:Dynamic) refused = true;
+    } catch (_:Exception) refused = true;
     if (!refused) throw "Invalid tending production was accepted";
   }
 }

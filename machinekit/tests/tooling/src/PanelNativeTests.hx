@@ -31,7 +31,7 @@ class PanelNativeTests {
 
   static function rejects(fn:Void->Void, expected:String):Void {
     var message = "";
-    try fn() catch (e:Dynamic) message = '$e';
+    try fn() catch (e:Exception) message = '$e';
     check(message.indexOf(expected) >= 0 && message.length > 0, 'Expected $expected, got $message');
   }
 

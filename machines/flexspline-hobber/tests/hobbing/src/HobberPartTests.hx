@@ -19,7 +19,7 @@ class HobberPartTests {
     '$label: $a vs $b');
   static function rejects(fn:Void->Void, label:String):Void {
     var failed = false;
-    try fn() catch (_:Dynamic) failed = true;
+    try fn() catch (_:Exception) failed = true;
     check(failed, label);
   }
   static function members():Array<MachineComponent> return [
@@ -454,7 +454,7 @@ class HobberPartTests {
           1e-9,
           "mineral cast uses declared reference density");
         println('${p.designation}: volume_mm3=${shape.volume()}');
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         shape.close();
         throw e;
       }
@@ -476,7 +476,7 @@ class HobberPartTests {
           0,
           1e-6,
           "cartridge parts do not penetrate: " + members[i].id + " / " + members[j].id);
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         cache.close();
         throw e;
       }

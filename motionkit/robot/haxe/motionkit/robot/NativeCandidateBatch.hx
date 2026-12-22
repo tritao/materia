@@ -25,7 +25,7 @@ class NativeCandidateBatch {
         externals);
       batch.close();
       return decoded;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       batch.close();
       throw error;
     }

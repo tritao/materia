@@ -58,7 +58,7 @@ class ProjectLoadJob {
         self.control.detach();
         self.finished = true;
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       failure = '$error';
       finished = true;
     }
@@ -67,7 +67,7 @@ class ProjectLoadJob {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,
-        null, self.control, variantId) catch (error:Dynamic) problem = '$error';
+        null, self.control, variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.mutex.acquire();
       self.result = loaded;
@@ -118,7 +118,7 @@ class ProjectLoadJob {
         control,
         response.data,
         true);
-    } catch (error:Dynamic) failure = '$error';
+    } catch (error:Exception) failure = '$error';
     MateriaWebFiles.materia_worker_cancel(workerId);
     artifactBytes = null;
     control.detach();

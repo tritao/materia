@@ -44,7 +44,7 @@ import materia.tooling.panel.PanelContours;
       }
       check(topFaces == 1, "The face around the opening highlights as one face, without four dark discs");
       scope.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw error;
     }

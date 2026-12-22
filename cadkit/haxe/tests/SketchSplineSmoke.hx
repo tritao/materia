@@ -486,7 +486,7 @@ class SketchSplineSmoke {
     check(spline.withId("t").controls.length == 5 && spline.asConstruction(false).controls.length == 5
       && !spline.asConstruction(false).construction, "copies keep the controls");
     var refused = false;
-    try SketchEntity.spline("x", ["a", "b", "c"], 3) catch (_:Dynamic) refused = true;
+    try SketchEntity.spline("x", ["a", "b", "c"], 3) catch (_:Exception) refused = true;
     check(refused, "too few control points for the degree");
   }
 }

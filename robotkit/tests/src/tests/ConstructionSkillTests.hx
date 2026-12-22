@@ -307,7 +307,7 @@ class ConstructionSkillTests {
         paintMotion,
         null,
         new ToolPlanningContext(wrongTcp, cell.obstacles, cell.makeWorld));
-    } catch (_:Dynamic) rejected = true;
+    } catch (_:Exception) rejected = true;
     check(rejected, "Paint rejects a tool whose TCP differs from the manipulator TCP");
 
     writer.close();

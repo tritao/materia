@@ -171,10 +171,10 @@ class ProcessTests {
       ProcessEventValue.Analog(1.0),
       Int64.ofInt(500),
       Int64.ofInt(505),
-      1)) catch (_:Dynamic) rejected = true;
+      1)) catch (_:Exception) rejected = true;
     check(rejected && vacuum.history.length == 3, "Vacuum rejects non-digital events without changing state");
     rejected = false;
-    try vacuum.observeVacuumKpa(Math.NaN, Int64.ofInt(510)) catch (_:Dynamic) rejected = true;
+    try vacuum.observeVacuumKpa(Math.NaN, Int64.ofInt(510)) catch (_:Exception) rejected = true;
     check(rejected && vacuum.observations.length == 4, "Invalid vacuum measurements do not change observed state");
   }
 
@@ -280,7 +280,7 @@ class ProcessTests {
     check(sensors.apply(frame) && vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
     var wrongClock = false;
     try sensors.apply(toolSensor("sim/pressure", "tool_vacuum_kpa",
-      2, 12, 0)) catch (error:Dynamic) wrongClock = '$error'.indexOf("different source clock") >= 0;
+      2, 12, 0)) catch (error:Exception) wrongClock = '$error'.indexOf("different source clock") >= 0;
     check(wrongClock, "pressure feedback rejects a clock different from tool selection");
   }
 
@@ -297,7 +297,7 @@ class ProcessTests {
 
     var rejected = false;
     try selection.select(second,
-      Int64.ofInt(20)) catch (error:Dynamic) rejected = '$error'.indexOf("owns tool") >= 0;
+      Int64.ofInt(20)) catch (error:Exception) rejected = '$error'.indexOf("owns tool") >= 0;
     check(rejected && selection.active() == first, "tool identity cannot change while its process still owns outputs");
     rejected = false;
     try selection.apply(new FiredProcessEvent(Int64.ofInt(1),
@@ -305,7 +305,7 @@ class ProcessTests {
       ProcessEventValue.Digital(true),
       Int64.ofInt(11),
       Int64.ofInt(11),
-      1)) catch (error:Dynamic) rejected = '$error'.indexOf("needs owner") >= 0;
+      1)) catch (error:Exception) rejected = '$error'.indexOf("needs owner") >= 0;
     check(rejected && gripper.isOpen(), "unowned output cannot enter a live process");
     rejected = false;
     try selection.applyFor("fastening:screw-4",
@@ -314,7 +314,7 @@ class ProcessTests {
       ProcessEventValue.Digital(true),
       Int64.ofInt(12),
       Int64.ofInt(12),
-      1)) catch (error:Dynamic) rejected = '$error'.indexOf("does not own") >= 0;
+      1)) catch (error:Exception) rejected = '$error'.indexOf("does not own") >= 0;
     check(rejected && gripper.isOpen(), "another process cannot write the leased tool");
 
     selection.applyFor("pick:part-17",
@@ -326,12 +326,12 @@ class ProcessTests {
       1));
     check(!gripper.isOpen(), "the owning process can write its selected tool");
     rejected = false;
-    try selection.finishProcess("fastening:screw-4") catch (error:Dynamic) rejected =
+    try selection.finishProcess("fastening:screw-4") catch (error:Exception) rejected =
       '$error'.indexOf("cannot release") >= 0;
     check(rejected && selection.activeProcessOwner() == "pick:part-17",
       "a different process cannot release the tool lease");
     rejected = false;
-    try selection.finishProcess("pick:part-17") catch (error:Dynamic) rejected =
+    try selection.finishProcess("pick:part-17") catch (error:Exception) rejected =
       '$error'.indexOf("outputs are unsafe") >= 0;
     check(rejected && selection.activeProcessOwner() == "pick:part-17",
       "a process cannot release its lease while a tool output remains active");
@@ -375,14 +375,14 @@ class ProcessTests {
     check(change.phase == ToolChangePhase.UnlockRequested && selection.active() == null && !lock.observation().locked,
       "tool exchange safes routing and requests unlock after docking");
     var rejected = false;
-    try change.confirmUnlocked(Int64.ofInt(9)) catch (error:Dynamic) rejected =
+    try change.confirmUnlocked(Int64.ofInt(9)) catch (error:Exception) rejected =
       '$error'.indexOf("event time moved backwards") >= 0;
     check(rejected && change.phase == ToolChangePhase.UnlockRequested,
       "tool exchange rejects lock feedback events that move backward in time");
     change.confirmUnlocked(Int64.ofInt(10));
     check(change.phase == ToolChangePhase.OutgoingUnlocked, "tool exchange waits for measured unlocked feedback");
     rejected = false;
-    try change.confirmAttached(Int64.ofInt(11)) catch (_:Dynamic) rejected = true;
+    try change.confirmAttached(Int64.ofInt(11)) catch (_:Exception) rejected = true;
     check(rejected && change.phase == ToolChangePhase.OutgoingUnlocked,
       "incoming attachment cannot skip outgoing detachment");
     lock.detachTool(Int64.ofInt(12));
@@ -425,7 +425,7 @@ class ProcessTests {
     var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(10));
     lock.failNextUnlock = true;
     var interrupted = false;
-    try change.begin("screwdriver", Int64.ofInt(10)) catch (_:Dynamic) interrupted = true;
+    try change.begin("screwdriver", Int64.ofInt(10)) catch (_:Exception) interrupted = true;
     check(interrupted && change.phase == ToolChangePhase.UnlockRequested && selection.active() == null,
       "failed unlock command retains the exchange phase and safe runtime selection");
     change.requestUnlock(Int64.ofInt(11));
@@ -435,7 +435,7 @@ class ProcessTests {
     lock.attachTool("screwdriver", Int64.ofInt(13));
     lock.failNextLock = true;
     interrupted = false;
-    try change.confirmAttached(Int64.ofInt(13)) catch (_:Dynamic) interrupted = true;
+    try change.confirmAttached(Int64.ofInt(13)) catch (_:Exception) interrupted = true;
     check(interrupted
       && change.phase == ToolChangePhase.LockRequested && !lock.observation().locked && selection.active() == null,
       "failed lock command retains the incoming mount without selecting its runtime");
@@ -469,13 +469,13 @@ class ProcessTests {
     selection.select(gripper, Int64.ofInt(5));
     var rejectedAge = false;
     try new ToolChangeTransaction(selection, [gripper, screwdriver],
-      Int64.ofInt(0)) catch (error:Dynamic) rejectedAge = '$error'.indexOf("positive commissioned") >= 0;
+      Int64.ofInt(0)) catch (error:Exception) rejectedAge = '$error'.indexOf("positive commissioned") >= 0;
     check(rejectedAge && selection.active() == gripper,
       "tool exchange requires an explicit positive lock-feedback freshness limit");
     var change = new ToolChangeTransaction(selection, [gripper, screwdriver], Int64.ofInt(2));
     var rejected = false;
     try change.begin("screwdriver",
-      Int64.ofInt(10)) catch (error:Dynamic) rejected = '$error'.indexOf("stale") >= 0;
+      Int64.ofInt(10)) catch (error:Exception) rejected = '$error'.indexOf("stale") >= 0;
     check(rejected && change.phase == ToolChangePhase.Idle && selection.active() == gripper,
       "stale lock and tool-identity feedback cannot begin a tool exchange");
 
@@ -505,7 +505,7 @@ class ProcessTests {
       Int64.ofInt(10));
     advancing.begin("screwdriver", Int64.ofInt(10));
     rejected = false;
-    try advancing.confirmUnlocked(Int64.ofInt(21)) catch (error:Dynamic) rejected = '$error'.indexOf("stale")
+    try advancing.confirmUnlocked(Int64.ofInt(21)) catch (error:Exception) rejected = '$error'.indexOf("stale")
       >= 0;
     check(rejected && advancing.phase == ToolChangePhase.UnlockRequested && advancingSelection.active() == null,
       "tool exchange rechecks feedback freshness after unlock while preserving its retryable phase");

@@ -86,7 +86,7 @@ class CastingSectionContours {
       }
       result.sort((a, b) -> a.depth != b.depth ? a.depth - b.depth : compare(a.contour[0], b.contour[0]));
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scope.close();
       throw "Casting section " + sourceId + ": " + '$error';
     }

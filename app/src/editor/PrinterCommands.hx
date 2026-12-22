@@ -12,7 +12,7 @@ import machinekit.printing.KlipperConfig;
     // The twin follows the machine: each state the machine reports moves the printer in the model there.
     link.onStatus = status -> {
       if (!app.mirrorPrinter || app.session.printJob == null) return;
-      try PrinterMirror.follow(app.session, status) catch (error:Dynamic) {
+      try PrinterMirror.follow(app.session, status) catch (error:Exception) {
         app.mirrorPrinter = false;
         app.log("Printer mirror stopped: " + '$error');
       }
@@ -26,7 +26,7 @@ import machinekit.printing.KlipperConfig;
         app.log("Set the printer's address under Editor Settings > Machine > Printer first");
         return false;
       }
-      try link.connect(endpoint) catch (error:Dynamic) {
+      try link.connect(endpoint) catch (error:Exception) {
         app.log("Printer connection rejected: " + '$error');
         return false;
       }
@@ -34,7 +34,7 @@ import machinekit.printing.KlipperConfig;
       return true;
     }
     function guarded(action:Void->Void):Void->Void return () -> {
-      try action() catch (error:Dynamic) app.log("Printer command rejected: " + '$error');
+      try action() catch (error:Exception) app.log("Printer command rejected: " + '$error');
 
       app.invalidateView();
     };

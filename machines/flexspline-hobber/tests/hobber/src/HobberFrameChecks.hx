@@ -274,7 +274,7 @@ class HobberFrameChecks {
         var plan = new machinekit.cover.WayCoverPlan(machinekit.cover.WayCoverCatalog.get("BELLOWS-LAMELLA-8x8"), width,
           height, stroke, space, machinekit.cover.WayCoverPlan.boxCover());
         return {space: space, folds: plan.folds, half: plan.fullPlateHalf()};
-      } catch (e:Dynamic) space += 1;
+      } catch (e:Exception) space += 1;
     }
     throw "no cover space found";
   }

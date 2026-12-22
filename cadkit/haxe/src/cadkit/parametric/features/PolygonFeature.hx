@@ -29,7 +29,7 @@ class PolygonFeature extends Feature {
       var face = sketch.shape.cloneShape();
       sketch.close();
       return EvaluationResult.fromShape(face);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       sketch.close();
       throw error;
     }

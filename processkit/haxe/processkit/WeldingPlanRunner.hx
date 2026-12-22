@@ -94,7 +94,7 @@ class WeldPlanning {
       var compiled = program.compile(compiler, group, start, std.Int64.ofInt(1), clearance, configuration);
       compiled.dispose();
       return selected;
-    } catch (error:Dynamic) reasons.push('view roll $roll: ${error}');
+    } catch (error:Exception) reasons.push('view roll $roll: ${error}');
     throw 'No checked welding view: ${reasons.join("; ")}';
   }
 
@@ -380,7 +380,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           == 0 ? directions[index] : directions[index].withAirClearance(clearanceDistance);
         ranked.push({problem: alternative, index: index, cost: Math.POSITIVE_INFINITY, resolution: 0.0,
           settled: false});
-      } catch (error:Dynamic) reasons.push('$error');
+      } catch (error:Exception) reasons.push('$error');
       if (ranked.length == 0) continue;
       // Keep the physical jump limit. Each direction densifies on its own,
       // and only while a jump or sweep disconnects its sparse ladder: a
@@ -393,7 +393,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           direction.cost = coarse.cost;
           direction.resolution = resolution;
           direction.settled = Math.isFinite(coarse.cost) || coarse.unreachable;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           direction.cost = Math.POSITIVE_INFINITY;
           reasons.push('$error');
         }
@@ -433,7 +433,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
             bestIndex = direction.index;
           }
           if (!auditDirections) break;
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           reasons.push('$error');
           if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
             == "1") println("PROCESS_PATH_ALTERNATIVE_REJECTED "
@@ -504,7 +504,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       prepareWeld(problem.plan, problem.seam, problem.retreat);
       planningSeconds = std.time.Clock.unixTime() - began;
       planningIkSolves = group.numericSolveCount() - before;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       releaseSelected();
       throw error;
     }
@@ -660,7 +660,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         q -> problem.contact(compiler.solver.forward(q)));
       entry.dispose();
       return violation;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       entry.dispose();
       throw error;
     }
@@ -756,7 +756,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           if (process.state == ProcessRunState.Recovery && !motion.running) launch(false);
           else if (waiting > CLEAR_TIMEOUT) fail('the welder did not clear: ${WeldSensor.faultMessage(reading.fault)}');
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       fail('$error');
     }
   }
@@ -852,7 +852,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   function fail(message:String):Void {
-    try motion.abort() catch (_:Dynamic) {}
+    try motion.abort() catch (_:Exception) {}
     releaseSelected();
     failureMessage = message;
     phase = Failed;

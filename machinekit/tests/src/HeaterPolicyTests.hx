@@ -43,16 +43,16 @@ class HeaterPolicyTests {
       var input = choices();
       (input:Dynamic).bandCelsius = bad;
       var rejected = false;
-      try new HeaterControlPolicy(input) catch (_:Dynamic) rejected = true;
+      try new HeaterControlPolicy(input) catch (_:Exception) rejected = true;
       check(rejected, "Invalid temperature policy accepted");
       rejected = false;
-      try policy.settings(bad, 40, 0.05) catch (_:Dynamic) rejected = true;
+      try policy.settings(bad, 40, 0.05) catch (_:Exception) rejected = true;
       check(rejected, "Invalid thermal plant accepted");
     }
     var invalid = choices();
     (invalid:Dynamic).maxDuty = 1.1;
     var rejected = false;
-    try new HeaterControlPolicy(invalid) catch (_:Dynamic) rejected = true;
+    try new HeaterControlPolicy(invalid) catch (_:Exception) rejected = true;
     check(rejected, "Duty outside the physical range accepted");
     println("Heater control policy response checks passed");
   }

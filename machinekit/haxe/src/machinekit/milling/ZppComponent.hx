@@ -104,7 +104,7 @@ class ZppComponent extends MachineComponent {
       var result = machinekit.assembly.PosedParts.moved(group, pose);
       group.close();
       return detail == Envelope ? Solids.envelope(result) : result;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       group.close();
       throw e;
     }
@@ -150,7 +150,7 @@ class ZppComponent extends MachineComponent {
       for (p in pieces) p.close();
       raw.close();
       return group;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (p in pieces) p.close();
       raw.close();
       throw e;

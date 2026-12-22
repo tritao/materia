@@ -24,7 +24,7 @@ class SketchSceneTests {
       run();
       println("Sketch scene tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Sketch scene tests failed: $error');
       return 1;
     }
@@ -333,7 +333,7 @@ class SketchSceneTests {
       space(scene);
       overlay(scene);
       hoverAndGrid(scene);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       scene.dispose();
       throw error;
     }

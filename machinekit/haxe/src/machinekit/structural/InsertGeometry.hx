@@ -31,7 +31,7 @@ class InsertGeometry {
       }
     var local = InsertBodies.part(physicalBody);
     var placed:Part;
-    try placed = machinekit.assembly.PosedParts.moved(local, pose) catch (error:Dynamic) {
+    try placed = machinekit.assembly.PosedParts.moved(local, pose) catch (error:Exception) {
       local.close();
       throw error;
     }

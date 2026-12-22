@@ -24,7 +24,7 @@ class Selection {
     try {
       for (i in 0...shape.subshapeCount(kind)) result.appendOwned(shape.subshape(kind, i));
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.close();
       throw error;
     }
@@ -41,13 +41,13 @@ class Selection {
           if (target.kind() == kind) result.appendOwned(target.cloneShape());
           else for (j in 0...target.subshapeCount(kind)) result.appendOwned(target.subshape(kind, j));
           target.close();
-        } catch (error:Dynamic) {
+        } catch (error:Exception) {
           target.close();
           throw error;
         }
       }
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.close();
       throw error;
     }
@@ -88,7 +88,7 @@ class Selection {
     try {
       for (value in values) result.push(value.cloneShape());
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (value in result) value.close();
       throw error;
     }
@@ -215,7 +215,7 @@ class Selection {
         groups[groups.length - 1].appendOwned(value.cloneShape());
       }
       return groups;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (group in groups) group.close();
       throw error;
     }
@@ -227,7 +227,7 @@ class Selection {
     try {
       for (value in values) for (i in 0...value.subshapeCount(kind)) result.appendOwned(value.subshape(kind, i));
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       result.close();
       throw error;
     }
@@ -242,7 +242,7 @@ class Selection {
         result.push(new Edge(value.cloneShape()));
       }
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (edge in result) edge.close();
       throw error;
     }

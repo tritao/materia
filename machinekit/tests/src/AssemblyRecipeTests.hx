@@ -30,7 +30,7 @@ class AssemblyRecipeTests {
 
   static function rejects(action:Void->Void):Void {
     var refused = false;
-    try action() catch (_:Dynamic) refused = true;
+    try action() catch (_:Exception) refused = true;
     check(refused, "An incomplete or mismatched installed fastening was recorded");
   }
 

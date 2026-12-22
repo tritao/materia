@@ -65,7 +65,7 @@ class ContactRegistrationTests {
     var plane = ContactRegistration.fit(samples.slice(0, 3), nominal);
     check(!plane.accepted && plane.rank == 3, "One face cannot authorize a complete work frame");
     var refused = false;
-    try plane.require() catch (_:Dynamic) refused = true;
+    try plane.require() catch (_:Exception) refused = true;
     check(refused, "Provisional frames cannot be used as accepted registration");
     var two = ContactRegistration.fit(samples.slice(0, 5), nominal);
     check(!two.accepted && two.rank == 5, "Two faces leave translation along their intersection unobserved");
@@ -88,10 +88,10 @@ class ContactRegistrationTests {
     check(!ContactRegistration.fit(samples, nominal, 0.0005, 0.15, 0.1, 1).accepted,
       "An exhausted iteration budget is not accepted");
     var bad = false;
-    try ContactRegistration.fit([], nominal) catch (_:Dynamic) bad = true;
+    try ContactRegistration.fit([], nominal) catch (_:Exception) bad = true;
     check(bad, "Empty observations are rejected");
     var invalidPlane = false;
-    try new PlaneContact(new Vec3(), 0, new Vec3()) catch (_:Dynamic) invalidPlane = true;
+    try new PlaneContact(new Vec3(), 0, new Vec3()) catch (_:Exception) invalidPlane = true;
     check(invalidPlane, "A zero normal cannot describe a contact plane");
     println('Contact registration: $checks assertions passed');
   }

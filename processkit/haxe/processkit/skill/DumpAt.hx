@@ -76,7 +76,7 @@ class DumpAt implements Skill {
         [new ToolpathPoint(currentPose, feedRate, false), new ToolpathPoint(pose, feedRate, false)]);
       planRunner.run(toolpath, seed);
       if (!planRunner.running()) lifecycle.fail('DumpAt plan failed: ${planRunner.failure()}');
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       lifecycle.fail('$error');
     }
   }
@@ -87,7 +87,7 @@ class DumpAt implements Skill {
       lifecycle.fail("DumpAt update requires a robot snapshot and positive finite duration");
       return lifecycle.status();
     }
-    try planRunner.update(durationSeconds) catch (error:Dynamic) {
+    try planRunner.update(durationSeconds) catch (error:Exception) {
       lifecycle.fail('$error');
       return lifecycle.status();
     }
@@ -101,7 +101,7 @@ class DumpAt implements Skill {
 
   public function cancel():Void {
     if (!lifecycle.isRunning()) return;
-    try planRunner.abort() catch (_:Dynamic) {}
+    try planRunner.abort() catch (_:Exception) {}
     lifecycle.cancel();
   }
 

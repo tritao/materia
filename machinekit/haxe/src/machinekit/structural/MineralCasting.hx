@@ -167,7 +167,7 @@ class MineralCasting extends MachineComponent {
       var result = BoxMaterialVolume.ofKeyed(boxes, tools);
       screws.close();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       screws.close();
       throw error;
     }

@@ -236,7 +236,7 @@ class CamWaterline {
         result.push({z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths});
         prior = level;
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       close(owned);
       throw error;
     }
@@ -282,7 +282,7 @@ class CamWaterline {
   static function offset(region:PlanarRegion, distance:Float, what:String, level:Float):PlanarRegion {
     try {
       return region.offset(distance);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       var loops = [for (loop in region.loops())
         '${loop.outer ? "outer" : "hole"} ${Math.round(loop.signedArea())} mm² in ${loop.segments.length}'];
       throw 'Waterline at $level cannot offset the $what by $distance (${loops.join(", ")}): $error';

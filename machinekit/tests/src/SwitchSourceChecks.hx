@@ -17,7 +17,7 @@ class SwitchSourceChecks {
 
   static function rejected(action:Void->Void, detail:String):Void {
     var failure:Null<String> = null;
-    try action() catch (error:Dynamic) failure = '$error';
+    try action() catch (error:Exception) failure = '$error';
     check(failure != null && failure.indexOf(detail) >= 0, 'Expected $detail, got $failure');
   }
 

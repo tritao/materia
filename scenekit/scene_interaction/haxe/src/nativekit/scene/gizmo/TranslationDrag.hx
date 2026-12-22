@@ -52,7 +52,7 @@ class TranslationDrag {
       if (!Math.isFinite(t) || t <= 0) return null;
       var hit = camera.eye.add(ray.scale(t));
       return hit.isFinite() ? hit : null;
-    } catch (_:Dynamic) return null;
+    } catch (_:Exception) return null;
   }
   public function update(x:Float, y:Float):Null<Vec3> {
     if (closed) throw "Translation drag is closed";
@@ -68,7 +68,7 @@ class TranslationDrag {
       if (!delta.isFinite()) return null;
       lastDelta = delta;
       return delta;
-    } catch (_:Dynamic) return null;
+    } catch (_:Exception) return null;
   }
   public function finish():Vec3 {
     if (closed) throw "Translation drag is closed";

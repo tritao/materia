@@ -46,7 +46,7 @@ class FaceEndpointStock implements GearRings {
         stocks.push(stock);
       }
       nodes.sort((a, b) -> a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (stock in planes) stock.dispose();
       throw e;
     }

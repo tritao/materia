@@ -36,7 +36,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
       width:Float, height:Float, depth:Float):Null<CadDocumentSession> {
     if (graph == null) throw "Extrusion library object has no recipe graph";
     var model = CadExtrusionModel.open(graph);
-    try return new CadDocumentSession(model) catch (error:Dynamic) {
+    try return new CadDocumentSession(model) catch (error:Exception) {
       model.close();
       throw error;
     }

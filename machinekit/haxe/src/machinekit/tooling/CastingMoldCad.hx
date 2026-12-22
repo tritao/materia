@@ -80,7 +80,7 @@ class CastingMoldCad {
       var placed = PosedParts.moved(local, p.document.setup.sourceToMold);
       local.close();
       return placed;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       local.close();
       throw error;
     }
@@ -125,12 +125,12 @@ class CastingMoldCad {
         // Owned motion/occupancy geometry, not a screw machining interface.
         placed.shape.setThreadedFaces([]);
         result.push(placed);
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         local.close();
         throw error;
       }
       local.close();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       for (part in result) part.close();
       throw error;
     }
@@ -146,7 +146,7 @@ class CastingMoldCad {
       var finished = raw.refined();
       raw.close();
       return finished;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       raw.close();
       throw error;
     }
@@ -188,7 +188,7 @@ class CastingMoldCad {
       // fused motion solid has intentionally consumed the engaged interfaces.
       out.shape.setThreadedFaces([]);
       return Solids.union([out].concat(anchors));
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       if (!local.shape.isClosed()) local.close();
       throw e;
     }
@@ -337,7 +337,7 @@ class CastingMoldCad {
       var out = PosedParts.moved(local, m.pose);
       local.close();
       return out;
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       local.close();
       throw e;
     }
@@ -535,7 +535,7 @@ class CastingMoldCad {
             + materia.project.CanonicalJson.write(machinekit.assembly.PosedParts.boxOf(uncovered));
         }
         for (part in owned) part.close();
-      } catch (e:Dynamic) {
+      } catch (e:Exception) {
         for (part in owned) if (!part.shape.isClosed()) part.close();
         throw e;
       }
@@ -568,7 +568,7 @@ class CastingMoldCad {
           "Finished EPS and its sealed neck clear the machined receiver; the external flange remains outside.",
           [CastingMoldPlanner.fingerprint(p)]));
         scope.close();
-      } catch (error:Dynamic) {
+      } catch (error:Exception) {
         scope.close();
         throw error;
       }
@@ -617,7 +617,7 @@ class CastingMoldCad {
       if (difference > 1e-3) throw "Casting reconstruction differs by " + difference + " mm3";
       for (part in references) part.close();
       references = [];
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (part in references) if (!part.shape.isClosed()) part.close();
       throw e;
     }
@@ -946,7 +946,7 @@ class CastingMoldCad {
         assemblyMotions: assemblyMotions,
         demoldingMotions: demoldingMotions
       };
-    } catch (e:Dynamic) {
+    } catch (e:Exception) {
       for (part in parts) if (!part.shape.isClosed()) part.close();
       throw e;
     }

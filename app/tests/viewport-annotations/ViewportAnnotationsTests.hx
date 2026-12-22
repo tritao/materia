@@ -38,7 +38,7 @@ class ViewportAnnotationsTests {
     var result:Int;
     try {
       result = run(runtime.events);
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       runtime.dispose();
       throw error;
     }
@@ -170,7 +170,7 @@ class ViewportAnnotationsTests {
       check(ViewportAnnotations.unobstructed(1, null, 0.001), "empty space is visible");
       check(ViewportAnnotations.unobstructed(1, 0.9999, 0.001), "surface roundoff does not hide a mount");
       check(!ViewportAnnotations.unobstructed(1, 0.5, 0.001), "a nearer surface hides a mount");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       viewport.dispose();
       scene.dispose();
       fonts.dispose();

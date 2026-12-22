@@ -185,7 +185,7 @@ class ProcessTests extends MotionKitTestSupport {
       [0.0],
       [new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0, 0.03]])]);
     var rejectedForLimit = false;
-    try runtime.submitPlan(plan, 1) catch (error:Dynamic) {
+    try runtime.submitPlan(plan, 1) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
         var nativeError:RobotRuntimeError = cast error;
         rejectedForLimit = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_LIMIT;

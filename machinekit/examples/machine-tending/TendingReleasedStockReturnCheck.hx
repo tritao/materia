@@ -170,7 +170,7 @@ class TendingReleasedStockReturnCheck {
       };
       world.dispose();
       return result;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       world.dispose();
       throw error;
     }
@@ -200,7 +200,7 @@ class TendingReleasedStockReturnCheck {
     var offset = centre(stock.shape.convexVertices());
     var synthetic = new Transform3(world.x - offset[0], world.y - offset[1], world.z - offset[2]);
     var rejected = false;
-    try check(scene, sim, stock, [], edges, synthetic) catch (error:Dynamic) {
+    try check(scene, sim, stock, [], edges, synthetic) catch (error:Exception) {
       var message = '$error';
       if (message.indexOf("blocked or unproven") < 0 && message.indexOf("overlap exemptions") < 0) throw error;
       rejected = true;

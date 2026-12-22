@@ -92,7 +92,7 @@ class TendingElectricGripperPhysicsChecks {
       if (Math.abs(closed + 0.017) > 0.001) throw "Bilateral grasp has the wrong physical width";
       grip.stopAndHold();
       var refused = false;
-      try grip.command(false) catch (_:Dynamic) refused = true;
+      try grip.command(false) catch (_:Exception) refused = true;
       if (!refused || !grip.closed) throw "Stop/hold opened the electric gripper";
       var heldPose = harness.simulation.objectPose(stock);
       harness.stop();
@@ -210,7 +210,7 @@ class TendingElectricGripperPhysicsChecks {
         Json.print(materia.project.CanonicalJson.toJsonValue(result), "  ")).unwrap();
       println(materia.project.CanonicalJson.write(result));
       harness.dispose();
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       harness.dispose();
       throw error;
     }

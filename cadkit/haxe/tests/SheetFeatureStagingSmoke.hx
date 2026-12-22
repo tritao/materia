@@ -51,7 +51,7 @@ class SheetFeatureStagingSmoke {
     var failed = false;
     try {
       document.recompute();
-    } catch (_:Dynamic) {
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed, "downstream failure rejects the staged recompute");

@@ -180,7 +180,7 @@ class HotWireInterpreter {
         fail(block, "G4 needs a finite nonnegative P duration");
       else {
         var seconds:Float;
-        try seconds = settings.dwellSeconds(p.value) catch (error:Dynamic) {
+        try seconds = settings.dwellSeconds(p.value) catch (error:Exception) {
           fail(block, '$error', p);
           return;
         }
@@ -237,7 +237,7 @@ class HotWireInterpreter {
       var geometry = settings.geometry(from, to);
       RuledGeometry.length(geometry);
       return geometry;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw new CncDiagnostic(Error, "CNC_HOT_WIRE", block.span, 'Invalid hot-wire geometry: $error');
     }
   }

@@ -95,7 +95,7 @@ class HobberDesignChecks {
           b = cache.posed(second.component,
             poses.get(second.id));
         var gap = 0.0;
-        try gap = a.distance(b) catch (e:Dynamic) {
+        try gap = a.distance(b) catch (e:Exception) {
           a.close();
           b.close();
           throw e;
@@ -173,7 +173,7 @@ class HobberDesignChecks {
         var foundation = item.foundation;
         var localPoses = foundation.solvedPoses(), body = cache.posed(foundation.body, localPoses.get("casting"));
         var composite:cadkit.modeling.Part;
-        try composite = foundation.asCastCompositeGeometry() catch (error:Dynamic) {
+        try composite = foundation.asCastCompositeGeometry() catch (error:Exception) {
           body.close();
           throw error;
         }
@@ -221,7 +221,7 @@ class HobberDesignChecks {
             count++;
             if (missing > 0.001) throw 'rail insert ${item.kind}/${row.id} lacks full casting backing: $missing mm3';
           }
-        } catch (e:Dynamic) {
+        } catch (e:Exception) {
           composite.close();
           body.close();
           throw e;
@@ -265,7 +265,7 @@ class HobberDesignChecks {
             > 1e-7) throw 'restored mount rotated ${m.id}';
         }
       }
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       cache.close();
       throw error;
     }

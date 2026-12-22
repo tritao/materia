@@ -128,7 +128,7 @@ class ClosureKindsSmoke {
     var badTree = AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4);
     badTree.joints[1].type = AssemblyJointType.Spherical;
     var threw = false;
-    try AssemblyDefinitionCodec.validate(badTree) catch (_:Dynamic) threw = true;
+    try AssemblyDefinitionCodec.validate(badTree) catch (_:Exception) threw = true;
     check(threw, "a spherical joint cannot be a tree joint");
   }
 

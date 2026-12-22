@@ -118,7 +118,7 @@ class SketchExternalsSmoke {
     // An edge along the plane's normal is a point.
     var refused = false;
     try ExternalProjection.edge(Curve.line(new Vector(1, 1, 0), new Vector(1, 1, 5)).shape, plane,
-      1) catch (error:Dynamic) refused = '$error'.indexOf("projects to a point") >= 0;
+      1) catch (error:Exception) refused = '$error'.indexOf("projects to a point") >= 0;
     expect(refused, "an edge perpendicular to the plane is refused, with a reason");
     // Arcs: centre, radius and direction.
     var counter = ExternalProjection.edge(Curve.arc(new Vector(5, 0, 0), new Vector(0, 5, 0),
@@ -135,11 +135,11 @@ class SketchExternalsSmoke {
     // A circle tilted to the plane is an ellipse: not supported, and said so.
     var tilted = false;
     try ExternalProjection.edge(Curve.circle(2, new Plane(new Vector(), Vector.X(), Vector.Y())).shape, plane,
-      1) catch (error:Dynamic) tilted = '$error'.indexOf("ellipse") >= 0;
+      1) catch (error:Exception) tilted = '$error'.indexOf("ellipse") >= 0;
     expect(tilted, "a tilted circle is refused as an ellipse");
     var spline = false;
     try ExternalProjection.edge(Curve.spline([new Vector(0, 0, 0), new Vector(1, 2, 0), new Vector(3, 1, 0)]).shape,
-      plane, 1) catch (error:Dynamic) spline = '$error'.indexOf("only lines, circles and arcs") >= 0;
+      plane, 1) catch (error:Exception) spline = '$error'.indexOf("only lines, circles and arcs") >= 0;
     expect(spline, "a spline is refused");
   }
 
@@ -217,7 +217,7 @@ class SketchExternalsSmoke {
     }
     var message = "";
     try side.addExternalEdge(cylinder, need(circle, "circle"),
-      "reference") catch (error:Dynamic) message = '$error';
+      "reference") catch (error:Exception) message = '$error';
     expect(message.indexOf("ellipse") >= 0 && side.externals().length == 0,
       "a circle seen edge-on is refused and nothing is added: " + message);
     document.close();
@@ -318,7 +318,7 @@ class SketchExternalsSmoke {
       "a slanted plane is perpendicular to both directions");
     near(slanted.toLocal(new Vector(1, 2, 3)).z, 0, "its third point lies in it", 1e-12);
     var refused = false;
-    try Plane.through(new Vector(0, 0, 0), new Vector(1, 1, 1), new Vector(2, 2, 2)) catch (_:Dynamic) refused = true;
+    try Plane.through(new Vector(0, 0, 0), new Vector(1, 1, 1), new Vector(2, 2, 2)) catch (_:Exception) refused = true;
     expect(refused, "points in a line make no plane");
     var across = Plane.normalTo(new Vector(5, 0, 0), new Vector(1, 0, 0));
     expect(Math.abs(across.normal.x - 1) < 1e-12 && across.origin.x == 5, "perpendicular to an edge along x");
@@ -327,7 +327,7 @@ class SketchExternalsSmoke {
     expect(Math.abs(steered.xDirection.x - Math.sqrt(0.5)) < 1e-12
       && Math.abs(steered.xDirection.y - Math.sqrt(0.5)) < 1e-12, "with a reference direction chosen");
     var bad = false;
-    try Plane.normalTo(new Vector(), new Vector(0, 0, 1), new Vector(0, 0, 5)) catch (_:Dynamic) bad = true;
+    try Plane.normalTo(new Vector(), new Vector(0, 0, 1), new Vector(0, 0, 5)) catch (_:Exception) bad = true;
     expect(bad, "a reference along the normal is refused");
     // A sketch on such a plane projects the model onto it like any other.
     var document = new Document();
@@ -340,7 +340,7 @@ class SketchExternalsSmoke {
       new Vector(1, 0, 0), new Vector(0, 1, 0)))));
     var refusedPoint = false;
     try section.addExternalEdge(box, edge,
-      "reference") catch (error:Dynamic) refusedPoint = '$error'.indexOf("projects to a point") >= 0;
+      "reference") catch (error:Exception) refusedPoint = '$error'.indexOf("projects to a point") >= 0;
     edge.close();
     expect(refusedPoint, "an edge seen end-on from a plane perpendicular to it is a point, and is refused");
     document.close();
@@ -379,7 +379,7 @@ class SketchExternalsSmoke {
     // Removing an external is refused while a user constraint names it.
     var other = triangle();
     var refused = false;
-    try other.sketch.removeExternal("x0") catch (_:Dynamic) refused = true;
+    try other.sketch.removeExternal("x0") catch (_:Exception) refused = true;
     expect(refused && other.sketch.externals().length == 1, "an external in use cannot be removed");
     other.document.close();
   }
@@ -397,7 +397,7 @@ class SketchExternalsSmoke {
     near(solved.x("x2.b") - solved.x("x2.a"), 0, "the y axis runs along y");
     expect(solved.diagnostic.status == "fully-constrained", "all of it is held still: " + solved.diagnostic.status);
     var refused = false;
-    try feature.addModelAxis(2) catch (error:Dynamic) refused = '$error'.indexOf("perpendicular") >= 0;
+    try feature.addModelAxis(2) catch (error:Exception) refused = '$error'.indexOf("perpendicular") >= 0;
     expect(refused, "the z axis is a point seen from above, and is refused");
     document.close();
   }
@@ -416,7 +416,7 @@ class SketchExternalsSmoke {
       CadKit.CurveKind.Line, 500, 500, 500, 1, 0, 0, 3, true, "E(f9:nowhere)");
     feature.retargetExternal("x0", nowhere);
     var failed = false;
-    try document.recompute() catch (_:Dynamic) failed = true;
+    try document.recompute() catch (_:Exception) failed = true;
     expect(!failed, "a dangling external does not fail the recompute");
     var lost = ext(feature, "x0");
     expect(lost.state == "dangling" && lost.message != "",
@@ -447,7 +447,7 @@ class SketchExternalsSmoke {
     suppressed.document.recompute();
     setActive(suppressed.document, suppressed.box, false);
     var suppressedFailed = false;
-    try suppressed.document.recompute() catch (_:Dynamic) suppressedFailed = true;
+    try suppressed.document.recompute() catch (_:Exception) suppressedFailed = true;
     expect(suppressedFailed, "a suppressed source fails the recompute");
     suppressed.document.close();
   }
@@ -602,7 +602,7 @@ class SketchExternalsSmoke {
     var lateShape:Shape = cast later.currentShape();
     var lateFace = lateShape.subshape(CadKit.ShapeKind.Face, 0);
     var refused = false;
-    try feature.reorient(feature, lateFace) catch (_:Dynamic) refused = true;
+    try feature.reorient(feature, lateFace) catch (_:Exception) refused = true;
     expect(refused, "a sketch cannot be placed on itself");
     lateFace.close();
     document.close();

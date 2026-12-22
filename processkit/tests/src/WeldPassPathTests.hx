@@ -35,7 +35,7 @@ class WeldPassPathTests {
         "CAD seam metadata is retained");
     }
     var rejected = false;
-    try WeldPassPath.offset(segments, faces, 0.002, 0.025) catch (_:Dynamic) rejected = true;
+    try WeldPassPath.offset(segments, faces, 0.002, 0.025) catch (_:Exception) rejected = true;
     check(rejected, "offset that consumes a corner is rejected");
     var open = WeldPassPath.offset([segments[0]], [faces[0]], 0.002, 0.003);
     check(open[0].length() == segments[0].length(), "one straight pass retains authored progress length");

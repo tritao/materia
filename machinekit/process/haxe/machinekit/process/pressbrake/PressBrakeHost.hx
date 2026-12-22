@@ -112,7 +112,7 @@ class PressBrakeHost {
   /** Runs before each machine tick. */
   public function feed():Void {
     if (failure != null) return;
-    try request = PressBrakeDevice.requestFromInputs(requests) catch (error:Dynamic) {
+    try request = PressBrakeDevice.requestFromInputs(requests) catch (error:Exception) {
       fail(InvalidFeedback, 'Press robot request image: $error');
       return;
     }

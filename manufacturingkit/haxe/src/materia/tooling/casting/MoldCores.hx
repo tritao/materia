@@ -266,7 +266,7 @@ class MoldCores {
         pose: materia.assembly.AssemblyFrames.translation(originX, bounds.y, z),
         withdrawal: {x: 0, y: 0, z: 1}
       };
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       throw "Core carrier " + core.featureId + ": " + '$error';
     }
   }

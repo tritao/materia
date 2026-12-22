@@ -22,7 +22,7 @@ class PerceptionInferenceTests {
   }
   static function throws(call:Void->Void, fragment:String):Void {
     var message = "";
-    try call() catch (error:Dynamic) message = '$error';
+    try call() catch (error:Exception) message = '$error';
     check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
   }
   static function fixture(name:String):String {

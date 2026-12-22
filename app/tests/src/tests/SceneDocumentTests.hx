@@ -29,7 +29,7 @@ class SceneDocumentTests {
     message);
   static function rejects(action:Void->Void, message:String):Void {
     var rejected = false;
-    try action() catch (_:Dynamic) rejected = true;
+    try action() catch (_:Exception) rejected = true;
     check(rejected, message);
   }
   static function edit(session:ProjectDocumentSession, value:Float):Void {
@@ -318,7 +318,7 @@ class SceneDocumentTests {
       std.fs.Files.delete(codeOwned).unwrap();
       std.fs.Files.delete(directory).unwrap();
       println("Scene document tests passed");
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       session.dispose();
       throw error;
     }

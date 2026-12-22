@@ -11,7 +11,7 @@ class WorkerDemoTests {
       run();
       println("Worker document tests passed");
       return 0;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       println('Worker document tests failed: $error');
       return 1;
     }
@@ -177,13 +177,13 @@ class WorkerDemoTests {
     if (cleanedWorker == null
       || cleanedWorker.zones.indexOf("missing-zone") >= 0) throw "Dangling zone remained selected";
     try editor.scene.setWorkerData("worker-demo",
-      {asset: "animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Dynamic)
+      {asset: "animkit/assets/props/wrench.glb", job: original.job, zones: original.zones}) catch (error:Exception)
       throw 'Bad asset edit failed: $error';
     var failedPreview = scene.snapshot();
     var failedPreviewNodes = failedPreview.nodeCount();
     failedPreview.dispose();
     for (_ in 0...3) {
-      try editor.scene.syncWorkerVisuals() catch (error:Dynamic) throw 'Bad asset preview refresh failed: $error';
+      try editor.scene.syncWorkerVisuals() catch (error:Exception) throw 'Bad asset preview refresh failed: $error';
       if (editor.simulation.rebuild(editor.sensors,
         editor.scene, editor.session)) throw "Non-humanoid character unexpectedly rebuilt";
       snapshot = scene.snapshot();
@@ -375,7 +375,7 @@ class WorkerDemoTests {
       joint: 0,
       loop: true,
       keys: [{time: 0.0, position: 0.0}, {time: 0.0, position: 1.0}]
-    }]) catch (_:Dynamic) rejected = true;
+    }]) catch (_:Exception) rejected = true;
     if (!rejected) throw "Robot motion accepted non-increasing key times";
   }
 
