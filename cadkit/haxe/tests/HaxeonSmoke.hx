@@ -114,6 +114,7 @@ class HaxeonSmoke {
       {name: "ElementSmoke", run: ElementSmoke.run},
       {name: "BimKitSmoke", run: BimKitSmoke.run},
       {name: "ModelingSmoke", run: ModelingSmoke.run},
+      {name: "DocumentHxdTests", run: DocumentHxdTests.run},
       {name: "DocumentModelingSmoke", run: DocumentModelingSmoke.run},
       {name: "RecordingBuilderSmoke", run: RecordingBuilderSmoke.run},
       {name: "OutlineSmoke", run: OutlineSmoke.run},

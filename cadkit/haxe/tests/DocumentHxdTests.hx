@@ -1,0 +1,279 @@
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.DocumentHxdSchema;
+import cadkit.parametric.SelectionRecipe;
+import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.BooleanOperation;
+import cadkit.parametric.features.ChamferFeature;
+import cadkit.parametric.features.CylinderAlongFeature;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.FilletFeature;
+import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.SketchFeature;
+import materia.hxd.MateriaUnits;
+import std.document.StructureEdit;
+
+class DocumentHxdTests {
+  static function check(condition:Bool, message:String):Void {
+    if (!condition) throw new Exception("DocumentHxdTests failed: " + message);
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
+    if (Math.abs(actual - expected) > tolerance)
+      throw new Exception('DocumentHxdTests failed ($message): expected $expected, got $actual');
+  }
+
+  static function mountingPlateSource():String return Embed.text("../../examples/mounting-plate.part.hxd");
+
+  /** Build the exact programmatic CadKit equivalent of mounting-plate.part.hxd to verify OCCT parity. */
+  static function buildManualMountingPlate(bossRadius:Float = 16.0):Document {
+    final doc = new Document();
+    final outline = doc.add(new SketchFeature("rounded-rectangle", 120.0, 80.0, Plane.XY(), 8.0));
+    final extrude = doc.add(ExtrudeFeature.along(outline, 12.0, Vector.Z()));
+    final topFace = new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1);
+    final boreTool = doc.add(HoleFeature.plain(extrude, topFace, Vector.X(), "through-all", 0.0, 0.0, 24.0));
+    final bored = doc.add(new BooleanFeature(extrude, boreTool, BooleanOperation.Cut));
+    final topCircles = new SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 5);
+    final chamfered = doc.add(new ChamferFeature(bored, 1.5, null, null, topCircles));
+
+    final boss = doc.add(new CylinderAlongFeature(new Vector(36.0, 0.0, 12.0), Vector.Z(), bossRadius, 0.0, 20.0));
+    final bossTopCircle = new SelectionRecipe("edge", "circle", null, "max", Vector.Z(), 1);
+    final bossFillet = doc.add(new FilletFeature(boss, 2.0, null, null, bossTopCircle));
+    final combined = doc.add(new BooleanFeature(chamfered, bossFillet, BooleanOperation.Fuse));
+    doc.setOutput(combined);
+    doc.recompute();
+    return doc;
+  }
+
+  static function occtSolidParityAndIncrementalEdit():Void {
+    final originalSource = mountingPlateSource();
+    final docHxd = DocumentHxd.parse(originalSource).unwrap();
+    final manual = buildManualMountingPlate(16.0);
+    var manualEdited:Null<Document> = null;
+    var coldEdited:Null<DocumentHxd> = null;
+    try {
+      // 1. Exact OCCT solid volume & bounding-box parity with hand-built CadKit Document
+      final hxdShape = docHxd.result();
+      final manShape = manual.result();
+      near(hxdShape.volume(), manShape.volume(), "mounting-plate initial OCCT solid volume parity");
+      near(hxdShape.bounds().get_max().get_z(), 32.0, "mounting-plate top Z = 12mm + 20mm = 32mm");
+      check(docHxd.lastRecomputedFeatureCount == 8,
+        'initial compile evaluates all 8 features, got ${docHxd.lastRecomputedFeatureCount}');
+      check(docHxd.bodyElementByBlockId("0201") != null && docHxd.bodyElementByBlockId("0202") != null,
+        "both body blocks create CadKit elements");
+
+      // 2. Incremental edit via Binding.editProjected + Evaluator.evaluatedKeys():
+      //    Edit `param "Boss Radius"` (#0106) from 16mm -> 22mm.
+      //    ONLY `Aux Boss` -> `Boss Top Fillet` -> `Combined Plate` (3 features) should recompute!
+      //    All 5 features of `Plate Body` (sketch, extrude, hole tool, hole cut, chamfer) stay CACHED!
+      final edited = docHxd.editField("0106", "value", MateriaUnits.lengthMm(22.0)).unwrap();
+      check(edited.lastEditWasIncremental, "editField uses incremental Binding.editProjected path");
+      check(edited.lastEvaluatedKeys.contains("param.boss_radius.value")
+        && edited.lastEvaluatedKeys.contains("cylinder.aux_boss.radius"),
+        "evaluatedKeys reports only dirty boss keys");
+      check(edited.lastEvaluatedKeys.length == 2,
+        'expected exactly 2 evaluated HXD keys, got ${edited.lastEvaluatedKeys.join(",")}');
+      check(edited.lastReusedKeys.contains("sketch.plate_outline.width")
+        && edited.lastReusedKeys.contains("extrude.plate_extrude.amount")
+        && edited.lastReusedKeys.contains("hole.center_bore.diameter"),
+        "reusedKeys carries forward all clean Plate Body expressions");
+      check(edited.lastDirtyFeatureBlockIds.length == 1 && edited.lastDirtyFeatureBlockIds[0] == "0401",
+        'only Aux Boss (#0401) marked dirty, got ${edited.lastDirtyFeatureBlockIds.join(",")}');
+      check(edited.lastRecomputedFeatureCount == 3,
+        'incremental OCCT recompute evaluates ONLY 3 features (Aux Boss + Boss Top Fillet + Combined Plate), got ${edited.lastRecomputedFeatureCount}');
+
+      // Verify lossless source edit preserves inline comments, formatting, and untouched formulas
+      final expectedSource = originalSource.replace("value = 16mm // offset stand boss radius",
+        "value = 22mm // offset stand boss radius");
+      check(edited.source == expectedSource,
+        "Binding.editProjected preserves comments, formatting, and formulas byte-for-byte");
+
+      // Verify exact OCCT solid parity against both cold re-parse AND manual CadKit build
+      manualEdited = buildManualMountingPlate(22.0);
+      coldEdited = DocumentHxd.parse(edited.source).unwrap();
+      near(edited.result().volume(), manualEdited.result().volume(),
+        "incrementally recomputed OCCT volume matches manual CadKit build");
+      near(edited.result().volume(), coldEdited.result().volume(),
+        "incrementally recomputed OCCT volume matches cold fresh HXD parse");
+
+      // 3. Invalid geometric edit (fillet radius too large: 50mm on 22mm boss) fails cleanly
+      //    and rolls back the CadKit transaction, leaving committed OCCT geometry intact!
+      final volumeBeforeFailure = edited.result().volume();
+      final badFillet = edited.editField("0402", "radius", MateriaUnits.lengthMm(50.0));
+      check(badFillet.isErr(), "impossible fillet radius fails cleanly");
+      near(edited.result().volume(), volumeBeforeFailure,
+        "failed incremental edit rolls back CadKit transaction and preserves committed solid");
+
+      // 4. Direct edit of a formula field is rejected cleanly
+      final formulaReject = edited.editField("0401", "radius", MateriaUnits.lengthMm(18.0));
+      check(formulaReject.isErr(), "Binding.editProjected rejects editing a formula field directly");
+      check(edited.source == expectedSource, "rejected edit preserves source snapshot");
+    } catch (error:Exception) {
+      if (coldEdited != null) coldEdited.close();
+      if (manualEdited != null) manualEdited.close();
+      manual.close();
+      docHxd.close();
+      throw error;
+    }
+    if (coldEdited != null) coldEdited.close();
+    if (manualEdited != null) manualEdited.close();
+    manual.close();
+    docHxd.close();
+  }
+
+  static function setFieldRenameAndMove():Void {
+    final doc = DocumentHxd.parse(mountingPlateSource()).unwrap();
+    var withDesc:Null<DocumentHxd> = null;
+    var renamed:Null<DocumentHxd> = null;
+    var moved:Null<DocumentHxd> = null;
+    try {
+      // 1. Document.setField on an unset optional field (`description` on `param "Boss Radius"` #0106)
+      withDesc = doc.setField("0106", "description", '"Offset stand-off boss outer radius"').unwrap();
+      check(withDesc.source.contains("// primary X span")
+        && withDesc.source.contains("// offset stand boss radius")
+        && withDesc.source.contains('description = "Offset stand-off boss outer radius"'),
+        "Document.setField inserts unset optional field while preserving comments and formulas");
+      near(withDesc.result().volume(), doc.result().volume(),
+        "setField metadata edit preserves exact OCCT solid volume");
+
+      // 2. StructureTransaction.Rename: rename `param "Plate Thickness"` (#0103) -> "Base Height"
+      //    Both `extrude.plate_extrude.amount` and `cylinder.aux_boss.origin_z` must rewrite!
+      final refsBefore = countOccurrences(withDesc.source, "param.plate_thickness.value");
+      check(refsBefore == 2, 'expected 2 references to param.plate_thickness.value, got $refsBefore');
+      renamed = withDesc.renameBlock("0103", "Base Height").unwrap();
+      check(!renamed.source.contains("param.plate_thickness"),
+        "Rename rewrites all old 2-segment param.plate_thickness references");
+      check(countOccurrences(renamed.source, "param.base_height.value") == refsBefore,
+        "all references rewrite cleanly to param.base_height.value");
+      check(renamed.source.contains("// primary X span"), "Rename preserves inline comments");
+      near(renamed.result().volume(), doc.result().volume(), "renamed part produces identical OCCT volume");
+
+      // 3. StructureTransaction.Move: reparent `fillet "Boss Top Fillet"` (#0402) from
+      //    `body "Stand Boss"` (#0202) to root `part "Mounting Plate"` (#a001)
+      check(renamed.bodyOfBlockId("0402") == "Stand Boss", "Boss Top Fillet starts inside Stand Boss body");
+      moved = renamed.moveBlock("0402", "a001").unwrap();
+      check(moved.bodyOfBlockId("0402") == null, "StructureTransaction.Move moves feature to root part");
+      check(moved.source.contains("// offset stand boss radius"), "Move preserves comments");
+      near(moved.result().volume(), doc.result().volume(), "moved feature still produces identical OCCT solid");
+
+      // Verify Move back into Stand Boss via explicit StructureEdit.Move
+      final filletBlock = moved.blockById("0402");
+      final bossBodyBlock = moved.blockById("0202");
+      check(filletBlock != null && bossBodyBlock != null, "fillet and body blocks exist");
+      if (filletBlock != null && bossBodyBlock != null) {
+        final movedBack = moved.restructure([StructureEdit.Move(filletBlock, bossBodyBlock)]).unwrap();
+        try {
+          check(movedBack.bodyOfBlockId("0402") == "Stand Boss",
+            "explicit StructureEdit.Move restores body ownership");
+          near(movedBack.result().volume(), doc.result().volume(), "restored solid volume matches");
+        } catch (error:Exception) {
+          movedBack.close();
+          throw error;
+        }
+        movedBack.close();
+      }
+    } catch (error:Exception) {
+      if (moved != null) moved.close();
+      if (renamed != null) renamed.close();
+      if (withDesc != null) withDesc.close();
+      doc.close();
+      throw error;
+    }
+    if (moved != null) moved.close();
+    if (renamed != null) renamed.close();
+    if (withDesc != null) withDesc.close();
+    doc.close();
+  }
+
+  static function profileRevolveBlockAndUnits():Void {
+    // Exercise profile + vertex + revolve + block + boolean(cut) + mixed units (cm, in, deg)
+    final source =
+      '
+part "Turned Bushing" #b001 {
+  length_unit = "mm"
+  output = "Slotted Bushing"
+
+  param "Inner Radius" #b101 { value = 1cm }
+  param "Outer Radius" #b102 { value = 2cm }
+  param "Bushing Height" #b103 { value = 15mm }
+  param "Sweep Angle" #b104 { value = 360deg }
+
+  profile "Bushing Section" #b201 {
+    plane = "XZ"
+    vertex "Inner Bottom" #b211 { u = param.inner_radius.value v = 0mm }
+    vertex "Outer Bottom" #b212 { u = param.outer_radius.value v = 0mm }
+    vertex "Outer Top" #b213 { u = param.outer_radius.value v = param.bushing_height.value }
+    vertex "Inner Top" #b214 { u = param.inner_radius.value v = param.bushing_height.value }
+  }
+
+  revolve "Bushing Body" #b301 {
+    source = "Bushing Section"
+    angle = param.sweep_angle.value
+    axis = [0, 0, 1]
+  }
+
+  block "Keyway Slot" #b302 {
+    x = 4mm
+    y = 4mm
+    z = param.bushing_height.value
+    align = ["centre", "min", "min"]
+  }
+
+  boolean "Slotted Bushing" #b303 {
+    operation = "cut"
+    first = "Bushing Body"
+    second = "Keyway Slot"
+  }
+}
+';
+    final doc = DocumentHxd.parse(source).unwrap();
+    try {
+      final revolvedFeat = doc.featureByBlockId("b301");
+      check(revolvedFeat != null, "revolve feature compiled");
+      if (revolvedFeat != null) {
+        final revShape = revolvedFeat.currentShape();
+        check(revShape != null, "revolve produced OCCT solid");
+        if (revShape != null) {
+          // Exact analytical volume of hollow cylinder: pi * (20^2 - 10^2) * 15 = 4500 * pi
+          near(revShape.volume(), Math.PI * (20.0 * 20.0 - 10.0 * 10.0) * 15.0,
+            "revolve profile solid volume matches analytical hollow cylinder", 0.5);
+        }
+      }
+      // Keyway slot sits inside the bore (y in [0, 4] < inner radius 10mm) so cut leaves full bushing,
+      // then extend slot y via incremental edit into the wall (y = 14mm -> cuts 4x4x15 into inner bore wall)
+      final fullVol = doc.result().volume();
+      final deeperSlot = doc.editField("b302", "y", MateriaUnits.lengthMm(14.0)).unwrap();
+      check(deeperSlot.lastEditWasIncremental, "block edit is incremental");
+      check(deeperSlot.lastRecomputedFeatureCount == 2,
+        'editing Keyway Slot recomputes ONLY Keyway Slot + Slotted Bushing (2 features), keeping Profile + Revolve cached! got ${deeperSlot.lastRecomputedFeatureCount}');
+      check(deeperSlot.result().volume() < fullVol - 100.0,
+        "extending keyway slot cuts into bushing wall");
+      check(DocumentHxdSchema.slug("1st Flange (Top)") == "_1st_flange_top",
+        "DocumentHxdSchema.slug delegates to MateriaUnits.slug");
+    } catch (error:Exception) {
+      doc.close();
+      throw error;
+    }
+    doc.close();
+  }
+
+  static function countOccurrences(text:String, needle:String):Int {
+    var count = 0;
+    var index = 0;
+    while (true) {
+      final found = text.indexOf(needle, index);
+      if (found < 0) break;
+      count++;
+      index = found + needle.length;
+    }
+    return count;
+  }
+
+  public static function run():Void {
+    occtSolidParityAndIncrementalEdit();
+    setFieldRenameAndMove();
+    profileRevolveBlockAndUnits();
+  }
+}

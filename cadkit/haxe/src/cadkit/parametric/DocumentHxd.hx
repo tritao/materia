@@ -1,0 +1,1072 @@
+package cadkit.parametric;
+
+import cadkit.Shape;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentHxdSchema.HxdPart;
+import cadkit.parametric.DocumentHxdSchema.HxdPartBlock;
+import cadkit.parametric.DocumentHxdSchema.HxdPartBody;
+import cadkit.parametric.DocumentHxdSchema.HxdPartBoolean;
+import cadkit.parametric.DocumentHxdSchema.HxdPartChamfer;
+import cadkit.parametric.DocumentHxdSchema.HxdPartCylinder;
+import cadkit.parametric.DocumentHxdSchema.HxdPartExtrude;
+import cadkit.parametric.DocumentHxdSchema.HxdPartFillet;
+import cadkit.parametric.DocumentHxdSchema.HxdPartHole;
+import cadkit.parametric.DocumentHxdSchema.HxdPartParam;
+import cadkit.parametric.DocumentHxdSchema.HxdPartProfile;
+import cadkit.parametric.DocumentHxdSchema.HxdPartRevolve;
+import cadkit.parametric.DocumentHxdSchema.HxdPartSketch;
+import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.BooleanOperation;
+import cadkit.parametric.features.ChamferFeature;
+import cadkit.parametric.features.CylinderAlongFeature;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.FilletFeature;
+import cadkit.parametric.features.HoleFeature;
+import cadkit.parametric.features.ProfileFeature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.features.RevolveFeature;
+import cadkit.parametric.features.SketchFeature;
+import materia.hxd.MateriaUnits;
+import spatialkit.LengthUnit;
+import std.document.Block;
+import std.document.Field;
+import std.document.StructureEdit;
+import std.expression.Context;
+import std.expression.Evaluator;
+import std.expression.Value;
+import std.fs.Files;
+import std.schema.Binding;
+import std.schema.BlockHeader;
+import std.schema.Hxd;
+import std.schema.Quantity;
+import std.schema.Schema;
+
+private typedef FeatureEntry = {
+  final kind:String;
+  final path:String;
+  final blockId:Null<String>;
+  final label:String;
+  final outputFeature:Feature;
+  final editableFeature:Feature;
+  final bodyName:Null<String>;
+}
+
+private typedef CompileOutput = {
+  final document:Document;
+  final mmPerUnit:Float;
+  final entriesByPath:Map<String, FeatureEntry>;
+  final entriesByBlockId:Map<String, FeatureEntry>;
+  final elementsByBodyId:Map<String, Element>;
+}
+
+private typedef ProjectionResult = {
+  final canApplyInPlace:Bool;
+  final dirtyPaths:Array<String>;
+  final dirtyBlockIds:Array<String>;
+  final projected:Null<HxdPart>;
+}
+
+/**
+ * Bound `.part.hxd` parametric CAD document backed by a live `cadkit.parametric.Document`.
+ *
+ * Literal parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to
+ * update only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.
+ */
+class DocumentHxd {
+  public final binding:Binding<HxdPart>;
+  public final document:Document;
+  public final lastEvaluatedKeys:Array<String>;
+  public final lastReusedKeys:Array<String>;
+  public final lastDirtyFeatureBlockIds:Array<String>;
+  public final lastRecomputedFeatureCount:Int;
+  public final lastEditWasIncremental:Bool;
+  final schema:Schema;
+  final context:Context;
+  final mmPerUnit:Float;
+  final entriesByPath:Map<String, FeatureEntry>;
+  final entriesByBlockId:Map<String, FeatureEntry>;
+  final elementsByBodyId:Map<String, Element>;
+
+  function new(binding:Binding<HxdPart>,
+      compiled:CompileOutput,
+      schema:Schema,
+      context:Context,
+      lastEvaluatedKeys:Array<String>,
+      lastReusedKeys:Array<String>,
+      lastDirtyFeatureBlockIds:Array<String>,
+      lastRecomputedFeatureCount:Int,
+      lastEditWasIncremental:Bool) {
+    this.binding = binding;
+    this.document = compiled.document;
+    this.mmPerUnit = compiled.mmPerUnit;
+    this.entriesByPath = compiled.entriesByPath;
+    this.entriesByBlockId = compiled.entriesByBlockId;
+    this.elementsByBodyId = compiled.elementsByBodyId;
+    this.schema = schema;
+    this.context = context;
+    this.lastEvaluatedKeys = lastEvaluatedKeys;
+    this.lastReusedKeys = lastReusedKeys;
+    this.lastDirtyFeatureBlockIds = lastDirtyFeatureBlockIds;
+    this.lastRecomputedFeatureCount = lastRecomputedFeatureCount;
+    this.lastEditWasIncremental = lastEditWasIncremental;
+  }
+
+  public var source(get, never):String;
+
+  function get_source():String return binding.document.source;
+
+  public var part(get, never):HxdPart;
+
+  function get_part():HxdPart return binding.value;
+
+  /** Primary evaluated OCCT solid/shape output of the parametric document. */
+  public function result():Shape return document.result();
+
+  /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
+  public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String> {
+    final resolvedSchema = schema == null ? try DocumentHxdSchema.load() : schema;
+    final resolvedContext = context ?? MateriaUnits.cadContext();
+    final bound = try Hxd.bind<HxdPart>(source, resolvedSchema, resolvedContext, DocumentHxdSchema.blockPath);
+    return buildFresh(bound, resolvedSchema, resolvedContext);
+  }
+
+  /** Load a `.part.hxd` file from disk and compile it to a live `cadkit.parametric.Document`. */
+  public static function loadFile(path:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String> {
+    final source = switch Files.readText(path) {
+      case Ok(text): text;
+      case Err(error): return Err('Failed to read $path: $error');
+    };
+    return parse(source, schema, context);
+  }
+
+  static function buildFresh(binding:Binding<HxdPart>,
+      schema:Schema,
+      context:Context):Result<DocumentHxd, String> {
+    final compiled = try compile(binding);
+    final dirtyIds:Array<String> = [];
+    for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
+    return Ok(new DocumentHxd(binding,
+      compiled,
+      schema,
+      context,
+      binding.model.evaluatedKeys(),
+      binding.model.reusedKeys(),
+      dirtyIds,
+      compiled.document.lastRecomputeFeatureCount,
+      false));
+  }
+
+  /** Look up an authored HXD block by its `#id`. */
+  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+
+  /** Look up the compiled CadKit output `Feature` for an HXD feature block `#id`. */
+  public function featureByBlockId(id:String):Null<Feature> {
+    final entry = entriesByBlockId.get(id);
+    return entry == null ? null : entry.outputFeature;
+  }
+
+  /** Look up the enclosing `body` label for an HXD feature block `#id`, or `null` if top-level. */
+  public function bodyOfBlockId(id:String):Null<String> {
+    final entry = entriesByBlockId.get(id);
+    return entry == null ? null : entry.bodyName;
+  }
+
+  /** Look up the compiled CadKit `Element` created for an HXD `body` block `#id`. */
+  public function bodyElementByBlockId(id:String):Null<Element> return elementsByBodyId.get(id);
+
+  /**
+   * Apply lossless literal field edits via `Binding.editProjected` and `Evaluator.evaluatedKeys()`.
+   *
+   * When every dirty feature field maps to an editable CadKit feature parameter, only those dirty
+   * features are updated inside a transactional recompute so clean OCCT features stay cached.
+   * Structural or non-parameter field edits fall back cleanly to a full rebuild.
+   */
+  public function edit(changes:Array<{field:Field, value:Value}>):Result<DocumentHxd, String> {
+    var projection:Null<ProjectionResult> = null;
+    final nextBinding = try binding.editProjected(changes, evaluator -> {
+      final result = projectIncremental(evaluator);
+      projection = result;
+      return result.projected;
+    });
+
+    final proj = projection;
+    if (proj != null && proj.canApplyInPlace) {
+      final applyResult = applyIncrementalRecompute(nextBinding, proj);
+      return switch applyResult {
+        case Ok(updated): Ok(updated);
+        case Err(error): Err(error);
+      };
+    }
+    return buildFresh(nextBinding, schema, context);
+  }
+
+  /** Losslessly edit a single literal field by block `#id` and field name. */
+  public function editField(blockId:String, fieldName:String, value:Value):Result<DocumentHxd, String> {
+    final block = binding.document.byId(blockId);
+    if (block == null) return Err('Unknown block ID #$blockId');
+    final field = block.field(fieldName);
+    if (field == null) return Err('Missing field $fieldName on block #$blockId');
+    return edit([{field: field, value: value}]);
+  }
+
+  /** Losslessly insert or replace a field expression via `Document.setField` and recompile. */
+  public function setField(blockId:String,
+      fieldName:String,
+      expressionText:String,
+      ?replace:String):Result<DocumentHxd, String> {
+    final block = binding.document.byId(blockId);
+    if (block == null) return Err('Unknown block ID #$blockId');
+    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
+      case Ok(doc): doc;
+      case Err(problem): return Err(problem.describe(binding.document.source));
+    };
+    final nextBinding = try Hxd.bind<HxdPart>(nextDoc.source, schema, context, DocumentHxdSchema.blockPath);
+    return buildFresh(nextBinding, schema, context);
+  }
+
+  /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document. */
+  public function restructure(changes:Array<StructureEdit>):Result<DocumentHxd, String> {
+    final nextBinding = try binding.restructure(changes);
+    return buildFresh(nextBinding, schema, context);
+  }
+
+  /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
+  public function renameBlock(blockId:String, newLabel:String):Result<DocumentHxd, String> {
+    final block = binding.document.byId(blockId);
+    if (block == null) return Err('Unknown block ID #$blockId');
+    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+  }
+
+  /** Move a feature block to a different `body` or back to root `part` losslessly. */
+  public function moveBlock(blockId:String, targetParentId:String):Result<DocumentHxd, String> {
+    final block = binding.document.byId(blockId);
+    if (block == null) return Err('Unknown block ID #$blockId');
+    final targetParent = binding.document.byId(targetParentId);
+    if (targetParent == null) return Err('Unknown target parent block ID #$targetParentId');
+    return restructure([StructureEdit.Move(block, targetParent)]);
+  }
+
+  /** Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent). */
+  public function close():Void {
+    if (!document.isClosed()) document.close();
+  }
+
+  function applyIncrementalRecompute(nextBinding:Binding<HxdPart>,
+      proj:ProjectionResult):Result<DocumentHxd, String> {
+    final evaluator = nextBinding.model;
+    final transaction = document.beginTransaction();
+    try {
+      for (path in proj.dirtyPaths) {
+        final entry = entriesByPath.get(path);
+        if (entry == null) continue;
+        applyDirtyFeatureParameters(entry, evaluator, mmPerUnit);
+      }
+      document.recompute();
+      transaction.commit();
+      return Ok(new DocumentHxd(nextBinding, {
+        document: document,
+        mmPerUnit: mmPerUnit,
+        entriesByPath: entriesByPath,
+        entriesByBlockId: entriesByBlockId,
+        elementsByBodyId: elementsByBodyId
+      },
+        schema,
+        context,
+        evaluator.evaluatedKeys(),
+        evaluator.reusedKeys(),
+        proj.dirtyBlockIds,
+        document.lastRecomputeFeatureCount,
+        true));
+    } catch (error:Exception) {
+      transaction.cancel();
+      return Err(error.message);
+    }
+  }
+
+  function projectIncremental(evaluator:Evaluator):ProjectionResult {
+    final evaluated = evaluator.evaluatedKeys();
+    final dirtyFieldsByPath = new Map<String, Map<String, Bool>>();
+    var canApplyInPlace = true;
+    for (key in evaluated) {
+      final dot = key.lastIndexOf(".");
+      if (dot <= 0) {
+        canApplyInPlace = false;
+        continue;
+      }
+      final prefix = key.substring(0, dot);
+      final fieldName = key.substring(dot + 1);
+      var fieldSet = dirtyFieldsByPath.get(prefix);
+      if (fieldSet == null) {
+        fieldSet = new Map<String, Bool>();
+        dirtyFieldsByPath.set(prefix, fieldSet);
+      }
+      fieldSet.set(fieldName, true);
+
+      if (prefix.startsWith("param.")) continue;
+      final entry = entriesByPath.get(prefix);
+      if (entry == null || !isEditableParameterField(entry.kind, fieldName)) {
+        canApplyInPlace = false;
+      }
+    }
+
+    final dirtyPaths:Array<String> = [];
+    final dirtyBlockIds:Array<String> = [];
+    for (prefix in dirtyFieldsByPath.keys()) {
+      final entry = entriesByPath.get(prefix);
+      if (entry == null) continue;
+      dirtyPaths.push(prefix);
+      final id = entry.blockId;
+      if (id != null) dirtyBlockIds.push(id);
+    }
+
+    if (!canApplyInPlace) {
+      return {
+        canApplyInPlace: false,
+        dirtyPaths: dirtyPaths,
+        dirtyBlockIds: dirtyBlockIds,
+        projected: null
+      };
+    }
+
+    final projected = projectPartStruct(binding.value, evaluator, dirtyFieldsByPath);
+    return {
+      canApplyInPlace: projected != null,
+      dirtyPaths: dirtyPaths,
+      dirtyBlockIds: dirtyBlockIds,
+      projected: projected
+    };
+  }
+
+  static function isEditableParameterField(kind:String, fieldName:String):Bool {
+    return switch kind {
+      case "block": fieldName == "x" || fieldName == "y" || fieldName == "z";
+      case "sketch": fieldName == "width" || fieldName == "height" || fieldName == "radius";
+      case "cylinder": fieldName == "radius" || fieldName == "from" || fieldName == "to";
+      case "extrude": fieldName == "amount";
+      case "revolve": fieldName == "angle" || fieldName == "origin_x" || fieldName == "origin_y"
+        || fieldName == "origin_z";
+      case "hole": fieldName == "x" || fieldName == "y" || fieldName == "diameter" || fieldName == "depth"
+        || fieldName == "recess_diameter" || fieldName == "recess_depth" || fieldName == "included_angle";
+      case "fillet": fieldName == "radius";
+      case "chamfer": fieldName == "distance";
+      default: false;
+    };
+  }
+
+  static function applyDirtyFeatureParameters(entry:FeatureEntry, evaluator:Evaluator, mmPerUnit:Float):Void {
+    final prefix = entry.path;
+    final feature = entry.editableFeature;
+    switch entry.kind {
+      case "block":
+        final blockFeature:BlockFeature = cast feature;
+        blockFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
+        blockFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
+        blockFeature.z.set(requireLength(evaluator, prefix + ".z", mmPerUnit));
+      case "sketch":
+        final sketchFeature:SketchFeature = cast feature;
+        sketchFeature.width.set(requireLength(evaluator, prefix + ".width", mmPerUnit));
+        sketchFeature.height.set(requireLength(evaluator, prefix + ".height", mmPerUnit));
+        final radiusParam = sketchFeature.radius;
+        if (radiusParam != null) radiusParam.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+      case "cylinder":
+        final cylFeature:CylinderAlongFeature = cast feature;
+        cylFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+        cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
+        cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
+      case "extrude":
+        final extFeature:ExtrudeFeature = cast feature;
+        final amt = extFeature.amount;
+        if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
+      case "revolve":
+        final revFeature:RevolveFeature = cast feature;
+        revFeature.angle.set(requireAngle(evaluator, prefix + ".angle"));
+        revFeature.originX.set(requireLength(evaluator, prefix + ".origin_x", mmPerUnit));
+        revFeature.originY.set(requireLength(evaluator, prefix + ".origin_y", mmPerUnit));
+        revFeature.originZ.set(requireLength(evaluator, prefix + ".origin_z", mmPerUnit));
+      case "hole":
+        final holeFeature:HoleFeature = cast feature;
+        holeFeature.x.set(requireLength(evaluator, prefix + ".x", mmPerUnit));
+        holeFeature.y.set(requireLength(evaluator, prefix + ".y", mmPerUnit));
+        holeFeature.diameter.set(requireLength(evaluator, prefix + ".diameter", mmPerUnit));
+        holeFeature.depth.set(requireLength(evaluator, prefix + ".depth", mmPerUnit));
+        holeFeature.recessDiameter.set(requireLength(evaluator, prefix + ".recess_diameter", mmPerUnit));
+        holeFeature.recessDepth.set(requireLength(evaluator, prefix + ".recess_depth", mmPerUnit));
+        holeFeature.includedAngle.set(requireAngle(evaluator, prefix + ".included_angle"));
+      case "fillet":
+        final filletFeature:FilletFeature = cast feature;
+        filletFeature.radius.set(requireLength(evaluator, prefix + ".radius", mmPerUnit));
+      case "chamfer":
+        final chamferFeature:ChamferFeature = cast feature;
+        chamferFeature.distance.set(requireLength(evaluator, prefix + ".distance", mmPerUnit));
+      default:
+    }
+  }
+
+  static function projectPartStruct(prev:HxdPart,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):Null<HxdPart> {
+    try {
+      return new HxdPart(prev.header,
+        prev.length_unit,
+        prev.output,
+        prev.material,
+        prev.description,
+        [for (p in prev.param) projectParam(p, evaluator, dirty)],
+        [for (b in prev.body) projectBody(b, evaluator, dirty)],
+        [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
+        prev.profile,
+        [for (b in prev.block) projectBlock(b, evaluator, dirty)],
+        [for (c in prev.cylinder) projectCylinder(c, evaluator, dirty)],
+        [for (e in prev.extrude) projectExtrude(e, evaluator, dirty)],
+        [for (r in prev.revolve) projectRevolve(r, evaluator, dirty)],
+        [for (h in prev.hole) projectHole(h, evaluator, dirty)],
+        [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
+        [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
+        prev.boolean);
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  static function projectBody(prev:HxdPartBody,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartBody {
+    return new HxdPartBody(prev.header,
+      prev.output,
+      prev.active,
+      [for (s in prev.sketch) projectSketch(s, evaluator, dirty)],
+      prev.profile,
+      [for (b in prev.block) projectBlock(b, evaluator, dirty)],
+      [for (c in prev.cylinder) projectCylinder(c, evaluator, dirty)],
+      [for (e in prev.extrude) projectExtrude(e, evaluator, dirty)],
+      [for (r in prev.revolve) projectRevolve(r, evaluator, dirty)],
+      [for (h in prev.hole) projectHole(h, evaluator, dirty)],
+      [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
+      [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
+      prev.boolean);
+  }
+
+  static function projectParam(prev:HxdPartParam,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartParam {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartParam(prev.header,
+      prev.value == null ? null : readQuantity(evaluator, prefix + ".value"),
+      prev.number == null ? null : readFloat(evaluator, prefix + ".number"),
+      prev.description);
+  }
+
+  static function projectSketch(prev:HxdPartSketch,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartSketch {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartSketch(prev.header,
+      prev.profile,
+      readQuantity(evaluator, prefix + ".width"),
+      readQuantity(evaluator, prefix + ".height"),
+      readQuantity(evaluator, prefix + ".radius"),
+      prev.plane,
+      prev.x,
+      prev.y,
+      prev.z,
+      prev.active);
+  }
+
+  static function projectBlock(prev:HxdPartBlock,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartBlock {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartBlock(prev.header,
+      readQuantity(evaluator, prefix + ".x"),
+      readQuantity(evaluator, prefix + ".y"),
+      readQuantity(evaluator, prefix + ".z"),
+      prev.align,
+      prev.active);
+  }
+
+  static function projectCylinder(prev:HxdPartCylinder,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartCylinder {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartCylinder(prev.header,
+      readQuantity(evaluator, prefix + ".radius"),
+      readQuantity(evaluator, prefix + ".from"),
+      readQuantity(evaluator, prefix + ".to"),
+      prev.origin_x,
+      prev.origin_y,
+      prev.origin_z,
+      prev.axis,
+      prev.active);
+  }
+
+  static function projectExtrude(prev:HxdPartExtrude,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartExtrude {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartExtrude(prev.header,
+      prev.source,
+      readQuantity(evaluator, prefix + ".amount"),
+      prev.direction,
+      prev.reversed,
+      prev.symmetric,
+      prev.active);
+  }
+
+  static function projectRevolve(prev:HxdPartRevolve,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartRevolve {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartRevolve(prev.header,
+      prev.source,
+      readQuantity(evaluator, prefix + ".angle"),
+      readQuantity(evaluator, prefix + ".origin_x"),
+      readQuantity(evaluator, prefix + ".origin_y"),
+      readQuantity(evaluator, prefix + ".origin_z"),
+      prev.axis,
+      prev.active);
+  }
+
+  static function projectHole(prev:HxdPartHole,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartHole {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartHole(prev.header,
+      prev.target,
+      prev.style,
+      prev.mode,
+      readQuantity(evaluator, prefix + ".x"),
+      readQuantity(evaluator, prefix + ".y"),
+      readQuantity(evaluator, prefix + ".diameter"),
+      readQuantity(evaluator, prefix + ".depth"),
+      readQuantity(evaluator, prefix + ".recess_diameter"),
+      readQuantity(evaluator, prefix + ".recess_depth"),
+      readQuantity(evaluator, prefix + ".included_angle"),
+      prev.face_axis,
+      prev.face_position,
+      prev.cut,
+      prev.active);
+  }
+
+  static function projectFillet(prev:HxdPartFillet,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartFillet {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartFillet(prev.header,
+      prev.source,
+      readQuantity(evaluator, prefix + ".radius"),
+      prev.edge_geometry,
+      prev.edge_parallel,
+      prev.edge_position,
+      prev.edge_axis,
+      prev.expected_count,
+      prev.active);
+  }
+
+  static function projectChamfer(prev:HxdPartChamfer,
+      evaluator:Evaluator,
+      dirty:Map<String, Map<String, Bool>>):HxdPartChamfer {
+    final prefix = headerPath(prev.header);
+    if (!dirty.exists(prefix)) return prev;
+    return new HxdPartChamfer(prev.header,
+      prev.source,
+      readQuantity(evaluator, prefix + ".distance"),
+      prev.edge_geometry,
+      prev.edge_parallel,
+      prev.edge_position,
+      prev.edge_axis,
+      prev.expected_count,
+      prev.active);
+  }
+
+  static function compile(binding:Binding<HxdPart>):Result<CompileOutput, String> {
+    final part = binding.value;
+    final metresPerUnit = try {
+      LengthUnit.metresPerUnit(part.length_unit);
+    } catch (error:Exception) {
+      return Err('part "${labelOf(part.header)}" invalid length_unit "${part.length_unit}": ${error.message}');
+    };
+    final mmPerUnit = metresPerUnit * 1000.0;
+
+    // Index all typed feature structs by their 2-segment block path so we can compile
+    // in exact source authoring order (walking binding.document.roots[0].children).
+    final sketches = new Map<String, HxdPartSketch>();
+    final profiles = new Map<String, HxdPartProfile>();
+    final blocks = new Map<String, HxdPartBlock>();
+    final cylinders = new Map<String, HxdPartCylinder>();
+    final extrudes = new Map<String, HxdPartExtrude>();
+    final revolves = new Map<String, HxdPartRevolve>();
+    final holes = new Map<String, HxdPartHole>();
+    final fillets = new Map<String, HxdPartFillet>();
+    final chamfers = new Map<String, HxdPartChamfer>();
+    final booleans = new Map<String, HxdPartBoolean>();
+    final bodies = new Map<String, HxdPartBody>();
+
+    function indexFeatures(s:Array<HxdPartSketch>,
+        p:Array<HxdPartProfile>,
+        b:Array<HxdPartBlock>,
+        c:Array<HxdPartCylinder>,
+        e:Array<HxdPartExtrude>,
+        r:Array<HxdPartRevolve>,
+        h:Array<HxdPartHole>,
+        f:Array<HxdPartFillet>,
+        ch:Array<HxdPartChamfer>,
+        bo:Array<HxdPartBoolean>):Void {
+      for (item in s) sketches.set(headerPath(item.header), item);
+      for (item in p) profiles.set(headerPath(item.header), item);
+      for (item in b) blocks.set(headerPath(item.header), item);
+      for (item in c) cylinders.set(headerPath(item.header), item);
+      for (item in e) extrudes.set(headerPath(item.header), item);
+      for (item in r) revolves.set(headerPath(item.header), item);
+      for (item in h) holes.set(headerPath(item.header), item);
+      for (item in f) fillets.set(headerPath(item.header), item);
+      for (item in ch) chamfers.set(headerPath(item.header), item);
+      for (item in bo) booleans.set(headerPath(item.header), item);
+    }
+
+    indexFeatures(part.sketch,
+      part.profile,
+      part.block,
+      part.cylinder,
+      part.extrude,
+      part.revolve,
+      part.hole,
+      part.fillet,
+      part.chamfer,
+      part.boolean);
+    for (body in part.body) {
+      bodies.set(headerPath(body.header), body);
+      indexFeatures(body.sketch,
+        body.profile,
+        body.block,
+        body.cylinder,
+        body.extrude,
+        body.revolve,
+        body.hole,
+        body.fillet,
+        body.chamfer,
+        body.boolean);
+    }
+
+    final cadDoc = new Document(null, true, part.length_unit);
+    final entriesByPath = new Map<String, FeatureEntry>();
+    final entriesByBlockId = new Map<String, FeatureEntry>();
+    final featureLookup = new Map<String, Feature>();
+    final elementsByBodyId = new Map<String, Element>();
+    var lastSolidFeature:Null<Feature> = null;
+
+    // Collect every authored feature block with its enclosing body label so we can resolve
+    // feature dependencies topologically (e.g. after StructureTransaction.Move appends a block).
+    final nodesInOrder:Array<{node:Block, path:String, bodyName:Null<String>}> = [];
+    final nodeLookup = new Map<String, {node:Block, path:String, bodyName:Null<String>}>();
+    final bodyNodes:Array<{block:Block, body:HxdPartBody, featurePaths:Array<String>}> = [];
+
+    function registerNode(node:Block, bodyName:Null<String>):Void {
+      final path = DocumentHxdSchema.blockPath(node);
+      final rec = {node: node, path: path, bodyName: bodyName};
+      nodesInOrder.push(rec);
+      final label = node.labels.length > 0 ? node.labels[0] : (node.id ?? node.kind);
+      nodeLookup.set(label, rec);
+      nodeLookup.set(DocumentHxdSchema.slug(label), rec);
+      nodeLookup.set(path, rec);
+      final id = node.id;
+      if (id != null) nodeLookup.set(id, rec);
+    }
+
+    final rootBlock = binding.document.roots[0];
+    for (child in rootBlock.children) {
+      if (child.kind == "param") continue;
+      if (child.kind == "body") {
+        final bodyPath = DocumentHxdSchema.blockPath(child);
+        final bodyData = bodies.get(bodyPath);
+        if (bodyData == null) return Err('Missing bound body at $bodyPath');
+        final bodyLabel = labelOf(bodyData.header);
+        final featurePaths:Array<String> = [];
+        for (featNode in child.children) {
+          registerNode(featNode, bodyLabel);
+          featurePaths.push(DocumentHxdSchema.blockPath(featNode));
+        }
+        bodyNodes.push({block: child, body: bodyData, featurePaths: featurePaths});
+        continue;
+      }
+      registerNode(child, null);
+    }
+
+    final visiting = new Map<String, Bool>();
+    final compiledSolids = new Map<String, Bool>();
+
+    try {
+      var compileRecord:({node: Block, path: String, bodyName: Null<String>}) -> Void = _ -> {};
+      function compileByRef(key:String, owner:String):Feature {
+        final existing = featureLookup.get(key) ?? featureLookup.get(DocumentHxdSchema.slug(key));
+        if (existing != null) return existing;
+        final targetRec = nodeLookup.get(key) ?? nodeLookup.get(DocumentHxdSchema.slug(key));
+        if (targetRec == null) throw new ParametricError('Unknown feature reference "$key" in $owner');
+        compileRecord(targetRec);
+        return resolveFeature(featureLookup, key, owner);
+      }
+
+      compileRecord = function(rec:{node:Block, path:String, bodyName:Null<String>}):Void {
+        if (entriesByPath.exists(rec.path)) return;
+        if (visiting.exists(rec.path)) throw new ParametricError('Cyclic feature dependency involving ${rec.path}');
+        visiting.set(rec.path, true);
+        final node = rec.node;
+        final path = rec.path;
+        final bodyName = rec.bodyName;
+        final built:Null<{
+          final header:BlockHeader;
+          final outputFeature:Feature;
+          final editableFeature:Feature;
+          final isActive:Bool;
+          final isSolid:Bool;
+        }> = switch node.kind {
+          case "sketch":
+            final data = sketches.get(path);
+            if (data == null) throw new ParametricError('Missing bound sketch at $path');
+            final plane = resolvePlane(data.plane, data.x.amount / mmPerUnit, data.y.amount / mmPerUnit,
+              data.z.amount / mmPerUnit);
+            final feat = cadDoc.add(new SketchFeature(data.profile,
+              data.width.amount / mmPerUnit,
+              data.height.amount / mmPerUnit,
+              plane,
+              data.radius.amount / mmPerUnit));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
+            };
+          case "profile":
+            final data = profiles.get(path);
+            if (data == null) throw new ParametricError('Missing bound profile at $path');
+            if (data.vertex.length < 3)
+              throw new ParametricError('profile "${labelOf(data.header)}" requires at least 3 vertex blocks');
+            final plane = resolvePlane(data.plane, data.x.amount / mmPerUnit, data.y.amount / mmPerUnit,
+              data.z.amount / mmPerUnit);
+            final edges:Array<ProfileEdge> = [];
+            for (i in 0...data.vertex.length) {
+              final cur = data.vertex[i];
+              final nxt = data.vertex[(i + 1) % data.vertex.length];
+              final from = new Vector(cur.u.amount / mmPerUnit, cur.v.amount / mmPerUnit, 0);
+              final to = new Vector(nxt.u.amount / mmPerUnit, nxt.v.amount / mmPerUnit, 0);
+              edges.push(ProfileEdge.Named(DocumentHxdSchema.slug(labelOf(cur.header)),
+                ProfileEdge.Straight(from, to)));
+            }
+            final feat = cadDoc.add(new ProfileFeature(edges, plane));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
+            };
+          case "block":
+            final data = blocks.get(path);
+            if (data == null) throw new ParametricError('Missing bound block at $path');
+            final feat = cadDoc.add(new BlockFeature(data.x.amount / mmPerUnit,
+              data.y.amount / mmPerUnit,
+              data.z.amount / mmPerUnit,
+              data.align));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "cylinder":
+            final data = cylinders.get(path);
+            if (data == null) throw new ParametricError('Missing bound cylinder at $path');
+            final axis = resolveVector(data.axis, 'cylinder "${labelOf(data.header)}" axis');
+            final origin = new Vector(data.origin_x.amount / mmPerUnit,
+              data.origin_y.amount / mmPerUnit,
+              data.origin_z.amount / mmPerUnit);
+            final feat = cadDoc.add(new CylinderAlongFeature(origin,
+              axis,
+              data.radius.amount / mmPerUnit,
+              data.from.amount / mmPerUnit,
+              data.to.amount / mmPerUnit));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "extrude":
+            final data = extrudes.get(path);
+            if (data == null) throw new ParametricError('Missing bound extrude at $path');
+            final src = compileByRef(data.source, 'extrude "${labelOf(data.header)}" source');
+            final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
+            final feat = cadDoc.add(ExtrudeFeature.along(src,
+              data.amount.amount / mmPerUnit,
+              dir,
+              data.reversed,
+              data.symmetric));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "revolve":
+            final data = revolves.get(path);
+            if (data == null) throw new ParametricError('Missing bound revolve at $path');
+            final src = compileByRef(data.source, 'revolve "${labelOf(data.header)}" source');
+            final axis = resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
+            final feat = cadDoc.add(new RevolveFeature(src,
+              data.origin_x.amount / mmPerUnit,
+              data.origin_y.amount / mmPerUnit,
+              data.origin_z.amount / mmPerUnit,
+              axis.x,
+              axis.y,
+              axis.z,
+              data.angle.amount));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "hole":
+            final data = holes.get(path);
+            if (data == null) throw new ParametricError('Missing bound hole at $path');
+            final target = compileByRef(data.target, 'hole "${labelOf(data.header)}" target');
+            final faceAxis = resolveVector(data.face_axis, 'hole "${labelOf(data.header)}" face_axis');
+            final xDir = perpendicularAxis(faceAxis);
+            final faceSel = new SelectionRecipe("face", "plane", faceAxis, data.face_position, faceAxis, 1);
+            final holeTool = cadDoc.add(new HoleFeature(target,
+              faceSel,
+              xDir,
+              data.style,
+              data.mode,
+              data.x.amount / mmPerUnit,
+              data.y.amount / mmPerUnit,
+              data.diameter.amount / mmPerUnit,
+              data.depth.amount / mmPerUnit,
+              data.recess_diameter.amount / mmPerUnit,
+              data.recess_depth.amount / mmPerUnit,
+              0.0,
+              false,
+              data.included_angle.amount));
+            holeTool.label = labelOf(data.header) + (data.cut ? ".tool" : "");
+            if (bodyName != null) holeTool.group = bodyName;
+            final outFeat:Feature = data.cut
+              ? cadDoc.add(new BooleanFeature(target, holeTool, BooleanOperation.Cut))
+              : holeTool;
+            {
+              header:data.header, outputFeature:outFeat, editableFeature:holeTool, isActive:data.active, isSolid:true
+            };
+          case "fillet":
+            final data = fillets.get(path);
+            if (data == null) throw new ParametricError('Missing bound fillet at $path');
+            final src = compileByRef(data.source, 'fillet "${labelOf(data.header)}" source');
+            final sel = buildEdgeSelection(data.edge_geometry,
+              data.edge_parallel,
+              data.edge_position,
+              data.edge_axis,
+              data.expected_count,
+              'fillet "${labelOf(data.header)}"');
+            final feat = cadDoc.add(new FilletFeature(src, data.radius.amount / mmPerUnit, null, null, sel));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "chamfer":
+            final data = chamfers.get(path);
+            if (data == null) throw new ParametricError('Missing bound chamfer at $path');
+            final src = compileByRef(data.source, 'chamfer "${labelOf(data.header)}" source');
+            final sel = buildEdgeSelection(data.edge_geometry,
+              data.edge_parallel,
+              data.edge_position,
+              data.edge_axis,
+              data.expected_count,
+              'chamfer "${labelOf(data.header)}"');
+            final feat = cadDoc.add(new ChamferFeature(src, data.distance.amount / mmPerUnit, null, null, sel));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          case "boolean":
+            final data = booleans.get(path);
+            if (data == null) throw new ParametricError('Missing bound boolean at $path');
+            final first = compileByRef(data.first, 'boolean "${labelOf(data.header)}" first');
+            final second = compileByRef(data.second, 'boolean "${labelOf(data.header)}" second');
+            final op = switch data.operation {
+              case "fuse": BooleanOperation.Fuse;
+              case "cut": BooleanOperation.Cut;
+              case "common": BooleanOperation.Common;
+              case other: throw new ParametricError('boolean "${labelOf(data.header)}" unknown operation "$other"');
+            };
+            final feat = cadDoc.add(new BooleanFeature(first, second, op));
+            {
+              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+            };
+          default:
+            null;
+        };
+
+        visiting.remove(rec.path);
+        if (built == null) return;
+        final header = built.header;
+        final outputFeature = built.outputFeature;
+        final editableFeature = built.editableFeature;
+        final isActive = built.isActive;
+        final isSolid = built.isSolid;
+        final label = labelOf(header);
+        outputFeature.label = label;
+        if (bodyName != null) outputFeature.group = bodyName;
+        if (!isActive) {
+          cadDoc.setFeatureActive(editableFeature, false);
+          if (outputFeature != editableFeature) cadDoc.setFeatureActive(outputFeature, false);
+        }
+
+        final entry:FeatureEntry = {
+          kind: node.kind,
+          path: path,
+          blockId: header.id,
+          label: label,
+          outputFeature: outputFeature,
+          editableFeature: editableFeature,
+          bodyName: bodyName
+        };
+        entriesByPath.set(path, entry);
+        final id = header.id;
+        if (id != null) entriesByBlockId.set(id, entry);
+        indexFeature(featureLookup, header, path, outputFeature);
+        if (isSolid && isActive) {
+          compiledSolids.set(path, true);
+          lastSolidFeature = outputFeature;
+        }
+      };
+
+      for (rec in nodesInOrder) compileRecord(rec);
+
+      for (bodyInfo in bodyNodes) {
+        final bodyData = bodyInfo.body;
+        if (!bodyData.active) continue;
+        final bodyLabel = labelOf(bodyData.header);
+        var lastBodySolid:Null<Feature> = null;
+        for (featPath in bodyInfo.featurePaths) {
+          if (compiledSolids.exists(featPath)) {
+            final entry = entriesByPath.get(featPath);
+            if (entry != null) lastBodySolid = entry.outputFeature;
+          }
+        }
+        final bodyOutName = bodyData.output;
+        final bodyOut = bodyOutName != null
+          ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
+          : lastBodySolid;
+        if (bodyOut != null) {
+          final element = cadDoc.createElement(bodyLabel, bodyOut);
+          final bodyId = bodyData.header.id;
+          if (bodyId != null) elementsByBodyId.set(bodyId, element);
+        }
+      }
+
+      final explicitOutput = part.output;
+      if (explicitOutput != null) {
+        cadDoc.setOutput(resolveFeature(featureLookup, explicitOutput, 'part "${labelOf(part.header)}" output'));
+      } else if (lastSolidFeature != null) {
+        cadDoc.setOutput(lastSolidFeature);
+      }
+
+      cadDoc.recompute();
+      return Ok({
+        document: cadDoc,
+        mmPerUnit: mmPerUnit,
+        entriesByPath: entriesByPath,
+        entriesByBlockId: entriesByBlockId,
+        elementsByBodyId: elementsByBodyId
+      });
+    } catch (error:Exception) {
+      if (!cadDoc.isClosed()) cadDoc.close();
+      return Err(error.message);
+    }
+  }
+
+  static function buildEdgeSelection(geometry:Null<String>,
+      parallel:Null<Array<Float>>,
+      position:Null<String>,
+      axis:Null<Array<Float>>,
+      expectedCount:Null<Int>,
+      owner:String):Null<SelectionRecipe> {
+    if (geometry == null && parallel == null && position == null && axis == null && expectedCount == null) return null;
+    final par = parallel == null ? null : resolveVector(parallel, '$owner edge_parallel');
+    final ax = axis == null ? null : resolveVector(axis, '$owner edge_axis');
+    return new SelectionRecipe("edge",
+      geometry ?? "any",
+      par,
+      position ?? "all",
+      ax,
+      expectedCount ?? 1);
+  }
+
+  static function resolvePlane(name:String, x:Float, y:Float, z:Float):Plane {
+    final base = switch name {
+      case "XY", "xy": Plane.XY();
+      case "XZ", "xz": Plane.XZ();
+      case "YZ", "yz": Plane.YZ();
+      case other: throw new ParametricError('Unsupported plane "$other" (expected XY, XZ, or YZ)');
+    };
+    if (x == 0.0 && y == 0.0 && z == 0.0) return base;
+    return new Plane(new Vector(x, y, z), base.xDirection, base.normal);
+  }
+
+  static function resolveVector(values:Array<Float>, owner:String):Vector {
+    if (values.length != 3) throw new ParametricError('$owner requires 3 vector components');
+    final vec = new Vector(values[0], values[1], values[2]);
+    if (vec.length() < 1e-12) throw new ParametricError('$owner vector must not be zero');
+    return vec.normalized();
+  }
+
+  static function perpendicularAxis(normal:Vector):Vector {
+    final helper = Math.abs(normal.z) < 0.9 ? Vector.Z() : Vector.X();
+    return helper.subtract(normal.scale(helper.dot(normal))).normalized();
+  }
+
+  static function indexFeature(map:Map<String, Feature>,
+      header:BlockHeader,
+      path:String,
+      feature:Feature):Void {
+    final label = labelOf(header);
+    map.set(label, feature);
+    map.set(DocumentHxdSchema.slug(label), feature);
+    map.set(path, feature);
+    final id = header.id;
+    if (id != null) map.set(id, feature);
+  }
+
+  static function resolveFeature(map:Map<String, Feature>, key:String, owner:String):Feature {
+    final exact = map.get(key);
+    if (exact != null) return exact;
+    final bySlug = map.get(DocumentHxdSchema.slug(key));
+    if (bySlug != null) return bySlug;
+    throw new ParametricError('Unknown feature reference "$key" in $owner');
+  }
+
+  static function readQuantity(evaluator:Evaluator, key:String):Quantity {
+    return switch evaluator.resolve(key) {
+      case Ok(Number(amount, dim)) if (dim != ""): new Quantity(amount, dim);
+      case Ok(_): throw new ParametricError('Expected dimensional quantity for $key');
+      case Err(message): throw new ParametricError(message);
+    };
+  }
+
+  static function readFloat(evaluator:Evaluator, key:String):Float {
+    return switch evaluator.resolve(key) {
+      case Ok(Number(amount, "")): amount;
+      case Ok(_): throw new ParametricError('Expected scalar number for $key');
+      case Err(message): throw new ParametricError(message);
+    };
+  }
+
+  static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {
+    final q = readQuantity(evaluator, key);
+    if (q.dimension != MateriaUnits.LENGTH_DIMENSION)
+      throw new ParametricError('Expected length quantity for $key, got ${q.dimension}');
+    return q.amount / mmPerUnit;
+  }
+
+  static function requireAngle(evaluator:Evaluator, key:String):Float {
+    final q = readQuantity(evaluator, key);
+    if (q.dimension != MateriaUnits.ANGLE_DIMENSION)
+      throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');
+    return q.amount;
+  }
+
+  static function headerPath(header:BlockHeader):String {
+    final label = header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
+    return header.kind + "." + DocumentHxdSchema.slug(label);
+  }
+
+  static function labelOf(header:BlockHeader):String {
+    return header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
+  }
+}

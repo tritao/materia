@@ -8,6 +8,9 @@ nullSafety = "strict"
 name = "cadkit"
 
 [dependencies]
+haxeon-document = { path = "../haxeon/packages/document" }
+haxeon-expression = { path = "../haxeon/packages/expression" }
+haxeon-schema = { path = "../haxeon/packages/schema" }
 kinematicskit = { path = "../kinematicskit" }
 manufacturingkit = { path = "../manufacturingkit" }
 projectkit = { path = "../projectkit" }

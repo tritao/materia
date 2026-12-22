@@ -1,0 +1,175 @@
+// Parametric CAD part schema for Haxeon Document (HXD).
+// Uses fixed 2-segment <kind>.<slug> block paths so StructureTransaction
+// Rename and Move rewrite cross-block formulas losslessly and Binding.editProjected
+// recomputes only dirty CAD features while keeping clean features cached.
+schema "part" {
+  block "part" {
+    labels = 1
+    children = [
+      "param",
+      "body",
+      "sketch",
+      "profile",
+      "block",
+      "cylinder",
+      "extrude",
+      "revolve",
+      "hole",
+      "fillet",
+      "chamfer",
+      "boolean"
+    ]
+    field "length_unit" { type = "String" default = "mm" }
+    field "output" { type = "String" required = false }
+    field "material" { type = "String" required = false }
+    field "description" { type = "String" required = false }
+  }
+
+  block "param" {
+    labels = 1
+    // Dimensional quantity (length, angle, area, volume, etc.).
+    field "value" { type = "Any" required = false }
+    // Dimensionless scalar value (counts, ratios, scale factors).
+    field "number" { type = "Float" required = false }
+    field "description" { type = "String" required = false }
+  }
+
+  block "body" {
+    labels = 1
+    children = [
+      "sketch",
+      "profile",
+      "block",
+      "cylinder",
+      "extrude",
+      "revolve",
+      "hole",
+      "fillet",
+      "chamfer",
+      "boolean"
+    ]
+    field "output" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sketch" {
+    labels = 1
+    field "profile" { type = "String" }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" default = 1mm }
+    field "radius" { type = "quantity:length" default = 0mm }
+    field "plane" { type = "String" default = "XY" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "profile" {
+    labels = 1
+    children = ["vertex"]
+    field "plane" { type = "String" default = "XY" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" default = 0mm }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "vertex" {
+    labels = 1
+    field "u" { type = "quantity:length" }
+    field "v" { type = "quantity:length" }
+  }
+
+  block "block" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "z" { type = "quantity:length" }
+    field "align" { type = "List<String>" default = ["centre", "centre", "min"] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "cylinder" {
+    labels = 1
+    field "radius" { type = "quantity:length" }
+    field "from" { type = "quantity:length" default = 0mm }
+    field "to" { type = "quantity:length" }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "extrude" {
+    labels = 1
+    field "source" { type = "String" }
+    field "amount" { type = "quantity:length" }
+    field "direction" { type = "List<Float>" default = [0, 0, 1] }
+    field "reversed" { type = "Bool" default = false }
+    field "symmetric" { type = "Bool" default = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "revolve" {
+    labels = 1
+    field "source" { type = "String" }
+    field "angle" { type = "quantity:angle" default = 360deg }
+    field "origin_x" { type = "quantity:length" default = 0mm }
+    field "origin_y" { type = "quantity:length" default = 0mm }
+    field "origin_z" { type = "quantity:length" default = 0mm }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "hole" {
+    labels = 1
+    field "target" { type = "String" }
+    field "style" { type = "String" default = "plain" }
+    field "mode" { type = "String" default = "through-all" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "diameter" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" default = 1mm }
+    field "recess_diameter" { type = "quantity:length" default = 1mm }
+    field "recess_depth" { type = "quantity:length" default = 1mm }
+    field "included_angle" { type = "quantity:angle" default = 90deg }
+    field "face_axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "face_position" { type = "String" default = "max" }
+    field "cut" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "fillet" {
+    labels = 1
+    field "source" { type = "String" }
+    field "radius" { type = "quantity:length" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
+    field "expected_count" { type = "Int" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "chamfer" {
+    labels = 1
+    field "source" { type = "String" }
+    field "distance" { type = "quantity:length" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
+    field "expected_count" { type = "Int" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "boolean" {
+    labels = 1
+    field "operation" { type = "String" }
+    field "first" { type = "String" }
+    field "second" { type = "String" }
+    field "active" { type = "Bool" default = true }
+  }
+}
