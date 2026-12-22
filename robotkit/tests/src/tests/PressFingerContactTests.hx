@@ -1,8 +1,6 @@
 package tests;
 
 import RobotKitRuntime;
-import std.Int64;
-import robotkit.runtime.RobotSnapshot;
 import robotkit.model.CollisionShape;
 import robotkit.model.CollisionShape.CollisionPrimitive;
 import robotkit.model.CollisionShape.ContactSurface;
@@ -14,7 +12,9 @@ import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.RobotSnapshot;
 import robotkit.simulation.SimulationHarness;
+import std.Int64;
 
 /** Sheet pressure closes a passive finger switch; gravity resets it after stock removal. */
 class PressFingerContactTests {
