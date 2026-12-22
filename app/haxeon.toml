@@ -23,6 +23,9 @@ camkit = { path = "../camkit" }
 cnckit = { path = "../cnckit" }
 collisionkit-native = { path = "../collisionkit/native" }
 flexspline-hobber-session = { path = "../machines/flexspline-hobber/session" }
+haxeon-document = { path = "../haxeon/packages/document" }
+haxeon-expression = { path = "../haxeon/packages/expression" }
+haxeon-schema = { path = "../haxeon/packages/schema" }
 haxeon-platform = { path = "../haxeon/packages/platform" }
 haxeon-ui = { path = "../haxeon/packages/ui" }
 humankit = { path = "../humankit" }

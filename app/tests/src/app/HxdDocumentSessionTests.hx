@@ -1,0 +1,508 @@
+package app;
+
+import app.HxdDocumentSession.HxdDocumentKind;
+import materia.assembly.AssemblyDefinitionCodec;
+import materia.hxd.MateriaUnits;
+import std.fs.Files;
+import std.fs.Path;
+
+/** Regression suite for `app.HxdDocumentSession` across `.part.hxd`, `.assembly.hxd`, and facility `.hxd`. */
+class HxdDocumentSessionTests {
+  static function check(condition:Bool, message:String):Void {
+    if (!condition) throw new Exception("HxdDocumentSessionTests failed: " + message);
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 0.05):Void {
+    if (Math.abs(actual - expected) > tolerance) {
+      throw new Exception('HxdDocumentSessionTests failed ($message): expected $expected, got $actual');
+    }
+  }
+
+  static function repoRoot():String {
+    var cursor = Files.workingDirectory().toString();
+    while (true) {
+      if (Files.metadata(cursor + "/cadkit/examples/mounting-plate.part.hxd").isOk()) return cursor;
+      final parent = Path.of(cursor).parent();
+      if (parent == null || parent.toString() == cursor) {
+        throw new Exception("Could not locate Materia repository root for HXD example fixtures");
+      }
+      cursor = parent.toString();
+    }
+  }
+
+  static function countOccurrences(text:String, needle:String):Int {
+    var count = 0;
+    var index = 0;
+    while (true) {
+      final found = text.indexOf(needle, index);
+      if (found < 0) break;
+      count++;
+      index = found + needle.length;
+    }
+    return count;
+  }
+
+  static function testMountingPlatePartSession(root:String):Void {
+    final path = root + "/cadkit/examples/mounting-plate.part.hxd";
+    final session = HxdDocumentSession.openPath(path).unwrap();
+    try {
+      check(session.kind == HxdDocumentKind.Part, "openPath dispatches .part.hxd to Part");
+      check(session.path == path, "session records opened path");
+      check(!session.dirty, "freshly opened part session is clean");
+      check(!session.canUndo && !session.canRedo, "fresh part session has empty undo/redo stack");
+      check(session.partDocument != null && session.assemblyDocument == null && session.facilityDocument == null,
+        "only partDocument accessor is populated");
+
+      final initialSource = session.source;
+      final partDoc = session.partDocument;
+      check(partDoc != null, "partDocument present");
+      if (partDoc == null) return;
+      final initialVolume = partDoc.result().volume();
+      check(initialVolume > 0.0, "mounting-plate compiles positive OCCT solid volume");
+
+      // 1. Scene tree structure
+      final tree = session.sceneTree();
+      check(tree.length == 17, 'mounting-plate scene tree has 17 blocks, got ${tree.length}');
+      check(tree[0].id == "a001" && tree[0].kind == "part" && tree[0].label == "Mounting Plate"
+        && tree[0].parentId == null && tree[0].depth == 0,
+        "root scene node matches part Mounting Plate");
+      final auxBossNode = session.sceneNode("0401");
+      check(auxBossNode != null && auxBossNode.parentId == "0202" && auxBossNode.path == "cylinder.aux_boss"
+        && auxBossNode.depth == 2,
+        "Aux Boss scene node reflects Stand Boss body parent and 2-segment path");
+
+      // 2. Inspector rows + formula awareness + "jump to driving field"
+      final sketchRows = session.inspectorRows("0301");
+      check(sketchRows.length > 0, "Plate Outline sketch exposes inspector rows");
+      final widthRow = session.inspectorRow("0301", "width");
+      check(widthRow != null && widthRow.isSet && widthRow.isFormula && !widthRow.isEditableLiteral,
+        "sketch.width is marked as a set non-editable formula");
+      if (widthRow != null) {
+        check(widthRow.rawExpression == "param.plate_width.value", "rawExpression preserves source formula");
+        check(widthRow.displayValue == "120mm", 'displayValue formats canonical length, got ${widthRow.displayValue}');
+        check(widthRow.drivingTargets.length == 1
+          && widthRow.drivingTargets[0].blockId == "0101"
+          && widthRow.drivingTargets[0].blockKind == "param"
+          && widthRow.drivingTargets[0].blockLabel == "Plate Width"
+          && widthRow.drivingTargets[0].fieldName == "value",
+          "jump-to-driving-field resolves sketch.width -> param #0101.value");
+      }
+
+      final bossRadiusRow = session.inspectorRow("0106", "value");
+      check(bossRadiusRow != null && bossRadiusRow.isSet && !bossRadiusRow.isFormula
+        && bossRadiusRow.isEditableLiteral && bossRadiusRow.displayValue == "16mm"
+        && bossRadiusRow.drivingTargets.length == 0,
+        "param Boss Radius value is an editable literal with no driving targets");
+
+      final unsetDescRow = session.inspectorRow("0106", "description");
+      check(unsetDescRow != null && !unsetDescRow.isSet && !unsetDescRow.required
+        && unsetDescRow.rawExpression == null && unsetDescRow.evaluatedValue == null,
+        "unset optional description field is exposed with isSet=false");
+
+      // Direct drag on a formula field is rejected cleanly
+      check(session.beginDrag("0401", "radius").isErr(), "beginDrag rejects formula field on Aux Boss");
+
+      // 3. 60 Hz interactive drag preview -> cancelDrag restores exact pre-drag state & volume
+      session.beginDrag("0106", "value").unwrap();
+      check(session.isDragging, "session reports isDragging=true after beginDrag");
+      session.updateDrag(MateriaUnits.lengthMm(18.0)).unwrap();
+      final step1Part = session.partDocument;
+      check(step1Part != null && step1Part.lastEditWasIncremental && step1Part.lastRecomputedFeatureCount == 3,
+        "drag step 1 recomputes ONLY 3 dirty features incrementally");
+      check(session.source == initialSource, "committed source remains unchanged during drag preview");
+      check(!session.canUndo, "drag preview does not pollute undo history");
+      session.updateDrag(MateriaUnits.lengthMm(22.0)).unwrap();
+      final step2Part = session.partDocument;
+      check(step2Part != null && step2Part.lastEditWasIncremental && step2Part.lastRecomputedFeatureCount == 3,
+        "drag step 2 recomputes ONLY 3 dirty features incrementally");
+      final preview22Volume = step2Part == null ? 0.0 : step2Part.result().volume();
+      check(preview22Volume > initialVolume + 1000.0, "drag preview updates live OCCT solid volume");
+      final previewRow = session.inspectorRow("0106", "value");
+      check(previewRow != null && previewRow.displayValue == "22mm",
+        "inspector row reflects live dragged preview value");
+
+      // Cancel drag -> exact restoration
+      session.cancelDrag().unwrap();
+      check(!session.isDragging && !session.dirty && !session.canUndo,
+        "cancelDrag clears dragging state without dirtying or pushing undo");
+      check(session.source == initialSource, "cancelDrag preserves exact pre-drag source");
+      final afterCancelPart = session.partDocument;
+      check(afterCancelPart != null, "partDocument valid after cancelDrag");
+      if (afterCancelPart != null) {
+        near(afterCancelPart.result().volume(), initialVolume, "cancelDrag restores exact pre-drag OCCT volume");
+      }
+
+      // 4. 60 Hz interactive drag preview -> commitDrag produces ONE undo entry & preserves comments/formulas
+      session.beginDrag("0106", "value").unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(18.0)).unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(20.0)).unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(22.0)).unwrap();
+      check(session.undoCount == 0, "multi-step drag pushes zero undo entries before commitDrag");
+      session.commitDrag().unwrap();
+      check(!session.isDragging && session.dirty && session.undoCount == 1,
+        "commitDrag produces exactly ONE undo entry and marks session dirty");
+      final expectedAfterDrag = initialSource.replace("value = 16mm // offset stand boss radius",
+        "value = 22mm // offset stand boss radius");
+      check(session.source == expectedAfterDrag,
+        "commitDrag preserves inline comments, formatting, and untouched formulas byte-for-byte");
+      final committedPart = session.partDocument;
+      check(committedPart != null, "partDocument valid after commitDrag");
+      if (committedPart != null) {
+        near(committedPart.result().volume(), preview22Volume,
+          "committed OCCT volume matches final drag preview volume");
+      }
+
+      // 5. setFieldExpression on an unset optional field (`description` on #0106)
+      session.setFieldExpression("0106", "description", '"Offset stand-off boss radius"').unwrap();
+      check(session.undoCount == 2, "setFieldExpression pushes second undo entry");
+      check(session.source.contains('description = "Offset stand-off boss radius"')
+        && session.source.contains("// primary X span")
+        && session.source.contains("radius = param.boss_radius.value"),
+        "setFieldExpression inserts unset optional field while preserving comments and formulas");
+      final setDescRow = session.inspectorRow("0106", "description");
+      check(setDescRow != null && setDescRow.isSet && setDescRow.displayValue == "Offset stand-off boss radius",
+        "inspector row now reports description as set");
+
+      // 6. renameBlock (`param "Plate Thickness"` #0103 -> "Base Height") & moveBlock (#0402 -> root #a001)
+      session.renameBlock("0103", "Base Height").unwrap();
+      check(!session.source.contains("param.plate_thickness"), "renameBlock rewrites all plate_thickness refs");
+      check(countOccurrences(session.source, "param.base_height.value") == 2,
+        "both references rewrite cleanly to param.base_height.value");
+      final extrudeTargets = session.drivingTargets("0302", "amount");
+      check(extrudeTargets.length == 1 && extrudeTargets[0].blockId == "0103"
+        && extrudeTargets[0].blockLabel == "Base Height",
+        "jump-to-driving-field reflects renamed param label");
+
+      session.moveBlock("0402", "a001").unwrap();
+      final movedFilletNode = session.sceneNode("0402");
+      check(movedFilletNode != null && movedFilletNode.parentId == "a001",
+        "moveBlock reparents Boss Top Fillet to root part");
+      final movedPart = session.partDocument;
+      check(movedPart != null && movedPart.bodyOfBlockId("0402") == null,
+        "DocumentHxd reflects moved fillet outside Stand Boss body");
+      if (movedPart != null) {
+        near(movedPart.result().volume(), preview22Volume, "rename + move preserve exact OCCT solid volume");
+      }
+
+      // Deleting a referenced param is rejected cleanly without mutating state
+      final sourceBeforeReject = session.source;
+      check(session.deleteBlock("0101").isErr(), "deleteBlock rejects deleting referenced param Plate Width");
+      check(session.source == sourceBeforeReject, "rejected deleteBlock leaves source intact");
+
+      // 7. Full undo / redo round-trip verifying exact source and OCCT solid volume at every step
+      final finalSource = session.source;
+      check(session.undoCount == 4, 'expected 4 undo entries, got ${session.undoCount}');
+      check(session.undo().unwrap(), "undo 1 (moveBlock)");
+      final undoneMoveNode = session.sceneNode("0402");
+      check(undoneMoveNode != null && undoneMoveNode.parentId == "0202",
+        "undo restores Boss Top Fillet under Stand Boss");
+      check(session.undo().unwrap(), "undo 2 (renameBlock)");
+      check(session.source.contains("param.plate_thickness.value"), "undo restores Plate Thickness references");
+      check(session.undo().unwrap(), "undo 3 (setFieldExpression)");
+      check(session.source == expectedAfterDrag, "undo restores post-drag source byte-for-byte");
+      check(session.undo().unwrap(), "undo 4 (commitDrag)");
+      check(session.source == initialSource && !session.dirty && !session.canUndo,
+        "undoing all edits restores initial source byte-for-byte and clears dirty");
+      final fullyUndonePart = session.partDocument;
+      check(fullyUndonePart != null, "partDocument valid after full undo");
+      if (fullyUndonePart != null) {
+        near(fullyUndonePart.result().volume(), initialVolume,
+          "full undo restores exact initial OCCT solid volume");
+      }
+
+      // Redo all 4 operations back to final state
+      check(session.redoCount == 4, "redo stack holds 4 entries");
+      while (session.canRedo) check(session.redo().unwrap(), "redo step succeeds");
+      check(session.source == finalSource && session.dirty && !session.canRedo,
+        "full redo restores exact final source byte-for-byte");
+      final redonePart = session.partDocument;
+      check(redonePart != null, "partDocument valid after full redo");
+      if (redonePart != null) {
+        near(redonePart.result().volume(), preview22Volume, "full redo restores exact final OCCT solid volume");
+      }
+    } catch (error:Exception) {
+      session.dispose();
+      throw error;
+    }
+    session.dispose();
+    // dispose() must be idempotent
+    session.dispose();
+    check(session.isDisposed && session.partDocument == null, "disposed session releases DocumentHxd cleanly");
+    check(session.editField("0106", "value", MateriaUnits.lengthMm(10.0)).isErr(),
+      "disposed session rejects further edits");
+  }
+
+  static function testBracketAssemblySession(root:String):Void {
+    final path = root + "/projectkit/examples/bracket-assembly.assembly.hxd";
+    final session = HxdDocumentSession.openPath(path).unwrap();
+    try {
+      check(session.kind == HxdDocumentKind.Assembly, "openPath dispatches .assembly.hxd to Assembly");
+      check(!session.dirty && session.assemblyDocument != null, "assembly session opens cleanly");
+
+      final initialSource = session.source;
+      final initialAsm = session.assemblyDocument;
+      check(initialAsm != null, "assemblyDocument present");
+      if (initialAsm == null) return;
+      final initialDef = initialAsm.definition;
+      final initialState = initialAsm.state;
+
+      // 1. Scene tree & formula-aware inspector rows
+      final tree = session.sceneTree();
+      check(tree.length == 27, 'bracket-assembly scene tree has 27 blocks, got ${tree.length}');
+      final slideDefaultRow = session.inspectorRow("0701", "default_value");
+      check(slideDefaultRow != null && slideDefaultRow.isSet && slideDefaultRow.isFormula
+        && !slideDefaultRow.isEditableLiteral && slideDefaultRow.rawExpression == "param.rail_span.value / 2"
+        && slideDefaultRow.displayValue == "60mm",
+        "joint Slide X default_value is a formula evaluating to 60mm");
+      if (slideDefaultRow != null) {
+        check(slideDefaultRow.drivingTargets.length == 1
+          && slideDefaultRow.drivingTargets[0].blockId == "0101"
+          && slideDefaultRow.drivingTargets[0].blockLabel == "Rail Span"
+          && slideDefaultRow.drivingTargets[0].fieldName == "value",
+          "jump-to-driving-field resolves joint.slide_x.default_value -> param #0101.value");
+      }
+
+      final pivotLowerRow = session.inspectorRow("0702", "lower");
+      check(pivotLowerRow != null && pivotLowerRow.isFormula && pivotLowerRow.drivingTargets.length == 1
+        && pivotLowerRow.drivingTargets[0].blockId == "0102",
+        "negated formula -param.arm_swing.value is detected as formula pointing to #0102");
+
+      // 2. Drag preview -> cancel -> drag preview -> commit on Rail Span (#0101)
+      session.beginDrag("0101", "value").unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(180.0)).unwrap();
+      check(session.source == initialSource && !session.canUndo,
+        "assembly drag preview leaves source & undo untouched");
+      final previewAsm = session.assemblyDocument;
+      check(previewAsm != null, "preview assemblyDocument available");
+      if (previewAsm != null) {
+        near(previewAsm.definition.joints[0].defaultValue, 90.0, "preview slide_x default = 180/2 = 90mm");
+      }
+      session.cancelDrag().unwrap();
+      final cancelledAsm = session.assemblyDocument;
+      check(cancelledAsm != null && AssemblyDefinitionCodec.same(cancelledAsm.definition, initialDef),
+        "cancelDrag restores exact pre-drag AssemblyDefinition");
+
+      session.beginDrag("0101", "value").unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(160.0)).unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(200.0)).unwrap();
+      session.commitDrag().unwrap();
+      check(session.undoCount == 1 && session.dirty, "commitDrag pushes ONE undo entry");
+      final afterDragAsm = session.assemblyDocument;
+      check(afterDragAsm != null, "assemblyDocument valid after commitDrag");
+      if (afterDragAsm == null) return;
+      final afterDragDef = afterDragAsm.definition;
+      near(afterDragDef.joints[0].defaultValue, 100.0, "committed slide_x default = 200/2 = 100mm");
+      near(afterDragAsm.state.jointCoordinates[0].value, 50.0, "committed state slide_x = 200/4 = 50mm");
+
+      // 3. setFieldExpression on unset optional field (`visible = false` on Aux Sensor #0504)
+      final visibleBefore = session.inspectorRow("0504", "visible");
+      check(visibleBefore != null && !visibleBefore.isSet, "Aux Sensor visible starts unset");
+      session.setFieldExpression("0504", "visible", "false").unwrap();
+      final hiddenAsm = session.assemblyDocument;
+      check(hiddenAsm != null, "assemblyDocument valid after setFieldExpression");
+      if (hiddenAsm != null) {
+        var foundHidden = false;
+        for (occ in hiddenAsm.definition.occurrences) {
+          if (occ.id == "aux_sensor") foundHidden = occ.visible == false;
+        }
+        check(foundHidden, "setFieldExpression visible=false compiles onto occurrence");
+      }
+
+      // 4. renameBlock (#0101 -> "Stage Travel"), moveBlock (#0504 -> group "Motion Stage" #0402), deleteBlock (#0601 mate)
+      session.renameBlock("0101", "Stage Travel").unwrap();
+      check(countOccurrences(session.source, "param.stage_travel.value") == 5,
+        "renameBlock rewrites all 5 rail_span references to stage_travel");
+      session.moveBlock("0504", "0402").unwrap();
+      final movedNode = session.sceneNode("0504");
+      check(movedNode != null && movedNode.parentId == "0402", "moveBlock reparents Aux Sensor to Motion Stage");
+
+      // Deleting a referenced param must fail cleanly; deleting unreferenced mate #0601 must succeed
+      check(session.deleteBlock("0101").isErr(), "deleteBlock rejects deleting referenced Stage Travel param");
+      session.deleteBlock("0601").unwrap();
+      final noMateAsm = session.assemblyDocument;
+      check(noMateAsm != null && (noMateAsm.definition.mates == null || noMateAsm.definition.mates.length == 0),
+        "deleteBlock removes unreferenced mate Sensor Seat cleanly");
+      final finalSource = session.source;
+      final finalDef = noMateAsm == null ? initialDef : noMateAsm.definition;
+
+      // 5. Undo all 5 edits -> verify exact AssemblyDefinition + AssemblyStateRecord parity -> Redo all 5
+      check(session.undoCount == 5, 'expected 5 undo entries, got ${session.undoCount}');
+      while (session.canUndo) check(session.undo().unwrap(), "assembly undo step succeeds");
+      check(session.source == initialSource && !session.dirty, "full undo restores exact initial assembly source");
+      final restoredAsm = session.assemblyDocument;
+      check(restoredAsm != null, "assemblyDocument valid after full undo");
+      if (restoredAsm != null) {
+        check(AssemblyDefinitionCodec.same(restoredAsm.definition, initialDef),
+          "full undo restores exact AssemblyDefinition parity");
+        near(restoredAsm.state.jointCoordinates[0].value, initialState.jointCoordinates[0].value,
+          "full undo restores exact AssemblyStateRecord parity");
+      }
+
+      while (session.canRedo) check(session.redo().unwrap(), "assembly redo step succeeds");
+      check(session.source == finalSource && session.dirty, "full redo restores exact final assembly source");
+      final redoneAsm = session.assemblyDocument;
+      check(redoneAsm != null && AssemblyDefinitionCodec.same(redoneAsm.definition, finalDef),
+        "full redo restores exact final AssemblyDefinition parity");
+    } catch (error:Exception) {
+      session.dispose();
+      throw error;
+    }
+    session.dispose();
+  }
+
+  static function testStudioFacilitySession(root:String):Void {
+    final path = root + "/bimkit/examples/studio.hxd";
+    final session = HxdDocumentSession.openPath(path).unwrap();
+    try {
+      check(session.kind == HxdDocumentKind.Facility, "openPath dispatches studio.hxd by header to Facility");
+      check(!session.dirty && session.facilityDocument != null, "facility session opens cleanly");
+
+      final initialSource = session.source;
+      final initialFac = session.facilityDocument;
+      check(initialFac != null, "facilityDocument present");
+      if (initialFac == null) return;
+      final initialGround = initialFac.elementByBlockId("0301");
+      check(initialGround != null && initialFac.model.containedElements(initialGround.id).length == 9,
+        "studio ground storey starts with 9 contained elements");
+
+      // 1. Scene tree & multi-hop formula inspector rows
+      final tree = session.sceneTree();
+      check(tree.length == 24, 'studio.hxd scene tree has 24 blocks, got ${tree.length}');
+      final win2Along = session.inspectorRow("0602", "along");
+      check(win2Along != null && win2Along.isFormula
+        && win2Along.rawExpression == "wall.north_exterior_wall.length - 2.4m"
+        && win2Along.displayValue == "3600mm",
+        "North Window 02 along formula evaluates to 3600mm");
+      if (win2Along != null) {
+        check(win2Along.drivingTargets.length == 1
+          && win2Along.drivingTargets[0].blockId == "0501"
+          && win2Along.drivingTargets[0].blockLabel == "North Exterior Wall"
+          && win2Along.drivingTargets[0].fieldName == "length",
+          "jump-to-driving-field resolves window #0602.along -> wall #0501.length");
+      }
+
+      final win2Sill = session.inspectorRow("0602", "sill");
+      check(win2Sill != null && win2Sill.isFormula && win2Sill.drivingTargets.length == 1
+        && win2Sill.drivingTargets[0].blockId == "0601" && win2Sill.drivingTargets[0].fieldName == "sill",
+        "jump-to-driving-field resolves window #0602.sill -> window #0601.sill");
+
+      // 2. Drag preview on North Exterior Wall length (#0501) -> commit
+      session.beginDrag("0501", "length").unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(6500.0)).unwrap();
+      session.updateDrag(MateriaUnits.lengthMm(7000.0)).unwrap();
+      check(session.source == initialSource && session.undoCount == 0,
+        "facility drag preview does not modify committed source or undo history");
+      session.commitDrag().unwrap();
+      check(session.undoCount == 1 && session.dirty, "facility commitDrag pushes ONE undo entry");
+      check(session.source.contains("length = 7m // primary building span"),
+        "facility commitDrag preserves metres suffix and inline comment");
+
+      // 3. setFieldExpression on unset optional field (`load_bearing = true` on #0501)
+      final lbBefore = session.inspectorRow("0501", "load_bearing");
+      check(lbBefore != null && !lbBefore.isSet, "wall load_bearing starts unset");
+      session.setFieldExpression("0501", "load_bearing", "true").unwrap();
+      final lbAfter = session.inspectorRow("0501", "load_bearing");
+      check(lbAfter != null && lbAfter.isSet && lbAfter.displayValue == "true",
+        "setFieldExpression sets load_bearing on North Exterior Wall");
+
+      // 4. renameBlock (#0501 -> "North Main Wall"), moveBlock (Lobby Door #0603 -> South Exterior Wall #0502),
+      //    deleteBlock (Workshop space #0402)
+      session.renameBlock("0501", "North Main Wall").unwrap();
+      check(countOccurrences(session.source, "wall.north_main_wall.length") == 7,
+        "renameBlock rewrites all 7 wall.north_exterior_wall references");
+      session.moveBlock("0603", "0502").unwrap();
+      check(session.sceneNode("0603")?.parentId == "0502",
+        "moveBlock rehosts Lobby Door onto South Exterior Wall");
+
+      check(session.deleteBlock("0501").isErr(), "deleteBlock rejects deleting referenced North Main Wall");
+      session.deleteBlock("0402").unwrap();
+      final afterDeleteFac = session.facilityDocument;
+      check(afterDeleteFac != null, "facilityDocument valid after deleting Workshop space");
+      if (afterDeleteFac != null) {
+        final groundAfter = afterDeleteFac.elementByBlockId("0301");
+        check(groundAfter != null && afterDeleteFac.model.containedElements(groundAfter.id).length == 8,
+          "deleting Workshop space reduces ground storey containment from 9 to 8");
+      }
+
+      // 5. Undo all 5 edits -> verify exact source & BIM containment parity -> Redo all 5
+      final finalSource = session.source;
+      check(session.undoCount == 5, 'expected 5 undo entries, got ${session.undoCount}');
+      while (session.canUndo) check(session.undo().unwrap(), "facility undo step succeeds");
+      check(session.source == initialSource && !session.dirty, "full undo restores exact studio.hxd source");
+      final restoredFac = session.facilityDocument;
+      check(restoredFac != null, "facilityDocument valid after full undo");
+      if (restoredFac != null) {
+        final groundRestored = restoredFac.elementByBlockId("0301");
+        check(groundRestored != null && restoredFac.model.containedElements(groundRestored.id).length == 9,
+          "full undo restores all 9 ground storey elements");
+      }
+
+      while (session.canRedo) check(session.redo().unwrap(), "facility redo step succeeds");
+      check(session.source == finalSource && session.dirty, "full redo restores exact final facility source");
+    } catch (error:Exception) {
+      session.dispose();
+      throw error;
+    }
+    session.dispose();
+  }
+
+  static function testDirectEditAndOpenSourceDispatch():Void {
+    // Verify openSource dispatches by root block header without a file path, plus editField, removeField,
+    // insertBlock, and markSaved.
+    final partSource =
+      '
+part "Mini Block" #c001 {
+  length_unit = "mm"
+  param "Width" #c010 { value = 40mm }
+  block "Base" #c020 { x = param.width.value y = 20mm z = 10mm }
+}
+';
+    final session = HxdDocumentSession.openSource(partSource).unwrap();
+    try {
+      check(session.kind == HxdDocumentKind.Part && session.path == null,
+        "openSource dispatches part without file path");
+      session.editField("c010", "value", MateriaUnits.lengthMm(50.0)).unwrap();
+      check(session.dirty && session.undoCount == 1, "editField marks dirty and records undo");
+      final p = session.partDocument;
+      check(p != null, "partDocument present");
+      if (p != null) near(p.result().volume(), 50.0 * 20.0 * 10.0, "50x20x10 block volume = 10000 mm^3");
+      session.markSaved("/tmp/mini-block.part.hxd");
+      check(!session.dirty && session.path == "/tmp/mini-block.part.hxd", "markSaved clears dirty and updates path");
+
+      // Insert an unused param block, set & remove an optional field, then delete the inserted block
+      session.insertBlock("c001", 'param "Spare" #c011 { value = 5mm }').unwrap();
+      check(session.sceneNode("c011") != null, "insertBlock adds Spare param to scene tree");
+      session.setFieldExpression("c011", "description", '"Temporary spare parameter"').unwrap();
+      check(session.inspectorRow("c011", "description")?.isSet == true, "setFieldExpression sets Spare.description");
+      session.removeField("c011", "description").unwrap();
+      check(session.inspectorRow("c011", "description")?.isSet == false, "removeField clears Spare.description");
+      session.deleteBlock("c011").unwrap();
+      check(session.sceneNode("c011") == null, "deleteBlock removes unreferenced Spare param");
+
+      // Direct editField on a formula field fails cleanly
+      check(session.editField("c020", "x", MateriaUnits.lengthMm(60.0)).isErr(),
+        "editField rejects editing a formula field directly");
+    } catch (error:Exception) {
+      session.dispose();
+      throw error;
+    }
+    session.dispose();
+
+    // Unsupported root kind fails cleanly
+    check(HxdDocumentSession.openSource('unknown "Oops" #d001 {}').isErr(),
+      "openSource rejects unknown root block kind");
+  }
+
+  public static function run():Void {
+    final root = repoRoot();
+    testMountingPlatePartSession(root);
+    testBracketAssemblySession(root);
+    testStudioFacilitySession(root);
+    testDirectEditAndOpenSourceDispatch();
+  }
+
+  public static function main():Int {
+    run();
+    return 0;
+  }
+}

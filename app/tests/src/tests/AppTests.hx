@@ -51,6 +51,7 @@ class AppTests {
         name: "BimEditorProjectionTests",
         run: () -> checkExit("BimEditorProjectionTests", BimEditorProjectionTests.main)
       },
+      {name: "HxdDocumentSessionTests", run: app.HxdDocumentSessionTests.run},
       {
         name: "MachineKitRecipeProjectTests",
         run: () -> checkExit("MachineKitRecipeProjectTests", MachineKitRecipeProjectTests.main)
