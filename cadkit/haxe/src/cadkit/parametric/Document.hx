@@ -67,19 +67,15 @@ class Document implements Observable {
   public final lengthUnit:String;
   public final metresPerUnit:Float;
 
-  /** Copy-on-write membership preserves observable reads across edits and history restoration. */
-  private var elements:Array<Element>;
-  private var elementsById:Map<String, Element>;
+  private final elements:DocumentIndex<Element>;
   private var issuedElementIds:Map<String, Bool>;
   /** How many ids this document has issued (see `issue`). */
   private var issuedIdCount:Int = 0;
   private final dimensions:Array<NamedParameter>;
-  private var definitions:Array<Definition>;
-  private var definitionsById:Map<String, Definition>;
+  private final definitions:DocumentIndex<Definition>;
   private final definitionCache:Map<String, Shape>;
   private final issuedDefinitionIds:Map<String, Bool>;
-  private var relationships:Array<Relationship>;
-  private var relationshipsById:Map<String, Relationship>;
+  private final relationships:DocumentIndex<Relationship>;
   private var issuedRelationshipIds:Map<String, Bool>;
 
   public var definitionEvaluationCount(default, null):Int;
@@ -125,12 +121,10 @@ class Document implements Observable {
     nextToken++;
     nextId = 1;
     dimensions = [];
-    definitions = [];
-    definitionsById = new Map();
+    definitions = new DocumentIndex<Definition>();
     definitionCache = new Map();
     issuedDefinitionIds = new Map();
-    relationships = [];
-    relationshipsById = new Map();
+    relationships = new DocumentIndex<Relationship>();
     issuedRelationshipIds = new Map();
     definitionEvaluationCount = 0;
     recomputeAttemptCount = 0;
@@ -139,8 +133,7 @@ class Document implements Observable {
     lastSketchSolveSeconds = 0;
     lastSketchSolveCount = 0;
     lastSketchProfileSeconds = 0;
-    elements = [];
-    elementsById = new Map<String, Element>();
+    elements = new DocumentIndex<Element>();
     issuedElementIds = new Map<String, Bool>();
     updatingNamedParameter = false;
     selectedOutput = null;
@@ -238,48 +231,47 @@ class Document implements Observable {
     if ((recipe == Definition.SubgraphRecipe)
       != (subgraph != null)) throw new ParametricError("feature subgraph recipe and graph payload do not match");
     var result = new Definition(this, id, name, recipe, inputs, outputs, subgraph);
-    var nextDefinitions = definitions.copy();
-    nextDefinitions.push(result);
-    definitions = nextDefinitions;
-    var nextDefinitionsById = copyStringMap(definitionsById);
-    nextDefinitionsById.set(id.value, result);
-    definitionsById = nextDefinitionsById;
+    definitions.push(id.value, result);
     issuedDefinitionIds.set(id.value, true);
     return result;
   }
 
+  /** Retire an unused definition and preserve its order on undo. */
+  public function removeUnusedDefinition(target:Definition):Bool {
+    validateOwnedDefinition(target);
+    for (element in elements) if (element.kind == "instance") {
+      final instance:InstanceElement = cast element;
+      if (instance.definitionId.value == target.id.value) return false;
+    }
+    final index = definitions.indexOf(target);
+    restoreDefinitionRemoval(target);
+    recordDocumentChange(new DefinitionChanges.DefinitionRemoveChange(this, target, index));
+    return true;
+  }
+
   public function restoreDefinitionRemoval(definition:Definition):Void {
-    var nextDefinitions = definitions.copy();
-    nextDefinitions.remove(definition);
-    definitions = nextDefinitions;
-    var nextDefinitionsById = copyStringMap(definitionsById);
-    nextDefinitionsById.remove(definition.id.value);
-    definitionsById = nextDefinitionsById;
+    definitions.remove(definition.id.value, definition);
   }
 
   public function restoreDefinitionInsertion(definition:Definition, index:Int):Void {
-    if (definitionsById.exists(definition.id.value)) throw new ParametricError("definition is already registered");
-    var nextDefinitions = definitions.copy();
-    nextDefinitions.insert(index, definition);
-    definitions = nextDefinitions;
-    var nextDefinitionsById = copyStringMap(definitionsById);
-    nextDefinitionsById.set(definition.id.value, definition);
-    definitionsById = nextDefinitionsById;
+    if (definitions.exists(definition.id.value)) throw new ParametricError("definition is already registered");
+    definitions.insert(definition.id.value, index, definition);
   }
 
   public function definition(id:DefinitionId):Definition {
-    var result = definitionsById.get(id.value);
+    var result = definitions.get(id.value);
     if (result == null) throw new ParametricError("unresolved definition: " + id.value);
     return result;
   }
 
-  public function allDefinitions():Array<Definition> return definitions.copy();
+  public function allDefinitions():Array<Definition> return definitions.snapshot();
 
-  public function createInstance(name:String, definition:Definition):InstanceElement {
+  public function createInstance(name:String, definition:Definition, ?placement:Placement):InstanceElement {
     if (definition.document != this) throw new ParametricError("definition belongs to another document");
     definition.primaryGeometryOutput();
     var id = newElementId();
     var result = new InstanceElement(this, id, name, definition.id);
+    if (placement != null) result.restorePlacement(placement, null);
     installRecord(result);
     result.restoreDirectShape(resolveInstanceShape(result));
     recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
@@ -576,12 +568,7 @@ class Document implements Observable {
     if (issuedElementIds.exists(id.value)) throw new ParametricError("duplicate or previously issued element ID: "
       + id.value);
     var result = new Element(this, id, name, "geometry", output);
-    var nextElements = elements.copy();
-    nextElements.push(result);
-    elements = nextElements;
-    var nextElementsById = copyStringMap(elementsById);
-    nextElementsById.set(id.value, result);
-    elementsById = nextElementsById;
+    elements.push(id.value, result);
     issuedElementIds.set(id.value, true);
     return result;
   }
@@ -623,12 +610,7 @@ class Document implements Observable {
     if (issuedRelationshipIds.exists(id.value))
       throw new ParametricError("duplicate or previously issued relationship ID: " + id.value);
     var result = new Relationship(this, id, typeName, source, target);
-    var nextRelationships = relationships.copy();
-    nextRelationships.push(result);
-    relationships = nextRelationships;
-    var nextRelationshipsById = copyStringMap(relationshipsById);
-    nextRelationshipsById.set(id.value, result);
-    relationshipsById = nextRelationshipsById;
+    relationships.push(id.value, result);
     issuedRelationshipIds.set(id.value, true);
     return result;
   }
@@ -639,19 +621,19 @@ class Document implements Observable {
 
   public function relationship(id:RelationshipId):Relationship {
     ensureOpen();
-    var result = relationshipsById.get(id.value);
+    var result = relationships.get(id.value);
     if (result == null) throw new ParametricError("unresolved relationship: " + id.value);
     return result;
   }
 
   public function findRelationship(id:RelationshipId):Null<Relationship> {
     ensureOpen();
-    return relationshipsById.get(id.value);
+    return relationships.get(id.value);
   }
 
   public function allRelationships():Array<Relationship> {
     ensureOpen();
-    return relationships.copy();
+    return relationships.snapshot();
   }
 
   public function relationshipCount():Int {
@@ -675,27 +657,17 @@ class Document implements Observable {
 
   public function restoreRelationshipInsertion(relationship:Relationship, index:Int):Void {
     if (relationship == null || relationship.document != this
-      || relationshipsById.exists(relationship.id.value)) throw new ParametricError("cannot restore relationship");
+      || relationships.exists(relationship.id.value)) throw new ParametricError("cannot restore relationship");
     validateRelationshipEndpoint(relationship.source);
     validateRelationshipEndpoint(relationship.target);
     var insertion = index < 0 ? 0 : (index > relationships.length ? relationships.length : index);
-    var nextRelationships = relationships.copy();
-    nextRelationships.insert(insertion, relationship);
-    relationships = nextRelationships;
-    var nextRelationshipsById = copyStringMap(relationshipsById);
-    nextRelationshipsById.set(relationship.id.value, relationship);
-    relationshipsById = nextRelationshipsById;
+    relationships.insert(relationship.id.value, insertion, relationship);
     for (property in relationship.properties()) validatePropertyReferences(property);
   }
 
   public function restoreRelationshipRemoval(relationship:Relationship):Void {
     validateOwnedRelationship(relationship);
-    var nextRelationships = relationships.copy();
-    nextRelationships.remove(relationship);
-    relationships = nextRelationships;
-    var nextRelationshipsById = copyStringMap(relationshipsById);
-    nextRelationshipsById.remove(relationship.id.value);
-    relationshipsById = nextRelationshipsById;
+    relationships.remove(relationship.id.value, relationship);
   }
 
   public function setRelationshipEndpoints(relationship:Relationship,
@@ -725,13 +697,13 @@ class Document implements Observable {
     && first.documentId.value == second.documentId.value && first.elementId.value == second.elementId.value;
 
   private function validateOwnedRelationship(relationship:Relationship):Void {
-    if (relationship == null || relationship.document != this || relationshipsById.get(relationship.id.value)
+    if (relationship == null || relationship.document != this || relationships.get(relationship.id.value)
       != relationship) throw new ParametricError("relationship belongs to another document or has been removed");
   }
 
   private function validateRelationshipEndpoint(reference:ElementReference):Void {
     if (reference == null) throw new ParametricError("relationship endpoint must not be null");
-    if (reference.documentId.value == id.value && elementsById.get(reference.elementId.value)
+    if (reference.documentId.value == id.value && elements.get(reference.elementId.value)
       == null) throw new ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
   }
 
@@ -796,12 +768,7 @@ class Document implements Observable {
     validateElementName(result.name);
     if (issuedElementIds.exists(result.id.value))
       throw new ParametricError("duplicate or previously issued element ID: " + result.id.value);
-    var nextElements = elements.copy();
-    nextElements.push(result);
-    elements = nextElements;
-    var nextElementsById = copyStringMap(elementsById);
-    nextElementsById.set(result.id.value, result);
-    elementsById = nextElementsById;
+    elements.push(result.id.value, result);
     issuedElementIds.set(result.id.value, true);
   }
 
@@ -938,7 +905,7 @@ class Document implements Observable {
 
   public function allElements():Array<Element> {
     ensureOpen();
-    return elements.copy();
+    return elements.snapshot();
   }
 
   public function elementCount():Int {
@@ -949,19 +916,19 @@ class Document implements Observable {
   public function elementAt(index:Int):Element {
     ensureOpen();
     if (index < 0 || index >= elements.length) throw new ParametricError("element index is out of range");
-    return elements[index];
+    return elements.at(index);
   }
 
   public function element(id:ElementId):Element {
     ensureOpen();
-    var result = elementsById.get(id.value);
+    var result = elements.get(id.value);
     if (result == null) throw new ParametricError("unresolved element: " + id.value);
     return result;
   }
 
   public function findElement(id:ElementId):Null<Element> {
     ensureOpen();
-    return elementsById.get(id.value);
+    return elements.get(id.value);
   }
 
   public function resolveElement(reference:ElementReference, ?expectedKind:String):Element {
@@ -987,15 +954,10 @@ class Document implements Observable {
 
   public function restoreElementInsertion(element:Element, index:Int):Void {
     if (element.document != this
-      || elementsById.exists(element.id.value)) throw new ParametricError("cannot restore element: "
+      || elements.exists(element.id.value)) throw new ParametricError("cannot restore element: "
       + element.id.value);
     var insertion = index < 0 ? 0 : (index > elements.length ? elements.length : index);
-    var nextElements = elements.copy();
-    nextElements.insert(insertion, element);
-    elements = nextElements;
-    var nextElementsById = copyStringMap(elementsById);
-    nextElementsById.set(element.id.value, element);
-    elementsById = nextElementsById;
+    elements.insert(element.id.value, insertion, element);
     datumChanged(element);
   }
 
@@ -1004,12 +966,7 @@ class Document implements Observable {
     validateNoElementPropertyReferences(element);
     datumChanged(element);
     element.clearPlacedShape();
-    var nextElements = elements.copy();
-    nextElements.remove(element);
-    elements = nextElements;
-    var nextElementsById = copyStringMap(elementsById);
-    nextElementsById.remove(element.id.value);
-    elementsById = nextElementsById;
+    elements.remove(element.id.value, element);
   }
 
   public function setElementProperty(target:Element, property:TypedProperty):Void {
@@ -1073,7 +1030,7 @@ class Document implements Observable {
   }
 
   private function validateOwnedDefinition(definition:Definition):Void {
-    if (definition == null || definition.document != this || definitionsById.get(definition.id.value)
+    if (definition == null || definition.document != this || definitions.get(definition.id.value)
       != definition) throw new ParametricError("definition belongs to another document or has been removed");
   }
 
@@ -1083,10 +1040,10 @@ class Document implements Observable {
     if (reference.documentId != id.value) return;
     switch reference.targetType {
       case PersistentReference.ElementTarget:
-        if (elementsById.get(reference.targetId)
+        if (elements.get(reference.targetId)
           == null) throw new ParametricError("property references a missing element: " + reference.targetId);
       case PersistentReference.DefinitionTarget:
-        if (definitionsById.get(reference.targetId)
+        if (definitions.get(reference.targetId)
           == null) throw new ParametricError("property references a missing definition: " + reference.targetId);
       case PersistentReference.FeatureTarget:
         var featureId = (switch Int.parse(reference.targetId.trim()) {
@@ -1162,7 +1119,7 @@ class Document implements Observable {
   }
 
   private function validateOwnedElement(element:Element):Void {
-    if (element == null || element.document != this || elementsById.get(element.id.value)
+    if (element == null || element.document != this || elements.get(element.id.value)
       != element) throw new ParametricError("element belongs to another document or has been removed");
   }
 
@@ -1594,6 +1551,7 @@ class Document implements Observable {
 
   public function recompute():Void {
     ensureOpen();
+    if (stagedInvalidations != null) throw new ParametricError("finish staging before recomputing");
     var started = std.time.Clock.unixTime();
     var context = new EvaluationContext(this);
     var order:Array<Feature>;
@@ -1811,16 +1769,14 @@ class Document implements Observable {
     features.truncate(0);
     byId = new Map<Int, Feature>();
     dimensions.truncate(0);
-    definitions = [];
+    definitions.clear();
     for (element in elements) element.clearPlacedShape();
-    relationships = [];
-    relationshipsById = new Map<String, Relationship>();
+    relationships.clear();
     issuedRelationshipIds = new Map<String, Bool>();
     beforeHooks.truncate(0);
     afterHooks.truncate(0);
     for (shape in definitionCache) shape.close();
-    elements = [];
-    elementsById = new Map<String, Element>();
+    elements.clear();
     issuedElementIds = new Map<String, Bool>();
     undoStack.truncate(0);
     redoStack.truncate(0);
@@ -1828,12 +1784,6 @@ class Document implements Observable {
     afterRecompute = null;
     selectedOutput = null;
     closed = true;
-  }
-
-  private static function copyStringMap<V>(source:Map<String, V>):Map<String, V> {
-    var result = new Map<String, V>();
-    for (key in source.keys()) result.set(key, source.get(key));
-    return result;
   }
 
   public function recordParameterChange(parameter:Parameter, oldValue:Float):Void {
@@ -1899,9 +1849,37 @@ class Document implements Observable {
     invalidateFrom(DependencyNode.FeatureNode(feature.id.toInt()));
   }
 
+  @:unobservable private var stagedInvalidations:Null<Array<DependencyNode>>;
+
+  /**
+   * Collect mutations in an active transaction and traverse their combined reverse
+   * dependencies once against the resulting graph. The callback is write-only.
+   * Finish staging before reading derived geometry or recomputing. On failure,
+   * drain pending roots before handing control back to the transaction owner.
+   */
+  public function batchInvalidations(stage:Void->Void):Void {
+    if (activeTransaction == null || stagedInvalidations != null)
+      throw new ParametricError("invalidation batching requires a single active transaction");
+    final pending:Array<DependencyNode> = [];
+    stagedInvalidations = pending;
+    try stage() catch (error:Exception) {
+      stagedInvalidations = null;
+      propagate(pending);
+      throw error;
+    }
+    stagedInvalidations = null;
+    propagate(pending);
+  }
+
   private function invalidateFrom(source:DependencyNode):Void {
+    final pending = stagedInvalidations;
+    if (pending == null) propagate([source]);
+    else pending.push(source);
+  }
+
+  private function propagate(pending:Array<DependencyNode>):Void {
+    if (pending.length == 0) return;
     var index = new DependencyIndex(this);
-    var pending:Array<DependencyNode> = [source];
     var visited = new Map<String, Bool>();
     var cursor = 0;
     while (cursor < pending.length) {
@@ -1948,5 +1926,48 @@ class Document implements Observable {
     visiting.remove(key);
     visited.set(key, true);
     order.push(feature);
+  }
+}
+
+/** Ordered membership with ID lookup. Every mutation changes length, so both
+    lookup and enumeration can track that field without copying the index.
+    Keep the observable write before mutation so rejected writes leave storage intact. */
+private class DocumentIndex<T> implements Observable {
+  final ordered:Array<T> = [];
+  final byId:Map<String, T> = [];
+  public var length(default, null):Int = 0;
+
+  public function new() {}
+
+  public function get(id:String):Null<T> return length == 0 ? null : byId.get(id);
+  public function exists(id:String):Bool return length != 0 && byId.exists(id);
+  public function snapshot():Array<T> return ordered.slice(0, length);
+  public function iterator():Iterator<T> return (length == 0 ? [] : ordered).iterator();
+  public function indexOf(value:T):Int return ordered.indexOf(value);
+  public function at(index:Int):T return ordered[index];
+
+  public function push(id:String, value:T):Void {
+    length++;
+    ordered.push(value);
+    byId.set(id, value);
+  }
+
+  public function insert(id:String, index:Int, value:T):Void {
+    length++;
+    ordered.insert(index, value);
+    byId.set(id, value);
+  }
+
+  public function remove(id:String, value:T):Void {
+    if (!byId.exists(id)) return;
+    length--;
+    ordered.remove(value);
+    byId.remove(id);
+  }
+
+  public function clear():Void {
+    length = 0;
+    ordered.truncate(0);
+    byId.clear();
   }
 }

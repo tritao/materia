@@ -249,11 +249,14 @@ private class UnionAllCodec extends CoreCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var union:UnionAllFeature = cast feature;
-    return {parts: [for (part in union.parts) context.featureId(part)]};
+    final parts = [for (part in union.parts) context.featureId(part)];
+    if (union.refine) return {parts: parts, refine: true};
+    return {parts: parts};
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new UnionAllFeature([for (id in context.array(data, "parts")) context.feature((cast id:Float).toInt())]);
+    return new UnionAllFeature([for (id in context.array(data, "parts")) context.feature((cast id:Float).toInt())],
+      context.has(data, "refine") && context.boolean(data, "refine"));
 }
 
 private class CutAllCodec extends CoreCodec {

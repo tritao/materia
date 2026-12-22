@@ -1,10 +1,12 @@
 import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.CompiledAssembly;
 import materia.assembly.AssemblyFrames;
 
 /** Checks that recorded mates solve independently of insertion order. */
 class AssemblyModelSmoke {
   public static function run():Void {
     checkAutomaticClosure();
+    checkDefaultPoses();
     var ordered = chain(false), reversed = chain(true);
     near(ordered.pose("middle").x, 110, "parent-first middle pose");
     near(ordered.pose("leaf").x, 115, "parent-first leaf pose");
@@ -33,6 +35,7 @@ class AssemblyModelSmoke {
     var open = chain(true);
     open.constrain("separated", "fixed", "root", "tip", "leaf", "base");
     throws(() -> open.pose("leaf"), "separated connectors");
+    throws(() -> CompiledAssembly.solveDefaultPoses(open.definition()), "separated connectors");
     var moving = new AssemblyModel();
     moving.add("base");
     moving.add("slide");
@@ -42,6 +45,22 @@ class AssemblyModelSmoke {
     var detached = moving.solve();
     detached.setJoint("travel", 12);
     near(moving.pose("slide").y, 0, "returned joint state cannot mutate model pose");
+  }
+
+  static function checkDefaultPoses():Void {
+    final source = chain(true).definition();
+    final poses = CompiledAssembly.solveDefaultPoses(source);
+    final leaf = poses.get("leaf") ?? throw new Exception("Missing leaf pose");
+    final root = poses.get("root") ?? throw new Exception("Missing root pose");
+    near(leaf.x, 115, "one-shot child-first solve");
+    root.x = 0;
+    near(source.occurrences[0].initialPose.x, 100, "computed frames are detached from input");
+    source.occurrences[0].initialPose.x = 200;
+    near(leaf.x, 115, "earlier solve remains detached");
+    final updated = CompiledAssembly.solveDefaultPoses(source).get("leaf") ?? throw new Exception("Missing edited leaf");
+    near(updated.x, 215, "fresh solve sees edited placement");
+    source.schemaVersion = -1;
+    throws(() -> CompiledAssembly.solveDefaultPoses(source), "unsupported");
   }
 
   static function chain(childFirst:Bool):AssemblyModel {

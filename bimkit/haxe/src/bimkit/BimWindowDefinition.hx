@@ -20,7 +20,7 @@ class BimWindowDefinition {
       height:Float,
       frameThickness:Float,
       depth:Float):Definition {
-    var transaction = document.beginTransaction();
+    var transaction = document.hasActiveTransaction() ? null : document.beginTransaction();
     var graph = new Document(null, false);
     try {
       var outer = graph.add(BlockFeature.corner(width, depth, height));
@@ -67,11 +67,11 @@ class BimWindowDefinition {
       definition.setProperty(TypedProperty.token("bim.class", "window-type", BimSchema.DefinitionClass));
       definition.setProperty(TypedProperty.token("bim.element-class", BimSchema.Window, BimSchema.ElementClass));
       graph.close();
-      transaction.commit();
+      if (transaction != null) transaction.commit();
       return definition;
     } catch (error:Exception) {
       graph.close();
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }

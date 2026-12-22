@@ -2,6 +2,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.AssemblyDocuments.AssemblyDocumentDiagnostic;
 import cadkit.parametric.Document;
+import std.reactive.Derived;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
@@ -32,7 +33,7 @@ class AssemblyDocumentsSmoke {
       occurrences: [
         {id: "root", definition: "root-part", initialPose: frame},
         {id: "module", definition: "module-design", assembly: "module-design", initialPose: frame},
-        {id: "follower", definition: "follower-part", initialPose: frame}
+        {id: "follower", definition: "follower-part", initialPose: AssemblyFrames.translation(4, 5, 6)}
       ],
       joints: [
         {
@@ -79,6 +80,7 @@ class AssemblyDocumentsSmoke {
     var root = AssemblyDocuments.fromDefinition(document, original);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(root),
       original)) throw "Assembly document changed the mechanical definition";
+    checkMembership(document, root);
     var savedText = DocumentCodec.encode(document);
     // Keep the joint and its document reference, but remove one endpoint
     // from the assembly's set of recognized occurrences.
@@ -126,5 +128,39 @@ class AssemblyDocumentsSmoke {
     edited.close();
     reopened.close();
     document.close();
+  }
+
+  static function checkMembership(document:Document, root:cadkit.parametric.Element):Void {
+    final elements = document.allElements();
+    final relationships = document.allRelationships();
+    final definitions = document.allDefinitions();
+    final edge = relationships[0];
+    final hasRoot = new Derived(() -> document.findElement(root.id) == root);
+    final hasEdge = new Derived(() -> document.findRelationship(edge.id) == edge);
+    final definitionCount = new Derived(() -> document.allDefinitions().length);
+    defer hasRoot.dispose();
+    defer hasEdge.dispose();
+    defer definitionCount.dispose();
+    function checkPresent():Void {
+      if (!hasRoot.value || !hasEdge.value || definitionCount.value != definitions.length)
+        throw "Stale assembly membership";
+    }
+    checkPresent();
+    if (!document.undo() || hasRoot.value || hasEdge.value || definitionCount.value != 0)
+      throw "Undo did not invalidate assembly membership";
+    if (elements.length == 0 || relationships.length == 0 || definitions.length == 0)
+      throw "Undo changed an exported collection";
+    if (!document.redo()) throw "Missing assembly redo";
+    checkPresent();
+    for (i in 0...elements.length) if (document.elementAt(i) != elements[i]) throw "Redo changed element order";
+    final restored = document.allRelationships();
+    for (i in 0...relationships.length) if (restored[i] != relationships[i]) throw "Redo changed relationship order";
+    final transaction = document.beginTransaction();
+    document.removeRelationship(edge.id);
+    // A replacement restores the count before the next reactive read.
+    document.createRelationship(edge.typeName, edge.source, edge.target);
+    if (hasEdge.value) throw "Replaced relationship is still visible";
+    transaction.cancel();
+    checkPresent();
   }
 }

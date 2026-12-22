@@ -18,6 +18,11 @@ class DefinitionCreateChange implements DocumentChange {
   public function redo():Void document.restoreDefinitionInsertion(definition, index);
 }
 
+class DefinitionRemoveChange extends DefinitionCreateChange {
+  override public function undo():Void super.redo();
+  override public function redo():Void super.undo();
+}
+
 class DefinitionDefaultChange implements DocumentChange {
   final document:Document;
   final definition:Definition;

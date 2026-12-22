@@ -15,6 +15,10 @@ class BimSchema {
   public static inline var Wall:String = "wall";
   public static inline var Window:String = "window";
   public static inline var Door:String = "door";
+  public static inline var Stair:String = "stair";
+  public static inline var Roof:String = "roof";
+  public static inline var Beam:String = "beam";
+  public static inline var Column:String = "column";
   public static inline var Slab:String = "slab";
   public static inline var WindowType:String = "window-type";
   public static inline var DoorType:String = "door-type";

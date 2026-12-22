@@ -14,10 +14,14 @@ import cadkit.parametric.ParametricError;
 class UnionAllFeature extends Feature {
   public final parts:Array<Feature>;
 
-  public function new(parts:Array<Feature>) {
+  /** Merge coplanar faces at construction seams after the final union. */
+  public final refine:Bool;
+
+  public function new(parts:Array<Feature>, refine:Bool = false) {
     super();
     if (parts.length < 2) throw new ParametricError("union needs at least two solids");
     this.parts = parts.copy();
+    this.refine = refine;
   }
 
   override public function serializationType():String return "union-all";
@@ -26,8 +30,12 @@ class UnionAllFeature extends Feature {
 
   override public function dependencyFeatures():Array<Feature> return parts.copy();
 
-  override public function evaluate(context:EvaluationContext):EvaluationResult
-    return EvaluationResult.fromShape(fuseRange(context, 0, parts.length));
+  override public function evaluate(context:EvaluationContext):EvaluationResult {
+    final fused = fuseRange(context, 0, parts.length);
+    if (!refine) return EvaluationResult.fromShape(fused);
+    defer fused.close();
+    return EvaluationResult.fromShape(fused.refined());
+  }
 
   function fuseRange(context:EvaluationContext, from:Int, to:Int):Shape {
     if (to - from == 1) return context.shape(parts[from]).cloneShape();

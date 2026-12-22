@@ -13,7 +13,7 @@ import cadkit.parametric.features.PlaceFeature;
 /** Factory for an authored reusable door type with a panel body and hosted opening tool. */
 class BimDoorDefinition {
   public static function create(document:Document, name:String, width:Float, height:Float, depth:Float):Definition {
-    var transaction = document.beginTransaction();
+    var transaction = document.hasActiveTransaction() ? null : document.beginTransaction();
     var graph = new Document(null, false);
     try {
       var body = graph.add(BlockFeature.corner(width, depth, height));
@@ -50,11 +50,11 @@ class BimDoorDefinition {
       definition.setProperty(TypedProperty.token("bim.class", BimSchema.DoorType, BimSchema.DefinitionClass));
       definition.setProperty(TypedProperty.token("bim.element-class", BimSchema.Door, BimSchema.ElementClass));
       graph.close();
-      transaction.commit();
+      if (transaction != null) transaction.commit();
       return definition;
     } catch (error:Exception) {
       graph.close();
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }

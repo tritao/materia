@@ -421,8 +421,8 @@ class AssemblyDocuments {
           fallback.set(occurrence.definition, instanceDefinition);
         }
       }
-      var element = document.createInstance(occurrence.id, instanceDefinition);
-      element.setPlacement(PlacementFrames.fromAssemblyFrame(occurrence.initialPose));
+      var element = document.createInstance(occurrence.id, instanceDefinition,
+        PlacementFrames.fromAssemblyFrame(occurrence.initialPose));
       put(element, "kind", "occurrence");
       putOwner(element, root);
       put(element, "scope", scope);

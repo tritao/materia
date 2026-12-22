@@ -52,7 +52,19 @@ class DependencyIndex {
 
   public function dependents(source:DependencyNode):Array<DependencyNode> {
     var result = reverse.get(key(source));
-    return result == null ? [] : result.copy();
+    if (result == null) return [];
+    if (result.length == 1) return result.copy();
+    // A datum can drive thousands of features. Deduplicate only the queried
+    // adjacency lists in insertion order, without quadratic scans during build.
+    final seen = new Map<String, Bool>();
+    final unique:Array<DependencyNode> = [];
+    for (node in result) {
+      final id = key(node);
+      if (seen.exists(id)) continue;
+      seen.set(id, true);
+      unique.push(node);
+    }
+    return unique;
   }
 
   public static function key(node:DependencyNode):String {
@@ -75,8 +87,6 @@ class DependencyIndex {
       targets = [];
       reverse.set(sourceKey, targets);
     }
-    var targetKey = key(target);
-    for (existing in targets) if (key(existing) == targetKey) return;
     targets.push(target);
   }
 }

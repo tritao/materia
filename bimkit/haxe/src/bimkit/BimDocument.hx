@@ -83,14 +83,14 @@ class BimDocument implements Observable {
     if (typeClass == null || typeClass.type != TypedProperty.TypeToken
       || typeClass.tokenDomain != BimSchema.DefinitionClass || typeClass.value
       != expectedType) throw new BimError("definition is not a BIM " + label + " Type: " + definition.id.value);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       var result = cad.createInstance(name, definition);
       result.setProperty(TypedProperty.token("bim.class", elementClass, BimSchema.ElementClass));
-      transaction.commit();
+      if (transaction != null) transaction.commit();
       return result;
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }
@@ -125,18 +125,27 @@ class BimDocument implements Observable {
     BimSchema.Space,
     storeyId);
 
-  public function createSlab(name:String, width:Float, depth:Float, thickness:Float):Element {
-    var transaction = cad.beginTransaction();
+  public function createSlab(name:String, width:Float, depth:Float, thickness:Float):Element
+    return createBox(name, BimSchema.Slab, width, depth, thickness);
+
+  public function createBeam(name:String, sizeX:Float, sizeY:Float, depth:Float):Element
+    return createBox(name, BimSchema.Beam, sizeX, sizeY, depth);
+
+  public function createColumn(name:String, width:Float, depth:Float, height:Float):Element
+    return createBox(name, BimSchema.Column, width, depth, height);
+
+  private function createBox(name:String, kind:String, width:Float, depth:Float, height:Float):Element {
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
-      var body = cad.add(BlockFeature.corner(width, depth, thickness));
+      var body = cad.add(BlockFeature.corner(width, depth, height));
       cad.trackFeatureCreation(body);
-      var slab = cad.createElement(name, body);
-      slab.setProperty(TypedProperty.token("bim.class", BimSchema.Slab, BimSchema.ElementClass));
-      cad.recompute();
-      transaction.commit();
-      return slab;
+      var member = cad.createElement(name, body);
+      member.setProperty(TypedProperty.token("bim.class", kind, BimSchema.ElementClass));
+      if (transaction != null) cad.recompute();
+      if (transaction != null) transaction.commit();
+      return member;
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }
@@ -152,27 +161,44 @@ class BimDocument implements Observable {
       || relationship.typeName == BimSchema.Contains)
       && relationship.source.documentId.value == cad.id.value && relationship.source.elementId.value
       == elementId.value) throw new BimError("spatial container still has children: " + elementId.value);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       removeIncomingSpatialEdges(elementId);
       cad.removeElement(elementId);
-      transaction.commit();
+      if (transaction != null) transaction.commit();
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
+  }
+
+  /** Remove a floor panel within the caller's structural transaction. */
+  public function stageRemoveSlab(id:ElementId):Void stageRemoveMember(id, BimSchema.Slab);
+
+  public function stageRemoveStair(id:ElementId):Void stageRemoveMember(id, BimSchema.Stair);
+  public function stageRemoveRoof(id:ElementId):Void stageRemoveMember(id, BimSchema.Roof);
+
+  public function stageRemoveBeam(id:ElementId):Void stageRemoveMember(id, BimSchema.Beam);
+
+  public function stageRemoveColumn(id:ElementId):Void stageRemoveMember(id, BimSchema.Column);
+
+  private function stageRemoveMember(id:ElementId, kind:String):Void {
+    if (!cad.hasActiveTransaction() || bimClass(cad.element(id)) != kind)
+      throw new BimError('$kind removal requires a $kind and an active transaction');
+    removeContainmentFor(id);
+    cad.removeElement(id);
   }
 
   public function removeSpace(elementId:ElementId):Void {
     if (bimClass(cad.element(elementId))
       != BimSchema.Space) throw new BimError("element is not a Space: " + elementId.value);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       removeContainmentFor(elementId);
       cad.removeElement(elementId);
-      transaction.commit();
+      if (transaction != null) transaction.commit();
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }
@@ -198,7 +224,7 @@ class BimDocument implements Observable {
     var parent = cad.element(parentId);
     if (bimClass(parent)
       != parentClass) throw new BimError("expected " + parentClass + " aggregate parent: " + parentId.value);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       var result = cad.createObject(name);
       result.setProperty(TypedProperty.token("bim.class", classification, BimSchema.ElementClass));
@@ -206,10 +232,10 @@ class BimDocument implements Observable {
       cad.createRelationship(BimSchema.Aggregates,
         new ElementReference(cad.id, parentId),
         new ElementReference(cad.id, result.id));
-      transaction.commit();
+      if (transaction != null) transaction.commit();
       return result;
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       throw error;
     }
   }
@@ -217,13 +243,26 @@ class BimDocument implements Observable {
   private function createContainedObject(name:String, classification:String, storeyId:ElementId):Element {
     var storey = cad.element(storeyId);
     if (bimClass(storey) != BimSchema.Storey) throw new BimError("expected a Storey container: " + storeyId.value);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       var result = cad.createObject(name);
       result.setProperty(TypedProperty.token("bim.class", classification, BimSchema.ElementClass));
       cad.createRelationship(BimSchema.Contains,
         new ElementReference(cad.id, storeyId),
         new ElementReference(cad.id, result.id));
+      if (transaction != null) transaction.commit();
+      return result;
+    } catch (error:Exception) {
+      if (transaction != null) transaction.cancel();
+      throw error;
+    }
+  }
+
+  /** Add an existing BIM object directly to a Storey's spatial contents. */
+  public function addToStorey(storeyId:ElementId, elementId:ElementId):Relationship {
+    var transaction = cad.beginTransaction();
+    try {
+      var result = stageAddToStorey(storeyId, elementId);
       transaction.commit();
       return result;
     } catch (error:Exception) {
@@ -232,8 +271,8 @@ class BimDocument implements Observable {
     }
   }
 
-  /** Add an existing BIM object directly to a Storey's spatial contents. */
-  public function addToStorey(storeyId:ElementId, elementId:ElementId):Relationship {
+  public function stageAddToStorey(storeyId:ElementId, elementId:ElementId):Relationship {
+    if (!cad.hasActiveTransaction()) throw new BimError("containment requires an active transaction");
     var storey = cad.element(storeyId);
     var child = cad.element(elementId);
     if (bimClass(storey) != BimSchema.Storey
@@ -241,17 +280,9 @@ class BimDocument implements Observable {
       throw new BimError("bim.contains requires a Storey and a spatial BIM element");
     if (storeyId.value == elementId.value) throw new BimError("a Storey cannot contain itself");
     ensureNoSpatialParent(elementId, BimSchema.Contains);
-    var transaction = cad.beginTransaction();
-    try {
-      var result = cad.createRelationship(BimSchema.Contains,
-        new ElementReference(cad.id, storeyId),
-        new ElementReference(cad.id, elementId));
-      transaction.commit();
-      return result;
-    } catch (error:Exception) {
-      transaction.cancel();
-      throw error;
-    }
+    return cad.createRelationship(BimSchema.Contains,
+      new ElementReference(cad.id, storeyId),
+      new ElementReference(cad.id, elementId));
   }
 
   public function removeFromStorey(storeyId:ElementId, elementId:ElementId):Void {
@@ -365,7 +396,7 @@ class BimDocument implements Observable {
   }
 
   private function isContainable(classification:String):Bool return classification == BimSchema.Space
-    || classification == BimSchema.Wall
+    || classification == BimSchema.Wall || classification == BimSchema.Column || classification == BimSchema.Beam || classification == BimSchema.Stair || classification == BimSchema.Roof
     || classification == BimSchema.Window || classification == BimSchema.Door || classification == BimSchema.Slab;
 
   private function canAggregate(parent:String,
@@ -416,10 +447,7 @@ class BimDocument implements Observable {
       topOffset:Float = 0):Element {
     var transaction = cad.beginTransaction();
     try {
-      var body = cad.add(new LevelBoxFeature(length, thickness, base, top, baseOffset, topOffset));
-      cad.trackFeatureCreation(body);
-      var wall = cad.createElement(name, body);
-      installWall(wall.id, body);
+      var wall = stageLevelWall(name, length, thickness, base, top, baseOffset, topOffset);
       cad.recompute();
       transaction.commit();
       return wall;
@@ -427,6 +455,17 @@ class BimDocument implements Observable {
       transaction.cancel();
       throw error;
     }
+  }
+
+  /** Add a wall to an existing transaction. Recompute before committing. */
+  public function stageLevelWall(name:String, length:Float, thickness:Float, base:ElementReference,
+      top:ElementReference, baseOffset:Float = 0, topOffset:Float = 0):Element {
+    if (!cad.hasActiveTransaction()) throw new BimError("wall creation requires an active transaction");
+    var body = cad.add(new LevelBoxFeature(length, thickness, base, top, baseOffset, topOffset));
+    cad.trackFeatureCreation(body);
+    var wall = cad.createElement(name, body);
+    installWall(wall.id, body);
+    return wall;
   }
 
   public function installWall(elementId:ElementId, uncutOutput:Feature):Void {
@@ -456,7 +495,25 @@ class BimDocument implements Observable {
     });
     var feature = featureId == null ? null : cad.featureById(featureId);
     if (feature == null) throw new BimError("wall authored feature is unresolved: " + id.value);
+    if (element.property("bim.profileWall")?.value == "polygon") {
+      function dimension(key:String):Float {
+        final field = element.property("bim.profile."+key);
+        if (field == null || field.type != QuantityKind.Length || field.unit != "mm")
+          throw new BimError("Missing wall profile "+key);
+        return cast field.value;
+      }
+      return new WallRole(id,feature,{length:dimension("length"),thickness:dimension("thickness"),height:dimension("height")});
+    }
     return new WallRole(id, feature);
+  }
+
+  public function installProfileWall(id:ElementId,body:Feature,length:Float,depth:Float,height:Float):Void {
+    installWall(id,body);
+    final element = cad.element(id);
+    element.setProperty(TypedProperty.text("bim.profileWall","polygon"));
+    element.setProperty(TypedProperty.quantity("bim.profile.length",QuantityKind.Length,length,"mm"));
+    element.setProperty(TypedProperty.quantity("bim.profile.thickness",QuantityKind.Length,depth,"mm"));
+    element.setProperty(TypedProperty.quantity("bim.profile.height",QuantityKind.Length,height,"mm"));
   }
 
   public function allWallRoles():Array<WallRole> {
@@ -614,9 +671,45 @@ class BimDocument implements Observable {
     rehostOpening(openingId, old.wallId, along, sill);
   }
 
+  /** Stage a numeric opening input in mm. Multiple openings may need a new depth
+   * together, so check host constraints at the mandatory final recompute. */
+  public function stageOpeningDimension(opening:InstanceElement, name:String, mm:Float):Void {
+    if (!cad.hasActiveTransaction() || opening.document != cad || hostRelationshipForOpening(opening.id) == null)
+      throw new BimError("hosted opening edit requires an active transaction");
+    if (name != "width" && name != "height" && name != "depth" && name != "frameThickness")
+      throw new BimError("unknown opening dimension " + name);
+    if (opening.resolved(name) == mm) return;
+    var input = cad.definition(opening.definitionId).input(name);
+    var value = input.normalize(mm, "mm");
+    var previous = opening.typedOverrideValue(name);
+    cad.recordDocumentChange(new cadkit.parametric.DefinitionChanges.InstanceOverrideChange(cad, opening,
+      name, previous, value));
+    cad.restoreInstanceOverride(opening, name, value);
+  }
+
+  /** Move an existing opening within its host in a caller-owned transaction.
+   * Recompute before committing to validate all opening positions together. */
+  public function stageOpeningPosition(openingId:ElementId, along:Float, sill:Float):Void {
+    if (!cad.hasActiveTransaction()) throw new BimError("opening edit requires an active transaction");
+    var relation = hostRelationshipForOpening(openingId);
+    if (relation == null) throw new BimError("opening is not hosted: " + openingId.value);
+    var old = toHostRelationship(relation);
+    if (old.along == along && old.sill == sill) return;
+    var element = cad.element(openingId);
+    var placement = new Placement(new Plane(new Vector(along, 0, sill), Vector.X(), Vector.Z()));
+    var parent = element.placementParent;
+    var previous = element.localPlacement;
+    relation.setProperty(TypedProperty.quantity("along", QuantityKind.Length, along, "mm"));
+    relation.setProperty(TypedProperty.quantity("sill", QuantityKind.Length, sill, "mm"));
+    cad.restoreElementPlacement(element, placement, parent);
+    cad.recordDocumentChange(new PlacementChange(cad, element, previous, parent, placement, parent));
+    rebuildWall(old.wallId);
+  }
+
   /** Resize a wall and synchronize the opening tools' through-wall depth atomically. */
   public function resizeWall(wallId:ElementId, length:Float, thickness:Float, ?height:Float):Void {
     var role = wallRole(wallId);
+    if (role.body == null && role.levelBody == null) throw new BimError("Resize a polygon wall by editing its corners");
     var transaction = cad.beginTransaction();
     try {
       if (role.body != null) {
@@ -657,15 +750,15 @@ class BimDocument implements Observable {
 
   /** Remove an opening and its host relation in one undoable edit. */
   public function removeOpening(openingId:ElementId):Void {
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       if (hostRelationshipForOpening(openingId) != null) unhostInTransaction(openingId);
       removeContainmentFor(openingId);
       cad.removeElement(openingId);
-      cad.recompute();
-      transaction.commit();
+      if (transaction != null) cad.recompute();
+      if (transaction != null) transaction.commit();
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       synchronizeHostPlacementAuthority();
       throw error;
     }
@@ -673,20 +766,25 @@ class BimDocument implements Observable {
 
   /** A wall with openings must be emptied explicitly before deletion. */
   public function removeWall(wallId:ElementId):Void {
-    var role = wallRole(wallId);
-    if (openingsForWall(wallId).length != 0) throw new BimError("wall still hosts openings: " + wallId.value);
-    for (element in cad.allElements()) if (element.placementParent != null && element.placementParent.elementId.value
-      == wallId.value) throw new BimError("wall still has placement child: " + element.id.value);
     var transaction = cad.beginTransaction();
     try {
-      removeContainmentFor(wallId);
-      cad.removeElement(wallId);
+      stageRemoveWall(wallId);
       cad.recompute();
       transaction.commit();
     } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }
+  }
+
+  public function stageRemoveWall(wallId:ElementId):Void {
+    if (!cad.hasActiveTransaction()) throw new BimError("wall removal requires an active transaction");
+    wallRole(wallId);
+    if (openingsForWall(wallId).length != 0) throw new BimError("wall still hosts openings: " + wallId.value);
+    for (element in cad.allElements()) if (element.placementParent != null && element.placementParent.elementId.value
+      == wallId.value) throw new BimError("wall still has placement child: " + element.id.value);
+    removeContainmentFor(wallId);
+    cad.removeElement(wallId);
   }
 
   private function unhostInTransaction(openingId:ElementId):Void {
@@ -715,7 +813,7 @@ class BimDocument implements Observable {
     validateOpening(opening, target, next, false);
     var coreRelationship = hostRelationshipForOpening(opening.id);
     var before = coreRelationship == null ? null : toHostRelationship(coreRelationship);
-    var transaction = cad.beginTransaction();
+    var transaction = cad.hasActiveTransaction() ? null : cad.beginTransaction();
     try {
       var source = new ElementReference(cad.id, opening.id);
       var parent = new ElementReference(cad.id, target.elementId);
@@ -735,10 +833,10 @@ class BimDocument implements Observable {
       opening.setOverride("depth", target.thickness);
       if (before != null && before.wallId.value != next.wallId.value) rebuildWall(before.wallId);
       rebuildWall(next.wallId);
-      cad.recompute();
-      transaction.commit();
+      if (transaction != null) cad.recompute();
+      if (transaction != null) transaction.commit();
     } catch (error:Exception) {
-      transaction.cancel();
+      if (transaction != null) transaction.cancel();
       synchronizeHostPlacementAuthority();
       throw error;
     }
@@ -806,9 +904,33 @@ class BimDocument implements Observable {
     }
   }
 
+  /** Keep the authored datum box and all hosted opening relationships alive.
+      An extension is a wall-local solid owned by the caller. */
+  public function stageWallExtension(wallId:ElementId, extension:Null<Feature>):Void {
+    if (!cad.hasActiveTransaction()) throw new BimError("wall extension requires an active transaction");
+    final role = wallRole(wallId);
+    final body = role.levelBody;
+    if (body == null) throw new BimError("wall extension needs a level wall");
+    if (role.extension == extension) return;
+    final wall = cad.element(wallId);
+    var output:Feature = body;
+    if (extension != null) {
+      if (extension.document != cad) throw new BimError("wall extension belongs to another document");
+      output = cad.add(new BooleanFeature(body, extension, Fuse));
+      cad.trackFeatureCreation(output);
+    }
+    final layers = WallLayers.detach(this, wall);
+    if (wall.output == role.uncutOutput) wall.setOutput(output);
+    wall.setProperty(TypedProperty.featureReference("bim.authoredFeature", PersistentReference.feature(cad, output.id)));
+    rebuildWall(wallId);
+    WallLayers.restore(this, wall, layers);
+    if (role.extension != null) cad.setFeatureActive(role.uncutOutput, false);
+  }
+
   private function rebuildWall(wallId:ElementId):Void {
     var role = wallRole(wallId);
     var wall = cad.element(wallId);
+    final layers = WallLayers.detach(this, wall);
     var oldCut:Null<BooleanFeature> = null;
     if (wall.output != role.uncutOutput) oldCut = cast wall.output;
     if (oldCut != null) {
@@ -820,6 +942,7 @@ class BimDocument implements Observable {
     var hosted = openingsForWall(wallId);
     if (hosted.length == 0) {
       wall.setOutput(role.uncutOutput);
+      WallLayers.restore(this, wall, layers);
       return;
     }
     var tools:Array<Feature> = [];
@@ -836,6 +959,7 @@ class BimDocument implements Observable {
     var cut = cad.add(new BooleanFeature(role.uncutOutput, collection, BooleanOperation.Cut));
     cad.trackFeatureCreation(cut);
     wall.setOutput(cut);
+    WallLayers.restore(this, wall, layers);
   }
 
   public function installRelationship(value:HostRelationship):Void {
@@ -857,21 +981,21 @@ class BimDocument implements Observable {
       new ElementReference(cad.id, value.wallId));
   }
 
+  /** Placement authority is derived from host relationships after undo, redo or transaction cancellation. */
+  public function recomputeAfterReplay():Void {
+    synchronizeHostPlacementAuthority();
+    cad.recompute();
+  }
+
   public function undo():Bool {
     var result = cad.undo();
-    if (result) {
-      synchronizeHostPlacementAuthority();
-      cad.recompute();
-    }
+    if (result) recomputeAfterReplay();
     return result;
   }
 
   public function redo():Bool {
     var result = cad.redo();
-    if (result) {
-      synchronizeHostPlacementAuthority();
-      cad.recompute();
-    }
+    if (result) recomputeAfterReplay();
     return result;
   }
 

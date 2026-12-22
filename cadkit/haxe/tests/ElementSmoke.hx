@@ -311,6 +311,28 @@ class ElementSmoke {
     relativeDocument.recompute();
     near(shapeOf(relativeExtrude).bounds().get_min().get_z(), 1700);
     check(unrelatedFeature.evaluations == 1, "unrelated feature remains unevaluated after datum change");
+    final batched = relativeDocument.beginTransaction();
+    relativeDocument.batchInvalidations(() -> {
+      rootLevel.setElevation(1600);
+      rootLevel.setElevation(1800);
+    });
+    check(relativeSketch.dirty && relativeExtrude.dirty, "batched datum changes reach indirect dependents");
+    relativeDocument.recompute();
+    near(relativeDocument.result().bounds().get_min().get_z(), 2000);
+    check(unrelatedFeature.evaluations == 1, "batch preserves unrelated outputs");
+    batched.cancel();
+    relativeDocument.recompute();
+    near(relativeDocument.result().bounds().get_min().get_z(), 1700);
+    final rejected = relativeDocument.beginTransaction();
+    failed = false;
+    try relativeDocument.batchInvalidations(() -> {
+      rootLevel.setElevation(1900);
+      relativeDocument.recompute();
+    }) catch (error:Exception) failed = true;
+    check(failed && relativeExtrude.dirty, "failed batch drains invalidations and rejects early recompute");
+    rejected.cancel();
+    relativeDocument.recompute();
+    near(relativeDocument.result().bounds().get_min().get_z(), 1700);
     var externalDocument = new Document();
     var externalLevel = externalDocument.createLevel("External", 900);
     var externalSketch = relativeDocument.add(new DatumSketchFeature("rectangle",

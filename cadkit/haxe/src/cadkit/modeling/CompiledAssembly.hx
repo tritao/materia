@@ -6,6 +6,7 @@ import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Immutable assembly topology shared by independent configurations. Edit a separate definition and compile a new model. */
 class CompiledAssembly {
@@ -35,7 +36,19 @@ class CompiledAssembly {
   }
 
   /** Transfer an exclusively owned definition, such as a freshly decoded artifact. The caller must stop editing it. */
-  public static function takeOwnership(source:AssemblyDefinition):CompiledAssembly {
+  public static function takeOwnership(source:AssemblyDefinition):CompiledAssembly return compileView(source);
+
+  /** Validate and solve the default configuration synchronously. A flat definition
+      is borrowed only for this call. Only computed world frames escape. */
+  public static function solveDefaultPoses(source:AssemblyDefinition):Map<String, AssemblyFrame> {
+    final state = AssemblyState.fromModel(compileView(source));
+    state.checkClosures();
+    final result:Map<String, AssemblyFrame> = [];
+    for (occurrence in state.definition.occurrences) result.set(occurrence.id, state.worldPose(occurrence.id));
+    return result;
+  }
+
+  static function compileView(source:AssemblyDefinition):CompiledAssembly {
     AssemblyDefinitionCodec.validate(source);
     return new CompiledAssembly(AssemblyDefinitionFlattener.flattenView(source));
   }
