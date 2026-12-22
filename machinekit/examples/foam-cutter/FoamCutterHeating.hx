@@ -1,0 +1,178 @@
+import machinekit.foam.WireSupply;
+import processkit.foam.WireFoamThermalModel;
+import processkit.foam.WireSupplyPlant;
+import processkit.foam.WireThermalSpec;
+import robotkit.simulation.VirtualHeaters.HeaterSetup;
+import robotkit.simulation.VirtualHeaters.HeaterTuning;
+import robotkit.tool.HeaterChannels;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.motion.HeaterBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.path.HeatSetpoint;
+
+/** Heat configuration derived from the cutter's actual wires and transformer.
+    Air loss and transformer thermal values are assumptions until calibrated. */
+class FoamCutterHeating {
+  /** Assumed free-air loss per metre, W/(m K); replaced by calibration when measured. */
+  public static inline var LOSS_PER_METRE:Float = 0.06;
+
+  public static function plant(cutter:FoamCutter):WireSupplyPlant {
+    var specs = [for (i in 0...cutter.wires.length) {
+      var wire = cutter.wires[i];
+      new WireThermalSpec('wire-slot-${cutter.wireSlots[i]}', wire.resistance(20),
+        wire.spec.resistanceCoefficient, wire.mass() * wire.spec.specificHeat, LOSS_PER_METRE * wire.length / 1000);
+    }];
+    var supplySpec = supply(cutter).spec;
+    return new WireSupplyPlant(specs, supplySpec.maxVolts, supplySpec.ratedCurrent);
+  }
+
+  public static function binding(cutter:FoamCutter):HeaterBinding {
+    var supplySpec = supply(cutter).spec;
+    return new HeaterBinding(cutter.wires[0].resistance(FoamCutter.WORKING_CELSIUS),
+      supplySpec.maxVolts, supplySpec.ratedCurrent, cutter.wires.length);
+  }
+
+  /** Feed-forward preheat for an intact cold wire outside stock. The air
+      loss is assumed, so this is a model forecast, not measured readiness. */
+  public static function preheatSeconds(cutter:FoamCutter,
+      watts:Float,
+      targetCelsius:Float = FoamCutter.WORKING_CELSIUS):Float {
+    var wirePlant = plant(cutter), volts = binding(cutter).command(HeatSetpoint.Power(watts));
+    return wirePlant.coldPreheatSeconds(volts / wirePlant.maxVolts, targetCelsius);
+  }
+
+  /** Portable job configuration comes from the same installed geometry and
+      electrical/thermal models as native preflight, never a second machine preset. */
+  public static function sceneJob(cutter:FoamCutter,
+      source:String,
+      stocks:Array<String>,
+      settlingSeconds:Float,
+      heatTransfer:WireFoamThermalModel,
+      ?target:String,
+      ?material:HotWireMaterial,
+      tolerance:Float = 0.00005):materia.project.SceneWireCutting {
+    if (heatTransfer == null) throw "A wire scene needs explicit foam heat-transfer coefficients";
+    if (material == null) material = HotWireMaterial.eps();
+    var thermal = plant(cutter), electrical = binding(cutter), resistance = electrical.resistance;
+    if (resistance == null) throw "A foam cutter needs its wire resistance";
+    var left = cutter.notchAt(-1, 0, 0, 0), right = cutter.notchAt(1, 0, 0, 0);
+    var installed = cutter.wireSetKinematics(FoamCutter.WORKING_CELSIUS, left.y, right.y);
+    var bound = material.maxKerf;
+    for (wire in cutter.wires) bound = Math.max(bound, wire.spec.diameter / 1000);
+    return {program: {
+      source: source,
+      stocks: stocks.copy(),
+      target: target,
+      loop: false,
+      controllerId: "controller",
+      controller: {stepTickHz: FoamCutter.STEP_TICK_HZ}
+    },
+      axes: ["x", "y", "u", "v"],
+      channelScope: "",
+      tolerance: tolerance,
+      maxKerf: bound,
+      wires: [for (i in 0...installed.wires.length) {
+        var geometry = installed.wires[i], spec = thermal.wires[i];
+        {
+          id:spec.name,
+            spring:geometry.springId,
+            left:{
+              plane:geometry.left.plane,
+              x0:geometry.left.x0,
+              z0:geometry.left.z0,
+              mount:{occurrence:"combLeft", connector:"slot" + cutter.wireSlots[i]}
+            },
+            right:{
+              plane:geometry.right.plane,
+              x0:geometry.right.x0,
+              z0:geometry.right.z0,
+              mount:{occurrence:"combRight", connector:"slot" + cutter.wireSlots[i]}
+            },
+            restLength:geometry.wireLength,
+            springStroke:geometry.springStroke,
+            diameter:cutter.wires[i].spec.diameter / 1000,
+            thermal:{
+              assumed:true,
+              resistance:spec.resistance,
+              coefficient:spec.coefficient,
+              capacity:spec.capacity,
+              loss:spec.loss,
+              referenceCelsius:spec.referenceCelsius
+            }
+        };
+      }],
+        material: {
+          name: material.name,
+          k0: material.k0,
+          k1: material.k1,
+          minKerf: material.minKerf,
+          maxKerf: material.maxKerf,
+          assumed: material.assumed
+        },
+        heatTransfer: {
+          conductancePerLength: heatTransfer.conductancePerLength,
+          cuttingOnsetCelsius: heatTransfer.cuttingOnsetCelsius,
+          assumed: heatTransfer.assumed
+        },
+        supply: {
+          mount: "wireSupply",
+          heater: "wire",
+          slot: 0,
+          maxVolts: thermal.maxVolts,
+          ratedCurrent: thermal.ratedCurrent,
+          nominalResistance: resistance,
+          nominalCelsius: FoamCutter.WORKING_CELSIUS,
+          settlingSeconds: settlingSeconds,
+          ambient: thermal.ambient,
+          thermalAssumed: true,
+          transformerCapacity: thermal.transformerCapacity,
+          transformerLoss: thermal.transformerLoss,
+          ratedRise: thermal.ratedRise,
+          cutoutCelsius: thermal.cutoutCelsius
+        },
+        mach3: {
+          axisLetters: ["X", "Y", "Z", "A"],
+          workOffsets: [for (_ in 0...6)[0.0, 0.0, 0.0, 0.0]],
+          fullScaleS: 1000.0,
+          fullScaleWatts: thermal.maxVolts * thermal.maxVolts / resistance,
+          powerScale: "voltage",
+          dwellPSeconds: 1.0
+        }};
+  }
+
+  static function supply(cutter:FoamCutter):WireSupply return cast cutter.component("wireSupply");
+
+  public static function channels(cutter:FoamCutter, channels:ToolpathChannels):HeaterChannels
+    return new HeaterChannels(channels.heaterTarget("wire"), null, supply(cutter).spec.maxVolts);
+
+  /** The virtual output report, not a physical temperature sensor. */
+  public static function setup(cutter:FoamCutter, channels:ToolpathChannels, slot:Int = 0):HeaterSetup {
+    var wirePlant = plant(cutter), first = wirePlant.wires[0], maxVolts = supply(cutter).spec.maxVolts;
+    var tuning:HeaterTuning = {
+      r0Ohm: 100000.0,
+      t0Celsius: 25.0,
+      beta: 3950.0,
+      pullupOhm: 4700.0,
+      vRef: 3.3,
+      kp: 0.0,
+      ki: 0.0,
+      kd: 0.0,
+      maxDuty: 1.0,
+      maxTemperature: wirePlant.cutoutCelsius,
+      bandCelsius: 1.0,
+      pidRangeCelsius: 1.0,
+      gainWindowSeconds: 1.0,
+      gainMinCelsius: 1.0,
+      hysteresisCelsius: 1.0,
+      hysteresisWindowSeconds: 1.0,
+      heatCapacity: first.capacity,
+      power: maxVolts * maxVolts / first.resistance,
+      loss: first.loss,
+      fanLoss: 0.0,
+      ambient: wirePlant.ambient
+    };
+    var setup = new HeaterSetup("wire", "wire-supply-output", slot, channels.heaterTarget("wire"), tuning);
+    setup.openLoopFullScale = maxVolts;
+    return setup;
+  }
+}

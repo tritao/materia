@@ -1,0 +1,28 @@
+version = 1
+entry = "FoamCutterPreview"
+sources = ["FoamCutter.hx", "FoamCutterPreview.hx", "FoamCutterHeating.hx", "FoamCutterJobs.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "machinekit-foam-cutter-example"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+machinekit = { path = "../../" }
+machinekit-motion = { path = "../../motion" }
+motionkit = { path = "../../../motionkit" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+processkit = { path = "../../../processkit" }
+projectkit = { path = "../../../projectkit" }
+robotkit-core = { path = "../../../robotkit/core" }
+robotkit-serial = { path = "../../../robotkit/serial" }
+robotkit-sim = { path = "../../../robotkit/sim" }
+spatialkit = { path = "../../../spatialkit" }
+toolpathkit = { path = "../../../toolpathkit" }
+toolpathkit-motion = { path = "../../../toolpathkit/motion" }

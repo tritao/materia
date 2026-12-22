@@ -2,6 +2,7 @@ import machinekit.assembly.RackMount;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
+import machinekit.assembly.AssemblyIntegrity.IntegrityOptions;
 import machinekit.assembly.AssemblyIntegrity.IntegrityReport;
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.AxisBuilder.AxisSpec;
@@ -136,7 +137,40 @@ class AssemblyIntegrityTests {
     screwAxes();
     strictChecks();
     journals();
-    println("assembly integrity: support, interference, sweep and drive checks pass");
+    isolation();
+    println("assembly integrity: support, interference, sweep, drive and isolation checks pass");
+  }
+
+  /**
+   * A live copper bar on a steel base is joined to it; with a phenolic block between them it is not, and an aluminium
+   * block between them joins them again (through the block, which the path names).
+   */
+  static function isolation():Void {
+    function bar(between:Null<String>):AxisBuilder {
+      var builder = new AxisBuilder();
+      var base = new GantryPlate("TEST-ISO-BASE", "Isolation base", 100, 100, 10);
+      base.setMaterial("steel");
+      builder.place("base", base, AssemblyFrames.translation(0, 0, 0));
+      var under = "base", z = 10.0;
+      if (between != null) {
+        var block = new GantryPlate("TEST-ISO-BLOCK", "Isolation block", 40, 40, 5);
+        block.setMaterial(between);
+        builder.attach("block", block, AssemblyFrames.translation(0, 0, z), "base");
+        under = "block";
+        z += 5;
+      }
+      var live = new GantryPlate("TEST-ISO-LIVE", "Live bar", 30, 30, 10);
+      live.setMaterial("copper");
+      builder.attach("live", live, AssemblyFrames.translation(0, 0, z), under);
+      return builder;
+    }
+    var apart:IntegrityOptions = {floorZ: 0.0, electricallyApart: [{live: "live", ground: "base"}]};
+    expectOnly(AssemblyIntegrity.check(bar(null), apart), ["integrity.live-path"], "a copper bar on a steel base");
+    expectClean(AssemblyIntegrity.check(bar("phenolic laminate"), apart), "a copper bar on a phenolic block");
+    var through = AssemblyIntegrity.check(bar("aluminium 6061"), apart);
+    expectOnly(through, ["integrity.live-path"], "a copper bar on an aluminium block");
+    check(through.errors()[0].message.indexOf("live - block - base") >= 0,
+      'the live path should name the block: ${through.errors()[0].message}');
   }
 
   /** The new checks are off unless asked for; `strict` turns on the running gap, contact area and flange cut-out. */

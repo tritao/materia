@@ -12,6 +12,7 @@ import CoreXyPrinterPreview.CoreXyPrinterChecks;
 import MobileBasePreview.MobileBaseChecks;
 import RobotWelderPreview.RobotWelderChecks;
 import CoreXyPlotterPreview.CoreXyPlotterChecks;
+import FoamCutterPreview.FoamCutterChecks;
 import GantryPickerPreview.GantryPickerChecks;
 import TrackArmPreview.TrackArmChecks;
 import OverheadArmPreview.OverheadArmChecks;
@@ -2905,6 +2906,14 @@ class MachineKitSmoke {
       run: () -> AssemblyIntegrityTests.run(),
       weight: 1.0
     }, {
+      name: "FrameAnalysisTests",
+      run: () -> FrameAnalysisTests.run(),
+      weight: 1.0
+    }, {
+      name: "FoamComponentsTests",
+      run: () -> FoamComponentsTests.run(),
+      weight: 0.5
+    }, {
       name: "ManufacturingRouteTests",
       run: () -> ManufacturingRouteTests.run(),
       weight: 1.0
@@ -3139,6 +3148,10 @@ class MachineKitSmoke {
       name: "CoreXyPlotterChecks",
       run: CoreXyPlotterChecks.run,
       weight: 2.7
+    }, {
+      name: "FoamCutterChecks",
+      run: FoamCutterChecks.run,
+      weight: 3.0
     }, {
       name: "CoreXyDriveTests",
       run: CoreXyDriveTests.run,
