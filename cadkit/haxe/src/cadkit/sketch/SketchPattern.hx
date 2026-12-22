@@ -11,18 +11,24 @@ class SketchPattern {
   public final count:Int;
   final memberIds:Array<String>;
   final linkIds:Array<String>;
+  // Optional ownership of a generated pivot, or a step vector with its two dimensions.
+  // Older documents do not distinguish generated helpers from user geometry.
+  final helperIds:Array<String>;
+  public var helpers(get, never):Array<String>;
+  function get_helpers():Array<String> return helperIds.copy();
   public var members(get, never):Array<String>;
   public var links(get, never):Array<String>;
   function get_members():Array<String> return memberIds.copy();
   function get_links():Array<String> return linkIds.copy();
 
-  public function new(id:String, count:Int, members:Array<String>, links:Array<String>) {
+  public function new(id:String, count:Int, members:Array<String>, links:Array<String>, ?helpers:Array<String>) {
     if (count < 2 || links.length < count - 1 || links.length % (count - 1) != 0 || members.length % count != 0)
       throw new PatternError('Invalid membership for pattern $id');
     this.id = id;
     this.count = count;
     this.memberIds = members.copy();
     this.linkIds = links.copy();
+    this.helperIds = helpers == null ? [] : helpers.copy();
   }
 
   public function width():Int return (memberIds.length / count).toInt();
@@ -41,7 +47,22 @@ class SketchPattern {
       if (!ok) throw new PatternError('Edit pattern $id as a group. Its linked geometry must stay intact.');
     }
     require(firstRow.kind == "translated" || firstRow.kind == "rotated");
-    for (key in memberIds.concat(linkIds)) {
+    if (helperIds.length > 0) {
+      require(helperIds[0] == firstRow.third);
+      if (firstRow.kind == "rotated") {
+        require(helperIds.length == 1);
+      } else {
+        require(helperIds.length == 3);
+        var vector = shapes.get(helperIds[0]) ?? throw new PatternError('Missing vector in pattern $id');
+        require(vector.kind == "line" && vector.construction);
+        for (i in 1...3) {
+          var dim = rows.get(helperIds[i]) ?? throw new PatternError('Missing step dimension in pattern $id');
+          require(dim.kind == (i == 1 ? "horizontalDistance" : "verticalDistance")
+            && dim.first == vector.first && dim.second == vector.second);
+        }
+      }
+    }
+    for (key in memberIds.concat(linkIds).concat(helperIds)) {
       require(!seen.exists(key));
       seen.set(key, true);
     }

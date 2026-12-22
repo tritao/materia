@@ -448,6 +448,8 @@ class SketchEditor {
     if (ids.length == 0)
       return false;
     var current = session.snapshot();
+    for (p in current.patterns())
+      if (p.helpers.length == 3 && ids.contains(p.helpers[0])) return false;
     var allConstruction = true;
     for (entity in current.entities())
       if (ids.indexOf(entity.id) >= 0 && !entity.construction)

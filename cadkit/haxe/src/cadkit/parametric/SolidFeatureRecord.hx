@@ -207,6 +207,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(2) var count:Int;
   @:id(3) var members:Array<String>;
   @:id(4) var links:Array<String>;
+  @:id(5) var helpers:Null<Array<String>>;
 }
 
 @:wire typedef ConstrainedSketchRecord = {

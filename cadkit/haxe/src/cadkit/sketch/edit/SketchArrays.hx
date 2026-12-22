@@ -20,11 +20,14 @@ class SketchArrays {
       return SketchActionResult.failure("an array needs at least two copies");
     if (dx == 0 && dy == 0)
       return SketchActionResult.failure("the step must be more than nothing");
-    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>):CopyRule {
+    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
       var s = w.point(middle[0], middle[1]), e = w.point(middle[0] + dx, middle[1] + dy);
       var vector = w.line(s, e, true);
       w.add(SketchConstraint.horizontalDistance(group + ".dx", s, e, dx));
       w.add(SketchConstraint.verticalDistance(group + ".dy", s, e, dy));
+      helpers.push(vector);
+      helpers.push(group + ".dx");
+      helpers.push(group + ".dy");
       return translation(vector, dx, dy);
     });
   }
@@ -47,8 +50,9 @@ class SketchArrays {
         centre = point.id;
         break;
       }
-    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>):CopyRule {
+    return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>, helpers:Array<String>):CopyRule {
       var pivot:String = centre ?? w.point(cx, cy);
+      if (centre == null) helpers.push(pivot);
       return rotation(pivot, cx, cy, step);
     });
   }
@@ -99,17 +103,8 @@ class SketchArrays {
       var c = rows.get(id) ?? throw "missing pattern link";
       if (c.kind != "equal") points.push(c.first);
     }
-    var doomed = [for (id in removed.concat(points)) id => true];
-    var dropping = [for (id in discarded) id => true];
-    for (c in draft.constraints())
-      if (!dropping.exists(c.id))
-        for (ref in [c.first, c.second, c.third])
-          if (ref != null && doomed.exists(ref))
-            return SketchActionResult.failure('Constraint ${c.id} still uses $ref');
-    for (e in draft.entities())
-      if (!doomed.exists(e.id))
-        for (ref in e.pointIds())
-          if (doomed.exists(ref)) return SketchActionResult.failure('Curve ${e.id} still uses $ref');
+    var issue = SketchPatternActions.dependency(draft, removed.concat(points), discarded);
+    if (issue != null) return SketchActionResult.failure(issue);
     return editor.apply("Resize pattern", function(d:ConstrainedSketch):Void {
       for (id in discarded) d.removeConstraint(id);
       for (id in removed) d.removeEntity(id);
@@ -136,7 +131,7 @@ class SketchArrays {
         }
         append(new SketchDraftWriter(d), solved, rule, source, previous, seed, members, links, p.count, count);
       }
-      d.replacePattern(new SketchPattern(group, count, members, links));
+      d.replacePattern(new SketchPattern(group, count, members, links, p.helpers));
     }, true);
   }
 
@@ -160,7 +155,13 @@ class SketchArrays {
     for (row in draft.constraints())
       if (row.kind == "rotated" && owned.exists(row.id) && (row.first == pivot || row.second == pivot))
         return SketchActionResult.failure("choose a center outside the repeated geometry");
-    return editor.apply("Edit circular pattern", d -> rotate(d, p, pivot, step), true);
+    return editor.apply("Edit circular pattern", d -> {
+      rotate(d, p, pivot, step);
+      if (p.helpers.length > 0 && p.helpers[0] != pivot) {
+        d.replacePattern(new SketchPattern(group, p.count, p.members, p.links));
+        SketchPatternActions.releaseHelpers(d, p);
+      }
+    }, true);
   }
 
   static function append(w:SketchDraftWriter, solution:cadkit.sketch.SolvedSketch, rule:CopyRule,
@@ -190,7 +191,7 @@ class SketchArrays {
   }
 
   private static function build(editor:SketchEditor, count:Int,
-      start:(SketchDraftWriter, String, Array<Float>) -> CopyRule):SketchActionResult {
+      start:(SketchDraftWriter, String, Array<Float>, Array<String>) -> CopyRule):SketchActionResult {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution");
@@ -220,12 +221,13 @@ class SketchArrays {
       var w = new SketchDraftWriter(d);
       var group = w.fresh("arr");
       created = group;
-      var rule = start(w, group, middle);
+      var helpers:Array<String> = [];
+      var rule = start(w, group, middle, helpers);
       var members = [for (e in entities) e.id];
       var links:Array<String> = [];
       append(w, solution, rule, pointIds, pointIds.copy(), entities, members, links, 1, count);
       made = members.slice(entities.length);
-      d.addPattern(new SketchPattern(group, count, members, links));
+      d.addPattern(new SketchPattern(group, count, members, links, helpers));
     }, true);
     if (result.ok) {
       result.created = created;

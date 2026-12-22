@@ -4,6 +4,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchArrays;
+import cadkit.sketch.edit.SketchPatternActions;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchKeymap;
 import cadkit.sketch.edit.SketchOperations;
@@ -397,9 +398,37 @@ class SketchOperationsSmoke {
     var before = round.undoLabel();
     check(!SketchArrays.resize(round, patternId, 3).ok && round.undoLabel() == before
       && round.sketch().patterns()[0].count == 4, "refuse to discard referenced copies");
+    var blocked = SketchPatternActions.deletePattern(round, patternId);
+    check(!blocked.ok && blocked.message.contains("later") && round.undoLabel() == before,
+      "block deletion without disturbing undo or downstream references");
+    check(SketchPatternActions.dissolve(round, patternId).ok && round.peek().patterns().length == 0
+      && round.peek().entities().length == 4 && round.peek().constraints().length == 1
+      && round.peek().constraints()[0].id == "later", "dissolve retains outside constraints");
+    check(round.undo() && round.peek().patterns().length == 1, "restore linked copies");
     check(round.undo() && SketchArrays.resize(round, patternId, 2).ok, "shrink after removing dependency");
     check(SketchArrays.resize(round, patternId, 5).ok, "regrow copies");
     check(round.sketch().patterns()[0].members.length == 5, "all members recorded");
+
+    check(SketchPatternActions.deletePattern(round, patternId).ok && round.peek().entities().length == 1
+      && round.peek().points().length == 1 && round.peek().constraints().length == 0, "collect private vector");
+    check(round.undo(), "restore generated helper");
+    var vector = round.peek().patterns()[0].helpers[0];
+    check(round.apply("Use guide", d -> {
+      d.addConstraint(SketchConstraint.horizontal("use", vector));
+    }).ok, "reference vector separately");
+    check(SketchPatternActions.deletePattern(round, patternId).ok && round.peek().entities().length == 2
+      && round.peek().entities().find(e -> e.id == vector) != null, "preserve shared vector");
+
+    var radial = new SketchEditor(disc);
+    radial.selection.addEntity("c");
+    check(SketchArrays.polar(radial, 5, 5, Math.PI / 2, 4).ok, "generate pivot");
+    var ring = radial.peek().patterns()[0];
+    radial.selection.selectPoint("o");
+    check(SketchPatternActions.related(radial).length == 1, "resolve pattern from seed point");
+    check(SketchPatternActions.select(radial, ring.id).ok && radial.selection.entities().length == 4,
+      "explicit group selection");
+    check(SketchPatternActions.dissolve(radial, ring.id).ok && radial.peek().points().length == 4,
+      "generated pivot released");
 
     var gestures = new SketchEditor(disc);
     var input = new cadkit.sketch.edit.SketchToolHarness(gestures);
