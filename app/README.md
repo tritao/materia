@@ -189,6 +189,37 @@ A rim click on an existing point drives the circle through it. Other rim clicks
 set an editable radius. A rectangle with both opposite corners attached follows
 those anchors instead of adding width and height dimensions.
 
+### Dimensions, construction geometry and copies
+
+Choose **Dimension** (**D**), click a curve or a pair of items, then click
+empty space or press **Enter**. Use **M** or **Tab** before placing the
+dimension to cycle through the options for that selection.
+
+| Selection | Measurements |
+|---|---|
+| Line | Length |
+| Two points | Aligned, horizontal or vertical distance |
+| Point and line | Signed offset |
+| Two lines | Angle |
+| Circle | Radius or diameter |
+| Arc | Radius, diameter or arc length |
+
+Double-click a driving label to change it. When existing constraints already
+determine a measurement, its label appears in parentheses. These reference
+dimensions follow the geometry and are read-only.
+
+Select curves and press **X** to switch between profile and construction
+geometry. Construction curves remain available for snapping and constraints
+but do not form the solid. Switching just one edge of a closed profile can
+leave it open. Undo the switch or close the profile before applying.
+
+For a small circle, drag a selection box around the entire curve. Clicking
+near its center selects the point. **Ctrl+C** copies the selected geometry and the constraints that refer only
+to that selection, excluding fixed anchors. **Ctrl+V** creates independent
+geometry with new IDs, offset by five sketch units along each axis per paste.
+The clipboard lasts for the current sketch draft. Use **Move** to position
+the copy before applying.
+
 ### Constraining a profile
 
 Choose **Select** and Shift-click to select multiple points or curves. In the

@@ -107,9 +107,11 @@ import haxeon.ui.widgets.text.TextField;
     }
     repairs.push(button("sketch-undo", "sketch.undo", "Undo"));
     repairs.push(button("sketch-redo", "sketch.redo", "Redo"));
+    repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
+    repairs.push(button("sketch-copy", "sketch.copy", "Copy"));
+    repairs.push(button("sketch-paste", "sketch.paste", "Paste"));
     if (scene.part == null) {
       repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
-      repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
       repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
       repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
     }
@@ -123,7 +125,7 @@ import haxeon.ui.widgets.text.TextField;
         if (constraint.id.startsWith("ext.")) continue;
         if (shown++ >= LIST_LIMIT) break;
         var id = constraint.id;
-        var row = new Button(describe(constraint), null, () -> {
+        var row = new Button(describe(constraint, editor), null, () -> {
           scene.sketchSelectConstraint(id);
           app.invalidateView();
         }, true, null, editor.selection.hasConstraint(id));
@@ -135,7 +137,7 @@ import haxeon.ui.widgets.text.TextField;
     var picked = editor.selection.constraints();
     if (scene.part == null && picked.length == 1) {
       for (constraint in constraints)
-        if (constraint.id == picked[0] && SketchConstraint.isDimension(constraint.kind)) {
+        if (constraint.id == picked[0] && !constraint.reference && SketchConstraint.isDimension(constraint.kind)) {
           var id = constraint.id;
           var field = new TextField(formatValue(constraint), null, null, constraint.kind + " " + id,
             onSubmit: (text:String) -> {
@@ -148,8 +150,10 @@ import haxeon.ui.widgets.text.TextField;
     return result;
   }
 
-  static function describe(constraint:SketchConstraint):String {
-    var value = SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
+  static function describe(constraint:SketchConstraint, editor:cadkit.sketch.edit.SketchEditor):String {
+    final pose = editor.solution();
+    var value = constraint.reference && pose != null ? " = " + cadkit.sketch.edit.SketchAnnotations.valueText(constraint, pose)
+      : SketchConstraint.isDimension(constraint.kind) ? " = " + formatValue(constraint) : "";
     return constraint.kind + " · " + constraint.id + value + (constraint.reference ? " (ref)" : "")
       + (constraint.inactive ? " (off)" : "");
   }

@@ -13,7 +13,7 @@ import std.schema.BlockHeader;
 class HxdSketch {
   public static function dimensionField(kind:String):Null<String> {
     return switch kind {
-      case "distance", "radius": "length";
+      case "distance", "radius", "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength": "length";
       case "angle": "angle";
       default: null;
     }
@@ -34,9 +34,9 @@ class HxdSketch {
     for (l in data.line)
       sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end, l.construction));
     for (a in data.arc)
-      sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise));
+      sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise, a.construction));
     for (c in data.circle)
-      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit));
+      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit, c.construction));
 
     for (c in data.midpoint) sketch.addConstraint(SketchConstraint.midpoint(id(c.header), c.point, c.line));
     for (c in data.pointOn) sketch.addConstraint(SketchConstraint.pointOn(id(c.header), c.point, c.entity));
@@ -44,10 +44,25 @@ class HxdSketch {
     for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));
     for (c in data.distance)
-      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.value / mmPerUnit));
+      sketch.addConstraint(SketchConstraint.distance(id(c.header), c.start, c.end, c.length.value / mmPerUnit).asReference(c.reference));
     for (c in data.radius)
-      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.value / mmPerUnit));
-    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second, c.angle.value));
+      sketch.addConstraint(SketchConstraint.radius(id(c.header), c.entity, c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.horizontalDistance)
+      sketch.addConstraint(SketchConstraint.horizontalDistance(id(c.header), c.start, c.end,
+        c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.verticalDistance)
+      sketch.addConstraint(SketchConstraint.verticalDistance(id(c.header), c.start, c.end,
+        c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.lineDistance)
+      sketch.addConstraint(SketchConstraint.lineDistance(id(c.header), c.point, c.line,
+        c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.diameter)
+      sketch.addConstraint(SketchConstraint.diameter(id(c.header), c.entity,
+        c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.arcLength)
+      sketch.addConstraint(SketchConstraint.arcLength(id(c.header), c.entity,
+        c.length.value / mmPerUnit).asReference(c.reference));
+    for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second, c.angle.value).asReference(c.reference));
     for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
     for (c in data.concentric) sketch.addConstraint(SketchConstraint.concentric(id(c.header), c.first, c.second));
     for (c in data.pointSymmetric)

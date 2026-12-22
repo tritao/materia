@@ -7,6 +7,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
+import cadkit.sketch.edit.DimensionTool;
 import cadkit.sketch.edit.HudField;
 import cadkit.sketch.edit.SketchActionResult;
 import cadkit.sketch.edit.SketchAnnotation;
@@ -194,7 +195,7 @@ class SketchEditController implements Observable {
 
   public function supportsTool(name:String):Bool {
     if (draft?.profilesOnly != true) return true;
-    return ["select", "line", "arc", "circle", "rectangle", "guide", "move", "contour"].contains(name);
+    return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour"].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -206,6 +207,7 @@ class SketchEditController implements Observable {
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
     if (tool is ContourTool) message = cast(tool, ContourTool).message;
+    if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
     if (tool is MoveTool) message = cast(tool, MoveTool).message;
   }
 
@@ -276,6 +278,7 @@ class SketchEditController implements Observable {
         }
         return setTool(action);
       }
+      if (action != null && (action == "copy" || action == "paste" || action == "construction")) return command(action);
       if (action == "undo") return undo();
       if (action == "redo") return redo();
       if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");
@@ -358,7 +361,7 @@ class SketchEditController implements Observable {
     if (!active.profilesOnly) return true;
     return switch name {
       case "constrain": active.supportsConstraint(argument);
-      case "select-culprits", "resolve", "remove-redundant", "dimension": true;
+      case "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy", "paste": true;
       default: false;
     }
   }
@@ -386,6 +389,9 @@ class SketchEditController implements Observable {
       case "delete":
         current.deleteSelected()
           ? SketchActionResult.success() : SketchActionResult.failure("select something to delete");
+      case "copy", "paste":
+        current.keyDown(name == "copy" ? "ctrl+c" : "ctrl+v") ? SketchActionResult.success()
+          : SketchActionResult.failure(name == "copy" ? "Select geometry to copy" : "No geometry to paste");
       case "construction":
         current.toggleConstruction() ? SketchActionResult.success()
           : SketchActionResult.failure("select curves to make construction");

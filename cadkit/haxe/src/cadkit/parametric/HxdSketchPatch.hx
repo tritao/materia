@@ -40,6 +40,7 @@ class HxdSketchPatch {
     final target:std.document.Block = parent;
     final structure:Array<StructureEdit> = [];
     final changes:Array<{id:String, name:String, value:Value}> = [];
+    final toggles:Array<{id:String, construction:Bool}> = [];
     final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
     final points = [for (p in original.points()) p.id => p];
     final edges = [for (e in original.entities()) e.id => e];
@@ -72,17 +73,19 @@ class HxdSketchPatch {
       final old = edges.get(e.id);
       final id = assign(e.id, old != null);
       if (old != null) {
-        if (old != e) return Err('Unsupported change to entity #$id');
+        if (old.kind != e.kind || old.first != e.first || old.second != e.second || old.third != e.third
+            || old.radius != e.radius || old.clockwise != e.clockwise) return Err('Unsupported change to entity #$id');
+        if (old.construction != e.construction) toggles.push({id:id, construction:e.construction});
         continue;
       }
+      final construction = e.construction ? " construction = true" : "";
       switch e.kind {
         case "line":
-          final construction = e.construction ? " construction = true" : "";
           add('line #$id { start = "${ref(e.first)}" end = "${ref(e.second)}"$construction }');
-        case "arc" if (!e.construction):
-          add('arc #$id { center = "${ref(e.first)}" start = "${ref(e.second)}" end = "${ref(e.third)}" clockwise = ${e.clockwise} }');
-        case "circle" if (!e.construction):
-          add('circle #$id { center = "${ref(e.first)}" radius = ${length(e.radius)} }');
+        case "arc":
+          add('arc #$id { center = "${ref(e.first)}" start = "${ref(e.second)}" end = "${ref(e.third)}" clockwise = ${e.clockwise}$construction }');
+        case "circle":
+          add('circle #$id { center = "${ref(e.first)}" radius = ${length(e.radius)}$construction }');
         default: return Err("Unsupported entity " + e.kind);
       }
     }
@@ -90,14 +93,15 @@ class HxdSketchPatch {
       final old = constraints.get(c.id);
       final id = assign(c.id, old != null);
       if (old == c) continue;
-      if (c.reference || c.inactive || (c.third != null && c.kind != "symmetric" && c.kind != "pointSymmetric")) return Err("Unsupported sketch constraint");
+      if ((c.reference && HxdSketch.dimensionField(c.kind) == null) || c.inactive || (c.third != null && c.kind != "symmetric" && c.kind != "pointSymmetric")) return Err("Unsupported sketch constraint");
       if (old != null) {
         final field = HxdSketch.dimensionField(c.kind);
-        if (field == null || old.first != c.first || old.second != c.second || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
+        if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
         if (old.value != c.value) change(id, field, c.value);
         continue;
       }
       final first = ref(c.first);
+      final reference = c.reference ? " reference = true" : "";
       switch c.kind {
         case "fixed": add('fixed #$id { point = "$first" }');
         case "horizontal", "vertical": add('${c.kind} #$id { line = "$first" }');
@@ -105,19 +109,26 @@ class HxdSketchPatch {
           final field = c.kind == "midpoint" ? "line" : "entity";
           add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
         case "angle":
-          add('angle "Angle $id" #$id { first = "$first" second = "${ref(c.second)}" angle = ${c.value * 180 / Math.PI}deg }');
+          add('angle "Angle $id" #$id { first = "$first" second = "${ref(c.second)}" angle = ${c.value * 180 / Math.PI}deg$reference }');
         case "pointSymmetric":
           add('pointSymmetric #$id { first = "$first" second = "${ref(c.second)}" center = "${ref(c.third)}" }');
         case "symmetric":
           add('symmetric #$id { first = "$first" second = "${ref(c.second)}" axis = "${ref(c.third)}" }');
         case "collinear", "concentric", "parallel", "perpendicular", "equal", "tangent", "coincident":
           add('${c.kind} #$id { first = "$first" second = "${ref(c.second)}" }');
-        case "radius": add('radius "Radius $id" #$id { entity = "$first" length = ${length(c.value)} }');
+        case "radius", "diameter", "arcLength":
+          final label = c.kind == "radius" ? "Radius" : c.kind == "diameter" ? "Diameter" : "Arc length";
+          add('${c.kind} "$label $id" #$id { entity = "$first" length = ${length(c.value)}$reference }');
+        case "horizontalDistance", "verticalDistance":
+          final label = c.kind == "horizontalDistance" ? "Horizontal" : "Vertical";
+          add('${c.kind} "$label $id" #$id { start = "$first" end = "${ref(c.second)}" length = ${length(c.value)}$reference }');
+        case "lineDistance":
+          add('lineDistance "Offset $id" #$id { point = "$first" line = "${ref(c.second)}" length = ${length(c.value)}$reference }');
         case "distance":
           final second = c.second ?? throw new ParametricError("Missing distance endpoint");
           final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height"
             : Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7 ? "Width" : "Length";
-          add('distance "$label $id" #$id { start = "$first" end = "${ref(second)}" length = ${length(c.value)} }');
+          add('distance "$label $id" #$id { start = "$first" end = "${ref(second)}" length = ${length(c.value)}$reference }');
         default: return Err("Unsupported constraint " + c.kind);
       }
     }
@@ -129,12 +140,20 @@ class HxdSketchPatch {
     // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
     var staged = part.hxd;
     if (structure.length > 0) staged = try staged.restructure(structure);
+    for (toggle in toggles) {
+      final field = staged.blockById(toggle.id)?.field("construction");
+      if (field == null) {
+        staged = try staged.setField(toggle.id, "construction", toggle.construction ? "true" : "false");
+      } else {
+        changes.push({id:toggle.id, name:"construction", value:Value.Boolean(toggle.construction)});
+      }
+    }
     final edits:Array<{field:Field, value:Value}> = [];
     for (item in changes) {
       final field = staged.blockById(item.id)?.field(item.name);
       if (field == null) return Err('Missing field #${item.id}.${item.name}');
       switch field.expression {
-        case Decimal(_, _), Negative(Decimal(_, _)):
+        case Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
           edits.push({field:field, value:item.value});
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }

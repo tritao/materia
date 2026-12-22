@@ -71,7 +71,11 @@ class SketchDimensions {
       ? constraint.asReference() : constraint);
     var result = editor.apply("Dimension", add(false));
     var reference = false;
-    if (!result.ok || result.message.startsWith("redundant")) {
+    // A different component may already be redundant. A new driving dimension
+    // removes a degree of freedom even when the overall status stays redundant.
+    final after = editor.diagnostic();
+    if (!result.ok || (after != null && after.status == "redundant"
+        && after.degreesOfFreedom >= solved.diagnostic.degreesOfFreedom)) {
       // It would repeat or fight what is held: keep it as a measurement instead.
       if (result.ok)
         editor.undo();
@@ -99,6 +103,7 @@ class SketchDimensions {
     if (found == null)
       return SketchActionResult.failure("no such dimension: " + id);
     var constraint:SketchConstraint = cast found;
+    if (constraint.reference) return SketchActionResult.failure("reference dimensions are measured");
     if (!SketchConstraint.isDimension(constraint.kind))
       return SketchActionResult.failure("that constraint has no value");
     var kind = constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length;

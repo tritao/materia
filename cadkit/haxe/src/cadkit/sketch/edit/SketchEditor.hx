@@ -325,7 +325,7 @@ class SketchEditor {
     for (constraint in current().viewConstraints())
       if (constraint.id == id)
         found = constraint;
-    if (found == null || !SketchConstraint.isDimension(found.kind))
+    if (found == null || found.reference || !SketchConstraint.isDimension(found.kind))
       return false;
     var constraint:SketchConstraint = cast found;
     editingDimension = id;
@@ -408,7 +408,7 @@ class SketchEditor {
       case "redo": return redo();
       case "copy":
         var clip = SketchTransforms.copy(this);
-        if (clip == null)
+        if (clip == null || clip.points.length == 0)
           return false;
         clipboard = clip;
         pastes = 0;
@@ -416,8 +416,10 @@ class SketchEditor {
       case "paste":
         if (clipboard == null)
           return false;
+        final offset = pasteStep * (pastes + 1);
+        if (!SketchTransforms.paste(this, cast clipboard, offset, offset).ok) return false;
         pastes++;
-        return SketchTransforms.paste(this, cast clipboard, pasteStep * pastes, pasteStep * pastes).ok;
+        return true;
       default:
         var tool = SketchKeymap.toolFor(action);
         if (tool == null)

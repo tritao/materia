@@ -15,6 +15,7 @@ class PartInspector {
     for (node in session.sceneTree()) {
       // Solver seeds are not driving dimensions.
       if (node.kind == "point" || node.kind == "circle") continue;
+      if (cadkit.parametric.HxdSketch.dimensionField(node.kind) != null && session.isReferenceDimension(node.id)) continue;
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {

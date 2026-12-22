@@ -489,6 +489,13 @@ class HxdDocumentSession {
     return editField(constraintId, value.field, value.value);
   }
 
+  public function isReferenceDimension(id:String):Bool {
+    return switch inspectorRow(id, "reference")?.evaluatedValue {
+      case Boolean(true): true;
+      default: false;
+    }
+  }
+
   public function sketchDimensionValue(sketchId:String, constraintId:String, text:String,
       expectedRevision:Int):Result<Value, String> {
     final edit = try sketchDimensionEdit(sketchId, constraintId, text, expectedRevision);
@@ -506,13 +513,15 @@ class HxdDocumentSession {
       return Err("Unknown sketch dimension");
     final field = cadkit.parametric.HxdSketch.dimensionField(target.kind);
     if (field == null) return Err("Unknown sketch dimension");
+    if (isReferenceDimension(constraintId)) return Err("Reference dimensions are measured");
     final row = inspectorRow(constraintId, field);
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
     final input = DimensionInput.parse(text, field == "angle" ? ParameterKind.Angle : ParameterKind.Length, part.part.length_unit);
     if (input.error != null) return Err(input.error);
     if (input.name != null || input.expression != null) return Err("Use HXD to author named dimensions");
     if (field == "angle") return Ok({field:field, value:std.expression.Units.angle(input.canonical)});
-    if (input.canonical <= 0) return Err("A driving length must be positive");
+    if (cadkit.sketch.SketchConstraint.mustBePositive(target.kind) && input.canonical <= 0)
+      return Err("A driving length must be positive");
     return Ok({field:field, value:std.expression.Units.lengthMm(input.canonical)});
   }
 

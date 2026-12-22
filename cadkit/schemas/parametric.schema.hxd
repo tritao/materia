@@ -73,6 +73,7 @@ schema "part" {
     children = [
       "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
       "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
+      "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
       "angle", "collinear", "concentric", "symmetric", "pointSymmetric"
     ]
     field "plane" { type = "String" default = "XY" }
@@ -95,6 +96,7 @@ schema "part" {
   }
   block "arc" {
     labels = 0
+    field "construction" { type = "Bool" default = false }
     field "center" { type = "String" }
     field "start" { type = "String" }
     field "end" { type = "String" }
@@ -102,6 +104,7 @@ schema "part" {
   }
   block "circle" {
     labels = 0
+    field "construction" { type = "Bool" default = false }
     field "center" { type = "String" }
     field "radius" { type = "quantity:length" }
   }
@@ -127,19 +130,55 @@ schema "part" {
     labels = 0
     field "line" { type = "String" }
   }
+  block "horizontalDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "verticalDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "lineDistance" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "point" { type = "String" }
+    field "line" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "diameter" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "entity" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
+  block "arcLength" {
+    labels = 1
+    field "reference" { type = "Bool" default = false }
+    field "entity" { type = "String" }
+    field "length" { type = "quantity:length" }
+  }
   block "distance" {
     labels = 1
+    field "reference" { type = "Bool" default = false }
     field "start" { type = "String" }
     field "end" { type = "String" }
     field "length" { type = "quantity:length" }
   }
   block "radius" {
     labels = 1
+    field "reference" { type = "Bool" default = false }
     field "entity" { type = "String" }
     field "length" { type = "quantity:length" }
   }
   block "angle" {
     labels = 1
+    field "reference" { type = "Bool" default = false }
     field "first" { type = "String" }
     field "second" { type = "String" }
     field "angle" { type = "quantity:angle" }

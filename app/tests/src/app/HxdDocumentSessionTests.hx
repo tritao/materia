@@ -675,6 +675,146 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function drivingDimensions(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final original = part.current.source;
+    drawProfile(part, "line", -40, 4, -30, 8);
+    pickTool(part, "select");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    editor.selection.selectEntity("line0");
+    check(scene.sketchCommand("construction"), "make open line construction");
+    pickTool(part, "dimension");
+    editor.selection.clear();
+    sketchClick(part, -40, 4, 0.05);
+    sketchClick(part, -30, 8, 0.05);
+    check(scene.sketchKey("m") && scene.sketchKey("Enter"), "place horizontal distance");
+    final id = editor.selection.constraints()[0];
+    check(scene.sketchBeginDimensionEdit(id) && scene.sketchKey("1") && scene.sketchKey("2") && scene.sketchKey("Enter"),
+      "existing redundancy elsewhere does not turn a driving dimension into a measurement");
+    publishSketch(part);
+    final after = part.current.source;
+    check(after.indexOf("horizontalDistance") >= 0 && after.indexOf("length = 12mm") >= 0
+      && after.indexOf("reference = true") < 0, "persist driving horizontal distance");
+    check(session.document.undo() && part.current.source == original && session.document.redo(), "driving history");
+    final width = part.current.sceneTree().find(node -> node.kind == "horizontalDistance")
+      ?? throw new Exception("Missing width");
+    check(part.editDimension("a1", width.id, "-12", part.revision).unwrap()
+      && part.current.source.indexOf("length = -12mm") >= 0 && session.document.undo(), "signed driving distance");
+    pickTool(part, "select");
+    final select = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    select.selectEntity("d2");
+    check(scene.sketchCommand("copy") && scene.sketchCommand("paste"), "paste construction with dimension");
+    publishSketch(part);
+    check(part.beginSketch(), "reopen construction copy");
+    final sketch = scene.sketchDraftSnapshot() ?? throw new Exception("Missing pasted line");
+    check(sketch.entities().filter(e -> e.construction).length == 2
+      && sketch.constraints().filter(c -> c.kind == "horizontalDistance" && !c.reference).length == 2,
+      "copied construction and remapped dimensions");
+    part.cancelSketch();
+    final before = part.current.source;
+    pickTool(part, "select");
+    final toggle = (scene.sketchEditor() ?? throw new Exception("Missing editor")).selection;
+    toggle.selectEntity("d2");
+    check(scene.sketchKey("x") && part.applySketch().isErr() && part.current.source == before, "reject open contour");
+    check(scene.sketchUndo() && !part.applySketch().unwrap(), "undo rejected toggle without a project edit");
+
+    pickTool(part, "arc");
+    sketchClick(part, -35, -8, 0.05);
+    sketchClick(part, -32, -8, 0.05);
+    sketchClick(part, -35, -5, 0.05);
+    pickTool(part, "select");
+    final arcPick = (scene.sketchEditor() ?? throw new Exception("Missing arc editor")).selection;
+    arcPick.selectEntity("arc0");
+    check(scene.sketchKey("x") && scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "copy construction arc");
+    publishSketch(part);
+    check(part.beginSketch(), "reopen construction arcs");
+    final arcs = scene.sketchDraftSnapshot() ?? throw new Exception("Missing arcs");
+    check(arcs.entities().filter(e -> e.kind == "arc" && e.construction).length == 2, "pasted arcs remain construction");
+    part.cancelSketch();
+  }
+
+  static function dimensionsAndClipboard(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing lug");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    final source = part.current.source;
+    check(part.beginSketch() && scene.sketchKey("d"), "dimension shortcut");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing dimension editor");
+    function measure(kind:String, points:Array<String>, entities:Array<String>, mode:Int):Void {
+      editor.selection.clear();
+      for (id in points) editor.selection.selectPoint(id, true);
+      for (id in entities) editor.selection.selectEntity(id, true);
+      for (_ in 0...mode) check(scene.sketchKey("m"), "cycle dimension");
+      check(scene.sketchKey("Enter"), "place dimension");
+      final id = editor.selection.constraints()[0];
+      final item = editor.peek().constraints().find(c -> c.id == id) ?? throw new Exception("Missing " + kind);
+      check(item.kind == kind && item.reference && !scene.sketchBeginDimensionEdit(id), "measured " + kind);
+    }
+    measure("horizontalDistance", ["11", "13"], [], 1);
+    measure("verticalDistance", ["11", "13"], [], 2);
+    measure("lineDistance", ["14"], ["22"], 0);
+    measure("diameter", [], ["25"], 1);
+    measure("arcLength", [], ["24"], 2);
+    measure("angle", [], ["21", "22"], 0);
+    publishSketch(part);
+    final measured = part.current.source;
+    check(measured.indexOf("reference = true") >= 0 && session.document.undo() && part.current.source == source
+      && session.document.redo() && part.current.source == measured, "reference history");
+    drawProfile(part, "circle", -30, -5, -28, -5);
+    pickTool(part, "select");
+    final select = (scene.sketchEditor() ?? throw new Exception("Missing clipboard editor")).selection;
+    select.selectEntity("circle0");
+    check(scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "copy and paste a circle");
+    check(scene.sketchUndo() && scene.sketchRedo(), "paste is a local edit");
+    select.selectEntity("25");
+    check(scene.sketchKey("x"), "toggle existing circle");
+    publishSketch(part);
+    near(volume(part), initial + Math.PI * (64 - 8) * 12, "construction circle and two holes");
+    final edited = part.current.source;
+    check(edited.indexOf("construction = true") >= 0, "insert optional construction flag");
+    final path = std.process.Environment.temporaryDirectory().join("clipboard-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    check(loaded.current.source == edited && loaded.beginSketch(), "reopen clipboard sketch");
+    final reopened = session.scene;
+    final sketch = reopened.sketchDraftSnapshot() ?? throw new Exception("Missing clipboard sketch");
+    final refs = sketch.constraints().filter(c -> c.reference);
+    check(refs.length == 6 && !reopened.sketchKey("ctrl+v"), "reference flags survive and clipboard is draft-local");
+    for (c in refs) check(!reopened.sketchBeginDimensionEdit(c.id) && !reopened.sketchCommand("dimension", c.id + "=4"),
+      "reference remains read-only");
+    final copies = sketch.entities().filter(e -> e.kind == "circle" && e.id != "25");
+    check(copies.length == 2 && copies[0].first != copies[1].first, "independent circle identities");
+    for (circle in copies) check(sketch.constraints().find(c -> c.kind == "radius" && c.first == circle.id) != null,
+      "remap each radius");
+    final pose = reopened.sketchDraftSolution() ?? throw new Exception("Missing pasted pose");
+    near(pose.x(copies[1].first), -25, "clipboard offset");
+    near(pose.y(copies[1].first), 0, "clipboard offset y");
+    check(sketch.constraints().find(c -> c.kind == "fixed" && c.first == copies[1].first) == null, "paste omits fixed anchors");
+    final current = reopened.sketchEditor() ?? throw new Exception("Missing editor");
+    current.selection.selectEntity("25");
+    check(reopened.sketchCommand("construction"), "restore original contour");
+    publishSketch(loaded);
+    near(volume(loaded), initial - Math.PI * 8 * 12, "restore pin cut");
+    final diameter = refs.find(c -> c.kind == "diameter") ?? throw new Exception("Missing diameter");
+    check(!reopened.sketchBeginDimensionEdit(diameter.id) && !loaded.editingSketch
+      && loaded.editDimension("a1", diameter.id, "18", loaded.revision).isErr(), "reject measured edits outside the draft");
+    check(loaded.editDimension("a1", "42", "9", loaded.revision).unwrap() && loaded.beginSketch(), "change driving radius");
+    final updated = reopened.sketchDraftSolution() ?? throw new Exception("Missing updated pose");
+    near(updated.measured(diameter.id), 18, "diameter follows radius");
+    loaded.cancelSketch();
+  }
+
   static function tangentChain(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1165,6 +1305,8 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    dimensionsAndClipboard(root);
+    drivingDimensions(root);
     geometricConstraints(root);
     arcDraft(root, false);
     arcDraft(root, true);

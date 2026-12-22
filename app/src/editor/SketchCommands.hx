@@ -116,15 +116,14 @@ import haxeon.ui.core.UiKey;
     // Always available while sketching, even with nothing to undo: Ctrl+Z must not fall through to the document's undo, which would drop the draft.
     add("sketch.undo", "Undo", () -> app.scene.sketchUndo(), shared);
     add("sketch.redo", "Redo", () -> app.scene.sketchRedo(), shared);
-    // Keys with no button: copy and paste, and the staged Escape and Enter that tools use to end a gesture.
     add("sketch.look-at", "Look at sketch", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.lookAtSketch();
     });
     add("sketch.slice", "Slice: cut away the model in front of the sketch", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.toggleSlice();
     }, null, () -> app.perspectiveViewport != null && app.perspectiveViewport.isSliced());
-    add("sketch.copy", "Copy", () -> app.scene.sketchKey("ctrl+c"));
-    add("sketch.paste", "Paste", () -> app.scene.sketchKey("ctrl+v"));
+    simple("sketch.copy", "Copy", "copy");
+    simple("sketch.paste", "Paste", "paste");
     add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchKey("Escape"), shared);
     add("sketch.enter", "Finish the gesture", () -> app.scene.sketchKey("Enter"), shared);
   }
