@@ -175,7 +175,8 @@ class ToolpathKitTests {
       case _:
         throw 'an S-curve becomes two arcs, got ${curve.length} operations';
     }
-    var coverage = ToolpathCoreCoverage.run() + PrinterOpCoverage.run() + BeadSectionTests.run() + RuledPathTests.run();
+    var coverage = ToolpathCoreCoverage.run() + PrinterOpCoverage.run() + BeadSectionTests.run() + RuledPathTests.run()
+      + HotWireMaterialTests.run() + WireKerfTests.run();
     println('ToolpathKit tests passed (${24 + coverage} assertions)');
   }
 }
