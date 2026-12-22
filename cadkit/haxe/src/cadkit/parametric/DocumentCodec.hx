@@ -40,7 +40,7 @@ class DocumentCodec {
   public static inline var FORMAT:String = "cadkit.document";
   public static inline var VERSION:Int = 19;
 
-  public static function encode(document:Document):String return Json.print(toJsonValue(record(document)));
+  public static function encode(document:Document):String return Json.print(JsonValue.Object(record(document)));
 
   /** Encode `document` as a typed `@:wire` MessagePack binary payload. */
   public static function encodeBytes(document:Document):Bytes {
@@ -64,13 +64,24 @@ class DocumentCodec {
   public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Document
     return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate));
 
-  public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
+  public static function parseJson(text:String):Dynamic return fromJson(parseJsonValue(text));
 
-  /** Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order. */
-  public static function wireText(raw:Dynamic):String {
-    if ((raw is JsonValue)) return Json.print(cast raw);
-    return Json.print(toJsonValue(raw));
+  public static function parseJsonValue(text:String):JsonValue return switch Json.parse(text) {
+    case Ok(value): value;
+    case Err(error): throw new ParametricError('invalid JSON: $error');
+  };
+
+  public static function parseJsonObject(text:String):JsonObject {
+    var obj = parseJsonValue(text).asObject();
+    if (obj == null) throw new ParametricError("JSON payload must be an object");
+    return obj;
   }
+
+  /** Serialize a decoded JSON wire value directly via `Json.print`. */
+  public static function wireText(raw:JsonValue):String return Json.print(raw);
+
+  /** Serialize a decoded JSON wire object directly via `Json.print`. */
+  public static function wireObjectText(raw:JsonObject):String return Json.print(JsonValue.Object(raw));
 
   public static function toJsonValue(value:Dynamic):JsonValue
     return orderWireEnvelopes(materia.project.CanonicalJson.toJsonValue(value));
@@ -113,18 +124,11 @@ class DocumentCodec {
       result;
   };
 
-  static function asObject(value:Dynamic):Null<JsonObject> {
-    if (value == null) return null;
-    if ((value is JsonObject)) return cast value;
-    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
-    return toJsonValue(value).asObject();
-  }
-
   /**
-   * `document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,
+   * `document` as the JSON object `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,
    * which does not depend on how a JSON writer orders or spells it.
    */
-  public static function record(document:Document):Dynamic {
+  public static function record(document:Document):JsonObject {
     var encodedFeatures:Array<JsonValue> = [];
     for (index in 0...document.featureCount()) {
       var feature = document.featureAt(index);
@@ -159,138 +163,152 @@ class DocumentCodec {
       if (parameter.note != "") paramFields.push(new JsonField("note", JsonValue.Text(parameter.note)));
       encodedParameters.push(JsonValue.Object(JsonObject.of(paramFields)));
     }
-    var encodedElements:Array<Dynamic> = [];
+    var encodedElements:Array<JsonValue> = [];
     for (element in document.allElements()) {
-      var placement = encodePlacement(element.localPlacement);
-      var parent = element.placementParent == null ? null : encodeElementReference(element.placementParent);
+      var placement = JsonValue.Object(encodePlacement(element.localPlacement));
+      var parent = element.placementParent == null ? JsonValue.Null
+        : JsonValue.Object(encodeElementReference(element.placementParent));
+      var properties = JsonValue.List(encodeProperties(element.properties()));
       if (element.kind == "geometry") {
         var geometry:Feature = cast element.output;
-        encodedElements.push({
-          id: element.id.value,
-          name: element.name,
-          kind: element.kind,
-          output: geometry.id.toInt(),
-          placement: placement,
-          parent: parent,
-          properties: encodeProperties(element.properties())
-        });
+        encodedElements.push(JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(element.id.value)),
+          new JsonField("name", JsonValue.Text(element.name)),
+          new JsonField("kind", JsonValue.Text(element.kind)),
+          new JsonField("output", JsonValue.Integer(Int64.ofInt(geometry.id.toInt()))),
+          new JsonField("placement", placement),
+          new JsonField("parent", parent),
+          new JsonField("properties", properties)
+        ])));
       } else if (element.kind == "instance") {
         var instance:InstanceElement = cast element;
-        var overrides:Array<Dynamic> = [];
-        for (name in instance.overrideNames()) overrides.push({name: name, value: instance.typedOverrideValue(name)});
-        encodedElements.push({
-          id: element.id.value,
-          name: element.name,
-          kind: element.kind,
-          definition: instance.definitionId.value,
-          overrides: overrides,
-          placement: placement,
-          parent: parent,
-          properties: encodeProperties(element.properties())
-        });
+        var overrides:Array<JsonValue> = [];
+        for (name in instance.overrideNames()) overrides.push(JsonValue.Object(JsonObject.of([
+          new JsonField("name", JsonValue.Text(name)),
+          new JsonField("value", toJsonValue(instance.typedOverrideValue(name)))
+        ])));
+        encodedElements.push(JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(element.id.value)),
+          new JsonField("name", JsonValue.Text(element.name)),
+          new JsonField("kind", JsonValue.Text(element.kind)),
+          new JsonField("definition", JsonValue.Text(instance.definitionId.value)),
+          new JsonField("overrides", JsonValue.List(overrides)),
+          new JsonField("placement", placement),
+          new JsonField("parent", parent),
+          new JsonField("properties", properties)
+        ])));
       } else if (element.kind == "level") {
         var level:LevelElement = cast element;
-        encodedElements.push({
-          id: level.id.value,
-          name: level.name,
-          kind: level.kind,
-          elevation: level.elevation,
-          offset: level.offset,
-          relativeTo: level.relativeTo == null ? null : encodeElementReference(level.relativeTo),
-          placement: placement,
-          parent: parent,
-          properties: encodeProperties(element.properties())
-        });
+        encodedElements.push(JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(element.id.value)),
+          new JsonField("name", JsonValue.Text(element.name)),
+          new JsonField("kind", JsonValue.Text(element.kind)),
+          new JsonField("elevation", JsonValue.Number(level.elevation)),
+          new JsonField("offset", JsonValue.Number(level.offset)),
+          new JsonField("relativeTo",
+            level.relativeTo == null ? JsonValue.Null : JsonValue.Object(encodeElementReference(level.relativeTo))),
+          new JsonField("placement", placement),
+          new JsonField("parent", parent),
+          new JsonField("properties", properties)
+        ])));
       } else if (element.kind == ElementKind.ReferencePlane) {
         var datum:ReferencePlaneElement = cast element;
-        encodedElements.push({
-          id: datum.id.value,
-          name: datum.name,
-          kind: datum.kind,
-          plane: {
-            origin: encodeVector(datum.plane.origin),
-            xDirection: encodeVector(datum.plane.xDirection),
-            normal: encodeVector(datum.plane.normal)
-          },
-          placement: placement,
-          parent: parent,
-          properties: encodeProperties(element.properties())
-        });
+        encodedElements.push(JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(element.id.value)),
+          new JsonField("name", JsonValue.Text(element.name)),
+          new JsonField("kind", JsonValue.Text(element.kind)),
+          new JsonField("plane", JsonValue.Object(JsonObject.of([
+            new JsonField("origin", JsonValue.Object(encodeVector(datum.plane.origin))),
+            new JsonField("xDirection", JsonValue.Object(encodeVector(datum.plane.xDirection))),
+            new JsonField("normal", JsonValue.Object(encodeVector(datum.plane.normal)))
+          ]))),
+          new JsonField("placement", placement),
+          new JsonField("parent", parent),
+          new JsonField("properties", properties)
+        ])));
       } else if (element.kind == ElementKind.Object) {
-        encodedElements.push({
-          id: element.id.value,
-          name: element.name,
-          kind: element.kind,
-          placement: placement,
-          parent: parent,
-          properties: encodeProperties(element.properties())
-        });
+        encodedElements.push(JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(element.id.value)),
+          new JsonField("name", JsonValue.Text(element.name)),
+          new JsonField("kind", JsonValue.Text(element.kind)),
+          new JsonField("placement", placement),
+          new JsonField("parent", parent),
+          new JsonField("properties", properties)
+        ])));
       } else {
         throw new ParametricError("unsupported structural element kind: " + element.kind);
       }
     }
-    var encodedDefinitions:Array<Dynamic> = [];
+    var encodedDefinitions:Array<JsonValue> = [];
     for (definition in document.allDefinitions()) {
-      var inputs:Array<Dynamic> = [];
-      for (input in definition.inputs()) inputs.push({
-        name: input.name,
-        kind: input.kind,
-        unit: input.unit,
-        value: input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue,
-          input.kind, input.unit) : input.defaultValue,
-        allowedValues: input.allowedValues,
-        editedByUser: input.editedByUser
-      });
-      var outputs:Array<Dynamic> = [];
-      for (output in definition.outputs()) outputs.push({name: output.name, purpose: output.purpose});
-      var subgraph:Dynamic = null;
+      var inputs:Array<JsonValue> = [];
+      for (input in definition.inputs()) inputs.push(JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text(input.name)),
+        new JsonField("kind", JsonValue.Text(input.kind)),
+        new JsonField("unit", JsonValue.Text(input.unit)),
+        new JsonField("value", toJsonValue(input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue,
+          input.kind, input.unit) : input.defaultValue)),
+        new JsonField("allowedValues", input.allowedValues == null ? JsonValue.Null
+          : JsonValue.List([for (allowed in input.allowedValues) JsonValue.Text(allowed)])),
+        new JsonField("editedByUser", JsonValue.Bool(input.editedByUser))
+      ])));
+      var outputs:Array<JsonValue> = [];
+      for (output in definition.outputs()) outputs.push(JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text(output.name)),
+        new JsonField("purpose", JsonValue.Text(output.purpose))
+      ])));
+      var subgraph:JsonValue = JsonValue.Null;
       var graphPayload = definition.subgraph;
       if (graphPayload != null) {
-        var inputBindings:Array<Dynamic> = [];
-        for (input in definition.inputs()) inputBindings.push({
-          input: input.name,
-          parameter: graphPayload.parameterName(input.name)
-        });
-        var outputFeatures:Array<Dynamic> = [];
-        for (output in definition.outputs()) outputFeatures.push({
-          output: output.name,
-          feature: graphPayload.featureId(output.name)
-        });
-        subgraph = {graph: graphPayload.graph, inputBindings: inputBindings, outputFeatures: outputFeatures};
+        var inputBindings:Array<JsonValue> = [];
+        for (input in definition.inputs()) inputBindings.push(JsonValue.Object(JsonObject.of([
+          new JsonField("input", JsonValue.Text(input.name)),
+          new JsonField("parameter", JsonValue.Text(graphPayload.parameterName(input.name)))
+        ])));
+        var outputFeatures:Array<JsonValue> = [];
+        for (output in definition.outputs()) outputFeatures.push(JsonValue.Object(JsonObject.of([
+          new JsonField("output", JsonValue.Text(output.name)),
+          new JsonField("feature", JsonValue.Integer(Int64.ofInt(graphPayload.featureId(output.name))))
+        ])));
+        subgraph = JsonValue.Object(JsonObject.of([
+          new JsonField("graph", JsonValue.Text(graphPayload.graph)),
+          new JsonField("inputBindings", JsonValue.List(inputBindings)),
+          new JsonField("outputFeatures", JsonValue.List(outputFeatures))
+        ]));
       }
-      encodedDefinitions.push({
-        id: definition.id.value,
-        name: definition.name,
-        recipe: definition.recipe,
-        revision: definition.revision,
-        inputs: inputs,
-        outputs: outputs,
-        subgraph: subgraph,
-        properties: encodeProperties(definition.properties())
-      });
+      encodedDefinitions.push(JsonValue.Object(JsonObject.of([
+        new JsonField("id", JsonValue.Text(definition.id.value)),
+        new JsonField("name", JsonValue.Text(definition.name)),
+        new JsonField("recipe", JsonValue.Text(definition.recipe)),
+        new JsonField("revision", JsonValue.Integer(Int64.ofInt(definition.revision))),
+        new JsonField("inputs", JsonValue.List(inputs)),
+        new JsonField("outputs", JsonValue.List(outputs)),
+        new JsonField("subgraph", subgraph),
+        new JsonField("properties", JsonValue.List(encodeProperties(definition.properties())))
+      ])));
     }
     var output = document.outputFeatureOrNull();
-    var encodedRelationships:Array<Dynamic> = [];
-    for (relationship in document.allRelationships()) encodedRelationships.push({
-      id: relationship.id.value,
-      type: relationship.typeName,
-      source: encodeElementReference(relationship.source),
-      target: encodeElementReference(relationship.target),
-      properties: encodeProperties(relationship.properties())
-    });
-    return {
-      format: FORMAT,
-      version: VERSION,
-      lengthUnit: document.lengthUnit,
-      documentId: document.id.value,
-      implicitOutput: document.implicitOutputEnabled,
-      features: encodedFeatures,
-      parameters: encodedParameters,
-      definitions: encodedDefinitions,
-      elements: encodedElements,
-      relationships: encodedRelationships,
-      output: output == null ? null : output.id.toInt()
-    };
+    var encodedRelationships:Array<JsonValue> = [];
+    for (relationship in document.allRelationships()) encodedRelationships.push(JsonValue.Object(JsonObject.of([
+      new JsonField("id", JsonValue.Text(relationship.id.value)),
+      new JsonField("type", JsonValue.Text(relationship.typeName)),
+      new JsonField("source", JsonValue.Object(encodeElementReference(relationship.source))),
+      new JsonField("target", JsonValue.Object(encodeElementReference(relationship.target))),
+      new JsonField("properties", JsonValue.List(encodeProperties(relationship.properties())))
+    ])));
+    return JsonObject.of([
+      new JsonField("format", JsonValue.Text(FORMAT)),
+      new JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
+      new JsonField("lengthUnit", JsonValue.Text(document.lengthUnit)),
+      new JsonField("documentId", JsonValue.Text(document.id.value)),
+      new JsonField("implicitOutput", JsonValue.Bool(document.implicitOutputEnabled)),
+      new JsonField("features", JsonValue.List(encodedFeatures)),
+      new JsonField("parameters", JsonValue.List(encodedParameters)),
+      new JsonField("definitions", JsonValue.List(encodedDefinitions)),
+      new JsonField("elements", JsonValue.List(encodedElements)),
+      new JsonField("relationships", JsonValue.List(encodedRelationships)),
+      new JsonField("output", output == null ? JsonValue.Null : JsonValue.Integer(Int64.ofInt(output.id.toInt())))
+    ]);
   }
 
   /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */
@@ -364,7 +382,7 @@ class DocumentCodec {
         var featureType = stringField(record, "type");
         var codec = FeatureTypeRegistry.codec(featureType);
         if (codec == null) throw new ParametricError("unsupported feature type: " + featureType);
-        var feature = document.add(codec.decode(requiredField(record, "data"),
+        var feature = document.add(codec.decode(requiredObject(record, "data"),
           new FeatureCodecContext(document, remapDocumentId)));
         if (feature.serializationType() != featureType)
           throw new ParametricError('registered feature decoded as ${feature.serializationType()}, not $featureType');
@@ -614,7 +632,7 @@ class DocumentCodec {
     for (index in 0...feature.topologyReferenceCount()) {
       var reference = feature.topologyReferenceAt(index);
       if (reference.state != ReferenceState.Closed && !containsReference(excluded,
-        reference)) references.push(toJsonValue(encodeReference(reference)));
+        reference)) references.push(JsonValue.Object(encodeReference(reference)));
     }
 
     var doc = feature.document;
@@ -622,15 +640,16 @@ class DocumentCodec {
     return [
       new JsonField("id", JsonValue.Integer(Int64.ofInt(feature.id.toInt()))),
       new JsonField("type", JsonValue.Text(featureType)),
-      new JsonField("data", toJsonValue(registered.encode(feature, new FeatureCodecContext(doc)))),
+      new JsonField("data", JsonValue.Object(registered.encode(feature, new FeatureCodecContext(doc)))),
       new JsonField("references", JsonValue.List(references))
     ];
   }
 
-  private static function encodeElementReference(value:ElementReference):Dynamic return {
-    document: value.documentId.value,
-    element: value.elementId.value
-  };
+  private static function encodeElementReference(value:ElementReference):JsonObject
+    return JsonObject.of([
+      new JsonField("document", JsonValue.Text(value.documentId.value)),
+      new JsonField("element", JsonValue.Text(value.elementId.value))
+    ]);
 
   private static function decodeElementReference(value:JsonValue):ElementReference {
     var obj = value.asObject();
@@ -639,9 +658,13 @@ class DocumentCodec {
       new ElementId(stringField(obj, "element")));
   }
 
-  private static function encodePlacement(value:Placement):Dynamic {
+  private static function encodePlacement(value:Placement):JsonObject {
     var p = value.location.plane;
-    return {origin: encodeVector(p.origin), xDirection: encodeVector(p.xDirection), normal: encodeVector(p.normal)};
+    return JsonObject.of([
+      new JsonField("origin", JsonValue.Object(encodeVector(p.origin))),
+      new JsonField("xDirection", JsonValue.Object(encodeVector(p.xDirection))),
+      new JsonField("normal", JsonValue.Object(encodeVector(p.normal)))
+    ]);
   }
 
   private static function decodePlacement(value:JsonValue):Placement {
@@ -652,24 +675,31 @@ class DocumentCodec {
       decodeVector(requiredField(obj, "normal"))));
   }
 
-  private static function encodeProperties(values:Array<TypedProperty>):Array<Dynamic> {
-    var result:Array<Dynamic> = [];
+  private static function encodeProperties(values:Array<TypedProperty>):Array<JsonValue> {
+    var result:Array<JsonValue> = [];
     for (property in values) {
-      var value:Dynamic = property.value;
-      if ((value is PersistentReference)) {
-        var reference:PersistentReference = cast value;
-        value = {document: reference.documentId, targetType: reference.targetType, targetId: reference.targetId};
-      } else if ((value is Placement)) {
-        value = encodePlacement(cast value);
-      }
-      result.push({
-        name: property.name,
-        type: property.type,
-        unit: property.unit,
-        tokenDomain: property.tokenDomain,
-        metadata: property.metadata,
-        value: value
-      });
+      var raw:Dynamic = property.value;
+      var encoded:JsonValue = if ((raw is PersistentReference)) {
+        var reference:PersistentReference = cast raw;
+        JsonValue.Object(JsonObject.of([
+          new JsonField("document", JsonValue.Text(reference.documentId)),
+          new JsonField("targetType", JsonValue.Text(reference.targetType)),
+          new JsonField("targetId", JsonValue.Text(reference.targetId))
+        ]));
+      } else if ((raw is Placement)) {
+        JsonValue.Object(encodePlacement(cast raw));
+      } else {
+        toJsonValue(raw);
+      };
+      result.push(JsonValue.Object(JsonObject.of([
+        new JsonField("name", JsonValue.Text(property.name)),
+        new JsonField("type", JsonValue.Text(property.type)),
+        new JsonField("unit", property.unit == null ? JsonValue.Null : JsonValue.Text(property.unit)),
+        new JsonField("tokenDomain",
+          property.tokenDomain == null ? JsonValue.Null : JsonValue.Text(property.tokenDomain)),
+        new JsonField("metadata", toJsonValue(property.metadata)),
+        new JsonField("value", encoded)
+      ])));
     }
     return result;
   }
@@ -769,9 +799,11 @@ class DocumentCodec {
     return flag;
   }
 
-  private static function encodeReference(reference:TopologyReference):Dynamic {
-    return {kind: shapeKindName(reference.kind), fingerprint: encodeFingerprint(reference.fingerprintData())};
-  }
+  private static function encodeReference(reference:TopologyReference):JsonObject
+    return JsonObject.of([
+      new JsonField("kind", JsonValue.Text(shapeKindName(reference.kind))),
+      new JsonField("fingerprint", encodeFingerprint(reference.fingerprintData()))
+    ]);
 
   private static function containsReference(references:Array<TopologyReference>, candidate:TopologyReference):Bool {
     for (reference in references) if (reference == candidate) return true;
@@ -787,8 +819,8 @@ class DocumentCodec {
     TopologyReference.fromFingerprint(feature, kind, fingerprint);
   }
 
-  public static function encodeFingerprint(fingerprint:Null<TopologyFingerprint>):Dynamic {
-    if (fingerprint == null) return null;
+  public static function encodeFingerprint(fingerprint:Null<TopologyFingerprint>):JsonValue {
+    if (fingerprint == null) return JsonValue.Null;
     var fields:Array<JsonField> = [
       new JsonField("surface", JsonValue.Text(surfaceKindName(fingerprint.surfaceKind))),
       new JsonField("curve", JsonValue.Text(curveKindName(fingerprint.curveKind))),
@@ -811,8 +843,8 @@ class DocumentCodec {
     return JsonValue.Object(JsonObject.of(fields));
   }
 
-  public static function decodeFingerprint(record:Dynamic, kind:CadKit.ShapeKind):TopologyFingerprint {
-    var obj = asObject(record);
+  public static function decodeFingerprint(record:JsonValue, kind:CadKit.ShapeKind):TopologyFingerprint {
+    var obj = record.asObject();
     if (obj == null) throw new ParametricError("document fingerprint must be an object");
     var anchor = obj.string("anchor");
     if (kind == CadKit.ShapeKind.Edge && anchor != "midpoint" && anchor != "start")
@@ -831,9 +863,12 @@ class DocumentCodec {
       currentName(obj));
   }
 
-  private static function encodeVector(value:Vector):Dynamic {
-    return {x: value.x, y: value.y, z: value.z};
-  }
+  private static function encodeVector(value:Vector):JsonObject
+    return JsonObject.of([
+      new JsonField("x", JsonValue.Number(value.x)),
+      new JsonField("y", JsonValue.Number(value.y)),
+      new JsonField("z", JsonValue.Number(value.z))
+    ]);
 
   private static function decodeVector(value:JsonValue):Vector {
     var obj = value.asObject();

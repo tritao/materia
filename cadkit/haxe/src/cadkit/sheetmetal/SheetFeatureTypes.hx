@@ -14,6 +14,10 @@ import cadkit.sheetmetal.SheetFeatureRecord.SheetEdgeRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetFlangeRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetHemRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetRipRecord;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -45,9 +49,9 @@ class SheetFeatureTypes {
     return source;
   }
 
-  public static function wire(data:Dynamic):String return DocumentCodec.wireText(data);
+  public static function wire(data:JsonObject):String return DocumentCodec.wireObjectText(data);
 
-  public static function payload(encoded:String):Dynamic return DocumentCodec.parseJson(encoded);
+  public static function payload(encoded:String):JsonObject return DocumentCodec.parseJsonObject(encoded);
 
   public static function encodeEdge(edge:SheetEdgeReference):SheetEdgeRecord
     return {wall: edge.wall, identity: edge.identity};
@@ -68,9 +72,11 @@ private class SheetCodec implements FeatureCodec {
 
   public function type():String throw new ParametricError("sheet codec without a type");
 
-  public function encode(feature:Feature, context:FeatureCodecContext):Dynamic throw new ParametricError("unsupported");
+  public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+    throw new ParametricError("unsupported");
 
-  public function decode(data:Dynamic, context:FeatureCodecContext):Feature throw new ParametricError("unsupported");
+  public function decode(data:JsonObject, context:FeatureCodecContext):Feature
+    throw new ParametricError("unsupported");
 
   public function ownedReferences(feature:Feature):Array<TopologyReference> return [];
 
@@ -82,7 +88,7 @@ private class SheetBaseCodec extends SheetCodec {
 
   override public function type():String return "sheet-base";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var base = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(feature);
     if (base == null) throw new ParametricError("sheet-base has the wrong feature class");
     var data:SheetBaseRecord = {
@@ -96,7 +102,7 @@ private class SheetBaseCodec extends SheetCodec {
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetBaseRecord = switch JsonWire.decode<SheetBaseRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -116,7 +122,7 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
 
   override public function type():String return "sheet-edge-flange";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var flange = (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(feature);
     if (flange == null) throw new ParametricError("sheet-edge-flange has the wrong feature class");
     var data:SheetFlangeRecord = {
@@ -142,7 +148,7 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetFlangeRecord = switch JsonWire.decode<SheetFlangeRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -173,7 +179,7 @@ private class SheetHemCodec extends SheetCodec {
 
   override public function type():String return "sheet-hem";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var hem = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(feature);
     if (hem == null) throw new ParametricError("sheet-hem has the wrong feature class");
     var data:SheetHemRecord = {
@@ -188,7 +194,7 @@ private class SheetHemCodec extends SheetCodec {
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetHemRecord = switch JsonWire.decode<SheetHemRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -208,14 +214,14 @@ private class SheetRipCodec extends SheetCodec {
 
   override public function type():String return "sheet-rip";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var rip = (cast SheetRipFeature:Class<SheetRipFeature>).downcast(feature);
     if (rip == null) throw new ParametricError("sheet-rip has the wrong feature class");
     var data:SheetRipRecord = {source: context.featureId(rip.source), bend: rip.bend};
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetRipRecord = switch JsonWire.decode<SheetRipRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -229,7 +235,7 @@ private class SheetCornerCodec extends SheetCodec {
 
   override public function type():String return "sheet-corner";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var corner = (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(feature);
     if (corner == null) throw new ParametricError("sheet-corner has the wrong feature class");
     var data:SheetCornerRecord = {
@@ -245,7 +251,7 @@ private class SheetCornerCodec extends SheetCodec {
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetCornerRecord = switch JsonWire.decode<SheetCornerRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -266,7 +272,7 @@ private class SheetCutCodec extends SheetCodec {
 
   override public function type():String return "sheet-cut";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var cut = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(feature);
     if (cut == null) throw new ParametricError("sheet-cut has the wrong feature class");
     var data:SheetCutRecord = {
@@ -278,7 +284,7 @@ private class SheetCutCodec extends SheetCodec {
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
     var data:SheetCutRecord = switch JsonWire.decode<SheetCutRecord>(SheetFeatureTypes.wire(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
@@ -297,20 +303,23 @@ private class SheetHolesCodec extends SheetCodec {
 
   override public function type():String return "sheet-holes";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var drilled = (cast SheetHolesFeature:Class<SheetHolesFeature>).downcast(feature);
     if (drilled == null) throw new ParametricError("sheet-holes has the wrong feature class");
     var specs:Array<cadkit.parametric.HoleSpec> = drilled.holes;
-    return {source: context.featureId(drilled.source), holes: DocumentCodec.parseJson(JsonWire.encode(specs))};
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drilled.source)))),
+      new JsonField("holes", DocumentCodec.parseJsonValue(JsonWire.encode(specs)))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
     var specs:Array<cadkit.parametric.HoleSpec> =
       switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(DocumentCodec.wireText(context.field(data, "holes"))) {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };
-    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, context.number(data, "source").toInt(),
+    return new SheetHolesFeature(SheetFeatureTypes.sheetSource(context, context.integer(data, "source"),
       "holes"), specs);
   }
 

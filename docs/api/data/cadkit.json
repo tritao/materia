@@ -7096,11 +7096,30 @@
        "static": true
       },
       {
+       "name": "parseJsonValue",
+       "kind": "method",
+       "signature": "(text:String):JsonValue",
+       "static": true
+      },
+      {
+       "name": "parseJsonObject",
+       "kind": "method",
+       "signature": "(text:String):JsonObject",
+       "static": true
+      },
+      {
        "name": "wireText",
        "kind": "method",
-       "signature": "(raw:Dynamic):String",
+       "signature": "(raw:JsonValue):String",
        "static": true,
-       "doc": "Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order."
+       "doc": "Serialize a decoded JSON wire value directly via `Json.print`."
+      },
+      {
+       "name": "wireObjectText",
+       "kind": "method",
+       "signature": "(raw:JsonObject):String",
+       "static": true,
+       "doc": "Serialize a decoded JSON wire object directly via `Json.print`."
       },
       {
        "name": "toJsonValue",
@@ -7117,9 +7136,9 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(document:Document):Dynamic",
+       "signature": "(document:Document):JsonObject",
        "static": true,
-       "doc": "`document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,\nwhich does not depend on how a JSON writer orders or spells it."
+       "doc": "`document` as the JSON object `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,\nwhich does not depend on how a JSON writer orders or spells it."
       },
       {
        "name": "definitionRecipes",
@@ -7144,13 +7163,13 @@
       {
        "name": "encodeFingerprint",
        "kind": "method",
-       "signature": "(fingerprint:Null<TopologyFingerprint>):Dynamic",
+       "signature": "(fingerprint:Null<TopologyFingerprint>):JsonValue",
        "static": true
       },
       {
        "name": "decodeFingerprint",
        "kind": "method",
-       "signature": "(record:Dynamic, kind:ShapeKind):TopologyFingerprint",
+       "signature": "(record:JsonValue, kind:ShapeKind):TopologyFingerprint",
        "static": true
       },
       {
@@ -8884,13 +8903,13 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(feature:Feature, context:FeatureCodecContext):Dynamic",
-       "doc": "The feature's own data, as plain JSON values. Dependencies are saved by feature id (`context.featureId`)."
+       "signature": "(feature:Feature, context:FeatureCodecContext):JsonObject",
+       "doc": "The feature's own data, as a JSON object payload. Dependencies are saved by feature id (`context.featureId`)."
       },
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(data:Dynamic, context:FeatureCodecContext):Feature",
+       "signature": "(data:JsonObject, context:FeatureCodecContext):Feature",
        "doc": "A new, unattached feature from `data`. Dependencies are earlier features (`context.feature`). Throw on bad data."
       },
       {
@@ -8920,56 +8939,85 @@
        "doc": "`remapDocument` maps a saved document id to the one being decoded into (a clone gets a new id)."
       },
       {
+       "name": "resolveElementReference",
+       "kind": "method",
+       "signature": "(documentId:String, elementId:String):ElementReference"
+      },
+      {
        "name": "encodeElementReference",
        "kind": "method",
-       "signature": "(value:ElementReference):Dynamic"
+       "signature": "(value:ElementReference):JsonObject"
       },
       {
        "name": "decodeElementReference",
        "kind": "method",
-       "signature": "(value:Dynamic):ElementReference"
+       "signature": "(value:JsonValue):ElementReference"
       },
       {
        "name": "has",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Bool",
+       "signature": "(record:JsonObject, name:String):Bool",
        "doc": "Whether a payload object has a field named `name` (even if null)."
       },
       {
        "name": "optionalField",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<JsonValue>",
+       "signature": "(record:JsonObject, name:String):Null<JsonValue>",
        "doc": "An optional field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalString",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<String>",
+       "signature": "(record:JsonObject, name:String):Null<String>",
        "doc": "An optional string field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalNumber",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<Float>",
+       "signature": "(record:JsonObject, name:String):Null<Float>",
        "doc": "An optional number field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalBool",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String, fallback:Bool = false):Bool",
+       "signature": "(record:JsonObject, name:String, fallback:Bool = false):Bool",
        "doc": "An optional boolean field of a payload object, or `fallback` when absent or JSON null."
       },
       {
        "name": "optionalArray",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<Array<Dynamic>>",
+       "signature": "(record:JsonObject, name:String):Null<Array<JsonValue>>",
        "doc": "An optional array field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "array",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Array<Dynamic>",
+       "signature": "(record:JsonObject, name:String):Array<JsonValue>",
        "doc": "A required array field of a payload object."
+      },
+      {
+       "name": "object",
+       "kind": "method",
+       "signature": "(record:JsonObject, name:String):JsonObject",
+       "doc": "A required object field of a payload object."
+      },
+      {
+       "name": "requireObject",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):JsonObject",
+       "doc": "Requires `value` to be a JSON object."
+      },
+      {
+       "name": "stringValue",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):String",
+       "doc": "Requires `value` to be a string."
+      },
+      {
+       "name": "integerValue",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):Int",
+       "doc": "Requires `value` to be a finite whole-number integer."
       },
       {
        "name": "feature",
@@ -8986,53 +9034,53 @@
       {
        "name": "encodeVector",
        "kind": "method",
-       "signature": "(value:Vector):Dynamic"
+       "signature": "(value:Vector):JsonObject"
       },
       {
        "name": "decodeVector",
        "kind": "method",
-       "signature": "(value:Dynamic):Vector"
+       "signature": "(value:JsonValue):Vector"
       },
       {
        "name": "number",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Float",
+       "signature": "(record:JsonObject, name:String):Float",
        "doc": "A required finite number field of a payload object."
       },
       {
        "name": "string",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):String",
+       "signature": "(record:JsonObject, name:String):String",
        "doc": "A required string field of a payload object."
       },
       {
        "name": "integer",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Int",
+       "signature": "(record:JsonObject, name:String):Int",
        "doc": "A required whole-number field of a payload object."
       },
       {
        "name": "boolean",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Bool",
+       "signature": "(record:JsonObject, name:String):Bool",
        "doc": "A required boolean field of a payload object."
       },
       {
        "name": "field",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Dynamic",
+       "signature": "(record:JsonObject, name:String):JsonValue",
        "doc": "A required field of a payload object, whatever its type."
       },
       {
        "name": "encodeSelection",
        "kind": "method",
-       "signature": "(selection:Null<SelectionRecipe>):Dynamic",
+       "signature": "(selection:Null<SelectionRecipe>):JsonValue",
        "doc": "A face or edge selection rule as saved."
       },
       {
        "name": "decodeSelection",
        "kind": "method",
-       "signature": "(record:Dynamic):SelectionRecipe"
+       "signature": "(value:JsonValue):SelectionRecipe"
       }
      ]
     },
@@ -19028,13 +19076,13 @@
       {
        "name": "wire",
        "kind": "method",
-       "signature": "(data:Dynamic):String",
+       "signature": "(data:JsonObject):String",
        "static": true
       },
       {
        "name": "payload",
        "kind": "method",
-       "signature": "(encoded:String):Dynamic",
+       "signature": "(encoded:String):JsonObject",
        "static": true
       },
       {

@@ -13,6 +13,10 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.TimelineModel;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.features.BlockFeature;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** A feature type defined outside CadKit: a vertical drill at the source's origin corner, `depth` deep. */
 class CornerDrillFeature extends Feature {
@@ -62,19 +66,19 @@ class CornerDrillCodec implements FeatureCodec {
 
   public function type():String return "test-corner-drill";
 
-  public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var drill:CornerDrillFeature = cast feature;
-    return {
-      source: context.featureId(drill.source),
-      radius: drill.radius.value,
-      depth: drill.depth.value,
-      note: drill.note
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drill.source)))),
+      new JsonField("radius", JsonValue.Number(drill.radius.value)),
+      new JsonField("depth", JsonValue.Number(drill.depth.value)),
+      new JsonField("note", JsonValue.Text(drill.note))
+    ]);
   }
 
-  public function decode(data:Dynamic,
-      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(context.number(data,
-    "source").toInt()),
+  public function decode(data:JsonObject,
+      context:FeatureCodecContext):Feature return new CornerDrillFeature(context.feature(context.integer(data,
+    "source")),
     context.number(data, "radius"),
     context.number(data, "depth"),
     context.string(data, "note"));
