@@ -1,5 +1,6 @@
 package robotkit.model;
 
+import materia.hardware.JointLimitSpecs.JointLimitsSpec;
 import robotkit.model.EngineeringAssumptions.QuantityAssumption;
 
 class JointLimits {
@@ -91,4 +92,46 @@ class JointLimits {
     if (!Math.isFinite(overtravel) || overtravel < 0.0) return "overtravel must be finite and non-negative";
     return null;
   }
+
+  public static function fromSpec(spec:JointLimitsSpec):JointLimits {
+    if (!Math.isFinite(spec.lower) || !Math.isFinite(spec.upper)) throw "Joint limits lower/upper must be finite";
+    if (spec.velocity != null && !Math.isFinite(spec.velocity)) throw "Joint velocity limit must be finite";
+    if (spec.effort != null && !Math.isFinite(spec.effort)) throw "Joint effort limit must be finite";
+    if (spec.maxAcceleration != null && (!Math.isFinite(spec.maxAcceleration)
+      || spec.maxAcceleration < 0.0)) throw "Joint maxAcceleration must be finite and non-negative";
+    var result = new JointLimits(spec.lower, spec.upper, spec.velocity, spec.effort, spec.maxAcceleration);
+    if (spec.jerk != null) result.setJerk(spec.jerk.maximum, spec.jerk.source);
+    if (spec.assumptions != null) {
+      for (item in spec.assumptions) {
+        if (item.quantity == null || item.quantity.trim().length == 0 || item.label == null
+          || item.label.trim().length == 0) throw "Engineering assumptions need a quantity and a label";
+        EngineeringAssumptions.add(result.assumptions, item.quantity, item.label);
+      }
+    }
+    if (spec.velocityLimiter != null) result.velocityLimiter = spec.velocityLimiter;
+    if (spec.rackingTolerance != null) {
+      if (!Math.isFinite(spec.rackingTolerance)
+        || spec.rackingTolerance < 0.0) throw "Joint rackingTolerance must be finite and non-negative";
+      result.rackingTolerance = spec.rackingTolerance;
+    }
+    if (spec.overtravel != null) {
+      if (!Math.isFinite(spec.overtravel)
+        || spec.overtravel < 0.0) throw "Joint overtravel must be finite and non-negative";
+      result.overtravel = spec.overtravel;
+    }
+    return result;
+  }
+
+  public function toSpec():JointLimitsSpec return {
+    lower: lower,
+    upper: upper,
+    velocity: velocity,
+    effort: effort,
+    maxAcceleration: maxAcceleration,
+    jerk: maxJerk != null ? {maximum: requireJerk(), source: jerkSource} : null,
+    assumptions: assumptions.length > 0 ? assumptions.copy() : null,
+    velocityLimiter: velocityLimiter != "" ? velocityLimiter : null,
+    rackingTolerance: rackingTolerance > 0.0 ? rackingTolerance : null,
+    overtravel: overtravel > 0.0 ? overtravel : null
+  };
 }

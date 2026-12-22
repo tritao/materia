@@ -1,5 +1,7 @@
 package robotkit.model;
 
+import materia.hardware.ProcessVelocityDriveSpec;
+
 /** Analog process channels selecting a signed velocity for one continuous joint. */
 class ProcessVelocityDrive {
   public final speedChannel:String;
@@ -16,4 +18,13 @@ class ProcessVelocityDrive {
     this.directionChannel = directionChannel;
     this.radiansPerSpeedUnit = radiansPerSpeedUnit;
   }
+
+  public static function fromSpec(spec:ProcessVelocityDriveSpec):ProcessVelocityDrive
+    return new ProcessVelocityDrive(spec.speedChannel, spec.directionChannel, spec.radiansPerSpeedUnit);
+
+  public function toSpec():ProcessVelocityDriveSpec return {
+    speedChannel: speedChannel,
+    directionChannel: directionChannel,
+    radiansPerSpeedUnit: radiansPerSpeedUnit
+  };
 }

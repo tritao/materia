@@ -1,22 +1,15 @@
 package robotkit.model;
 
+import materia.hardware.ElasticSpecs.ElasticClearanceSpec;
+import materia.hardware.ElasticSpecs.ElasticNetworkSpec;
+import materia.hardware.ElasticSpecs.ElasticSpanSpec;
+import materia.hardware.ElasticSpecs.ElasticTermSpec;
 import robotkit.model.EngineeringAssumptions.QuantityAssumption;
 
 /** One free span's axial spring and displacement coordinates, entirely in SI units. */
-typedef ElasticSpan = {
-  var stiffness:Float;
-  var terms:Array<ElasticTerm>;
-}
-
-typedef ElasticTerm = {
-  var joint:String;
-  var coefficient:Float;
-}
-
-typedef ElasticClearance = {
-  var joint:String;
-  var allowance:Float;
-}
+typedef ElasticSpan = ElasticSpanSpec;
+typedef ElasticTerm = ElasticTermSpec;
+typedef ElasticClearance = ElasticClearanceSpec;
 
 /** Derived span energies; listed motion couplings supply no additional elastic spring. */
 class ElasticNetwork {
@@ -31,6 +24,27 @@ class ElasticNetwork {
     this.couplings = couplings;
     this.spans = spans;
   }
+
+  public static function fromSpec(spec:ElasticNetworkSpec):ElasticNetwork {
+    var network = new ElasticNetwork(spec.id, spec.couplings.copy(), spec.spans);
+    if (spec.assumptions != null) {
+      for (item in spec.assumptions) {
+        if (item.quantity == null || item.quantity.trim().length == 0 || item.label == null
+          || item.label.trim().length == 0) throw "Engineering assumptions need a quantity and a label";
+        EngineeringAssumptions.add(network.assumptions, item.quantity, item.label);
+      }
+    }
+    if (spec.clearances != null) network.clearances = spec.clearances.copy();
+    return network;
+  }
+
+  public function toSpec():ElasticNetworkSpec return {
+    id: id,
+    couplings: couplings.copy(),
+    spans: spans,
+    assumptions: assumptions.length > 0 ? assumptions.copy() : null,
+    clearances: clearances.length > 0 ? clearances.copy() : null
+  };
 
   public function validate(joints:Array<Joint>, motion:Array<JointCoupling>):Void {
     if (id == null

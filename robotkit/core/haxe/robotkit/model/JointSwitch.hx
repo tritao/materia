@@ -1,5 +1,8 @@
 package robotkit.model;
 
+import materia.hardware.JointSwitchSpec;
+import materia.hardware.JointSwitchSpec.SwitchRole;
+
 /** A physical home or limit switch, expressed in the monitored joint's SI coordinate. */
 class JointSwitch {
   public final id:String;
@@ -62,4 +65,35 @@ class JointSwitch {
     this.seed = seed;
     this.limitOnceReferenced = limitOnceReferenced;
   }
+
+  public static function fromSpec(spec:JointSwitchSpec):JointSwitch return new JointSwitch(spec.id,
+    spec.joint,
+    spec.frameId,
+    switch spec.role {
+      case Home: "home";
+      case Limit: "limit";
+    },
+      spec.side,
+      spec.trip,
+      spec.hysteresis,
+      spec.repeatability,
+      spec.seed,
+      spec.driveJoint,
+      spec.homeAfter,
+      spec.limitOnceReferenced == true);
+
+  public function toSpec():JointSwitchSpec return {
+    id: id,
+    joint: joint,
+    frameId: frameId,
+    role: role == "home" ? SwitchRole.Home : SwitchRole.Limit,
+    side: side,
+    trip: trip,
+    hysteresis: hysteresis,
+    repeatability: repeatability,
+    seed: seed,
+    driveJoint: driveJoint,
+    homeAfter: homeAfter.length > 0 ? homeAfter.copy() : null,
+    limitOnceReferenced: limitOnceReferenced ? true : null
+  };
 }

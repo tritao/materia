@@ -1,10 +1,7 @@
 package robotkit.model;
 
 /** An assumption names the quantity it affects, so findings report only relevant inputs. */
-typedef QuantityAssumption = {
-  var quantity:String;
-  var label:String;
-}
+typedef QuantityAssumption = materia.hardware.HardwareAssumption.QuantityAssumption;
 
 class EngineeringAssumptions {
   public static function add(values:Array<QuantityAssumption>, quantity:String, label:String):Void {

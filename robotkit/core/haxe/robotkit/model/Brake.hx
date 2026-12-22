@@ -1,5 +1,8 @@
 package robotkit.model;
 
+import materia.hardware.MotorBrakeSpec;
+import materia.hardware.MotorBrakeSpec.JointBrakeSpec;
+
 /** Spring-applied brake on a motor joint. Effort and delays describe the physical device;
  * release timeout and feedback age describe the controller's admission policy. */
 class Brake {
@@ -40,4 +43,29 @@ class Brake {
     this.releaseTimeoutMs = releaseTimeoutMs;
     this.feedbackMaxAgeMs = feedbackMaxAgeMs;
   }
+
+  public static function fromSpec(joint:String, spec:MotorBrakeSpec):Brake return new Brake(spec.id,
+    joint,
+    spec.releaseChannel,
+    spec.releasedSensor,
+    spec.holdingEffort,
+    spec.releaseDelay,
+    spec.applicationDelay,
+    spec.releaseTimeoutMs,
+    spec.feedbackMaxAgeMs);
+
+  public function toSpec():MotorBrakeSpec return {
+    id: id,
+    releaseChannel: releaseChannel,
+    releasedSensor: releasedSensor,
+    holdingEffort: holdingEffort,
+    releaseDelay: releaseDelay,
+    applicationDelay: applicationDelay,
+    releaseTimeoutMs: releaseTimeoutMs,
+    feedbackMaxAgeMs: feedbackMaxAgeMs
+  };
+
+  public static function fromJointSpec(spec:JointBrakeSpec):Brake return fromSpec(spec.joint, spec.brake);
+
+  public function toJointSpec():JointBrakeSpec return {joint: joint, brake: toSpec()};
 }

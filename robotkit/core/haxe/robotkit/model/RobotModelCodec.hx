@@ -2,15 +2,20 @@ package robotkit.model;
 
 import collisionkit.CollisionGeometry;
 import materia.assembly.PositionStiffness;
+import materia.hardware.ActuatorDriveSpec;
+import materia.hardware.ContactSurfaceSpec.ContactFilter;
+import materia.hardware.ContactSurfaceSpec.SurfaceResponseSpec;
+import materia.hardware.ElasticSpecs.ComplianceSpringSpec;
+import materia.hardware.ElasticSpecs.ElasticNetworkSpec;
+import materia.hardware.EncoderSpec;
+import materia.hardware.HardwareAssumption.QuantityAssumption;
+import materia.hardware.JointLimitSpecs.JointLimitsSpec;
+import materia.hardware.JointSwitchSpec;
+import materia.hardware.MotorBrakeSpec.JointBrakeSpec;
+import materia.hardware.ProcessVelocityDriveSpec;
 import robotkit.model.ActuatorDrive;
-import robotkit.model.ActuatorDrive.HydraulicDrive;
-import robotkit.model.ActuatorDrive.PneumaticDrive;
-import robotkit.model.ActuatorDrive.ServoDrive;
-import robotkit.model.ActuatorDrive.StepperDrive;
 import robotkit.model.CollisionShape;
 import robotkit.model.CollisionShape.ContactSurface;
-import robotkit.model.CylinderDriveRecord;
-import robotkit.model.CylinderDriveRecord.CylinderControlRecord;
 import robotkit.model.ProcessVelocityDrive;
 import robotkit.model.Transmission;
 import std.bytes.Bytes;
@@ -306,80 +311,16 @@ class RobotModelCodec {
           new JsonField("surface", encodeSurface(pair.surface))
         ])]))];
     if (model.elasticNetworks.length > 0) docFields.push(new JsonField("elasticNetworks",
-      JsonValue.List([for (network in model.elasticNetworks) jsonObj([
-        new JsonField("id", JsonValue.Text(network.id)),
-        new JsonField("couplings", stringsJson(network.couplings)),
-        new JsonField("spans", JsonValue.List([for (span in network.spans) jsonObj([
-          new JsonField("stiffness", JsonValue.Number(span.stiffness)),
-          new JsonField("terms", JsonValue.List([for (term in span.terms) jsonObj([
-            new JsonField("joint", JsonValue.Text(term.joint)),
-            new JsonField("coefficient", JsonValue.Number(term.coefficient))
-          ])]))
-        ])])),
-        new JsonField("assumptions", encodeAssumptions(network.assumptions)),
-        new JsonField("clearances", JsonValue.List([for (clearance in network.clearances) jsonObj([
-          new JsonField("joint", JsonValue.Text(clearance.joint)),
-          new JsonField("allowance", JsonValue.Number(clearance.allowance))
-        ])]))
-      ])])));
+      JsonValue.List([for (network in model.elasticNetworks) wireJson(JsonWire.encode(network.toSpec()))])));
     // Written only when there are some, so models without encoders keep their bytes.
     if (model.encoders.length > 0) docFields.push(new JsonField("encoders",
-      JsonValue.List([for (encoder in model.encoders) encodeEncoder(encoder)])));
+      JsonValue.List([for (encoder in model.encoders) wireJson(JsonWire.encode(encoder.toSpec()))])));
     // Additive metadata: models without switches retain their existing encoded shape.
     if (model.switches.length > 0) docFields.push(new JsonField("switches",
-      JsonValue.List([for (contact in model.switches) {
-        var encoded:Array<JsonField> = [
-          new JsonField("id", JsonValue.Text(contact.id)),
-          new JsonField("joint", JsonValue.Text(contact.joint)),
-          new JsonField("frame", JsonValue.Text(contact.frameId)),
-          new JsonField("role", JsonValue.Text(contact.role)),
-          new JsonField("side", JsonValue.Integer(Int64.ofInt(contact.side))),
-          new JsonField("trip", JsonValue.Number(contact.trip)),
-          new JsonField("hysteresis", JsonValue.Number(contact.hysteresis)),
-          new JsonField("repeatability", JsonValue.Number(contact.repeatability)),
-          new JsonField("seed", JsonValue.Integer(Int64.ofInt(contact.seed)))
-        ];
-        if (contact.driveJoint != null) encoded.push(new JsonField("driveJoint", JsonValue.Text(contact.driveJoint)));
-        if (contact.homeAfter.length > 0) encoded.push(new JsonField("homeAfter", stringsJson(contact.homeAfter)));
-        if (contact.limitOnceReferenced) encoded.push(new JsonField("limitOnceReferenced", JsonValue.Bool(true)));
-        jsonObj(encoded);
-      }])));
+      JsonValue.List([for (contact in model.switches) wireJson(JsonWire.encode(contact.toSpec()))])));
     if (model.brakes.length > 0) docFields.push(new JsonField("brakes",
-      JsonValue.List([for (brake in model.brakes) jsonObj([
-        new JsonField("id", JsonValue.Text(brake.id)),
-        new JsonField("joint", JsonValue.Text(brake.joint)),
-        new JsonField("releaseChannel", JsonValue.Text(brake.releaseChannel)),
-        new JsonField("releasedSensor", JsonValue.Text(brake.releasedSensor)),
-        new JsonField("holdingEffort", JsonValue.Number(brake.holdingEffort)),
-        new JsonField("releaseDelay", JsonValue.Number(brake.releaseDelay)),
-        new JsonField("applicationDelay", JsonValue.Number(brake.applicationDelay)),
-        new JsonField("releaseTimeoutMs", JsonValue.Integer(Int64.ofInt(brake.releaseTimeoutMs))),
-        new JsonField("feedbackMaxAgeMs", JsonValue.Integer(Int64.ofInt(brake.feedbackMaxAgeMs)))
-      ])])));
+      JsonValue.List([for (brake in model.brakes) wireJson(JsonWire.encode(brake.toJointSpec()))])));
     return Bytes.ofString(Json.print(jsonObj(docFields)));
-  }
-
-  static function encodeEncoder(encoder:Encoder):JsonValue {
-    var fields:Array<JsonField> = [
-      new JsonField("id", JsonValue.Text(encoder.id)),
-      new JsonField("joint", JsonValue.Text(encoder.joint)),
-      new JsonField("kind", JsonValue.Text(encoder.kind)),
-      new JsonField("countsPerUnit", JsonValue.Number(encoder.countsPerUnit))
-    ];
-    if (encoder.index) fields.push(new JsonField("index", JsonValue.Bool(true)));
-    return jsonObj(fields);
-  }
-
-  static function readEncoder(record:JsonObject):Encoder {
-    var kind = text(record, "kind");
-    if (kind != EncoderKind.Incremental && kind != EncoderKind.Absolute) throw 'Unsupported encoder kind $kind';
-    var counts = number(record, "countsPerUnit");
-    if (!(counts > 0.0)) throw "Encoder countsPerUnit must be positive";
-    return new Encoder(text(record, "id"),
-      text(record, "joint"),
-      kind,
-      counts,
-      record.has("index") && record.bool("index") == true);
   }
 
   public static function decode(bytes:Bytes):RobotModel {
@@ -430,39 +371,8 @@ class RobotModelCodec {
       if (parent == null || child == null) throw 'Joint $id references an unknown link';
       var joint = model.addJoint(new Joint(text(record,
         "name"), readJointType(text(record, "type")), parent, child, id));
-      var limits = requiredObject(record, "limits");
-      var maxAcceleration = nullableNumber(limits, "maxAcceleration");
-      joint.limits = new JointLimits(number(limits, "lower"),
-        number(limits, "upper"),
-        nullableNumber(limits, "velocity"),
-        nullableNumber(limits, "effort"),
-        maxAcceleration);
-      if (record.has("mechanicalLimits")) {
-        var mechanical = requiredObject(record, "mechanicalLimits");
-        var mechLimits = new JointLimits(number(mechanical, "lower"),
-          number(mechanical, "upper"),
-          nullableNumber(mechanical, "velocity"),
-          nullableNumber(mechanical, "effort"),
-          nullableNumber(mechanical, "maxAcceleration"));
-        joint.mechanicalLimits = mechLimits;
-        if (mechanical.has("rackingTolerance")) mechLimits.rackingTolerance = number(mechanical, "rackingTolerance");
-        if (mechanical.has("overtravel")) mechLimits.overtravel = number(mechanical, "overtravel");
-        if (mechanical.has("velocityLimiter")) mechLimits.velocityLimiter = text(mechanical, "velocityLimiter");
-        if (mechanical.has("jerk")) {
-          var jerk = requiredObject(mechanical, "jerk");
-          mechLimits.setJerk(number(jerk, "maximum"), text(jerk, "source"));
-        }
-        mechLimits.assumptions = readAssumptions(mechanical);
-      }
-      if (limits.has("jerk")) {
-        var jerk = requiredObject(limits, "jerk");
-        joint.limits.setJerk(number(jerk, "maximum"), text(jerk, "source"));
-      }
-      joint.limits.assumptions = readAssumptions(limits);
-      if (limits.has("velocityLimiter")) joint.limits.velocityLimiter = text(limits, "velocityLimiter");
-      // Written only when a joint has overtravel.
-      if (limits.has("rackingTolerance")) joint.limits.rackingTolerance = number(limits, "rackingTolerance");
-      if (limits.has("overtravel")) joint.limits.overtravel = number(limits, "overtravel");
+      joint.limits = decodeLimits(required(record, "limits"));
+      if (record.has("mechanicalLimits")) joint.mechanicalLimits = decodeLimits(required(record, "mechanicalLimits"));
       joint.parentFramePosition = vectorField(record, "parentFramePosition", 3);
       joint.parentFrameRotation = vectorField(record, "parentFrameRotation", 4);
       joint.childFramePosition = vectorField(record, "childFramePosition", 3);
@@ -503,19 +413,12 @@ class RobotModelCodec {
       if (record.has("backlash")) coupling.backlash = nonNegative(number(record, "backlash"), "coupling backlash");
       if (record.has("drag")) coupling.drag = nonNegative(number(record, "drag"), "coupling drag");
       if (record.has("stiffnessLaw")) {
-        var law = new PositionStiffness([for (rawSpring in array(record, "stiffnessLaw")) {
-          var spring = requireObject(rawSpring, "stiffnessLaw");
-          {
-            compliance:number(spring, "compliance"),
-              coordinates:[for (rawCoord in array(spring, "coordinates")) {
-                var coordinate = requireObject(rawCoord, "coordinates");
-                {
-                  joint:text(coordinate, "joint"), coefficient:number(coordinate, "coefficient")
-                };
-              }]
+        var springs:Array<ComplianceSpringSpec> =
+          switch JsonWire.decode<Array<ComplianceSpringSpec>>(Json.print(required(record, "stiffnessLaw"))) {
+            case Ok(value): value;
+            case Err(error): throw new WireFailure(error);
           };
-        }]);
-        coupling.setStiffnessLaw(law, model.joints);
+        coupling.setStiffnessLaw(new PositionStiffness(springs), model.joints);
       }
       if (record.has("calibration")) {
         var calVal = required(record, "calibration");
@@ -542,28 +445,11 @@ class RobotModelCodec {
     if (cycle != null) throw 'Joint $cycle depends on itself through its couplings';
 
     for (rawRecord in (root.has("elasticNetworks") ? array(root, "elasticNetworks") : [])) {
-      var record = requireObject(rawRecord, "elasticNetworks");
-      var spans:Array<robotkit.model.ElasticNetwork.ElasticSpan> = [];
-      for (rawSpan in array(record, "spans")) {
-        var span = requireObject(rawSpan, "spans");
-        var terms:Array<robotkit.model.ElasticNetwork.ElasticTerm> = [];
-        for (rawTerm in array(span, "terms")) {
-          var term = requireObject(rawTerm, "terms");
-          terms.push({joint: text(term, "joint"), coefficient: number(term, "coefficient")});
-        }
-        spans.push({stiffness: number(span, "stiffness"), terms: terms});
-      }
-      var owners:Array<String> = [];
-      for (owner in array(record, "couplings")) {
-        var str = owner.asText();
-        owners.push(str == null ? Json.print(owner) : str);
-      }
-      var network = new ElasticNetwork(text(record, "id"), owners, spans);
-      network.assumptions = readAssumptions(record);
-      for (rawClearance in array(record, "clearances")) {
-        var clearance = requireObject(rawClearance, "clearances");
-        network.clearances.push({joint: text(clearance, "joint"), allowance: number(clearance, "allowance")});
-      }
+      var spec:ElasticNetworkSpec = switch JsonWire.decode<ElasticNetworkSpec>(Json.print(rawRecord)) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
+      var network = ElasticNetwork.fromSpec(spec);
       network.validate(model.joints, model.couplings);
       model.elasticNetworks.push(network);
     }
@@ -582,7 +468,11 @@ class RobotModelCodec {
     if (root.has("encoders")) {
       var encoderIds = new Map<String, Bool>();
       for (rawRecord in array(root, "encoders")) {
-        var encoder = readEncoder(requireObject(rawRecord, "encoders"));
+        var spec:EncoderSpec = switch JsonWire.decode<EncoderSpec>(Json.print(rawRecord)) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
+        var encoder = Encoder.fromSpec(spec);
         if (encoderIds.exists(encoder.id)) throw 'Duplicate robot encoder ${encoder.id}';
         encoderIds.set(encoder.id, true);
         if (!joints.exists(encoder.joint)) throw 'Encoder ${encoder.id} references unknown joint ${encoder.joint}';
@@ -593,19 +483,11 @@ class RobotModelCodec {
     }
 
     if (root.has("brakes")) for (rawRecord in array(root, "brakes")) {
-      var record = requireObject(rawRecord, "brakes");
-      var timeout = number(record, "releaseTimeoutMs"), age = number(record, "feedbackMaxAgeMs");
-      if (timeout != Math.floor(timeout) || age != Math.floor(age)
-        || timeout > 2147483647 || age > 2147483647) throw "Brake timing policy must use integer milliseconds";
-      model.brakes.push(new Brake(text(record, "id"),
-        text(record, "joint"),
-        text(record, "releaseChannel"),
-        text(record, "releasedSensor"),
-        number(record, "holdingEffort"),
-        number(record, "releaseDelay"),
-        number(record, "applicationDelay"),
-        timeout.toInt(),
-        age.toInt()));
+      var spec:JointBrakeSpec = switch JsonWire.decode<JointBrakeSpec>(Json.print(rawRecord)) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
+      model.brakes.push(Brake.fromJointSpec(spec));
     }
 
     var frames = new Map<String, Frame>();
@@ -625,26 +507,11 @@ class RobotModelCodec {
     if (root.has("switches")) {
       var switchIds = new Map<String, Bool>();
       for (rawRecord in array(root, "switches")) {
-        var record = requireObject(rawRecord, "switches");
-        var side = number(record, "side"), seed = number(record, "seed");
-        if ((side != -1 && side != 1) || seed != Math.floor(seed)
-          || seed < -2147483648.0 || seed > 2147483647.0) throw "Switch side/seed must be valid integers";
-        var contact = new JointSwitch(text(record, "id"),
-          text(record, "joint"),
-          text(record, "frame"),
-          text(record, "role"),
-          side.toInt(),
-          number(record, "trip"),
-          number(record, "hysteresis"),
-          number(record, "repeatability"),
-          seed.toInt(),
-          record.has("driveJoint") ? text(record, "driveJoint") : null,
-          record.has("homeAfter") ? [for (item in array(record, "homeAfter")) {
-            var dep = item.asText();
-            if (dep == null) throw "Home dependency must be a coordinate ID";
-            dep;
-          }] : null,
-            record.has("limitOnceReferenced") ? bool(record, "limitOnceReferenced") : false);
+        var spec:JointSwitchSpec = switch JsonWire.decode<JointSwitchSpec>(Json.print(rawRecord)) {
+          case Ok(value): value;
+          case Err(error): throw new WireFailure(error);
+        };
+        var contact = JointSwitch.fromSpec(spec);
         if (switchIds.exists(contact.id)) throw 'Duplicate robot switch ${contact.id}';
         switchIds.set(contact.id, true);
         if (!joints.exists(contact.joint) || !frames.exists(contact.frameId) || (contact.driveJoint != null
@@ -715,7 +582,7 @@ class RobotModelCodec {
         || b == null || linkA == linkB || shapeA < 0 || shapeA >= a.collisionShapes.length || shapeB < 0
         || shapeB >= b.collisionShapes.length)
         throw 'Contact pair $linkA/$shapeA - $linkB/$shapeB references no shape on two links';
-      var surface = readSurface(requiredObject(record, "surface"));
+      var surface = readSurface(required(record, "surface"));
       var error = surface.validate();
       if (error != null) throw error;
       model.contactPairs.push(new ContactPair(linkA, shapeA, linkB, shapeB, surface));
@@ -777,35 +644,26 @@ class RobotModelCodec {
         throw "Scene geometry is not accepted on a link";
     }
     var surface = shape.surface;
-    return jsonObj([new JsonField("kind", JsonValue.Text(kind)),
+    return jsonObj([
+      new JsonField("kind", JsonValue.Text(kind)),
       new JsonField("size", floatsJson(size)),
       new JsonField("name", JsonValue.Text(shape.name)),
       new JsonField("inflation", JsonValue.Number(shape.inflation)),
       new JsonField("position", floatsJson(shape.position)),
       new JsonField("rotation", floatsJson(shape.rotation)),
       new JsonField("surface", surface == null ? JsonValue.Null : encodeSurface(surface)),
-      new JsonField("contact", JsonValue.Text(switch shape.contact {
-        case Layers:
-          "layers";
-        case PairsOnly:
-          "pairs";
-        case PairsAndEnvironment:
-          "pairs-and-environment";
-      }))]);
+      new JsonField("contact", wireJson(JsonWire.encode(shape.contact)))
+    ]);
   }
 
-  static function encodeSurface(surface:ContactSurface):JsonValue return jsonObj([
-    new JsonField("friction", floatsJson(surface.friction)),
-    new JsonField("frictionDimensions", JsonValue.Integer(Int64.ofInt(surface.frictionDimensions))),
-    new JsonField("contactTimeConstant", JsonValue.Number(surface.contactTimeConstant)),
-    new JsonField("contactDampingRatio", JsonValue.Number(surface.contactDampingRatio))
-  ]);
+  static function encodeSurface(surface:ContactSurface):JsonValue return wireJson(JsonWire.encode(surface.toSpec()));
 
-  static function readSurface(record:JsonObject):ContactSurface {
-    return new ContactSurface(vectorField(record, "friction", 3),
-      fieldInt(record, "frictionDimensions"),
-      number(record, "contactTimeConstant"),
-      number(record, "contactDampingRatio"));
+  static function readSurface(raw:JsonValue):ContactSurface {
+    var spec:SurfaceResponseSpec = switch JsonWire.decode<SurfaceResponseSpec>(Json.print(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return ContactSurface.fromSpec(spec);
   }
 
   public static function readCollisionShape(record:JsonObject):CollisionShape {
@@ -832,16 +690,10 @@ class RobotModelCodec {
     if (shapeName == null) throw "Collision shape name must be a string";
     shape.name = shapeName;
     var surface = required(record, "surface");
-    if (surface != JsonValue.Null) shape.surface = readSurface(requireObject(surface, "surface"));
-    shape.contact = switch text(record, "contact") {
-      case "layers":
-        Layers;
-      case "pairs":
-        PairsOnly;
-      case "pairs-and-environment":
-        PairsAndEnvironment;
-      case other:
-        throw 'Unsupported RobotModel shape contact $other';
+    if (surface != JsonValue.Null) shape.surface = readSurface(surface);
+    shape.contact = switch JsonWire.decode<ContactFilter>(Json.print(required(record, "contact"))) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
     };
     return shape;
   }
@@ -857,15 +709,9 @@ class RobotModelCodec {
       new JsonField("efficiency", JsonValue.Number(coupling.efficiency))
     ];
     var measured = coupling.calibration;
-    if (measured != null) fields.push(new JsonField("calibration", Json.parse(JsonWire.encode(measured)).unwrap()));
+    if (measured != null) fields.push(new JsonField("calibration", wireJson(JsonWire.encode(measured))));
     if (coupling.stiffnessLaw != null) fields.push(new JsonField("stiffnessLaw",
-      JsonValue.List([for (spring in coupling.stiffnessLaw.springs) jsonObj([
-        new JsonField("compliance", JsonValue.Number(spring.compliance)),
-        new JsonField("coordinates", JsonValue.List([for (coordinate in spring.coordinates) jsonObj([
-          new JsonField("joint", JsonValue.Text(coordinate.joint)),
-          new JsonField("coefficient", JsonValue.Number(coordinate.coefficient))
-        ])]))
-      ])])));
+      wireJson(JsonWire.encode(coupling.stiffnessLaw.springs))));
     if (coupling.stiffness != 0.0) fields.push(new JsonField("stiffness",
       JsonValue.Number(nonNegative(coupling.stiffness, "coupling stiffness"))));
     if (coupling.dampingRatio != 0.0) fields.push(new JsonField("dampingRatio",
@@ -905,135 +751,19 @@ class RobotModelCodec {
       JsonValue.Integer(Int64.ofInt(value.microsteps))));
     if (value.maxStepRate != null) fields.push(new JsonField("maxStepRate", JsonValue.Number(value.maxStepRate)));
     if (value.efficiency != 1.0) fields.push(new JsonField("efficiency", JsonValue.Number(value.efficiency)));
-    if (value.processVelocity != null) {
-      var process = value.processVelocity;
-      fields.push(new JsonField("processVelocity", jsonObj([
-        new JsonField("speedChannel", JsonValue.Text(process.speedChannel)),
-        new JsonField("directionChannel", JsonValue.Text(process.directionChannel)),
-        new JsonField("radiansPerSpeedUnit", JsonValue.Number(process.radiansPerSpeedUnit))
-      ])));
-    }
-    // A bare stepper is its steps alone, as before drive kinds; anything with ratings gets a drive.
+    if (value.processVelocity != null) fields.push(new JsonField("processVelocity",
+      wireJson(JsonWire.encode(value.processVelocity.toSpec()))));
     var drive = value.drive;
-    if (drive != null) {
-      var stepper = drive.stepper();
-      var servo = drive.servo();
-      var pneumatic = drive.pneumatic();
-      var hydraulic = drive.hydraulic();
-      if (stepper != null) {
-        fields.push(new JsonField("drive", jsonObj([
-          new JsonField("kind", JsonValue.Text("stepper")),
-          new JsonField("fullStepsPerRevolution", JsonValue.Number(stepper.fullStepsPerRevolution)),
-          new JsonField("rotorInertia", JsonValue.Number(stepper.rotorInertia)),
-          new JsonField("holdingTorque", JsonValue.Number(stepper.holdingTorque)),
-          new JsonField("curve", floatsJson(stepper.curve.flatten()))
-        ])));
-      } else if (servo != null) {
-        fields.push(new JsonField("drive", jsonObj([
-          new JsonField("kind", JsonValue.Text("servo")),
-          new JsonField("ratedTorque", JsonValue.Number(servo.ratedTorque)),
-          new JsonField("peakTorque", JsonValue.Number(servo.peakTorqueValue)),
-          new JsonField("ratedSpeed", JsonValue.Number(servo.ratedSpeed)),
-          new JsonField("maxSpeed", JsonValue.Number(servo.maxSpeedValue)),
-          new JsonField("rotorInertia", JsonValue.Number(servo.rotorInertia)),
-          new JsonField("encoderCounts", JsonValue.Number(servo.encoderCounts)),
-          new JsonField("curve", floatsJson(servo.curve.flatten()))
-        ])));
-      } else if (pneumatic != null || hydraulic != null) {
-        var cylinder = drive.cylinder();
-        if (cylinder == null) throw 'Actuator ${value.id} has a fluid drive without cylinder dimensions';
-        var control:CylinderControlRecord;
-        if (pneumatic != null) control = Pneumatic(pneumatic.ratedSpeed, pneumatic.normallyToA,
-          pneumatic.loadHolding ? true : null);
-        else if (hydraulic != null) control = Hydraulic(hydraulic.approachSpeed,
-          hydraulic.workingSpeed,
-          hydraulic.returnSpeed,
-          hydraulic.changePoint,
-          hydraulic.retractedPosition);
-        else throw 'Actuator ${value.id} has an unknown fluid drive';
-        var saved:CylinderDriveRecord = {
-          bore: cylinder.bore,
-          rod: cylinder.rod,
-          stroke: cylinder.stroke,
-          pressurePa: cylinder.pressurePa,
-          channelA: cylinder.channelA,
-          channelB: cylinder.channelB,
-          extendSign: cylinder.extendSign,
-          control: control,
-          supply: cylinder.supply
-        };
-        fields.push(new JsonField("drive", jsonObj([
-          new JsonField("kind", JsonValue.Text("cylinder")),
-          new JsonField("parameters", Json.parse(JsonWire.encode(saved)).unwrap())
-        ])));
-      } else throw 'Actuator ${value.id} has an unsupported drive';
-    }
+    if (drive != null) fields.push(new JsonField("drive", wireJson(JsonWire.encode(drive.toSpec()))));
     return jsonObj(fields);
   }
 
-  static function readActuatorDrive(record:JsonObject):ActuatorDrive {
-    if (text(record, "kind") == "cylinder") {
-      var saved:CylinderDriveRecord =
-        switch JsonWire.decode<CylinderDriveRecord>(Json.print(required(record, "parameters"))) {
-          case Ok(value): value;
-          case Err(error): throw new WireFailure(error);
-        };
-      var supply = saved.supply != null ? saved.supply : "supply";
-      return switch saved.control {
-        case Pneumatic(ratedSpeed, normallyToA, loadHolding):
-          new PneumaticDrive(saved.bore,
-            saved.rod,
-            saved.stroke,
-            ratedSpeed,
-            saved.pressurePa,
-            supply,
-            saved.channelA,
-            saved.channelB,
-            normallyToA,
-            saved.extendSign,
-            loadHolding == true);
-        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint, retractedPosition):
-          var channelB = saved.channelB;
-          if (channelB == null) throw "Invalid RobotModel hydraulic drive without a return coil";
-          new HydraulicDrive(saved.bore,
-            saved.rod,
-            saved.stroke,
-            saved.pressurePa,
-            supply,
-            approachSpeed,
-            workingSpeed,
-            returnSpeed,
-            changePoint,
-            saved.channelA,
-            channelB,
-            saved.extendSign,
-            retractedPosition);
-      };
-    }
-    var curveValues = required(record, "curve").asList();
-    if (curveValues == null) throw "Invalid RobotModel field curve";
-    var curve = TorqueSpeedCurve.unflatten([for (entry in curveValues) {
-      var n = entry.asNumber();
-      if (n == null) throw "Invalid RobotModel field curve";
-      finite(n, "curve");
-    }]);
-    return switch text(record, "kind") {
-      case "stepper":
-        new StepperDrive(number(record, "fullStepsPerRevolution"),
-          nonNegative(number(record, "rotorInertia"), "drive rotorInertia"),
-          nonNegative(number(record, "holdingTorque"), "drive holdingTorque"),
-          curve);
-      case "servo":
-        new ServoDrive(number(record, "ratedTorque"),
-          number(record, "peakTorque"),
-          number(record, "ratedSpeed"),
-          number(record, "maxSpeed"),
-          nonNegative(number(record, "rotorInertia"), "drive rotorInertia"),
-          nonNegative(number(record, "encoderCounts"), "drive encoderCounts"),
-          curve);
-      case kind:
-        throw 'Unsupported actuator drive kind $kind';
+  static function readActuatorDrive(raw:JsonValue):ActuatorDrive {
+    var spec:ActuatorDriveSpec = switch JsonWire.decode<ActuatorDriveSpec>(Json.print(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
     };
+    return ActuatorDrive.fromSpec(spec);
   }
 
   static function validateActuator(value:Actuator, joints:Map<String, Bool>):Void {
@@ -1085,14 +815,14 @@ class RobotModelCodec {
     actuator.servoStiffness = nonNegative(number(value, "servoStiffness"), "actuator servoStiffness");
     actuator.servoDamping = nonNegative(number(value, "servoDamping"), "actuator servoDamping");
     var driveField = value.field("drive");
-    if (driveField != null && driveField != JsonValue.Null) actuator.drive = readActuatorDrive(requireObject(driveField,
-      "drive"));
+    if (driveField != null && driveField != JsonValue.Null) actuator.drive = readActuatorDrive(driveField);
     var processField = value.field("processVelocity");
     if (processField != null && processField != JsonValue.Null) {
-      var process = requireObject(processField, "processVelocity");
-      actuator.processVelocity = new ProcessVelocityDrive(text(process, "speedChannel"),
-        text(process, "directionChannel"),
-        number(process, "radiansPerSpeedUnit"));
+      var spec:ProcessVelocityDriveSpec = switch JsonWire.decode<ProcessVelocityDriveSpec>(Json.print(processField)) {
+        case Ok(parsed): parsed;
+        case Err(error): throw new WireFailure(error);
+      };
+      actuator.processVelocity = ProcessVelocityDrive.fromSpec(spec);
     }
     var encoderField = value.field("encoder");
     if (encoderField != null && encoderField != JsonValue.Null) actuator.encoder = text(value, "encoder");
@@ -1181,11 +911,19 @@ class RobotModelCodec {
   static function nullableNumberJson(value:Null<Float>):JsonValue return value == null ? JsonValue.Null
     : JsonValue.Number(value);
 
-  static function encodeAssumptions(values:Array<robotkit.model.EngineeringAssumptions.QuantityAssumption>):JsonValue
-    return JsonValue.List([for (value in values) jsonObj([
-      new JsonField("quantity", JsonValue.Text(value.quantity)),
-      new JsonField("label", JsonValue.Text(value.label))
-    ])]);
+  static function wireJson(encoded:String):JsonValue return Json.parse(encoded).unwrap();
+
+  static function encodeAssumptions(values:Array<QuantityAssumption>):JsonValue return wireJson(JsonWire.encode(values));
+
+  static function encodeLimits(limits:JointLimits):JsonValue return wireJson(JsonWire.encode(limits.toSpec()));
+
+  static function decodeLimits(raw:JsonValue):JointLimits {
+    var spec:JointLimitsSpec = switch JsonWire.decode<JointLimitsSpec>(Json.print(raw)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    return JointLimits.fromSpec(spec);
+  }
 
   static function required(value:JsonObject, name:String):JsonValue {
     var result = value.field(name);
@@ -1220,31 +958,9 @@ class RobotModelCodec {
     return result;
   }
 
-  /** Overtravel is written only when a joint has some, so models without it keep their bytes. */
   static function nullableNumber(value:JsonObject, name:String):Null<Float> {
     var field = required(value, name);
     return field == JsonValue.Null ? null : number(value, name);
-  }
-
-  static function encodeLimits(limits:JointLimits):JsonValue {
-    var fields:Array<JsonField> = [
-      new JsonField("lower", JsonValue.Number(limits.lower)),
-      new JsonField("upper", JsonValue.Number(limits.upper)),
-      new JsonField("velocity", nullableNumberJson(limits.velocity)),
-      new JsonField("effort", nullableNumberJson(limits.effort)),
-      new JsonField("maxAcceleration", nullableNumberJson(limits.maxAcceleration))
-    ];
-    if (limits.maxJerk != null) fields.push(new JsonField("jerk", jsonObj([
-      new JsonField("maximum", JsonValue.Number(limits.requireJerk())),
-      new JsonField("source", JsonValue.Text(limits.jerkSource))
-    ])));
-    if (limits.assumptions.length > 0) fields.push(new JsonField("assumptions", encodeAssumptions(limits.assumptions)));
-    if (limits.velocityLimiter != "") fields.push(new JsonField("velocityLimiter",
-      JsonValue.Text(limits.velocityLimiter)));
-    if (limits.rackingTolerance > 0.0) fields.push(new JsonField("rackingTolerance",
-      JsonValue.Number(limits.rackingTolerance)));
-    if (limits.overtravel > 0.0) fields.push(new JsonField("overtravel", JsonValue.Number(limits.overtravel)));
-    return jsonObj(fields);
   }
 
   static function optionalText(value:JsonObject, name:String):Null<String> {
@@ -1318,16 +1034,18 @@ class RobotModelCodec {
     return value;
   }
 
-  static function readAssumptions(value:JsonObject):Array<robotkit.model.EngineeringAssumptions.QuantityAssumption> {
-    var result:Array<robotkit.model.EngineeringAssumptions.QuantityAssumption> = [];
+  static function readAssumptions(value:JsonObject):Array<QuantityAssumption> {
+    var result:Array<QuantityAssumption> = [];
     if (!value.has("assumptions")) return result;
-    var rows = value.array("assumptions");
-    if (rows == null) throw "Engineering assumptions must be an array";
-    for (rawRow in rows) {
-      var row = requireObject(rawRow, "assumptions");
-      var quantity = text(row, "quantity"), label = text(row, "label");
-      if (quantity == "" || label == "") throw "Engineering assumptions need a quantity and a label";
-      robotkit.model.EngineeringAssumptions.add(result, quantity, label);
+    var rows:Array<QuantityAssumption> =
+      switch JsonWire.decode<Array<QuantityAssumption>>(Json.print(required(value, "assumptions"))) {
+        case Ok(parsed): parsed;
+        case Err(error): throw new WireFailure(error);
+      };
+    for (row in rows) {
+      if (row.quantity == null || row.quantity.trim().length == 0 || row.label == null
+        || row.label.trim().length == 0) throw "Engineering assumptions need a quantity and a label";
+      EngineeringAssumptions.add(result, row.quantity, row.label);
     }
     return result;
   }

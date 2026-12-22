@@ -1,6 +1,8 @@
 package robotkit.model;
 
 import collisionkit.CollisionGeometry;
+import materia.hardware.ContactSurfaceSpec.ContactFilter;
+import materia.hardware.ContactSurfaceSpec.SurfaceResponseSpec;
 
 
 /**
@@ -36,17 +38,22 @@ class ContactSurface {
       || contactDampingRatio < 0.0) return "contact time constant and damping ratio must be finite and non-negative";
     return null;
   }
+
+  public static function fromSpec(spec:SurfaceResponseSpec):ContactSurface return new ContactSurface(spec.friction,
+    spec.frictionDimensions,
+    spec.contactTimeConstant,
+    spec.contactDampingRatio);
+
+  public function toSpec():SurfaceResponseSpec return {
+    friction: friction.copy(),
+    frictionDimensions: frictionDimensions,
+    contactTimeConstant: contactTimeConstant,
+    contactDampingRatio: contactDampingRatio
+  };
 }
 
 /** Which contacts a collision shape takes part in. */
-enum ShapeContact {
-  /** Collides like the rest of the robot: with the environment and, unless disabled, other links. */
-  Layers;
-  /** Collides only through the robot's contact pairs. */
-  PairsOnly;
-  /** Collides through contact pairs and with every environment object, using its own surface. */
-  PairsAndEnvironment;
-}
+typedef ShapeContact = ContactFilter;
 
 /** One collision shape, posed in its link's frame. */
 class CollisionShape {

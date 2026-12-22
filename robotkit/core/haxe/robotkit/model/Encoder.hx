@@ -1,5 +1,9 @@
 package robotkit.model;
 
+import materia.hardware.EncoderSpec;
+import materia.hardware.EncoderSpec.AssemblyEncoderSpec;
+import materia.hardware.EncoderSpec.EncoderKindWire;
+
 /**
  * An encoder on a joint: a sensor that reads the joint's position in counts. Which joint it is on
  * says what it sees. On a motor's own joint it is motor-side: it sees the rotor, so lost steps and a
@@ -55,4 +59,31 @@ class Encoder {
 
   /** Position in joint units between index pulses: a turn, or none for a single reference mark. */
   public function indexPeriod():Float return 2.0 * Math.PI;
+
+  public static function fromSpec(spec:EncoderSpec):Encoder return new Encoder(spec.id,
+    spec.joint,
+    switch spec.kind {
+      case Incremental: EncoderKind.Incremental;
+      case Absolute: EncoderKind.Absolute;
+    },
+      spec.countsPerUnit,
+      spec.index == true);
+
+  public static function fromAssemblySpec(spec:AssemblyEncoderSpec, prismatic:Bool):Encoder {
+    var kind:EncoderKind = spec.kind;
+    var hasIndex = spec.index == true;
+    return prismatic ? perMillimetre(spec.id, spec.joint, kind, spec.counts, hasIndex) : perRevolution(spec.id,
+      spec.joint,
+      kind,
+      spec.counts,
+      hasIndex);
+  }
+
+  public function toSpec():EncoderSpec return {
+    id: id,
+    joint: joint,
+    kind: kind == EncoderKind.Absolute ? EncoderKindWire.Absolute : EncoderKindWire.Incremental,
+    countsPerUnit: countsPerUnit,
+    index: index ? true : null
+  };
 }

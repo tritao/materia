@@ -1,5 +1,9 @@
 package robotkit.model;
 
+import materia.hardware.ActuatorDriveSpec;
+import materia.hardware.CylinderDriveSpec;
+import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
+
 /**
  * What powers an actuator, and what it can deliver. Steppers and servos fail
  * differently: a stepper that is asked for more torque than its pull-out curve gives loses steps,
@@ -41,6 +45,57 @@ class ActuatorDrive {
 
   /** Servo fields when this drive has a position loop; null for other drives. */
   public function servo():Null<ServoDrive> return null;
+
+  /** Canonical @:wire representation of this drive in SI units. */
+  public function toSpec():ActuatorDriveSpec throw "ActuatorDrive is abstract";
+
+  public static function fromSpec(spec:ActuatorDriveSpec):ActuatorDrive return switch spec {
+    case Stepper(s):
+      new StepperDrive(s.fullStepsPerRevolution, s.rotorInertia, s.holdingTorque, TorqueSpeedCurve.unflatten(s.curve));
+    case Servo(s):
+      new ServoDrive(s.ratedTorque,
+        s.peakTorque,
+        s.ratedSpeed,
+        s.maxSpeed,
+        s.rotorInertia,
+        s.encoderCounts,
+        TorqueSpeedCurve.unflatten(s.curve));
+    case Cylinder(c, retractedPosition):
+      fromCylinderSpec(c, 1.0, retractedPosition);
+  };
+
+  /** Build a typed SI cylinder drive from a canonical CylinderDriveSpec, scaling linear quantities by `scale`. */
+  public static function fromCylinderSpec(spec:CylinderDriveSpec,
+      scale:Float = 1.0, ?retractedPosition:Float):CylinderDrive return switch spec.control {
+        case Pneumatic(ratedSpeed, normallyToA, loadHolding):
+          new PneumaticDrive(spec.bore * scale,
+            spec.rod * scale,
+            spec.stroke * scale,
+            ratedSpeed * scale,
+            spec.pressurePa,
+            spec.supply,
+            spec.channelA,
+            spec.channelB,
+            normallyToA,
+            spec.extendSign,
+            loadHolding == true);
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+          var channelB = spec.channelB;
+          if (channelB == null) throw "Hydraulic cylinder drive has no return coil";
+          new HydraulicDrive(spec.bore * scale,
+            spec.rod * scale,
+            spec.stroke * scale,
+            spec.pressurePa,
+            spec.supply,
+            approachSpeed * scale,
+            workingSpeed * scale,
+            returnSpeed * scale,
+            changePoint * scale,
+            spec.channelA,
+            channelB,
+            spec.extendSign,
+            retractedPosition == null ? 0.0 : retractedPosition);
+      };
 }
 
 /**
@@ -72,6 +127,12 @@ class StepperDrive extends ActuatorDrive {
 
   override public function kind():String return "stepper";
   override public function stepper():Null<StepperDrive> return this;
+  override public function toSpec():ActuatorDriveSpec return ActuatorDriveSpec.Stepper({
+    fullStepsPerRevolution: fullStepsPerRevolution,
+    rotorInertia: rotorInertia,
+    holdingTorque: holdingTorque,
+    curve: curve.flatten()
+  });
 }
 
 /**
@@ -129,6 +190,15 @@ class ServoDrive extends ActuatorDrive {
   override public function peakTorque():Float return peakTorqueValue;
   override public function maxSpeed():Float return maxSpeedValue;
   override public function servo():Null<ServoDrive> return this;
+  override public function toSpec():ActuatorDriveSpec return ActuatorDriveSpec.Servo({
+    ratedTorque: ratedTorque,
+    peakTorque: peakTorqueValue,
+    ratedSpeed: ratedSpeed,
+    maxSpeed: maxSpeedValue,
+    rotorInertia: rotorInertia,
+    encoderCounts: encoderCounts,
+    curve: curve.flatten()
+  });
 }
 
 /** Shared double-acting cylinder dimensions, pressure forces and process channels in SI units. */
@@ -209,6 +279,17 @@ class PneumaticDrive extends CylinderDrive {
   }
   override public function pneumatic():Null<PneumaticDrive> return this;
   override public function kind():String return "pneumatic";
+  override public function toSpec():ActuatorDriveSpec return ActuatorDriveSpec.Cylinder({
+    bore: bore,
+    rod: rod,
+    stroke: stroke,
+    pressurePa: pressurePa,
+    channelA: channelA,
+    channelB: channelB,
+    extendSign: extendSign,
+    control: CylinderControlSpec.Pneumatic(ratedSpeed, normallyToA, loadHolding ? true : null),
+    supply: supply
+  }, null);
 }
 
 /** Flow-limited hydraulic cylinder. Coincident coil states close the valve centre. */
@@ -259,4 +340,15 @@ class HydraulicDrive extends CylinderDrive {
   override public function returningSpeed():Float return returnSpeed;
   override public function hydraulic():Null<HydraulicDrive> return this;
   override public function kind():String return "hydraulic";
+  override public function toSpec():ActuatorDriveSpec return ActuatorDriveSpec.Cylinder({
+    bore: bore,
+    rod: rod,
+    stroke: stroke,
+    pressurePa: pressurePa,
+    channelA: channelA,
+    channelB: channelB,
+    extendSign: extendSign,
+    control: CylinderControlSpec.Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint),
+    supply: supply
+  }, retractedPosition);
 }

@@ -16,7 +16,6 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive;
 import robotkit.model.Encoder;
-import robotkit.model.EncoderKind;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointCoupling;
@@ -550,9 +549,7 @@ class AssemblySimulationBridge {
         edge.limits.upper == null ? 1e9 : (edge.limits.upper - initial) * factor,
         edge.limits.velocity == null ? null : edge.limits.velocity * factor,
         edge.limits.effort);
-      if (edge.limits.assumptions != null) joint.limits.assumptions = [for (value in edge.limits.assumptions) {
-        quantity: value.quantity, label: value.label
-      }];
+      if (edge.limits.assumptions != null) joint.limits.assumptions = edge.limits.assumptions.copy();
       if (edge.limits.acceleration != null) joint.limits.maxAcceleration = edge.limits.acceleration * factor;
       if (edge.limits.jerk != null) joint.limits.setJerk(edge.limits.jerk.maximum * factor, edge.limits.jerk.source);
       joint.limits.rackingTolerance = edge.limits.rackingTolerance
@@ -591,11 +588,7 @@ class AssemblySimulationBridge {
       var stiffness = coupling.stiffness, backlash = coupling.backlash, drag = coupling.drag;
       if (stiffness != null) added.stiffness = stiffness / leaderScale;
       if (coupling.stiffnessLaw != null) {
-        var raw = new materia.assembly.PositionStiffness([for (spring in coupling.stiffnessLaw) {
-          compliance: spring.compliance, coordinates: [for (coordinate in spring.coordinates) {
-            joint: coordinate.joint, coefficient: coordinate.coefficient
-          }]
-        }]);
+        var raw = new materia.assembly.PositionStiffness(coupling.stiffnessLaw);
         var law = raw.scaled(leaderScale, id -> {
           for (joint in definition.joints) if (joint.id
             == id) return joint.type == AssemblyJointType.Prismatic ? scale : 1.0;
@@ -606,9 +599,7 @@ class AssemblySimulationBridge {
       if (coupling.dampingRatio != null) added.dampingRatio = coupling.dampingRatio;
       if (backlash != null) added.backlash = backlash * leaderScale;
       if (drag != null) added.drag = drag * followerScale;
-      if (coupling.assumptions != null) added.assumptions = [for (value in coupling.assumptions) {
-        quantity: value.quantity, label: value.label
-      }];
+      if (coupling.assumptions != null) added.assumptions = coupling.assumptions.copy();
       if (coupling.assumed != null) added.assumed = [for (label in coupling.assumed) label];
     }
     if (definition.elasticNetworks != null) for (network in definition.elasticNetworks) {
@@ -661,49 +652,18 @@ class AssemblySimulationBridge {
         actuator.maxRate,
         Transmission.SimpleTransmission(driven.id, gear / factor, -initial * factor));
       var cylinder = actuator.cylinder;
-      if (cylinder != null) switch cylinder.control {
-        case Pneumatic(ratedSpeed, normallyToA, loadHolding):
-          // Pneumatic force is already in newtons; only linear dimensions and speed need unit scaling.
-          var pneumatic = new robotkit.model.ActuatorDrive.PneumaticDrive(cylinder.bore * scale,
-            cylinder.rod * scale,
-            cylinder.stroke * scale,
-            ratedSpeed * scale,
-            cylinder.pressurePa,
-            cylinder.supply,
-            cylinder.channelA,
-            cylinder.channelB,
-            normallyToA,
-            cylinder.extendSign,
-            loadHolding == true);
-          added.drive = pneumatic;
-          if (edge.stop == null && driven.limits.overtravel > 0.0) {
-            driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass, driven.limits.overtravel);
-            driven.limitDampingRatio = 1.0;
-          }
-        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
-          var channelB = cylinder.channelB;
-          if (channelB == null) throw 'Hydraulic actuator "${actuator.id}" has no return coil';
-          var retracted = cylinder.extendSign > 0.0 ? driven.limits.lower : driven.limits.upper;
-          added.drive = new robotkit.model.ActuatorDrive.HydraulicDrive(cylinder.bore * scale,
-            cylinder.rod * scale,
-            cylinder.stroke * scale,
-            cylinder.pressurePa,
-            cylinder.supply,
-            approachSpeed * scale,
-            workingSpeed * scale,
-            returnSpeed * scale,
-            changePoint * scale,
-            cylinder.channelA,
-            channelB,
-            cylinder.extendSign,
-            retracted);
+      if (cylinder != null) {
+        var retracted = cylinder.extendSign > 0.0 ? driven.limits.lower : driven.limits.upper;
+        var fluid = ActuatorDrive.fromCylinderSpec(cylinder, scale, retracted);
+        added.drive = fluid;
+        var pneumatic = fluid.pneumatic();
+        if (pneumatic != null && edge.stop == null && driven.limits.overtravel > 0.0) {
+          driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass, driven.limits.overtravel);
+          driven.limitDampingRatio = 1.0;
+        }
       }
-      if (actuator.processVelocity != null) {
-        var process = actuator.processVelocity;
-        added.processVelocity = new robotkit.model.ProcessVelocityDrive(process.speedChannel,
-          process.directionChannel,
-          process.radiansPerSpeedUnit);
-      }
+      if (actuator.processVelocity != null)
+        added.processVelocity = robotkit.model.ProcessVelocityDrive.fromSpec(actuator.processVelocity);
       if (actuator.gearEfficiency != null) added.efficiency = actuator.gearEfficiency;
       if (actuator.assumed != null) added.assumed = [for (label in actuator.assumed) label];
       added.microsteps = actuator.microsteps;
@@ -736,22 +696,9 @@ class AssemblySimulationBridge {
       if (actuator.servoDamping != null) added.servoDamping = actuator.servoDamping;
       // The encoder that reads the motor is its own sensor; a servo that names one does not also hold a count.
       if (actuator.encoder != null) added.encoder = actuator.encoder;
-      if (actuator.assumptions != null) added.assumptions = [for (value in actuator.assumptions) {
-        quantity: value.quantity, label: value.label
-      }];
+      if (actuator.assumptions != null) added.assumptions = actuator.assumptions.copy();
       model.addActuator(added);
-      if (actuator.brake != null) {
-        var brake = actuator.brake;
-        model.brakes.push(new robotkit.model.Brake(brake.id,
-          actuator.joint,
-          brake.releaseChannel,
-          brake.releasedSensor,
-          brake.holdingEffort,
-          brake.releaseDelay,
-          brake.applicationDelay,
-          brake.releaseTimeoutMs,
-          brake.feedbackMaxAgeMs));
-      }
+      if (actuator.brake != null) model.brakes.push(robotkit.model.Brake.fromSpec(actuator.joint, actuator.brake));
       if (actuator.rotorInertia != null)
         // The rotor turns `gear` times as fast as the joint, so its inertia at the joint is `gear` squared times as much.
         driven.armature += edge.type == AssemblyJointType.Prismatic ? 0.0 : actuator.rotorInertia * gear * gear;
@@ -765,17 +712,7 @@ class AssemblySimulationBridge {
       var onJoint:Null<Joint> = null;
       for (joint in model.joints) if (joint.id == encoder.joint) onJoint = joint;
       if (edge == null || onJoint == null) throw 'Assembly encoder "${encoder.id}" reads no simulated joint';
-      var kind:EncoderKind = encoder.kind;
-      var index = encoder.index == true;
-      model.addEncoder(edge.type == AssemblyJointType.Prismatic ? Encoder.perMillimetre(encoder.id,
-        onJoint.id,
-        kind,
-        encoder.counts,
-        index) : Encoder.perRevolution(encoder.id,
-        onJoint.id,
-        kind,
-        encoder.counts,
-        index));
+      model.addEncoder(Encoder.fromAssemblySpec(encoder, edge.type == AssemblyJointType.Prismatic));
     }
     if (definition.sensors != null) for (sensor in definition.sensors) {
       if (ownedSensors != null && !selectedSensors.exists(sensor.id)) continue;

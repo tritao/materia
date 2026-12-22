@@ -198,22 +198,25 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
     const auto collides = [&](int geom) { return layered(geom) || any_pair.count(geom) != 0; };
     const auto pair_surface = [&](int pair) {
         const auto *values = m->pair_friction + 5 * pair; // slide, slide, spin, roll, roll
-        return "{\"friction\": " + array(std::array<double, 3>{values[0], values[2], values[3]}) +
-               ", \"frictionDimensions\": " + std::to_string(m->pair_dim[pair]) +
-               ", \"contactTimeConstant\": " + number(m->pair_solref[2 * pair]) +
-               ", \"contactDampingRatio\": " + number(m->pair_solref[2 * pair + 1]) + "}";
+        return "{\"version\":1,\"value\":[[\"1:friction\"," +
+               array(std::array<double, 3>{values[0], values[2], values[3]}) +
+               "],[\"2:frictionDimensions\"," + std::to_string(m->pair_dim[pair]) +
+               "],[\"3:contactTimeConstant\"," + number(m->pair_solref[2 * pair]) +
+               "],[\"4:contactDampingRatio\"," + number(m->pair_solref[2 * pair + 1]) + "]]}";
     };
     const auto surface_of = [&](int geom) {
         if (!layered(geom) && world_pair.count(geom)) return pair_surface(world_pair.at(geom));
-        return "{\"friction\": " +
+        return "{\"version\":1,\"value\":[[\"1:friction\"," +
                array(std::array<double, 3>{m->geom_friction[3 * geom], m->geom_friction[3 * geom + 1],
                                            m->geom_friction[3 * geom + 2]}) +
-               ", \"frictionDimensions\": " + std::to_string(m->geom_condim[geom]) +
-               ", \"contactTimeConstant\": " + number(m->geom_solref[2 * geom]) +
-               ", \"contactDampingRatio\": " + number(m->geom_solref[2 * geom + 1]) + "}";
+               "],[\"2:frictionDimensions\"," + std::to_string(m->geom_condim[geom]) +
+               "],[\"3:contactTimeConstant\"," + number(m->geom_solref[2 * geom]) +
+               "],[\"4:contactDampingRatio\"," + number(m->geom_solref[2 * geom + 1]) + "]]}";
     };
     const auto contact_of = [&](int geom) {
-        return layered(geom) ? "layers" : world_pair.count(geom) ? "pairs-and-environment" : "pairs";
+        return layered(geom) ? "{\"version\":1,\"value\":[[\"1:Layers\",[]]]}"
+             : world_pair.count(geom) ? "{\"version\":1,\"value\":[[\"3:PairsAndEnvironment\",[]]]}"
+                                      : "{\"version\":1,\"value\":[[\"2:PairsOnly\",[]]]}";
     };
     std::map<int, std::pair<std::string, int>> imported_shapes; // geom -> link ID, shape index
 
@@ -272,7 +275,7 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
                 shapes.push_back("{\"kind\": " + json_string(kind) + ", \"size\": " + array(sizes) +
                                  ", \"position\": " + array(pos) + ", \"rotation\": " +
                                  array(rot) + ", \"surface\": " + surface_of(geom) +
-                                 ", \"name\": \"\", \"inflation\": 0, \"contact\": " + json_string(contact_of(geom)) + "}");
+                                 ", \"name\": \"\", \"inflation\": 0, \"contact\": " + contact_of(geom) + "}");
             } else if (type == mjGEOM_MESH && m->geom_dataid[geom] >= 0) {
                 const int mesh = m->geom_dataid[geom];
                 const float *vertices = m->mesh_vert + 3 * m->mesh_vertadr[mesh];
@@ -364,8 +367,9 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
             "{\"id\": " + json_string("joint/" + joint_name) + ", \"name\": " + json_string(joint_name) +
             ", \"type\": " + json_string(type) + ", \"parentLink\": " +
             json_string(link_ids.at(m->body_parentid[body])) + ", \"childLink\": " + json_string(link_id) +
-            ", \"limits\": {\"lower\": " + number(lower) + ", \"upper\": " + number(upper) +
-            ", \"velocity\": null, \"effort\": " + (effort > 0 ? number(effort) : "null") + ", \"maxAcceleration\": null}" +
+            ", \"limits\": {\"version\":1,\"value\":[[\"1:lower\"," + number(lower) + "],[\"2:upper\"," + number(upper) +
+            "],[\"3:velocity\",null],[\"4:effort\"," + (effort > 0 ? number(effort) : "null") +
+            "],[\"5:maxAcceleration\",null],[\"6:jerk\",null],[\"7:assumptions\",null],[\"8:velocityLimiter\",null],[\"9:rackingTolerance\",null],[\"10:overtravel\",null]]}" +
             ", \"parentFramePosition\": " + array(joint_pos) + ", \"parentFrameRotation\": " +
             array(parent_rot) + ", \"childFramePosition\": " + array(anchor) +
             ", \"childFrameRotation\": [0, 0, 0, 1], \"axis\": " + array(axis) +
@@ -480,7 +484,7 @@ std::string import_model(const mjModel *m, const std::filesystem::path &out_dir,
     };
     std::string name = m->names; // The first name is the model's.
     if (name.empty()) name = "mjcf-robot";
-    return "{\n  \"schemaVersion\": 15,\n  \"name\": " + json_string(name) +
+    return "{\n  \"schemaVersion\": 16,\n  \"name\": " + json_string(name) +
            ",\n  \"collisionApproximation\": \"none\",\n  \"floatingBase\": " +
            (floating ? "true" : "false") + ",\n  \"links\": " + join(links) +
            ",\n  \"joints\": " + join(joints) + ",\n  \"actuators\": " + join(actuators) +
