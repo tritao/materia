@@ -2,9 +2,9 @@ import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.CylinderPhaseSpeeds;
 import machinekit.milling.MillPanel;
-import machinekit.pressbrake.HydraulicCylinder;
-import machinekit.pressbrake.HydraulicSupply;
-import machinekit.pressbrake.HydraulicValve;
+import machinekit.hydraulic.HydraulicCylinder;
+import machinekit.hydraulic.HydraulicSupply;
+import machinekit.hydraulic.HydraulicValve;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderControl;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyFrames;
@@ -79,6 +79,25 @@ class HydraulicPartTests {
     refuses(() -> {
       var invalid = new HydraulicSupply(-1);
     }, "Hydraulic supply pressure must be finite and nonnegative");
+    var registry = machinekit.component.MachineKitComponents.standard();
+    for (kind in [machinekit.component.PortKind.Pneumatic, machinekit.component.PortKind.Hydraulic]) {
+      var rod = new machinekit.fluid.FluidCylinderRod(kind, 10, 115);
+      var restoredRod = registry.byId(machinekit.fluid.FluidCylinderRod.recipeType().id).create(rod.values());
+      if (restoredRod.values().token("kind") != '$kind') throw "Fluid rod recipe did not round-trip";
+      var manifold = new machinekit.fluid.FluidManifold(kind, 2);
+      var restored = registry.byId(machinekit.fluid.FluidManifold.recipeType().id).create(manifold.values());
+      if (restored.port("input").kind != kind || restored.port("out2").kind != kind)
+        throw "Fluid manifold recipe changed its service";
+    }
+    refuses(() -> {
+      var invalid = new machinekit.fluid.FluidManifold(Signal, 2);
+    }, "Cylinder components require Pneumatic or Hydraulic ports");
+    refuses(() -> {
+      var invalid = new machinekit.fluid.FluidManifold(Hydraulic, 0);
+    }, "Fluid manifold needs 1 to 64 outlets");
+    refuses(() -> {
+      var invalid = new machinekit.fluid.FluidCylinderRod(Hydraulic, Math.NaN, 1);
+    }, "Cylinder rod needs positive finite dimensions");
     var cylinder = new HydraulicCylinder(160, 100, 100);
     close(cylinder.extendForce(10000000), 201061.92982974676, "full-bore pressure force");
     close(cylinder.retractForce(10000000), 122522.11349000193, "annular pressure force");
@@ -127,7 +146,7 @@ class HydraulicPartTests {
     if (distributed) {
       for (chamber in ["A", "B"]) {
         var id = 'distribution$chamber';
-        result.addComponent(id, new machinekit.pressbrake.HydraulicManifold(2));
+        result.addComponent(id, new machinekit.fluid.FluidManifold(Hydraulic, 2));
         var outlet = reversed ? (chamber == "A" ? "B" : "A") : chamber;
         result.connectPorts('$id-feed', "valve", outlet, id, "input");
         result.connectPorts('$id-cylinder', id, "out1", "cylinder", chamber);

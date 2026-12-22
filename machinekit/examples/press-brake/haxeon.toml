@@ -1,7 +1,61 @@
 version = 1
 entry = "PressBrakePreview"
-sources = ["PressBrake.hx", "PressBrakePreview.hx", "PressBrakeChecks.hx", "BendSetupChecks.hx", "BendRegistrationChecks.hx", "SingleBendSetupChecks.hx", "PrismCollisionChecks.hx", "SheetPrismChecks.hx", "BendPrismChecks.hx", "PressCollisionGeometryChecks.hx", "PressContactChecks.hx", "GripChecks.hx", "BendToolSupportChecks.hx", "BendSequenceFailureChecks.hx", "BendSequenceChecks.hx"]
-sourceRoots = ["."]
+sources = [
+  "PressBrake.hx",
+  "PressFrame.hx",
+  "PressCabinet.hx",
+  "PressGaugeLift.hx",
+  "PressNutBracket.hx",
+  "PressMotorPlate.hx",
+  "PressBrakeControlSettings.hx",
+  "PressBrakePreview.hx",
+  "PressBrakeChecks.hx",
+  "PressGeometryChecksFixture.hx",
+  "BendSetupChecks.hx",
+  "BendRegistrationChecks.hx",
+  "SingleBendSetupChecks.hx",
+  "PrismCollisionChecks.hx",
+  "SheetPrismChecks.hx",
+  "BendPrismChecks.hx",
+  "PressCollisionGeometryChecks.hx",
+  "PressContactChecks.hx",
+  "GripChecks.hx",
+  "BendToolSupportChecks.hx",
+  "BendSequenceFailureChecks.hx",
+  "BendSequenceChecks.hx",
+  "BendFollowChecks.hx",
+  "BendingBlank.hx",
+  "BendingCell.hx",
+  "BendingCellMotion.hx",
+  "BendingCellPreview.hx",
+  "BendingCellTime.hx",
+  "BendingControllers.hx",
+  "BendingGripCheckFactory.hx",
+  "BendingHandlingPreview.hx",
+  "BendingHandlingReach.hx",
+  "BendingMission.hx",
+  "BendingPartPlan.hx",
+  "BendingReach.hx",
+  "BendingReachClearance.hx",
+  "BendingReachStroke.hx",
+  "BendingRegripStand.hx",
+  "BendingRobotGeometry.hx",
+  "BendingRobotGripCheck.hx",
+  "BendingRobotGripFactory.hx",
+  "BendingStockClearance.hx",
+  "BendingStockPreview.hx",
+  "BendingStrokeWinding.hx",
+  "BendingSupportClearance.hx",
+  "BendingSupportPlacement.hx",
+  "BendingSupportTable.hx",
+  "BendingToolGripCheck.hx",
+  "BendingTransfers.hx",
+  "BendingVacuumTool.hx",
+  "BendingVacuumToolChecks.hx",
+  "PressBrakeDeviceChecks.hx",
+  "../machine-tending/TendingCellRiser.hx"
+]
+sourceRoots = [".", "../machine-tending"]
 target = "host"
 nullSafety = "warn"
 outputDir = "build"
@@ -12,5 +66,15 @@ name = "machinekit-press-brake-example"
 [dependencies]
 cadbridge = { path = "../../cadbridge" }
 cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+collisionkit-native = { path = "../../../collisionkit/native" }
 machinekit = { path = "../../" }
+machinekit-process = { path = "../../process" }
+machinekit-robot = { path = "../../robot" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+processkit = { path = "../../../processkit" }
 projectkit = { path = "../../../projectkit" }
+robotkit = { path = "../../../robotkit" }
+robotkit-autonomy = { path = "../../../robotkit/autonomy" }
+toolpathkit = { path = "../../../toolpathkit" }

@@ -372,10 +372,10 @@ class ProcurementTests {
       throw "A catalogue insert must retain its manufacturer and reference";
     for (candidate in [
       machinekit.pneumatic.PneumaticCylinder.recipeType().create(),
-      machinekit.pneumatic.PneumaticCylinderRod.recipeType().create(),
+      machinekit.fluid.FluidCylinderRod.recipeType().create(),
       machinekit.pneumatic.AirSupply.recipeType().create(),
       machinekit.pneumatic.SolenoidValve.recipeType().create(),
-      machinekit.pneumatic.PneumaticManifold.recipeType().create()
+      machinekit.fluid.FluidManifold.recipeType().create()
     ]) {
       var item = candidate.bom;
       if (item.procurement == null || ProcurementCodec.document(item.procurement).kind != "Buy"
@@ -423,11 +423,11 @@ class ProcurementTests {
     if (ProcurementCodec.document(new machinekit.welding.WorkClamp().bom.procurement).kind != "NotSupplied")
       throw "The work clamp must be excluded from procurement";
     for (candidate in [
-      machinekit.pressbrake.HydraulicCylinder.recipeType().create(),
-      machinekit.pressbrake.HydraulicCylinderRod.recipeType().create(),
-      machinekit.pressbrake.HydraulicSupply.recipeType().create(),
-      machinekit.pressbrake.HydraulicValve.recipeType().create(),
-      machinekit.pressbrake.HydraulicManifold.recipeType().create(),
+      machinekit.hydraulic.HydraulicCylinder.recipeType().create(),
+      machinekit.fluid.FluidCylinderRod.recipeType().create(new ComponentValues().setToken("kind", "Hydraulic")),
+      machinekit.hydraulic.HydraulicSupply.recipeType().create(),
+      machinekit.hydraulic.HydraulicValve.recipeType().create(),
+      machinekit.fluid.FluidManifold.recipeType().create(new ComponentValues().setToken("kind", "Hydraulic")),
       machinekit.pressbrake.GaugeFinger.recipeType().create()
     ]) {
       var item = candidate.bom;

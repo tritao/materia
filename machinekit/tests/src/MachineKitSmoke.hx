@@ -3000,6 +3000,62 @@ class MachineKitSmoke {
       run: () -> PressBrakePartTests.run(),
       weight: 0.1
     }, {
+      name: "PressRamBrakingTests",
+      run: () -> PressRamBrakingTests.run(),
+      weight: 0.1
+    }, {
+      name: "PressRamStandstillTests",
+      run: () -> PressRamStandstillTests.run(),
+      weight: 0.1
+    }, {
+      name: "SwitchSourceChecks",
+      run: () -> SwitchSourceChecks.run(),
+      weight: 0.5
+    }, {
+      name: "BendFollowChecks",
+      run: () -> BendFollowChecks.run(),
+      weight: 0.5
+    }, {
+      name: "BendingVacuumToolChecks",
+      run: () -> BendingVacuumToolChecks.run(),
+      weight: 0.5
+    }, {
+      name: "PressBrakeDeviceChecks",
+      run: () -> PressBrakeDeviceChecks.run(),
+      weight: 0.1
+    }, {
+      name: "BendingControllersChecks",
+      run: () -> BendingControllersChecks.run(),
+      weight: 0.5
+    }, {
+      name: "BendingStockClearanceChecks",
+      run: () -> BendingStockClearanceChecks.run(),
+      weight: 0.3
+    }, {
+      name: "BendingSupportClearanceChecks",
+      run: () -> BendingSupportClearanceChecks.run(),
+      weight: 0.3
+    }, {
+      name: "BendingStrokeWindingChecks",
+      run: () -> BendingStrokeWindingChecks.run(),
+      weight: 0.5
+    }, {
+      name: "BendingCarriedClearanceChecks",
+      run: () -> BendingCarriedClearanceChecks.run(),
+      weight: 0.5
+    }, {
+      name: "BendingSupportChecks",
+      run: () -> BendingSupportChecks.run(),
+      weight: 1.0
+    }, {
+      name: "BendingOpeningChecks",
+      run: () -> BendingOpeningChecks.run(),
+      weight: 1.0
+    }, {
+      name: "PressAssemblyIntegrityChecks",
+      run: () -> PressAssemblyIntegrityChecks.run(),
+      weight: 2.0
+    }, {
       name: "PressBrakeChecks",
       run: () -> PressBrakeChecks.run(),
       weight: 1.0

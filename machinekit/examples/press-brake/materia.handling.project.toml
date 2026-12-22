@@ -1,0 +1,13 @@
+format = "materia.project"
+version = 1
+name = "Physical bending stock handling"
+defaultEntrypoint = "bending-handling"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.bending-handling]
+kind = "cad-preview"
+module = "BendingHandlingPreview"
+function = "preview"

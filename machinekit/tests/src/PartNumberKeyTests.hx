@@ -444,16 +444,19 @@ class PartNumberKeyTests {
     ];
     for (i in 0...pressParts.length) if (pressParts[i] != pressExpected[i]
       || PartNumberLint.problems(pressParts[i]).length != 0) throw 'Press tooling identity: ${pressParts[i]}';
-    var pneumaticRod = machinekit.pneumatic.PneumaticCylinderRod.recipeType().create().bom.partNumber;
-    var hydraulicRod = machinekit.pressbrake.HydraulicCylinderRod.recipeType().create().bom.partNumber;
+    var pneumaticRod = machinekit.fluid.FluidCylinderRod.recipeType().create().bom.partNumber;
+    var hydraulicRod = machinekit.fluid.FluidCylinderRod.recipeType()
+      .create(new ComponentValues().setToken("kind", "Hydraulic").setNumber("diameter", 100).setNumber("length", 190))
+      .bom.partNumber;
     if (pneumaticRod != "PNEUMATIC-ROD-10x115" || hydraulicRod != "HYDRAULIC-ROD-100x190"
       || PartNumberLint.problems(pneumaticRod).length != 0 || PartNumberLint.problems(hydraulicRod).length != 0)
       throw 'Cylinder rod identities: $pneumaticRod, $hydraulicRod';
     var hydraulics = [
-      machinekit.pressbrake.HydraulicCylinder.recipeType().create().bom.partNumber,
-      machinekit.pressbrake.HydraulicSupply.recipeType().create().bom.partNumber,
-      machinekit.pressbrake.HydraulicValve.recipeType().create().bom.partNumber,
-      machinekit.pressbrake.HydraulicManifold.recipeType().create().bom.partNumber
+      machinekit.hydraulic.HydraulicCylinder.recipeType().create().bom.partNumber,
+      machinekit.hydraulic.HydraulicSupply.recipeType().create().bom.partNumber,
+      machinekit.hydraulic.HydraulicValve.recipeType().create().bom.partNumber,
+      machinekit.fluid.FluidManifold.recipeType().create(new ComponentValues().setToken("kind", "Hydraulic"))
+        .bom.partNumber
     ];
     var hydraulicsExpected = [
       "HYD-CYL-ASSUMED-160x100x100",

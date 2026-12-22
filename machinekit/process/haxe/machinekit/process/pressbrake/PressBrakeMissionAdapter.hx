@@ -49,6 +49,8 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     if (job == null || at == null || configured == null || binding == null || write == null
       || !host.signals.hasWiredInput())
       throw "Bend mission lost its stock definition, mounted frame, installed press or typed wire bus";
+    final bendJob = job;
+    final bendAt = at;
     var controller = configured.controllerId, definition = host.project.assemblyDefinition();
     if (controller == null || definition == null || host.mission.controllerId == null)
       throw "Bend mission needs explicit robot and press controller owners";
@@ -73,6 +75,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     var records = [for (record in host.project.sheets()) if (record.occurrence == job.stock) record];
     var stock = sheetsById.get("project:" + job.stock);
     if (records.length != 1 || stock == null) throw "Bend mission lost its unique authored physical stock";
+    final bendStock = stock;
     if (job.programStep < 0 || job.programStep >= configured.steps.length)
       throw "Bend mission has no configured program step";
     var selected = configured.steps[job.programStep];
@@ -110,6 +113,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       control.registrationAngleRadians);
     var channel = host.handling.channelFor(step), tool = host.handling.tools.get(channel);
     if (tool == null) throw "Bend mission lost its selected handling tool";
+    final bendTool = tool;
     var device = new PressBrakeDevice(host.signals.read, write, configured.extraction != null);
     var baseFromPress = baseFromWorld.compose(worldFromPress);
     var registrationAxis = baseFromPress.rotation()
@@ -142,44 +146,45 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       var primaryPose = Transform3.from(new Vec3(primary.x, primary.y, primary.z), frameRotation(primary));
       var fixedGripFromPrimary = worldFromTcp.inverse().compose(primaryPose);
       var reference = host.handling.heldParts.get(channel);
-      if (reference == null || reference.occurrence != job.stock)
+      if (reference == null || reference.occurrence != bendJob.stock)
         throw "Clamped regrip lost its held stock identity";
+      final heldRef = reference;
       function materialTarget(selectedGrip:SheetGrip):Transform3
-        return baseFromWorld.compose(stock.wallFrame(selectedGrip.wall))
+        return baseFromWorld.compose(bendStock.wallFrame(selectedGrip.wall))
           .compose(wallGripFrame(source, selectedGrip))
           .compose(fixedGripFromPrimary);
       function materialAxis(selectedGrip:SheetGrip):Vec3 {
         var normal = selectedGrip.localFrame(source).plane.normal;
         return baseFromWorld.rotation()
-          .multiply(stock.wallFrame(selectedGrip.wall).rotation())
+          .multiply(bendStock.wallFrame(selectedGrip.wall).rotation())
           .rotate(new Vec3(normal.x, normal.y, normal.z));
       }
       var ownership = () -> stroke.heldByPress() && device.feedback().clamping && !device.feedback().decompressed;
       clampObserved = ownership;
-      var clampApproach = job.clampApproach;
+      var clampApproach = bendJob.clampApproach;
       clampWork = () -> {
         var handling = host.handling.runnerFor(step, channel);
         handling.configuration = host.configurationFor(step);
         return new ClampRegrip(handling,
           ownership,
-          () -> MissionHandling.sensorActive(host.robot.robot.snapshot(), tool),
+          () -> MissionHandling.sensorActive(host.robot.robot.snapshot(), bendTool),
           () -> materialTarget(grip),
           () -> materialTarget(nextGrip),
           () -> materialAxis(grip),
           () -> materialAxis(nextGrip),
           () -> host.handling.forgetHeld(channel),
           () -> {
-            var datum = host.handling.liveConnectorFrame(at);
+            var datum = host.handling.liveConnectorFrame(bendAt);
             var observed = Transform3.from(new Vec3(datum.x, datum.y, datum.z), frameRotation(datum));
-            var material = stock.wallFrame(nextGrip.wall).compose(wallGripFrame(source, nextGrip));
+            var material = bendStock.wallFrame(nextGrip.wall).compose(wallGripFrame(source, nextGrip));
             stroke.regrip(nextGrip, material.inverse().compose(observed));
-            host.handling.heldParts.set(channel, reference);
+            host.handling.heldParts.set(channel, heldRef);
             host.handling.carrying.set(channel, true);
             host.handling.captureHeldTransform(channel);
           },
             clampApproach == null ? null : () -> host.viaMove({
               kind: "moveVia",
-              at: tool.contact,
+              at: bendTool.contact,
               poses: [{joints: clampApproach}]
             }));
       };
@@ -187,29 +192,30 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     var bendRunner = new BendRunner(host.robot.robot,
       arm,
       device,
-      job.programStep,
+      bendJob.programStep,
       stroke,
       new ServoPlanOptions(Int64.ofInt(host.robot.blueprint.revision),
       Int64.ofInt(host.robot.blueprint.calibrationRevision)),
       settings,
       () -> host.handling.carrying.get(channel) == true && MissionHandling.sensorActive(host.robot.robot.snapshot(),
-      tool),
+      bendTool),
       stroke.releasedGripPose,
       registrationEntry,
       baseFromPress.rotation()
-      .rotate(new Vec3(job.withdrawalTranslation[0], job.withdrawalTranslation[1], job.withdrawalTranslation[2])),
+      .rotate(new Vec3(bendJob.withdrawalTranslation[0], bendJob.withdrawalTranslation[1],
+      bendJob.withdrawalTranslation[2])),
       clampWork,
       clampObserved);
-    var length = source.bend(job.bend).edgeA.span.length(), pressFromWorld = worldFromPress.inverse();
+    var length = source.bend(bendJob.bend).edgeA.span.length(), pressFromWorld = worldFromPress.inverse();
     return new BendMissionSkill(bendRunner, stroke, device, () -> {
       for (contact in press.runtime.contacts()) {
         if (!contact.active || contact.distance > 0 || contact.linkIndex != ramLink
           || contact.otherKind != RobotContactOtherKind.Object) continue;
         var local = pressFromWorld.transformPointVec(contact.position);
-        if (Math.abs(local.x * 1000 - job.orientation.bedCenterMm) > length / 2 + source.thickness()
+        if (Math.abs(local.x * 1000 - bendJob.orientation.bedCenterMm) > length / 2 + source.thickness()
           || Math.abs(local.y * 1000 - station.punchLineYmm) > tooling.punchRadius + source.thickness()
           + records[0].maximumErrorMm) continue;
-        for (part in stock.physicalParts()) if (part.object.handle.rawValue == contact.otherObject) return true;
+        for (part in bendStock.physicalParts()) if (part.object.handle.rawValue == contact.otherObject) return true;
       }
       return false;
     });
@@ -220,18 +226,23 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     var tool = host.handling.tools.get(channel), reference = host.handling.heldParts.get(channel);
     if (job == null || support == null || tool == null || reference == null || reference.occurrence != job.stock)
       throw "Regrip needs the held stock identity, selected tool and a physical support";
+    final regripSupport = support;
+    final regripTool = tool;
+    final regripRef = reference;
     var records = [for (record in host.project.sheets()) if (record.occurrence == job.stock) record];
     var stock = sheetsById.get("project:" + job.stock);
     if (records.length != 1 || stock == null) throw "Regrip has no unique authored physical stock";
+    final regripStock = stock;
     var source = SheetDefinitionCodec.restore(records[0].graph);
     var grip = new SheetGrip(job.grip.wall, new Vec2(job.grip.xMm, job.grip.yMm), job.grip.faceA, job.grip.rotation);
     var datum = host.handling.liveConnectorFrame(job.toolFrame),
-      contact = host.handling.liveConnectorFrame(tool.contact);
+      contact = host.handling.liveConnectorFrame(regripTool.contact);
     var worldFromGrip = Transform3.from(new Vec3(datum.x, datum.y, datum.z), frameRotation(datum));
     var worldFromTcp = Transform3.from(new Vec3(contact.x, contact.y, contact.z), frameRotation(contact));
     var gripFromTcp = worldFromGrip.inverse().compose(worldFromTcp);
     var z = grip.localFrame(source).plane.normal, wallFromGrip = wallGripFrame(source, grip);
-    function observedTarget():Transform3 return stock.wallFrame(grip.wall).compose(wallFromGrip).compose(gripFromTcp);
+    function observedTarget():Transform3 return regripStock.wallFrame(grip.wall).compose(wallFromGrip)
+      .compose(gripFromTcp);
     var approach = job.approach;
     return new Regrip(() -> {
       host.handling.captureHeldTransform(channel);
@@ -239,14 +250,14 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       place.configuration = host.configurationFor(step);
       return HandlePart.place(place,
         host.localization,
-        () -> host.handling.placeContact(support, step.yaw, channel, step.toolRotation),
-        tool.sensor,
-        MissionHandling.graspThreshold(tool),
+        () -> host.handling.placeContact(regripSupport, step.yaw, channel, step.toolRotation),
+        regripTool.sensor,
+        MissionHandling.graspThreshold(regripTool),
         host.handling.orientation(step, channel),
         host.handling.approach(step, channel));
     }, () -> {
       // The reference identifies the stock; the new contact comes from its current material wall, not that old connector.
-      host.handling.heldParts.set(channel, reference);
+      host.handling.heldParts.set(channel, regripRef);
       var pick = host.handling.runnerFor(step, channel).withPickupLift(new Vec3(0, 0, 1));
       // The internal joint transfer supersedes this runner's earlier placement setpoints.
       if (approach != null) pick.motion.reset();
@@ -254,10 +265,10 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       return HandlePart.pick(pick,
         host.localization,
         () -> observedTarget().translation(),
-        tool.sensor,
-        MissionHandling.graspThreshold(tool),
+        regripTool.sensor,
+        MissionHandling.graspThreshold(regripTool),
         () -> observedTarget().rotation(),
-        () -> stock.wallFrame(grip.wall).rotation().rotate(new Vec3(z.x, z.y, z.z)).normalized());
+        () -> regripStock.wallFrame(grip.wall).rotation().rotate(new Vec3(z.x, z.y, z.z)).normalized());
     }, () -> {
       host.handling.forgetHeld(channel);
     }, () -> {
@@ -265,7 +276,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
       host.handling.captureHeldTransform(channel);
     }, approach == null ? null : () -> host.viaMove({
       kind: "moveVia",
-      at: tool.contact,
+      at: regripTool.contact,
       poses: approach
     }));
   }

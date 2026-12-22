@@ -13,7 +13,7 @@ import machinekit.component.MassProperties.MassSource;
 import machinekit.component.PortInterface;
 import machinekit.component.PortInterfaces;
 import machinekit.pneumatic.AirSupply;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.PushInFitting;
 import machinekit.pneumatic.RoutedHose;
 import machinekit.pneumatic.SuctionCup;
@@ -386,7 +386,7 @@ class EndEffectorComponentTests {
       tool,
       gripperBody,
       new FrameBar(30, 20, 90),
-      new PneumaticManifold(2),
+      new FluidManifold(Pneumatic, 2),
       new VacuumGenerator(),
       new SuctionCup(25, 18)
     ];

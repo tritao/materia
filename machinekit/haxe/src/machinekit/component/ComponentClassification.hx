@@ -20,6 +20,7 @@ class ComponentClassification {
     // control
     file(registry, "machinekit.control.cnc-controller", "Controllers and cabinets", ComponentKind.Generic);
     file(registry, "machinekit.control.control-cabinet", "Controllers and cabinets", ComponentKind.Generic);
+    file(registry, "machinekit.control.press-brake-controller", "Controllers and cabinets", ComponentKind.Generic);
     file(registry, "machinekit.control.robot-controller", "Controllers and cabinets", ComponentKind.Generic);
     file(registry, "machinekit.control.safety-relay", "Safety", ComponentKind.Generic);
     file(registry, "machinekit.control.digital-sensor", "Sensors and inputs", ComponentKind.Generic);
@@ -148,14 +149,15 @@ class ComponentClassification {
     file(registry, "machinekit.motion.drive-wheel", "Wheels", ComponentKind.Generic);
     file(registry, "machinekit.motion.cable-chain", "Cable management", ComponentKind.Generic);
     file(registry, "machinekit.motion.routed-cable-chain", "Cable management", ComponentKind.Generic);
+    // fluid
+    file(registry, "machinekit.fluid.manifold", "Manifolds and rods", ComponentKind.Generic);
+    file(registry, "machinekit.fluid.cylinder-rod", "Manifolds and rods", ComponentKind.Generic);
     // pneumatic
     file(registry, "machinekit.pneumatic.air-supply", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.pressure-regulator", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.solenoid-valve", "Air supply and valves", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.manifold", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.vacuum-control-valve", "Air supply and valves", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.cylinder", "Cylinders", ComponentKind.Generic);
-    file(registry, "machinekit.pneumatic.cylinder-rod", "Cylinders", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.suction-cup", "Vacuum", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.vacuum-generator", "Vacuum", ComponentKind.Generic);
     file(registry, "machinekit.pneumatic.vacuum-pressure-sensor", "Vacuum", ComponentKind.Generic);
@@ -171,8 +173,6 @@ class ComponentClassification {
     file(registry, "machinekit.power.circuit-breaker", "Switching and protection", ComponentKind.Generic);
     // pressbrake
     file(registry, "machinekit.pressbrake.hydraulic-cylinder", "Hydraulics", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.hydraulic-cylinder-rod", "Hydraulics", ComponentKind.Generic);
-    file(registry, "machinekit.pressbrake.hydraulic-manifold", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.hydraulic-supply", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.hydraulic-valve", "Hydraulics", ComponentKind.Generic);
     file(registry, "machinekit.pressbrake.tool-clamp", "Tooling", ComponentKind.Generic);

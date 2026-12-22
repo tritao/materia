@@ -31,7 +31,13 @@ class PrismCollisionChecks {
   }
   // This fixture guard deliberately omits edge axes: it proves face tests cannot resolve the pair.
   static function faceProjectionsOverlap(a:ConvexPrism, b:ConvexPrism):Bool {
-    var axes = a.faceNormals().concat(b.faceNormals());
+    var axes:Array<Vector> = [];
+    for (prism in [a, b]) {
+      var points = prism.vertices(), count = (points.length / 2).toInt();
+      var extrusion = points[count].subtract(points[0]);
+      axes.push(points[1].subtract(points[0]).cross(points[2].subtract(points[1])).normalized());
+      for (i in 0...count) axes.push(points[(i + 1) % count].subtract(points[i]).cross(extrusion).normalized());
+    }
     for (axis in axes) {
       var lowA = Math.POSITIVE_INFINITY, highA = Math.NEGATIVE_INFINITY;
       var lowB = Math.POSITIVE_INFINITY, highB = Math.NEGATIVE_INFINITY;

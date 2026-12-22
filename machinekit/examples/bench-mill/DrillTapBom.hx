@@ -54,7 +54,7 @@ class DrillTapBom {
       case "machinekit.control.control-cabinet", "machinekit.power.three-phase-rectifier": return CatalogueClass;
       // DT3's counterbalance air: an assumed shop-air service unit, precision regulator, tee and hose.
       case "machinekit.pneumatic.air-supply", "machinekit.pneumatic.pressure-regulator",
-        "machinekit.pneumatic.manifold": return CatalogueClass;
+        "machinekit.fluid.manifold": return CatalogueClass;
       default:
     }
     if (type.startsWith("machinekit.motion.hzmotion")) return Pinned;

@@ -1,0 +1,115 @@
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.control.PressBrakeController;
+import machinekit.pressbrake.GaugeFinger;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactData;
+
+/** A passive measured coordinate belongs to its actual field-input wire. */
+class SwitchSourceChecks {
+  static var checks:Int = 0;
+
+  static function check(value:Bool, message:String):Void {
+    checks++;
+    if (!value) throw message;
+  }
+
+  static function rejected(action:Void->Void, detail:String):Void {
+    var failure:Null<String> = null;
+    try action() catch (error:Dynamic) failure = '$error';
+    check(failure != null && failure.indexOf(detail) >= 0, 'Expected $detail, got $failure');
+  }
+
+  static function finger():MachineAssembly {
+    var result = new MachineAssembly();
+    result.addComponent("base", new GaugeFinger());
+    result.addComponent("finger", new GaugeFinger());
+    result.addMateOnAxis("hinge", "revolute", "base", "mount", "finger", "mount", {x: 1, y: 0, z: 0}, 0, {
+      lower: -0.1,
+      upper: 0,
+      velocity: null,
+      effort: null
+    });
+    result.setPassive("hinge");
+    result.addSwitch("contact", "hinge", {lower: -0.01, upper: 0, velocity: null, effort: null}, 0.001);
+    result.bindSwitchSource("contact", "finger", "contact");
+    return result;
+  }
+
+  static function cell(wire:Bool):MachineAssembly {
+    var result = new MachineAssembly();
+    result.include("module", finger());
+    result.addComponent("controller", new PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1000, 0, 0));
+    if (wire) result.connectPorts("contact-input", "module/finger", "contact", "controller", "input1");
+    return result;
+  }
+
+  static function owner(scene:SceneArtifactData):Void {
+    var controllers = scene.controllers;
+    check(controllers != null && controllers.length == 1
+      && controllers[0].kind == materia.project.CabinetKind.PressBrake,
+      "A passive switch needs its declared press cabinet");
+    check(controllers[0].joints.length == 1 && controllers[0].joints[0] == "module/hinge"
+      && controllers[0].sensors.length == 1 && controllers[0].sensors[0] == "module/contact",
+      "The physical source wire owns the observed passive hinge and measured switch");
+    check(controllers[0].channels.length == 0, "Passive ownership must not manufacture an actuator output");
+  }
+
+  static function installedPress(withR:Bool):Void {
+    var assembly = new MachineAssembly();
+    assembly.include("press", new PressBrake(withR));
+    var drives = withR ? ["depth", "gaugeX", "gaugeR"] : ["depth", "gaugeX"];
+    assembly.addComponent("controller", new PressBrakeController(drives.length, 2, 0, 2),
+      AssemblyFrames.translation(1500, 0, 0));
+    for (i in 0...drives.length) assembly.connectPorts('axis${i + 1}', "controller", 'axis${i + 1}',
+      'press/${drives[i]}-driver', "bus");
+    for (i in 0...2) assembly.connectPorts('valve${i + 1}', "controller", 'valve${i + 1}', "press/ramValve",
+      i == 0 ? "coilA" : "coilB");
+    for (i in 0...2) assembly.connectPorts('finger${i + 1}', i == 0 ? "press/fingerLeft" : "press/fingerRight",
+      "contact", "controller", 'input${i + 1}');
+    var model = new cadkit.modeling.AssemblyModel("mm");
+    assembly.addTo(model, "");
+    var definition = model.definition("wired-press");
+    var wiring = machinekit.assembly.ControllerWiring.of(assembly, definition);
+    check(wiring != null && wiring.controllers.length == 1, "Installed press has one wired motion owner");
+    if (wiring == null) throw "Installed press lost its cabinet wiring";
+    var cabinet = wiring.controllers[0];
+    for (joint in definition.joints) if ('${joint.role}' == "tree" && '${joint.type}' != "fixed")
+      check(cabinet.joints.indexOf(joint.id) >= 0, 'Installed press joint ${joint.id} belongs to its cabinet');
+    for (sensor in ["press/fingerLeft-contact", "press/fingerRight-contact"])
+      check(cabinet.sensors.indexOf(sensor) >= 0, 'Installed press measures $sensor independently');
+    check(cabinet.channels.length == 2 && cabinet.channels.indexOf("press/ramValve/coilA") >= 0
+      && cabinet.channels.indexOf("press/ramValve/coilB") >= 0,
+      "The shared ram valve has two outputs, with no actuator for either finger");
+  }
+
+  public static function run():Void {
+    checks = 0;
+    var assembly = cell(true), saved = assembly.describe();
+    var nestedSources = saved.subassemblies.length == 1 ? saved.subassemblies[0].machine.switchSources : null;
+    check(saved.schemaVersion == MachineAssembly.SCHEMA_VERSION && nestedSources != null && nestedSources.length == 1,
+      "Current machine descriptions retain the nested physical switch source");
+    owner(AssemblyPreview.scene(assembly, "switch-source"));
+    var rebuilt = MachineAssembly.decode(assembly.encode());
+    check(rebuilt.encode() == assembly.encode(), "The current source/wire format round trips exactly");
+    owner(SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(rebuilt, "switch-source"))));
+    rejected(() -> {
+      var scene = AssemblyPreview.scene(cell(false), "unwired-switch");
+    }, "no controller input wire");
+    var duplicate = finger();
+    rejected(() -> duplicate.bindSwitchSource("contact", "finger", "contact"), "multiple physical sources");
+    rejected(() -> duplicate.bindSwitchSource("unknown", "finger", "contact"), "declared joint switch");
+    var ambiguous = cell(true);
+    ambiguous.addComponent("other", new PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1200, 0, 0));
+    ambiguous.connectPorts("other-contact-input", "module/finger", "contact", "other", "input1");
+    rejected(() -> {
+      var scene = AssemblyPreview.scene(ambiguous, "ambiguous-switch");
+    }, "uses a port more than once");
+    installedPress(false);
+    installedPress(true);
+    trace('Switch source checks passed ($checks assertions)');
+  }
+
+  public static function main():Void run();
+}

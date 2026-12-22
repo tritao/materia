@@ -264,6 +264,10 @@ class AssemblyIntegrityTests {
       return builder;
     }
     expectClean(AssemblyIntegrity.check(slider(false)), "a block on a rail");
+    expectOnly(AssemblyIntegrity.check(slider(true), {initialState: ["x" => 100.0], sweepStates: []}),
+      ["integrity.overlap"], "the requested initial pose runs the block into its stop");
+    expectClean(AssemblyIntegrity.check(slider(true), {initialState: ["x" => 50.0], sweepStates: []}),
+      "a clear requested initial pose");
     expectOnly(AssemblyIntegrity.check(slider(true)),
       ["integrity.sweep"],
       "a block that runs into a stop at the end of its travel");

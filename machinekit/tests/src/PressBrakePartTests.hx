@@ -1,5 +1,5 @@
 import machinekit.fluid.CylinderPhaseSpeeds;
-import machinekit.pressbrake.HydraulicCylinder;
+import machinekit.hydraulic.HydraulicCylinder;
 
 /** Cylinder forces and volumes follow explicit dimensions rather than a guessed tonnage. */
 class PressBrakePartTests {

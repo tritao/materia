@@ -58,6 +58,8 @@ class PressBrakeHost {
         limits.stationarySeconds,
         this.authored.positionToleranceMm);
     }
+    logic = new PressBrakeInterface(this.authored.requestTimeoutSeconds);
+    readyAt = machine.simulationTime() + machine.timestep();
     var clearance = this.authored.gaugeClearanceRmm;
     for (step in this.authored.steps) {
       if (step.holdAfterDecompression == true && standstill == null)
@@ -70,8 +72,6 @@ class PressBrakeHost {
       if (step.depthTravelMm > machine.strokeMm()) throw "Press program exceeds hydraulic travel";
     }
     if (clearance != null) bound(GaugeR, clearance);
-    logic = new PressBrakeInterface(this.authored.requestTimeoutSeconds);
-    readyAt = machine.simulationTime() + machine.timestep();
   }
 
   function bound(axis:PressAxis, mm:Float):Void {

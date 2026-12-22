@@ -72,7 +72,7 @@ class PneumaticPartTests {
     var assembly = new MachineAssembly();
     assembly.addComponent("supply", new AirSupply());
     assembly.addComponent("valve", valve);
-    assembly.addComponent("manifold", new machinekit.pneumatic.PneumaticManifold(2));
+    assembly.addComponent("manifold", new machinekit.fluid.FluidManifold(Pneumatic, 2));
     assembly.addComponent("cylinder", door);
     assembly.addComponent("rod", door.movingRod());
     var hose:machinekit.component.BomItem = {
@@ -114,7 +114,7 @@ class PneumaticPartTests {
       {lower: 0, upper: 460, velocity: null, effort: null, overtravel: 0});
     bound.addComponent("cylinder", door, AssemblyFrames.translation(0, 0, -door.bodyLength - door.stemLength));
     bound.addComponent("supply", new AirSupply());
-    bound.addComponent("manifold", new machinekit.pneumatic.PneumaticManifold(1));
+    bound.addComponent("manifold", new machinekit.fluid.FluidManifold(Pneumatic, 1));
     bound.addComponent("valve", valve);
     bound.connectPorts("source-line", "supply", "air", "manifold", "input");
     bound.connectPorts("valve-line", "manifold", "out1", "valve", "P");

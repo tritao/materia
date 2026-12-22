@@ -12,7 +12,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineAssemblyDocuments;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.component.PortInterface;
@@ -1218,7 +1218,7 @@ class MachineAssemblyDescriptionTests {
 
   static function documentRoundTrip():Void {
     var assembly = new MachineAssembly();
-    assembly.addComponent("manifold", new PneumaticManifold(2));
+    assembly.addComponent("manifold", new FluidManifold(Pneumatic, 2));
     assembly.addComponent("generator", new VacuumGenerator());
     assembly.connectPorts("air", "manifold", "out1", "generator", "air");
     assembly.exposePort("supply", "manifold", "input");
@@ -1303,12 +1303,12 @@ class MachineAssemblyDescriptionTests {
 
   static function recipeAssemblyReconcile():Void {
     var oldAssembly = new MachineAssembly();
-    oldAssembly.addComponent("manifold", new PneumaticManifold(2));
+    oldAssembly.addComponent("manifold", new FluidManifold(Pneumatic, 2));
     var saved = new Document();
     MachineAssemblyDocuments.defineAssembly(saved, oldAssembly);
     var savedText = DocumentCodec.encode(saved);
     var freshAssembly = new MachineAssembly();
-    freshAssembly.addComponent("manifold", new PneumaticManifold(3));
+    freshAssembly.addComponent("manifold", new FluidManifold(Pneumatic, 3));
     var fresh = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(fresh, freshAssembly);
     var diagnostics:Array<String> = [];
