@@ -67,6 +67,36 @@ import haxeon.ui.widgets.text.TextField;
     };
     var button = (key:String, command:String, text:String) -> new Keyed(key,
       new CommandButton(command, app.commands, displayLabel: text));
+    for (pattern in editor.peek().patterns()) {
+      var id = pattern.id;
+      var link = pattern.first(editor.peek());
+      var circular = link.kind == "rotated";
+      var title = circular ? "Circular" : "Linear";
+      result.push(sectionHeader(app, "pattern-" + id, '$title pattern · $id'));
+      function field(label:String, value:String, command:String, key:String):Void {
+        var input = new TextField(value, null, null, label, onSubmit: (text:String) -> {
+          scene.sketchCommand(command, key + "=" + text);
+          app.invalidateView();
+        });
+        result.push(new Keyed("pattern-" + id + label, new Text(label)));
+        result.push(new Keyed("pattern-" + id + label + value, input));
+      }
+      field("Total", "" + pattern.count, "pattern-count", id);
+      if (circular) {
+        field("Step (deg)", "" + SketchNumbers.toPlaces(link.value * 180 / Math.PI, 6), "pattern-angle", id);
+        result.push(new Keyed("pattern-center-" + id, new Button("Use selected point as center", null, () -> {
+          scene.sketchCommand("pattern-center", id);
+          app.invalidateView();
+        }, editor.selection.points().length == 1)));
+      } else {
+        var vector = editor.peek().viewEntities().find(e -> e.id == link.third);
+        if (vector != null) for (c in editor.peek().viewConstraints())
+          if (!c.reference && c.first == vector.first && c.second == vector.second
+              && (c.kind == "horizontalDistance" || c.kind == "verticalDistance"))
+            field((c.kind == "horizontalDistance" ? "X" : "Y") + " step (" + editor.peek().units + ")",
+              formatValue(c), "dimension", c.id);
+      }
+    }
     var groups = ["create" => "DRAW", "modify" => "MODIFY", "constrain" => "DIMENSION"];
     for (group in ["create", "modify", "constrain"]) {
       var title = groups.get(group);

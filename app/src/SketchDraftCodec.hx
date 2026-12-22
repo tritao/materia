@@ -84,6 +84,12 @@ class SketchDraftCodec {
         ]))),
         new JsonField("points", JsonValue.List(points)),
         new JsonField("entities", JsonValue.List(entities)),
+        new JsonField("patterns", JsonValue.List([for (p in sketch.patterns()) JsonValue.Object(JsonObject.of([
+          new JsonField("id", JsonValue.Text(p.id)),
+          new JsonField("count", JsonValue.Integer(Int64.ofInt(p.count))),
+          new JsonField("members", JsonValue.List([for (id in p.members) JsonValue.Text(id)])),
+          new JsonField("links", JsonValue.List([for (id in p.links) JsonValue.Text(id)]))
+        ]))])),
         new JsonField("constraints", JsonValue.List(constraints))
       ])))
     ])));
@@ -176,6 +182,13 @@ class SketchDraftCodec {
       var inactive = record.bool("inactive");
       var restored = reference == true ? constraint.asReference() : constraint;
       sketch.addConstraint(inactive == true ? restored.asInactive() : restored);
+    }
+    if (source.field("patterns") != null) for (entry in arrayField(source, "patterns")) {
+      var record = requireObject(entry, "patterns");
+      function ids(name:String):Array<String>
+        return [for (item in arrayField(record, name)) item.asText() ?? throw "invalid pattern reference"];
+      sketch.addPattern(new cadkit.sketch.SketchPattern(stringField(record, "id"), integerField(record, "count"),
+        ids("members"), ids("links")));
     }
     return new SketchDraftRecord(featureIndex, sketch);
   }

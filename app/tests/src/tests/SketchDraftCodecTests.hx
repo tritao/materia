@@ -22,6 +22,13 @@ class SketchDraftCodecTests {
   }
 
   public static function run():Void {
+    var seed = new ConstrainedSketch();
+    seed.addPoint(new SketchPoint("center", 0, 0)).addEntity(SketchEntity.circle("hole", "center", 1));
+    var editor = new cadkit.sketch.edit.SketchEditor(seed);
+    editor.selection.addEntity("hole");
+    check(cadkit.sketch.edit.SketchArrays.linear(editor, 4, 0, 3).ok, "create draft pattern");
+    var patternDraft = SketchDraftCodec.decode(SketchDraftCodec.encode(editor.sketch(), 1)).sketch;
+    check(patternDraft.patterns().length == 1 && patternDraft.patterns()[0].count == 3, "draft pattern membership");
     var sketch = new ConstrainedSketch();
     for (point in [
       new SketchPoint("o", 0, 0),

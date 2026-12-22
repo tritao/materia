@@ -197,7 +197,7 @@ dimension to edit it, including a dimension on a newly drawn profile.
   point to use it as the pivot.
 - Both patterns count the original in the total. The interactive range is
   2 through 256. Select geometry before choosing the tool. The copies remain
-  linked through constraints after reopening. Choose the count at creation.
+  linked through constraints after reopening.
 - **Remove contour** previews a whole closed contour or one guide in red. Review the
   counts and choose **Confirm removal** or press **Enter**. Shared points survive.
   Dependencies, ambiguous junctions and the last contour can block deletion.
@@ -216,6 +216,25 @@ point-on-curve constraints. Alignment helps place a point without binding it.
 A rim click on an existing point drives the circle through it. Other rim clicks
 set an editable radius. A rectangle with both opposite corners attached follows
 those anchors instead of adding width and height dimensions.
+
+### Editing a saved pattern
+
+Open the sketch and expand its pattern in the **Sketch** panel. Change **Total**
+and press **Enter**. Increasing the count adds copies at the end. Decreasing
+it keeps the first instances and their IDs. If another curve or constraint
+uses a copy that would be removed, the editor refuses the change. Review the
+message under **Solver** and resolve the dependency first.
+
+- For a linear pattern, edit the X or Y step in sketch units.
+- For a circular pattern, edit the angle between neighbors in degrees. A
+  full turn stays evenly spaced when you change the count. A custom angle
+  stays fixed. To move the pivot, select a point in the sketch and choose
+  **Use selected point as center**.
+- To change the size of every repeated hole, edit the original radius.
+
+Use sketch undo to reverse one change. **Apply** regenerates the part.
+Older HXD files containing only individual translation and rotation
+constraints keep those links. Group controls require a saved `pattern` block.
 
 ### Dimensions, construction geometry and copies
 

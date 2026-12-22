@@ -111,9 +111,11 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
 - [x] Persist pattern point relationships using translated and rotated
   constraints. Verify a pitch edit after reopening, a shared pivot, and
   line and arc splits that preserve the extrusion.
-- [ ] Support changing pattern count after creation. Persist pattern identity
-  explicitly before offering group edits. CadKit's transient array ID prefixes
-  are replaced with persistent HXD block IDs on Apply.
+- [x] Persist pattern identity and ordered entity and constraint IDs in
+  CadKit documents, editor drafts and HXD. The shared Sketch panel edits
+  count, step dimensions, angle and pivot. Regeneration uses the existing
+  solver links. Retain surviving IDs and refuse removal of referenced copies.
+  Keep older ungrouped relationships intact without inferring membership.
 - [ ] In Haxeon’s shared schema writer, shorten converted literals when the
   shorter text evaluates to exactly the same quantity. For example, a −60°
   edit can currently serialize as `-59.99999999999999deg`.

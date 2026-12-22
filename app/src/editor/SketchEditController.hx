@@ -11,6 +11,9 @@ import cadkit.sketch.edit.DimensionTool;
 import cadkit.sketch.edit.SketchOperationTool;
 import cadkit.sketch.edit.HudField;
 import cadkit.sketch.edit.SketchActionResult;
+import cadkit.sketch.edit.SketchArrays;
+import cadkit.sketch.edit.DimensionInput;
+import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.SketchAnnotation;
 import cadkit.sketch.edit.SketchAnnotations;
 import cadkit.sketch.edit.SketchConstrainer;
@@ -176,6 +179,7 @@ class SketchEditController implements Observable {
     if (draft == null) return false;
     var snapshot = draft.sketch.snapshot();
     edit(sketch -> {
+      for (pattern in snapshot.patterns()) sketch.removePattern(pattern.id);
       for (constraint in snapshot.constraints()) sketch.removeConstraint(constraint.id);
       for (entity in snapshot.entities()) sketch.removeEntity(entity.id);
       for (point in snapshot.points()) sketch.removePoint(point.id);
@@ -364,6 +368,7 @@ class SketchEditController implements Observable {
     if (!active.profilesOnly) return true;
     return switch name {
       case "constrain": active.supportsConstraint(argument);
+      case "pattern-count", "pattern-angle", "pattern-center": true;
       case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy", "paste": true;
       default: false;
     }
@@ -375,6 +380,21 @@ class SketchEditController implements Observable {
     if (current == null || active == null || !supportsCommand(name, argument)) return false;
     if (active.profilesOnly && (current.editingDimension != null || removal() != null)) return false;
     var result:SketchActionResult = switch name {
+      case "pattern-center":
+        final points = current.selection.points();
+        final pattern = current.peek().patterns().find(p -> p.id == argument);
+        if (pattern == null || points.length != 1) SketchActionResult.failure("Select one point to use as the center");
+        else SketchArrays.setStep(current, argument, pattern.first(current.peek()).value, points[0]);
+      case "pattern-count", "pattern-angle":
+        final split = argument.indexOf("=");
+        final id = argument.substr(0, split);
+        final count = name == "pattern-count";
+        final input = DimensionInput.parse(argument.substr(split + 1), count ? ParameterKind.Count : ParameterKind.Angle,
+          current.peek().units);
+        if (split < 1 || !input.ok) SketchActionResult.failure(input.error ?? "Enter a pattern value");
+        else if (!count) SketchArrays.setStep(current, id, input.canonical);
+        else if (input.canonical > 256) SketchActionResult.failure("Choose a total between 2 and 256");
+        else SketchArrays.resize(current, id, input.canonical.toInt());
       case "constrain": SketchConstrainer.apply(current, argument);
       case "fully-define": SketchFullyDefine.run(current);
       case "select-culprits":

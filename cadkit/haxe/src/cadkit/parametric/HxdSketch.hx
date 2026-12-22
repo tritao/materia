@@ -77,6 +77,8 @@ class HxdSketch {
     for (c in data.equal) sketch.addConstraint(SketchConstraint.equal(id(c.header), c.first, c.second));
     for (c in data.tangent) sketch.addConstraint(SketchConstraint.tangent(id(c.header), c.first, c.second));
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
+    for (p in data.pattern)
+      sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links));
     return new ConstrainedSketchFeature(sketch);
   }
 }

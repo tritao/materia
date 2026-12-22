@@ -133,6 +133,11 @@ class HxdSketchPatch {
       if (old == c) continue;
       if ((c.reference && HxdSketch.dimensionField(c.kind) == null) || c.inactive) return Err("Unsupported sketch constraint");
       if (old != null) {
+        if (c.kind == "rotated" && old.kind == c.kind && old.first == c.first && old.second == c.second) {
+          if (old.value != c.value) change(id, "angle", c.value);
+          if (old.third != c.third) changes.push({id:id, name:"center", value:Value.Text(ref(c.third))});
+          continue;
+        }
         final field = HxdSketch.dimensionField(c.kind);
         if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second || old.third != c.third || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
         if (old.value != c.value) change(id, field, c.value);
@@ -174,11 +179,32 @@ class HxdSketchPatch {
         default: return Err("Unsupported constraint " + c.kind);
       }
     }
+    final resized:Array<{id:String, name:String, text:String}> = [];
+    function references(items:Array<String>):String
+      return "[" + [for (item in items) '"' + ref(item) + '"'].join(", ") + "]";
+    final patterns = [for (p in original.patterns()) p.id => p];
+    for (p in candidate.patterns()) {
+      final old = patterns.get(p.id);
+      final id = assign(p.id, old != null);
+      if (old == p) continue;
+      if (old == null) {
+        add('pattern #$id { count = ${p.count} members = ${references(p.members)} links = ${references(p.links)} }');
+      } else {
+        resized.push({id:id, name:"count", text:'${p.count}'});
+        resized.push({id:id, name:"members", text:references(p.members)});
+        resized.push({id:id, name:"links", text:references(p.links)});
+      }
+    }
     for (child in target.children) {
       final id = child.id;
-      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id))) {
+      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id) || patterns.exists(id))) {
         for (field in child.fields) switch field.expression {
           case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
+          case Items(values) if (child.kind == "pattern"):
+            for (value in values) switch value {
+              case Text(_):
+              default: return Err('Edit the pattern membership expression for #$id');
+            }
           default: return Err('Edit the expression for #$id.${field.name} before removing it');
         }
         structure.push(Delete(child));
@@ -187,6 +213,20 @@ class HxdSketchPatch {
     // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
     var staged = part.hxd;
     if (structure.length > 0) staged = try staged.restructure(structure);
+    for (item in resized) {
+      final field = staged.blockById(item.id)?.field(item.name);
+      if (field == null) return Err('Missing pattern field ${item.name}');
+      switch field.expression {
+        case Decimal(_, _):
+        case Items(values):
+          for (value in values) switch value {
+            case Text(_):
+            default: return Err('Edit the pattern membership expression for #${item.id}');
+          }
+        default: return Err('Edit the expression for #${item.id}.${item.name}');
+      }
+      staged = try staged.setField(item.id, item.name, item.text);
+    }
     for (arc in arcs) {
       final next = try trimmedCircle(staged.document, arc.id, arc.start, arc.end);
       staged = try staged.rebindSource(next, false);

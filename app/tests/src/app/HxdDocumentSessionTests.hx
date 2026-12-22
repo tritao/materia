@@ -729,6 +729,44 @@ part "Mini Block" #c001 {
     near(pose.y(rotations[0].first), 13 * Math.sin(2 * Math.PI / 3), "rotated center");
     publishSketch(loaded);
     near(volume(loaded), expected, "spacing edit preserves holes");
+    final linear = sketch.patterns().find(p -> p.first(sketch).kind == "translated") ?? throw new Exception("Missing linear pattern");
+    final circular = sketch.patterns().find(p -> p.first(sketch).kind == "rotated") ?? throw new Exception("Missing circular pattern");
+    check(loaded.beginSketch(), "resize reopened patterns");
+    final current = session.scene;
+    check(current.sketchCommand("pattern-count", linear.id + "=3"), "remove one instance");
+    check(current.sketchCommand("pattern-count", circular.id + "=4"), "grow circular pattern");
+    check(current.sketchUndo() && current.sketchRedo(), "resize is one draft history entry");
+    publishSketch(loaded);
+    near(volume(loaded), expected, "replace one linear hole with one polar hole");
+    session.save();
+    session.open(path);
+    final resized = session.scene.part ?? throw new Exception("Missing resized part");
+    check(resized.beginSketch(), "reopen resized patterns");
+    final draft = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing resized sketch");
+    final row = draft.patterns().find(p -> p.id == linear.id) ?? throw new Exception("Lost linear id");
+    final ring = draft.patterns().find(p -> p.id == circular.id) ?? throw new Exception("Lost circular id");
+    check(row.count == 3 && row.members.join(",") == linear.members.slice(0, 3).join(",")
+      && ring.count == 4 && ring.members.slice(0, 3).join(",") == circular.members.join(","), "keep surviving member IDs");
+    near(ring.first(draft).value, Math.PI / 2, "full turn redistributed", 1e-7);
+    check(session.scene.sketchCommand("pattern-angle", ring.id + "=85"), "edit step in degrees");
+    check(session.scene.sketchCommand("pattern-count", row.id + "=4"), "grow linear pattern");
+    publishSketch(resized);
+    near(volume(resized), expected - Math.PI * 4 * 12, "regrown linear hole");
+    check(resized.beginSketch(), "inspect changed angle");
+    final result = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing edited pattern");
+    near(ring.first(result).value, 85 * Math.PI / 180, "persist polar step", 1e-7);
+    drawProfile(resized, "guide", 1, 0, 1, 4, true, 0.05);
+    final pick = session.scene.sketchEditor() ?? throw new Exception("Missing editor");
+    pick.selection.selectPoint("p0");
+    check(session.scene.sketchCommand("pattern-center", ring.id), "rebind pivot to a guide endpoint");
+    publishSketch(resized);
+    near(volume(resized), expected - Math.PI * 4 * 12, "pivot edit keeps circular holes");
+    check(resized.beginSketch(), "reopen changed pivot");
+    final moved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing pivot edit");
+    final anchor = ring.first(moved).third ?? throw new Exception("Missing pivot");
+    check(anchor != "14" && moved.constraints().filter(c -> c.kind == "rotated" && c.third == anchor).length == 3,
+      "persist a single remapped center for every copy");
+    resized.cancelSketch();
   }
 
   static function chamferMirrorOffset(root:String):Void {
