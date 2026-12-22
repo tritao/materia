@@ -19788,12 +19788,6 @@
      ]
     },
     {
-     "name": "SheetMechanical",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetMechanical.hx",
-     "alias": "SheetMechanical"
-    },
-    {
      "name": "SheetProfile",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetProfile.hx",
