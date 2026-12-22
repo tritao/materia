@@ -52,6 +52,8 @@ class PartTray extends MachineAssembly {
   public final partDepth:Float;
   public final pitchX:Float;
   public final pitchY:Float;
+  /** Distinct pocket datums can share pad geometry when several stock sizes coexist. */
+  public final seatConnector:String;
   public final width:Float;
   public final depth:Float;
   /** The base plate's footprint: the rails' frame plus a marker label and its gap at each end when marked. */
@@ -67,15 +69,17 @@ class PartTray extends MachineAssembly {
       partDepth:Float,
       pitchX:Float,
       pitchY:Float,
-      firstMarkerId:Int = -1) {
+      firstMarkerId:Int = -1,
+      seatConnector:String = "seat") {
     super();
-    group("Parts storage");
     if (firstMarkerId >= 0 && firstMarkerId + 4 > 50)
       throw "Part tray markers need four ids of the 4x4_50 dictionary";
     if (rows < 1 || columns < 1 || !positive(partWidth) || !positive(partDepth)
       || !positive(pitchX) || !positive(pitchY) || pitchX < partWidth + PAD_EDGE_WIDTH || pitchY < partDepth
       + PAD_EDGE_DEPTH)
       throw 'Part tray ${rows}x${columns} needs positive stock sizes and room for its chamfered seats';
+    if (seatConnector == null || seatConnector.trim().length == 0) throw "Tray seat needs a named connector";
+    this.seatConnector = seatConnector;
     this.rows = rows;
     this.columns = columns;
     this.partWidth = partWidth;
@@ -89,6 +93,7 @@ class PartTray extends MachineAssembly {
       footprintWidth = width + 2 * (MARKER_GAP + label);
       footprintDepth = depth;
       markerIds = [for (index in 0...4) firstMarkerId + index];
+      group("Parts storage");
       addBox(BASE, footprintWidth, footprintDepth, BASE_THICKNESS, 0, 0, -BASE_THICKNESS);
       for (index in 0...4) {
         var side = index % 2 == 0 ? -1 : 1, end = index < 2 ? -1 : 1;
@@ -104,6 +109,7 @@ class PartTray extends MachineAssembly {
       footprintWidth = width;
       footprintDepth = depth;
       markerIds = [];
+      group("Parts storage");
     }
 
     // The cross rails carry the four small seat pads in each pocket. The outer
@@ -138,7 +144,7 @@ class PartTray extends MachineAssembly {
       if (member == null) throw 'Part tray slot $row-$column has no datum pad';
       var name = slot(row, column);
       addMemberConnector(member,
-        "seat",
+        seatConnector,
         {
           x: partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5,
           y: partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5,
@@ -148,7 +154,7 @@ class PartTray extends MachineAssembly {
           qz: 0,
           qw: 1
         });
-      exposeConnector(name, member, "seat");
+      exposeConnector(name, member, seatConnector);
     }
   }
 
@@ -164,7 +170,7 @@ class PartTray extends MachineAssembly {
   /** The fixed datum pad that carries this pocket's seat connector. */
   public function placeTarget(row:Int, column:Int):PartTrayPlaceTarget {
     slot(row, column);
-    return {occurrence: 'seat-r$row-c$column-x-1-y-1', connector: "seat"};
+    return {occurrence: 'seat-r$row-c$column-x-1-y-1', connector: seatConnector};
   }
 
   /** Blank bottom datum at the top of the four chamfered support pads. */
@@ -253,13 +259,13 @@ class PartTraySeatPad extends MachineComponent {
 
   public function new(width:Float, depth:Float, height:Float, chamfer:Float) {
     super('Tray seat pad ${width}x${depth}x${height}', "Chamfered blank seat land", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     if (!(width > 2 * chamfer)
       || !(depth > 0) || !(height > chamfer)) throw "Tray seat chamfer must fit inside its pad";
     this.width = width;
     this.depth = depth;
     this.height = height;
     this.chamfer = chamfer;
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     // The loft is a convex eight-vertex solid. Preserve the exact seat datum
     // rather than adding a mesh-hull offset at intended stock contact.
     var vertices:Array<Float> = [];

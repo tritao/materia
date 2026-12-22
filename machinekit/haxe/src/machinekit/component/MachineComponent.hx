@@ -64,6 +64,7 @@ class MachineComponent {
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
+    cachedMassDetail = null;
   }
 
   public function machinedCuts():Array<cadkit.parametric.HoleSpec> return machining.copy();
@@ -213,6 +214,7 @@ class MachineComponent {
   var manufacturingMaterial:Null<String>;
   var cachedMass:Null<MassProperties>;
   var cachedMassMaterialId:Null<String>;
+  var cachedMassDetail:Null<ComponentDetail>;
   var declaredMass:Null<MassProperties>;
   var statedMassOverGeometry:Null<Float>;
   /** Null for code-only parts and assemblies outside the v1 recipe registry. */
@@ -268,6 +270,7 @@ class MachineComponent {
     cachedBom = null;
     cachedMass = null;
     cachedMassMaterialId = null;
+    cachedMassDetail = null;
   }
 
   function get_bom():BomItem {
@@ -485,36 +488,57 @@ class MachineComponent {
 	 */
   public function analyticVolume():Null<VolumeProperties> return null;
 
-  /** The preview shape supplies volume and centroid; its density is kg/m³. */
-  public function massProperties():MassProperties {
+  /** The selected shape supplies volume and centroid; preview is the default. Its density is kg/m³. */
+  public function massProperties(detail:ComponentDetail = Preview):MassProperties return resolveMass(detail, null);
+
+  /**
+   * One owned geometry build and its matching mass data. The caller closes
+   * `part`. Exporters can reuse the build instead of rebuilding the same CAD.
+   */
+  public function geometryWithMass(detail:ComponentDetail = Preview):{part:Part, mass:MassProperties} {
+    var part = geometry(detail);
+    try return {part: part, mass: resolveMass(detail, part)} catch (error:Dynamic) {
+      part.close();
+      throw error;
+    }
+  }
+
+  function resolveMass(detail:ComponentDetail, prepared:Null<Part>):MassProperties {
     if (declaredMass != null) return declaredMass;
-    if (cachedMass != null && cachedMassMaterialId == materialId) return cachedMass;
+    var cached = cachedMass;
+    if (cached != null && cachedMassMaterialId == materialId && cachedMassDetail == detail) return cached;
     var stated = statedMassOverGeometry;
     if (stated != null) {
-      var drawn = computedMass(null, Preview, null);
-      cachedMass = new MassProperties(stated, drawn.centreOfMass, Declared,
+      var drawn = computedMass(null, detail, null, prepared);
+      var scaled = new MassProperties(stated, drawn.centreOfMass, Declared,
         drawn.inertia == null ? null : drawn.inertia.scaled(stated / drawn.mass));
+      cachedMass = scaled;
       cachedMassMaterialId = materialId;
-      return cachedMass;
+      cachedMassDetail = detail;
+      return scaled;
     }
     var effective = effectiveDensity();
-    var basis:ComponentDetail = effective == null ? Preview : Envelope;
+    var basis:ComponentDetail = effective == null ? detail : Envelope;
     var modelled = effective == null ? massGeometry() : null;
     var shareKey = type == null ? null : geometryKey(basis) + (modelled == null ? "" : "|mass-model");
     var computed = false;
     var mass = ComponentType.masses.get(shareKey, () -> {
       computed = true;
-      return computedMass(effective, basis, modelled);
+      return computedMass(effective, basis, modelled, effective == null && modelled == null ? prepared : null);
     });
     if (!computed && modelled != null) modelled.close();
     cachedMass = mass;
     cachedMassMaterialId = materialId;
+    cachedMassDetail = detail;
     return mass;
   }
 
-  /** `massProperties` worked out: analytically, else by integrating `modelled` or the geometry at `basis` (closing it). */
-  function computedMass(effective:Null<Float>, basis:ComponentDetail, modelled:Null<Part>):MassProperties {
-    var analytic = effective == null && modelled == null ? analyticVolume() : null;
+  /** `massProperties` worked out: analytically, else by integrating `modelled` or the geometry at `basis` (closing it unless `prepared`). */
+  function computedMass(effective:Null<Float>,
+      basis:ComponentDetail,
+      modelled:Null<Part>,
+      prepared:Null<Part>):MassProperties {
+    var analytic = effective == null && modelled == null && basis == Preview ? analyticVolume() : null;
     if (analytic != null) {
       var density = MaterialLibrary.require(materialId).physical.density;
       return new MassProperties(analytic.volume * 1e-9 * density,
@@ -522,9 +546,13 @@ class MachineComponent {
         Computed(Preview),
         analytic.inertia.scaled(density * 1e-9));
     }
+    var owned = true;
     var part:Part;
     if (modelled != null) {
       part = modelled;
+    } else if (prepared != null) {
+      part = prepared;
+      owned = false;
     } else {
       try part = geometry(basis) catch (_:NoGeometry) throw 'Component "$designation" has no geometry or declared mass';
     }
@@ -534,13 +562,13 @@ class MachineComponent {
       var density = effective == null ? MaterialLibrary.require(materialId).physical.density : effective;
       result = new MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
-        effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(Preview),
+        effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
         physical.inertiaAtDensity(density * 1e-9));
     } catch (error:Dynamic) {
-      part.close();
+      if (owned) part.close();
       throw error;
     }
-    part.close();
+    if (owned) part.close();
     return result;
   }
 

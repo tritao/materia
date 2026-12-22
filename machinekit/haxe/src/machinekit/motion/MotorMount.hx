@@ -363,7 +363,7 @@ class MotorMount extends MachineComponent {
     return spec.boltSeatY;
   }
 
-  override public function massProperties():MassProperties {
+  override public function massProperties(detail:ComponentDetail = Preview):MassProperties {
     var published = spec.massKg;
     if (published
       == null)

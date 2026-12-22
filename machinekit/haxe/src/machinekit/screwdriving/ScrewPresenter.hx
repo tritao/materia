@@ -10,20 +10,24 @@ import materia.assembly.AssemblyFrames;
 class ScrewPresenter extends MachineAssembly {
   public final screw:SocketHeadCapScrew;
 
-  public function new(screw:SocketHeadCapScrew, fieldHead:Bool = false) {
+  /** Hand-loaded nests may omit the escapement; `fieldHead` keeps main's argument position. */
+  public function new(screw:SocketHeadCapScrew, fieldHead:Bool = false, withEscapement:Bool = true) {
     super();
     this.screw = screw;
     addComponent("nest", new PresenterNest(screw, "SCREW-PRESENTER-NEST"));
-    addComponent("escapement", new PresenterGate("SCREW-PRESENTER-GATE"));
-    addMateOnAxis("escapement-slide",
-      "prismatic",
-      "nest",
-      "gate",
-      "escapement",
-      "mount",
-      {x: 1, y: 0, z: 0},
-      0,
-      {lower: 0, upper: 15, velocity: 50, effort: 10});
+    if (withEscapement) {
+      addComponent("escapement", new PresenterGate("SCREW-PRESENTER-GATE"));
+      addMateOnAxis("escapement-slide",
+        "prismatic",
+        "nest",
+        "gate",
+        "escapement",
+        "mount",
+        {x: 1, y: 0, z: 0},
+        0,
+        {lower: 0, upper: 15, velocity: 50, effort: 10});
+      exposePort("escapement", "escapement", "control");
+    }
     addComponent("screw", screw);
     addMate("presented-screw", "fixed", "nest", "seat", "screw", "head");
     exposeConnector("mount", "nest", "mount");
@@ -35,7 +39,6 @@ class ScrewPresenter extends MachineAssembly {
         AssemblyFrames.translation(35, 0, screw.length + 5));
       exposePort("presence", "part-present", "signal");
     }
-    exposePort("escapement", "escapement", "control");
   }
 }
 private class PresenterNest extends MachineComponent {

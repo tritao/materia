@@ -11,6 +11,12 @@ typedef TighteningAngleWindow = {
   var maximum:Float;
 }
 
+/** Authored target for this assembled joint, independent of screw catalog guidance. */
+typedef TighteningTorqueTarget = {
+  var torqueNm:Float;
+  var source:String;
+}
+
 /** A face of a particular occurrence; reusable component names alone are not identities. */
 typedef FasteningFace = {
   var member:String;
@@ -28,7 +34,9 @@ class Fastening {
   public final engagementLength:Float;
   public final minimumEngagement:Float;
   public final thread:ThreadSpec;
+  /** Catalog guidance only; never supplies the execution target implicitly. */
   public final tightening:TighteningTableRow;
+  public final torqueTarget:Null<TighteningTorqueTarget>;
   public final angleWindow:Null<TighteningAngleWindow>;
 
   public function new(screw:FasteningFace,
@@ -40,7 +48,8 @@ class Fastening {
       minimumEngagement:Float,
       thread:ThreadSpec,
       tightening:TighteningTableRow,
-      angleWindow:Null<TighteningAngleWindow>) {
+      angleWindow:Null<TighteningAngleWindow>,
+      ?torqueTarget:TighteningTorqueTarget) {
     this.screw = screw;
     this.clamped = clamped;
     this.threaded = threaded;
@@ -50,7 +59,16 @@ class Fastening {
     this.minimumEngagement = minimumEngagement;
     this.thread = thread;
     this.tightening = tightening;
+    this.torqueTarget = copyTorqueTarget(torqueTarget);
     this.angleWindow = angleWindow == null ? null : {minimum: angleWindow.minimum, maximum: angleWindow.maximum};
+  }
+
+  public static function copyTorqueTarget(value:Null<TighteningTorqueTarget>):Null<TighteningTorqueTarget> {
+    if (value == null) return null;
+    if (!Math.isFinite(value.torqueNm) || value.torqueNm <= 0 || value.source == null
+      || value.source.trim().length == 0 || value.source.length > 4096)
+      throw "Joint torque target needs a positive finite torque and an identified source";
+    return {torqueNm: value.torqueNm, source: value.source};
   }
 
   /** Length prefixes make occurrence/face combinations unambiguous even when names contain separators. */

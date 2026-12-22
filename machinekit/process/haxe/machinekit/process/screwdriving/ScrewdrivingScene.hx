@@ -1,8 +1,9 @@
 package machinekit.process.screwdriving;
 
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly;
+import machinekit.process.screwdriving.ScrewStaging;
 import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
-import machinekit.screwdriving.FastenedAssembly;
 import machinekit.screwdriving.Fastening;
 import machinekit.standard.ScrewFastener;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -24,7 +25,7 @@ class ScrewdrivingScene {
       thread.origin[2] * metres,
       [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]);
   }
-  public static function fromFastening(source:FastenedAssembly,
+  public static function fromFastening(source:MachineAssembly,
       fastening:Fastening,
       prefix:String,
       scene:SceneArtifactData,
@@ -99,5 +100,54 @@ class ScrewdrivingScene {
         approach: approach};
     SceneScrewDefinition.validateScene(job, flat, scene);
     return job;
+  }
+
+  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void {
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Screw execution needs its CAD assembly";
+    var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
+    var removed:Array<String> = [], removedSet:Map<String, Bool> = [];
+    var freed:Array<String> = [];
+    for (supply in supplies) {
+      if (!removedSet.exists(supply.template)) {
+        removedSet.set(supply.template, true);
+        removed.push(supply.template);
+      }
+      freed.push(supply.body);
+    }
+    for (supply in supplies) {
+      var bodies = [for (item in flat.occurrences) if (item.id == supply.body) item];
+      var originals = [for (item in flat.occurrences) if (item.id == supply.like) item];
+      if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
+      var pose = state.worldPose(supply.template);
+      if (bodies.length == 0) flat.occurrences.push({
+        id: supply.body,
+        definition: originals[0].definition,
+        initialPose: pose
+      });
+      else if (bodies.length == 1) bodies[0].initialPose = pose;
+      else throw 'Supply "${supply.body}" has ambiguous body identity';
+    }
+    scene.assemblyDefinition = flat;
+    materia.project.SceneOccurrences.remove(scene, removed);
+    flat.joints =
+      [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
+    var mates = flat.mates;
+    if (mates != null) flat.mates =
+      [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
+    var previous = scene.assemblyState;
+    if (previous == null) throw "Screw execution lost its initial state";
+    // Restore through the record boundary: driven follower coordinates are
+    // observations, not independent commands (the shared main staging rule).
+    var joints = [for (joint in flat.joints) joint.id];
+    var execution = new AssemblyState(flat,
+      {
+        schemaVersion: previous.schemaVersion,
+        definition: flat.id,
+        jointCoordinates: [for (coordinate in previous.jointCoordinates)
+          if (joints.indexOf(coordinate.joint) >= 0) coordinate],
+        rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
+      });
+    scene.assemblyState = execution.record();
   }
 }

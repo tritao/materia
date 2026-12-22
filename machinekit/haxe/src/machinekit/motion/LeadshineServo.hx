@@ -216,7 +216,7 @@ class LeadshineServo extends ServoMotor {
   /** Split published total mass between housing and exposed shaft, avoiding double counting.
 	 * Total centre is estimated at the body midpoint; housing inertia is unknown.
 	 */
-  override public function massProperties():machinekit.component.MassProperties {
+  override public function massProperties(detail:ComponentDetail = Preview):machinekit.component.MassProperties {
     if (!massDeclared) {
       var rotating = shaft().massProperties(), housingMass = spec.mass - rotating.mass;
       declareMass(housingMass,
@@ -226,7 +226,7 @@ class LeadshineServo extends ServoMotor {
         (-spec.mass * spec.bodyLength / 2 - rotating.mass * rotating.centreOfMass.z) / housingMass));
       massDeclared = true;
     }
-    return super.massProperties();
+    return super.massProperties(detail);
   }
 
   /** The winding from the motor's product page (`WINDINGS`), or the assumed winding when requested; none where

@@ -129,9 +129,11 @@ class CobotArm extends MachineAssembly {
     }
     if (armTool == null) tool = null;
     else {
-      tool = armTool.build(toolFlange);
-      include("tool", tool);
-      addMate("tool-mount", "fixed", "toolFlange", "face", "tool/plate", "robot");
+      var builtTool = armTool.build(toolFlange);
+      tool = builtTool;
+      include("tool", builtTool);
+      var mount = builtTool.mountReference();
+      addMate("tool-mount", "fixed", "toolFlange", "face", "tool/" + mount.instanceId, mount.connectorName);
       armTool.expose(this);
     }
     exposeConnector("floor", "baseFlange", "floor");

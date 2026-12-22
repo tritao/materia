@@ -96,6 +96,7 @@ class DualArmGripperTool implements ArmTool {
     // The opposing tool-bolt holes are also the two gripper mount stations.
     var plate = new EndEffectorPlate(flange, adapterThicknessMm, 2 * mountOffsetMm, 4);
     result.addComponent("plate", plate);
+    result.mount("plate", "robot");
     var seatA = plate.connector("toolBolt3").frame;
     var seatB = AssemblyFrames.compose(plate.connector("toolBolt1").frame,
       {x: 0, y: 0, z: 0, qx: 0, qy: Math.sin(Math.PI / 4), qz: 0, qw: Math.cos(Math.PI / 4)});

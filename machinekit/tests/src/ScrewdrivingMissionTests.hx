@@ -37,7 +37,10 @@ class ScrewdrivingMissionTests {
     var cell = new ScrewdrivingCell(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
     var unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
-      var declared = cell.work.declareFastening(fastening.screw.member, null, {minimum: 0.2, maximum: 1.0});
+      var declared = cell.work.declareFastening(fastening.screw.member,
+        null,
+        {minimum: 0.2, maximum: 1.0},
+        {torqueNm: 9.9, source: "test:mission-joint-specification"});
     }
     var found = cell.work.fastenings();
     var scene = AssemblyPreview.scene(cell, "screw-mission-checks");
@@ -61,6 +64,10 @@ class ScrewdrivingMissionTests {
       {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
     var mission = ScrewdrivingMission.generate(found, job);
     check(mission.require().length == 4, "Every current flange fastening produces a presenter trip");
+    check([for (request in jobs(mission))
+      if (request.program.targetTorque == 9.9
+      && request.program.targetTorqueSource == "test:mission-joint-specification") request].length == 4,
+      "Every generated job preserves its authored joint target and source");
     check([for (fastening in mission.fastenings) fastening.screw.member].join(",")
       == "flange/screw1,flange/screw3,flange/screw2,flange/screw4",
       "Four CAD bolt-circle screws follow cross order");

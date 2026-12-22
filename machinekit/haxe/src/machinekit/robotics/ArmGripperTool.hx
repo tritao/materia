@@ -14,8 +14,18 @@ class ArmGripperTool implements ArmTool {
       expectedPartWidth:Float = 60,
       fingerLength:Float = 60,
       openingTravel:Float = 16,
-      supportStep:Bool = false) {
-    this.spec = new ParallelGripperSpec(size, expectedPartWidth, fingerLength, openingTravel, supportStep);
+      supportStep:Bool = false,
+      fingerPadContactTimeConstantSec:Float = ParallelGripperSpec.FINGER_PAD_CONTACT_TIME_CONSTANT_SEC,
+      fingerPadContactDampingRatio:Float = 1.0) {
+    this.spec = new ParallelGripperSpec(size,
+      expectedPartWidth,
+      fingerLength,
+      openingTravel,
+      supportStep,
+      null,
+      null,
+      fingerPadContactTimeConstantSec,
+      fingerPadContactDampingRatio);
   }
 
   public function expose(arm:MachineAssembly):Void {
@@ -30,6 +40,7 @@ class ArmGripperTool implements ArmTool {
     var valve = new SolenoidValve(true, false);
     var result = new EndEffector();
     result.withGroup("Mounting", () -> result.addComponent("plate", new EndEffectorPlate(flange)));
+    result.mount("plate", "robot");
     result.includeAsGroup("Gripper", "gripper", gripper);
     result.withGroup("Pneumatics", () -> result.addComponent("valve", valve));
     result.addMate("gripper-mount", "fixed", "plate", "tool", "gripper/body", "mount");

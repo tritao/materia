@@ -2881,6 +2881,22 @@ class MachineKitSmoke {
       run: ScrewdrivingEquipmentTests.run,
       weight: 1.5
     }, {
+      name: "AssemblyStagingTests",
+      run: AssemblyStagingTests.run,
+      weight: 0.1
+    }, {
+      name: "DrilledCollisionTests",
+      run: DrilledCollisionTests.run,
+      weight: 0.2
+    }, {
+      name: "AssemblyPoseTests",
+      run: AssemblyPoseTests.run,
+      weight: 0.05
+    }, {
+      name: "AssemblyRecipeTests",
+      run: AssemblyRecipeTests.run,
+      weight: 0.1
+    }, {
       name: "AxisBuilderChecks",
       run: () -> AxisBuilderChecks.run(),
       weight: 1.0

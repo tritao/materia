@@ -16,11 +16,14 @@ typedef TighteningPolicy = {
 class TighteningPrograms {
   public static function fromFastening(fastening:Fastening, policy:TighteningPolicy):TighteningProgram {
     var window = fastening.angleWindow;
+    var target = Fastening.copyTorqueTarget(fastening.torqueTarget);
+    if (target == null) throw '${fastening.name()}: tightening needs an authored joint torque target and source';
     if (window == null) throw '${fastening.name()}: tightening needs a qualified angle window from snug';
     return new TighteningProgram({
       runDownSpeed: policy.runDownSpeed,
       finalSpeed: policy.finalSpeed,
-      targetTorque: fastening.tightening.torqueNm,
+      targetTorque: target.torqueNm,
+      targetTorqueSource: target.source,
       minimumAngle: window.minimum,
       maximumAngle: window.maximum,
       runDownTorqueLimit: policy.runDownTorqueLimit,

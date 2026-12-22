@@ -1,13 +1,8 @@
 import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Author initial alignment and stage identified bodies from their actual presenter templates. */
-typedef ScrewStaging = {
-  var body:String;
-  var template:String;
-  var like:String;
-}
+typedef ScrewStaging = machinekit.process.screwdriving.ScrewStaging;
 
 class ScrewdrivingExecution {
   public static function align(cell:ScrewdrivingCell, state:AssemblyState, ?presented:String):Void {
@@ -61,44 +56,6 @@ class ScrewdrivingExecution {
     state.setJoint(initialJoints[5], initial[5] + (sense > 0 ? roll : -roll));
   }
 
-  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void {
-    var definition = scene.assemblyDefinition;
-    if (definition == null) throw "Screw execution needs its CAD assembly";
-    var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
-    var removed = [for (supply in supplies) supply.template], freed = [for (supply in supplies) supply.body];
-    for (supply in supplies) {
-      var bodies = [for (item in flat.occurrences) if (item.id == supply.body) item];
-      var originals = [for (item in flat.occurrences) if (item.id == supply.like) item];
-      if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
-      var pose = state.worldPose(supply.template);
-      if (bodies.length == 0) flat.occurrences.push({
-        id: supply.body,
-        definition: originals[0].definition,
-        initialPose: pose
-      });
-      else if (bodies.length == 1) bodies[0].initialPose = pose;
-      else throw 'Supply "${supply.body}" has ambiguous body identity';
-    }
-    scene.assemblyDefinition = flat;
-    materia.project.SceneOccurrences.remove(scene, removed);
-    flat.joints =
-      [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
-    var mates = flat.mates;
-    if (mates != null) flat.mates =
-      [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
-    var previous = scene.assemblyState;
-    if (previous == null) throw "Screw execution lost its initial state";
-    // Restore a configuration through the record boundary, including coupled follower coordinates.
-    // Calling setJoint on each saved coordinate incorrectly commands the gripper's driven jaw.
-    var joints = [for (joint in flat.joints) joint.id];
-    var execution = new AssemblyState(flat,
-      {
-        schemaVersion: previous.schemaVersion,
-        definition: flat.id,
-        jointCoordinates: [for (coordinate in previous.jointCoordinates) if (joints.indexOf(coordinate.joint)
-          >= 0) coordinate],
-        rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
-      });
-    scene.assemblyState = execution.record();
-  }
+  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void
+    machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
 }

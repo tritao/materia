@@ -256,6 +256,7 @@ class FasteningTests {
       check(fastening.threaded.member == "plate" && fastening.screw.member.indexOf("flange/screw") == 0,
         "occurrence identities survive flattening");
       check(fastening.angleWindow == null, "CAD does not invent qualified angle limits");
+      check(fastening.torqueTarget == null, "Catalog guidance does not invent a joint torque target");
     }
     var shortened = new FlangeBearingAssembly(DeepGrooveBearing.metric("608"));
     shortened.replaceComponent("screw1",
@@ -362,6 +363,9 @@ class FasteningTests {
       12);
     error(fixture(fine).fastenings(), "fastening.tightening-data");
 
+    var badPolicy:Map<String, machinekit.screwdriving.FastenedAssembly.FasteningPolicy> = [];
+    badPolicy.set("screw", {minimumDiameters: null, angleWindow: null, torqueTarget: {torqueNm: 2.5, source: " "}});
+    error(machinekit.screwdriving.Fastenings.find(fixture(six), badPolicy), "fastening.torque-target");
     var nut = HexNut.metric("M6");
     // Put the nut's top bearing face on the clamp's underside; it is a through bore.
     var nutAssembly = new FastenedAssembly();
@@ -369,7 +373,16 @@ class FasteningTests {
     nutAssembly.addComponent("screw", six);
     nutAssembly.addComponent("nut", nut, AssemblyFrames.translation(0, 0, -5 - nut.height));
     nutAssembly.addMate("seat", "fixed", "clamp", "head", "screw", "head");
-    var declared = nutAssembly.declareFastening("screw", nut.height / six.diameter, {minimum: 0.1, maximum: 0.3});
+    var torqueTarget:machinekit.screwdriving.Fastening.TighteningTorqueTarget = {
+      torqueNm: 2.5,
+      source: "test:nut-specification"
+    };
+    var declared = nutAssembly.declareFastening("screw",
+      nut.height / six.diameter,
+      {minimum: 0.1, maximum: 0.3},
+      torqueTarget);
+    torqueTarget.torqueNm = 99;
+    torqueTarget.source = "changed-input";
     var nutFastening = nutAssembly.fastenings().require()[0];
     near(nutFastening.engagementLength, nut.height);
     check(nutFastening.angleWindow != null, "authored angle limits are retained");
@@ -377,6 +390,15 @@ class FasteningTests {
     angle.maximum = 1;
     var rebuiltAngle:TighteningAngleWindow = cast nutAssembly.fastenings().require()[0].angleWindow;
     near(rebuiltAngle.maximum, 0.3);
+    var target:machinekit.screwdriving.Fastening.TighteningTorqueTarget = cast nutFastening.torqueTarget;
+    check(target.torqueNm == 2.5 && target.source == "test:nut-specification",
+      "Joint target is detached from the authored input");
+    target.torqueNm = 77;
+    target.source = "changed-result";
+    var rebuiltTarget:machinekit.screwdriving.Fastening.TighteningTorqueTarget =
+      cast nutAssembly.fastenings().require()[0].torqueTarget;
+    check(rebuiltTarget.torqueNm == 2.5 && rebuiltTarget.source == "test:nut-specification",
+      "Rebuilt CAD retains the original authored joint target");
     var nema = new NemaMotorMount();
     var motorFastenings = nema.fastenings().require();
     check(motorFastenings.length == 4, "NEMA has four M3 fastenings");

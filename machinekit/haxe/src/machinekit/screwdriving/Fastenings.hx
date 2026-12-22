@@ -236,6 +236,12 @@ class Fastenings {
           diagnostics.error("fastening.tightening-data", id, '$subject: $error');
           valid = false;
         }
+        var torqueTarget:Null<Fastening.TighteningTorqueTarget> = null;
+        try torqueTarget = Fastening.copyTorqueTarget(policy == null ? null : policy.torqueTarget)
+        catch (error:Dynamic) {
+          diagnostics.error("fastening.torque-target", id, '$subject: $error');
+          valid = false;
+        }
         if (valid) fastenings.push(new Fastening({member: id, faceName: external.attribute.faceName},
           {member: clamp, faceName: clearance.name},
           {member: target.member, faceName: target.thread.attribute.faceName},
@@ -245,7 +251,8 @@ class Fastenings {
           minimum,
           external.attribute.spec,
           cast tightening,
-          policy == null ? null : policy.angleWindow));
+          policy == null ? null : policy.angleWindow,
+          torqueTarget));
       }
       if (policies != null) for (id in policies.keys()) if (!visited.exists(id))
         diagnostics.error("fastening.missing-seat",
