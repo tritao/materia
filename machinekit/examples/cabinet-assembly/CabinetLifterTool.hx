@@ -1,0 +1,93 @@
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.CollisionHullFacet;
+import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
+import machinekit.component.Solids;
+import machinekit.pneumatic.SuctionCup;
+import machinekit.pneumatic.VacuumControlValve;
+import machinekit.pneumatic.VacuumPressureSensor;
+import machinekit.robotics.ArmTool;
+import machinekit.robotics.EndEffector;
+import machinekit.robotics.EndEffectorPlate;
+import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyFrames;
+
+/** Reference spreader and four long legs leave the populated plate's centre
+ * clear. Geometry and pneumatic topology are real CAD; seal force, payload and
+ * moment ratings remain open hardware inputs. No retention-physics claim.
+ */
+private class CabinetLifterFrame extends MachineComponent {
+  final boxes:Array<Array<Float>>;
+  public function new() {
+    super("CABINET-LIFTER-FRAME-310x270x230", "Reference cabinet plate/cover lifter", "aluminium 6061", true);
+    boxes = [
+      [-35, -35, 0, 35, 35, 6],
+      [-10, -10, 6, 10, 10, 100],
+      [-10, -135, 80, 10, 135, 100],
+      [-155, -135, 80, 155, -115, 100],
+      [-155, 115, 80, 155, 135, 100]
+    ];
+    for (x in [-145.0, 145.0]) for (y in [-125.0, 125.0]) boxes.push([x - 10, y - 10, 100, x + 10, y + 10, 220]);
+    addFacet(CollisionHullFacet.fromBoxes(boxes));
+    addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("contact", Face, AssemblyFrames.translation(0, 0, 230));
+    addPort({name: "vacuum", kind: Vacuum, role: Consumer, iface: PushIn(4), required: true});
+    for (i in 0...CabinetLifterTool.sites().length) {
+      var p = CabinetLifterTool.sites()[i];
+      addConnector('cup$i', Mount, AssemblyFrames.axial(p.x, p.y, 220));
+      addPort({name: 'cup$i', kind: Vacuum, role: Supply, iface: PushIn(4), required: false});
+      addBridge("vacuum", 'cup$i');
+    }
+    addConnector("valve", Mount, AssemblyFrames.axial(35, 0, 8));
+    addConnector("sensor", Mount, AssemblyFrames.axial(-35, 0, 8));
+  }
+  override public function hasGeometry():Bool return true;
+  override public function geometry(detail:ComponentDetail = Preview):Part
+    return Solids.union([for (b in boxes) Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2])
+      .translated(new Vector((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2]))]);
+}
+
+private class CabinetLifterCup extends SuctionCup {
+  public function new() {
+    super(20, 10, null, null, machinekit.component.PortInterface.PushIn(4));
+    addFacet(new CollisionHullFacet([CollisionHullFacet.cylinder(10, 0, 10)]));
+  }
+}
+
+class CabinetLifterTool implements ArmTool {
+  public function new() {}
+  public static function sites():Array<{x:Float,
+    y:Float}> return [for (x in [-145.0, 145.0]) for (y in [-125.0, 125.0]) {
+      x: x,
+      y: y
+    }];
+  public function expose(arm:machinekit.assembly.MachineAssembly):Void {
+    arm.exposeConnector("toolContact", "tool/frame", "contact");
+    arm.exposePort("vacuum", "tool/valve", "vacuumIn");
+    arm.exposePort("vacuumEnable", "tool/valve", "control");
+  }
+  public function build(flange:RobotFlange):EndEffector {
+    var result = new EndEffector();
+    result.addComponent("plate", new EndEffectorPlate(flange));
+    result.addComponent("frame", new CabinetLifterFrame());
+    result.mount("plate", "robot");
+    result.addMate("frame-mount", "fixed", "plate", "tool", "frame", "mount");
+    result.addComponent("valve", new VacuumControlValve(4));
+    result.addComponent("sensor", new VacuumPressureSensor(4));
+    result.addMate("valve-mount", "fixed", "frame", "valve", "valve", "mount");
+    result.addMate("sensor-mount", "fixed", "frame", "sensor", "sensor", "mount");
+    result.connectPorts("valve-sensor", "valve", "vacuumOut", "sensor", "vacuumIn");
+    result.connectPorts("sensor-manifold", "sensor", "vacuumOut", "frame", "vacuum");
+    for (i in 0...sites().length) {
+      result.addComponent('cup$i', new CabinetLifterCup());
+      result.addMate('cup$i-mount', "fixed", "frame", 'cup$i', 'cup$i', "mount");
+      result.connectPorts('cup$i-vacuum', "frame", 'cup$i', 'cup$i', "vacuum");
+      result.workingFrame('cup$i', 'cup$i', "contact");
+    }
+    result.exposePort("vacuum", "valve", "vacuumIn");
+    result.exposePort("vacuumEnable", "valve", "control");
+    result.workingFrame("contact", "frame", "contact", true);
+    return result;
+  }
+}

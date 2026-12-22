@@ -1,0 +1,138 @@
+import processkit.screwdriving.ScrewScenePlan;
+import processkit.screwdriving.TighteningModel;
+import processkit.screwdriving.TighteningProgram;
+import processkit.simulation.ClockedTighteningProcess;
+import robotkit.tool.ScrewdriverContract;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
+/** Isolated stage-seven fixture: all modules are declared seated, and shared
+ * process-model results prepare the twelve preceding screw attachments. This
+ * is not pickup/entry or continuous module-assembly qualification.
+ */
+class HarnessExecutionTests {
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw message;
+  }
+  static function refuses(work:Void->Void):Void {
+    var failed = false;
+    try work() catch (_:Dynamic) failed = true;
+    check(failed, "Invalid harness execution must refuse");
+  }
+  public static function prepare(assembly:CabinetBackplateAssembly):Void {
+    var owner = assembly.owner, recipe = assembly.recipe;
+    for (id in assembly.layout.product.modules) if (id != "controller") {
+      owner.cell.attach("work/" + id, "work/backplate", owner.metricConnector("work/" + id, "mount"),
+        owner.metricConnector("work/backplate", id), 0.0005, 0.02);
+      recipe.placed(id);
+    }
+    var scene = owner.assets.scene;
+    var missions = scene.missions;
+    if (missions == null || missions.length == 0) throw "Missing fixture mission";
+    for (step in missions[0].steps) {
+      var foundJob = materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps);
+      if (foundJob == null) throw "Missing fixture fastening";
+      final job = foundJob;
+      if (assembly.layout.product.modules.indexOf(job.clamped.substr(5)) < 0) continue;
+      recipe.requireJob(job, recipe.run.generation);
+      var model = new TighteningModel(new TighteningProgram(job.program), ScrewScenePlan.joint(job, 1000));
+      var process = new ClockedTighteningProcess(model, job.slot, {
+        start: false,
+        screwPresent: true,
+        vacuum: true,
+        angle: 0,
+        strokeMm: job.program.minimumStroke,
+        radialErrorMm: 0,
+        axialErrorMm: 0,
+        axisAngle: 0,
+        damagedLeadIn: false
+      }, () -> {
+        var seated = owner.worldPose(job.frame).compose(ScrewScenePlan.frame(job.seat))
+          .compose(ScrewScenePlan.frame(job.socket).inverse());
+        owner.cell.observe(job.screw, seated);
+        owner.cell.attach(job.screw, job.frame, Transform3.identity(),
+          owner.worldPose(job.frame).inverse().compose(seated), 0.00005, 0.0001);
+      });
+      var start = owner.cell.timeSeconds;
+      process.start(true);
+      for (_ in 0...2000) {
+        process.update(0.02);
+        owner.planner.wait(0.02);
+        if (process.reading().result != ScrewdriverContract.NONE) break;
+      }
+      var reading = process.reading();
+      check(reading.result == ScrewdriverContract.OK, "Prepared stage needs actual shared-model acceptance");
+      process.start(false);
+      process.vacuum(false);
+      recipe.fastened({
+        job: job,
+        result: {fastening: job.fastening, torqueNm: reading.torqueNm, angle: reading.angle, outcome: reading.result},
+        startedAt: start,
+        finishedAt: owner.cell.timeSeconds,
+        socketReleased: !process.reading().vacuum
+      }, recipe.run.generation);
+    }
+    owner.planner.observationsChanged();
+  }
+  public static function main():Void {
+    var product = new CabinetProduct(),
+      assets = CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false, true, product.modules, false, true),
+        CabinetToolSet.backplateTools());
+    var assembly = new CabinetBackplateAssembly(assets);
+    try {
+      var owner = assembly.owner, stage = assembly.harnesses, clock = owner.cell.timeSeconds;
+      refuses(() -> stage.install(product.connections[0].id, stage.plan.referenceKit(product.connections[0].id)));
+      check(owner.cell.timeSeconds == clock, "Unfastened-module prerequisite must refuse before time/motion");
+      prepare(assembly);
+      // Park through the same actual-arm collision planner before the operator
+      // accesses sockets. No coordinate or scene reset is used.
+      owner.moveTool(Transform3.from(new Vec3(-0.25, -0.15, 0.5), new Quat(1, 0, 0, 0)));
+      for (i in 0...2) stage.install(product.connections[i].id, stage.plan.referenceKit(product.connections[i].id));
+      var third = product.connections[2], missing = stage.plan.referenceKit(third.id);
+      missing.present = false;
+      clock = owner.cell.timeSeconds;
+      var q = owner.planner.coordinates(), before = owner.worldPose("work/" + third.harness);
+      refuses(() -> stage.install(third.id, missing));
+      var wrong = stage.plan.referenceKit(third.id);
+      wrong.to.part = "terminals";
+      refuses(() -> stage.install(third.id, wrong));
+      check(owner.cell.timeSeconds == clock && owner.cell.parent("work/" + third.harness) == null
+        && owner.worldPose("work/" + third.harness).translation().sub(before.translation()).norm() < 1e-12,
+        "Missing/wrong kit must preserve process time, kit pose and ownership");
+      var after = owner.planner.coordinates();
+      for (i in 0...q.length) check(q[i] == after[i], "A refused kit moved the arm");
+      for (i in 0...product.connections.length) check(owner.cell.parent("work/" + product.connections[i].harness)
+        == (i < 2 ? "work/backplate" : null),
+        "A later missing harness must retain preceding attachments and leave later kit untouched");
+      refuses(() -> stage.requireInstalled());
+      refuses(() -> assembly.recipe.requireReady("inspect-backplate"));
+      for (i in 2...product.connections.length) stage.install(product.connections[i].id,
+        stage.plan.referenceKit(product.connections[i].id));
+      stage.requireInstalled();
+      assembly.recipe.requireReady("inspect-backplate");
+      check(assembly.recipe.run.completed().length == 27 && owner.cell.timeSeconds == owner.planner.timeSeconds,
+        "All eight installed connections must unblock inspection on the same clock");
+      stage.remove(third.id);
+      check(assembly.recipe.run.generation == 1 && assembly.recipe.run.completed().length == 26
+        && owner.cell.parent("work/" + third.harness) == null,
+        "Disconnect rework must return its kit member and revoke dependent acceptance");
+      refuses(() -> stage.requireInstalled());
+      refuses(() -> assembly.recipe.requireReady("inspect-backplate"));
+      stage.install(third.id, stage.plan.referenceKit(third.id));
+      stage.requireInstalled();
+      assembly.recipe.requireReady("inspect-backplate");
+      q = owner.planner.coordinates();
+      check(owner.planner.certify(q, q), "Installed route set must leave the parked actual robot clear");
+      var cube = [for (x in [-0.01, 0.01]) for (y in [-0.01, 0.01]) for (z in [-0.01, 0.01]) for (v in [x, y, z]) v];
+      owner.addProcessPart({id: "test-obstruction", pose: owner.worldPose("arm/toolFlange"), hulls: [cube]});
+      check(!owner.planner.certify(q, q),
+        "New process geometry must invalidate arm certificates and participate in full CAD queries");
+      println("Harness execution: precedence, shared clock, kit refusals, retained earlier work, eight attachments/recipe results, disconnect/reconnect rework and common collision geometry passed.");
+      assembly.dispose();
+    } catch (error:Dynamic) {
+      assembly.dispose();
+      throw error;
+    }
+  }
+}

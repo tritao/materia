@@ -1,0 +1,35 @@
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyStaging;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+
+/** Prepared whole-product inputs, never completed closure. The same CAD
+ * discovery and shared screwdriver packet builder supply all twenty jobs.
+ * The execution owner must sequence them around placement/harness/closure.
+ */
+class CabinetClosureCell {
+  public static function scene():SceneArtifact.SceneArtifactData {
+    var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true), layout = new CabinetBackplateLayout();
+    var product = layout.product, free = ["work/backplate", "work/cover"];
+    for (id in product.modules) if (id != "controller") free.push("work/" + id);
+    AssemblyStaging.freeAtCurrentPose(scene, free, true);
+    var def = scene.assemblyDefinition;
+    if (def == null) throw "Closure cell lost its CAD assembly";
+    var state = new AssemblyState(def, scene.assemblyState);
+    // The purchased shell keeps its supports/bosses. The populated plate is
+    // assembled separately on the original fixture, then must be carried in.
+    state.setRootPose("work/enclosure", AssemblyFrames.translation(-350, -150, CabinetPlacementCell.TABLE_Z - 12));
+    var plate = AssemblyFrames.compose(layout.origin(), product.member("backplate").target);
+    plate.z += CabinetBackplateLayout.CONTACT_GAP_MM;
+    state.setRootPose("work/backplate", plate);
+    for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
+    state.setRootPose("work/cover", AssemblyFrames.translation(450, 350, CabinetPlacementCell.TABLE_Z));
+    var harnesses = new CabinetHarnessPlan(product);
+    for (i in 0...product.connections.length) {
+      var c = product.connections[i];
+      state.setRootPose("work/" + c.harness, harnesses.kitFrame(i));
+    }
+    scene.assemblyState = state.record();
+    return scene;
+  }
+}

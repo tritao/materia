@@ -1,0 +1,163 @@
+import CabinetToolExchange.CabinetExchangeAssets;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+
+/** One continuous planning owner through module placement, tool transfers and
+ * the shared physical-entry/process-fastening runner. Grip and fixture retention
+ * are process assumptions; only the retained controller campaign qualifies seating forces.
+ */
+class CabinetBackplateAssembly {
+  public final owner:CabinetToolExchange;
+  public final layout:CabinetBackplateLayout;
+  public final recipe:CabinetRecipeExecution;
+  public final harnesses:CabinetHarnessExecution;
+  public var poseInput(default, null):Null<CabinetPoseInput>;
+  public var fastening(default, null):Null<CabinetControllerSequence>;
+  public final placed:Array<String> = ["controller"];
+  public function new(assets:CabinetExchangeAssets) {
+    if (assets.available.indexOf("terminals") < 0) throw "Backplate assembly needs its actual smaller gripper";
+    layout = new CabinetBackplateLayout();
+    var moving = ["work/backplate"];
+    var whole = [for (part in assets.main) if (part.id == "work/cover") part].length == 1;
+    if (whole) {
+      moving.push("work/cover");
+      for (c in layout.product.connections) moving.push("work/" + c.harness);
+      for (i in 1...5) {
+        moving.push('work/plate-support$i');
+        moving.push('work/cover-boss$i');
+      }
+    }
+    for (id in layout.product.modules) {
+      moving.push("work/" + id);
+      for (i in 1...3) moving.push('work/$id-support$i');
+    }
+    owner = new CabinetToolExchange(assets, null, moving);
+    var createdRecipe:CabinetRecipeExecution;
+    var createdHarnesses:CabinetHarnessExecution;
+    try {
+      // Initial prepared-plate/fixture receipts, with pose-preserving ownership.
+      var plate = "work/backplate", fixture = "fixture";
+      owner.cell.attach(plate, fixture, Transform3.identity(),
+        owner.cell.pose(fixture).inverse().compose(owner.cell.pose(plate)), 0.0005, 0.02);
+      for (id in layout.product.modules) for (i in 1...3)
+        owner.cell.attach('work/$id-support$i', plate, owner.metricConnector('work/$id-support$i', "mount"),
+        owner.metricConnector(plate, '$id-support$i'), 0.0005, 0.02);
+      owner.cell.attach("work/controller", plate, owner.metricConnector("work/controller", "mount"),
+        owner.metricConnector(plate, "controller"), 0.0005, 0.02);
+      if (whole) for (prefix in ["plate-support", "cover-boss"]) for (i in 1...5) {
+        var id = prefix + i;
+        owner.cell.attach("work/" + id, "work/enclosure", owner.metricConnector("work/" + id, "mount"),
+          owner.metricConnector("work/enclosure", prefix == "plate-support" ? 'support$i' : id), 0.0005, 0.02);
+      }
+      createdRecipe = new CabinetRecipeExecution(layout.product, owner);
+      createdHarnesses = new CabinetHarnessExecution(layout.product, owner, createdRecipe);
+    } catch (error:Dynamic) {
+      owner.dispose();
+      throw error;
+    }
+    recipe = createdRecipe;
+    harnesses = createdHarnesses;
+  }
+  public function observeWith(input:CabinetPoseInput):Void {
+    if (input == null || placed.length != 1
+      || fastening != null) throw "Configure pose inputs before module placement starts";
+    poseInput = input;
+  }
+  static function raised(pose:Transform3, distance:Float):Transform3
+    return Transform3.from(pose.translation().add(new Vec3(0, 0, distance)), pose.rotation());
+  public function place(id:String):Void {
+    if (placed.indexOf(id) >= 0) throw "Module placement cannot be repeated without rework";
+    recipe.requireReady('place-$id');
+    var chosen = layout.grip(id);
+    if (owner.active != chosen.tool) throw "Module placement requires its actual compatible mounted gripper";
+    var input = poseInput;
+    if (input == null) throw "Module placement has no pose observation source";
+    var estimates = input.placement(id, std.Int64.fromFloat(owner.cell.timeSeconds * 1e9));
+    owner.planner.withCollisionChecks(() -> {
+      var module = "work/" + id, pose = estimates.part.pose;
+      var local = CabinetToolExchange.metric(layout.graspFrame(id, materia.assembly.AssemblyFrames.identity()));
+      var pick = pose.compose(local);
+      owner.moveTool(raised(pick, 0.08));
+      owner.moveTool(pick);
+      var actual = owner.activeToolFrame();
+      if (actual.translation().sub(pick.translation()).norm() > 0.00005
+        || actual.rotation().angularDistance(pick.rotation()) > 0.0001)
+        throw "Actual gripper is outside its declared grasp capture";
+      owner.gripWidth(chosen.widthMm, module);
+      owner.captureModule(module, local);
+      owner.moveTool(raised(pick, 0.12));
+      var transit = Transform3.from(new Vec3(-0.25, -0.15, 0.5), pick.rotation());
+      owner.moveTool(transit);
+      // A 20 micrometre planning gap bounds IK residue at the intentional
+      // support interface; acceptance still uses the authored 0.5 mm pose window.
+      var estimatedTarget = estimates.backplate.pose.compose(owner.metricConnector("work/backplate", id))
+        .compose(owner.metricConnector(module, "mount").inverse());
+      var target = raised(estimatedTarget, CabinetBackplateLayout.CONTACT_GAP_MM * 0.001), drop = target.compose(local);
+      owner.moveTool(raised(drop, 0.08));
+      owner.moveTool(drop);
+      owner.seatModule(module, "work/backplate", owner.metricConnector(module, "mount"),
+        owner.metricConnector("work/backplate", id));
+      owner.gripWidth(null, module);
+      owner.moveTool(raised(drop, 0.08));
+      owner.clearGripContact();
+      owner.requireSeatedModule(module);
+      recipe.placed(id);
+      placed.push(id);
+      println('Placed $id at ${owner.cell.timeSeconds} planning seconds.');
+      _ = std.io.Stdio.stdout().flush();
+      return true;
+    });
+  }
+  public function run(?absentScrew:String):Void {
+    if (placed.length != 1 || fastening != null) throw "Backplate sequence already started";
+    for (id in layout.product.modules) if (id != "controller" && layout.grip(id).tool == "gripper") place(id);
+    owner.select("terminals");
+    place("terminals");
+    for (id in layout.product.modules) owner.requireSeatedModule("work/" + id);
+    owner.select("driver");
+    owner.approachFastening();
+    var missions = owner.assets.scene.missions;
+    if (missions == null || missions.length == 0) throw "Backplate sequence needs its authored fastening mission";
+    var jobs = [for (step in missions[0].steps)
+      materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
+    fastenJobs([for (job in jobs) if (job != null
+      && layout.product.modules.indexOf(job.clamped.substr(5)) >= 0) job.screw], absentScrew);
+  }
+  /** Module, plate and cover phases share the same canonical attachment owner. */
+  public function fastenJobs(screws:Array<String>, ?absentScrew:String):Void {
+    if (screws == null || screws.length == 0) throw "Fastening phase needs explicit screw identities";
+    var missions = owner.assets.scene.missions;
+    if (missions == null || missions.length == 0) throw "Fastening phase needs its authored fastening mission";
+    var generation = recipe.run.generation;
+    for (id in screws) {
+      var jobs = [for (step in missions[0].steps)
+        materia.project.SceneScrewInvocation.job(step.screw, missions[0].steps)];
+      var selected = [for (job in jobs) if (job != null && job.screw == id) job];
+      if (selected.length != 1) throw "Unknown phase screw";
+      recipe.requireJob(selected[0], generation);
+    }
+    if (fastening != null
+      && absentScrew != null) throw "Missing-screw input must be configured before fastening execution";
+    final seq = if (fastening != null) fastening else {
+      var created = new CabinetControllerSequence(owner, absentScrew, null, screws);
+      fastening = created;
+      created;
+    };
+    seq.runJobs(screws, job -> recipe.requireJob(job, generation), completed -> {
+      if (!seq.attached(completed.job)) throw "Recipe needs the accepted canonical attachment";
+      recipe.fastened(completed, generation);
+    });
+  }
+  public function dispose():Void {
+    if (fastening != null) fastening.dispose();
+    owner.dispose();
+  }
+  public function installHarnesses(observe:String->CabinetHarnessPlan.CabinetHarnessObservation):Void {
+    if (observe == null) throw "Harness stage needs an explicit kit observation source";
+    for (id in layout.product.modules) if (recipe.run.completed().indexOf('fasten-$id') < 0)
+      throw "Harness stage requires the completed mounted-module recipe";
+    owner.select("gripper");
+    for (c in layout.product.connections) harnesses.install(c.id, observe(c.id));
+    harnesses.requireInstalled();
+  }
+}

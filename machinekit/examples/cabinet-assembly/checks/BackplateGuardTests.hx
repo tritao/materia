@@ -1,0 +1,72 @@
+class BackplateGuardTests {
+  static function check(ok:Bool, message:String):Void {
+    if (!ok) throw message;
+  }
+  static function refuses(action:Void->Void):Void {
+    var failed = false;
+    try action() catch (_:Dynamic) failed = true;
+    check(failed, "Invalid assembly stage must refuse");
+  }
+  public static function main():Void {
+    var assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
+    var assembly = new CabinetBackplateAssembly(assets);
+    try {
+      var clock = assembly.owner.cell.timeSeconds, before = assembly.owner.cell.pose("work/power");
+      refuses(() -> assembly.owner.requireSeatedModule("work/power"));
+      refuses(() -> assembly.place("terminals"));
+      refuses(() -> assembly.place("power"));
+      refuses(() -> assembly.owner.captureModule("work/power",
+        CabinetToolExchange.metric(assembly.layout.graspFrame("power", materia.assembly.AssemblyFrames.identity()))));
+      check(assembly.owner.cell.timeSeconds == clock && assembly.owner.cell.parent("work/power") == null
+        && assembly.owner.cell.pose("work/power").translation().sub(before.translation()).norm() < 1e-12,
+        "Failed placement/capture guards must preserve the kit, ownership and clock");
+      var failed:Null<String> = null;
+      try {
+        var unexpected = new CabinetControllerSequence(assembly.owner);
+        unexpected.dispose();
+      } catch (error:Dynamic) failed = '${error}';
+      check(failed != null && failed.indexOf("not seated") >= 0 && assembly.owner.cell.timeSeconds == clock,
+        "An unseated module set must refuse before motion or attachment");
+      var book = assembly.recipe.run;
+      check(book.mode == "planning" && book.completed().length == 8 && !book.finished(),
+        "Only the explicit prepared fixture/support/controller inputs may start complete");
+      refuses(() -> book.complete("fasten-controller", "planning", [
+        {checkId: "controller-screw1-secured", passed: true},
+        {checkId: "controller-screw2-secured", passed: true}
+      ]));
+      var missions = assets.scene.missions;
+      if (missions == null || missions.length == 0) throw "Missing backplate mission";
+      var foundJob = materia.project.SceneScrewInvocation.job(missions[0].steps[0].screw, missions[0].steps);
+      if (foundJob == null) throw "Missing controller job";
+      final job = foundJob;
+      refuses(() -> assembly.recipe.fastened({
+        job: job,
+        result: {
+          fastening: job.fastening,
+          torqueNm: job.program.targetTorque,
+          angle: 1,
+          outcome: robotkit.tool.ScrewdriverContract.OK
+        },
+        startedAt: 0,
+        finishedAt: 1,
+        socketReleased: true
+      }, book.generation));
+      check(book.completed().length == 8 && assembly.owner.cell.parent(job.screw) == null,
+        "An OK result without the actual screw attachment must leave recipe completion pending");
+      var target = job.program.targetTorque;
+      job.program.targetTorque += 0.01;
+      refuses(() -> assembly.recipe.requireJob(job, book.generation));
+      job.program.targetTorque = target;
+      assembly.recipe.requireJob(job, book.generation);
+      book.invalidate("place-controller");
+      refuses(() -> assembly.recipe.requireReady("fasten-controller"));
+      check(book.generation == 1 && book.completed().indexOf("supports-power") >= 0,
+        "Rework must revoke affected precedence while preserving unrelated prepared inputs");
+      assembly.dispose();
+      println("Backplate guards: unseated fastening, missing pose input, incompatible tool, unclosed capture, unattached OK result and recipe precedence refused.");
+    } catch (error:Dynamic) {
+      assembly.dispose();
+      throw error;
+    }
+  }
+}
