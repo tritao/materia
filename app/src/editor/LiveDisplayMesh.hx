@@ -6,7 +6,7 @@ import app.CadGeometryData.CadDetailGeometry;
 import nativekit.scene.GeometryData;
 import std.bytes.Bytes;
 
-/** A display's picture: a quad in the face's plane, a hair proud of it, with texture coordinates running over the picture. */
+/** A display's picture: a quad or disc just above the face, with texture coordinates running over the picture. */
 class LiveDisplayMesh {
   /** The segments round a disc's rim. */
   static inline var RIM:Int = 32;
@@ -48,9 +48,9 @@ class LiveDisplayMesh {
       result.addTriangle(0, 1, 2);
       result.addTriangle(0, 2, 3);
     }
-    result.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, 4, 12);
-    result.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, 4, 12);
-    result.addStream(NksceneVertexSemantic.Texcoord0, NksceneVertexFormat.Float32x2, uvs, 4, 8);
+    result.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, count, 12);
+    result.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normals, count, 12);
+    result.addStream(NksceneVertexSemantic.Texcoord0, NksceneVertexFormat.Float32x2, uvs, count, 8);
     result.addSubelement(0, result.triangleCount(), detail.source.faceIndex);
     result.setBounds(low[0], low[1], low[2], high[0], high[1], high[2]);
     return result;
