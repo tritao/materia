@@ -12,8 +12,33 @@ import materia.hardware.MotorBrakeSpec;
 import materia.hardware.ProcessVelocityDriveSpec;
 import materia.project.SceneContactFilter;
 import materia.project.SceneContactSurface;
+import spatialkit.Degrees;
+import spatialkit.Metres;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
+import std.expression.Units;
+import std.schema.BlockHeader;
+import std.schema.Hxd;
+import std.schema.HxdPath;
+import std.schema.Schema;
 import std.wire.JsonWire;
 import std.wire.MessagePack;
+
+@:wire
+private typedef SpatialUnitsWireRecord = {
+  @:id(1) var span:Metres;
+  @:id(2) var thickness:Millimetres;
+  @:id(3) var heading:Radians;
+  @:id(4) var sweep:Degrees;
+  @:id(5) @:optional var clearance:Null<Millimetres>;
+}
+
+private struct SpatialUnitsHxdBlock {
+  public final header:BlockHeader;
+  public final span:Metres;
+  public final heading:Radians;
+  public final clearance:Null<Millimetres>;
+}
 
 /** Round-trip and wire-tag verification for all canonical materia.hardware @:wire specs. */
 class HardwareWireTests {
@@ -206,6 +231,38 @@ class HardwareWireTests {
     var respJson = JsonWire.encode(resp);
     var respBin = MessagePack.decode<SurfaceResponseSpec>(MessagePack.encode(resp)).unwrap();
     check(JsonWire.encode(respBin) == respJson, "SurfaceResponseSpec round-trips byte-for-byte");
+
+    // 10. Scalar unit abstracts (Metres, Millimetres, Radians, Degrees) in @:wire and Hxd.bind<T>
+    var unitsRec:SpatialUnitsWireRecord = {
+      span: Metres.of(1.25),
+      thickness: Millimetres.of(12.5),
+      heading: Radians.of(Math.PI / 4),
+      sweep: Degrees.of(90.0),
+      clearance: Millimetres.of(0.5)
+    };
+    var unitsJson = JsonWire.encode(unitsRec);
+    var unitsBin = MessagePack.decode<SpatialUnitsWireRecord>(MessagePack.encode(unitsRec)).unwrap();
+    check(JsonWire.encode(unitsBin) == unitsJson, "Scalar unit abstracts round-trip byte-for-byte through @:wire");
+    check(Math.abs(unitsBin.span.value - 1.25) < 1e-12
+      && Math.abs(unitsBin.thickness.value - 12.5) < 1e-12
+      && Math.abs(unitsBin.sweep.value - 90.0) < 1e-12
+      && unitsBin.clearance != null
+      && Math.abs(unitsBin.clearance.value - 0.5) < 1e-12,
+      "Scalar unit abstract values survive MessagePack round-trip");
+
+    var unitSchema =
+      Schema.parse('schema "part" {\n  block "part" {\n    labels = 1\n    field "span" { type = "quantity:length" }\n    field "heading" { type = "quantity:angle" }\n    field "clearance" {\n      type = "quantity:length"\n      required = false\n    }\n  }\n}\n')
+      .unwrap();
+    var boundUnits =
+      Hxd.bind<SpatialUnitsHxdBlock>('part "Rail" #a1 {\n  span = 1250mm\n  heading = 90deg\n  clearance = 2mm\n}\n',
+      unitSchema,
+      Units.si(),
+      HxdPath.blockPath).unwrap();
+    check(Math.abs(boundUnits.value.span.value - 1.25) < 1e-12
+      && Math.abs(boundUnits.value.heading.value - Math.PI / 2) < 1e-12
+      && boundUnits.value.clearance != null
+      && Math.abs(boundUnits.value.clearance.value - 0.002) < 1e-12,
+      "Hxd.bind<T> binds quantity fields directly into Metres/Radians/Millimetres scalar abstracts");
 
     println('Hardware wire specs passed ($assertions assertions)');
   }

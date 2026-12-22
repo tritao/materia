@@ -22,6 +22,11 @@ layers = [
 ]
 applicationOnly = ["robotkit"]
 
+[lint]
+forbidCompat = ["haxe"]
+exclude = ["exosuit", "haxeon", "third_party", "vendor"]
+allowSplitPackages = []
+
 [[projects]]
 path = "animkit/tests/haxeon.toml"
 name = "animkit"

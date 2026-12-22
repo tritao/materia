@@ -44,15 +44,13 @@ Kits may only use the kits below them. Before sending a change that adds an
 import across kits or moves code between kits, run
 
 ```sh
-python3 tools/check-layering.py
+haxeon/scripts/haxeon lint --only layering,no-compat --workspace materia.workspace.toml
 ```
 
-It reads sources only (no build, about two seconds) and fails when library
+It reads sources and manifests only (no build required) and fails when library
 code references a kit its layer does not allow, when a library unit references
 a unit outside its declared dependencies (including in `@:allow`), when two
-units define the same Haxe package, or when a library depends on the `robotkit`
-umbrella instead of the RobotKit units it uses. The allowed edges and any
-violations still to remove are in `tools/layering.json`; when you remove a
-violation, delete its entry there (the check fails on entries that no longer
-occur).
-`--list` prints every kit edge with an example reference.
+units define the same Haxe package, when a library depends on the `robotkit`
+umbrella instead of the RobotKit units it uses, or when a manifest enables
+forbidden legacy `compat` flags. The layer table and lint policy live in
+`materia.workspace.toml`.

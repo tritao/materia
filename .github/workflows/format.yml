@@ -6,9 +6,6 @@ on:
       - "**/*.hx"
       - "**/*haxeon*.toml"
       - "materia.workspace.toml"
-      - "tools/check-layering.py"
-      - "tools/check-no-haxe-compat.py"
-      - "tools/layering.json"
       - "haxeon"
       - ".github/workflows/format.yml"
       - ".github/actions/setup-haxeon/**"
@@ -17,24 +14,12 @@ on:
       - "**/*.hx"
       - "**/*haxeon*.toml"
       - "materia.workspace.toml"
-      - "tools/check-layering.py"
-      - "tools/check-no-haxe-compat.py"
-      - "tools/layering.json"
       - "haxeon"
       - ".github/workflows/format.yml"
       - ".github/actions/setup-haxeon/**"
 
 # Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
 jobs:
-  layering:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # Fast source-only kit/unit layering check (zero build required).
-      - run: python3 tools/check-layering.py
-      # Forbid legacy "compat": ["haxe"] entries in Haxeon manifests (zero build required).
-      - run: python3 tools/check-no-haxe-compat.py
-
   fmt:
     runs-on: ubuntu-latest
     steps:
@@ -54,5 +39,5 @@ jobs:
       - run: |
           manifests=$(git ls-files '*haxeon.toml' '*haxeon.json' | sed 's/^/--manifest /')
           git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
-      # Checks workspace package/layer dependencies declared in materia.workspace.toml.
-      - run: haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.toml
+      # Checks workspace layering, split packages, and forbidden legacy compat entries declared in materia.workspace.toml.
+      - run: haxeon/scripts/haxeon lint --only layering,no-compat --workspace materia.workspace.toml
