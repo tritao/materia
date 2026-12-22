@@ -1,7 +1,6 @@
 version = 1
 entry = "DepthCaptureTests"
 sourceRoots = ["."]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "warn"
 outputDir = "build"

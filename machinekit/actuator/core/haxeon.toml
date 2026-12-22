@@ -1,6 +1,5 @@
 version = 1
 sourceRoots = ["../../haxe/src/machinekit/actuator"]
-scopeSourceRoots = false
 rootPackage = "machinekit.actuator"
 target = "host"
 

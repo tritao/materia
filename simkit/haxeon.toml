@@ -1,6 +1,5 @@
 version = 1
 sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
 

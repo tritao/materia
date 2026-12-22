@@ -2,7 +2,6 @@ version = 1
 entry = "DhGripperPreview"
 sources = ["DhGripperPreview.hx", "DhGripperJaws.hx", "DhGripperPresentation.hx", "DhCustomFingers.hx", "ManufacturingVariantChecks.hx", "DhDualToolPreview.hx", "DhExpertToolPreview.hx", "DhExpertRouteAudit.hx"]
 sourceRoots = ["."]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "warn"
 outputDir = "build"
