@@ -58,6 +58,7 @@ typedef HxdTimelineStep = {
   final label:String;
   final kind:String;
   final nativeIndex:Int;
+  final active:Bool;
 }
 
 private typedef FeatureEntry = {
@@ -155,9 +156,95 @@ class DocumentHxd {
         else if (entry.outputFeature is BooleanFeature) kind = "pad";
       }
       final id = entry.blockId ?? entry.path;
-      steps.push({id:id, label:entry.label == "" ? kind + " #" + id : entry.label, kind:kind, nativeIndex:index});
+      steps.push({id:id, label:entry.label == "" ? kind + " #" + id : entry.label, kind:kind, nativeIndex:index, active:entry.outputFeature.active});
     }
     return steps;
+  }
+
+  // Include generated tools when testing the inputs of an authored operation.
+  static function uses(entry:FeatureEntry, input:Feature):Bool {
+    return entry.outputFeature.dependencyFeatures().indexOf(input) >= 0
+      || (entry.editableFeature != entry.outputFeature && entry.editableFeature.dependencyFeatures().indexOf(input) >= 0);
+  }
+
+  /** Stage a literal activation edit. The caller publishes only after successful regeneration. */
+  public function toggleSource(id:String):Result<String, String> {
+    final entry = entriesByBlockId.get(id);
+    final block = blockById(id);
+    if (entry == null || block == null) return Err("Assign a persistent feature ID first");
+    final field = block.field("active");
+    if (field != null && !field.expression.match(Boolean(_))) return Err("Edit the active expression in HXD");
+    final feature = entry.outputFeature;
+    if (feature.active) {
+      for (other in entriesByPath)
+        if (other.outputFeature.active && uses(other, feature)) return Err(other.label + " depends on " + entry.label);
+    } else {
+      for (other in entriesByPath)
+        if (!other.outputFeature.active && uses(entry, other.outputFeature)) return Err("Restore " + other.label + " first");
+    }
+    return Ok((try hxd.setField(id, "active", feature.active ? "false" : "true")).source);
+  }
+
+  /** Numeric expressions can introduce inputs outside the native geometry graph. */
+  function readsFields(reader:Block, input:Block):Bool {
+    final owners = new Map<Int, Bool>();
+    function mark(block:Block, target:Bool):Void {
+      owners.set(block.start, target);
+      for (child in block.children) mark(child, target);
+    }
+    mark(reader, false);
+    mark(input, true);
+    final model = binding.model;
+    final pending:Array<String> = [];
+    for (key in model.evaluatedKeys().concat(model.reusedKeys())) {
+      final owner = binding.owner(key);
+      if (owner != null && owners.get(owner.start) == false) pending.push(key);
+    }
+    final seen = new Map<String, Bool>();
+    var cursor = 0;
+    while (cursor < pending.length) {
+      final key = pending[cursor++];
+      if (seen.exists(key)) continue;
+      seen.set(key, true);
+      for (dependency in model.dependencies(key)) {
+        final owner = binding.owner(dependency);
+        if (owner != null && owners.get(owner.start) == true) return true;
+        pending.push(dependency);
+      }
+    }
+    return false;
+  }
+
+  /** Exchange adjacent authored operations only within the same body and dependency order. */
+  public function swapSource(first:String, second:String):Result<String, String> {
+    final a = entriesByBlockId.get(first), b = entriesByBlockId.get(second);
+    final left = blockById(first), right = blockById(second);
+    if (a == null || b == null || left == null || right == null) return Err("Assign persistent feature IDs first");
+    if (uses(b, a.outputFeature) || readsFields(right, left)) return Err(b.label + " depends on " + a.label);
+    if (uses(a, b.outputFeature)) return Err(a.label + " depends on " + b.label);
+    if (a.bodyName != b.bodyName) return Err("Keep features within their body");
+    final steps = timeline();
+    var index = 0;
+    while (index < steps.length && steps[index].id != first) index++;
+    if (index + 1 >= steps.length || steps[index + 1].id != second || left.start >= right.start)
+      return Err("Move adjacent features in source order");
+    return switch hxd.document.swapSiblings(left, right) {
+      case Ok(next): Ok(next.source);
+      case Err(problem): Err(problem.describe(source));
+    };
+  }
+
+  /** A suppressed finishing operation exposes its base solid, never its tool or sketch. */
+  static function visibleOutput(feature:Feature):Feature {
+    var current = feature;
+    while (!current.active) {
+      if (current is BooleanFeature) current = cast(current, BooleanFeature).first;
+      else if (current is PocketFeature) current = cast(current, PocketFeature).target;
+      else if (current is FilletFeature) current = cast(current, FilletFeature).source;
+      else if (current is ChamferFeature) current = cast(current, ChamferFeature).source;
+      else throw new ParametricError("Cannot suppress the output without a base solid");
+    }
+    return current;
   }
 
   /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
@@ -997,8 +1084,9 @@ class DocumentHxd {
         outputFeature.label = label;
         if (bodyName != null) outputFeature.group = bodyName;
         if (!isActive) {
-          cadDoc.setFeatureActive(editableFeature, false);
-          if (outputFeature != editableFeature) cadDoc.setFeatureActive(outputFeature, false);
+          // Hydrating a snapshot has no live edit transaction or undo entry.
+          editableFeature.restoreActive(false);
+          if (outputFeature != editableFeature) outputFeature.restoreActive(false);
         }
 
         final entry:FeatureEntry = {
@@ -1014,7 +1102,7 @@ class DocumentHxd {
         final id = header.id;
         if (id != null) entriesByBlockId.set(id, entry);
         indexFeature(featureLookup, header, path, outputFeature);
-        if (isSolid && isActive) {
+        if (isSolid) {
           compiledSolids.set(path, true);
           lastSolidFeature = outputFeature;
         }
@@ -1038,7 +1126,7 @@ class DocumentHxd {
           ? resolveFeature(featureLookup, bodyOutName, 'body "$bodyLabel" output')
           : lastBodySolid;
         if (bodyOut != null) {
-          final element = cadDoc.createElement(bodyLabel, bodyOut);
+          final element = cadDoc.createElement(bodyLabel, visibleOutput(bodyOut));
           final bodyId = bodyData.header.id;
           if (bodyId != null) elementsByBodyId.set(bodyId, element);
         }
@@ -1046,9 +1134,9 @@ class DocumentHxd {
 
       final explicitOutput = part.output;
       if (explicitOutput != null) {
-        cadDoc.setOutput(resolveFeature(featureLookup, explicitOutput, 'part "${labelOf(part.header)}" output'));
+        cadDoc.setOutput(visibleOutput(resolveFeature(featureLookup, explicitOutput, 'part "${labelOf(part.header)}" output')));
       } else if (lastSolidFeature != null) {
-        cadDoc.setOutput(lastSolidFeature);
+        cadDoc.setOutput(visibleOutput(lastSolidFeature));
       }
 
       cadDoc.recompute();

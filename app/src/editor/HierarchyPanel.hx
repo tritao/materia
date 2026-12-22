@@ -75,6 +75,26 @@ import haxeon.ui.widgets.text.TextField;
       final rows = [new Keyed("heading", app.sectionHeading("PART"))];
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
+      final focus = part.focusedStep;
+      if (focus != null && !part.rolledBack && !part.editingSketch) {
+        final step:cadkit.parametric.DocumentHxd.HxdTimelineStep = focus;
+        final project:app.HxdPartProject = part;
+        final revision = part.revision;
+        final index = part.timeline.indexOf(step);
+        function perform(result:Result<Bool, String>):Void {
+          switch result {
+            case Ok(_): app.invalidateView();
+            case Err(reason): project.report(reason); app.invalidateView();
+          }
+        }
+        rows.push(new Keyed("feature", app.sectionHeading(step.label)));
+        rows.push(new Keyed("activation", new Button(step.active ? "Suppress" : "Restore", null,
+          () -> perform(part.toggleStep(step.id, revision)), enabled)));
+        rows.push(new Keyed("order", new Row([
+          new Keyed("earlier", new Button("Earlier", null, () -> perform(part.moveStep(step.id, -1, revision)), enabled && index > 0)),
+          new Keyed("later", new Button("Later", null, () -> perform(part.moveStep(step.id, 1, revision)), enabled && index + 1 < part.timeline.length))
+        ])));
+      }
       if (part.rolledBack) {
         rows.push(new Keyed("history", new Text("History preview • read only")));
         rows.push(new Keyed("end", new Button("Return to end", null, () -> {

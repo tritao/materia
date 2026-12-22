@@ -23,7 +23,8 @@ class HxdPartProject implements std.Observable {
   public function focusStep(index:Int):Bool {
     if (editingSketch || index < -1 || index > shownIndex || current.isDisposed) return false;
     final step = index < 0 ? null : timeline[index];
-    if (!rolledBack && step != null && step.kind == "constrained" && !selectSketch(step.id)) return false;
+    if (!rolledBack && step != null && step.active && step.kind == "constrained" && !selectSketch(step.id)) return false;
+    report("");
     focusedStep = step;
     return true;
   }
@@ -69,7 +70,7 @@ class HxdPartProject implements std.Observable {
   public var sketchMessage(get, never):String;
   function get_sketchMessage():String return feedbackRevision == scene.sketchRevision() ? feedback : "";
 
-  function report(message:String):Void {
+  public function report(message:String):Void {
     feedbackRevision = scene.sketchRevision();
     feedback = message;
   }
@@ -301,14 +302,39 @@ class HxdPartProject implements std.Observable {
     return publish(label + " sketch", staged.source);
   }
 
-  function publish(label:String, after:String, ?preview:HxdSketchPatch):Result<Bool, String> {
+  public function toggleStep(id:String, expected:Int):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || revision != expected || editingSketch || rolledBack) return Err("Part history is read only or stale");
+    final step = timeline.find(item -> item.id == id);
+    if (step == null) return Err("Unknown feature");
+    final source = try doc.toggleSource(id);
+    return publish((step.active ? "Suppress " : "Restore ") + step.label, source, null, id);
+  }
+
+  public function moveStep(id:String, direction:Int, expected:Int):Result<Bool, String> {
+    final doc = current.partDocument;
+    if (doc == null || revision != expected || editingSketch || rolledBack) return Err("Part history is read only or stale");
+    final order = timeline.map(step -> step.id);
+    final index = order.indexOf(id);
+    final other = index + direction;
+    if (index < 0 || (direction != -1 && direction != 1) || other < 0 || other >= order.length)
+      return Err("Choose an adjacent step");
+    final source = try doc.swapSource(direction < 0 ? order[other] : id, direction < 0 ? id : order[other]);
+    order[index] = order[other];
+    order[other] = id;
+    return publish("Move feature", source, null, id, order);
+  }
+
+  function publish(label:String, after:String, ?preview:HxdSketchPatch, ?focus:String, ?order:Array<String>):Result<Bool, String> {
     final before = current.source;
     if (before == after) return Ok(false);
     try {
       final beforeId = selectedSketch?.id;
-      final afterId = activeSketch?.id;
+      final afterId = activeSketch?.id == focus && focus != null && order == null ? null : activeSketch?.id;
       final accepted = edits.apply(label, () -> {
-        install(after, afterId, preview);
+        install(after, afterId, preview, order);
+        if (focus != null) focusedStep = timeline.find(step -> focus == step.id);
+        order = null;
         preview = null; // Undo history retains source snapshots only.
       }, () -> install(before, beforeId),
         (before.length + after.length) * 2);
@@ -318,7 +344,7 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch):Void {
+  function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch, ?order:Array<String>):Void {
     final next = loadPart(source);
     try {
       if (patch != null) {
@@ -327,7 +353,18 @@ class HxdPartProject implements std.Observable {
         if (actual == null || !patch.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
       }
       final preview = project(next, revision + 1, preferred);
-      final steps = (next.partDocument ?? throw new Exception("Missing part")).timeline();
+      final candidate = next.partDocument ?? throw new Exception("Missing part");
+      final steps = candidate.timeline();
+      if (order != null) {
+        if (steps.length != order.length) throw new Exception("Feature count changed");
+        for (i in 0...steps.length)
+          if (steps[i].id != order[i]) throw new Exception("Dependencies require a different evaluation order");
+        final previous = current.partDocument ?? throw new Exception("Missing part");
+        final output = previous.document.outputFeature();
+        for (step in timeline)
+          if (previous.featureByBlockId(step.id) == output && candidate.featureByBlockId(step.id) != candidate.document.outputFeature())
+            throw new Exception("Set an explicit output before changing the final solid");
+      }
       scene.replacePartGeometry(preview.item, preview.meshes);
       timeline = steps;
       shownIndex = steps.length - 1;

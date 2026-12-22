@@ -716,6 +716,55 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function timelineEdits(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("history-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part");
+    final source = part.current.source;
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final base = volume(part);
+    check(part.toggleStep("a1", 0).isErr() && part.moveStep("b1", -1, 0).isErr()
+      && part.moveStep("b3", 1, 0).isErr() && part.current.source == source && !session.document.canUndo,
+      "block suppression and moves across dependencies atomically");
+    check(part.showStep(1) && part.toggleStep("f1", 0).isErr() && part.moveStep("a2", -1, 0).isErr()
+      && part.showStep(5), "preview locks history edits");
+    check(part.moveStep("a2", -1, 0).unwrap() && part.timeline[1].id == "a2"
+      && part.current.source.indexOf("// Keep") < part.current.source.indexOf('extrude "Body"'), "move independent sketch with comment");
+    check(part.moveStep("a2", 1, 0).isErr(), "stale history edit");
+    final moved = part.current.source;
+    final linked = cadkit.parametric.DocumentHxd.parse(moved.replace('source = "a2" amount = 12mm',
+      'source = "a2" amount = extrude.body.amount')).unwrap();
+    defer linked.close();
+    check(linked.swapSource("b1", "b2").isErr(), "formula dependency protects feature order");
+    check(session.document.undo() && part.current.source == source && session.document.redo()
+      && part.current.source == moved, "undo and redo reorder");
+    check(part.toggleStep("f1", part.revision).unwrap() && !part.timeline[5].active
+      && part.focusStep(5) && !part.selectSketch("f1"), "suppressed sketch remains selectable for restore");
+    check(part.toggleStep("f1", part.revision).unwrap() && part.selectSketch("f1"), "restore sketch");
+    check(part.extrudeSketch("pad", "5").unwrap() && part.toggleStep("f1", part.revision).isErr(),
+      "generated pad tool consumes face sketch");
+    final padded = part.current.source;
+    check(part.toggleStep("b4", part.revision).unwrap() && !part.timeline[6].active
+      && part.current.source.contains('output = "b4"') && part.current.source.contains("active = false"), "persist suppression");
+    near(volume(part), base, "suppression shows supporting solid");
+    final suppressed = part.current.source;
+    check(session.document.undo() && part.current.source == padded && session.document.redo()
+      && part.current.source == suppressed, "undo and redo suppression");
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    final reopened = new ProjectDocumentSession(null, false);
+    defer reopened.dispose();
+    reopened.open(path);
+    final loaded = reopened.scene.part ?? throw new Exception("Missing saved part");
+    check(!loaded.timeline[6].active && loaded.timeline[1].id == "a2" && !reopened.isDirty(), "reopen saved timeline");
+    near(volume(loaded), base, "reopen base solid");
+    check(loaded.toggleStep("b4", 0).unwrap() && loaded.timeline[6].active, "restore pad");
+    near(volume(loaded), base + 45 * Math.PI, "restore pad volume");
+  }
+
   static function partTimeline(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1883,6 +1932,7 @@ part "Mini Block" #c001 {
     chamferMirrorOffset(root);
     pickProjectedEdge(root);
     partTimeline(root);
+    timelineEdits(root);
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);

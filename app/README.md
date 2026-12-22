@@ -156,6 +156,17 @@ shows the body before drilling. Earlier steps are read-only. Choose **End** to
 restore the declared output and resume editing. Moving the marker leaves the
 file and undo history unchanged. Finish any sketch draft to show the strip.
 
+At **End**, click a numbered feature to show its actions in the hierarchy.
+**Suppress** writes `active = false` on its HXD block. **Restore** enables it
+again. A pause icon marks a suppressed step. Suppressing a finishing operation
+such as a pad or pocket reveals its base solid and preserves the output reference.
+Suppress dependent features first. Formula-driven activation stays under HXD control.
+
+**Earlier** and **Later** move a feature one position within its body. Try moving
+**Drill pattern** before **Body**. The editor rejects changes that put a feature
+before its inputs or change the implicit part output. These edits require persistent
+feature IDs. Each accepted change is one undo step and persists with **Save**.
+
 ### Drawing on a constrained sketch
 
 Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).

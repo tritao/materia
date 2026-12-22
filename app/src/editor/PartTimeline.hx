@@ -42,18 +42,18 @@ class PartTimeline {
     for (index in 0...steps.length) {
       final step = steps[index];
       final selected = part.focusedStep?.id == step.id;
-      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")";
+      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
       final button = new Button("" + (index + 1), null, () -> {
         part.focusStep(selected ? -1 : index);
         changed();
       }, enabled && index <= at, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
-        selected, null, icon(step.kind), accessibilityLabel: hint);
+        selected, null, step.active ? icon(step.kind) : IconName.Pause, accessibilityLabel: hint);
       buttons.push(new Keyed("feature-" + step.id, new Tooltip(button, new Text(hint), 0, -32)));
     }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);
     final current = part.focusedStep ?? steps[at];
-    buttons.push(new Keyed("timeline-caption", new Text(current.label, caption)));
+    buttons.push(new Keyed("timeline-caption", new Text(current.label + (current.active ? "" : " • Suppressed"), caption)));
     final strip = new LayoutStyle();
     strip.width = LayoutAxis.stretch();
     strip.height = LayoutAxis.fixed(38);
