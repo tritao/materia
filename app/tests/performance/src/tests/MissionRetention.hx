@@ -40,11 +40,19 @@ import tests.HeadlessEditorProfile.Target;
     editor.session.openGeneratedScene(data, null, null, model.definition("mission-retention"), null, centers, 1,
       physical);
     editor.session.missions = [work("alpha")];
-    editor.session.controllers = [{id: "alpha", kind: "robot", joints: [], sensors: [], channels: ["pulse"]}];
+    editor.session.controllers = [{
+      id: "alpha",
+      kind: "robot",
+      joints: [],
+      sensors: [],
+      channels: ["pulse"],
+      analogChannels: []
+    }];
     editor.session.signals = [{
       name: "pulse",
       from: {controller: "alpha", port: "pulse"},
-      to: {controller: "alpha", port: "feedback"}
+      to: {controller: "alpha", port: "feedback"},
+      analog: false
     }];
     editor.documentChanged();
   }
