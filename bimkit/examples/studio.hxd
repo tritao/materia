@@ -1,0 +1,121 @@
+// Two-storey BIM studio facility authored in HXD.
+// Demonstrates dimensional units, cross-block formulas, comments, and structured
+// 2-segment <kind>.<slug> blocks with exact parity to BimBuildingFixture.
+facility "Demo Project" #0001 {
+  site "Riverside Site" #0002 {
+    building "Studio Building" #0003 {
+      // Vertical datum levels
+      level "Ground Level" #0101 {
+        elevation = 0m
+      }
+      level "Upper Level" #0102 {
+        elevation = 3.2m // 3200mm finished floor elevation
+      }
+      level "Roof Level" #0103 {
+        elevation = level.upper_level.elevation + 3m
+      }
+
+      // Reusable opening types
+      window_type "Standard Window" #0201 {
+        width = 1200mm
+        height = 1400mm
+        frame_thickness = 80mm
+        depth = 200mm
+      }
+      door_type "Standard Door" #0202 {
+        width = 900mm
+        height = 2100mm
+        depth = 200mm
+      }
+
+      // Ground storey: two spaces, three level-driven walls, slab, and hosted openings
+      storey "Ground Storey" #0301 {
+        base_level = "Ground Level"
+        top_level = "Upper Level"
+
+        space "Lobby" #0401 {}
+        space "Workshop" #0402 {}
+
+        wall "North Exterior Wall" #0501 {
+          length = 6m // primary building span
+          thickness = 200mm
+          x = 0mm
+          y = 4.8m
+
+          window "North Window 01" #0601 {
+            type = "Standard Window"
+            along = 900mm
+            sill = 900mm
+          }
+          window "North Window 02" #0602 {
+            type = "Standard Window"
+            along = wall.north_exterior_wall.length - 2.4m
+            sill = window.north_window_01.sill
+          }
+        }
+
+        wall "South Exterior Wall" #0502 {
+          length = wall.north_exterior_wall.length
+          thickness = 200mm
+          x = 0mm
+          y = 0mm
+        }
+
+        wall "Ground Interior Wall" #0503 {
+          length = wall.north_exterior_wall.length / 2
+          thickness = 100mm
+          x = 1500mm
+          y = 2400mm
+
+          door "Lobby Door" #0603 {
+            type = "Standard Door"
+            along = 900mm
+            sill = 0mm
+          }
+        }
+
+        slab "Ground Slab" #0701 {
+          width = wall.north_exterior_wall.length
+          depth = 5m
+          thickness = 200mm
+          z = -200mm
+        }
+      }
+
+      // Upper storey: office space, two exterior walls, slab, and hosted door
+      storey "Upper Storey" #0302 {
+        base_level = "Upper Level"
+        top_level = "Roof Level"
+
+        space "Office" #0403 {}
+
+        wall "Upper North Wall" #0504 {
+          length = wall.north_exterior_wall.length
+          thickness = 200mm
+          x = 0mm
+          y = 4.8m
+        }
+
+        wall "Upper South Wall" #0505 {
+          length = wall.north_exterior_wall.length
+          thickness = 200mm
+          x = 0mm
+          y = 0mm
+
+          door "Upper Door" #0604 {
+            type = "Standard Door"
+            along = wall.upper_south_wall.length / 2
+            sill = 0mm
+          }
+        }
+
+        slab "Upper Slab" #0702 {
+          width = wall.north_exterior_wall.length
+          depth = 5m
+          thickness = 200mm
+          z = level.upper_level.elevation - 200mm
+        }
+      }
+    }
+  }
+}

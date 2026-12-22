@@ -1,0 +1,21 @@
+version = 1
+entry = "BimHxdTests"
+sourceRoots = ["../haxe/tests", "../examples"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build/tests"
+
+[package]
+name = "bimkit-tests"
+
+[dependencies]
+bimkit = { path = ".." }
+cadkit = { path = "../../cadkit" }
+haxeon-document = { path = "../../haxeon/packages/document" }
+haxeon-expression = { path = "../../haxeon/packages/expression" }
+haxeon-schema = { path = "../../haxeon/packages/schema" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
