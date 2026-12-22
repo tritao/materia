@@ -2857,6 +2857,28 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
     return NKGPU_OK;
 }
 
+nkgpu_result wait_for_readback(nkgpu_renderer renderer, nkgpu_readback readback,
+                               nkgpu_readback_info &info) {
+    info = {};
+    info.struct_size = sizeof(info);
+    auto result = nkgpu_readback_query(renderer, readback, &info);
+    if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
+        return result;
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    for (int attempt = 0; std::chrono::steady_clock::now() < deadline; ++attempt) {
+        if (attempt < 32) {
+            std::this_thread::yield();
+        } else {
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+        }
+        result = nkgpu_readback_query(renderer, readback, &info);
+        if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
+            break;
+    }
+    return result;
+}
+
 /*
  * Reads a whole pick target back into `destination`, which holds exactly
  * `size` bytes, waiting for the readback to finish.
@@ -2876,13 +2898,7 @@ nkgpu_result read_back_pick_image(StateT &state, nkgpu_image image, std::uint32_
         return result;
 
     nkgpu_readback_info info{};
-    info.struct_size = sizeof(info);
-    for (int attempt = 0; attempt < 100; ++attempt) {
-        result = nkgpu_readback_query(state.renderer, readback, &info);
-        if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
-            break;
-        std::this_thread::yield();
-    }
+    result = wait_for_readback(state.renderer, readback, info);
     if (result == NKGPU_OK && info.state == NKGPU_READBACK_READY && info.size == size) {
         std::uint32_t read_size = 0;
         result = nkgpu_readback_read(state.renderer, readback, destination, info.size, &read_size);
@@ -3467,15 +3483,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     }
 
     nkgpu_readback_info info{};
-    info.struct_size = sizeof(info);
-    for (int attempt = 0; attempt < 100; ++attempt) {
-        result = nkgpu_readback_query(state_->renderer, readback, &info);
-        if (result != NKGPU_OK)
-            break;
-        if (info.state != NKGPU_READBACK_PENDING)
-            break;
-        std::this_thread::yield();
-    }
+    result = wait_for_readback(state_->renderer, readback, info);
     if (result == NKGPU_OK && info.state == NKGPU_READBACK_READY && info.size != 0) {
         out_pixels.resize(info.size);
         std::uint32_t read_size = 0;
