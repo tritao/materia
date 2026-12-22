@@ -17,7 +17,7 @@ Use one HXD-backed component authoring model for adopted project components. The
 | CadKit | [Definition](../cadkit/haxe/src/cadkit/parametric/Definition.hx) and [InstanceElement](../cadkit/haxe/src/cadkit/parametric/InstanceElement.hx) represent reusable geometry and its instances. [MachineKitRecipes](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) already connects mechanical recipes to CadKit evaluation, connectors and document reconciliation. |
 | ProjectKit and MachineKit | [AssemblyDefinition](../projectkit/src/materia/assembly/AssemblyDefinition.hx) stores shared component data, occurrences, nested assemblies and relationships. [MachineAssemblyCodec](../machinekit/haxe/src/machinekit/assembly/MachineAssemblyCodec.hx) handles mechanical reconstruction. |
 | MaterialKit and domain adapters | Share material identities and properties. Each domain controls whether a material can be changed, including process-locked mechanical variants. |
-| Materia app | [OpeningDraft](../app/src/OpeningDraft.hx) and [OpeningLibrary](../app/src/OpeningLibrary.hx) demonstrate draft validation, impact preview, grouped controls and one-step Apply. Keep UI dependencies here. |
+| Materia app | Own draft validation, impact previews, grouped controls and one-step Apply. |
 
 ## Identities to preserve
 
@@ -43,19 +43,20 @@ Use the Studio window in [Frame studies](../archkit/examples/frame-types.hxd) an
 
 ### 2. Establish the canonical component model
 
-- [x] Move the pinned HXD packages to the [workspace root](../hxd/README.md) with their licenses and provenance intact.
+- [x] Consume the pinned Haxeon [document](../haxeon/packages/document/), [schema](../haxeon/packages/schema/) and [expression](../haxeon/packages/expression/) packages.
 - [x] Add a [shared parameter contract](src/ComponentContract.hx) with field origin, expression protection, typed values, bounds, choices and reset rules.
 - [x] Route shared opening edits through the contract and source opening choices from ArchKit.
 - [x] Compile a mechanical recipe contract in a [separate package](../machinekit/authoring/README.md). Keep native CAD dependencies out of ComponentKit.
 - [x] Exercise Studio and the two-plate example headlessly. Verify equal-value pins, formula protection, save and reopen, connector locations and BOM grouping.
-- [x] Stage source and projection together in [RecipeProject](../app/src/RecipeProject.hx). The [mechanical smoke test](../app/tests/archkit/RecipeProjectSmoke.hx) checks one history entry, rejected candidates, failed replay and retry, disposal, connectors, volumes and BOM grouping. The [opening smoke test](../app/tests/archkit/ArchKitSmoke.hx) checks that undo and redo restore the Studio window source and solid volume.
+- [ ] Port the desktop transaction hosts and replay tests. Check rejected candidates, failed replay, disposal, connectors, volumes and BOM grouping.
 
 **Exit criterion** — Both hosts can restore the source and all derived results from a single accepted snapshot without using CAD undo to reconstruct project intent.
 
 ### 3. Prove the two domains in a project
 
 - [x] Rebuild the [fixed plate assembly](../machinekit/tests/authoring/plate-stack.hxd) from HXD after deleting the CAD export. Verify occurrence identity, rotated placement, named connectors, mate relationships, make-unique behavior and project undo/redo.
-- [x] Exercise [one Studio type](../archkit/examples/window-hosts.hxd) in 150, 250 and 400 mm walls. [ArchKit tests](../archkit/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit. The [desktop test](../app/tests/archkit/WindowHostSmoke.hx) measures each sill, window and wall cut through edits, rollback, undo, redo and reopening.
+- [x] Exercise [one Studio type](../archkit/examples/window-hosts.hxd) in 150, 250 and 400 mm walls. [ArchKit tests](../archkit/tests/src/WindowHostTests.hx) check schedule grouping, inheritance, local pins and fit.
+- [ ] Restore desktop checks of sills, wall cuts and window geometry through rollback, undo and reopening.
 - [x] Exercise [mixed recipes and catalog changes](../machinekit/tests/authoring/motor-mount.hxd). Measure load, edit and regeneration on the six-part motor mount. Verify shared screw updates in one project history entry.
 - [x] [Benchmark generated motor mounts](../machinekit/tests/authoring-scale/README.md) through 4,096 occurrences and 3,410 mates. Compare local and shared edits at 100 and 1,000 occurrences.
 - [x] Compare the motor mount against direct MachineKit construction for material, part number, BOM key, volume, connector positions and quantities.
@@ -68,8 +69,8 @@ Use the Studio window in [Frame studies](../archkit/examples/frame-types.hxd) an
 
 Follow the [consolidation audit and inspector proposal](CONSOLIDATION.md). Materia owns the adapter while the two project hosts exercise it.
 
-- [x] Share [scalar and override controls](../app/src/ComponentInspector.hx) across Studio windows and motor mounts. Preserve equal-value pins, formula protection and project-owned history.
-- [x] Stage mixed sets and resets with [RecipeInspector](../app/src/RecipeInspector.hx). Preview member dependencies from the accepted expression graph. Validate and regenerate on Apply.
+- [ ] Share scalar and override controls across Studio windows and motor mounts. Preserve equal-value pins, formula protection and project-owned history.
+- [ ] Stage mixed sets and resets with RecipeInspector. Preview member dependencies from the accepted expression graph. Validate and regenerate on Apply.
 - [ ] Mount the recipe controls in a desktop panel. Show the difference between parameter dependencies and placement changes. Keep the existing opening library preview.
 
 - [ ] Present origin, fallback, unit, choices, constraints and expression restrictions from the shared contract.
@@ -78,13 +79,14 @@ Follow the [consolidation audit and inspector proposal](CONSOLIDATION.md). Mater
 
 ### Project and CAD authoring
 
-See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership, persistent references and the CAD pilot.
+See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persistent references.
 
-- [x] Compare the [HXD manifest prototype](../projectkit/authoring/README.md) with the linear module JSON project without executing project code.
-- [x] Share one manifest snapshot across preflight, variant selection and generation. [Exercise desktop approval and changed-source rejection](../app/tests/project-loading/ManifestLoading.hx) for direct opens, saved scenes and variant changes.
-- [x] Exercise a [box and dependent hole](../cadkit/authoring/README.md) through source edits, regeneration, manual reference repair and clean reopening.
-- [x] Regenerate a [sketched flange](../cadkit/tests/authoring/flange.hxd) with an extrusion and ordered holes. Keep attachment frames stable and validate hole clearance.
-- [x] Connect part candidates to [desktop selection, property editing and project undo](../app/tests/part/PartSceneSmoke.hx). Reject invalid edits before replacing the current mesh or source.
+- [x] Compare the [HXD manifest prototype](../projectkit/authoring/README.md) with the linear module TOML project without executing project code.
+- [x] Bind a [constrained lug](../cadkit/examples/lug.part.hxd) through the existing [part schema](../cadkit/schemas/parametric.schema.hxd). Use CadKit’s sketch solver for the profile and extrusion.
+- [x] Exercise dimension input through [HxdDocumentSession](../app/src/HxdDocumentSession.hx), including display units, stale edits, formula protection, undo and redo.
+- [ ] Connect the desktop sketch controls and part preview to the session. Validate staged geometry before publication and route undo to the document that owns the source.
+- [ ] Port the flange and selection repair cases to the shared schema. Test missing and ambiguous references after reopening.
+- [ ] Share a manifest snapshot across preflight, variant selection and generation. Verify approval and changed-source rejection for direct opens, saved scenes and variant changes.
 
 ### 5. Migrate existing consumers
 

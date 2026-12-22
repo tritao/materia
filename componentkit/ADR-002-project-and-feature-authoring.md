@@ -1,6 +1,6 @@
 # ADR 002 · Project manifests and CAD feature authoring
 
-**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) is a working experiment. Desktop routing is implemented for CAD previews. The [part pilot](../cadkit/authoring/README.md) covers boxes, sketch extrusions and ordered through holes. Cross-document references and multi-file publication remain proposals. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
+**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. Desktop routing, cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
 
 ## Ownership
 
@@ -18,11 +18,11 @@ An HXD assembly can supply inputs to a code-generated part. Editing the part cha
 
 ## Manifest boundary
 
-The pilot reads the linear module's two CAD preview configurations and derives the record the current JSON consumer expects. Keep its HXD fixture in tests. A real project chooses one manifest. Opening a directory with two candidates must require explicit selection.
+The pilot reads the linear module's two CAD preview configurations and derives the record the current TOML consumer expects. Keep its HXD fixture in tests. A real project chooses one manifest. Opening a directory with two candidates must require explicit selection.
 
-[ProjectManifestSource](../app/src/ProjectManifestSource.hx) captures the source and decoded record for both formats. [The runner](../app/src/MateriaProjectRunner.hx) uses that snapshot for preflight, variant selection and generation. Build paths resolve relative to the manifest. The HXD reader rejects unsupported fields.
+For desktop integration, capture one approved source snapshot and its decoded table. Use it for preflight, variant selection and generation. Resolve build paths relative to the manifest.
 
-[The scene controller](../app/src/SceneDocumentController.hx) distinguishes design documents from generators before requesting approval. Direct opens and saved project references show the selected entrypoint and module without executing code. The loader checks the approved source again before generation, including background variant loads. Reopen a changed manifest to review it. This check covers the manifest itself. Approval still requires trust in the generator and its dependencies. Explicit command-line project launches retain their existing execution behavior.
+Before launching a generator, show the selected entrypoint and module. Check the approved manifest again before execution, including background variant loads. Require fresh approval after changes. Generator code and dependencies still need to be trusted.
 
 ## References across documents
 
@@ -34,7 +34,7 @@ Prefer named interfaces such as connectors, datums and feature outputs. For subs
 
 ## CAD pilot and acceptance tests
 
-1. Start with one box, one named face and a dependent hole. Use a separate optional authoring package so the CAD kernel stays independent of HXD. Reuse CadKit constructors and the feature dependencies already supported by [FeatureCodec](../cadkit/haxe/src/cadkit/parametric/FeatureCodec.hx).
+1. Extend the [part schema](../cadkit/schemas/parametric.schema.hxd) and its generated binding for new features. Keep the sketch solver independent of document syntax. Reuse CadKit constructors and the feature dependencies supported by [FeatureCodec](../cadkit/haxe/src/cadkit/parametric/FeatureCodec.hx).
 2. Bind HXD expressions once. Feed resolved dimensions and ordered dependencies into CadKit. Its regeneration graph handles geometry. Inspectors write through source transactions.
 3. Change a dimension through source and through the inspector. Compare bounds, volume, dependency order and hole placement. Reopen with an empty cache and repeat after renaming the part and moving its file.
 4. Force a missing target, an ambiguous selection and a failed operation. Keep the prior source, geometry, BOM and undo cursor. A successful multi-document edit publishes once after all affected documents validate and regenerate.

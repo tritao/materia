@@ -16,7 +16,7 @@ For a component adopted into the new project authoring model, **HXD is the edita
 
 | Concern | Owner |
 | --- | --- |
-| Syntax, expressions, typed evaluation, source edits | Shared [HXD packages](../hxd/README.md) |
+| Syntax, expressions, typed evaluation, source edits | Shared [HXD packages](../haxeon/packages/) |
 | Shared properties and inspection | [ComponentKit](src/ComponentContract.hx) |
 | Opening declarations, host rules and schedules | ArchKit and BIMKit |
 | Mechanical declarations, engineering rules, material restrictions, connector frames and BOM policy | MachineKit |
@@ -40,7 +40,7 @@ Keep recipe ID and version, authored type ID, occurrence ID, CAD definition iden
 
 A host builds a candidate from the last accepted snapshot, resolves HXD dependencies, runs domain checks and prepares any required derived output. Only a successful candidate replaces the project state. The editor transaction records one source change. Undo and redo restore the associated source and regenerate derived output. A failed candidate leaves history, geometry, mates and BOM untouched.
 
-[ArchitectureSession](../app/src/ArchitectureSession.hx) and the opt-in [RecipeProject](../app/src/RecipeProject.hx) use the same project edit coordinator. Each host owns its own document. The mechanical prototype stages a fresh CAD document and validates the BOM before swapping projections. History retains the two source snapshots for each edit. The [fixed assembly fixture](../machinekit/tests/authoring/plate-stack.hxd) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machinekit/tests/authoring/motor-mount.hxd) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
+Desktop hosts should share the [project edit coordinator](../app/src/ProjectEditCoordinator.hx). Stage a fresh CAD document and validate its BOM before swapping projections. Retain the two source snapshots for each edit. The [fixed assembly fixture](../machinekit/tests/authoring/plate-stack.hxd) exercises named connectors and stable mate endpoints after a type fork. The [motor mount](../machinekit/tests/authoring/motor-mount.hxd) uses one schema with a separate type family per registered recipe and expressions across families. Migration remains untested.
 
 Standalone CAD retains its document codec, native parameters, sketches, features and undo. For adopted project components, a generated CAD document is disposable. Editing an exported copy has no effect on its HXD source. Geometry-only controls such as preview detail are outside the mechanical recipe contract.
 
