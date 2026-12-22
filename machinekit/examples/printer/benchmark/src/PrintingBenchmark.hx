@@ -199,7 +199,7 @@ class TimedSink implements ProgramSink {
       var nanoseconds = std.Int64.toFloat(durations.get(index));
       for (bin in 0...5) if (nanoseconds < [100000, 500000, 1000000, 2000000, 4000000][bin]) shorter[bin]++;
     }
-    peakHeap = Math.max(peakHeap, hl.Gc.heapBytes());
+    peakHeap = Math.max(peakHeap, std.memory.Collector.heapBytes().toFloat());
     // A plan is measured and let go, as an executor does once it has run it: a long print's plans do not fit in memory together.
     plan.dispose();
   }
@@ -220,7 +220,7 @@ class StreamClockSink implements ProgramSink {
     var starts = plan.segmentStarts(), durations = plan.segmentDurations(), last = durations.length() - 1;
     nanoseconds = Int64.add(nanoseconds, Int64.add(starts.get(last), durations.get(last)));
     plans++;
-    peakHeap = Math.max(peakHeap, hl.Gc.heapBytes());
+    peakHeap = Math.max(peakHeap, std.memory.Collector.heapBytes().toFloat());
     plan.dispose();
   }
   public function barrier(barrier:ProgramBarrier):Void {}
@@ -295,9 +295,10 @@ class PrintingBenchmark {
         }));
       }
     }
-    var heapBefore = hl.Gc.heapBytes(), allocatedBefore = hl.Gc.totalAllocated();
+    var heapBefore = std.memory.Collector.heapBytes().toFloat(),
+      allocatedBefore = std.memory.Collector.allocatedBytes().toFloat();
     var planCensus = Sys.getEnv("PRINTING_BENCHMARK_PLAN_CENSUS");
-    if (planCensus != null) hl.Gc.censusStart(4096);
+    if (planCensus != null) std.memory.Collector.startCensus(4096);
     var compileBegan = Sys.cpuTime();
     var compileBeganWall = Sys.time();
     sink.reset();
@@ -313,8 +314,8 @@ class PrintingBenchmark {
     var compileSeconds = Sys.cpuTime() - compileBegan;
     var compileElapsed = Sys.time() - compileBeganWall;
     if (planCensus != null) {
-      hl.Gc.censusStop();
-      hl.Gc.censusDump(cast std.bytes.Bytes.ofString(planCensus).getData());
+      std.memory.Collector.stopCensus();
+      std.memory.Collector.writeCensus(planCensus);
     }
     var unproved = machine.binding.compiler.mergeBudgetRefusals - budgetsBefore;
     if (unproved > 0 && failure == null) failure = '$unproved sections have no proven remaining merge budget';
@@ -359,7 +360,7 @@ class PrintingBenchmark {
     Sys.println('  planning elapsed: ${Math.round(compileElapsed * 1000) / 1000} s');
     Sys.println('  exact stops by reason: ${stops.length == 0 ? "none" : stops.join(", ")}; $notes planner notes');
     Sys.println('  memory: managed heap peak ${Math.round(sink.peakHeap / 1048576)} MB (${Math.round(heapBefore / 1048576)} MB before planning), '
-      + '${Math.round((hl.Gc.totalAllocated() - allocatedBefore) / 1048576)} MB allocated while planning');
+      + '${Math.round((std.memory.Collector.allocatedBytes().toFloat() - allocatedBefore) / 1048576)} MB allocated while planning');
     var checker = machine.binding.compiler.planCheck;
     if (checker != null) {
       check(sink.checks.plans == sink.run.length, "The drive audit checks every emitted plan");
@@ -727,7 +728,7 @@ class PrintingBenchmark {
     sink.reset();
     var failure:Null<String> = null;
     var planCensus = Sys.getEnv("PRINTING_BENCHMARK_PLAN_CENSUS");
-    if (planCensus != null) hl.Gc.censusStart(4096);
+    if (planCensus != null) std.memory.Collector.startCensus(4096);
     var cpuBegan = Sys.cpuTime(), elapsedBegan = Sys.time();
     var compilation = machine.binding.compiler.begin(motion, machine.start, Int64.ofInt(1), 0, sink);
     try {
@@ -738,8 +739,8 @@ class PrintingBenchmark {
     }
     var cpuSeconds = Sys.cpuTime() - cpuBegan, elapsedSeconds = Sys.time() - elapsedBegan;
     if (planCensus != null) {
-      hl.Gc.censusStop();
-      hl.Gc.censusDump(cast std.bytes.Bytes.ofString(planCensus).getData());
+      std.memory.Collector.stopCensus();
+      std.memory.Collector.writeCensus(planCensus);
     }
     var planned = 0.0;
     for (seconds in sink.run) planned += seconds;
@@ -861,13 +862,13 @@ class PrintingBenchmark {
   public static function main():Void {
     // `PRINTING_BENCHMARK_GC=f` sets the fraction of the heap that may be allocated between collections.
     var threshold = Sys.getEnv("PRINTING_BENCHMARK_GC");
-    if (threshold != null) hl.Gc.setMarkThreshold(Std.parseFloat(threshold));
+    if (threshold != null) std.memory.Collector.setTriggerFraction(Std.parseFloat(threshold));
     var census = Sys.getEnv("PRINTING_BENCHMARK_CENSUS");
-    if (census != null) hl.Gc.censusStart(4096);
+    if (census != null) std.memory.Collector.startCensus(4096);
     mainLoads();
     if (census != null) {
-      hl.Gc.censusStop();
-      hl.Gc.censusDump(census + "/census.json");
+      std.memory.Collector.stopCensus();
+      std.memory.Collector.writeCensus(census + "/census.json");
     }
   }
 

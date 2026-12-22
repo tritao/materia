@@ -54,7 +54,7 @@ class PendantMachine {
     for (axis in profile.axes) {
       var bound = axisJoints == null ? null : axisJoints.get(axis.id);
       var found = bound != null ? [bound] : [for (a in axes) if (a.axis == axis.id) a.joint];
-      if (bound != null && !Lambda.exists(axes, a -> a.joint == bound))
+      if (bound != null && !axes.any(a -> a.joint == bound))
         throw 'The machine has no jog-able joint "$bound" for the axis "${axis.id}"';
       if (found.length == 0)
         throw 'The machine has no joint for the axis "${axis.id}" of the "${profile.name}" profile';

@@ -1219,8 +1219,8 @@ class PlannerTests extends MotionKitTestSupport {
       "TOPP-RA exact stop ends at rest",
       1e-8);
     check(timed.bindingConstraints.length > 0, "TOPP-RA records a binding joint constraint");
-    check(Lambda.exists(timed.bindingConstraints,
-      binding -> binding.jointIndex == 0 && binding.kind == BindingConstraintKind.JointVelocity),
+    check(timed.bindingConstraints.any(binding -> binding.jointIndex == 0
+      && binding.kind == BindingConstraintKind.JointVelocity),
       "TOPP-RA names the saturated joint and velocity limit");
     timed.releaseDistanceMap();
     timed.trajectory.dispose();
@@ -1233,8 +1233,8 @@ class PlannerTests extends MotionKitTestSupport {
     sprint.trajectory.dispose();
     var capped = new ToppraPathTiming(1e-8).time(path, new PathTimingLimits([10.0], [2.0], [0.2, 0.2]));
     check(capped.trajectory.durationSeconds() > sprintDuration, "TOPP-RA feed cap lengthens a straight move");
-    check(Lambda.exists(capped.bindingConstraints,
-      binding -> binding.kind == BindingConstraintKind.SpeedCap && binding.jointIndex == -1),
+    check(capped.bindingConstraints.any(binding -> binding.kind == BindingConstraintKind.SpeedCap
+      && binding.jointIndex == -1),
       "TOPP-RA identifies an authored feed cap");
     capped.releaseDistanceMap();
     capped.trajectory.dispose();

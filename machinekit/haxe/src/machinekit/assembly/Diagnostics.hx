@@ -27,7 +27,7 @@ class Diagnostics {
 
   public function error(code:String, subject:String, message:String):Void add(Error, code, subject, message);
   public function warning(code:String, subject:String, message:String):Void add(Warning, code, subject, message);
-  public function hasErrors():Bool return Lambda.exists(items, item -> item.severity == Error);
+  public function hasErrors():Bool return items.any(item -> item.severity == Error);
   public function warnings():Array<String> return [for (item in items) if (item.severity == Warning) item.message];
   public function throwIfErrors():Void {
     var errors = [for (item in items) if (item.severity == Error) item.message];

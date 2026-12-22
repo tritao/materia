@@ -221,7 +221,7 @@ class SheetInventory {
       kerfLossAreaMm2: validation.kerfLossAreaMm2,
       marginWasteAreaMm2: validation.marginWasteAreaMm2,
       discardedAreaMm2: Math.max(0, validation.discardedAreaMm2 - validation.marginWasteAreaMm2),
-      completedAtUnixMilliseconds: Date.now().getTime()
+      completedAtUnixMilliseconds: std.time.DateTime.now().unixSeconds() * 1000.0
     };
     next.executions.push(execution);
     commit(next);

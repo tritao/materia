@@ -1060,11 +1060,11 @@ class KinematicsKitTests {
     var shortest = Math.POSITIVE_INFINITY, longest = Math.POSITIVE_INFINITY;
     var shortIterations = 0, longIterations = 0;
     for (_ in 0...6) {
-      var before = hl.Gc.totalAllocated();
+      var before = std.memory.Collector.allocatedBytes().toFloat();
       shortIterations = run(10);
-      var middle = hl.Gc.totalAllocated();
+      var middle = std.memory.Collector.allocatedBytes().toFloat();
       longIterations = run(60);
-      var after = hl.Gc.totalAllocated();
+      var after = std.memory.Collector.allocatedBytes().toFloat();
       shortest = Math.min(shortest, middle - before);
       longest = Math.min(longest, after - middle);
     }

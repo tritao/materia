@@ -7,9 +7,9 @@ class ArtifactDecodingBenchmark {
   static function main():Void {
     source = std.fs.Files.read(Sys.args()[0]).unwrap();
     for (borrow in [false, true]) for (round in 0...5) {
-      var allocated = hl.Gc.totalAllocated(), start = Sys.time();
+      var allocated = std.memory.Collector.allocatedBytes(), start = Sys.time();
       var decoded = borrow ? SceneArtifact.decodeView(source) : SceneArtifact.decode(source);
-      var decodeSeconds = Sys.time() - start, decodeBytes = hl.Gc.totalAllocated() - allocated;
+      var decodeSeconds = Sys.time() - start, decodeBytes = std.memory.Collector.allocatedBytes() - allocated;
       start = Sys.time();
       for (part in decoded.parts) @:privateAccess SceneArtifact.validatePart(part, true);
       Sys.println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
@@ -18,7 +18,7 @@ class ArtifactDecodingBenchmark {
         new std.json.JsonField("sourceBytes", std.json.JsonValue.Integer(std.Int64.ofInt(source.length))),
         new std.json.JsonField("parts", std.json.JsonValue.Integer(std.Int64.ofInt(decoded.parts.length))),
         new std.json.JsonField("decodeMilliseconds", std.json.JsonValue.Number(decodeSeconds * 1000)),
-        new std.json.JsonField("allocatedBytes", std.json.JsonValue.Number(decodeBytes)),
+        new std.json.JsonField("allocatedBytes", std.json.JsonValue.Number(decodeBytes.toFloat())),
         new std.json.JsonField("meshValidationMilliseconds", std.json.JsonValue.Number((Sys.time() - start) * 1000))
       ]))));
     }

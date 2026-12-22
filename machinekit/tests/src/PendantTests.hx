@@ -135,7 +135,7 @@ class PendantTests {
         check(false, "A wired port is a plug: " + link.board.name);
     }
     check(links.length == 7 * 2 + 2 + 1 + 4 && wires == 56, "Board links " + links.length + ", wires " + wires);
-    check(!Lambda.exists(links, link -> link.control == "estop"), "The E-stop's contacts stay off the board");
+    check(!links.any(link -> link.control == "estop"), "The E-stop's contacts stay off the board");
     check(assembly.upstream("display/pins",
       "header").port.instanceId == "case/board", "The board supplies the display");
     check(assembly.upstream("jog/wheel/terminals", "VCC").port.instanceId == "case/board",

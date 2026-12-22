@@ -246,14 +246,14 @@ class TendingReach {
     Sys.println("Reach memory " + materia.project.CanonicalJson.write({
       stage: stage,
       time: Sys.time(),
-      heapBytes: hl.Gc.heapBytes(),
-      allocatedBytes: hl.Gc.totalAllocated(),
-      collections: hl.Gc.collections(),
-      sinceCollection: hl.Gc.allocatedSinceCollection(),
-      triggerBytes: hl.Gc.triggerBytes()
+      heapBytes: std.memory.Collector.heapBytes().toFloat(),
+      allocatedBytes: std.memory.Collector.allocatedBytes().toFloat(),
+      collections: std.memory.Collector.collections().toFloat(),
+      sinceCollection: std.memory.Collector.allocatedBytesSinceCollection().toFloat(),
+      triggerBytes: std.memory.Collector.triggerBytes().toFloat()
     }));
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--profile-census=")) {
-      hl.Gc.censusDump(arg.substr("--profile-census=".length));
+      std.memory.Collector.writeCensus(arg.substr("--profile-census=".length));
     }
     #end
     Sys.stdout().flush();
@@ -2875,7 +2875,7 @@ private class ReachProfileComplete extends Exception {
 function main():Void {
   var args = Sys.args();
   #if (haxeon || hl)
-  for (arg in args) if (StringTools.startsWith(arg, "--profile-census=")) hl.Gc.censusStart(1048576);
+  for (arg in args) if (StringTools.startsWith(arg, "--profile-census=")) std.memory.Collector.startCensus(1048576);
   #end
   if (args.indexOf("--profile-search") >= 0) {
     TendingReach.profileSearch();

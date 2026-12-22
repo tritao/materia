@@ -1940,8 +1940,7 @@ class MachineKitSmoke {
     var prefixedState = prefixedModel.initialState("prefixed-linear-axis");
     check(axis.connector("carriageBore", "axis-x").instanceId == "axis-x/carriage",
       "linear axis exposes a prefix-aware carriage connector");
-    check(Lambda.exists(prefixedModel.definition("prefixed-linear-axis").joints,
-      joint -> joint.id == "axis-x/carriage-slide"),
+    check(prefixedModel.definition("prefixed-linear-axis").joints.any(joint -> joint.id == "axis-x/carriage-slide"),
       "linear axis prefixes its joints");
     axis.setTravel(prefixedState, 5, "axis-x");
     near(prefixedState.worldConnector("axis-x/carriage", "bore").z,
@@ -2075,9 +2074,8 @@ class MachineKitSmoke {
     var rackModel = new AssemblyModel();
     rack.addTo(rackModel, "rack-02");
     var rackOccurrences = rackModel.definition("storage-rack").occurrences;
-    check(Lambda.exists(rackOccurrences, occurrence -> occurrence.id == "rack-02/frame")
-      && Lambda.exists(rackOccurrences,
-      occurrence -> occurrence.id == "rack-02/shelf-01/bin-01/indicator"),
+    check(rackOccurrences.any(occurrence -> occurrence.id == "rack-02/frame")
+      && rackOccurrences.any(occurrence -> occurrence.id == "rack-02/shelf-01/bin-01/indicator"),
       "storage rack adds all occurrences below the caller prefix");
     check(rack.billOfMaterials().quantity("ISO4762-M5x12") == config.shelfCount * 4,
       "storage rack BOM includes shelf fasteners");

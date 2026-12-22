@@ -218,13 +218,13 @@ class CncKitTests {
     var stopped = new CncTestCompiler(machine).compile("M3 M8\nM5 M9 G0 X1\nM2");
     check(switch stopped.ops[3] {
       case MotionOp.FollowPath(_, _, _, events):
-        Lambda.exists(events, event -> event.channel == "spindle.speed" && event.distance == 0.0);
+        events.any(event -> event.channel == "spindle.speed" && event.distance == 0.0);
       case _:
         false;
     }, "M5 spindle stop is tied to path start");
     check(switch stopped.ops[3] {
       case MotionOp.FollowPath(_, _, _, events):
-        Lambda.exists(events, event -> event.channel == "coolant.mist" && event.distance == 0.0);
+        events.any(event -> event.channel == "coolant.mist" && event.distance == 0.0);
       case _:
         false;
     }, "M9 coolant change is tied to path start");

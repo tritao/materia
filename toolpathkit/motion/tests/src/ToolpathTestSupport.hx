@@ -231,13 +231,13 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     near(robot.snapshot().positions.get(1), 0.02, "CNC finishes Y", 2e-4);
     if (virtualDevice) for (extra in 0...20) simulationHarness.step();
     var events = motion.firedEvents();
-    check(Lambda.exists(events, event -> event.channel == "spindle.speed" && switch event.value {
+    check(events.any(event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 12000.0;
       case _:
         false;
     }), "CNC spindle start fires");
-    check(Lambda.exists(events, event -> event.channel == "spindle.speed" && switch event.value {
+    check(events.any(event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 0.0;
       case _:

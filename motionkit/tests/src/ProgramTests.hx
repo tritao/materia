@@ -425,7 +425,7 @@ class ProgramTests extends MotionKitTestSupport {
       blueprint.runtime.channels.push(new ProcessChannelDeclaration("flow.enabled", ProcessEventValue.Digital(false)));
       var harness = new SimulationHarness(0.001);
       var runtime = harness.simulation.addRobot(blueprint.runtime);
-      if (curve != null && Lambda.exists(curve.placement.origin, value -> value != 0)) {
+      if (curve != null && curve.placement.origin.any(value -> value != 0)) {
         harness.simulation.setJointPositions(0, curve.placement.origin);
         harness.step(Int64.ofInt(0));
       }
@@ -1847,13 +1847,13 @@ class ProgramTests extends MotionKitTestSupport {
     near(robot.snapshot().positions.get(0), 0.0, "precompiled program reaches its selected endpoint", 1e-4);
     check(sawWait && sawDwell, "runtime progress identifies the actual wait and dwell barriers");
     var fired = motion.firedEvents();
-    check(Lambda.exists(fired, event -> event.channel == "compiled.enabled" && switch event.value {
+    check(fired.any(event -> event.channel == "compiled.enabled" && switch event.value {
       case ProcessEventValue.Digital(true):
         true;
       default:
         false;
     }), "precompiled runtime retains engagement on events");
-    check(Lambda.exists(fired, event -> event.channel == "compiled.enabled" && switch event.value {
+    check(fired.any(event -> event.channel == "compiled.enabled" && switch event.value {
       case ProcessEventValue.Digital(false):
         true;
       default:
@@ -2042,7 +2042,7 @@ class ProgramTests extends MotionKitTestSupport {
     check(!motion.completed && motion.failure != null && motion.failure.indexOf("timed out") >= 0,
       "barrier timeout fails the manipulator program with a diagnostic");
     simulationHarness.step(Int64.ofInt(1000));
-    check(Lambda.exists(motion.firedEvents(), event -> switch event.value {
+    check(motion.firedEvents().any(event -> switch event.value {
       case ProcessEventValue.Digital(enabled):
         !enabled;
       case _:
@@ -2135,7 +2135,7 @@ class ProgramTests extends MotionKitTestSupport {
     independent.dispose();
     check(ProgramPlanner.shutdown() == 0, "the independent worker is drained before fixture teardown");
     pathSimulationHarness.step(Int64.ofInt(pathTick++));
-    check(Lambda.exists(pathMotion.firedEvents(), event -> switch event.value {
+    check(pathMotion.firedEvents().any(event -> switch event.value {
       case ProcessEventValue.Digital(enabled):
         !enabled;
       case _:
@@ -2635,7 +2635,7 @@ private class PublishedSourceExport {
       new JsonField("events", JsonValue.List([for (event in plan.events)
       obj([new JsonField("timeNs", JsonValue.Text(Int64.toStr(event.timeNs))),
       new JsonField("channel", JsonValue.Text(event.channel)),
-      new JsonField("holdPolicy", JsonValue.Integer(Int64.ofInt(Type.enumIndex(event.holdPolicy)))),
+      new JsonField("holdPolicy", JsonValue.Integer(Int64.ofInt(event.holdPolicy.getIndex()))),
       new JsonField("value", switch event.value {
         case Digital(value):
           obj([
