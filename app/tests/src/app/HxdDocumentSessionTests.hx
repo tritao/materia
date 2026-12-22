@@ -543,7 +543,7 @@ part "Mini Block" #c001 {
     final initial = session.scene.records()[0];
     near(initial.width, 0.080, "initial viewport metres", 0.00001);
     check(!session.isDirty() && !session.scene.canMoveObject(initial.id), "source owns part placement");
-    final dims = part.dimensions ?? throw new Exception("Missing dimensions");
+    final dims = part.activeSketch ?? throw new Exception("Missing dimensions");
     check(dims.annotations(0.1).length == 2 && dims.begin(part, "41"), "reach annotation");
     for (key in ["7", "5", "Enter"]) check(dims.key(part, key), "dimension key " + key);
     final edited = source.replace("60mm", "75mm");
@@ -586,8 +586,81 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
+  static function sketchProfiles(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part host");
+    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
+    function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final source = part.current.source;
+    final initial = volume();
+    final outline = active();
+    check(part.sketches().length == 2 && outline.id == "a1", "list constrained sketches");
+    final paint = new std.reactive.Derived(() -> outline.outline().length);
+    defer paint.dispose();
+    check(paint.value == 5, "solved outline can be cached during tracked paint");
+    outline.choose("rectangle");
+    outline.point(part, -38, -7, 0.1, false);
+    outline.point(part, -31, 4, 0.1, true);
+    check(outline.editor.preview().lines.length > 0 && !session.isDirty(), "preview without publishing");
+    check(part.selectSketch("a2") && !part.selectSketch("b1") && active().id == "a2", "select drill sketch");
+    outline.point(part, -31, 4, 0.1, false);
+    check(!session.isDirty() && !session.document.canUndo, "switch discards partial gesture");
+    final drill = active();
+    drill.choose("circle");
+    drill.point(part, -30, 0, 0.1, false);
+    drill.point(part, -27, 0, 0.1, false);
+    check(part.revision == 1 && active().id == "a2", "circle submission: " + drill.error);
+    near(volume(), initial - Math.PI * 9 * 12, "second profile cuts the body");
+    final drilled = part.current.source;
+    check(drilled.indexOf("// Keep the drill pattern") >= 0
+      && part.current.sceneNode("a2")?.childIds?.length == 8, "one independent dimensioned circle");
+    check(session.document.undo() && part.current.source == source && !session.isDirty(), "undo full circle");
+    check(session.document.redo() && part.current.source == drilled && active().id == "a2", "stable IDs on replay");
+    check(part.selectSketch("a1"), "return to outline");
+    final face = active();
+    face.choose("rectangle");
+    face.point(part, -39, 6, 0.1, false);
+    face.point(part, -29, 13, 0.1, false);
+    check(part.revision == 4 && active().id == "a1", "rectangle submission: " + face.error);
+    near(volume(), initial - (Math.PI * 9 + 70) * 12, "rectangle cut");
+    final both = part.current.source;
+    final width = part.current.sceneTree().find(node -> node.label.startsWith("Width "))
+      ?? throw new Exception("Missing width dimension");
+    check(part.editDimension("a1", width.id, "12", part.revision).unwrap(), "edit new driving dimension");
+    near(volume(), initial - (Math.PI * 9 + 84) * 12, "regenerated rectangle");
+    check(session.document.undo() && part.current.source == both, "restore rectangle");
+    final cancel = active();
+    cancel.choose("circle");
+    cancel.point(part, -20, 0, 0.1, false);
+    check(cancel.key(part, "Escape") && cancel.tool == "select" && part.current.source == both, "cancel drawing");
+    cancel.choose("rectangle");
+    cancel.point(part, -20, 0, 0.1, false);
+    cancel.point(part, -20, 8, 0.1, false);
+    check(cancel.error != "" && part.current.source == both && session.document.canRedo, "reject zero width");
+    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Failed to reopen");
+    check(loaded.current.source == both && loaded.selectSketch("a2")
+      && loaded.activeSketch?.annotations(0.1)?.length == 2, "reopen multi-sketch part");
+    Files.writeText(path, source.replace("#aa03 {", '#aa03 { length_unit = "cm"')).unwrap();
+    session.open(path);
+    final cm = session.scene.part ?? throw new Exception("Missing cm part");
+    final cmSketch = cm.activeSketch ?? throw new Exception("Missing cm sketch");
+    cmSketch.choose("circle");
+    cmSketch.point(cm, -3, 0, 0.01, false);
+    cmSketch.point(cm, -2.7, 0, 0.01, false);
+    check(cm.revision == 1, "centimetre profile: " + cmSketch.error);
+    final model = cm.current.partDocument ?? throw new Exception("Missing cm CAD");
+    near(model.result().volume() * 1000, initial - Math.PI * 9 * 12, "circle respects part units");
+  }
+
   public static function run():Void {
     final root = repoRoot();
+    sketchProfiles(root);
     desktopPart(root);
     testLug(root);
     testSketchInput(root);

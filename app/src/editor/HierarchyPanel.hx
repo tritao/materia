@@ -13,6 +13,8 @@ import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.SearchField;
+import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
@@ -67,10 +69,40 @@ import haxeon.ui.widgets.text.Text;
       selectedPath: app.treeModel.selectionPath());
     app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
     app.treeModel.onVisibilityChanged = app.invalidateView;
-    if (app.scene.part != null) return new Column([
-      new Keyed("heading", app.sectionHeading("PART")),
-      new Keyed("tree", tree)
-    ], treeStyle);
+    final part = app.scene.part;
+    if (part != null) {
+      final rows = [new Keyed("heading", app.sectionHeading("PART"))];
+      final selectedSketch = part.activeSketch;
+      if (selectedSketch != null) {
+        final sketch:app.PartSketch = selectedSketch;
+        final enabled = !app.documents.blocked() && !app.simulation.isActive();
+        final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
+        rows.push(new Keyed("sketch-heading", app.sectionHeading("ACTIVE SKETCH")));
+        final selectStyle = new LayoutStyle();
+        selectStyle.width = haxeon.ui.LayoutAxis.stretch();
+        rows.push(new Keyed("sketch", new Select<String>(options, sketch.id, value -> {
+          part.selectSketch(value);
+          app.invalidateView();
+        }, selectStyle, enabled, "Active sketch")));
+        function tool(name:String, label:String):Keyed {
+          return new Keyed(name, new Button(label, null, () -> {
+            sketch.choose(name);
+            app.invalidateView();
+          }, enabled, sketch.tool == name ? ButtonVariant.Primary : ButtonVariant.Secondary));
+        }
+        rows.push(new Keyed("tools", new Row([tool("circle", "Circle"), tool("rectangle", "Rectangle")],
+          ReferenceEditorApp.actionRowStyle())));
+        if (sketch.tool != "select") {
+          final hint = sketch.tool == "circle" ? (sketch.started ? "Click the rim" : "Click the center")
+            : (sketch.started ? "Click the opposite corner" : "Click the first corner");
+          rows.push(new Keyed("hint", new Text(hint + " in the viewport.")));
+          rows.push(tool("select", "Cancel"));
+        }
+        if (sketch.error != "") rows.push(new Keyed("error", new Text(sketch.error)));
+      }
+      rows.push(new Keyed("tree", tree));
+      return new Column(rows, treeStyle);
+    }
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
       new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary,

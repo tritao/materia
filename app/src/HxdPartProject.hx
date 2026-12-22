@@ -10,14 +10,14 @@ class HxdPartProject implements std.Observable {
   public final scene:EditorScene;
   public var current(default, null):HxdDocumentSession;
   public var revision(default, null):Int = 0;
-  public var dimensions(default, null):Null<PartDimensions>;
+  public var activeSketch(default, null):Null<PartSketch>;
   final edits:ProjectEditCoordinator;
 
-  function new(owner:EditorDocument, current:HxdDocumentSession, scene:EditorScene, dimensions:Null<PartDimensions>) {
+  function new(owner:EditorDocument, current:HxdDocumentSession, scene:EditorScene, activeSketch:Null<PartSketch>) {
     this.edits = new ProjectEditCoordinator(owner);
     this.current = current;
     this.scene = scene;
-    this.dimensions = dimensions;
+    this.activeSketch = activeSketch;
     scene.part = this;
   }
 
@@ -26,14 +26,35 @@ class HxdPartProject implements std.Observable {
     try {
       final preview = project(session, 0);
       final scene = new EditorScene([preview.item], owner, null, preview.meshes);
-      return new HxdPartProject(owner, session, scene, preview.dimensions);
+      return new HxdPartProject(owner, session, scene, preview.activeSketch);
     } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
   }
 
-  static function project(session:HxdDocumentSession, revision:Int) {
+  static function solvedFeature(session:HxdDocumentSession, id:String):Null<ConstrainedSketchFeature> {
+    final feature = session.partDocument?.featureByBlockId(id);
+    if (!(feature is ConstrainedSketchFeature) || !feature.active) return null;
+    final sketch:ConstrainedSketchFeature = cast feature;
+    return sketch.solvedSketch() == null ? null : sketch;
+  }
+
+  public function sketches():Array<app.HxdDocumentSession.HxdSceneNode>
+    return current.sceneTree().filter(node -> node.kind == "constrained" && solvedFeature(current, node.id) != null);
+
+  public function selectSketch(id:String):Bool {
+    final part = current.partDocument;
+    final feature = solvedFeature(current, id);
+    if (feature == null || part == null) return false;
+    if (activeSketch?.id == id) return true;
+    final next = new PartSketch(id, feature, part.part.length_unit, revision);
+    activeSketch?.close();
+    activeSketch = next;
+    return true;
+  }
+
+  static function project(session:HxdDocumentSession, revision:Int, ?preferred:String) {
     final part = session.partDocument ?? throw new Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
@@ -51,17 +72,16 @@ class HxdPartProject implements std.Observable {
       width:size.width, height:size.height, depth:size.depth,
       red:0.54, green:0.62, blue:0.71, visible:true, mass:0.0, dynamicBody:false, collisionEnabled:false
     };
-    var dimensions:Null<PartDimensions> = null;
+    var activeSketch:Null<PartSketch> = null;
     for (node in session.sceneTree()) {
-      if (node.kind != "constrained") continue;
-      final feature = part.featureByBlockId(node.id);
-      if (!(feature is ConstrainedSketchFeature) || !feature.active) continue;
-      final sketch:ConstrainedSketchFeature = cast feature;
-      if (sketch.solvedSketch() == null) continue;
-      dimensions = new PartDimensions(node.id, sketch, part.part.length_unit, revision);
+      if (node.kind != "constrained" || (preferred != null && preferred != node.id)) continue;
+      final feature = solvedFeature(session, node.id);
+      if (feature == null) continue;
+      activeSketch = new PartSketch(node.id, feature, part.part.length_unit, revision);
       break;
     }
-    return {item:item, meshes:meshes, dimensions:dimensions};
+    if (preferred != null && activeSketch == null) throw new Exception("The active sketch is no longer solved");
+    return {item:item, meshes:meshes, activeSketch:activeSketch};
   }
 
   public function editDimension(sketchId:String, id:String, text:String, expected:Int):Result<Bool, String> {
@@ -76,11 +96,23 @@ class HxdPartProject implements std.Observable {
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
     final part = current.partDocument;
     if (part == null) return Err("Missing part");
-    final before = current.source;
     final after = (try part.hxd.editField(id, field, value)).source;
+    return publish("Edit part " + field, after);
+  }
+
+  public function insertProfile(view:PartSketch, original:cadkit.sketch.ConstrainedSketch,
+      draft:cadkit.sketch.ConstrainedSketch):Result<Bool, String> {
+    final part = current.partDocument;
+    if (part == null || activeSketch != view) return Err("The sketch changed while drawing");
+    final after = try cadkit.parametric.HxdProfileInsert.source(part, view.id, original, draft);
+    return publish("Add sketch profile", after);
+  }
+
+  function publish(label:String, after:String):Result<Bool, String> {
+    final before = current.source;
     if (before == after) return Ok(false);
     try {
-      final accepted = edits.apply("Edit part " + field, () -> install(after), () -> install(before),
+      final accepted = edits.apply(label, () -> install(after), () -> install(before),
         (before.length + after.length) * 2);
       return accepted ? Ok(true) : Err("Part edit exceeds the undo history budget");
     } catch (failure:Exception) {
@@ -91,9 +123,10 @@ class HxdPartProject implements std.Observable {
   function install(source:String):Void {
     final next = HxdDocumentSession.openPart(source).unwrap();
     try {
-      final preview = project(next, revision + 1);
+      final preview = project(next, revision + 1, activeSketch?.id);
       scene.replacePartGeometry(preview.item, preview.meshes);
-      dimensions = preview.dimensions;
+      activeSketch?.close();
+      activeSketch = preview.activeSketch;
     } catch (failure:Exception) {
       next.dispose();
       throw failure;
@@ -104,5 +137,8 @@ class HxdPartProject implements std.Observable {
     previous.dispose();
   }
 
-  public function close():Void current.dispose();
+  public function close():Void {
+    activeSketch?.close();
+    current.dispose();
+  }
 }

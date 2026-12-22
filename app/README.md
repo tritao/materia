@@ -138,9 +138,24 @@ and marks formulas with **(fx)**. Change those formulas in the source.
 `.part.hxd` copy, preserving comments, formulas and solver seeds. **Save** updates
 the open file, including the example if you opened it directly.
 
-The viewport shows the first active solved constrained sketch. Use the inspector for
-length fields on other features. Adding geometry and changing sketch topology still
-require source edits.
+### Drawing on a constrained sketch
+
+Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).
+Choose **Outline** or **Drill pattern** under **Active sketch** in the hierarchy.
+The dimension labels follow that selection. Switching sketches cancels any unfinished
+profile and leaves the document history unchanged.
+
+- **Circle** takes two clicks, first the center and then a point on the rim.
+- **Rectangle** takes two opposite corners in the selected sketch plane.
+- **Escape** or **Cancel** discards the preview. The second click regenerates the
+  part and adds one undo entry if the profile is valid.
+
+Each profile has a fixed first point and editable dimensions. Coordinates are
+projected onto the original sketch plane, which can sit behind the visible face.
+The sketch's downstream features determine the result. For example, a circle
+inside the lug outline creates a hole, and a circle in the drill pattern adds
+another cutter. Independent profiles do not snap to existing curves.
+Use source edits for other topology changes.
 
 ## Machine travel controls
 
