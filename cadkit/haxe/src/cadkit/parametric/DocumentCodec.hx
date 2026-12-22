@@ -6,6 +6,7 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
+import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
 import cadkit.parametric.DocumentId;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementKind;
@@ -16,13 +17,23 @@ import cadkit.parametric.PersistentReference;
 import cadkit.parametric.Placement;
 import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.RelationshipId;
+import cadkit.parametric.SolidFeatureRecord.SolidFingerprintRecord;
 import cadkit.parametric.TypedProperty;
-import cadkit.parametric.features.BooleanOperation;
 import std.Int64;
+import std.Result;
+import std.bytes.Bytes;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+import std.wire.MessagePack;
+
+/** Binary MessagePack envelope for a versioned `cadkit.document` payload. */
+@:wire typedef DocumentWireEnvelope = {
+  @:id(1) var format:String;
+  @:id(2) var version:Int;
+  @:id(3) var json:String;
+}
 
 /** Versioned JSON persistence for the Haxeon parametric document layer. */
 class DocumentCodec {
@@ -30,6 +41,28 @@ class DocumentCodec {
   public static inline var VERSION:Int = 19;
 
   public static function encode(document:Document):String return Json.print(toJsonValue(record(document)));
+
+  /** Encode `document` as a typed `@:wire` MessagePack binary payload. */
+  public static function encodeBytes(document:Document):Bytes {
+    var envelope:DocumentWireEnvelope = {format: FORMAT, version: VERSION, json: encode(document)};
+    return MessagePack.encode(envelope);
+  }
+
+  /** Decode a binary `@:wire` MessagePack document payload without throwing. */
+  public static function tryDecodeBytes(bytes:Bytes, clone:Bool = false,
+      evaluate:Bool = true):Result<Document, DocumentCodecError> {
+    var envelope:DocumentWireEnvelope = switch MessagePack.decode<DocumentWireEnvelope>(bytes) {
+      case Ok(value): value;
+      case Err(error): return Err(InvalidStructure('invalid document MessagePack payload: $error'));
+    };
+    if (envelope.format != FORMAT) return Err(UnsupportedFormat(envelope.format));
+    if (envelope.version != VERSION) return Err(UnsupportedVersion(envelope.version, VERSION));
+    return tryDecode(envelope.json, clone, evaluate);
+  }
+
+  /** Decode a binary `@:wire` MessagePack document payload, throwing `ParametricError` on failure. */
+  public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Document
+    return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate));
 
   public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
 
@@ -277,18 +310,31 @@ class DocumentCodec {
     return recipes;
   }
 
-  public static function decode(text:String, clone:Bool = false, evaluate:Bool = true):Document {
+  public static function decode(text:String, clone:Bool = false, evaluate:Bool = true):Document
+    return unwrapDecode(tryDecode(text, clone, evaluate));
+
+  private static function unwrapDecode(result:Result<Document, DocumentCodecError>):Document
+    return switch result {
+      case Ok(document): document;
+      case Err(InvalidJson(reason)): throw new ParametricError('invalid document JSON: $reason');
+      case Err(error): throw new ParametricError("document decode failed: " + DocumentCodecErrors.format(error));
+    };
+
+  /** Non-throwing variant of `decode`, returning a typed `DocumentCodecError` on failure. */
+  public static function tryDecode(text:String, clone:Bool = false,
+      evaluate:Bool = true):Result<Document, DocumentCodecError> {
     AssemblyMemberEvaluator.register();
     var root = switch Json.parse(text) {
       case Ok(value): value.asObject();
-      case Err(error): throw new ParametricError('invalid document JSON: $error');
+      case Err(error): return Err(InvalidJson('$error'));
     };
     var document:Null<Document> = null;
     try {
-      if (root == null) throw new ParametricError("document root must be an object");
-      if (stringField(root, "format") != FORMAT) throw new ParametricError("unsupported document format");
+      if (root == null) return Err(InvalidStructure("document root must be an object"));
+      var format = stringField(root, "format");
+      if (format != FORMAT) return Err(UnsupportedFormat(format));
       var version = intField(root, "version");
-      if (version != VERSION) throw new ParametricError('schema v$version is unsupported; expected v$VERSION');
+      if (version != VERSION) return Err(UnsupportedVersion(version, VERSION));
       var implicitOutput = optionalBool(root, "implicitOutput", true);
       var lengthUnit = stringField(root, "lengthUnit");
 
@@ -533,13 +579,27 @@ class DocumentCodec {
       }
       document.validatePersistentReferences();
 
-      if (evaluate) document.recompute();
-      return document;
+      if (evaluate) switch document.tryRecompute() {
+        case Ok(_):
+        case Err(FeatureFailed(error)):
+          document.close();
+          return Err(RecomputeFailed(error));
+        case Err(Cancelled(error)):
+          document.close();
+          return Err(Cancelled(error));
+        case Err(InvalidDocument(error)):
+          document.close();
+          return Err(InvalidStructure(error.message));
+        case Err(ObserverFailed(error)):
+          document.close();
+          return Err(InvalidStructure(error.message));
+      }
+      return Ok(document);
     } catch (error:Exception) {
       if (document != null) document.close();
       var detail = (error is ParametricError) ? (cast error:ParametricError).message
         : (error is Exception) ? (cast error:Exception).message : '$error';
-      throw new ParametricError("document decode failed: " + detail);
+      return Err(InvalidStructure(detail));
     }
   }
 
@@ -842,18 +902,48 @@ class DocumentCodec {
     return integer;
   }
 
-  private static function encodeBooleanOperation(operation:BooleanOperation):String {
-    if (operation == BooleanOperation.Fuse) return "fuse";
-    if (operation == BooleanOperation.Cut) return "cut";
-    if (operation == BooleanOperation.Common) return "common";
-    throw new ParametricError("unsupported boolean operation");
+  /** Internal helper converting a `TopologyFingerprint` into a typed `@:wire` record. */
+  public static function toFingerprintRecord(fingerprint:Null<TopologyFingerprint>):Null<SolidFingerprintRecord> {
+    if (fingerprint == null) return null;
+    var anchor:Null<String> = fingerprint.kind == CadKit.ShapeKind.Edge
+      ? (fingerprint.midpoint ? "midpoint" : "start") : null;
+    var name:Null<String> = fingerprint.name;
+    var naming:Null<Int> = name == null ? null : cadkit.Shape.namingScheme();
+    return {
+      surface: surfaceKindName(fingerprint.surfaceKind),
+      curve: curveKindName(fingerprint.curveKind),
+      x: fingerprint.x,
+      y: fingerprint.y,
+      z: fingerprint.z,
+      dx: fingerprint.dx,
+      dy: fingerprint.dy,
+      dz: fingerprint.dz,
+      measure: fingerprint.measure,
+      anchor: anchor,
+      name: name,
+      naming: naming
+    };
   }
 
-  private static function booleanOperation(name:String):BooleanOperation {
-    if (name == "fuse") return BooleanOperation.Fuse;
-    if (name == "cut") return BooleanOperation.Cut;
-    if (name == "common") return BooleanOperation.Common;
-    throw new ParametricError("unsupported boolean operation: " + name);
+  /** Internal helper converting a typed `@:wire` record back into a `TopologyFingerprint`. */
+  public static function fromFingerprintRecord(record:SolidFingerprintRecord,
+      kind:CadKit.ShapeKind):TopologyFingerprint {
+    if (kind == CadKit.ShapeKind.Edge && record.anchor != "midpoint" && record.anchor != "start")
+      throw new ParametricError("Edge fingerprint requires a stated anchor");
+    var validName = (record.name != null && record.naming != null && record.naming == cadkit.Shape.namingScheme())
+      ? record.name : null;
+    return TopologyFingerprint.fromData(kind,
+      surfaceKind(record.surface),
+      curveKind(record.curve),
+      record.x,
+      record.y,
+      record.z,
+      record.dx,
+      record.dy,
+      record.dz,
+      record.measure,
+      record.anchor == "midpoint",
+      validName);
   }
 
   private static function shapeKindName(kind:CadKit.ShapeKind):String {

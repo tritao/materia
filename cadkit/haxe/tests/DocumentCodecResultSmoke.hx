@@ -1,0 +1,170 @@
+import cadkit.Shape;
+import cadkit.modeling.Plane;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.DocumentCodecError;
+import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.BooleanOperation;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.FilletFeature;
+import cadkit.parametric.features.SketchFeature;
+import std.bytes.Bytes;
+import std.fs.Files;
+import std.fs.TempDir;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
+/** Targeted coverage for `DocumentCodec.tryDecode`/`encodeBytes`/`tryDecodeBytes`, `Document.tryRecompute`, and `Shape.try*Step`. */
+class DocumentCodecResultSmoke {
+  static function expect(condition:Bool, label:String):Void {
+    if (!condition) throw 'DocumentCodecResultSmoke failed: $label';
+  }
+
+  public static function run():Void {
+    // 1. DocumentCodec.tryDecode — Ok & typed MessagePack round-trip fidelity.
+    var doc = new Document();
+    defer doc.close();
+    var sketch = doc.add(new SketchFeature("rectangle", 20, 10, Plane.XY()));
+    var solid = doc.add(new ExtrudeFeature(sketch, 0, 0, 5));
+    var tool = doc.add(new BlockFeature(6, 4, 5));
+    var cut = doc.add(new BooleanFeature(solid, tool, BooleanOperation.Cut));
+    doc.setOutput(cut);
+    var recomputeResult = doc.tryRecompute();
+    expect(recomputeResult.isOk(), "Document.tryRecompute succeeds on valid document");
+    var cutShape = cut.shape;
+    if (cutShape == null) throw "expected cut shape";
+    var originalVolume = cutShape.volume();
+    var encoded = DocumentCodec.encode(doc);
+
+    var decoded = switch DocumentCodec.tryDecode(encoded) {
+      case Ok(value): value;
+      case Err(error): throw 'expected Ok from tryDecode, got $error';
+    };
+    defer decoded.close();
+    expect(decoded.featureCount() == doc.featureCount(), "tryDecode preserves feature count");
+    var decodedShape = decoded.outputFeature().shape;
+    if (decodedShape == null) throw "expected decoded output shape";
+    expect(Math.abs(decodedShape.volume() - originalVolume) < 1e-6, "tryDecode preserves solid volume");
+    expect(DocumentCodec.encode(decoded) == encoded, "tryDecode round-trips identically");
+
+    // 2. DocumentCodec.encodeBytes / tryDecodeBytes (@:wire MessagePack envelope).
+    var binary = DocumentCodec.encodeBytes(doc);
+    var fromBinary = switch DocumentCodec.tryDecodeBytes(binary) {
+      case Ok(value): value;
+      case Err(error): throw 'expected Ok from tryDecodeBytes, got $error';
+    };
+    defer fromBinary.close();
+    expect(DocumentCodec.encode(fromBinary) == encoded, "MessagePack binary envelope round-trips identically");
+    var binaryShape = fromBinary.outputFeature().shape;
+    if (binaryShape == null) throw "expected binary output shape";
+    expect(binaryShape.volume() == decodedShape.volume(), "MessagePack binary envelope preserves solid volume");
+
+    var badBinary = DocumentCodec.tryDecodeBytes(Bytes.ofString("not-msgpack-document"));
+    expect(switch badBinary {
+      case Err(InvalidStructure(_)): true;
+      case _: false;
+    }, "tryDecodeBytes rejects damaged bytes as InvalidStructure");
+
+    // 3. DocumentCodec.tryDecode — Err variants.
+    expect(switch DocumentCodec.tryDecode("{invalid") {
+      case Err(InvalidJson(_)): true;
+      case _: false;
+    }, "tryDecode reports InvalidJson for malformed JSON");
+
+    expect(switch DocumentCodec.tryDecode("[]") {
+      case Err(InvalidStructure(_)): true;
+      case _: false;
+    }, "tryDecode reports InvalidStructure for non-object root");
+
+    var parsed = Json.parse(encoded).unwrap().asObject();
+    if (parsed == null) throw "expected JSON object";
+    var wrongFormat = Json.print(JsonValue.Object(JsonObject.of([
+      for (entry in parsed) new JsonField(entry.name,
+        entry.name == "format" ? JsonValue.Text("other.format") : entry.value)
+    ])));
+    expect(switch DocumentCodec.tryDecode(wrongFormat) {
+      case Err(UnsupportedFormat("other.format")): true;
+      case _: false;
+    }, "tryDecode reports UnsupportedFormat");
+
+    var wrongVersion = Json.print(JsonValue.Object(JsonObject.of([
+      for (entry in parsed) new JsonField(entry.name,
+        entry.name == "version" ? JsonValue.Integer(std.Int64.ofInt(999)) : entry.value)
+    ])));
+    expect(switch DocumentCodec.tryDecode(wrongVersion) {
+      case Err(UnsupportedVersion(999, v)) if (v == DocumentCodec.VERSION): true;
+      case _: false;
+    }, "tryDecode reports UnsupportedVersion");
+
+    // 4. Document.tryRecompute — Err(FeatureFailed), Err(Cancelled), Err(InvalidDocument).
+    var broken = new Document();
+    defer broken.close();
+    var box = broken.add(new BlockFeature(2, 2, 2));
+    var hugeFillet = broken.add(new FilletFeature(box, 100));
+    broken.setOutput(hugeFillet);
+    expect(switch broken.tryRecompute() {
+      case Err(FeatureFailed(error)): error.feature.toInt() == hugeFillet.id.toInt();
+      case _: false;
+    }, "Document.tryRecompute reports FeatureFailed on invalid fillet");
+
+    expect(switch DocumentCodec.tryDecode(DocumentCodec.encode(broken)) {
+      case Err(RecomputeFailed(_)): true;
+      case _: false;
+    }, "DocumentCodec.tryDecode reports RecomputeFailed when evaluate fails");
+
+    var cancelledDoc = new Document();
+    defer cancelledDoc.close();
+    cancelledDoc.add(new BlockFeature(5, 5, 5));
+    cancelledDoc.evaluationCancellationCheck = () -> true;
+    expect(switch cancelledDoc.tryRecompute() {
+      case Err(Cancelled(_)): true;
+      case _: false;
+    }, "Document.tryRecompute reports Cancelled when cancellation check trips");
+
+    var closedDoc = new Document();
+    closedDoc.close();
+    expect(switch closedDoc.tryRecompute() {
+      case Err(InvalidDocument(_)): true;
+      case _: false;
+    }, "Document.tryRecompute reports InvalidDocument on closed document");
+
+    // 5. Shape.tryExportStep / tryImportStep / tryImportStepText — Ok & Err paths.
+    var dir = switch TempDir.create("cadkit-step-result-") {
+      case Ok(value): value;
+      case Err(error): throw 'failed to create temp dir: $error';
+    };
+    defer dir.dispose();
+    var stepPath = dir.path.join("block.step");
+    var sample = Shape.box(10, 20, 30);
+    defer sample.close();
+
+    var exported = sample.tryExportStep(stepPath.toString());
+    expect(exported.isOk(), "Shape.tryExportStep succeeds for valid path");
+    var badExport = sample.tryExportStep(dir.path.join("missing-dir/block.step").toString());
+    expect(badExport.isErr(), "Shape.tryExportStep returns Err for unwritable path");
+
+    var imported = switch Shape.tryImportStep(stepPath.toString()) {
+      case Ok(shape): shape;
+      case Err(error): throw 'expected Ok from tryImportStep, got ${error.message}';
+    };
+    defer imported.close();
+    expect(Math.abs(imported.volume() - sample.volume()) < 1e-3, "tryImportStep preserves volume");
+
+    var missingImport = Shape.tryImportStep(dir.path.join("does-not-exist.step").toString());
+    expect(missingImport.isErr(), "Shape.tryImportStep returns Err for missing file");
+
+    var stepText = Files.readText(stepPath).unwrap();
+    var importedText = switch Shape.tryImportStepText(stepText) {
+      case Ok(shape): shape;
+      case Err(error): throw 'expected Ok from tryImportStepText, got ${error.message}';
+    };
+    defer importedText.close();
+    expect(Math.abs(importedText.volume() - sample.volume()) < 1e-3, "tryImportStepText preserves volume");
+
+    var badStepText = Shape.tryImportStepText("NOT A VALID STEP FILE");
+    expect(badStepText.isErr(), "Shape.tryImportStepText returns Err for invalid STEP payload");
+  }
+}
