@@ -420,6 +420,12 @@ class DocumentHxd {
     return entry == null ? null : entry.outputFeature;
   }
 
+  /** The editable drilling tool, including cuts whose displayed feature is a boolean. */
+  public function holeByBlockId(id:String):Null<HoleFeature> {
+    final entry = entriesByBlockId.get(id);
+    return entry != null && entry.editableFeature is HoleFeature ? cast entry.editableFeature : null;
+  }
+
   /** Look up the enclosing `body` label for an HXD feature block `#id`, or `null` if top-level. */
   public function bodyOfBlockId(id:String):Null<String> {
     final entry = entriesByBlockId.get(id);
@@ -514,7 +520,7 @@ class DocumentHxd {
         applyDirtyFeatureParameters(entry, evaluator, mmPerUnit);
       }
       document.recompute();
-      checkFaceExtrusions(entriesByPath);
+      checkSolidOperations(entriesByPath);
       transaction.commit();
       return Ok(new DocumentHxd(nextHxd, {
         document: document,
@@ -1133,7 +1139,7 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound hole at $path');
             final target = compileByRef(data.target, 'hole "${labelOf(data.header)}" target');
             final faceAxis = resolveVector(data.face_axis, 'hole "${labelOf(data.header)}" face_axis');
-            final xDir = perpendicularAxis(faceAxis);
+            final xDir = holeXDirection(faceAxis);
             final faceSel = new SelectionRecipe("face", "plane", faceAxis, data.face_position, faceAxis, 1);
             final holeTool = cadDoc.add(new HoleFeature(target,
               faceSel,
@@ -1273,7 +1279,7 @@ class DocumentHxd {
       }
 
       cadDoc.recompute();
-      checkFaceExtrusions(entriesByPath, id -> building = id);
+      checkSolidOperations(entriesByPath, id -> building = id);
       building = null;
       for (sketch in projectedSketches)
         for (edge in sketch.externals())
@@ -1304,23 +1310,24 @@ class DocumentHxd {
   }
 
   /** A successful kernel operation can still miss the body or create a detached solid. */
-  static function checkFaceExtrusions(entries:Map<String, FeatureEntry>, ?checking:String->Void):Void {
+  static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:String->Void):Void {
     for (entry in entries) {
       final feature = entry.outputFeature;
-      if (entry.kind != "extrude" || !feature.active) continue;
+      final hole = entry.kind == "hole";
+      if ((!hole && entry.kind != "extrude") || !feature.active) continue;
       final pocket = feature is PocketFeature;
       if (!pocket && !(feature is BooleanFeature)) continue;
       if (checking != null) checking(entry.blockId ?? entry.path);
       final target = pocket ? cast(feature, PocketFeature).target : cast(feature, BooleanFeature).first;
       final before = target.currentShape() ?? throw new ParametricError("Missing supporting solid");
-      final after = feature.currentShape() ?? throw new ParametricError("Missing extrusion result");
+      final after = feature.currentShape() ?? throw new ParametricError("Missing solid operation result");
       final count = after.subshapeCount(CadKit.ShapeKind.Solid);
       if (count == 0) throw new ParametricError("The operation would remove the entire solid");
-      if (!pocket && count > before.subshapeCount(CadKit.ShapeKind.Solid))
+      if (!hole && !pocket && count > before.subshapeCount(CadKit.ShapeKind.Solid))
         throw new ParametricError("The pad must join the supporting solid");
       final change = after.volume() - before.volume();
-      if (!Math.isFinite(change) || (pocket ? change >= 0 : change <= 0))
-        throw new ParametricError("The profile must overlap the supporting solid");
+      if (!Math.isFinite(change) || ((hole || pocket) ? change >= 0 : change <= 0))
+        throw new ParametricError(hole ? "Hole misses the supporting solid" : "The profile must overlap the supporting solid");
     }
   }
 
@@ -1359,7 +1366,7 @@ class DocumentHxd {
     return vec.normalized();
   }
 
-  static function perpendicularAxis(normal:Vector):Vector {
+  public static function holeXDirection(normal:Vector):Vector {
     final helper = Math.abs(normal.z) < 0.9 ? Vector.Z() : Vector.X();
     return helper.subtract(normal.scale(helper.dot(normal))).normalized();
   }
