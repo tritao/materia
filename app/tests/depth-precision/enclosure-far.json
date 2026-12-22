@@ -1,0 +1,15 @@
+{
+  "format": "materia.viewport-state",
+  "target": [
+    0.25,
+    0.02,
+    -0.02
+  ],
+  "yaw": 0.6,
+  "pitch": 0.45,
+  "distance": 3.0,
+  "width": 1280,
+  "height": 800,
+  "inspectionZoom": 1,
+  "project": "machinekit/examples/enclosure-kit/materia.project.toml"
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replays every viewport state in app/tests/depth-precision/ through the real
 # editor and fails when a view's depth step at its focus exceeds the camera's
-# target. Add a case by saving "Copy view state" output there (use a project
+# target, or when lines crowd its frame. Add a case by saving "Copy view state" output there (use a project
 # path relative to the repository root). Results land in app/tests/build/depth-precision/.
 set -euo pipefail
 

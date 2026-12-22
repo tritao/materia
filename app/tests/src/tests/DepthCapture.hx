@@ -19,7 +19,7 @@ import std.bytes.Bytes;
  *                carries face ids, otherwise triangles, so plain meshes show their tessellation.
  *   frame.png    the rendered frame as the viewport draws it (lighting, edges, samples)
  *   density.png  visible CAD edges per pixel (white one edge, yellow two or three, red four or more);
- *                density.json counts them
+ *                density.json counts them, and holds the lines' share of the frame as drawn (`ink`, see lineInk)
  *   frame-shaded.png  the same frame without edges (strokes or screen-space)
  *
  * --presentation-camera keeps the presentation view's own framing instead of the
@@ -35,19 +35,24 @@ import std.bytes.Bytes;
  * --bounds=text (repeatable) prints the world bounding box of every part whose id contains `text`, as displayed.
  *
  * Exits non-zero when the focus step exceeds --max-focus-step-px (default the
- * camera's own target) or, if given, the largest step exceeds --max-step-px.
+ * camera's own target), when more than --max-crowded-lines of the frame's line
+ * windows are crowded (see lineInk) or, if given, the largest step exceeds
+ * --max-step-px. Throws when the project cannot be opened.
  *
- *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/haxeon.depth-capture.toml -- \
- *     --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [editor launch args]
+ *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/performance/haxeon.toml -- \
+ *     --depth-capture --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [--max-crowded-lines=F] [editor launch args]
  */
 @:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {
   static inline var TIMEOUT_SECONDS = 900.0;
+  /** The largest share of the windows with lines (see lineInk) that lines may crowd. */
+  static inline var MAX_CROWDED_LINES = 0.02;
 
   public static function main():Int return run(std.process.Environment.arguments());
 
   public static function run(cliArgs:Array<String>):Int {
     var statePath:Null<String> = null, out:Null<String> = null, launch:Array<String> = [];
     var focusLimit = DepthPrecision.FOCUS_STEP_PIXELS * 1.01, maxLimit = Math.POSITIVE_INFINITY;
+    var crowdedLimit = MAX_CROWDED_LINES;
     var presentationCamera = false;
     var probes:Array<Array<Int>> = [];
     var boundsFilters:Array<String> = [];
@@ -55,6 +60,8 @@ import std.bytes.Bytes;
       if (arg.startsWith("--state=")) statePath = arg.substr(8);
       else if (arg.startsWith("--out=")) out = arg.substr(6);
       else if (arg.startsWith("--max-focus-step-px=")) focusLimit =
+        Float.parse(arg.substr(20).trim()).unwrapOr(Math.NaN);
+      else if (arg.startsWith("--max-crowded-lines=")) crowdedLimit =
         Float.parse(arg.substr(20).trim()).unwrapOr(Math.NaN);
       else if (arg.startsWith("--max-step-px=")) maxLimit = Float.parse(arg.substr(14).trim()).unwrapOr(Math.NaN);
       else if (arg == "--presentation-camera") presentationCamera = true;
@@ -80,12 +87,15 @@ import std.bytes.Bytes;
     std.fs.Files.createDirectory(outDir).unwrap();
 
     var live = app.Main.open(launch), started = std.time.Clock.unixTime();
+    var crowding = 0.0;
     var phase = 0, settleFrames = 0, summary:Null<ViewportDepthSummary> = null;
     while (live.tick()) {
       if (std.time.Clock.unixTime() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
       var editor = app.Main.liveEditor;
       if (editor == null || editor.openingProject() || editor.projectVariants.isLoading()
         || editor.documents.blocked()) continue;
+      // Without its project the view is empty, and an empty view passes every check.
+      if (editor.startFailure != null) throw editor.startFailure;
       var viewport = editor.perspectiveViewport;
       if (viewport == null) continue;
       switch phase {
@@ -133,23 +143,26 @@ import std.bytes.Bytes;
           std.fs.Files.write(outDir + "/steps.png", stepImage(depth, limit)).unwrap();
           std.fs.Files.write(outDir + "/window-depth.f32", depth.windowBytes()).unwrap();
           if (depth.hasSurfaceIds()) std.fs.Files.write(outDir + "/faces.png", faceImage(depth)).unwrap();
-          std.fs.Files.write(outDir + "/frame.png",
-            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height))).unwrap();
+          var drawn = viewport.captureFrame(width, height);
+          std.fs.Files.write(outDir + "/frame.png", materia.image.Png.rgba(width, height, drawn)).unwrap();
           // The same frame without edge strokes separates stroke artefacts from surface ones.
           var edges = editor.scene.cadEdgeMode;
           editor.scene.setCadEdgeMode(Shaded);
-          std.fs.Files.write(outDir + "/frame-shaded.png",
-            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height))).unwrap();
+          var shaded = viewport.captureFrame(width, height);
+          std.fs.Files.write(outDir + "/frame-shaded.png", materia.image.Png.rgba(width, height, shaded)).unwrap();
           editor.scene.setCadEdgeMode(edges);
-          var density = strokeDensity(editor, viewport, depth);
+          var density = strokeDensity(editor, viewport, depth), ink = lineInk(drawn, shaded, width, height);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
           std.fs.Files.writeText(outDir + "/density.json",
             std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
               pixels: density.pixels,
               single: density.single,
               shared: density.shared,
-              crowded: density.crowded
+              crowded: density.crowded,
+              ink: ink
             }), "  ")).unwrap();
+          println('depth-capture lines: ${ink.windows} windows with lines, ${ink.crowded} over 60% ink, most ${ink.most}');
+          crowding = ink.windows == 0 ? 0.0 : ink.crowded / ink.windows;
           println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
           std.fs.Files.writeText(outDir + "/summary.json",
@@ -178,7 +191,38 @@ import std.bytes.Bytes;
       println('depth-capture: largest step ${result.maxStepPixels} px exceeds $maxLimit px');
       failed = true;
     }
+    if (crowding > crowdedLimit) {
+      println('depth-capture: $crowding of the windows with lines are over 60% ink, more than $crowdedLimit');
+      failed = true;
+    }
     return failed ? 1 : 0;
+  }
+
+  /**
+   * How much of the frame its lines take, from the frame drawn with and without them: over windows of 8x8 pixels, the
+   * mean share of the way each pixel's lines take it from its shading to black or white. `windows` counts those with any
+   * line, `crowded` those over 60%, where detail reads as a dark band; `most` is the largest share.
+   */
+  static function lineInk(drawn:Bytes, shaded:Bytes, width:Int, height:Int):{windows:Int, crowded:Int, most:Float} {
+    var windows = 0, crowded = 0, most = 0.0;
+    var row = 0;
+    while (row + 8 <= height) {
+      var column = 0;
+      while (column + 8 <= width) {
+        var total = 0.0;
+        for (y in row...row + 8) for (x in column...column + 8) {
+          var i = (y * width + x) * 4 + 1, before = shaded.get(i), after = drawn.get(i);
+          if (before != after) total += Math.abs(after - before) / (after < before ? before : 255 - before);
+        }
+        var share = total / 64;
+        if (share > 0.02) windows++;
+        if (share > 0.6) crowded++;
+        if (share > most) most = share;
+        column += 8;
+      }
+      row += 8;
+    }
+    return {windows: windows, crowded: crowded, most: most};
   }
 
   /** The view-projection the capture rendered with, at its own size, column-major. */

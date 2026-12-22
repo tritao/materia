@@ -162,3 +162,17 @@ at each point along the edge. GPU time on the house (1600 x 1000, 4x MSAA, Intel
 | Dotted-line fix | 0.71 | 0.07 |
 | Visibility for covered pixels only | 0.46 | 0.07 |
 | Outlines first | 0.53 | 0.11 |
+
+## Recorded views (2026-12-22)
+
+`DepthCapture` measures L0's ink from the frame as drawn, with and without its lines, over windows of 8x8 pixels, and fails
+when more than 2% of the windows with lines are over 60%. Two views in `app/tests/depth-precision/` need no supplier files.
+Windows over 60%, and the largest share:
+
+| View | With the limit | Without it |
+|---|---|---|
+| `enclosure-far.json` | 0 of 652, 0.37 | 49 of 655, 0.81 |
+| `press-brake-far.json` | 0 of 441, 0.42 | 20 of 442, 0.86 |
+
+The hobber views need supplier CAD files under `build/suppliers`; without them the project does not open, which the tool now
+reports instead of capturing an empty view.

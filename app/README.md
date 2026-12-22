@@ -646,10 +646,10 @@ app/tests/scripted-inspector-visual.sh
 
 Depth precision is checked on real views. In the editor, "Copy view state"
 copies the perspective viewport's camera, size and presentation cursor as JSON;
-`app/tests/haxeon.depth-capture.json -- --state=FILE --out=DIR` replays it and
+`app/tests/performance/haxeon.toml -- --depth-capture --state=FILE --out=DIR` replays it and
 writes the depth image, a per-pixel map of the depth-buffer step in pixel
 footprints, and a summary, failing when the step at the focus exceeds the
-camera's target. The checked-in views in `app/tests/depth-precision/` run with:
+camera's target, or when lines crowd the frame. The checked-in views in `app/tests/depth-precision/` run with:
 
 ```sh
 app/tests/depth-precision.sh

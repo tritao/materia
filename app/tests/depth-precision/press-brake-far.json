@@ -1,0 +1,15 @@
+{
+  "format": "materia.viewport-state",
+  "target": [
+    0.45,
+    0.3,
+    1.05
+  ],
+  "yaw": 0.6,
+  "pitch": 0.45,
+  "distance": 5.0,
+  "width": 1280,
+  "height": 800,
+  "inspectionZoom": 1,
+  "project": "machinekit/examples/press-brake/materia.project.toml"
+}
