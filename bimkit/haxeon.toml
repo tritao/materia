@@ -12,6 +12,7 @@ cadkit = { path = "../cadkit" }
 haxeon-document = { path = "../haxeon/packages/document" }
 haxeon-expression = { path = "../haxeon/packages/expression" }
 haxeon-schema = { path = "../haxeon/packages/schema" }
+projectkit = { path = "../projectkit" }
 
 [format]
 indent = "spaces"

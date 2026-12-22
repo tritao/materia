@@ -3143,6 +3143,7 @@ class ProjectKitTests {
     check(Appearances.same(Appearances.neutral(), null), "default appearance");
     check(Appearances.preset("rubber") != null, "appearance preset");
     HardwareWireTests.run();
+    AssemblyHxdTests.run();
     println('ProjectKit tests passed ($assertions assertions)');
   }
 }

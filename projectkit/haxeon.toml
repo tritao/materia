@@ -8,6 +8,9 @@ nullSafety = "strict"
 name = "projectkit"
 
 [dependencies]
+haxeon-document = { path = "../haxeon/packages/document" }
+haxeon-expression = { path = "../haxeon/packages/expression" }
+haxeon-schema = { path = "../haxeon/packages/schema" }
 spatialkit = { path = "../spatialkit" }
 
 [format]

@@ -46,8 +46,11 @@ def closure(manifest):
 closure(resolve_manifest(ROOT / 'robotkit/core'))
 assert {load_manifest(path)['package']['name'] for path in seen} == {
     'collisionkit',
+    'haxeon-document',
+    'haxeon-expression',
     'haxeon-nativekit',
     'haxeon-platform',
+    'haxeon-schema',
     'kinematicskit',
     'projectkit',
     'robotkit-core',

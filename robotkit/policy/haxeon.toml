@@ -11,6 +11,7 @@ name = "robotkit-policy"
 haxeon-document = { path = "../../haxeon/packages/document" }
 haxeon-expression = { path = "../../haxeon/packages/expression" }
 haxeon-schema = { path = "../../haxeon/packages/schema" }
+projectkit = { path = "../../projectkit" }
 robotkit-core = { path = "../core" }
 
 [ffi]
