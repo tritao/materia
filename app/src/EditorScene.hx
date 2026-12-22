@@ -2015,6 +2015,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
   }
 
+  /** Timeline focus is not a face pick. Discard any previous sketch attachment target. */
+  @:allow(app.HxdPartProject) function partFocusChanged():Void {
+    final project = part;
+    if (project == null) return;
+    if (select(project.focusedStep == null ? "scene" : project.objectId)) return;
+    clearSelectedCadFace();
+    refreshSelectionRevision();
+  }
+
   function clearSelectedCadFace():Void {
     selection.selectedCadEdgeIndex = -1;
     var session = cadSessions.get(selectedId);
@@ -2347,8 +2356,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var id = idForHit(hit);
     select(id);
     var previous = selection.pickedFace;
-    selection.pickedFace = pickedFaceOf(id, object(id), hit, hit.subelement());
-    if (!samePickedFace(previous, selection.pickedFace)) selection.changed(this);
+    final overlay = presentation.sourceFaces.face(hit.node());
+    selection.pickedFace = pickedFaceOf(id, object(id), hit, overlay >= 0 ? overlay : hit.subelement());
+    final focused = syncPartPick(id);
+    if (focused || !samePickedFace(previous, selection.pickedFace)) selection.changed(this);
     return id;
   }
 
@@ -2409,7 +2420,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return key == null ? selectedId : key;
   }
 
-  public function selectTreeKey(key:String):Bool return selection.selectTreeKey(this, key);
+  public function selectTreeKey(key:String):Bool {
+    final project = part;
+    if (project != null && (key == "scene" || key == project.objectId) && project.focusPickedFace(-1)) {
+      clearSelectedCadFace();
+      if (!selection.selectTreeKey(this, key)) refreshSelectionRevision();
+      return true;
+    }
+    return selection.selectTreeKey(this, key);
+  }
 
   public function cadFeatureNames(id:String):Array<String> {
     var item = object(id);
@@ -2754,7 +2773,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       == id).length > 0) selection.selectedCadFaceIndex = subelement;
     var previousPicked = selection.pickedFace;
     selection.pickedFace = pickedFaceOf(id, item, hit, subelement);
-    if (previousFace != selectedCadFaceIndex || previousEdge != selectedCadEdgeIndex
+    final focused = syncPartPick(id);
+    if (focused || previousFace != selectedCadFaceIndex || previousEdge != selectedCadEdgeIndex
       || !samePickedFace(previousPicked, selection.pickedFace)) selection.changed(this);
     return id;
   }
@@ -2781,7 +2801,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (shape != null
         && index < shape.subshapeCount(CadKit.ShapeKind.Face)) name = shape.elementName(CadKit.ShapeKind.Face, index);
     } catch (error:Exception) {}
+    final project = part;
+    if (project != null && id == project.objectId) name = project.faceName(index);
     return new PickedFace(index, point, name);
+  }
+
+  function syncPartPick(id:String):Bool {
+    final project = part;
+    if (project == null) return false;
+    return project.focusPickedFace(id == project.objectId ? (pickedFace?.index ?? -1) : -1);
   }
 
   static function samePickedFace(a:Null<PickedFace>, b:Null<PickedFace>):Bool return a == null ? b == null : a.same(b);

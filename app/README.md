@@ -172,6 +172,20 @@ implicit outputs. The editor checks every feature crossed and regenerates the
 part on drop. These edits require persistent feature IDs. Each accepted move
 is one undo step and persists with **Save**.
 
+### Finding a feature from a face
+
+Click a face in the viewport to select its operation in the timeline and
+inspect its dimensions. Selecting a timeline operation highlights the faces
+it contributed to the displayed solid. For example, on the two-sketch lug,
+clicking the drilled wall selects **Drilled lug**. Selecting the **Drill**
+tool also highlights that wall. A feature with no surviving faces may have
+nothing to highlight. Roll back to see its earlier result.
+
+Only a viewport pick provides a specific face for **Sketch on face**. Changing
+the timeline selection clears that attachment target. Click empty space or
+click the selected step again to clear the highlight. Select the part in the
+hierarchy to highlight the whole object.
+
 ### Editing a feature in context
 
 At **End**, double-click a constrained sketch, extrusion, pad or pocket in

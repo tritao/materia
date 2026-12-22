@@ -61,6 +61,13 @@ typedef HxdTimelineStep = {
   final active:Bool;
 }
 
+/** Face indices belong to exactly one evaluated display shape. */
+typedef HxdFaceIndex = {
+  final names:Map<Int, String>;
+  final owners:Map<Int, String>;
+  final byStep:Map<String, Array<Int>>;
+}
+
 private typedef FeatureEntry = {
   final kind:String;
   final path:String;
@@ -160,6 +167,30 @@ class DocumentHxd {
       steps.push({id:id, label:entry.label == "" ? kind + " #" + id : entry.label, kind:kind, nativeIndex:index, active:entry.outputFeature.active});
     }
     return steps;
+  }
+
+  /** A pick selects the consuming operation. An explicitly authored cutter can also show its contribution. */
+  public function faceIndex():HxdFaceIndex {
+    final ids = new Map<Int, String>();
+    for (entry in entriesByPath) ids.set(entry.outputFeature.id.toInt(), entry.blockId ?? entry.path);
+    final names = new Map<Int, String>();
+    final owners = new Map<Int, String>();
+    final byStep = new Map<String, Array<Int>>();
+    function include(id:String, index:Int):Void {
+      final faces = byStep.get(id) ?? [];
+      faces.push(index);
+      byStep.set(id, faces);
+    }
+    for (face in TimelineModel.faceOrigins(document)) {
+      final maker = ids.get(face.creator);
+      final owner = ids.get(face.owner) ?? maker;
+      if (owner == null) continue;
+      names.set(face.index, face.name);
+      owners.set(face.index, owner);
+      include(owner, face.index);
+      if (maker != null && maker != owner) include(maker, face.index);
+    }
+    return {names:names, owners:owners, byStep:byStep};
   }
 
   // Include generated tools when testing the inputs of an authored operation.

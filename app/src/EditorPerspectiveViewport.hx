@@ -1152,7 +1152,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         hoveredObjectId, hoveredFaceIndex, collisionPairs, cosmeticThreadsVisible));
       var sourceSelection = scene.sourceSelection;
       var sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(readOnly || (sourceFeatures != null && sourceFeatures.length > 0));
+      view.setFullDetail(readOnly || scene.part?.focusedStep != null || (sourceFeatures != null && sourceFeatures.length > 0));
       retainedRenderView = view;
       // Creating derived overlays can publish a new visual revision; retain the resulting state.
       retainedRenderViewKey = renderViewKey();

@@ -19,7 +19,15 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
   public function new() {}
   public function prepare(owner:EditorScene):Void {
     var selected = owner.sourceSelection;
-    var features = selected == null ? [] : selected();
+    final project = owner.part;
+    final targets:Array<{id:String, label:String, faces:Array<Int>}> = [];
+    if (project != null) {
+      final focus = project.focusedStep;
+      if (focus != null) targets.push({id:project.objectId, label:focus.id, faces:project.highlightedFaces});
+    } else if (selected != null) {
+      for (feature in selected()) targets.push({id:"project:" + feature.occurrence, label:feature.id,
+        faces:feature.whole ? [-1] : feature.faces});
+    }
     active = [];
     var stale:Array<String> = [];
     for (key => entry in entries) {
@@ -37,12 +45,12 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
       owner.publish();
     }
     var changed = false;
-    for (feature in features) {
-      var id = "project:" + feature.occurrence, item = owner.object(id);
+    for (target in targets) {
+      var id = target.id, item = owner.object(id);
       if (item == null || item.kind != "cad-preview") continue;
       var meshSnapshot = item.meshSnapshot;
       if (meshSnapshot == null) continue;
-      for (face in (feature.whole ? [-1] : feature.faces)) {
+      for (face in target.faces) {
         var key = id + ":" + face;
         if (active.indexOf(key) >= 0) continue;
         active.push(key);
@@ -55,7 +63,7 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
           var edit = owner.scene.beginTransaction();
           try {
             var node = edit.createNode();
-            edit.setName(node, "Source surface " + feature.id);
+            edit.setName(node, "Source surface " + target.label);
             edit.setVisibility(node, false);
             edit.setGeometry(node, geometry);
             edit.setMaterial(node, owner.selectionMaterial);

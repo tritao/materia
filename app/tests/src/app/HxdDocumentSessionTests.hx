@@ -716,6 +716,49 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  @:access(app.EditorScene)
+  static function timelineFaces(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final source = part.current.source;
+    final original = scene.records()[0].meshSnapshot;
+    check(scene.selectAtRay(-0.02, 0, 1, 0, 0, -1) == part.objectId && part.focusedStep?.id == "b1",
+      "top face selects original body");
+    final top = scene.pickedFace ?? throw new Exception("Missing top pick");
+    check(top.name != null && scene.canCreateFaceSketch() && part.highlightedFaces.contains(top.index),
+      "retain exact named face as sketch target");
+    scene.prepareFrame();
+    check(scene.presentation.sourceFaces.active.length == part.highlightedFaces.length && scene.items().length == 1,
+      "display overlays belong to the same part");
+    check(part.focusStep(4) && scene.pickedFace == null && !scene.canCreateFaceSketch(),
+      "timeline focus invalidates stale face picks");
+    final cut = part.highlightedFaces;
+    check(cut.length > 0 && !cut.contains(top.index), "cut owns its wall only");
+    check(part.focusStep(-1) && scene.selectedId == "scene" && part.highlightedFaces.length == 0,
+      "deselect feature without leaving a whole-part tint");
+    check(part.focusStep(4) && scene.selectTreeKey(part.objectId) && part.focusedStep == null
+      && scene.selectedId == part.objectId, "hierarchy selects the whole object explicitly");
+    check(part.focusStep(3) && part.highlightedFaces.join(",") == cut.join(","), "cutter shows its contribution");
+    scene.prepareFrame();
+    check(scene.selectAtRay(-0.046, 0, 0.006, 1, 0, 0) == part.objectId && part.focusedStep?.id == "b3",
+      "a drilled wall selects its consuming cut");
+    scene.selectAtRay(1, 1, 1, 0, 0, -1);
+    scene.prepareFrame();
+    check(part.focusedStep == null && scene.presentation.sourceFaces.active.length == 0,
+      "empty viewport clears timeline and highlight");
+    check(part.showStep(3) && part.highlightedFaces.length > 0, "rolled-back tool owns its own faces");
+    scene.selectAtRay(-0.046, 0, 1, 0, 0, -1);
+    check(part.focusedStep?.id == "b2" && part.showStep(4) && scene.selectedId == "scene", "rollback excludes future owners");
+    check(part.focusStep(1) && part.highlightedFaces.contains(top.index) && scene.records()[0].meshSnapshot == original
+      && part.current.source == source && !session.document.canUndo && !session.isDirty(), "selection only changes presentation");
+    check(part.beginFeature(1) && part.highlightedFaces.length == 0, "trial mesh ignores committed face indices");
+    part.cancelFeature();
+    check(part.highlightedFaces.contains(top.index), "cancel restores highlight");
+  }
+
   static function historicalEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("feature-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap()
@@ -891,6 +934,7 @@ part "Mini Block" #c001 {
         && part.extrudeSketch(operation, "0").isErr() && !session.document.canUndo, "reject nonpositive depth");
       check(part.extrudeSketch(operation, "0.5 cm").unwrap(), "apply " + operation);
       final after = part.current.source;
+      check(part.focusStep(6) && part.highlightedFaces.length > 0, "authored faces of " + operation);
       check(part.timeline.length == 7 && part.timeline[6].kind == operation, "one authored step for " + operation);
       check(after.contains('output = "b4"') && after.contains('operation = "$operation"') && after.contains("amount = 5mm"),
         "persist extrusion and explicit output");
@@ -2018,6 +2062,7 @@ part "Mini Block" #c001 {
     timelineEdits(root);
     timelineDrag(root);
     historicalEdits(root);
+    timelineFaces(root);
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);

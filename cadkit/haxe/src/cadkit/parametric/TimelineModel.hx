@@ -24,31 +24,39 @@ typedef TimelineRow = {
  * name (`block:box.-y`, `f12:box.-y` for a step with no name); a tool's faces belong to the boolean that consumed the tool, so a cut owns the walls it made.
  */
 class TimelineModel {
+  /** Index the displayed topology. Only booleans in this output's ancestry can own tool faces. */
+  public static function faceOrigins(document:Document):Array<FaceOrigin> {
+    final output = document.displayedFeature();
+    if (output == null) return [];
+    final shape = output.currentShape();
+    if (shape == null) return [];
+    final visible = new Map<Int, Bool>();
+    collect(output, visible);
+    final parents = toolOwners(document, visible);
+    final names = shape.elementNames(CadKit.ShapeKind.Face);
+    final result:Array<FaceOrigin> = [];
+    for (index in 0...names.length) {
+      final maker = document.featureByTag(cadkit.ElementNames.creatorTag(names[index]));
+      if (maker == null || !visible.exists(maker.id.toInt())) continue;
+      final creator = maker.id.toInt();
+      var owner = creator;
+      for (_ in 0...document.featureCount()) {
+        final next = parents.get(owner);
+        if (next == null) break;
+        owner = next;
+      }
+      result.push({index:index, name:names[index], creator:creator, owner:owner});
+    }
+    return result;
+  }
+
   public static function of(document:Document):Array<TimelineRow> {
     var parents = toolOwners(document);
     var faces = new Map<Int, Array<Int>>();
-    var output = document.displayedFeature();
-    var shape = output == null ? null : output.currentShape();
-    if (shape != null) {
-      var names = shape.elementNames(CadKit.ShapeKind.Face);
-      for (index in 0...names.length) {
-        var maker = document.featureByTag(cadkit.ElementNames.creatorTag(names[index]));
-        if (maker == null) continue;
-        var creator = maker.id.toInt();
-        // A face belongs to the top-level step that contains the feature that made it (sub-steps can nest).
-        var step:Int = creator, hops = 0;
-        while (parents.exists(step) && hops++ < 10000) {
-          var owner:Null<Int> = parents.get(step);
-          if (owner == null) break;
-          step = owner;
-        }
-        var owned = faces.get(step);
-        if (owned == null) {
-          owned = [];
-          faces.set(step, owned);
-        }
-        owned.push(index);
-      }
+    for (face in faceOrigins(document)) {
+      final owned = faces.get(face.owner) ?? [];
+      owned.push(face.index);
+      faces.set(face.owner, owned);
     }
     var rows:Array<TimelineRow> = [];
     for (index in 0...document.featureCount()) {
@@ -69,7 +77,6 @@ class TimelineModel {
     return rows;
   }
 
-  /** The feature id in a face name's leading `f<id>:` tag, or -1. */
   /** A registered type's own row name; otherwise the saved type. */
   static function defaultLabel(feature:Feature):String {
     var type = feature.serializationType();
@@ -81,11 +88,11 @@ class TimelineModel {
    * For every feature that exists only to feed a boolean's second operand, or a union's parts, the first such boolean or union. The walk stops at a
    * boolean: a tool that was itself built by booleans (a body made, then joined) keeps those steps of its own.
    */
-  static function toolOwners(document:Document):Map<Int, Int> {
+  static function toolOwners(document:Document, ?visible:Map<Int, Bool>):Map<Int, Int> {
     var owners = new Map<Int, Int>();
     for (index in 0...document.featureCount()) {
       var feature = document.featureAt(index);
-      if (!feature.active) continue;
+      if (!feature.active || (visible != null && !visible.exists(feature.id.toInt()))) continue;
       // A multi-tool cut's tools are its sub-steps, as a boolean's are.
       var cutAll = (cast cadkit.parametric.features.CutAllFeature:Class<cadkit.parametric.features.CutAllFeature>)
         .downcast(feature);
@@ -131,4 +138,12 @@ class TimelineModel {
     into.set(id, true);
     for (dependency in feature.dependencyFeatures()) if (dependency.active) collect(dependency, into);
   }
+}
+
+/** The original maker and the operation that used it on the displayed solid. */
+typedef FaceOrigin = {
+  final index:Int;
+  final name:String;
+  final creator:Int;
+  final owner:Int;
 }
