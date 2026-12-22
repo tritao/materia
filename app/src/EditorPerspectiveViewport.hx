@@ -626,6 +626,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
   var navigationPointer:Null<Int> = null;
   var navigationMode:Int = 0;
+  var movingPartSketch:Null<PartSketch>;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
   var orbitPivot:Null<Array<Float>> = null;
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
@@ -1535,6 +1536,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function releaseNavigation():Null<PerspectivePointer> {
+    movingPartSketch?.cancelMove();
+    movingPartSketch = null;
     var pointer = navigationPointer;
     var wasOrbiting = orbiting();
     navigationPointer = null;
@@ -2224,7 +2227,14 @@ class EditorPerspectiveViewport implements View implements Observable {
         }
         if (highlighted) canvas.strokeTransient(deleting.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
         if (visible) canvas.strokeTransient(outline.build(), Color.rgba(0.12, 0.32, 0.72, 0.9), 1.5);
-        if (dimensions.tool != "select") paintSketchPreview(canvas, dimensions.preview(), project);
+        if (dimensions.tool == "move") {
+          final pose = dimensions.pose();
+          for (id in dimensions.pointIds) {
+            final at = project(pose.x(id), pose.y(id));
+            if (at != null) canvas.fillRect(new Rect(at.x - 4, at.y - 4, 8, 8),
+              dimensions.fixedIds.contains(id) ? Color.rgba(0.9, 0.41, 0.08, 1) : Color.rgba(0.09, 0.29, 0.77, 1));
+          }
+        } else if (dimensions.tool != "select") paintSketchPreview(canvas, dimensions.preview(), project);
       }
       return;
     }
@@ -2591,12 +2601,42 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (part == null || sketch == null || sketch.tool == "select" || !editingEnabled()) return false;
     final at = app.editor.SketchViewportInput.toSketch(sketch.space, camera, event.localX, event.localY,
       viewportWidth, viewportHeight);
-    if (at != null) sketch.point(part, at.x, at.y, at.pixel, move, event.modifiers.contains(UiModifier.Control));
+    if (sketch.tool == "move") {
+      if (!move && at != null && sketch.beginMove(part, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift))) {
+        movingPartSketch = sketch;
+        navigationPointer = event.pointerId;
+        navigationMode = 10;
+        pointerStartX = event.x;
+        pointerStartY = event.y;
+        pointerMoved = false;
+        event.capturePointer();
+      }
+    } else if (at != null) sketch.point(part, at.x, at.y, at.pixel, move, event.modifiers.contains(UiModifier.Control));
     sketchDragRevision++;
     host.requestFrame();
     event.preventDefault();
     event.stopPropagation();
     return true;
+  }
+
+  function movePartSketch(event:UiEvent, finish:Bool):Void {
+    final sketch = movingPartSketch;
+    final part = scene.part;
+    if (finish) movingPartSketch = null;
+    if (sketch == null) return;
+    if (Math.abs(event.x - pointerStartX) >= 3 || Math.abs(event.y - pointerStartY) >= 3) pointerMoved = true;
+    final at = app.editor.SketchViewportInput.toSketch(sketch.space, camera, event.localX, event.localY,
+      viewportWidth, viewportHeight);
+    if (part == null || part.activeSketch != sketch || !editingEnabled() || event.kind == UiEventKind.PointerCancel) {
+      sketch.cancelMove();
+    } else if (at != null && pointerMoved) {
+      sketch.updateMove(at.x, at.y);
+      if (finish) sketch.finishMove(part);
+    } else if (finish) sketch.cancelMove();
+    sketchDragRevision++;
+    host.requestFrame();
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function installNavigation(node:RenderNode):Void {
@@ -2813,6 +2853,10 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       if (event.pointerId != navigationPointer) return;
+      if (navigationMode == 10) {
+        movePartSketch(event, false);
+        return;
+      }
       if (navigationMode == 9) {
         if (!editingEnabled()) {
           finishPresentationOffsetEdit(false);
@@ -2893,7 +2937,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
-      if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
+      if (navigationMode == 10) movePartSketch(event, true);
+      else if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
       else if (navigationMode == 3 && objectDrag != null) {
         if (event.kind == UiEventKind.PointerUp) objectDrag.commit();
         else objectDrag.cancel();
@@ -2987,6 +3032,15 @@ class EditorPerspectiveViewport implements View implements Observable {
       clearFlyKeys();
     });
     node.on(UiEventKind.KeyDown, (event:UiEvent) -> {
+      if (event.key == UiKey.Escape && movingPartSketch != null) {
+        releaseNavigation();
+        event.cancelPointerCapture();
+        sketchDragRevision++;
+        host.requestFrame();
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.key == UiKey.Escape && extrusionPick != null) {
         cancelExtrusionPick();
         event.preventDefault();

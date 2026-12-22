@@ -586,6 +586,80 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
+  static function sketchMoves(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part host");
+    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
+    function draw(tool:String, x:Float, y:Float, u:Float, v:Float):Void {
+      final view = active();
+      view.choose(tool);
+      view.point(part, x, y, 0.1, false);
+      view.point(part, u, v, 0.1, false);
+      check(active() != view, tool + " failed: " + view.error);
+    }
+    function start(x:Float, y:Float, shift:Bool):PartSketch {
+      final view = active();
+      view.choose("move");
+      check(view.beginMove(part, x, y, 0.1, shift), "pick move target: " + view.error);
+      return view;
+    }
+    final original = part.current.source;
+    final held = start(-60, -20, false);
+    held.updateMove(-54, -16);
+    held.finishMove(part);
+    check(part.current.source == original && !session.document.canUndo, "driving reach remains locked");
+    draw("guide", -40, -8, -30, 0);
+    draw("circle", -30, 0, -26, 0);
+    final before = part.current.source;
+    final view = active();
+    view.choose("move");
+    check(!view.beginMove(part, -30, 0, 0.1, false), "fixed anchor requires explicit gesture");
+    final drag = start(-30, 0, true);
+    drag.updateMove(-27, 4);
+    near(drag.pose().x("d1"), -27, "shared center previews: " + drag.error);
+    check(part.current.source == before, "preview leaves source intact");
+    drag.cancelMove();
+    near(view.pose().x("d1"), -30, "cancel restores solution");
+    final guide = start(-35, -4, true);
+    guide.updateMove(-33, -2);
+    guide.updateMove(-32, 0);
+    guide.finishMove(part);
+    check(active() != guide, "translate guide: " + guide.error);
+    near(active().pose().x("d0"), -37, "first guide endpoint");
+    near(active().pose().y("d1"), 4, "circle center follows guide");
+    final after = part.current.source;
+    check(after.indexOf("x = -56mm") >= 0 && after.indexOf('center = "d1"') >= 0, "untouched seeds and identity");
+    check(session.document.undo() && part.current.source == before, "one undo for full drag");
+    check(session.document.redo() && part.current.source == after, "redo exact drag");
+    check(session.document.undo() && session.document.undo() && session.document.undo(), "reset moves");
+    draw("guide", -40, -20, -35, 0);
+    final slide = start(-40, -20, false);
+    slide.updateMove(-35, -15);
+    near(slide.pose().y("d0"), -20, "on-curve target stays constrained");
+    near(slide.pose().x("d0"), -35, "slide along line: " + slide.error);
+    slide.finishMove(part);
+    check(active() != slide && part.current.source.indexOf("pointOn #") >= 0, "persist slide: " + slide.error);
+    final path = std.process.Environment.temporaryDirectory().join("drag-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final protectedSource = original.replace("    point #10", '    point #d1 { x = -30mm - 5mm y = 0mm }\n'
+      + '    line #d2 { start = "11" end = "d1" construction = true }\n'
+      + '    fixed #d3 { point = "d1" }\n    point #10');
+    Files.writeText(path, protectedSource).unwrap();
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing formula part");
+    final formula = loaded.activeSketch ?? throw new Exception("Missing formula sketch");
+    check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
+    formula.choose("move");
+    check(formula.beginMove(loaded, -35, 0, 0.1, true), "pick formula anchor");
+    formula.updateMove(-32, 4);
+    formula.finishMove(loaded);
+    check(formula.error.indexOf("expression") >= 0 && loaded.current.source == protectedSource
+      && !session.isDirty() && !session.document.canUndo,
+      "formula move stays atomic: " + formula.error);
+  }
+
   static function sketchRelationships(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -741,6 +815,7 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    sketchMoves(root);
     desktopPart(root);
     testLug(root);
     testSketchInput(root);

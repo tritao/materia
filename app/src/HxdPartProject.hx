@@ -4,6 +4,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import std.expression.Value;
+import cadkit.parametric.HxdSketchMove;
 
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxdPartProject implements std.Observable {
@@ -114,11 +115,21 @@ class HxdPartProject implements std.Observable {
     return publish("Delete sketch geometry", plan.after);
   }
 
-  function publish(label:String, after:String):Result<Bool, String> {
+  public function moveSketch(view:PartSketch, move:HxdSketchMove):Result<Bool, String> {
+    final part = current.partDocument;
+    if (part == null || activeSketch != view || view.movement != move) return Err("The sketch changed while moving");
+    final after = try move.source(part);
+    return publish("Move sketch geometry", after, move);
+  }
+
+  function publish(label:String, after:String, ?preview:HxdSketchMove):Result<Bool, String> {
     final before = current.source;
     if (before == after) return Ok(false);
     try {
-      final accepted = edits.apply(label, () -> install(after), () -> install(before),
+      final accepted = edits.apply(label, () -> {
+        install(after, preview);
+        preview = null; // Undo history retains source snapshots only.
+      }, () -> install(before),
         (before.length + after.length) * 2);
       return accepted ? Ok(true) : Err("Part edit exceeds the undo history budget");
     } catch (failure:Exception) {
@@ -126,9 +137,14 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  function install(source:String):Void {
+  function install(source:String, ?move:HxdSketchMove):Void {
     final next = HxdDocumentSession.openPart(source).unwrap();
     try {
+      if (move != null) {
+        final view = activeSketch ?? throw new Exception("Missing active sketch");
+        final actual = solvedFeature(next, view.id)?.solvedSketch();
+        if (actual == null || !move.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
+      }
       final preview = project(next, revision + 1, activeSketch?.id);
       scene.replacePartGeometry(preview.item, preview.meshes);
       activeSketch?.close();

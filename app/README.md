@@ -149,13 +149,23 @@ profile and leaves the document history unchanged.
 - **Rectangle** takes two opposite corners in the selected sketch plane.
 - **Guide** adds a dashed construction line. Its points can drive profiles
   without adding a contour to the extrusion.
+- **Move** shows sketch points. Drag a blue point or a dashed guide. The
+  solver keeps driving dimensions and curve attachments in effect. Orange
+  points are fixed. Hold **Shift** when starting the drag to reposition their
+  literal coordinates while keeping the fixed constraints. A guide pulls both
+  endpoints, so a locked endpoint can act as a pivot.
 - **Delete** previews a whole closed contour or one guide in red. Review the
   counts and choose **Confirm delete**. Shared points survive. A dependent
   constraint, an ambiguous junction or the last contour can block deletion.
 - **Escape** or **Cancel** discards the preview. Each successful drawing or
   confirmed deletion regenerates the part in one undo step.
 
-Hold **Ctrl** during a click to bypass snapping. Guide endpoints, rectangle
+While dragging, the sketch overlay previews the solution over the original
+solid. Release to regenerate the solid in one undo step. Escape cancels the
+drag. Materia rejects a move if it would replace a coordinate formula or
+if the saved sketch cannot reproduce the preview.
+
+Hold **Ctrl** during a drawing click to bypass snapping. Guide endpoints, rectangle
 corners and circle centers reuse existing points or acquire midpoint and
 point-on-curve constraints. Alignment helps place a point without binding it.
 A rim click on an existing point drives the circle through it. Other rim clicks

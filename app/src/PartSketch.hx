@@ -19,6 +19,9 @@ class PartSketch implements std.Observable {
   public var error(default, null):String = "";
   public final entities:Array<cadkit.sketch.SketchEntity>;
   public final hasGuides:Bool;
+  public final pointIds:Array<String>;
+  public final fixedIds:Array<String>;
+  public var movement(default, null):Null<cadkit.parametric.HxdSketchMove>;
   public var removal(default, null):Null<HxdProfileDelete>;
   public var snapHint(default, null):String = "";
   var anchor:Null<SketchSnap>;
@@ -32,6 +35,8 @@ class PartSketch implements std.Observable {
     this.revision = revision;
     sketch = feature.sketch();
     entities = sketch.entities();
+    pointIds = [for (p in sketch.points()) p.id];
+    fixedIds = [for (c in sketch.constraints()) if (c.kind == "fixed") c.first];
     hasGuides = entities.filter(e -> e.construction).length > 0;
     solved = feature.solvedSketch() ?? throw new Exception("Unsolved sketch");
     final plane = sketch.plane;
@@ -44,19 +49,74 @@ class PartSketch implements std.Observable {
   public var started(default, null):Bool = false;
 
   public function choose(name:String):Void {
+    cancelMove();
     editor.endDimensionEdit();
     switch name {
       case "circle": editor.setTool(new cadkit.sketch.edit.CircleTool());
       case "rectangle": editor.setTool(new cadkit.sketch.edit.RectangleTool());
       default: editor.setTool(new cadkit.sketch.edit.SelectTool());
     }
-    tool = name == "guide" || name == "delete" ? name : editor.tool().name();
+    tool = name == "guide" || name == "delete" || name == "move" ? name : editor.tool().name();
     started = false;
     error = "";
     snapHint = "";
     removal = null;
     anchor = null;
     guidePreview = new SketchPreview();
+  }
+
+  public function pose():SolvedSketch return movement?.pose ?? solved;
+
+  public function beginMove(part:HxdPartProject, x:Float, y:Float, pixel:Float, shift:Bool):Bool {
+    if (tool != "move" || part.activeSketch != this || revision != part.revision) return false;
+    cancelMove();
+    error = "";
+    final hit = editor.picker()?.pick(x, y, pixel);
+    if (hit == null) return false;
+    var ids = [hit.id];
+    if (hit.kind != "point") {
+      final edge = entities.find(e -> e.id == hit.id);
+      if (edge == null || !edge.construction) {
+        error = "Pick a point or a dashed guide";
+        return false;
+      }
+      ids = edge.pointIds();
+    }
+    try {
+      movement = new cadkit.parametric.HxdSketchMove(sketch, solved, ids, x, y, shift);
+      return true;
+    } catch (failure:Exception) {
+      error = failure.message;
+      return false;
+    }
+  }
+
+  public function updateMove(x:Float, y:Float):Void {
+    final move = movement;
+    if (move == null) return;
+    curves = null;
+    error = "";
+    try {
+      move.update(x, y);
+    } catch (failure:Exception) {
+      error = failure.message;
+    }
+  }
+
+  public function cancelMove():Void {
+    movement = null;
+    curves = null;
+  }
+
+  public function finishMove(part:HxdPartProject):Void {
+    final move = movement;
+    if (move != null && move.pose != null && part.activeSketch == this && revision == part.revision) {
+      switch part.moveSketch(this, move) {
+        case Ok(_):
+        case Err(reason): error = reason;
+      }
+    }
+    cancelMove();
   }
 
   public function preview():SketchPreview return tool == "guide" ? guidePreview : editor.preview();
@@ -109,7 +169,7 @@ class PartSketch implements std.Observable {
   }
 
   public function point(part:HxdPartProject, x:Float, y:Float, pixel:Float, move:Bool, ctrl:Bool = false):Void {
-    if (part.activeSketch != this || tool == "select") return;
+    if (part.activeSketch != this || tool == "select" || tool == "move") return;
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(pixel) || pixel <= 0) return;
     final event = new cadkit.sketch.edit.SketchPointerEvent(x, y, pixel, false, ctrl);
     try {
@@ -149,17 +209,20 @@ class PartSketch implements std.Observable {
   /** The source plane can be behind the solid. Show its solved boundary while placing new profiles. */
   public function outline():Array<Array<Float>> {
     if (curves == null) {
-      final geometry = cadkit.sketch.SketchGeometry.build(sketch, solved);
+      final geometry = cadkit.sketch.SketchGeometry.build(sketch, pose());
       defer geometry.close();
       curves = geometry.polylines(0.02 / space.millimetresPerUnit);
     }
     return curves;
   }
 
-  public function close():Void editor.close();
+  public function close():Void {
+    cancelMove();
+    editor.close();
+  }
 
   public function annotations(pixel:Float):Array<SketchAnnotation>
-    return SketchAnnotations.compute(sketch, solved, pixel).filter(a -> a.dimension);
+    return SketchAnnotations.compute(sketch, pose(), pixel).filter(a -> a.dimension);
 
   public function begin(part:HxdPartProject, constraint:String):Bool {
     if (tool != "select" || part.activeSketch != this || revision != part.revision || part.current.inspectorRow(constraint, "length")?.isEditableLiteral != true)

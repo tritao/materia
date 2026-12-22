@@ -92,7 +92,7 @@ import haxeon.ui.widgets.text.Text;
         }
         rows.push(new Keyed("tools", new Row([tool("circle", "Circle"), tool("rectangle", "Rectangle")],
           ReferenceEditorApp.actionRowStyle())));
-        rows.push(new Keyed("geometry", new Row([tool("guide", "Guide"), tool("delete", "Delete")],
+        rows.push(new Keyed("geometry", new Row([tool("guide", "Guide"), tool("move", "Move"), tool("delete", "Delete")],
           ReferenceEditorApp.actionRowStyle())));
         if (sketch.tool != "select") {
           final plan = sketch.removal;
@@ -100,12 +100,15 @@ import haxeon.ui.widgets.text.Text;
           final hint = switch sketch.tool {
             case "delete": plan == null ? "Pick a contour or guide" :
               count(plan.edges.length, "curve") + ", " + count(plan.points.length, "point") + ", " + count(plan.constraints.length, "constraint");
+            case "move": "Drag a point or dashed guide";
             case "guide": sketch.started ? "Click the end" : "Click the start";
             case "circle": sketch.started ? "Click the rim" : "Click the center";
             default: sketch.started ? "Click the opposite corner" : "Click the first corner";
           };
           rows.push(new Keyed("hint", new Text(hint)));
-          if (sketch.tool != "delete")
+          if (sketch.tool == "move")
+            rows.push(new Keyed("fixed", new Text("Shift-drag to move fixed anchors")));
+          else if (sketch.tool != "delete")
             rows.push(new Keyed("snap", new Text((sketch.snapHint == "" ? "Snap" : sketch.snapHint) + " · Ctrl to bypass")));
           if (plan != null) rows.push(new Keyed("confirm", new Button("Confirm delete", null, () -> {
             sketch.confirm(part);
