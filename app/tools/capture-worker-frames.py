@@ -67,7 +67,7 @@ def main():
     parser.add_argument("--columns", type=int, default=2)
     arguments = parser.parse_args()
     if not APP.exists():
-        sys.exit("build the app first: ./haxeon/scripts/haxeon build --project=app/haxeon.json")
+        sys.exit("build the app first: ./haxeon/scripts/haxeon build --project=app/haxeon.toml")
     moments = [value.strip() for value in arguments.seconds.split(",") if value.strip()]
     crop = tuple(int(part) for part in arguments.crop.split(",")) if arguments.crop else None
     if crop is not None and len(crop) != 4:

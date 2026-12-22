@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "picker",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.json"
+		"manifest": "haxeon.toml"
 	},
 	"dynamicParts": [
 		"box0",

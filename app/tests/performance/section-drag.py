@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Matched AP9 editor captures; GPU cost is independent of X11 frame pacing.
 
-Builds app/tests/performance/haxeon.json and runs each capture from its launch plan (or from a plan given
+Builds app/tests/performance/haxeon.toml and runs each capture from its launch plan (or from a plan given
 with --launch-plan). Run from any working directory. The diagnostic switches affect only this process, and no project
 is saved.
 """
@@ -63,7 +63,7 @@ def main():
         plan = haxeon_launch.read_launch_plan(options.launch_plan)
     else:
         with (options.output / "build.log").open("w") as log:
-            plan = haxeon_launch.launch_plan(ROOT / "app/tests/performance/haxeon.json", log=log,
+            plan = haxeon_launch.launch_plan(ROOT / "app/tests/performance/haxeon.toml", log=log,
                                              keep=options.output / "launch-plan.json")
     environment = plan.environment()
     environment["NK_SCENE_GPU_TIMING_INTERVAL"] = "1"

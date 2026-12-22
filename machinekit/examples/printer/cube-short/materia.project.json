@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "CoreXY 3D printer, calibration cube, short",
 	"defaultEntrypoint": "cube-short",
-	"build": { "system": "haxeon", "manifest": "../haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "../haxeon.toml" },
 	"entrypoints": {
 		"cube-short": {
 			"kind": "cad-preview",

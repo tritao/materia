@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prints the Haxeon compiler arguments for the editor's browser guest, one per line.
 
-The desktop build gets these from `haxeon build`, which resolves app/haxeon.json's
+The desktop build gets these from `haxeon build`, which resolves app/haxeon.toml's
 package graph. Native providers cannot target wasm32 yet, so the browser build walks
 the same manifests here: every package's source roots and sources, the package roots
 of scoped packages, and its FFI interfaces and projections. Interfaces are portable, so the guest

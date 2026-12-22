@@ -36,7 +36,7 @@ fi
 export HAXEON_COMPILER_SERVER=0
 export SHEET_ROUTER_PLANNER_SAMPLE="$router_sampler"
 run_heavy --mem 6G --need 1G --label router-atc-build haxeon/scripts/haxeon build --compiler-only \
-  --project machinekit/examples/sheet-router/haxeon.checks.json --output "$router_output/full.hl"
+  --project machinekit/examples/sheet-router/haxeon.checks.toml --output "$router_output/full.hl"
 export LD_LIBRARY_PATH="$router_repo/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"

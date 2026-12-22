@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Robot welder, tube post",
 	"defaultEntrypoint": "cell",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"entrypoints": {
 		"cell": {
 			"kind": "cad-preview",

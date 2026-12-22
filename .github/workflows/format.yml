@@ -5,7 +5,6 @@ on:
     paths:
       - "**/*.hx"
       - "**/*haxeon*.toml"
-      - "**/*haxeon*.json"
       - "materia.workspace.json"
       - "tools/check-layering.py"
       - "tools/check-no-haxe-compat.py"
@@ -17,7 +16,6 @@ on:
     paths:
       - "**/*.hx"
       - "**/*haxeon*.toml"
-      - "**/*haxeon*.json"
       - "materia.workspace.json"
       - "tools/check-layering.py"
       - "tools/check-no-haxe-compat.py"
@@ -26,7 +24,7 @@ on:
       - ".github/workflows/format.yml"
       - ".github/actions/setup-haxeon/**"
 
-# Each file is checked with its project's style: the `format` section of the nearest haxeon.json above it that has one.
+# Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
 jobs:
   layering:
     runs-on: ubuntu-latest

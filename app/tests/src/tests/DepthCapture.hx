@@ -37,7 +37,7 @@ import std.bytes.Bytes;
  * Exits non-zero when the focus step exceeds --max-focus-step-px (default the
  * camera's own target) or, if given, the largest step exceeds --max-step-px.
  *
- *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/haxeon.depth-capture.json -- \
+ *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/haxeon.depth-capture.toml -- \
  *     --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [editor launch args]
  */
 @:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {

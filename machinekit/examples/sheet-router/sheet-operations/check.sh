@@ -16,8 +16,8 @@ run_heavy() {
   fi
 }
 export HAXEON_COMPILER_SERVER=0
-run_heavy --mem 3G --need 1G --label router-sheet-cam-build haxeon/scripts/haxeon build --compiler-only --project camkit/tests/haxeon.json
-run_heavy --mem 6G --need 1G --label router-sheet-cabinet-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.json --output build/sheet-router-work/sr11/checks.hl
+run_heavy --mem 3G --need 1G --label router-sheet-cam-build haxeon/scripts/haxeon build --compiler-only --project camkit/tests/haxeon.toml
+run_heavy --mem 6G --need 1G --label router-sheet-cabinet-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.toml --output build/sheet-router-work/sr11/checks.hl
 export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_repo/build/sheet-router-work/sr9/compact:$router_repo/stockkit/tests/build/host/native/stockkit${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"

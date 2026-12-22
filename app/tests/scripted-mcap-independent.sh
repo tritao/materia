@@ -4,7 +4,7 @@ set -euo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo_dir"
 output=$(MATERIA_KEEP_SCRIPT_MCAP=1 "$repo_dir/haxeon/scripts/haxeon" run \
-  --project "$repo_dir/app/tests/haxeon.json")
+  --project "$repo_dir/app/tests/haxeon.toml")
 printf '%s\n' "$output"
 fixture=$(printf '%s\n' "$output" | sed -n 's/^Materia scripted MCAP fixture: //p' | tail -1)
 if [[ "$fixture" != /* ]]; then fixture="$repo_dir/app/tests/$fixture"; fi

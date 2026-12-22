@@ -22,7 +22,7 @@ for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
 done
 export LD_PRELOAD="$router_repo/build/sheet-router-work/sr9/compact/libstockkit_core.so"
 mkdir -p build/sheet-router-work/sr13
-run_heavy --mem 6G --need 1G --label router-checks-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.json --output build/sheet-router-work/sr13/checks.hl
+run_heavy --mem 6G --need 1G --label router-checks-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.toml --output build/sheet-router-work/sr13/checks.hl
 for router_case in cutting sizing force-vacuum force-sheet; do
  if [[ "$router_case" == sizing ]]; then export SHEET_ROUTER_SIZING_OUTPUT=build/sheet-router-work/sr13/sizing; fi
  case "$router_case" in

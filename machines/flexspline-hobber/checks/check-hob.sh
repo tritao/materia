@@ -12,7 +12,7 @@ for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$pro
 export HAXEON_COMPILER_SERVER=0
 ulimit -s 65536
 mkdir -p "$hob_evidence"
-./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json > "$hob_evidence/build.log" 2>&1
+./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.toml > "$hob_evidence/build.log" 2>&1
 ./haxeon/out/sdk/bin/hl machines/flexspline-hobber/tests/build/host/main.hl --only HobberPartTests > "$hob_evidence/parts.log" 2>&1
 ./haxeon/out/sdk/bin/hl machines/flexspline-hobber/tests/build/host/main.hl hob-mesh > "$hob_evidence/mesh.log" 2>&1
 args=(hob-detail short keyed two-start rake)

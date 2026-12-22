@@ -1,7 +1,7 @@
 # The editor's Linux runner (haxeon/docs/design/PROJECT_BUILDS.md). What the app is (its module, its native packages, its name
 # and identifier) comes from the fragment `haxeon build` generates; this file holds the platform glue only.
 #
-#   haxeon build --project app/haxeon.json [--build-mode release]
+#   haxeon build --project app/haxeon.toml [--build-mode release]
 #                                     generates the fragment, then builds this project into app/build/linux/app/
 #   cmake -S app/linux -B app/build/linux && cmake --build app/build/linux
 #                                     builds it without haxeon, once a build has generated the fragment

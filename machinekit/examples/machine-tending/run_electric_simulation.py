@@ -67,7 +67,7 @@ def main():
     native = REPO / 'app/build/host/native/app'
     required = ['libnativekit_scene.so', 'libnativekit_sim_core.so', 'libnativekit_sim_mujoco.so', 'librobotkit_runtime.so']
     if not all((native / name).exists() for name in required):
-        raise RuntimeError('Build Materia native simulation libraries first with haxeon build --project=app/haxeon.json')
+        raise RuntimeError('Build Materia native simulation libraries first with haxeon build --project=app/haxeon.toml')
     build = native / 'cmake-ninja'
     if not build.exists():
         build = native / 'cmake'
@@ -78,7 +78,7 @@ def main():
     env = os.environ.copy()
     env['LD_LIBRARY_PATH'] = str(native) + ':' + env.get('LD_LIBRARY_PATH', '')
     target = 'TendingElectricGripperPhysicsChecks' if args.gripper_check else 'TendingElectricServoPhysicsChecks' if args.servo_check else 'TendingElectricPhysicsPlayback'
-    command = [str(REPO / 'haxeon/scripts/haxeon'), 'run', '--project=machinekit/examples/machine-tending/haxeon.checks.json', '--', '--only', target]
+    command = [str(REPO / 'haxeon/scripts/haxeon'), 'run', '--project=machinekit/examples/machine-tending/haxeon.checks.toml', '--', '--only', target]
     app_args = []
     if args.clearance_first:
         app_args.append('--clearance-first')

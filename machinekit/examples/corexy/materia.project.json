@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "CoreXY pen plotter",
 	"defaultEntrypoint": "plotter",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"entrypoints": {
 		"plotter": {
 			"kind": "cad-preview",

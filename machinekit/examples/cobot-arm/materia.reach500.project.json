@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "reach500",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.json"
+		"manifest": "haxeon.toml"
 	},
 	"entrypoints": {
 		"reach500": {

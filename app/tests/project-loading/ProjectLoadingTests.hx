@@ -66,24 +66,24 @@ class ProjectLoadingTests {
    * MATERIA_IDENTITY_OUT. Built as a program of its own, its entry runs the preview (nativeIdentityTracksBuild).
    */
   static function kernelFixture(root:String, installation:String):String {
-    var config = std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
-      new std.json.JsonField("entry", std.json.JsonValue.Text("KernelPreview")),
-      new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
-      new std.json.JsonField("target", std.json.JsonValue.Text("host")),
-      new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("name", std.json.JsonValue.Text("kernel-cache-fixture"))
+    var config = std.toml.TomlTable.of([
+      new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+      new std.toml.TomlField("entry", std.toml.TomlValue.String("KernelPreview")),
+      new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+      new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+      new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+        new std.toml.TomlField("name", std.toml.TomlValue.String("kernel-cache-fixture"))
       ]))),
-      new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+      new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+        new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
         ]))),
-        new std.json.JsonField("cadkit", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/cadkit"))
+        new std.toml.TomlField("cadkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/cadkit"))
         ])))
       ])))
-    ]));
-    std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
+    ]);
+    std.fs.Files.writeText(root + "/haxeon.toml", std.toml.Toml.stringify(config)).unwrap();
     std.fs.Files.writeText(root + "/KernelPreview.hx",
       'import std.bytes.Bytes;\nimport materia.project.SceneArtifact;\n'
       + 'class KernelPreview { static function main():Void preview();\n'
@@ -113,7 +113,7 @@ class ProjectLoadingTests {
       new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
       new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
-        new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+        new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.toml"))
       ]))),
       new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("preview", entry)
@@ -263,20 +263,20 @@ class ProjectLoadingTests {
     var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config = std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
-        new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
-        new std.json.JsonField("target", std.json.JsonValue.Text("host")),
-        new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("name", std.json.JsonValue.Text("reads-fixture"))
+      var config = std.toml.TomlTable.of([
+        new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+        new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+        new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+        new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("name", std.toml.TomlValue.String("reads-fixture"))
         ]))),
-        new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
-            new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+        new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
           ])))
         ])))
-      ]));
-      std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
+      ]);
+      std.fs.Files.writeText(root + "/haxeon.toml", std.toml.Toml.stringify(config)).unwrap();
       var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
       std.fs.Files.writeText(counter, "").unwrap();
       std.fs.Files.writeText(data, "one").unwrap();
@@ -311,7 +311,7 @@ class ProjectLoadingTests {
         new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
         new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
-          new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+          new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.toml"))
         ]))),
         new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("preview", entry)
@@ -459,20 +459,20 @@ class ProjectLoadingTests {
     var previousCache = std.process.Environment.variable("XDG_CACHE_HOME");
     std.process.Environment.setVariable("XDG_CACHE_HOME", root + "/cache");
     try {
-      var config = std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("version", std.json.JsonValue.Integer(std.Int64.ofInt(1))),
-        new std.json.JsonField("sourceRoots", std.json.JsonValue.List([std.json.JsonValue.Text(".")])),
-        new std.json.JsonField("target", std.json.JsonValue.Text("host")),
-        new std.json.JsonField("package", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("name", std.json.JsonValue.Text("loading-fixture"))
+      var config = std.toml.TomlTable.of([
+        new std.toml.TomlField("version", std.toml.TomlValue.Integer(std.Int64.ofInt(1))),
+        new std.toml.TomlField("sourceRoots", std.toml.TomlValue.Array([std.toml.TomlValue.String(".")])),
+        new std.toml.TomlField("target", std.toml.TomlValue.String("host")),
+        new std.toml.TomlField("package", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("name", std.toml.TomlValue.String("loading-fixture"))
         ]))),
-        new std.json.JsonField("dependencies", std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("projectkit", std.json.JsonValue.Object(std.json.JsonObject.of([
-            new std.json.JsonField("path", std.json.JsonValue.Text(installation + "/projectkit"))
+        new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+          new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
+            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
           ])))
         ])))
-      ]));
-      std.fs.Files.writeText(root + "/haxeon.json", std.json.Json.print(config)).unwrap();
+      ]);
+      std.fs.Files.writeText(root + "/haxeon.toml", std.toml.Toml.stringify(config)).unwrap();
       var data = root + "/input.txt", counter = root + "/runs.txt";
       std.fs.Files.writeText(data, "first").unwrap();
       std.fs.Files.writeText(counter, "").unwrap();
@@ -506,7 +506,7 @@ class ProjectLoadingTests {
           new std.json.JsonField("defaultEntrypoint", std.json.JsonValue.Text("preview")),
           new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
             new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
-            new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.json"))
+            new std.json.JsonField("manifest", std.json.JsonValue.Text("haxeon.toml"))
           ]))),
           new std.json.JsonField("entrypoints", std.json.JsonValue.Object(std.json.JsonObject.of([
             new std.json.JsonField("preview", std.json.JsonValue.Object(std.json.JsonObject.of(entryFields)))
@@ -696,7 +696,7 @@ class ProjectLoadingTests {
       check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
       std.fs.Files.writeText(manifest, '{"format":"materia.project","version":1,"defaultEntrypoint":"preview",'
-        + '"build":{"system":"haxeon","manifest":"haxeon.json"},"entrypoints":{'
+        + '"build":{"system":"haxeon","manifest":"haxeon.toml"},"entrypoints":{'
         + '"preview":{"kind":"cad-preview","module":"LoadingPreview","function":"preview","cache":{}},'
         + '"alternate":{"kind":"cad-preview","module":"LoadingPreview","function":"alternate","cache":{}}},'
         + '"defaultVariant":"main","variants":['

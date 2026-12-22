@@ -42,12 +42,12 @@ CADKIT_BUILD_ROOT="$build_root/cad" ROBOTKIT_BUILD_ROOT="$build_root/native" rob
 fi
 
 if [[ "$stage" == all || "$stage" == consumers ]]; then
-haxeon/scripts/haxeon run --project robotkit/robotd/haxeon.json -- --in-memory
-haxeon/scripts/haxeon run --project tools/humanoid/tests/haxeon.json
-haxeon/scripts/haxeon run --project machinekit/examples/robot-welder/haxeon.json
+haxeon/scripts/haxeon run --project robotkit/robotd/haxeon.toml -- --in-memory
+haxeon/scripts/haxeon run --project tools/humanoid/tests/haxeon.toml
+haxeon/scripts/haxeon run --project machinekit/examples/robot-welder/haxeon.toml
 # VisionKit's RobotKit perception tests are in no workspace project.
-haxeon/scripts/haxeon run --project visionkit/tests/haxeon-robotkit.json
-haxeon/scripts/haxeon build --project app/haxeon.json
+haxeon/scripts/haxeon run --project visionkit/tests/haxeon-robotkit.toml
+haxeon/scripts/haxeon build --project app/haxeon.toml
 app/run-built.sh --snapshot --worker-demo=rack-to-table --worker-demo-step=1000 \
     > "$build_root/worker-demo.log"
 python3 - "$build_root/worker-demo.log" <<'PY'

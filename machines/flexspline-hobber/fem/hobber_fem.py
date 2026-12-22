@@ -2,7 +2,7 @@
 """Hobber FE checks: hand estimate vs finite element for the B motor cradle, the X carriage and the Z saddle (FRAME_PLAN.md).
 
 Pipeline (all under the shared heavy-run queue; see README in the FRAME_PLAN log line):
-  1. export     haxeon run --project fem/haxeon.json -- <dir>        STEP of the four parts + masses and centres (HobberFemExport.hx)
+  1. export     haxeon run --project fem/haxeon.toml -- <dir>        STEP of the four parts + masses and centres (HobberFemExport.hx)
   2. cradle     python3 cradle_fem.py <dir> results/cradle-medium.json medium   (also `foot`, `fine`)
   3. carriage   python3 carriage_fem.py <dir> results/carriage.json 10
   4. saddle     python3 saddle_fem.py <dir> results/saddle.json 14 10

@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Enclosure kit",
   "defaultEntrypoint": "enclosure",
-  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "build": {"system": "haxeon", "manifest": "haxeon.toml"},
   "entrypoints": {
     "enclosure": {"kind": "cad-preview", "module": "EnclosureKitPreview", "function": "preview",
       "cache": {}}

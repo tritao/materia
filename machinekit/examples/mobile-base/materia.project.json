@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Mobile base",
 	"defaultEntrypoint": "cell",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"dynamicParts": ["workpiece"],
 	"entrypoints": {
 		"cell": {

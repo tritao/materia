@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "registered",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.json"
+		"manifest": "haxeon.toml"
 	},
 	"entrypoints": {
 		"registered": {

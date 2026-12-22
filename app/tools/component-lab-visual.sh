@@ -21,7 +21,7 @@ stories=(
 capture_story() {
 	local story=$1
 	local name=${story//\//-}
-	"$repo_dir/haxeon/scripts/haxeon" run --project "$app_dir/haxeon.json" -- \
+	"$repo_dir/haxeon/scripts/haxeon" run --project "$app_dir/haxeon.toml" -- \
 		--story="$story" --capture-dir="$artifacts/$name" --frames=3
 }
 

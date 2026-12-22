@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Jog pendant",
   "defaultEntrypoint": "pendant",
-  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "build": {"system": "haxeon", "manifest": "haxeon.toml"},
   "entrypoints": {
     "pendant": {"kind": "cad-preview", "documentInput": true, "reconcilesSavedRecipe": true, "module": "PendantPreview", "function": "preview",
       "cache": {}}

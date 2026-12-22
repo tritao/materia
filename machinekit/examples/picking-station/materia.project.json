@@ -3,11 +3,11 @@
 	"version": 1,
 	"name": "Virtual picking station",
 	"defaultEntrypoint": "station",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"uiExtension": {
 		"kind": "haxeon-command",
 		"protocol": "materia.project-ui.v1",
-		"manifest": "haxeon.json",
+		"manifest": "haxeon.toml",
 		"command": "ui-extension"
 	},
 	"entrypoints": {

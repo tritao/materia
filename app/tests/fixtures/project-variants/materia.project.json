@@ -6,7 +6,7 @@
   "defaultVariant": "small",
   "build": {
     "system": "haxeon",
-    "manifest": "haxeon.json"
+    "manifest": "haxeon.toml"
   },
   "entrypoints": {
     "small": {

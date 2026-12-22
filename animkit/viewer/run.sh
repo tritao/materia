@@ -7,9 +7,9 @@ repo_root=$(cd "$viewer_root/../.." && pwd)
 artifact="$viewer_root/build/host/main.hl"
 
 if [[ ! -f "$artifact" ]]; then
-	echo "The viewer is not built. Run ./haxeon/scripts/haxeon build --project animkit/viewer/haxeon.json first." >&2
+	echo "The viewer is not built. Run ./haxeon/scripts/haxeon build --project animkit/viewer/haxeon.toml first." >&2
 	exit 1
 fi
 
 cd "$repo_root"
-exec "$repo_root/haxeon/scripts/haxeon" run --project animkit/viewer/haxeon.json -- "$@"
+exec "$repo_root/haxeon/scripts/haxeon" run --project animkit/viewer/haxeon.toml -- "$@"

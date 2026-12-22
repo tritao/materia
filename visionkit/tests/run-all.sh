@@ -11,5 +11,5 @@ cmake -S "$repo_dir/visionkit/native" -B "$visionkit_build" \
 cmake --build "$visionkit_build" -j "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 ctest --test-dir "$visionkit_build" --output-on-failure
 export LD_LIBRARY_PATH="$visionkit_build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-"$repo_dir/haxeon/scripts/haxeon" run --project "$repo_dir/visionkit/tests/haxeon.json"
-"$repo_dir/haxeon/scripts/haxeon" run --project "$repo_dir/visionkit/tests/haxeon-robotkit.json"
+"$repo_dir/haxeon/scripts/haxeon" run --project "$repo_dir/visionkit/tests/haxeon.toml"
+"$repo_dir/haxeon/scripts/haxeon" run --project "$repo_dir/visionkit/tests/haxeon-robotkit.toml"

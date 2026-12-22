@@ -4,7 +4,7 @@ set -euo pipefail
 app_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 materia_dir=$(dirname "$app_dir")
 output=${1:-"$app_dir/build/web/site/examples"}
-"$materia_dir/haxeon/scripts/haxeon" build --project="$app_dir/web/examples/haxeon.json"
+"$materia_dir/haxeon/scripts/haxeon" build --project="$app_dir/web/examples/haxeon.toml"
 export HAXEON_HOME="$materia_dir/haxeon"
 export MATERIA_ROOT="$materia_dir"
 native_paths=""

@@ -15,7 +15,6 @@ import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
-import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 #if !wasm
@@ -23,6 +22,9 @@ import std.process.Environment;
 #end
 import std.thread.Mutex;
 import std.toml.Toml;
+import std.toml.TomlField;
+import std.toml.TomlTable;
+import std.toml.TomlValue;
 import toolpathkit.tool.Tool;
 
 /** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
@@ -294,24 +296,26 @@ class MateriaProjectRunner {
       functionName,
       '$documentInput'
     ].join("\n"))).toHex());
-    var config = JsonValue.Object(JsonObject.of([
-      new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
-      new JsonField("entry", JsonValue.Text("MateriaGeneratedEntrypoint")),
-      new JsonField("sourceRoots", JsonValue.List([JsonValue.Text("src")])),
-      new JsonField("target", JsonValue.Text("host")),
-      new JsonField("outputDir", JsonValue.Text("build")),
-      new JsonField("package", JsonValue.Object(JsonObject.of([
-        new JsonField("name", JsonValue.Text("materia-project-generator"))
+    var config = TomlTable.of([
+      new TomlField("version", TomlValue.Integer(Int64.ofInt(1))),
+      new TomlField("entry", TomlValue.String("MateriaGeneratedEntrypoint")),
+      new TomlField("sourceRoots", TomlValue.Array([TomlValue.String("src")])),
+      new TomlField("target", TomlValue.String("host")),
+      new TomlField("outputDir", TomlValue.String("build")),
+      new TomlField("package", TomlValue.Table(TomlTable.of([
+        new TomlField("name", TomlValue.String("materia-project-generator"))
       ]))),
-      new JsonField("dependencies", JsonValue.Object(JsonObject.of([
-        new JsonField(packageName, JsonValue.Object(JsonObject.of([
-          new JsonField("path", JsonValue.Text(manifestPath.toString()))
+      new TomlField("dependencies", TomlValue.Table(TomlTable.of([
+        new TomlField(packageName, TomlValue.Table(TomlTable.of([
+          new TomlField("path", TomlValue.String(manifestPath.toString()))
         ])))
       ])))
-    ]));
+    ]);
     generatorMutex.acquire();
     try {
-      writeIfChanged(project.join("haxeon.json"), Json.print(config, "  ") + "\n");
+      var legacyManifest = project.join("haxeon.json");
+      if (Files.metadata(legacyManifest).isOk()) _ = Files.remove(legacyManifest);
+      writeIfChanged(project.join("haxeon.toml"), Toml.stringify(config));
       writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"),
         entrypointSource(module, functionName, documentInput));
       var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);

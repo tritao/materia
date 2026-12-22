@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Fastenings: flange bearing and NEMA mount",
 	"defaultEntrypoint": "flange",
-	"build": {"system": "haxeon", "manifest": "haxeon.json"},
+	"build": {"system": "haxeon", "manifest": "haxeon.toml"},
 	"entrypoints": {
 		"flange": {
 			"kind": "cad-preview",

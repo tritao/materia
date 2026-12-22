@@ -17,7 +17,7 @@ inside one function, which moves what follows it along its line. Either one, not
 a difference in the output.
 
   tools/check-determinism.py
-  tools/check-determinism.py --edit shift --project app/tests/performance/haxeon.json --file haxeon/packages/ui/haxe/haxeon/ui/core/BuildContext.hx
+  tools/check-determinism.py --edit shift --project app/tests/performance/haxeon.toml --file haxeon/packages/ui/haxe/haxeon/ui/core/BuildContext.hx
 """
 import argparse
 import os
@@ -118,7 +118,7 @@ def check(project, target, edit, hldump, scratch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--project", type=Path, default=ROOT / "app/tests/performance/haxeon.json")
+    parser.add_argument("--project", type=Path, default=ROOT / "app/tests/performance/haxeon.toml")
     parser.add_argument("--file", type=Path, default=ROOT / "haxeon/packages/ui/haxe/haxeon/ui/core/BuildContext.hx",
                         help="the source file the edits are made to (restored afterwards)")
     parser.add_argument("--edit", choices=["shift", "literal", "all"], default="all")

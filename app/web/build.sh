@@ -70,7 +70,7 @@ JSON
 # The compiler runs as HashLink bytecode, built once per content of its sources.
 compiler=$("$haxeon_dir/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 # The pendant's firmware core is Rust with no wasm32 build yet; Main registers its drivers only off wasm.
-python3 "$materia_dir/tools/web/guest-arguments.py" "$app_dir/haxeon.json" \
+python3 "$materia_dir/tools/web/guest-arguments.py" "$app_dir/haxeon.toml" \
 	--omit=machinekit-pendant-native > "$build_dir/guest-arguments.txt"
 guest_arguments=()
 while IFS= read -r argument; do

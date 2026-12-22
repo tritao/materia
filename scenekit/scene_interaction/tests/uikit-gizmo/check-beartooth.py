@@ -7,6 +7,48 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
+
+
+def _toml_str(value: str) -> str:
+    return json.dumps(value)
+
+
+def _dump_toml(doc: dict) -> str:
+    lines: list[str] = []
+
+    def emit(table: dict, prefix: list[str], root: bool) -> None:
+        sections: list[tuple[str, dict]] = []
+        for k, v in table.items():
+            if v is None:
+                continue
+            if isinstance(v, dict) and (root or any(isinstance(x, dict) for x in v.values())):
+                sections.append((k, v))
+            else:
+                lines.append(f'{k} = {_format(v)}')
+        for k, v in sections:
+            path = prefix + [k]
+            if lines:
+                lines.append('')
+            lines.append('[' + '.'.join(path) + ']')
+            emit(v, path, False)
+
+    def _format(v) -> str:
+        if isinstance(v, bool):
+            return 'true' if v else 'false'
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, str):
+            return _toml_str(v)
+        if isinstance(v, list):
+            return '[' + ', '.join(_format(x) for x in v) + ']'
+        if isinstance(v, dict):
+            items = [f'{k} = {_format(x)}' for k, x in v.items() if x is not None]
+            return '{}' if not items else '{ ' + ', '.join(items) + ' }'
+        raise TypeError(f'Unsupported TOML value: {v!r}')
+
+    emit(doc, [], True)
+    return '\n'.join(lines) + '\n'
 
 
 def main():
@@ -19,7 +61,7 @@ def main():
     fixture = Path(__file__).resolve().parent
     package = fixture.parents[1] / 'haxe/src'
     adapter = fixture.parents[1] / 'haxe/uikit/src'
-    manifest = json.loads(project.read_text())
+    manifest = tomllib.loads(project.read_text('utf-8')) if project.suffix == '.toml' else json.loads(project.read_text('utf-8'))
     if manifest['package']['name'] != 'beartooth-scene-preview':
         raise ValueError('Expected the Beartooth scene preview manifest')
     with tempfile.TemporaryDirectory(prefix='scenekit-uikit-compat-') as directory:
@@ -41,8 +83,8 @@ def main():
         for key in ['interfaces', 'projections']:
             if key in manifest['ffi']:
                 manifest['ffi'][key] = [str((base / source).resolve()) for source in manifest['ffi'][key]]
-        destination = temporary / 'haxeon.json'
-        destination.write_text(json.dumps(manifest, indent=2))
+        destination = temporary / 'haxeon.toml'
+        destination.write_text(_dump_toml(manifest), encoding='utf-8')
         subprocess.run([str(args.haxeon.resolve()), 'run', '--project', str(destination)], check=True, timeout=180)
 
 

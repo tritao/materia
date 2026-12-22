@@ -5,7 +5,7 @@
   "defaultEntrypoint": "mill-y-servo",
   "build": {
     "system": "haxeon",
-    "manifest": "haxeon.json"
+    "manifest": "haxeon.toml"
   },
   "entrypoints": {
     "mill-y-servo": {

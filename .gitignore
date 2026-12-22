@@ -60,6 +60,7 @@ __pycache__/
 # Scratch outputs of local investigations.
 /machinekit/examples/bench-mill/debug.json
 /machinekit/tests/haxeon.targeted-tmp.json
+/machinekit/tests/haxeon.targeted-tmp.toml
 /machinekit/tests/tooling/.insert-anchor-compile.json
 /machinekit/tests/tooling/.production-anchor.json
 /manufacturingkit/tests/foundation/.hole-budget.json

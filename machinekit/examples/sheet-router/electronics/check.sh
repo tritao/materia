@@ -16,7 +16,7 @@ run_heavy() {
   fi
 }
 export HAXEON_COMPILER_SERVER=0
-run_heavy --mem 6G --need 1G --label router-electrical-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.json --output build/sheet-router-work/sr17/checks.hl
+run_heavy --mem 6G --need 1G --label router-electrical-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.toml --output build/sheet-router-work/sr17/checks.hl
 router_libs="$router_repo/haxeon/out"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
  [[ ! -d "$router_provider" ]] || router_libs+=":$router_provider"

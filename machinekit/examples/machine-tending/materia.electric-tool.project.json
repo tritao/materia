@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Machine tending — dual electric tool reference",
   "defaultEntrypoint": "tool",
-  "build": {"system": "haxeon", "manifest": "../dh-gripper/haxeon.json"},
+  "build": {"system": "haxeon", "manifest": "../dh-gripper/haxeon.toml"},
   "entrypoints": {
     "tool": {
       "kind": "cad-preview", "module": "DhDualToolPreview", "function": "preview",

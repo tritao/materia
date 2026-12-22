@@ -71,7 +71,7 @@ def main():
     parser.add_argument("--columns", type=int, default=3)
     arguments = parser.parse_args()
     if not APP.exists():
-        sys.exit("build the app first: ./haxeon/scripts/haxeon build --project=app/haxeon.json")
+        sys.exit("build the app first: ./haxeon/scripts/haxeon build --project=app/haxeon.toml")
     capture = load_capture()
     original = variant(arguments.asset, arguments.surface) if arguments.asset or arguments.surface is not None else None
     try:

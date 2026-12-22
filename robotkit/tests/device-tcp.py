@@ -16,8 +16,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 HAXEON = ROOT / "haxeon/scripts/haxeon"
-ROBOTD = ROOT / "robotkit/robotd/haxeon.json"
-CLIENT = ROOT / "robotkit/tests/integration/haxeon.json"
+ROBOTD = ROOT / "robotkit/robotd/haxeon.toml"
+CLIENT = ROOT / "robotkit/tests/integration/haxeon.toml"
 MANIFEST = ROOT / "robotkit/device_virtual/Cargo.toml"
 TARGET = ROOT / "robotkit/tests/build/device-pty-cargo"
 def run(*args):

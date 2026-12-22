@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Inverted arm on an overhead XYZ gantry",
   "defaultEntrypoint": "cell",
-  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "build": {"system": "haxeon", "manifest": "haxeon.toml"},
   "dynamicParts": ["workpiece"],
   "entrypoints": {
     "cell": {"kind": "cad-preview", "module": "OverheadArmPreview", "function": "cell", "cache": {}}

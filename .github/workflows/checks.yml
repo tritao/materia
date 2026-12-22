@@ -78,16 +78,16 @@ jobs:
         run: |
           set -euo pipefail
           suites=(
-            spatialkit/tests/haxeon.json
-            sensorkit/tests/haxeon.json
-            projectkit/tests/haxeon.json
-            kinematicskit/tests/haxeon.json
-            gearkit/tests/haxeon.json
-            toolpathkit/tests/haxeon.json
-            manufacturingkit/tests/haxeon.json
-            scenekit/scene_interaction/tests/gizmo/haxeon.json
-            machinekit/tests/enclosure/haxeon.json
-            machinekit/tests/actuator/haxeon.json
+            spatialkit/tests/haxeon.toml
+            sensorkit/tests/haxeon.toml
+            projectkit/tests/haxeon.toml
+            kinematicskit/tests/haxeon.toml
+            gearkit/tests/haxeon.toml
+            toolpathkit/tests/haxeon.toml
+            manufacturingkit/tests/haxeon.toml
+            scenekit/scene_interaction/tests/gizmo/haxeon.toml
+            machinekit/tests/enclosure/haxeon.toml
+            machinekit/tests/actuator/haxeon.toml
           )
           for suite in "${suites[@]}"; do
             echo "::group::$suite"

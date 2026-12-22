@@ -38,7 +38,7 @@ import haxeon.ui.properties.PropertyValue;
     app.commands.register(new Command("scene.copy-view-state", "Copy view state", () -> {
       var viewport = app.perspectiveViewport;
       if (viewport == null) return;
-      // Replay with app/tests/haxeon.depth-capture.json --state=FILE to inspect this view's depth.
+      // Replay with app/tests/haxeon.depth-capture.toml --state=FILE to inspect this view's depth.
       var state = viewport.viewState(), session = app.session;
       if (session.projectReference != null) {
         state.project = session.projectReference;

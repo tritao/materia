@@ -694,7 +694,7 @@ import materia.assembly.AssemblyFrames;
       MachineControlModel.set(session, "x", 75, true);
       check(!session.isDirty(), "travel after saving initial pose remains clean");
       // Ordinary saves serialize the initial pose, not the live preview.
-      session.projectReference = TestPaths.of("app/tests/haxeon.json");
+      session.projectReference = TestPaths.of("app/tests/haxeon.toml");
       session.projectBaseline = session.scene.recordsForSave();
       var saved = session.projectSaveData("/tmp/materia-pose-persistence.materia");
       var definition = session.projectAssemblyDefinition;

@@ -1,6 +1,6 @@
 package tests;
 
-/** Focused sketch scene, panel, codec and workflow tests (`app/tests/haxeon.sketch.json`). */
+/** Focused sketch scene, panel, codec and workflow tests (`app/tests/haxeon.sketch.toml`). */
 class SketchSceneMain {
   static function main():Int {
     if (SketchDraftCodecTests.main() != 0) return 1;

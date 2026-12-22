@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Sheet metal press brake",
 	"defaultEntrypoint": "press-brake",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"entrypoints": {
 		"press-brake": {
 			"kind": "cad-preview",

@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "CoreXY 3D printer",
 	"defaultEntrypoint": "printer",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"entrypoints": {
 		"printer": {
 			"kind": "cad-preview",

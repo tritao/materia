@@ -14,7 +14,7 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(cd "$script_dir/../.." && pwd)
 haxeon="$repo_dir/haxeon/scripts/haxeon"
 
-"$haxeon" run --project "$script_dir/tests/haxeon.json"
+"$haxeon" run --project "$script_dir/tests/haxeon.toml"
 
 if [[ -n "$g1" ]]; then
   spec="$repo_dir/robotkit/policy/models/unitree-g1/policy-menagerie.json"
@@ -22,6 +22,6 @@ if [[ -n "$g1" ]]; then
   for scenario in "10 0 0 0" "10 0.5 0 0" "30 1.0 0 0"; do
     echo "Menagerie G1: seconds vx vy wz = $scenario"
     # shellcheck disable=SC2086
-    "$haxeon" run --project "$script_dir/haxeon.json" -- walk "$model" "$spec" $scenario | grep -E '^ran|PASS|FAIL'
+    "$haxeon" run --project "$script_dir/haxeon.toml" -- walk "$model" "$spec" $scenario | grep -E '^ran|PASS|FAIL'
   done
 fi

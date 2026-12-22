@@ -6,7 +6,7 @@ repo_dir=$(cd "$app_dir/.." && pwd)
 command -v xvfb-run >/dev/null || { echo "xvfb-run is required" >&2; exit 2; }
 
 output=$(MATERIA_KEEP_INSPECTOR_WORKSPACE=1 "$repo_dir/haxeon/scripts/haxeon" run \
-  --project "$app_dir/tests/scripted-inspector/haxeon.json")
+  --project "$app_dir/tests/scripted-inspector/haxeon.toml")
 printf '%s\n' "$output"
 workspace=$(printf '%s\n' "$output" | sed -n 's/^Materia scripted inspector workspace: //p' | tail -1)
 case "$workspace" in
@@ -24,7 +24,7 @@ trap cleanup EXIT
 capture_dir="$app_dir/tests/build/scripted-inspector-visual"
 mkdir -p "$capture_dir"
 xvfb-run -a -s '-screen 0 1600x1000x24' env REFERENCE_EDITOR_WORKSPACE="$workspace" \
-  "$repo_dir/haxeon/scripts/haxeon" run --project "$app_dir/haxeon.json" -- \
+  "$repo_dir/haxeon/scripts/haxeon" run --project "$app_dir/haxeon.toml" -- \
   --setup-script=materia.examples.two-robot --capture-dir="$capture_dir" --frames=12
 
 python - "$capture_dir" <<'PY'

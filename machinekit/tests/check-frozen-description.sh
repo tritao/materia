@@ -5,7 +5,7 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 log_file=$(mktemp)
 trap 'rm "$log_file"' EXIT
 for case_name in frozen-failure frozen-joint-failure; do
-  if "$repo_root/haxeon/scripts/haxeon" build --project="$repo_root/machinekit/tests/haxeon-$case_name.json" >"$log_file" 2>&1; then
+  if "$repo_root/haxeon/scripts/haxeon" build --project="$repo_root/machinekit/tests/haxeon-$case_name.toml" >"$log_file" 2>&1; then
     echo "$case_name accepted mutation" >&2
     exit 1
   fi

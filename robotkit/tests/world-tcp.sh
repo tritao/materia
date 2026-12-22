@@ -2,8 +2,8 @@
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-server_project="$repo_dir/robotkit/robotd/haxeon.json"
-client_project="$repo_dir/robotkit/tests/integration/haxeon.json"
+server_project="$repo_dir/robotkit/robotd/haxeon.toml"
+client_project="$repo_dir/robotkit/tests/integration/haxeon.toml"
 port="${ROBOTKIT_TEST_PORT:-17942}"
 log_dir="$repo_dir/robotkit/tests/build"
 server_log="$log_dir/world-tcp-server.log"

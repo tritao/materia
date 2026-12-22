@@ -48,11 +48,11 @@ say "Haxe world tests"
 run python3 "$robotkit_dir/tools/recording/generate_schemas.py" check \
   --lock "$robotkit_dir/schema/rkf1.lock.json" \
   --output "$robotkit_dir/recording/haxe/robotkit/recording/RecordingSchemas.hx"
-run "$haxeon" run --project "$robotkit_dir/tests/haxeon.json"
+run "$haxeon" run --project "$robotkit_dir/tests/haxeon.toml"
 
 if [[ "${ROBOTKIT_TEST_SENSORKIT_SPIKE:-0}" == "1" ]]; then
   say "SensorKit camera spike"
-  run "$haxeon" run --project "$robotkit_dir/tests/spike/haxeon.json"
+  run "$haxeon" run --project "$robotkit_dir/tests/spike/haxeon.toml"
 fi
 
 say "Device protocol host and MCU tests"
@@ -75,13 +75,13 @@ if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
 else
   export LD_LIBRARY_PATH="$cadkit_ld"
 fi
-run "$haxeon" run --project "$repo_dir/machinekit/cadbridge/tests/haxeon.json"
+run "$haxeon" run --project "$repo_dir/machinekit/cadbridge/tests/haxeon.toml"
 
 if ensure_mujoco; then
   say "MuJoCo wall-finishing scenario"
-  run "$haxeon" run --project "$robotkit_dir/tests/mujoco/haxeon.json"
+  run "$haxeon" run --project "$robotkit_dir/tests/mujoco/haxeon.toml"
   say "MuJoCo end-effector proximity"
-  run "$haxeon" run --project "$repo_dir/machinekit/cadbridge/tests/mujoco/haxeon.json"
+  run "$haxeon" run --project "$repo_dir/machinekit/cadbridge/tests/mujoco/haxeon.toml"
 else
   printf '\n== MuJoCo wall-finishing scenario ==\n'
   printf 'SKIP: simkit/vendor/mujoco is unavailable.\n'
@@ -90,7 +90,7 @@ fi
 say "World TCP integration"
 run python3 -m tools.wire.rkf1 check --source "$robotkit_dir/remote/haxe/robotkit/protocol" --lock "$robotkit_dir/schema/rkf1.lock.json"
 run python3 -m unittest tools.wire.tests.test_rkf1
-run "$haxeon" run --project "$robotkit_dir/tests/integration/haxeon.json" -- --outbound-scheduler
+run "$haxeon" run --project "$robotkit_dir/tests/integration/haxeon.toml" -- --outbound-scheduler
 run env ROBOTKIT_TEST_AUTHENTICATION=1 "$robotkit_dir/tests/world-tcp.sh"
 run "$robotkit_dir/tests/world-tcp.sh"
 run env ROBOTKIT_TEST_SUBSCRIPTIONS=1 "$robotkit_dir/tests/world-tcp.sh"

@@ -20,4 +20,4 @@ fi
 native_paths="$cadkit_library:$cadkit_build/lin64/gcc/libd"
 export LD_LIBRARY_PATH="$native_paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export DYLD_LIBRARY_PATH="$native_paths${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
-exec "$materia_root/haxeon/scripts/haxeon" run --project "$repo_root/tests/haxeon.json"
+exec "$materia_root/haxeon/scripts/haxeon" run --project "$repo_root/tests/haxeon.toml"

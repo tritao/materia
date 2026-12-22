@@ -5,7 +5,7 @@
   "defaultEntrypoint": "tracking",
   "build": {
     "system": "haxeon",
-    "manifest": "haxeon.json"
+    "manifest": "haxeon.toml"
   },
   "entrypoints": {
     "tracking": {

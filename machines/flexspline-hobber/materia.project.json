@@ -5,7 +5,7 @@
   "defaultEntrypoint": "machine",
   "build": {
     "system": "haxeon",
-    "manifest": "haxeon.enclosure.json"
+    "manifest": "haxeon.enclosure.toml"
   },
   "entrypoints": {
     "machine": {

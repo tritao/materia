@@ -28,7 +28,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/robotkit-conformance.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 conformance() {
-  "$repo_dir/haxeon/scripts/haxeon" run --project "$script_dir/haxeon.json" -- conformance "$@" \
+  "$repo_dir/haxeon/scripts/haxeon" run --project "$script_dir/haxeon.toml" -- conformance "$@" \
     | grep -E '^t=|worst|PASS|FAIL'
 }
 

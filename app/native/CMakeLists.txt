@@ -74,7 +74,7 @@ endif()
 add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_sim" sensor_sim)
 
-# CadKit is built by its own package (cadkit/haxeon.json), not by this aggregate.
+# CadKit is built by its own package (cadkit/haxeon.toml), not by this aggregate.
 
 # AnimKit imports glTF characters and poses them with ozz-animation.
 set(AK_BUILD_SHARED ON CACHE BOOL "Build AnimKit as a shared library" FORCE)
@@ -105,7 +105,7 @@ foreach(target_name IN LISTS MATERIA_RUNTIME_TARGETS)
     endif()
 endforeach()
 
-# Haxeon tracks the runtime libraries declared in app/haxeon.json.
+# Haxeon tracks the runtime libraries declared in app/haxeon.toml.
 add_custom_target(haxeon_app_native
     DEPENDS ${MATERIA_RUNTIME_TARGETS}
     COMMENT "Building NativeKit, GPU, and UIKit native dependencies")

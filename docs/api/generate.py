@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the API reference data: one JSON file per kit in docs/api/data/.
 
-Walks the editor's package graph (app/haxeon.json) like the browser build does, groups the
+Walks the editor's package graph (app/haxeon.toml) like the browser build does, groups the
 packages by kit (their top directory, or the package name for Haxeon's own packages), and runs
 `haxeon doc` on each package: Haxeon types it and describes its public API in its own JSON model
 (haxeon/docs/design/API_MODEL.md). This script keeps each kit's described API (not what it

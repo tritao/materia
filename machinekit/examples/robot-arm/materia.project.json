@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Six-axis robot arm",
 	"defaultEntrypoint": "arm",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"dynamicParts": ["workpiece"],
 	"entrypoints": {
 		"arm": {

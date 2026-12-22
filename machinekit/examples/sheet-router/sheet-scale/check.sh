@@ -37,9 +37,9 @@ root=pathlib.Path(sys.argv[1])
 fixtures=lambda p:[line for line in p.read_text().splitlines() if line.startswith('fixture ')]
 assert fixtures(root/'compact-results.log')==fixtures(root/'dense-results.log'),'dense/compact fixture mismatch'
 PY
-run_heavy --mem 3G --need 1G --label router-sheet-program-build haxeon/scripts/haxeon build --compiler-only --project projectkit/tests/haxeon.json
-run_heavy --mem 3G --need 1G --label router-sheet-preview-build haxeon/scripts/haxeon build --compiler-only --project stockkit/tests/core/haxeon.json --output "$router_output/preview/host/main.hl"
-run_heavy --mem 6G --need 1G --label router-sheet-app-build haxeon/scripts/haxeon build --compiler-only --project app/tests/haxeon.json --output "$router_output/artifact-app/host/main.hl"
+run_heavy --mem 3G --need 1G --label router-sheet-program-build haxeon/scripts/haxeon build --compiler-only --project projectkit/tests/haxeon.toml
+run_heavy --mem 3G --need 1G --label router-sheet-preview-build haxeon/scripts/haxeon build --compiler-only --project stockkit/tests/core/haxeon.toml --output "$router_output/preview/host/main.hl"
+run_heavy --mem 6G --need 1G --label router-sheet-app-build haxeon/scripts/haxeon build --compiler-only --project app/tests/haxeon.toml --output "$router_output/artifact-app/host/main.hl"
 export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_output/compact:$router_repo/stockkit/tests/build/host/native/stockkit${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"

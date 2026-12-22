@@ -6,7 +6,7 @@ if [[ -n ${ROBOTKIT_MCAP_FIXTURE:-} ]]; then
   fixture=$ROBOTKIT_MCAP_FIXTURE
 else
   output=$(ROBOTKIT_KEEP_MCAP=1 "$robotkit_dir/../haxeon/scripts/haxeon" run \
-    --project "$robotkit_dir/tests/haxeon.json")
+    --project "$robotkit_dir/tests/haxeon.toml")
   printf '%s\n' "$output"
   fixture=$(printf '%s\n' "$output" | sed -n 's/^RobotKit MCAP fixture: //p' | tail -1)
   trap 'test ! -f "$fixture" || unlink "$fixture"; test ! -f "$fixture.incomplete.status" || unlink "$fixture.incomplete.status"' EXIT

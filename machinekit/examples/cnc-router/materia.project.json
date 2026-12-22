@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Desktop CNC router",
 	"defaultEntrypoint": "router",
-	"build": { "system": "haxeon", "manifest": "haxeon.json" },
+	"build": { "system": "haxeon", "manifest": "haxeon.toml" },
 	"entrypoints": {
 		"router": {
 			"kind": "cad-preview",

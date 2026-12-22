@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run independent original-arm base searches with the same native planner settings.
 
-Build haxeon.json first. Workers write separate reports and never publish previews.
+Build haxeon.toml first. Workers write separate reports and never publish previews.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor

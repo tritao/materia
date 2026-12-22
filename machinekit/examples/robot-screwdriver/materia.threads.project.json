@@ -3,7 +3,7 @@
 	"version": 1,
 	"name": "Cosmetic threads: tapped plate and M6 screw",
 	"defaultEntrypoint": "viewport",
-	"build": {"system": "haxeon", "manifest": "haxeon.json"},
+	"build": {"system": "haxeon", "manifest": "haxeon.toml"},
 	"entrypoints": {
 		"viewport": {
 			"kind": "cad-preview",

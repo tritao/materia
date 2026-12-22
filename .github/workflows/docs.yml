@@ -2,9 +2,9 @@ name: docs
 
 on:
   push:
-    paths: ["docs/**", "**/*.hx", "**/*haxeon*.toml", "**/haxeon.json", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
+    paths: ["docs/**", "**/*.hx", "**/*haxeon*.toml", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
   pull_request:
-    paths: ["docs/**", "**/*.hx", "**/*haxeon*.toml", "**/haxeon.json", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
+    paths: ["docs/**", "**/*.hx", "**/*haxeon*.toml", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
 
 jobs:
   build:

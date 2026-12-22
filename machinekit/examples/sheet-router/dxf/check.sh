@@ -16,6 +16,6 @@ run_heavy() {
   fi
 }
 export HAXEON_COMPILER_SERVER=0
-run_heavy --mem 3G --need 1G --label router-dxf-build haxeon/scripts/haxeon build --compiler-only --project cadkit/haxe/tests/haxeon.json
+run_heavy --mem 3G --need 1G --label router-dxf-build haxeon/scripts/haxeon build --compiler-only --project cadkit/haxe/tests/haxeon.toml
 export LD_LIBRARY_PATH="$router_repo/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 run_heavy --mem 3G --need 1G --label router-dxf-tests haxeon/out/sdk/bin/hl cadkit/haxe/tests/build/smoke/host/main.hl --only DxfImportChecks,SheetDrawingSmoke

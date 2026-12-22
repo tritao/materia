@@ -5,7 +5,7 @@
   "defaultEntrypoint": "mill-capacity",
   "build": {
     "system": "haxeon",
-    "manifest": "haxeon.json"
+    "manifest": "haxeon.toml"
   },
   "entrypoints": {
     "mill-capacity": {

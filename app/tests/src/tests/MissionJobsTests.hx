@@ -78,7 +78,7 @@ import std.json.Json;
     var brokenFields = [for (f in rootObj) if (f.name != "build") f];
     brokenFields.push(new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
-      new std.json.JsonField("manifest", std.json.JsonValue.Text("missing-haxeon.json"))
+      new std.json.JsonField("manifest", std.json.JsonValue.Text("missing-haxeon.toml"))
     ]))));
     var source = directory + "/materia.project.json";
     std.fs.Files.writeText(source,

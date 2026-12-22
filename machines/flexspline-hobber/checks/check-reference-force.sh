@@ -18,10 +18,10 @@ export LD_LIBRARY_PATH="$stock:${CADKIT_OCCT_DIR:+$CADKIT_OCCT_DIR/lib:}$root/ha
 for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$provider"; done
 export LD_LIBRARY_PATH
 ulimit -s 65536
-./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/hobbing-forces/haxeon.json > "$evidence/build.log" 2>&1
+./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/hobbing-forces/haxeon.toml > "$evidence/build.log" 2>&1
 cp stockkit/tests/hobbing-forces/build/host/main.hl "$evidence/force-main.hl"
 if [[ "$case_name" == run ]]; then
-  ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json >> "$evidence/build.log" 2>&1
+  ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.toml >> "$evidence/build.log" 2>&1
   cp machines/flexspline-hobber/tests/build/host/main.hl "$evidence/ratings-main.hl"
 fi
 {

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 # Thin wrapper around robotd/native's own CMakeLists.txt that forces the
 # optional MuJoCo simulation backend on, for haxeon's own native.cmake
-# integration (see robotkit/tests/mujoco/haxeon.json).
+# integration (see robotkit/tests/mujoco/haxeon.toml).
 #
 # haxeon's NativeCMakeProvider always configures a package's native.cmake
 # project with a fixed, hardcoded argument list (-S <source> -B <buildDir>

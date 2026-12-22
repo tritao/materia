@@ -13,7 +13,7 @@ for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$pro
 export HAXEON_COMPILER_SERVER=0
 ulimit -s 65536
 mkdir -p "$layout_evidence"
-./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json \
+./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.toml \
   --output="$layout_evidence/main.hl" > "$layout_evidence/build.log" 2>&1
 {
   git rev-parse HEAD

@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Aluminium extrusion frame",
   "defaultEntrypoint": "frame",
-  "build": {"system": "haxeon", "manifest": "haxeon.json"},
+  "build": {"system": "haxeon", "manifest": "haxeon.toml"},
   "entrypoints": {
     "frame": {
       "kind": "cad-preview",

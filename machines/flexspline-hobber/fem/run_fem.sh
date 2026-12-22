@@ -10,7 +10,7 @@ work=${1:-${TMPDIR:-/tmp}/hobber-fem}
 mkdir -p "$work/export"
 export TMPDIR="$work"
 # 1. the model's STEP parts, holes, masses and the servo group (read-only on the model)
-"$root/haxeon/scripts/haxeon" run --project "$here/haxeon.json" -- "$work/export"
+"$root/haxeon/scripts/haxeon" run --project "$here/haxeon.toml" -- "$work/export"
 cd "$here"
 # 2. the cradle on the seat: the design with its rest block (final) and the joint / support / coupling brackets
 ${HEAVY:-} python3 cradle_fem.py "$work/export" results/cradle-final.json final

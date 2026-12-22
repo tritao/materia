@@ -31,8 +31,8 @@ import haxeon.ui.properties.PropertyValue;
 class CadPlateWorkflowTests {
   /** The suite runs from either the repository root or app/tests; artifacts stay in this worktree. */
   static function artifactRoot():String {
-    var repository = std.fs.Files.metadata("cadkit/haxeon.json").isOk() ? "." : "../..";
-    if (!std.fs.Files.metadata(repository + "/cadkit/haxeon.json").isOk()) throw "Cannot locate the CAD test worktree";
+    var repository = std.fs.Files.metadata("cadkit/haxeon.toml").isOk() ? "." : "../..";
+    if (!std.fs.Files.metadata(repository + "/cadkit/haxeon.toml").isOk()) throw "Cannot locate the CAD test worktree";
     var root = std.fs.Files.canonical(repository).unwrap().toString() + "/app/build";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     return root;
