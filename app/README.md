@@ -162,10 +162,15 @@ again. A pause icon marks a suppressed step. Suppressing a finishing operation
 such as a pad or pocket reveals its base solid and preserves the output reference.
 Suppress dependent features first. Formula-driven activation stays under HXD control.
 
-**Earlier** and **Later** move a feature one position within its body. Try moving
-**Drill pattern** before **Body**. The editor rejects changes that put a feature
-before its inputs or change the implicit part output. These edits require persistent
-feature IDs. Each accepted change is one undo step and persists with **Save**.
+Drag a numbered feature onto the position it should occupy. A check marks a
+reachable position. A circled cross marks a blocked one. Release outside the
+numbered buttons to cancel. **Earlier** and **Later** move one position at a time.
+Try dragging **Drill pattern** from position 3 to position 1, then undo once.
+
+A move stays within one body and respects geometry inputs, HXD formulas and
+implicit outputs. The editor checks every feature crossed and regenerates the
+part on drop. These edits require persistent feature IDs. Each accepted move
+is one undo step and persists with **Save**.
 
 ### Drawing on a constrained sketch
 

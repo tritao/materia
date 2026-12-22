@@ -5,6 +5,15 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
+import haxeon.ui.ResolvedLayoutItem;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RootModifier;
+import haxeon.ui.core.Stateful;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventPhase;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.style.StyleType;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -18,14 +27,6 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 
 class PartTimeline {
-  static function icon(kind:String):IconName return switch kind {
-    case "constrained", "sketch": IconName.Grid;
-    case "pocket", "hole": IconName.ArrowDown;
-    case "pad", "extrude": IconName.ArrowUp;
-    case "boolean": IconName.Copy;
-    default: IconName.Cube;
-  };
-
   public static function build(part:HxdPartProject, enabled:Bool, changed:Void->Void):View {
     final steps = part.timeline;
     final at = part.shownIndex;
@@ -36,28 +37,12 @@ class PartTimeline {
         changed();
       }
     }
-    final row = new LayoutStyle();
-    row.childGap = 4;
-    final buttons:Array<Keyed> = [];
-    for (index in 0...steps.length) {
-      final step = steps[index];
-      final selected = part.focusedStep?.id == step.id;
-      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
-      final button = new Button("" + (index + 1), null, () -> {
-        part.focusStep(selected ? -1 : index);
-        changed();
-      }, enabled && index <= at, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
-        selected, null, step.active ? icon(step.kind) : IconName.Pause, accessibilityLabel: hint);
-      buttons.push(new Keyed("feature-" + step.id, new Tooltip(button, new Text(hint), 0, -32)));
-    }
     final caption = new LayoutStyle();
     caption.padding = new Insets(8, 10, 0, 10);
-    final current = part.focusedStep ?? steps[at];
-    buttons.push(new Keyed("timeline-caption", new Text(current.label + (current.active ? "" : " • Suppressed"), caption)));
     final strip = new LayoutStyle();
     strip.width = LayoutAxis.stretch();
     strip.height = LayoutAxis.fixed(38);
-    final children = [new Keyed("steps", new ScrollView(new Row(buttons, row), strip, ScrollAxis.Horizontal))];
+    final children = [new Keyed("steps", new ScrollView(new FeatureStrip(part, enabled, changed), strip, ScrollAxis.Horizontal))];
     if (last > 0) {
       final marker = new LayoutStyle();
       marker.width = LayoutAxis.grow();
@@ -81,5 +66,139 @@ class PartTimeline {
     style.width = LayoutAxis.stretch();
     style.padding = new Insets(3, 10, 5, 10);
     return new Column(children, style);
+  }
+}
+
+private class StripDrag implements Observable {
+  @:unobservable public var pointer:Int = -1;
+  @:unobservable public var from:Int = -1;
+  @:unobservable public var startX:Float = 0;
+  @:unobservable public var startY:Float = 0;
+  @:unobservable public var revision:Int = -1;
+  @:unobservable public var project:Null<HxdPartProject>;
+  @:unobservable public var targets:Array<Null<String>> = [];
+  public var hover:Int = -2; // -2 idle, -1 outside the strip
+
+  public function new() {}
+
+  public function reset():Void {
+    pointer = -1;
+    project = null;
+    targets = [];
+    hover = -2;
+  }
+}
+
+/** Measure actual button bounds so dragging also works in a scrolled strip. */
+private class FeatureStrip implements Stateful<StripDrag> {
+  public static final Kind = new StyleType("part-feature-strip");
+  final part:HxdPartProject;
+  final enabled:Bool;
+  final changed:Void->Void;
+
+  public function new(part:HxdPartProject, enabled:Bool, changed:Void->Void) {
+    this.part = part;
+    this.enabled = enabled;
+    this.changed = changed;
+  }
+
+  public function kind():StyleType return Kind;
+  public function createState(context:BuildContext):StripDrag return new StripDrag();
+
+  public function updateState(state:StripDrag):Void {
+    if (state.pointer >= 0 && (!enabled || part.rolledBack || state.project != part || state.revision != part.revision))
+      state.reset();
+  }
+
+  static function icon(kind:String):IconName return switch kind {
+    case "constrained", "sketch": IconName.Grid;
+    case "pocket", "hole": IconName.ArrowDown;
+    case "pad", "extrude": IconName.ArrowUp;
+    case "boolean": IconName.Copy;
+    default: IconName.Cube;
+  };
+
+  public function body(context:BuildContext, state:StripDrag):ViewRoot {
+    final steps = part.timeline;
+    final row = new LayoutStyle();
+    row.childGap = 4;
+    final bounds = new Map<Int, ResolvedLayoutItem>();
+    function hit(event:UiEvent):Int {
+      for (index => box in bounds) if (box.hitTest(event.globalX, event.globalY)) return index;
+      return -1;
+    }
+    function select(index:Int):Void {
+      part.focusStep(part.focusedStep?.id == steps[index].id ? -1 : index);
+      changed();
+    }
+    final dragging = state.hover != -2;
+    final buttons:Array<Keyed> = [];
+    for (index in 0...steps.length) {
+      final step = steps[index];
+      final selected = dragging ? index == state.hover : part.focusedStep?.id == step.id;
+      final hint = (index + 1) + ". " + step.label + " (" + step.kind + ")" + (step.active ? "" : " • Suppressed");
+      var glyph = step.active ? icon(step.kind) : IconName.Pause;
+      if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
+      final button = new Button("" + (index + 1), null, () -> select(index),
+        enabled && index <= part.shownIndex, selected ? ButtonVariant.Primary : ButtonVariant.Navigation,
+        selected, null, glyph, accessibilityLabel: hint);
+      final measure = new RootModifier().onResolved(box -> bounds.set(index, box));
+      buttons.push(new Keyed("feature-" + step.id, measure.modify(new Tooltip(button, new Text(hint), 0, -32))));
+    }
+    final caption = new LayoutStyle();
+    caption.padding = new Insets(8, 10, 0, 10);
+    final current = part.focusedStep ?? steps[part.shownIndex];
+    var message = current.label + (current.active ? "" : " • Suppressed");
+    if (dragging) {
+      final to = state.hover;
+      message = to < 0 || to == state.from ? "Release to cancel" : state.targets[to]
+        ?? ("Move " + steps[state.from].label + (to < state.from ? " before " : " after ") + steps[to].label);
+    }
+    buttons.push(new Keyed("timeline-caption", new Text(message, caption)));
+    final events = new RootModifier();
+    if (enabled && !part.rolledBack && steps.length > 1) {
+      events.on(UiEventKind.PointerDown, event -> {
+        if (event.button != 0 || state.pointer >= 0) return;
+        final index = hit(event);
+        if (index < 0) return;
+        state.project = part;
+        state.revision = part.revision;
+        state.pointer = event.pointerId;
+        state.from = index;
+        state.startX = event.globalX;
+        state.startY = event.globalY;
+        event.capturePointer();
+        event.preventDefault();
+        event.stopPropagation();
+      }, UiEventPhase.Capture);
+      events.on(UiEventKind.PointerMove, event -> {
+        if (state.pointer != event.pointerId) return;
+        if (state.hover == -2) {
+          if (Math.abs(event.globalX - state.startX) < 5 && Math.abs(event.globalY - state.startY) < 5) return;
+          final doc = part.current.partDocument;
+          if (doc == null) return;
+          state.targets = doc.moveTargets(steps[state.from].id);
+        }
+        state.hover = hit(event);
+      });
+      events.on(UiEventKind.PointerCancel, event -> if (state.pointer == event.pointerId) state.reset());
+      events.on(UiEventKind.PointerUp, event -> {
+        if (state.pointer != event.pointerId) return;
+        final from = state.from, to = hit(event), expected = state.revision;
+        final moved = state.hover != -2;
+        state.reset();
+        event.releasePointer();
+        event.preventDefault();
+        if (to < 0 || expected != part.revision) return;
+        if (!moved && to == from) select(from);
+        if (!moved || to == from) return;
+        switch part.moveStepTo(steps[from].id, to, expected) {
+          case Ok(_): part.report("");
+          case Err(reason): part.report(reason);
+        }
+        changed();
+      });
+    }
+    return events.modify(new Row(buttons, row)).build(context);
   }
 }

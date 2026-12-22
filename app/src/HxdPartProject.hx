@@ -312,17 +312,15 @@ class HxdPartProject implements std.Observable {
   }
 
   public function moveStep(id:String, direction:Int, expected:Int):Result<Bool, String> {
+    if (direction != -1 && direction != 1) return Err("Choose an adjacent step");
+    return moveStepTo(id, timeline.map(step -> step.id).indexOf(id) + direction, expected);
+  }
+
+  public function moveStepTo(id:String, destination:Int, expected:Int):Result<Bool, String> {
     final doc = current.partDocument;
     if (doc == null || revision != expected || editingSketch || rolledBack) return Err("Part history is read only or stale");
-    final order = timeline.map(step -> step.id);
-    final index = order.indexOf(id);
-    final other = index + direction;
-    if (index < 0 || (direction != -1 && direction != 1) || other < 0 || other >= order.length)
-      return Err("Choose an adjacent step");
-    final source = try doc.swapSource(direction < 0 ? order[other] : id, direction < 0 ? id : order[other]);
-    order[index] = order[other];
-    order[other] = id;
-    return publish("Move feature", source, null, id, order);
+    final edit = try doc.moveSource(id, destination);
+    return publish("Move feature", edit.source, null, id, edit.order);
   }
 
   function publish(label:String, after:String, ?preview:HxdSketchPatch, ?focus:String, ?order:Array<String>):Result<Bool, String> {

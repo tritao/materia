@@ -69,6 +69,7 @@ private typedef FeatureEntry = {
   final outputFeature:Feature;
   final editableFeature:Feature;
   final bodyName:Null<String>;
+  final solid:Bool;
 }
 
 private typedef CompileOutput = {
@@ -185,20 +186,25 @@ class DocumentHxd {
     return Ok((try hxd.setField(id, "active", feature.active ? "false" : "true")).source);
   }
 
-  /** Numeric expressions can introduce inputs outside the native geometry graph. */
-  function readsFields(reader:Block, input:Block):Bool {
-    final owners = new Map<Int, Bool>();
-    function mark(block:Block, target:Bool):Void {
-      owners.set(block.start, target);
-      for (child in block.children) mark(child, target);
-    }
-    mark(reader, false);
-    mark(input, true);
+  /** Follow the dragged feature's expression inputs or consumers once per gesture. */
+  function relatedFields(block:Block, consumers:Bool):Map<Int, Bool> {
     final model = binding.model;
+    final reverse = new Map<String, Array<String>>();
+    final related = new Map<Int, Bool>();
+    function mark(node:Block):Void {
+      related.set(node.start, true);
+      for (child in node.children) mark(child);
+    }
+    mark(block);
     final pending:Array<String> = [];
     for (key in model.evaluatedKeys().concat(model.reusedKeys())) {
       final owner = binding.owner(key);
-      if (owner != null && owners.get(owner.start) == false) pending.push(key);
+      if (owner != null && related.exists(owner.start)) pending.push(key);
+      if (consumers) for (ref in model.dependencies(key)) {
+        final items = reverse.get(ref) ?? [];
+        items.push(key);
+        reverse.set(ref, items);
+      }
     }
     final seen = new Map<String, Bool>();
     var cursor = 0;
@@ -206,32 +212,96 @@ class DocumentHxd {
       final key = pending[cursor++];
       if (seen.exists(key)) continue;
       seen.set(key, true);
-      for (dependency in model.dependencies(key)) {
-        final owner = binding.owner(dependency);
-        if (owner != null && owners.get(owner.start) == true) return true;
-        pending.push(dependency);
-      }
+      final owner = binding.owner(key);
+      if (owner != null) related.set(owner.start, true);
+      final edges = consumers ? (reverse.get(key) ?? []) : model.dependencies(key);
+      for (ref in edges) pending.push(ref);
     }
-    return false;
+    return related;
   }
 
-  /** Exchange adjacent authored operations only within the same body and dependency order. */
-  public function swapSource(first:String, second:String):Result<String, String> {
-    final a = entriesByBlockId.get(first), b = entriesByBlockId.get(second);
-    final left = blockById(first), right = blockById(second);
-    if (a == null || b == null || left == null || right == null) return Err("Assign persistent feature IDs first");
-    if (uses(b, a.outputFeature) || readsFields(right, left)) return Err(b.label + " depends on " + a.label);
-    if (uses(a, b.outputFeature)) return Err(a.label + " depends on " + b.label);
-    if (a.bodyName != b.bodyName) return Err("Keep features within their body");
+  /** For each final index, null means reachable. A barrier also blocks every slot beyond it. */
+  public function moveTargets(id:String):Array<Null<String>> {
     final steps = timeline();
-    var index = 0;
-    while (index < steps.length && steps[index].id != first) index++;
-    if (index + 1 >= steps.length || steps[index + 1].id != second || left.start >= right.start)
-      return Err("Move adjacent features in source order");
-    return switch hxd.document.swapSiblings(left, right) {
-      case Ok(next): Ok(next.source);
+    final index = steps.map(step -> step.id).indexOf(id);
+    final moving = entriesByBlockId.get(id);
+    final block = blockById(id);
+    if (moving == null || block == null || index < 0)
+      return [for (_ in steps) "Assign persistent feature IDs first"];
+    final targets:Array<Null<String>> = [for (_ in steps) null];
+    final body = part.body.find(item -> moving.bodyName == labelOf(item.header));
+    var lastSolid = -1;
+    var lastBodySolid = -1;
+    for (i in 0...steps.length) {
+      final entry = entriesByBlockId.get(steps[i].id) ?? entriesByPath.get(steps[i].id);
+      if (entry == null || !entry.solid) continue;
+      lastSolid = i;
+      if (entry.bodyName == moving.bodyName) lastBodySolid = i;
+    }
+    for (direction in [-1, 1]) {
+      final later = direction > 0;
+      final fields = relatedFields(block, later);
+      function related(node:Block):Bool {
+        if (fields.exists(node.start)) return true;
+        for (child in node.children) if (related(child)) return true;
+        return false;
+      }
+      var reason:Null<String> = null;
+      var i = index + direction;
+      var previous = block.start;
+      while (i >= 0 && i < steps.length) {
+        if (reason == null) {
+          final other = entriesByBlockId.get(steps[i].id);
+          final node = blockById(steps[i].id);
+          if (other == null || node == null) reason = "Assign persistent feature IDs first";
+          else if (moving.bodyName != other.bodyName) reason = "Keep features within their body";
+          else if ((node.start - previous) * direction <= 0) reason = "Source and evaluation order differ";
+          else {
+            final before = later ? moving : other;
+            final after = later ? other : moving;
+            if (uses(after, before.outputFeature) || related(node)) reason = after.label + " depends on " + before.label;
+            else if (uses(before, after.outputFeature)) reason = before.label + " depends on " + after.label;
+            else if (moving.solid && other.solid && ((part.output == null && (index == lastSolid || i == lastSolid))
+                || (body != null && body.output == null && (index == lastBodySolid || i == lastBodySolid))))
+              reason = "Set an explicit output before changing the final solid";
+            previous = node.start;
+          }
+        }
+        targets[i] = reason;
+        i += direction;
+      }
+    }
+    return targets;
+  }
+
+  /** Stage one source edit for the whole drag, with no intermediate CAD rebuilds. */
+  public function moveSource(id:String, destination:Int):Result<{source:String, order:Array<String>}, String> {
+    final order = timeline().map(step -> step.id);
+    final from = order.indexOf(id);
+    if (from < 0 || destination < 0 || destination >= order.length) return Err("Unknown timeline position");
+    final reason = moveTargets(id)[destination];
+    if (reason != null) return Err(reason);
+    order.splice(from, 1);
+    order.insert(destination, id);
+    final blocks:Array<Block> = [];
+    final start = from < destination ? from : destination;
+    final end = from > destination ? from : destination;
+    for (i in start...(end + 1)) {
+      final node = blockById(order[i]);
+      if (node == null) return Err("Assign persistent feature IDs first");
+      blocks.push(node);
+    }
+    return switch hxd.document.reorderSiblings(blocks) {
+      case Ok(next): Ok({source:next.source, order:order});
       case Err(problem): Err(problem.describe(source));
     };
+  }
+
+  public function swapSource(first:String, second:String):Result<String, String> {
+    final order = timeline().map(step -> step.id);
+    final index = order.indexOf(first);
+    if (index < 0 || index + 1 >= order.length || order[index + 1] != second) return Err("Choose adjacent features");
+    return Ok((try moveSource(first, index + 1)).source);
   }
 
   /** A suppressed finishing operation exposes its base solid, never its tool or sketch. */
@@ -1096,6 +1166,7 @@ class DocumentHxd {
           label: label,
           outputFeature: outputFeature,
           editableFeature: editableFeature,
+          solid: isSolid,
           bodyName: bodyName
         };
         entriesByPath.set(path, entry);

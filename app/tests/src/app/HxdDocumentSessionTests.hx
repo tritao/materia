@@ -716,6 +716,34 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function timelineDrag(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/face-sketch-lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part");
+    final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
+    final source = part.current.source;
+    final targets = doc.moveTargets("a2");
+    check(targets[0] == null && targets[1] == null && targets[3] != null && targets[5] != null,
+      "drag cannot jump over a consumer");
+    check(part.moveStepTo("a2", 5, 0).isErr() && part.moveStepTo("a2", -1, 0).isErr()
+      && !part.moveStepTo("a2", 2, 0).unwrap() && !session.document.canUndo && !session.isDirty(),
+      "blocked and unchanged drops preserve history");
+    check(part.moveStepTo("a2", 0, 0).unwrap() && part.focusedStep?.id == "a2"
+      && part.timeline.map(step -> step.id).join(",") == "a2,a1,b1,b2,b3,f1", "drop earlier across two features");
+    final moved = part.current.source;
+    check(moved.indexOf("// Keep") < moved.indexOf('constrained "Outline"') && part.revision == 1
+      && part.moveStepTo("a2", 2, 0).isErr(), "drag carries comments and rejects stale revision");
+    check(session.document.undo() && !session.document.canUndo && part.current.source == source
+      && session.document.redo() && part.current.source == moved, "one history operation for the entire drag");
+    check(part.moveStepTo("a2", 2, part.revision).unwrap() && part.current.source == source, "drop later restores exact source");
+    final linked = cadkit.parametric.DocumentHxd.parse(source.replace('source = "a2" amount = 12mm',
+      'source = "a2" amount = extrude.body.amount')).unwrap();
+    defer linked.close();
+    check(linked.moveTargets("b1")[3] != null && linked.moveTargets("b2")[1] != null,
+      "formula blocks long moves in both directions");
+  }
+
   static function timelineEdits(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("history-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final session = new ProjectDocumentSession(null, false);
@@ -1933,6 +1961,7 @@ part "Mini Block" #c001 {
     pickProjectedEdge(root);
     partTimeline(root);
     timelineEdits(root);
+    timelineDrag(root);
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);
