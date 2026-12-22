@@ -17,6 +17,14 @@ option(MK_BUILD_SHARED "Build MotionKit as a shared library" ${RK_BUILD_SHARED})
 if(NOT TARGET trajectory_core)
     set(TC_BUILD_SHARED ${MK_BUILD_SHARED} CACHE BOOL "Build the shared trajectory core" FORCE)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native" trajectory)
+    # Keep embedded trajectory_core out of motionkit's HAXEON_NATIVE_OUTPUT_DIR (and override any
+    # CMAKE_LIBRARY_OUTPUT_DIRECTORY set by Haxeon) so only trajectorykit publishes libtrajectory_core.
+    if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+        set_target_properties(trajectory_core PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory"
+            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory")
+    endif()
 endif()
 
 # Only Ruckig's offline Community calculator is linked. Its upstream defaults
@@ -273,7 +281,8 @@ if(BUILD_TESTING)
     endforeach()
 endif()
 
-if(DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+# Only redirect output when configured as a top-level package; omnibus graphs (e.g. app) manage their own outputs.
+if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set_target_properties(motionkit_core PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"

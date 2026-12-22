@@ -12,8 +12,20 @@ set(NK_BUILD_SHARED ON CACHE BOOL "Build NativeKit as a shared library" FORCE)
 set(NK_BUILD_TESTS OFF CACHE BOOL "Core consumer has no NativeKit tests" FORCE)
 set(NK_BUILD_EXAMPLES OFF CACHE BOOL "Core consumer has no NativeKit examples" FORCE)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../haxeon/vendor/nativekit" nativekit)
-if(DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+# Only robotkit_runtime belongs in this package's HAXEON_NATIVE_OUTPUT_DIR; trajectorykit and
+# haxeon-nativekit already own and publish libtrajectory_core and libnativekit.
+if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    if(TARGET trajectory_core)
+        set_target_properties(trajectory_core PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/robotkit/trajectory"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/robotkit/trajectory"
+            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/robotkit/trajectory")
+    endif()
     set_target_properties(nativekit PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/nativekit"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/nativekit"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/nativekit")
+    set_target_properties(robotkit_runtime PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         ARCHIVE_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}")

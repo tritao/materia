@@ -74,8 +74,8 @@ if(VK_BUILD_TESTS)
     endif()
 endif()
 
-# Haxeon's CMake provider loads this library from its requested output directory.
-if(DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+# Haxeon's CMake provider loads this library from its requested output directory only when built top-level.
+if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set_target_properties(visionkit_core PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
