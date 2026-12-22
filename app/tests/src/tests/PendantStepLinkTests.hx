@@ -37,7 +37,7 @@ import materia.project.SceneArtifact;
       for (feature in map.features) {
         tree.selectKey("source:" + feature.id);
         check(tree.selectionKey() == "source:" + feature.id, "Selecting " + feature.label + " keeps the step selected");
-        scene.renderSnapshot();
+        scene.prepareFrame();
         var active = scene.presentation.sourceFaces.active.length;
         check(active == feature.faces.length,
           feature.label + ": " + active + " faces lit for " + feature.faces.length + " declared");

@@ -2298,9 +2298,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function renderSnapshot():SceneSnapshot {
     refreshPresentationIfStale();
-    presentation.sourceFaces.prepare(this);
     return snapshot;
   }
+
+  /**
+   * Builds the derived nodes that the scene's current content and source selection need: cosmetic threads, surface details
+   * and source face overlays. This publishes the scene, so an owner calls it before a UI frame builds; render views and
+   * snapshots only read, because a paint may not write.
+   */
+  public function prepareFrame(cosmeticThreads:Bool = true):Void presentation.prepareFrame(this, cosmeticThreads);
 
   public function translucentViewMaterial():Material return presentation.translucentViewMaterial;
 

@@ -429,6 +429,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function occurrenceId(id:String):String return id.startsWith("project:") ? id.substr(8) : id;
   /** Owner-thread update phase, before any reactive UI build or retained patch. */
   public function preparePresentationFrame():Void {
+    scene.prepareFrame(cosmeticThreadsVisible);
     updatePresentation();
     updatePresentationCamera();
     applyPendingViewCamera();
@@ -1824,6 +1825,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture depth with";
+    scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
     var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
@@ -1857,6 +1859,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture a frame with";
+    scene.prepareFrame(cosmeticThreadsVisible);
     var shownWidth = viewportWidth, shownHeight = viewportHeight;
     updateViewportSize(width, height);
     var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,

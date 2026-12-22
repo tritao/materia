@@ -183,6 +183,8 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
           var camera = Transform3.fromArrays(actual.position, actual.rotation)
             .compose(Transform3.fromArrays(frame.position, frame.rotation));
           var cameraWorld = renderTransform(camera);
+          // No viewport need be open to have built the threads the laser sees.
+          scene.prepareFrame();
           var view = scene.configureRenderView(new SceneView(), source.sensor.viewProjection(cameraWorld), plant);
           source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
         }

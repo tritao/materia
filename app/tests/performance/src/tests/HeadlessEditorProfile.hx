@@ -1182,6 +1182,7 @@ private typedef InputProbe = {
       if (item == null) throw "Moving profile object is missing: " + id;
       movingPoses.push({id: id, position: [item.x, item.y, item.z], rotation: [0.0, 0.0, 0.0, 1.0]});
     }
+    candidate.prepareFrame();
     for (sample in 0...6) {
       started = std.time.Clock.unixTime();
       var staticHit = candidate.pickRay(0.15, 0.0, 10.0, 0.0, 0.0, -1.0);

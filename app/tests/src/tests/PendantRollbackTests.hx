@@ -73,7 +73,7 @@ import nativekit.scene.GeometryData;
       check(base.faces.length == shownFaces,
         "The base step owns all " + shownFaces + " faces of the shown shape, not " + base.faces.length);
       tree.selectKey("source:" + baseId);
-      scene.renderSnapshot();
+      scene.prepareFrame();
       check(scene.presentation.sourceFaces.active.length == shownFaces,
         "Selecting the base step lights the shown shape's faces");
       check(!scene.canRollBackToStep(baseId) && scene.isHistoryRolledBack(plate),

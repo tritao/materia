@@ -4,12 +4,15 @@ import NativeKitScene;
 
 import app.CadGeometryData;
 import app.CadSceneGeometry;
+import app.EditorPerspectiveViewport;
 import app.EditorScene;
 import app.PerspectiveCamera;
 import app.SceneObjectData;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
 import std.bytes.Bytes;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.host.UiHostContext;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
@@ -21,9 +24,11 @@ import nativekit.scene.GeometryData;
 import nativekit.scene.GeometryData.GeometryStream;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import std.reactive.Effect;
 
 /** Thread intervals use the published mesh, and their runtime children follow the owning object. */
-@:access(app.EditorScene) @:access(nativekit.scene.GeometryData) class CosmeticThreadTests {
+@:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(nativekit.scene
+  .GeometryData) class CosmeticThreadTests {
   static var checks = 0;
   static function check(value:Bool, message:String):Void {
     checks++;
@@ -224,7 +229,7 @@ import nativekit.scene.Transform;
         null,
         generated);
       try {
-        scene.configureRenderView(new SceneView(), Transform.identity());
+        scene.prepareFrame();
         check(scene.presentation.threads.nodesFor("ball").length == 1, "ball race creates runtime visual child");
       } catch (error:Dynamic) {
         scene.dispose();
@@ -304,6 +309,25 @@ import nativekit.scene.Transform;
     bearing.close();
   }
 
+  /** A paint runs in a tracking scope and may not publish the scene, so the frame's update step builds the threads. */
+  static function paintsWithoutPublishing(scene:EditorScene, events:EventPump):Void {
+    var viewport = new EditorPerspectiveViewport("thread-paint", scene,
+      UiHostContext.detached(TestPaths.hostFonts(), events));
+    var revision = scene.contentRevision;
+    viewport.preparePresentationFrame();
+    check(scene.presentation.threads.nodesFor("thread").length == 1 && scene.contentRevision != revision,
+      "the update step builds and publishes the threads");
+    revision = scene.contentRevision;
+    var painted = false;
+    var paint = new Effect(() -> {
+      viewport.fitCameraClipRange();
+      painted = true;
+    });
+    check(painted && scene.contentRevision == revision, "a paint in a tracking scope publishes nothing");
+    paint.dispose();
+    scene.dispose();
+  }
+
   static function presentation():Void {
     var geometry = cylinder(20);
     var generated:Map<String, GeometryData> = [];
@@ -327,6 +351,8 @@ import nativekit.scene.Transform;
       visible: true,
       meshSnapshot: "thread-mesh"
     }];
+    TestEventRuntime.withEvents(events -> paintsWithoutPublishing(new EditorScene(objects, null, null, generated),
+      events));
     var scene = new EditorScene(objects, null, null, generated);
     try {
       var pose:{id:String, position:Array<Float>, rotation:Array<Float>} = {
@@ -336,6 +362,7 @@ import nativekit.scene.Transform;
       };
       var camera = new PerspectiveCamera();
       camera.frame(2, 3, 3.985, 0.04, 0.04, 0.05, 4.0 / 3.0);
+      scene.prepareFrame();
       var view = scene.configureRenderView(new SceneView(), camera.viewProjection(4.0 / 3.0), [pose]);
       check(scene.presentation.threads.nodesFor("thread").length == 1, "one thread creates one runtime child");
       check(view.poseOverrideCount() == 2, "the child receives its owner's runtime pose");
@@ -363,12 +390,12 @@ import nativekit.scene.Transform;
         "diagnostic tint reaches thread children through the parent and keeps their textures");
       var hidden = scene.configureRenderView(new SceneView(), Transform.identity(), null, null, -1, null, false);
       check(hidden.visibilityOverrideValues()[0].get_visible() == 0, "the view setting hides threads");
-      scene.configureRenderView(new SceneView(), Transform.identity());
+      scene.prepareFrame();
       check(scene.presentation.threads.nodesFor("thread")[0].equals(child), "unchanged mesh reuses its child");
       var item = scene.object("thread");
       if (item == null) throw "threaded object is missing";
       scene.setColour("thread", 0.3, item.green, item.blue);
-      scene.configureRenderView(new SceneView(), Transform.identity());
+      scene.prepareFrame();
       check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
         "appearance edit rebuilds the child's material");
       scene.select("thread");
@@ -381,7 +408,7 @@ import nativekit.scene.Transform;
       check(rejected && scene.object("thread") != null && scene.presentation.threads.nodesFor("thread").length == 1,
         "failed deletion retains the object and derived child");
       check(scene.deleteSelected(), "threaded object can be deleted");
-      scene.configureRenderView(new SceneView(), Transform.identity());
+      scene.prepareFrame();
       check(scene.presentation.threads.nodesFor("thread").length == 0, "deleted objects release thread children");
     } catch (error:Dynamic) {
       scene.dispose();

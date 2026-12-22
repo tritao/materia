@@ -172,6 +172,12 @@ import nativekit.scene.ChangeSet;
     return null;
   }
 
+  /** See `EditorScene.prepareFrame`. */
+  public function prepareFrame(owner:EditorScene, cosmeticThreads:Bool):Void {
+    if (cosmeticThreads) threads.ensure(owner);
+    sourceFaces.prepare(owner);
+  }
+
   public function configureRenderView(owner:EditorScene,
       view:SceneView,
       viewProjection:Transform,
@@ -180,7 +186,6 @@ import nativekit.scene.ChangeSet;
       ?hoveredFaceIndex:Int = -1,
       ?collisions:Array<app.SceneCollision.SceneCollisionPair>,
       cosmeticThreads:Bool = true):SceneView {
-    if (cosmeticThreads) threads.ensure(owner);
     view.setViewProjection(viewProjection);
     view.clearDiagnosticTints();
     if (collisions != null) {

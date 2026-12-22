@@ -48,7 +48,7 @@ import materia.project.SceneArtifact;
       tree.selectKey("project:former");
       check(tree.sourceFeatures().length == 1 && tree.sourceFeatures()[0].id == "seat",
         "Tooling selection resolves casting feature");
-      scene.renderSnapshot();
+      scene.prepareFrame();
       check(scene.presentation.sourceFaces.active.length == 1, "Only the declared source face is highlighted");
       tree.selectKey("source:seat");
       check(tree.selectionKey() == "source:seat", "Feature selection survives the physical reference selection");
@@ -56,7 +56,7 @@ import materia.project.SceneArtifact;
       var path = tree.selectionPath();
       check(path[path.length - 2] == "project:casting" && path[path.length - 1] == "source:seat",
         "Feature path includes casting ownership");
-      scene.renderSnapshot();
+      scene.prepareFrame();
       check(scene.items().length == 2, "Highlight overlays add no physical occurrence");
       check(materia.project.CanonicalJson.write(scene.records()) == before
         && scene.document.history.undoCount == history,
@@ -82,14 +82,19 @@ import materia.project.SceneArtifact;
       check(scene.selectedCadFaceIndex < 0, "Generated previews without source links keep whole-part selection");
       scene.sourceMap = map;
       tree.selectKey("source:whole-casting");
-      scene.renderSnapshot();
+      // A paint that runs before the next frame step prepares the new highlight may not publish it.
+      new std.reactive.Effect(() -> {
+        scene.configureRenderView(new nativekit.scene.SceneView(), nativekit.scene.Transform.identity());
+        scene.renderSnapshot();
+      }).dispose();
+      scene.prepareFrame();
       check(scene.presentation.sourceFaces.active.length == 1, "Whole casting highlights use one overlay");
       var borrowed = false;
       for (entry in scene.presentation.sourceFaces.entries) if (entry.face < 0) borrowed = !entry.owned
         && entry.geometry == scene.runtimeFor("project:casting").geometry;
       check(borrowed, "Whole-part highlights reuse the existing geometry resource");
       scene.replaceObjects([], "scene");
-      scene.renderSnapshot();
+      scene.prepareFrame();
       check(!scene.presentation.sourceFaces.entries.keys().hasNext(),
         "Removed source occurrences retire owned overlays without disposing borrowed geometry twice");
     } catch (error:Dynamic) {
