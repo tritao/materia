@@ -139,3 +139,14 @@ camera jitter, on every recorded view); facing (each segment's two face normals:
 and segments whose faces both face away are dropped in the vertex shader, about half the ribbon fill); visibility as
 coverage over a soft 4x4 window, tried on `hobber-header-cover.json` (pass: ripple along the frame edge under 20%, the
 grazing slab's outline keeps its weight per row); V3 cases; section contours by cap identity, then V4.
+
+**Slivers and the frame's border (2026-12-22):** a face one pixel wide *across* the edge says nothing about depth: its only
+neighbours lie along the edge, where the distance hardly changes. An edge point a little deeper than such a sliver failed the
+distance test and the edge drew as dashes (the far edge of a wall's top over the floor, in the ArchKit house); an edge under
+another part's border drew as ticks wherever a pixel centre landed on what that part left of the face (a panel in a rail's
+groove, `enclosure-far.json`). Now a sliver's match alone shows the point, unless another part in front is beside it. This is
+the case above where hiding any point next to a nearer part broke contact edges: with a wider face it still shows. The
+frame's border used to count as uncovered and drew hidden lines along the view's sides; the nearest inner pixels now stand
+for the missing ones. `stroke_visibility_regression` has all three cases. Counting the part's own nearer faces as cover was
+tried and dropped: it broke outlines and brought back the dots along gear racks. Short dashes remain on the enclosure's top
+frame.

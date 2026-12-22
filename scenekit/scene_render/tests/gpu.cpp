@@ -911,6 +911,101 @@ void stroke_visibility_regression(nkgpu_renderer renderer) {
         }
     }
     if(test_stroke_faces) {
+        // An edge half a pixel under another part's border, like the wall of a groove a panel sits in: only a sliver of the
+        // edge's face shows beside the panel, and pixel centres land on it here and there. The edge drew as ticks along the
+        // panel's border.
+        for(const float tilt:{0.3f,1.3f}) {
+            auto at=[&](float u,float v,float nearer){
+                const float s=u*std::cos(tilt)-v*std::sin(tilt),t=u*std::sin(tilt)+v*std::cos(tilt);
+                return Point{s*side[0]+t*up[0]-nearer*forward[0],s*side[1]+t*up[1]-nearer*forward[1],
+                    s*side[2]+t*up[2]-nearer*forward[2]};};
+            for(unsigned count:{1u,4u}) {
+                samples=count;
+                auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
+                scene->material_store().find(white)->edit_state().flags|=static_cast<unsigned>(nkscene::MaterialFlags::DoubleSided);
+                auto add_strips=[&](const std::vector<float> &bounds,float nearer){
+                    const auto id=scene->reserve_geometry_id();
+                    auto &payload=scene->geometry_store().create(id).edit_payload();
+                    for(const float v:bounds)for(const float u:{-0.05f,0.05f})payload.vertices.push_back({at(u,v,nearer)});
+                    for(std::uint32_t k=0;k+1<bounds.size();++k){
+                        payload.indices.insert(payload.indices.end(),{2*k,2*k+1,2*k+2, 2*k+2,2*k+1,2*k+3});
+                        scene->geometry_store().find(id)->edit_subelements().ranges.push_back({k*2,2,k});}
+                    const auto node=scene->reserve_node_id();
+                    Transaction create(scene);create.add_create(node);create.add_geometry(node,id);create.add_material(node,white);
+                    ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
+                    return id;};
+                const auto groove=add_strips({-0.05f,-0.0009f,0.0f,0.05f},0);
+                add_strips({-0.0005f,0.05f},0.007f);
+                nkscene::NativeKitGpuExecutor executor(renderer);
+                nkscene::GeometryPayload::StrokeSegment edge{at(-0.03f,0,0),at(0.03f,0,0),1};edge.faces={1,2};
+                scene->geometry_store().find(groove)->edit_payload().stroke_segments={edge};
+                const auto edged=capture(executor,scene);
+                scene->geometry_store().find(groove)->edit_payload().stroke_segments.clear();
+                const auto plain=capture(executor,scene);
+                int drawn=0;
+                for(std::size_t i=0;i<plain.size();i+=4)drawn+=int(plain[i])-int(edged[i])>10;
+                std::printf("stroke visibility: edge under another part's border, tilt %.1f, %ux: %d pixels drawn\n",tilt,count,drawn);
+                std::fflush(stdout);
+                assert(drawn<=2&&"an edge under another part's border does not show as ticks along it");
+            }
+        }
+        // The far edge of a wall's top seen almost level: the top is one pixel row deep, so its only neighbours lie along the
+        // edge and say nothing of how fast it recedes. The edge drew as dashes over the floor behind it.
+        // Then an edge behind a plate that fills the frame, half a pixel from the frame's border, which stays hidden.
+        for(unsigned count:{1u,4u}) {
+            samples=count;
+            const float tilt=0.05f;
+            auto at=[&](float u,float v,float nearer){
+                const float s=u*std::cos(tilt)-v*std::sin(tilt),t=u*std::sin(tilt)+v*std::cos(tilt);
+                return Point{s*side[0]+t*up[0]-nearer*forward[0],s*side[1]+t*up[1]-nearer*forward[1],
+                    s*side[2]+t*up[2]-nearer*forward[2]};};
+            auto scene=std::make_shared<Scene>();const auto white=material_in(scene);
+            scene->material_store().find(white)->edit_state().flags|=static_cast<unsigned>(nkscene::MaterialFlags::DoubleSided);
+            auto add_strips=[&](const std::vector<std::array<float,2>> &rows,float reach){
+                const auto id=scene->reserve_geometry_id();
+                auto &payload=scene->geometry_store().create(id).edit_payload();
+                for(const auto &row:rows)for(const float u:{-reach,reach})payload.vertices.push_back({at(u,row[0],row[1])});
+                for(std::uint32_t k=0;k+1<rows.size();++k){
+                    payload.indices.insert(payload.indices.end(),{2*k,2*k+1,2*k+2, 2*k+2,2*k+1,2*k+3});
+                    scene->geometry_store().find(id)->edit_subelements().ranges.push_back({k*2,2,k});}
+                const auto node=scene->reserve_node_id();
+                Transaction create(scene);create.add_create(node);create.add_geometry(node,id);create.add_material(node,white);
+                ChangeSet changes;assert(scene->commit(create,changes)==NKS_OK);create.close();
+                return id;};
+            const auto wall=add_strips({{-0.05f,0.0f},{0.0f,0.0f},{0.001f,-0.002f}},0.05f);
+            add_strips({{-0.6f,-0.1f},{0.6f,-0.1f}},0.6f);
+            nkscene::NativeKitGpuExecutor executor(renderer);
+            auto draw=[&](std::vector<nkscene::GeometryPayload::StrokeSegment> edges){
+                scene->geometry_store().find(wall)->edit_payload().stroke_segments=std::move(edges);
+                return capture(executor,scene);};
+            const Point low=at(-0.04f,0.001f,-0.002f),high=at(0.04f,0.001f,-0.002f);
+            nkscene::GeometryPayload::StrokeSegment edge{low,high,1};edge.faces={1,2};
+            const auto edged=draw({edge}),plain=draw({});
+            const auto a=pixel(low),b=pixel(high);std::vector<int> columns;
+            for(int x=a[0]+4;x<=b[0]-4;++x){
+                const int cy=int(std::lround(a[1]+double(x-a[0])/double(b[0]-a[0])*(b[1]-a[1])));int column=0;
+                for(int y=cy-3;y<=cy+3;++y){const auto i=std::size_t(y*width+x)*4;column+=std::max(0,int(plain[i])-int(edged[i]));}
+                columns.push_back(column);
+            }
+            std::sort(columns.begin(),columns.end());
+            const int median=columns[columns.size()/2];
+            std::printf("stroke visibility: far edge of a one-pixel top, %ux: darkening per column least %d, median %d\n",
+                count,columns.front(),median);
+            std::fflush(stdout);
+            assert(median>100&&columns.front()*2>median&&"the far edge of a one-pixel top draws whole");
+
+            add_strips({{-0.6f,0.02f},{0.6f,0.02f}},0.6f);
+            const float border=std::sqrt(dot(eye,eye))*std::tan(fov/2),pixel_size=2*border/height;
+            auto screen=[&](float s,float t){return Point{s*side[0]+t*up[0],s*side[1]+t*up[1],s*side[2]+t*up[2]};};
+            nkscene::GeometryPayload::StrokeSegment bottom{screen(-0.2f,0.5f*pixel_size-border),screen(0.2f,0.5f*pixel_size-border),1};
+            bottom.faces={0,1};
+            const auto covered=draw({bottom}),bare=draw({});
+            int drawn=0;
+            for(std::size_t i=0;i<bare.size();i+=4)drawn+=int(bare[i])-int(covered[i])>10;
+            std::printf("stroke visibility: covered edge at the frame's border, %ux: %d pixels drawn\n",count,drawn);
+            std::fflush(stdout);
+            assert(drawn==0&&"the frame's border uncovers nothing");
+        }
         // The rim of a layered wall: its outline over the empty background, and joints about two pixels apart inside it.
         // The density limit fades the joints and leaves the outline as dark as it is alone.
         const float layer=0.0016f;const std::uint32_t layers=8;
