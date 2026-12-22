@@ -89,7 +89,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 
 /** Version of this C ABI, returned by `sk_api_version`; bumped on any incompatible change. */
-enum { SK_API_VERSION = 6 };
+enum { SK_API_VERSION = 7 };
 
 /** Result of every fallible call: `SK_OK`, or one of the negative `SK_ERROR_*` codes. */
 typedef int32_t sk_result;
@@ -217,8 +217,8 @@ typedef struct sk_box {
     double max[3];
 } sk_box;
 
-/** Shape of a `sk_move`: a straight line, or an arc about the vertical axis (a helix with a rise). */
-enum { SK_MOVE_LINE = 0, SK_MOVE_ARC = 1 };
+/** Shape of a `sk_move`: a straight line, an arc about the vertical axis (a helix with a rise), or a swept wire slab. */
+enum { SK_MOVE_LINE = 0, SK_MOVE_ARC = 1, SK_MOVE_WIRE = 2 };
 /**
  * Bit for `sk_move.flags`: the move is a rapid traverse. The core cuts it like
  * any other move; the flag is not interpreted here, so callers use it to tell
@@ -253,6 +253,16 @@ typedef struct sk_move {
     double rise;
     double rotation[9];
     double translation[3];
+    /** SK_MOVE_WIRE: start/end are one endpoint's motion, start_b/end_b the
+        other's. The bilinear patch is thickened by wire_radius. Nonplanar
+        patches are triangulated with Hausdorff error <= wire_tolerance;
+        planar convex patches are exact. All values must be finite, radius
+        and tolerance positive. More than 4096 strips returns SK_ERROR_LIMIT.
+        The tool profile and its bands are ignored. */
+    double start_b[3];
+    double end_b[3];
+    double wire_radius;
+    double wire_tolerance;
 } sk_move;
 
 /** A material interval along a ray; normals point out of the material. */
@@ -265,6 +275,12 @@ typedef struct sk_interval {
     float lo_normal[3];
     float hi_normal[3];
 } sk_interval;
+
+/** Normalized axial coverage along a segment, from 0 to 1. */
+typedef struct sk_fraction_interval {
+    double from;
+    double to;
+} sk_fraction_interval;
 
 /** One grid of a stock: its rays (u fastest) and tiles, intervals and volume. */
 typedef struct sk_grid_info {
@@ -370,6 +386,50 @@ SK_API sk_result SK_CALL sk_stock_create_mesh(const sk_lattice *lattice,
 SK_API void SK_CALL sk_stock_destroy(sk_stock_handle stock);
 SK_API sk_result SK_CALL sk_stock_get_info(sk_stock_handle stock, sk_stock_info *out_info SK_OUT);
 
+/** Inertial properties of the Z grid's square material columns. Density is
+ * mass per cubic stock unit; centre and centroidal row-major inertia use that
+ * same stock frame. Column footprints have width spacing, exact stored Z
+ * depths, and finite transverse inertia. This is the represented material,
+ * not a bounding box or the volume of an enclosing collision hull. Features
+ * present only on X/Y rays have no Z-represented mass. Empty stock returns zero
+ * volume, mass, centre and tensor; it cannot supply a physical dynamic body. */
+typedef struct sk_mass_properties {
+    uint32_t struct_size SK_STRUCT_SIZE;
+    double volume;
+    double mass;
+    double center[3];
+    double inertia[9];
+} sk_mass_properties;
+
+/** Read-only. Density must be positive and finite. Unrepresentable outputs
+ * refuse with SK_ERROR_LIMIT. Does not change revisions or cut statistics. */
+SK_API sk_result SK_CALL sk_stock_mass_properties(sk_stock_handle stock, double density,
+    sk_mass_properties *out_properties SK_OUT);
+
+/** One axis-aligned solid in the stock frame. */
+typedef struct sk_material_box {
+    uint32_t struct_size SK_STRUCT_SIZE;
+    double min[3];
+    double max[3];
+} sk_material_box;
+
+/** Read-only rectangular decomposition of the Z grid's square material
+ * columns. Each stored interval is enclosed; only axial endpoints may expand,
+ * by at most axial_expansion. Each face next to an axial gap may grow by at
+ * most one quarter of that original gap, preserving at least half its width.
+ * Coalescing does not fill transverse holes. axial_margin reports actual
+ * maximum growth, grid_margin the column half-diagonal. Neither is a CAD
+ * reconstruction certificate. This envelope does not supply inertial mass.
+ * max_work bounds rows/rays/intervals, strip finalization, sort comparisons and
+ * coalescing; max_boxes bounds final solids. Exhaustion refuses with zero count.
+ * Short output capacity reports the required count with SK_ERROR_LIMIT.
+ */
+SK_API sk_result SK_CALL sk_stock_material_boxes(sk_stock_handle stock,
+    double axial_expansion, uint32_t max_boxes, uint32_t max_work,
+    uint32_t *out_work SK_OUT, double *out_axial_margin SK_OUT, double *out_grid_margin SK_OUT,
+    sk_material_box *out_boxes SK_OUT_ARRAY(box_count) SK_INITIAL_CAPACITY(8),
+    uint32_t *box_count SK_INOUT);
+
 /**
  * Each tile's revision in the grid along `axis`, row by row (`tiles[0]` per
  * row). A revision changes whenever the tile's rays change, by a cut or a
@@ -433,6 +493,77 @@ SK_API sk_result SK_CALL sk_stock_add(sk_stock_handle stock, sk_tool_handle tool
     const sk_move *moves SK_IN_ARRAY(move_count), uint32_t move_count,
     double *out_added SK_OUT_ARRAY(move_count), sk_add_summary *out_summary SK_OUT);
 
+/** A connected piece in the interval graph. IDs last until the stock changes.
+    Volume is measured on Z rays; a feature sampled only by X/Y has zero Z
+    volume. Bounds enclose sampled material, without a half-cell expansion. */
+typedef struct sk_component {
+    uint32_t struct_size SK_STRUCT_SIZE;
+    uint32_t id;
+    double volume;
+    double min[3];
+    double max[3];
+} sk_component;
+
+/** Needs all three grids. Material intervals join at shared material
+    lattice nodes; sub-cell fringes can also join sampled neighbours with
+    matching boundary planes. Occupied nodes across a gap
+    never join, even below the spacing. Other features without perpendicular
+    samples can appear as separate pieces. */
+SK_API sk_result SK_CALL sk_stock_components(sk_stock_handle stock,
+    sk_component *out_components SK_OUT_ARRAY(component_count) SK_INITIAL_CAPACITY(8),
+    uint32_t *component_count SK_INOUT);
+
+/** Conservative geometry-backed grouping of raw component IDs. For each raw
+ * ID, returns the minimum raw ID in its group. Extra links require a short
+ * axis-aligned path inside the original source and outside every wire cut
+ * (including approximation/numerical margins) and every previously discarded
+ * interval column on all axes. Unproved links stay separate. Read-only;
+ * snapshots retain the evidence. Unsupported after additive/non-wire edits,
+ * or on empty-created stock without a source snapshot. Needs three grids.
+ * max_work bounds witness preparation, BVH comparisons/tests, neighbouring
+ * ray/interval scans, source mesh coordinates/indices and sweep strips/spans;
+ * the initial raw graph has the same cost as sk_stock_components. Exhaustion
+ * writes no group entries and sets component_count to zero. Insufficient
+ * output capacity instead reports the needed raw count before proof work.
+ * A group with zero Z volume still has no certified physical mass. */
+SK_API sk_result SK_CALL sk_stock_component_groups(sk_stock_handle stock,
+    uint32_t max_work, uint32_t *out_work SK_OUT,
+    uint32_t *out_groups SK_OUT_ARRAY(component_count) SK_INITIAL_CAPACITY(8),
+    uint32_t *component_count SK_INOUT);
+
+/** Read-only certificate that the closed axis-aligned segment from point to
+ * point with coordinate `axis` replaced by `end` is strictly inside current
+ * source-minus-wire-cuts-minus-discarded-columns material. out_proved is one
+ * only for a proved path; zero is inconclusive, not proof of empty space.
+ * Uses the same witness budget and unsupported-state rules as grouping.
+ * Failure leaves out_proved zero and reports consumed work. */
+SK_API sk_result SK_CALL sk_stock_material_segment(sk_stock_handle stock,
+    uint32_t axis, double x, double y, double z, double end,
+    uint32_t max_work, uint32_t *out_work SK_OUT, uint32_t *out_proved SK_OUT);
+
+/** Keep only a queried component, for example to mesh an offcut from a
+    snapshot. Invalid IDs leave the stock untouched. */
+SK_API sk_result SK_CALL sk_stock_retain_component(sk_stock_handle stock,
+    uint32_t component, double *out_removed SK_OUT);
+
+/** Keep the union of queried raw component IDs, preserving every retained
+ * interval and its surface data, including components with zero Z volume.
+ * This selects material only; it does not prove that the selected components
+ * form one physical piece. IDs last until the stock changes. Duplicates are
+ * allowed, an empty list clears the stock, and invalid IDs leave it untouched.
+ * Keeping all material leaves preview revisions unchanged. Returns discarded
+ * Z volume, which can be zero even when X/Y material is discarded. */
+SK_API sk_result SK_CALL sk_stock_retain_components(sk_stock_handle stock,
+    const uint32_t *components SK_IN_ARRAY(component_count), uint32_t component_count,
+    double *out_removed SK_OUT);
+
+/** Keep the component containing point. The nearest ray along each axis
+    must contain the point's depth and agree on its component; ambiguous or
+    empty anchors fail without changing stock. Choose an interior anchor
+    clear of surfaces by at least a grid spacing. */
+SK_API sk_result SK_CALL sk_stock_retain_point(sk_stock_handle stock,
+    double x, double y, double z, double *out_removed SK_OUT);
+
 /* ------------------------------------------------------------------------- */
 /* Stock queries and comparison                                              */
 /* ------------------------------------------------------------------------- */
@@ -447,6 +578,36 @@ SK_API sk_result SK_CALL sk_stock_read_rays(sk_stock_handle stock, uint32_t axis
     uint32_t i0, uint32_t j0, uint32_t ni, uint32_t nj,
     uint32_t *out_counts SK_OUT_ARRAY(count_capacity), uint32_t count_capacity,
     sk_interval *out_intervals SK_OUT_ARRAY(interval_count) SK_INITIAL_CAPACITY(64),
+    uint32_t *interval_count SK_INOUT);
+
+/** Read-only material exposure within radius of a finite nonzero segment.
+ * Selects the available grid closest to the segment direction. Every ray
+ * represents square columns (half a spacing either side) at its exact material
+ * depths. Returns their union projected onto the segment, as sorted disjoint
+ * fraction intervals. grid_margin is the transverse half-diagonal of a column;
+ * callers must account for this spatial resolution. This queries remaining
+ * material, including cuts and disconnected pieces, rather than its bounding box.
+ * max_work bounds visited rows, rays and material intervals; exhaustion refuses.
+ * A short output capacity reports the required count with SK_ERROR_LIMIT.
+ */
+SK_API sk_result SK_CALL sk_stock_segment_exposure(sk_stock_handle stock,
+    double ax, double ay, double az, double bx, double by, double bz,
+    double radius, uint32_t max_work, uint32_t *out_axis SK_OUT,
+    uint32_t *out_work SK_OUT, double *out_grid_margin SK_OUT,
+    sk_fraction_interval *out_intervals SK_OUT_ARRAY(interval_count) SK_INITIAL_CAPACITY(8),
+    uint32_t *interval_count SK_INOUT);
+
+/** Exposure after subtracting pending SK_MOVE_WIRE sweeps, without modifying
+ * stock, surface provenance, revisions or statistics. The result equals cutting
+ * those moves then querying exposure. max_work also bounds move validation,
+ * preparation (two triangles per wire strip), ray/sweep tests and interval/span
+ * subtraction; exhaustion refuses. Other move kinds refuse. */
+SK_API sk_result SK_CALL sk_stock_segment_exposure_after_wire(sk_stock_handle stock,
+    const sk_move *moves SK_IN_ARRAY(move_count), uint32_t move_count,
+    double ax, double ay, double az, double bx, double by, double bz,
+    double radius, uint32_t max_work, uint32_t *out_axis SK_OUT,
+    uint32_t *out_work SK_OUT, double *out_grid_margin SK_OUT,
+    sk_fraction_interval *out_intervals SK_OUT_ARRAY(interval_count) SK_INITIAL_CAPACITY(8),
     uint32_t *interval_count SK_INOUT);
 
 /**

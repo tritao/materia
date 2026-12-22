@@ -11,4 +11,6 @@ enum CutMotion {
     as an indexed rotary axis presents one.
   **/
   Framed(geometry:PathGeometry, frame:CutFrame);
+  /** One thickened wire piece; the nominal tool's profile is ignored. */
+  Wire(sweep:WireSweep);
 }

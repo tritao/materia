@@ -14,6 +14,9 @@ namespace stockkit {
  */
 struct Motion {
     bool arc = false;
+    bool wire = false;
+    double b0[3] = {}, b1[3] = {};
+    double wire_radius = 0, wire_tolerance = 0;
     // Line from p0 to p1.
     double p0[3] = {0, 0, 0}, p1[3] = {0, 0, 0};
     // Arc or helix about the vertical axis through (cx, cy).
@@ -24,6 +27,9 @@ struct Motion {
     void position(double t, double &x, double &y, double &z) const;
     double height(double t) const;
 };
+
+/** Number of strips needed for the requested bilinear surface tolerance. */
+double wire_piece_count(const Motion &motion);
 
 struct Bounds {
     double min[3], max[3];
@@ -74,6 +80,14 @@ public:
     void intersect(uint32_t axis, double u, double v, std::vector<Span> &out) const;
 
 private:
+    struct Triangle {
+        double p[3][3], normal[3], side[3][3], side_offset[3];
+        double edge_direction[3][3], edge_length[3];
+        bool face, side_valid[3];
+    };
+    std::vector<Triangle> triangles_;
+    void build_wire();
+    void intersect_wire(uint32_t axis, double u, double v, std::vector<Span> &out) const;
     struct Range { double t0, t1; };
     struct Minimum { double value, t; const Piece *piece; };
 

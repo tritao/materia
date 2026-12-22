@@ -95,6 +95,8 @@ class ExactOracle {
             sweptSolid(moves[index].tool.profile(), geometry);
           case Framed(_, _):
             throw "the exact oracle covers moves along +Z only";
+          case Wire(_):
+            throw "the mill oracle does not support wire sweeps";
         };
         var sweepVolume = sweep.volume();
         var next:Part;

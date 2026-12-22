@@ -3,9 +3,12 @@ package stockkit;
 /** What one `Stock.cut` call did, move by move. */
 class CutReport {
   public final moves:Array<MoveOutcome>;
+  /** Native changes across every sampled axis, including X/Y-only surfaces. */
+  public final changedRays:Int64;
 
-  public function new(moves:Array<MoveOutcome>) {
+  public function new(moves:Array<MoveOutcome>, ?changedRays:Int64) {
     this.moves = moves;
+    this.changedRays = changedRays == null ? std.Int64.ofInt(0) : changedRays;
   }
 
   /** Volume each move removed, in the order given. */

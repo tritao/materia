@@ -272,6 +272,7 @@ double Motion::height(double t) const {
 
 SweptVolume::SweptVolume(const Profile &profile, const Motion &motion)
     : profile_(profile), motion_(motion) {
+    if (motion.wire) { build_wire(); return; }
     double reach = profile.radius();
     if (!motion.arc) {
         length_ = std::hypot(motion.p1[0] - motion.p0[0], motion.p1[1] - motion.p0[1]);
@@ -346,6 +347,7 @@ double SweptVolume::distance(double t, double x, double y) const {
 }
 
 double SweptVolume::floor_bound(double x, double y) const {
+    if (motion_.wire) return bounds_.min[2];
     if (motion_.framed) return stock_bounds_.min[2];
     // Smallest xy distance from the ray to the tool axis over the motion, or
     // a lower bound on it.
@@ -555,6 +557,7 @@ void SweptVolume::normal_at(const Minimum &minimum, double sigma, double x, doub
 }
 
 void SweptVolume::intersect_z(double x, double y, std::vector<Span> &out) const {
+    if (motion_.wire) { intersect_wire(2, x, y, out); return; }
     out.clear();
     thread_local std::vector<Range> stretches;
     for (const Run &run : profile_.runs()) {
@@ -585,6 +588,7 @@ void SweptVolume::intersect_z(double x, double y, std::vector<Span> &out) const 
 }
 
 void SweptVolume::intersect(uint32_t axis, double u, double v, std::vector<Span> &out) const {
+    if (motion_.wire) { intersect_wire(axis, u, v, out); return; }
     if (!motion_.framed) {
         if (axis == 2) intersect_z(u, v, out);
         else intersect_horizontal(axis, u, v, out);

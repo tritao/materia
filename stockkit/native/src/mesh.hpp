@@ -17,4 +17,11 @@ namespace stockkit {
 bool cast_mesh(DexelGrid &grid, const double *positions, uint32_t position_count,
     const uint32_t *indices, uint32_t index_count, std::string &error);
 
+/** Conservative interior certificate for a closed segment on one ray.
+ * Projection ownership uses exact orientation predicates. Plane depths use
+ * outward-rounded interval arithmetic; slivers/uncertain crossings refuse
+ * instead of borrowing cast_mesh's approximate-height fallback. */
+bool certify_mesh_segment(const double *positions, const uint32_t *indices, uint32_t index_count,
+    uint32_t axis, const double point[3], double low, double high);
+
 } // namespace stockkit

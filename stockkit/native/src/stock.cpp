@@ -213,6 +213,7 @@ void DexelGrid::Tile::compact() {
 void DexelGrid::Tile::refresh_bounds() {
     top = -std::numeric_limits<double>::infinity();
     bottom = std::numeric_limits<double>::infinity();
+    bounds_dirty = false;
     if (uniform) {
         if (live) { bottom = lo[0]; top = hi[used - 1]; }
         return;
@@ -262,6 +263,7 @@ RayView DexelGrid::view(uint32_t i, uint32_t j) const {
 }
 
 void DexelGrid::write_local(Tile &tile, uint32_t local, const Interval *intervals, uint32_t n) {
+    tile.bounds_dirty = true;
     tile.live -= tile.ray_count(local);
     tile.live += n;
     if (n > tile.capacity[local]) {
@@ -294,8 +296,8 @@ void DexelGrid::write(uint32_t i, uint32_t j, const std::vector<Interval> &inter
 }
 
 MoveSweep::MoveSweep(const Tool &tool, const Motion &motion, uint32_t source)
-    : cutting(tool.cutting, motion), source(source) {
-    for (const Band &band : tool.bands) bands.push_back({band.zone, SweptVolume(band.profile, motion)});
+    : cutting(tool.cutting, motion), motion(motion), source(source) {
+    if (!motion.wire) for (const Band &band : tool.bands) bands.push_back({band.zone, SweptVolume(band.profile, motion)});
     reach = cutting.bounds();
     for (const auto &band : bands)
         for (int k = 0; k < 3; ++k) {
@@ -397,7 +399,7 @@ bool DexelGrid::cut_tile(uint32_t index, const SweptVolume &sweep, const RayRang
             if (spans.empty()) continue;
             // Subtract every span from the ray.
             scratch.clear();
-            double removed = 0, changed_lo = std::numeric_limits<double>::infinity(), changed_hi = -changed_lo;
+            RayCutChange change;
             for (uint32_t k = 0; k < n; ++k) {
                 uint32_t at = first + k;
                 Interval piece;
@@ -407,38 +409,17 @@ bool DexelGrid::cut_tile(uint32_t index, const SweptVolume &sweep, const RayRang
                 std::copy_n(&view->hi_normal[3 * size_t(at)], 3, piece.hi_normal);
                 piece.lo_source = view->lo_source[at];
                 piece.hi_source = view->hi_source[at];
-                for (const Span &span : spans) {
-                    if (span.hi <= piece.lo) continue;
-                    if (span.lo >= piece.hi) break;
-                    if (span.lo > piece.lo) {
-                        Interval below = piece;
-                        below.hi = span.lo;
-                        std::copy_n(span.lo_normal, 3, below.hi_normal);
-                        below.hi_source = source;
-                        scratch.push_back(below);
-                    }
-                    removed += std::min(span.hi, piece.hi) - std::max(span.lo, piece.lo);
-                    changed_lo = std::min(changed_lo, std::max(span.lo, piece.lo));
-                    changed_hi = std::max(changed_hi, std::min(span.hi, piece.hi));
-                    if (span.hi >= piece.hi) {
-                        piece.lo = piece.hi; // consumed
-                        break;
-                    }
-                    piece.lo = span.hi;
-                    std::copy_n(span.hi_normal, 3, piece.lo_normal);
-                    piece.lo_source = source;
-                }
-                if (piece.hi > piece.lo) scratch.push_back(piece);
+                subtract_spans(piece, spans, source, scratch, change, [] { return true; });
             }
-            if (removed <= 0) continue;
+            if (change.removed <= 0) continue;
             if (!writable) {
                 writable = &mutable_tile(index);
                 view = writable;
             }
             write_local(*writable, local, scratch.data(), static_cast<uint32_t>(scratch.size()));
-            removed_volume += removed * area;
-            tile_lo = std::min(tile_lo, changed_lo);
-            tile_hi = std::max(tile_hi, changed_hi);
+            removed_volume += change.removed * area;
+            tile_lo = std::min(tile_lo, change.low);
+            tile_hi = std::max(tile_hi, change.high);
             ++stats.rays_changed;
             changed = true;
         }
@@ -599,8 +580,13 @@ RayComparison compare_ray(const std::vector<Interval> &stock, const std::vector<
 
 void DexelGrid::pack() {
     for (uint32_t k = 0; k < tiles_.size(); ++k) {
+        // Packing a tile without abandoned slots cannot change its layout.
+        // In particular, don't detach an already packed snapshot tile just
+        // because another component is being extracted from the same stock.
+        const Tile &current = *tiles_[k];
+        if (!current.bounds_dirty && (current.uniform || current.used == current.live)) continue;
         Tile &tile = mutable_tile(k, false);
-        tile.compact();
+        if (tile.used != tile.live) tile.compact();
         if (uniform_storage_) tile.compress();
         tile.refresh_bounds();
     }
@@ -667,11 +653,67 @@ Stock::Stock(const Lattice &lattice) : lattice_(lattice) {
 }
 
 void Stock::cut(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    record_cuts(moves);
     run(moves, results, summary, false);
 }
 
 void Stock::add(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary) {
+    if (!moves.empty()) { material_source_.reset(); material_trace_.reset(); }
     run(moves, results, summary, true);
+}
+
+bool Stock::mass_properties(double density, MassProperties &result) const {
+    result = MassProperties{};
+    const long double spacing = lattice_.spacing, area = spacing * spacing;
+    // Coordinates relative to the lattice origin avoid subtracting moments
+    // about a distant world origin. Two passes then accumulate the tensor
+    // directly about the centroid, retaining small off-diagonal entries.
+    auto columns = [&](auto visit) {
+        const auto &rays = z();
+        const auto &grid = rays.grid();
+        for (uint32_t j = 0; j < grid.count[1]; ++j)
+            for (uint32_t i = 0; i < grid.count[0]; ++i) {
+                const auto ray = rays.view(i, j);
+                for (uint32_t n = 0; n < ray.count; ++n) {
+                    const long double lo = static_cast<long double>(ray.lo[n]) - lattice_.origin[2];
+                    const long double height = static_cast<long double>(ray.hi[n]) - ray.lo[n];
+                    visit(i * spacing, j * spacing, lo + height / 2, height);
+                }
+            }
+    };
+    long double weight = 0, first[3] = {};
+    columns([&](long double x, long double y, long double z, long double height) {
+        weight += height;
+        first[0] += height * x;
+        first[1] += height * y;
+        first[2] += height * z;
+    });
+    if (weight == 0) return true;
+    long double center[3];
+    for (int k = 0; k < 3; ++k) center[k] = first[k] / weight;
+    long double tensor[6] = {};
+    columns([&](long double x, long double y, long double z, long double height) {
+        const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
+        const auto transverse = spacing * spacing / 12, axial = height * height / 12;
+        tensor[0] += height * (dy * dy + dz * dz + transverse + axial);
+        tensor[1] += height * (dx * dx + dz * dz + transverse + axial);
+        tensor[2] += height * (dx * dx + dy * dy + 2 * transverse);
+        tensor[3] -= height * dx * dy;
+        tensor[4] -= height * dx * dz;
+        tensor[5] -= height * dy * dz;
+    });
+    result.volume = double(weight * area);
+    result.mass = double(weight * area * density);
+    for (int k = 0; k < 3; ++k) result.center[k] = double(lattice_.origin[k] + center[k]);
+    const int entries[6] = {0, 4, 8, 1, 2, 5};
+    for (int k = 0; k < 6; ++k) result.inertia[entries[k]] = double(tensor[k] * area * density);
+    result.inertia[3] = result.inertia[1];
+    result.inertia[6] = result.inertia[2];
+    result.inertia[7] = result.inertia[5];
+    if (!std::isfinite(result.volume) || !std::isfinite(result.mass) || result.volume <= 0 || result.mass <= 0) return false;
+    for (double value : result.center) if (!std::isfinite(value)) return false;
+    for (double value : result.inertia) if (!std::isfinite(value)) return false;
+    return result.inertia[0] > 0 && result.inertia[4] > 0 && result.inertia[8] > 0;
 }
 
 void Stock::run(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary, bool adding) {
@@ -720,6 +762,8 @@ void Stock::run(const std::vector<MoveSweep> &moves, MoveResult *results, CutSta
 std::unique_ptr<Stock::Snapshot> Stock::snapshot() const {
     auto snapshot = std::make_unique<Snapshot>();
     snapshot->lattice = lattice_;
+    snapshot->material_source = material_source_;
+    snapshot->material_trace = material_trace_;
     for (uint32_t axis = 0; axis < 3; ++axis)
         if (grids_[axis]) snapshot->grids[axis] = grids_[axis]->snapshot();
     return snapshot;
@@ -727,6 +771,10 @@ std::unique_ptr<Stock::Snapshot> Stock::snapshot() const {
 
 bool Stock::restore(const Snapshot &snapshot) {
     if (!(snapshot.lattice == lattice_)) return false;
+    // A failed partial restore must never grant the target's stronger source
+    // certificate to grids that have not all reached that snapshot yet.
+    material_source_.reset();
+    material_trace_.reset();
     SurfaceMarks marks;
     marks.reset(lattice_);
     for (uint32_t axis = 0; axis < 3; ++axis) {
@@ -747,6 +795,8 @@ bool Stock::restore(const Snapshot &snapshot) {
     }
     for (uint32_t k = 0; k < marks.dirty.size(); ++k)
         if (marks.dirty[k]) grids_[2]->touch(k);
+    material_source_ = snapshot.material_source;
+    material_trace_ = snapshot.material_trace;
     return true;
 }
 
@@ -766,7 +816,7 @@ void Stock::pack() {
 }
 
 uint64_t Stock::bytes() const {
-    uint64_t total = sizeof(Stock);
+    uint64_t total = sizeof(Stock) + domain_bytes();
     for (const auto &grid : grids_)
         if (grid) total += grid->bytes();
     return total;

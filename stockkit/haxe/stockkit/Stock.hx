@@ -1,6 +1,9 @@
 package stockkit;
 
 import StockKitNative;
+import spatialkit.Vec3;
+import stockkit.StockExposure.StockExposureInterval;
+import stockkit.StockExposure.StockExposureLimit;
 import stockkit.internal.NativeTool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.Tool;
@@ -14,7 +17,8 @@ import toolpathkit.tool.Tool;
 
   Only the cutting zone of each tool removes material; its shank and holder
   are swept too, and their overlap with the stock is reported per move. Moves
-  cut in order; every cut move is kept in `history` and its index there is
+  cut in order; a Wire motion uses its own radius and ignores the tool profile
+  and bands. Every cut move is kept in `history` and its index there is
   the source recorded on the surfaces it made.
 **/
 class Stock {
@@ -85,12 +89,14 @@ class Stock {
   }
 
   /**
-    Removes the material each move's flutes sweep, in order, and measures
-    the stock each move's shank and holder overlap after its cut.
+    Removes each move's cutting sweep in order and measures the stock its
+    shank and holder overlap afterwards. A wire uses its own radius and has
+    no shank or holder contact.
   **/
   public function cut(moves:Array<CutMove>):CutReport {
     alive();
     var outcomes:Array<MoveOutcome> = [];
+    var changedRays = std.Int64.ofInt(0);
     var start = 0;
     while (start < moves.length) {
       // One native call per run of moves with the same tool.
@@ -100,6 +106,7 @@ class Stock {
       var native = [for (index in start...end) nativeMove(moves[index], first + index - start)];
       var result = StockKitNative.sk_stock_cut(owner.borrow(), toolFor(moves[start].tool).borrow(), native);
       check(result.status, "stock.cut");
+      changedRays = std.Int64.add(changedRays, result.out_summary.get_rays_changed());
       for (index in start...end) {
         var outcome = result.out_results[index - start];
         history.push(moves[index]);
@@ -111,7 +118,7 @@ class Stock {
       }
       start = end;
     }
-    return new CutReport(outcomes);
+    return new CutReport(outcomes, changedRays);
   }
 
   /**
@@ -138,6 +145,144 @@ class Stock {
       start = end;
     }
     return volumes;
+  }
+
+  /**
+    Bounded rectangular enclosure of remaining Z-column material. Every
+    axial gap retains at least half its width; transverse holes stay empty.
+  **/
+  public function materialBoxes(axialExpansion:Float = 0,
+      maxBoxes:Int = 1024, maxWork:Int = 10000000):StockMaterialBoxes {
+    alive();
+    if (!Math.isFinite(axialExpansion) || axialExpansion < 0 || maxBoxes < 1 || maxWork < 1)
+      throw "Stock material boxes need finite nonnegative expansion and positive limits";
+    var read = StockKitNative.sk_stock_material_boxes(owner.borrow(), axialExpansion, maxBoxes, maxWork);
+    check(read.status, "stock.materialBoxes");
+    return {
+      boxes: [for (box in read.out_boxes) {
+        min: new Vec3(box.get_min(0), box.get_min(1), box.get_min(2)),
+        max: new Vec3(box.get_max(0), box.get_max(1), box.get_max(2))
+      }],
+      axialMargin: read.out_axial_margin,
+      gridMargin: read.out_grid_margin,
+      work: read.out_work
+    };
+  }
+
+  /**
+    Read-only inertial properties of actual represented material. Density is
+    positive mass per cubic stock unit; enclosing hulls never supply mass.
+  **/
+  public function massProperties(density:Float):StockMassProperties {
+    alive();
+    if (!Math.isFinite(density) || density <= 0) throw "Stock mass needs positive finite density";
+    var read = StockKitNative.sk_stock_mass_properties(owner.borrow(), density);
+    check(read.status, "stock.massProperties");
+    var value = read.out_properties;
+    return {
+      volume: value.get_volume(),
+      mass: value.get_mass(),
+      center: new Vec3(value.get_center(0), value.get_center(1), value.get_center(2)),
+      inertia: [for (i in 0...9) value.get_inertia(i)]
+    };
+  }
+
+  /**
+    Connected material intervals on a tri-dexel lattice. A sub-spacing gap
+    blocks connectivity. Features missed by perpendicular rays may split.
+  **/
+  public function components():Array<StockPiece> {
+    alive();
+    var result = StockKitNative.sk_stock_components(owner.borrow());
+    check(result.status, "stock.components");
+    return [for (piece in result.out_components) new StockPiece(piece.get_id(),
+      piece.get_volume(),
+      new Vec3(piece.get_min(0), piece.get_min(1), piece.get_min(2)),
+      new Vec3(piece.get_max(0), piece.get_max(1), piece.get_max(2)))];
+  }
+
+  /**
+    Raw component IDs grouped by proved short material paths through the
+    original source, outside all wire cuts and discarded interval columns.
+    Unproved links stay separate; a zero-volume group still has no certified
+    physical mass. Read-only, snapshot-aware, bounded; unsupported after
+    milling/additive edits. IDs expire whenever stock changes.
+  **/
+  public function componentGroups(maxWork:Int = 10000000):Array<Array<Int>> {
+    alive();
+    if (maxWork < 0) throw "stock grouping needs a nonnegative work budget";
+    var result = StockKitNative.sk_stock_component_groups(owner.borrow(), maxWork);
+    check(result.status, "stock.componentGroups");
+    var groups:Array<Array<Int>> = [];
+    var byRoot:Map<Int, Array<Int>> = new Map();
+    for (id in 0...result.out_groups.length) {
+      var root = result.out_groups[id];
+      var group = byRoot.get(root);
+      if (group == null) {
+        group = [];
+        byRoot.set(root, group);
+        groups.push(group);
+      }
+      group.push(id);
+    }
+    return groups;
+  }
+
+  /**
+    Certify a closed axis-aligned path inside retained material. False is
+    inconclusive, not a certificate of empty space. Shares componentGroups'
+    source/history, discard masks, numerical margins and budget rules.
+  **/
+  public function certifiesMaterialSegment(axis:StockAxis,
+      point:Vec3, end:Float, maxWork:Int = 10000000):Bool {
+    alive();
+    if (maxWork < 0) throw "stock segment needs a point and a nonnegative budget";
+    var result = StockKitNative.sk_stock_material_segment(owner.borrow(),
+      nativeAxis(axis),
+      point.x,
+      point.y,
+      point.z,
+      end,
+      maxWork);
+    check(result.status, "stock.certifiesMaterialSegment");
+    return result.out_proved != 0;
+  }
+
+  /**
+    Removes other pieces. Choose an interior fixture anchor at least one
+    spacing clear of faces; ambiguous and empty anchors are refused.
+    Returns discarded volume. History and surface provenance are preserved.
+  **/
+  public function retainPoint(point:Vec3):Float {
+    alive();
+    var result = StockKitNative.sk_stock_retain_point(owner.borrow(), point.x, point.y, point.z);
+    check(result.status, "stock.retainPoint");
+    return result.out_removed;
+  }
+
+  /**
+    Keep a queried piece. Restore a snapshot before each call to export
+    separate offcut meshes; IDs last only while stock is unchanged.
+  **/
+  public function retainComponent(id:Int):Float {
+    alive();
+    var result = StockKitNative.sk_stock_retain_component(owner.borrow(), id);
+    check(result.status, "stock.retainComponent");
+    return result.out_removed;
+  }
+
+  /**
+    Keep the union of raw components without discarding zero-volume fringes.
+    This selects intervals; a separate proof is needed to call the union one
+    physical piece. Duplicates are allowed; an empty list clears all material.
+    IDs must come from this stock before any mutation. Returns discarded Z volume.
+  **/
+  public function retainComponents(ids:Array<Int>):Float {
+    alive();
+    for (id in ids) if (id < 0) throw "stock component IDs must be nonnegative";
+    var result = StockKitNative.sk_stock_retain_components(owner.borrow(), ids);
+    check(result.status, "stock.retainComponents");
+    return result.out_removed;
   }
 
   /**
@@ -271,6 +416,34 @@ class Stock {
     };
   }
 
+  /**
+    Mesh each connected piece separately so dual contouring resolves both
+    sides of a sub-cell kerf. The unsplit stock can have equal node signs
+    across that gap. Uses a private snapshot clone; leaves this stock and
+    its preview revisions unchanged. Meshes own their streams.
+  **/
+  public function contourComponents(?coloring:StockColoring):Array<{piece:StockPiece, mesh:StockMesh}> {
+    alive();
+    var pieces = components();
+    var saved = snapshot();
+    var copy = Stock.empty(lattice);
+    try {
+      var result:Array<{piece:StockPiece, mesh:StockMesh}> = [];
+      for (piece in pieces) {
+        copy.restore(saved);
+        copy.retainComponent(piece.id);
+        result.push({piece: piece, mesh: copy.contour(0, 0, copy.tilesX(), copy.tilesY(), coloring)});
+      }
+      copy.dispose();
+      saved.dispose();
+      return result;
+    } catch (error:Dynamic) {
+      copy.dispose();
+      saved.dispose();
+      throw error;
+    }
+  }
+
   function meshWith(flags:Int,
       tileX:Int,
       tileY:Int,
@@ -326,6 +499,70 @@ class Stock {
     }
   }
 
+  /**
+    Remaining material within radius of a segment, as axial fraction
+    intervals. Read-only; uses the dominant grid's square-column model and
+    reports its transverse resolution in gridMargin. Optional pending wire
+    cuts are subtracted for this query only; stock and history stay unchanged.
+  **/
+  public function segmentExposure(a:Vec3,
+      b:Vec3, radius:Float = 0, maxWork:Int = 100000, ?pending:Array<CutMove>):StockExposure {
+    alive();
+    if (!Math.isFinite(radius) || radius < 0 || maxWork < 1)
+      throw "Stock exposure needs a finite segment, nonnegative radius and positive work budget";
+    for (value in [a.x, a.y, a.z, b.x, b.y, b.z])
+      if (!Math.isFinite(value)) throw "Stock exposure endpoints must be finite";
+    var length = a.distanceTo(b);
+    if (!Math.isFinite(length) || length <= 0) throw "Stock exposure needs a finite nonzero segment";
+    var moves:Array<sk_move> = [];
+    if (pending != null) {
+      if (pending.length > maxWork) throw new StockExposureLimit();
+      for (move in pending) {
+        switch move.motion {
+          case Wire(_):
+            moves.push(nativeMove(move, 0));
+          case _:
+            throw "Pending exposure accepts only wire sweeps";
+        }
+      }
+    }
+    var read = StockKitNative.sk_stock_segment_exposure_after_wire(owner.borrow(),
+      moves,
+      a.x,
+      a.y,
+      a.z,
+      b.x,
+      b.y,
+      b.z,
+      radius,
+      maxWork);
+    if (read.status == StockKitNativeConstants.SK_ERROR_LIMIT) throw new StockExposureLimit();
+    check(read.status, "stock.segmentExposure");
+    var axis = switch read.out_axis {
+      case 0:
+        StockAxis.X;
+      case 1:
+        StockAxis.Y;
+      case 2:
+        StockAxis.Z;
+      case _:
+        throw "Invalid stock exposure axis";
+    };
+    var intervals:Array<StockExposureInterval> = [for (span in read.out_intervals) {
+      from: span.get___hxi_field_from(),
+      to: span.get___hxi_field_to()
+    }];
+    var covered = 0.0;
+    for (span in intervals) covered += span.to - span.from;
+    return {
+      axis: axis,
+      gridMargin: read.out_grid_margin,
+      intervals: intervals,
+      coveredLength: covered * length,
+      work: read.out_work
+    };
+  }
+
   /** The intervals along ray (i, j) of the grid along `axis` (Z by default), in increasing order. */
   public function ray(i:Int, j:Int, ?axis:StockAxis):Array<StockInterval> return rays(i, j, 1, 1, axis)[0];
 
@@ -377,9 +614,15 @@ class Stock {
   **/
   public static function sweep(tool:Tool,
       geometry:PathGeometry, axis:StockAxis, u:Float, v:Float):Array<StockInterval> {
+    return sweepMotion(tool, Path(geometry), axis, u, v);
+  }
+
+  /** Ray query for any cut motion, including a thickened wire piece. */
+  public static function sweepMotion(tool:Tool,
+      motion:CutMotion, axis:StockAxis, u:Float, v:Float):Array<StockInterval> {
     var cutting = new NativeTool(tool);
     try {
-      var move = nativeMove(new CutMove(tool, Path(geometry), Cut, 0, new toolpathkit.path.Provenance(1, 1, 0)), 0);
+      var move = nativeMove(new CutMove(tool, motion, Cut, 0, new toolpathkit.path.Provenance(1, 1, 0)), 0);
       var read = StockKitNative.sk_sweep_ray(cutting.borrow(), move, nativeAxis(axis), u, v);
       check(read.status, "sweep");
       var result = [for (native in read.out_intervals) interval(native)];
@@ -444,6 +687,21 @@ class Stock {
     native.set_source(source);
     native.set_flags(move.rapid ? StockKitNativeConstants.SK_MOVE_RAPID : 0);
     var geometry = switch move.motion {
+      case Wire(wire):
+        native.set_kind(StockKitNativeConstants.SK_MOVE_WIRE);
+        var a = [wire.startA.x, wire.startA.y, wire.startA.z];
+        var b = [wire.startB.x, wire.startB.y, wire.startB.z];
+        var c = [wire.endA.x, wire.endA.y, wire.endA.z];
+        var d = [wire.endB.x, wire.endB.y, wire.endB.z];
+        for (k in 0...3) {
+          native.set_start(k, a[k]);
+          native.set_start_b(k, b[k]);
+          native.set_end(k, c[k]);
+          native.set_end_b(k, d[k]);
+        }
+        native.set_wire_radius(wire.radius);
+        native.set_wire_tolerance(wire.tolerance);
+        return native;
       case Path(g):
         g;
       case Framed(g, frame):

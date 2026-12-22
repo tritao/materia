@@ -15,6 +15,79 @@ with CAMotics and FreeCAD, the OpenVDB decision, libraries surveyed, ideas
 kept for later) is in [`docs/DESIGN.md`](docs/DESIGN.md); notes on the
 open-source code this draws on are in [`docs/REFERENCES.md`](docs/REFERENCES.md).
 
+## Swept wires and offcuts (C API 7)
+
+`CutMotion.Wire(new WireSweep(startA, startB, endA, endB, radius, tolerance))`
+removes the thickened bilinear patch between a wire piece's start and end
+segments. Coordinates and radius are metres; tolerance defaults to 1 µm.
+The `CutMove` still names a tool for provenance, but its profile, shank and
+holder do not participate in a wire cut. Use multiple moves, with their own
+radii, for a bowed wire or a kerf that varies along it. `Stock.sweepMotion`
+queries any cut motion against a ray.
+
+`stock.segmentExposure(a, b, radius, maxWork)` reads the remaining material
+near a finite segment. It returns sorted axial fraction intervals, covered
+length, the selected grid axis and work used. Its `gridMargin` reports the
+transverse half-diagonal of a dexel column: this is a query of the grid's
+square-column representation. Callers account for that spatial resolution.
+The radius is Euclidean, including rounded contact at material ends. Cuts and
+gaps change the result immediately; querying leaves stock, history and tile
+revisions unchanged. The dominant available axis and a row-wise strip search
+keep a tilted wire's footprint narrow. Exhausted work refuses the query.
+
+A convex planar patch is exact: triangle prisms, edge cylinders and vertex
+spheres form its Minkowski sum with a ball. A twisted patch is split along
+the wire into strips. The bilinear-to-triangle Hausdorff error is bounded by
+`|endB - endA - startB + startA| / (4 * strips)`; thickening preserves that
+bound. More than 4096 required strips is refused before any move in the
+native batch cuts stock. Stationary and zero-length segments become a capsule
+and a sphere respectively.
+
+On tri-dexel stock, `Stock.components()` returns connected `StockPiece` values
+with IDs, Z-grid volumes and sampled bounds. Whole material intervals join where
+perpendicular rays share a material lattice node. Adjacent occupied nodes
+never imply a connection across a gap: a 0.5 mm kerf still separates pieces
+on a 1 mm grid. A boundary fringe between nodes can attach to a sampled
+neighbour when both boundary planes match. Other thin features without
+perpendicular samples can appear as separate pieces; refine
+the lattice to resolve them.
+
+`Stock.componentGroups(maxWork)` can prove additional links between neighbouring
+parallel-ray intervals. It returns groups of raw component IDs for
+`retainComponents`; raw `components()` semantics stay unchanged. Every added
+link has a short axis-aligned path inside the original source, outside every
+recorded wire cut and outside the interval columns discarded by earlier
+retentions on all three axes. Source meshes use exact projection predicates
+and outward-rounded plane-depth intervals; uncertain slivers refuse a proof.
+Wire checks reserve the bilinear triangulation error and numerical margin.
+Unproved links stay separate, and zero-volume groups still have no certified
+dynamic mass. `certifiesMaterialSegment(axis, point, end, maxWork)` exposes the
+same read-only path certificate; false is inconclusive.
+
+Native snapshots retain the original mesh/box and immutable wire/discard trace,
+with tile sharing on component extraction so unchanged parent tiles stay shared.
+Evidence owns its source and survives parent disposal, repeated cuts,
+retention and restore. Milling or additive edits invalidate this oracle;
+ordinary raw component queries remain available.
+
+`Stock.materialBoxes(axialExpansion, maxBoxes, maxWork)` encloses the Z grid's
+square material columns in axis-aligned solids. Adjacent columns coalesce only
+when the rectangle has no missing columns and every original face stays within
+the requested axial growth bound. Face allowances next to a gap are capped at
+one quarter of that gap, preserving at least half its width. Constant faces
+stay exact. The result reports its actual maximum axial growth and the column
+half-diagonal as separate uncertainties; these boxes supply collision geometry,
+not inertial mass or a CAD reconstruction certificate.
+
+`Stock.massProperties(density)` returns the volume, mass, centroid, and
+centroidal row-major inertia tensor of Z-represented square material columns.
+
+`Stock.retainPoint(anchor)`, `Stock.retainComponent(id)`, and
+`Stock.retainComponents(ids)` retain selected material while preserving cut
+history and surface provenance. `Stock.contourComponents()` meshes each
+connected piece separately via a private snapshot clone so dual contouring
+resolves both faces of a sub-cell kerf.
+
 ## Layout
 
 - `native/` is the native library: C++ sources in `native/src`, the C ABI in `native/include/stockkit.h`

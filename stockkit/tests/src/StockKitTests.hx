@@ -13,6 +13,10 @@ class StockKitTests {
     // The quick groups are native, hobbing-schedule and sampled-reference checks; the thorough ones add the HB4 reference cut and compare
     // the core with the OCCT oracle on every fixture and contour each result. `--quick` runs only the quick groups.
     var groups:Array<TestGroup> = [
+      {name: "StockMaterialBoxesTests", run: StockMaterialBoxesTests.run, weight: 0.05},
+      {name: "StockMassPropertiesTests", run: StockMassPropertiesTests.run, weight: 0.05},
+      {name: "StockExposureTests", run: StockExposureTests.run, weight: 0.05},
+      {name: "WireTests", run: WireTests.run, weight: 0.05},
       {name: "RingMetrologyTests", run: RingMetrologyTests.run, weight: 0.1},
       {name: "HobbingTests", run: HobbingTests.run, weight: 0.3},
       {name: "RingStockTests", run: RingStockTests.run, weight: 0.05},

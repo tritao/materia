@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace stockkit {
 
@@ -80,6 +81,65 @@ struct Hit {
 };
 
 } // namespace
+
+bool certify_mesh_segment(const double *positions, const uint32_t *indices, uint32_t index_count,
+        uint32_t axis, const double point[3], double low, double high) {
+    struct Range { double lo, hi; };
+    const double inf = std::numeric_limits<double>::infinity();
+    auto subtract = [&](Range a, Range b) { return Range{std::nextafter(a.lo - b.hi, -inf), std::nextafter(a.hi - b.lo, inf)}; };
+    auto multiply = [&](Range a, Range b) {
+        double p[] = {a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi};
+        for (double value : p) if (!std::isfinite(value)) return Range{-inf, inf};
+        return Range{std::nextafter(*std::min_element(p, p + 4), -inf), std::nextafter(*std::max_element(p, p + 4), inf)};
+    };
+    auto add = [&](Range a, Range b) { return Range{std::nextafter(a.lo + b.lo, -inf), std::nextafter(a.hi + b.hi, inf)}; };
+    auto finite = [](Range a) { return std::isfinite(a.lo) && std::isfinite(a.hi); };
+    uint32_t u = axis == 0 ? 1 : 0, v = axis == 2 ? 1 : 2;
+    int64_t winding = 0;
+    for (uint32_t triangle = 0; triangle < index_count; triangle += 3) {
+        const double *p[3] = {positions + 3 * size_t(indices[triangle]), positions + 3 * size_t(indices[triangle + 1]), positions + 3 * size_t(indices[triangle + 2])};
+        int facing = orient(p[0][u], p[0][v], p[1][u], p[1][v], p[2][u], p[2][v]);
+        if (facing == 0) {
+            // An edge-on source face can contain the path itself, although
+            // the usual half-open ray cast sees no crossing there.
+            bool boundary = true;
+            for (uint32_t k : {u, v}) if (point[k] < std::min({p[0][k], p[1][k], p[2][k]}) ||
+                    point[k] > std::max({p[0][k], p[1][k], p[2][k]})) boundary = false;
+            for (int e = 0; e < 3; ++e) if (orient(p[e][u], p[e][v], p[(e + 1) % 3][u], p[(e + 1) % 3][v], point[u], point[v]) != 0) boundary = false;
+            if (boundary && low <= std::max({p[0][axis], p[1][axis], p[2][axis]}) &&
+                    high >= std::min({p[0][axis], p[1][axis], p[2][axis]})) return false;
+            continue;
+        }
+        if (facing < 0) std::swap(p[1], p[2]);
+        bool inside = true;
+        for (int e = 0; e < 3 && inside; ++e) {
+            const auto *a = p[e], *b = p[(e + 1) % 3];
+            int side = orient(a[u], a[v], b[u], b[v], point[u], point[v]);
+            inside = side > 0 || (side == 0 && owns(b[u] - a[u], b[v] - a[v]));
+        }
+        if (!inside) continue;
+        Range a[3], b[3];
+        for (int k = 0; k < 3; ++k) {
+            a[k] = subtract({p[1][k], p[1][k]}, {p[0][k], p[0][k]});
+            b[k] = subtract({p[2][k], p[2][k]}, {p[0][k], p[0][k]});
+            if (!finite(a[k]) || !finite(b[k])) return false;
+        }
+        Range nu = subtract(multiply(a[v], b[axis]), multiply(a[axis], b[v]));
+        Range nv = subtract(multiply(a[axis], b[u]), multiply(a[u], b[axis]));
+        Range nz = subtract(multiply(a[u], b[v]), multiply(a[v], b[u]));
+        if (!finite(nu) || !finite(nv) || !finite(nz) || !(nz.lo > 0)) return false;
+        auto du = subtract({point[u], point[u]}, {p[0][u], p[0][u]});
+        auto dv = subtract({point[v], point[v]}, {p[0][v], p[0][v]});
+        Range numerator = add(multiply(nu, du), multiply(nv, dv));
+        if (!finite(numerator)) return false;
+        Range inverse{std::nextafter(1 / nz.hi, -inf), std::nextafter(1 / nz.lo, inf)};
+        Range depth = subtract({p[0][axis], p[0][axis]}, multiply(numerator, inverse));
+        if (!finite(depth)) return false;
+        if (depth.hi < low) winding += axis == 1 ? facing : -facing;
+        else if (depth.lo <= high) return false; // A surface may touch the path.
+    }
+    return winding > 0;
+}
 
 bool cast_mesh(DexelGrid &stock, const double *world_positions, uint32_t position_count,
     const uint32_t *world_indices, uint32_t index_count, std::string &error) {

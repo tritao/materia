@@ -13,6 +13,9 @@
 
 namespace stockkit {
 
+struct MaterialSource;
+struct MaterialTrace;
+
 constexpr uint32_t kSourceStock = 0xFFFFFFFFu;
 
 /**
@@ -69,11 +72,50 @@ struct Interval {
     uint32_t lo_source, hi_source;
 };
 
+/** Subtract sorted sweep spans using the same boundary arithmetic for cutting
+    and read-only pending-cut queries. consume bounds interval/span work for
+    queries; cutting uses an always-true callback. */
+struct RayCutChange {
+    double removed = 0;
+    double low = std::numeric_limits<double>::infinity(), high = -low;
+};
+template <typename Consume>
+inline bool subtract_spans(Interval piece, const std::vector<Span> &spans,
+        uint32_t source, std::vector<Interval> &result, RayCutChange &change, Consume consume) {
+    if (!consume()) return false;
+    for (const Span &span : spans) {
+        if (!consume()) return false;
+        if (span.hi <= piece.lo) continue;
+        if (span.lo >= piece.hi) break;
+        if (span.lo > piece.lo) {
+            Interval below = piece;
+            below.hi = span.lo;
+            std::copy_n(span.lo_normal, 3, below.hi_normal);
+            below.hi_source = source;
+            result.push_back(below);
+        }
+        change.removed += std::min(span.hi, piece.hi) - std::max(span.lo, piece.lo);
+        change.low = std::min(change.low, std::max(span.lo, piece.lo));
+        change.high = std::max(change.high, std::min(span.hi, piece.hi));
+        if (span.hi >= piece.hi) { piece.lo = piece.hi; break; }
+        piece.lo = span.hi;
+        std::copy_n(span.hi_normal, 3, piece.lo_normal);
+        piece.lo_source = source;
+    }
+    if (piece.hi > piece.lo) result.push_back(piece);
+    return true;
+}
+
+struct MassProperties {
+    double volume = 0, mass = 0, center[3] = {}, inertia[9] = {};
+};
+
 /** Everything one move sweeps: the cutting solid removes material, the bands only touch it. */
 struct MoveSweep {
     MoveSweep(const Tool &tool, const Motion &motion, uint32_t source);
 
     SweptVolume cutting;
+    Motion motion;
     std::vector<std::pair<uint32_t, SweptVolume>> bands; // zone, sweep
     uint32_t source;
     Bounds reach; // union of all the bounds
@@ -260,6 +302,7 @@ private:
         uint64_t live = 0;
         double top = -std::numeric_limits<double>::infinity();
         double bottom = std::numeric_limits<double>::infinity();
+        bool bounds_dirty = false;
 
         void grow(uint32_t slots);
         void compact();
@@ -307,6 +350,14 @@ public:
     const DexelGrid *grid(uint32_t axis) const { return axis < 3 ? grids_[axis].get() : nullptr; }
     DexelGrid &z() { return *grids_[2]; }
     const DexelGrid &z() const { return *grids_[2]; }
+    bool mass_properties(double density, MassProperties &result) const;
+
+    // Intrinsic, immutable geometry evidence. Unknown after unsupported edits.
+    void source_box(const Bounds &box);
+    void source_mesh(const double *positions, uint32_t position_count, const uint32_t *indices, uint32_t index_count);
+    const std::shared_ptr<const MaterialSource> &material_source() const { return material_source_; }
+    const std::shared_ptr<MaterialTrace> &material_trace() const { return material_trace_; }
+    void record_discarded(std::array<std::shared_ptr<const DexelGrid>, 3> grids);
 
     /**
      * Removes each move's cutting sweep in order from every grid, giving the
@@ -341,6 +392,8 @@ public:
     struct Snapshot {
         Lattice lattice;
         std::array<std::unique_ptr<DexelGrid::Snapshot>, 3> grids;
+        std::shared_ptr<const MaterialSource> material_source;
+        std::shared_ptr<MaterialTrace> material_trace;
     };
     std::unique_ptr<Snapshot> snapshot() const;
     /** Returns the stock to `snapshot`, which must come from a stock with the same lattice. */
@@ -360,6 +413,10 @@ private:
     uint32_t threads_ = 0;
     Pool pool_;
     std::vector<CutWorker> workers_;
+    std::shared_ptr<const MaterialSource> material_source_;
+    std::shared_ptr<MaterialTrace> material_trace_;
+    void record_cuts(const std::vector<MoveSweep> &moves);
+    uint64_t domain_bytes() const;
 };
 
 } // namespace stockkit

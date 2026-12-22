@@ -29,6 +29,9 @@ add_library(stockkit_core ${SK_LIBRARY_TYPE}
     src/profile.cpp
     src/stock.cpp
     src/sweep.cpp
+    src/wire.cpp
+    src/components.cpp
+    src/material_domain.cpp
     src/tool.cpp
 )
 target_compile_definitions(stockkit_core PRIVATE SK_UNIFORM_TILES=$<BOOL:${SK_UNIFORM_TILES}>)
@@ -90,6 +93,20 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     else()
         add_test(NAME stockkit_sheet_tests COMMAND stockkit_sheet_tests --small)
     endif()
+
+    add_executable(stockkit_wire_tests tests/wire_tests.cpp)
+    target_link_libraries(stockkit_wire_tests PRIVATE stockkit_core)
+    target_compile_features(stockkit_wire_tests PRIVATE cxx_std_17)
+    add_test(NAME stockkit_wire_tests COMMAND stockkit_wire_tests)
+
+    add_executable(stockkit_component_memory_tests tests/component_memory_tests.cpp)
+    target_link_libraries(stockkit_component_memory_tests PRIVATE stockkit_core)
+    target_compile_features(stockkit_component_memory_tests PRIVATE cxx_std_17)
+    add_test(NAME stockkit_component_memory_tests COMMAND stockkit_component_memory_tests)
+
+    add_executable(stockkit_wire_bench tests/wire_bench.cpp)
+    target_link_libraries(stockkit_wire_bench PRIVATE stockkit_core)
+    target_compile_features(stockkit_wire_bench PRIVATE cxx_std_17)
 
     add_executable(stockkit_core_bench tests/bench.cpp)
     target_link_libraries(stockkit_core_bench PRIVATE stockkit_core)

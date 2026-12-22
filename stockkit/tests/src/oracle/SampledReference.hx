@@ -167,6 +167,8 @@ class SampledReference {
         {profile: move.tool.profile(), geometry: geometry};
       case Framed(_, _):
         throw "the sampled reference covers moves along +Z only";
+      case Wire(_):
+        throw "the mill reference does not support wire sweeps";
     }];
 
   /**

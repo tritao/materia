@@ -287,6 +287,8 @@ class CoreFixtures {
       center.z + Math.min(0, rise);
     case Framed(_, _):
       throw "core fixtures cut along +Z only";
+    case Wire(wire):
+      Math.min(Math.min(wire.startA.z, wire.startB.z), Math.min(wire.endA.z, wire.endB.z)) - wire.radius;
   };
 
   static function ramps():Void {
