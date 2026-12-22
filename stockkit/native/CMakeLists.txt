@@ -97,6 +97,11 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     add_executable(stockkit_wire_tests tests/wire_tests.cpp)
     target_link_libraries(stockkit_wire_tests PRIVATE stockkit_core)
     target_compile_features(stockkit_wire_tests PRIVATE cxx_std_17)
+    if(NOT MSVC)
+        # Match stockkit_core's IEEE-754 non-contracted arithmetic in exact-equality
+        # reference checks (e.g. scalar_components on FMA-capable targets / GCC 15 / ARM64).
+        target_compile_options(stockkit_wire_tests PRIVATE -ffp-contract=off)
+    endif()
     add_test(NAME stockkit_wire_tests COMMAND stockkit_wire_tests)
 
     add_executable(stockkit_component_memory_tests tests/component_memory_tests.cpp)
