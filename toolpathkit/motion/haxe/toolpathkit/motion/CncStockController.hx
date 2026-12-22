@@ -38,6 +38,7 @@ class CncStockController {
   final sources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = new Map();
   final allStocks:Array<MachiningStock> = [];
   final completed:Array<CncCompletedStock> = [];
+  var showStock:Bool = true;
   var stockObject:Null<String> = null;
   var activeOccurrence:Null<String> = null;
   var activeRawVolume:Float = 0.0;
@@ -215,7 +216,7 @@ class CncStockController {
 
   function present(project:SessionBuildContext, simulationTime:Float):Void {
     var cut = shown, id = stockObject;
-    if (cut == null || id == null) return;
+    if (cut == null || id == null || !showStock) return;
     var clock = std.time.Clock.unixTime();
     var chunks = cut.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);

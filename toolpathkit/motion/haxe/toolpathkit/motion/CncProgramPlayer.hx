@@ -96,6 +96,8 @@ class CncProgramPlayer extends ToolpathPlayer {
   public final completedStocks:Array<CncCompletedStock>;
   public var loadedTool(default, null):Int;
   public var stock(get, never):Null<MachiningStock>;
+  /** Whether the cut stock is contoured for the scene as it changes; a measurement that only reads the stock turns it off. */
+  public var showStock(get, set):Bool;
   public var cuttingSeconds(get, never):Float;
   public var meshingSeconds(get, never):Float;
   /** Fraction of active CNC-cycle time with the spindle turning. */
@@ -108,6 +110,8 @@ class CncProgramPlayer extends ToolpathPlayer {
   public final atSpeedSensorId:Null<String>;
 
   inline function get_stock():Null<MachiningStock> return stocks.shown;
+  inline function get_showStock():Bool return stocks.showStock;
+  inline function set_showStock(value:Bool):Bool return stocks.showStock = value;
   inline function get_cuttingSeconds():Float return stocks.cuttingSeconds;
   inline function get_meshingSeconds():Float return stocks.meshingSeconds;
   inline function get_interfaceAlarm():RobotInterfaceAlarm
