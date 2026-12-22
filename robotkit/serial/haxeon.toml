@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-serial"
+
+[dependencies]
+robotkit-core = { path = "../core" }

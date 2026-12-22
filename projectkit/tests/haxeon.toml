@@ -1,0 +1,12 @@
+version = 1
+entry = "ProjectKitTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "projectkit-tests"
+
+[dependencies]
+projectkit = { path = ".." }

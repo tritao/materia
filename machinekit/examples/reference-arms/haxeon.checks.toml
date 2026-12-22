@@ -1,0 +1,22 @@
+version = 1
+entry = "ReferenceArmsChecksRunner"
+sourceRoots = [".", "../bench-mill", "../cnc-router", "build/assets", "../machine-tending", "../../../machines/casting-shop", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build/checks"
+
+[package]
+name = "machinekit-reference-arms-checks"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+collisionkit-native = { path = "../../../collisionkit/native" }
+machinekit = { path = "../.." }
+manufacturingkit = { path = "../../../manufacturingkit" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+projectkit = { path = "../../../projectkit" }
+robotkit-autonomy = { path = "../../../robotkit/autonomy" }
+toolpathkit = { path = "../../../toolpathkit" }

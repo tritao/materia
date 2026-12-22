@@ -1,0 +1,16 @@
+version = 1
+sourceRoots = ["sensor_sim/bindings/haxe"]
+scopeSourceRoots = false
+target = "host"
+
+[package]
+name = "sensorkit"
+
+[dependencies]
+haxeon-gpu = { path = "../haxeon/packages/gpu" }
+haxeon-platform = { path = "../haxeon/packages/platform" }
+scenekit = { path = "../scenekit" }
+
+[ffi]
+interfaces = ["sensor_sim/bindings/nativekit-sensor-sim.hxi"]
+projections = ["sensor_sim/bindings/nativekit-sensor-sim.hxmap"]

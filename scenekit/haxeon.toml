@@ -1,0 +1,22 @@
+version = 1
+sourceRoots = ["scene/bindings/haxe", "scene_render/bindings/haxe", "scene_interaction/haxe/src"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "scenekit"
+
+[dependencies]
+haxeon-gpu = { path = "../haxeon/packages/gpu" }
+haxeon-platform = { path = "../haxeon/packages/platform" }
+spatialkit = { path = "../spatialkit" }
+
+[ffi]
+interfaces = ["scene/bindings/nativekit-scene.hxi", "scene_render/bindings/nativekit-scene-render.hxi"]
+projections = ["scene_render/bindings/nativekit-scene-render.hxmap"]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

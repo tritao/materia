@@ -1,0 +1,17 @@
+version = 1
+entry = "OverheadArmPreview"
+sources = ["OverheadArm.hx", "OverheadArmPreview.hx", "../robot-arm/RobotArm.hx"]
+sourceRoots = [".", "../robot-arm"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-overhead-arm-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+collisionkit-native = { path = "../../../collisionkit/native" }
+machinekit = { path = "../.." }
+machinekit-robot = { path = "../../robot" }
+projectkit = { path = "../../../projectkit" }

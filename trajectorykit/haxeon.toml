@@ -1,0 +1,20 @@
+version = 1
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "trajectorykit"
+
+[dependencies]
+
+[native]
+cmake = { target = "trajectory_core", inputs = ["native/CMakeLists.txt", "native/include/trajectory_core.h", "native/include/trajectory_core.hpp", "native/include/trajectory_merge.hpp", "native/include/trajectory_path_clock_certificate.hpp", "native/include/trajectory_path_clock_filter.hpp", "native/src/merge.cpp", "native/src/trajectory.cpp", "native/src/validation.cpp"], library = "trajectory_core", source = "native" }
+
+[ffi]
+interfaces = ["native/bindings/trajectory-core.hxi"]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

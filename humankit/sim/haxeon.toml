@@ -1,0 +1,19 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "humankit-sim"
+
+[dependencies]
+collisionkit = { path = "../../collisionkit" }
+haxeon-animation = { path = "../../haxeon/packages/animation" }
+humankit = { path = ".." }
+processkit-session = { path = "../../processkit/session" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-sim = { path = "../../robotkit/sim" }
+scenekit = { path = "../../scenekit" }
+simkit = { path = "../../simkit" }
+spatialkit = { path = "../../spatialkit" }

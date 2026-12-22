@@ -1,0 +1,21 @@
+version = 1
+entry = "RobotWelderPreview"
+sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "ArmWeldingTool.hx", "WeldingCell.hx", "WeldingWorkpiece.hx", "WeldSeamChecks.hx", "RobotWelderPreview.hx", "../robot-arm/RobotArm.hx", "MobileWeldingRobot.hx", "MobileWelderCell.hx", "MobileWelderPreview.hx", "MobileWeldStations.hx"]
+sourceRoots = [".", "../robot-arm", "../mobile-base"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-robot-welder-example"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+collisionkit-native = { path = "../../../collisionkit/native" }
+machinekit = { path = "../../" }
+machinekit-process = { path = "../../process" }
+machinekit-robot = { path = "../../robot" }
+processkit = { path = "../../../processkit" }
+projectkit = { path = "../../../projectkit" }
+sensorkit-laser = { path = "../../../sensorkit/laser" }

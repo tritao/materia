@@ -1,0 +1,20 @@
+version = 1
+entry = "PublicationClockTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "robotkit-recording-clock-tests"
+
+[dependencies]
+robotkit-recording = { path = ".." }
+
+[native]
+cmake = { target = "robotkit_core_consumer_native", inputs = ["../../runtime/include/robotkit_runtime.h", "../../core/tests/native/CMakeLists.txt"], library = "robotkit_runtime", source = "../../core/tests/native" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -1,0 +1,20 @@
+version = 1
+entry = "HumanSimTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "humankit-sim-tests"
+
+[dependencies]
+animkit = { path = "../../../animkit" }
+haxeon-platform = { path = "../../../haxeon/packages/platform" }
+humankit-facility = { path = "../../facility" }
+humankit-sim = { path = ".." }
+scenekit = { path = "../../../scenekit" }
+spatialkit = { path = "../../../spatialkit" }
+
+[native]
+cmake = { target = "humankit_sim_tests_native", inputs = ["native/CMakeLists.txt", "../../../simkit/CMakeLists.txt", "../../../haxeon/packages/animation/native/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sim_mujoco", "animkit_core"], source = "native" }

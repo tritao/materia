@@ -1,0 +1,16 @@
+version = 1
+entry = "RobotScrewdriverChecks"
+sourceRoots = [".", "../robot-arm", "../machine-tending"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-robot-screwdriver"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../.." }
+machinekit-process = { path = "../../process" }
+machinekit-robot = { path = "../../robot" }
+projectkit = { path = "../../../projectkit" }

@@ -1,0 +1,14 @@
+version = 1
+entry = "ProceduralExcavatorPreview"
+sources = ["ProceduralExcavator.hx", "ProceduralExcavatorAssembly.hx", "ProceduralExcavatorPreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "procedural-excavator-example"
+
+[dependencies]
+cadkit = { path = "../.." }
+projectkit = { path = "../../../projectkit" }

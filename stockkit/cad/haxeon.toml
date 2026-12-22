@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "stockkit-cad"
+
+[dependencies]
+cadkit = { path = "../../cadkit" }
+stockkit = { path = ".." }

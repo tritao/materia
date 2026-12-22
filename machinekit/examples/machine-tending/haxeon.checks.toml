@@ -1,0 +1,23 @@
+version = 1
+entry = "MachineTendingChecksRunner"
+sourceRoots = [".", "../bench-mill", "../cnc-router", "../../../machines/casting-shop", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build/checks"
+
+[package]
+name = "machinekit-machine-tending-checks"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+collisionkit-native = { path = "../../../collisionkit/native" }
+machinekit = { path = "../.." }
+machinekit-dh-gripper-example = { path = "../dh-gripper" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+processkit = { path = "../../../processkit" }
+projectkit = { path = "../../../projectkit" }
+robotkit = { path = "../../../robotkit" }
+toolpathkit = { path = "../../../toolpathkit" }

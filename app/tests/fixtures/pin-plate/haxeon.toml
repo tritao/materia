@@ -1,0 +1,14 @@
+version = 1
+entry = "PinPlatePreview"
+sources = ["PinPlatePreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "pin-plate-fixture"
+
+[dependencies]
+cadkit = { path = "../../../../cadkit" }
+projectkit = { path = "../../../../projectkit" }

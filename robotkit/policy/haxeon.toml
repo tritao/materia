@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-policy"
+
+[dependencies]
+robotkit-core = { path = "../core" }
+
+[ffi]
+interfaces = ["bindings/robotkit-policy.hxi"]
+projections = ["bindings/robotkit-policy.hxmap"]

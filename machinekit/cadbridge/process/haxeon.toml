@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "cadbridge-process"
+
+[dependencies]
+bimkit = { path = "../../../bimkit" }
+cadbridge = { path = ".." }
+cadkit = { path = "../../../cadkit" }
+haxeon-platform = { path = "../../../haxeon/packages/platform" }
+processkit = { path = "../../../processkit" }
+robotkit-core = { path = "../../../robotkit/core" }
+spatialkit = { path = "../../../spatialkit" }

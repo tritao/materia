@@ -1,0 +1,17 @@
+version = 1
+entry = "PickingStationWorkflow"
+sources = ["PickingStationDesign.hx", "PickingStationPreview.hx", "PickingStationWorkflow.hx", "PickingStationChecks.hx", "PickingStationUiExtension.hx", "src/pickingstation/PickingStationRecipes.hx", "src/pickingstation/RackFrame.hx", "src/pickingstation/ShelfAssembly.hx", "src/pickingstation/StorageBin.hx", "src/pickingstation/PickIndicator.hx", "src/pickingstation/AdjustableFoot.hx", "src/pickingstation/OperatorBench.hx"]
+sourceRoots = ["src", "."]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-picking-station-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+manufacturingkit = { path = "../../../manufacturingkit" }
+projectkit = { path = "../../../projectkit" }

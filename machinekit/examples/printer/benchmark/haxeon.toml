@@ -1,0 +1,22 @@
+version = 1
+entry = "PrintingBenchmark"
+sourceRoots = ["src", ".."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "printing-benchmark"
+
+[dependencies]
+cadbridge = { path = "../../../cadbridge" }
+cadkit = { path = "../../../../cadkit" }
+camkit = { path = "../../../../camkit" }
+cnckit = { path = "../../../../cnckit" }
+haxeon-platform = { path = "../../../../haxeon/packages/platform" }
+machinekit = { path = "../../.." }
+motionkit-robot = { path = "../../../../motionkit/robot" }
+processkit = { path = "../../../../processkit" }
+projectkit = { path = "../../../../projectkit" }
+robotkit = { path = "../../../../robotkit" }
+toolpathkit-motion = { path = "../../../../toolpathkit/motion" }

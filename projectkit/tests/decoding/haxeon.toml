@@ -1,0 +1,12 @@
+version = 1
+entry = "ArtifactDecodingBenchmark"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "artifact-decoding-benchmark"
+
+[dependencies]
+projectkit = { path = "../.." }

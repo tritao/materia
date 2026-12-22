@@ -1,0 +1,14 @@
+version = 1
+entry = "CncKitTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "cnckit-tests"
+
+[dependencies]
+cnckit = { path = ".." }
+spatialkit = { path = "../../spatialkit" }
+toolpathkit-motion = { path = "../../toolpathkit/motion" }

@@ -1,0 +1,12 @@
+version = 1
+entry = "LinearModulePreview"
+sourceRoots = [".", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-linear-module-example"
+
+[dependencies]
+machinekit = { path = "../.." }

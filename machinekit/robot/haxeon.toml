@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "machinekit-robot"
+
+[dependencies]
+cadkit = { path = "../../cadkit" }
+machinekit = { path = ".." }
+projectkit = { path = "../../projectkit" }

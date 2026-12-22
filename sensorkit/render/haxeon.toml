@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "sensorkit-render"
+
+[dependencies]
+scenekit = { path = "../../scenekit" }
+sensorkit-laser = { path = "../laser" }

@@ -1,0 +1,23 @@
+version = 1
+sourceRoots = ["haxe/src"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "machinekit"
+
+[dependencies]
+cadkit = { path = "../cadkit" }
+collisionkit = { path = "../collisionkit" }
+collisionkit-native = { path = "../collisionkit/native" }
+gearkit = { path = "../gearkit" }
+manufacturingkit = { path = "../manufacturingkit" }
+projectkit = { path = "../projectkit" }
+sensorkit-laser = { path = "../sensorkit/laser" }
+spatialkit = { path = "../spatialkit" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -1,0 +1,18 @@
+version = 1
+entry = "SheetRouterPreview"
+sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-sheet-router-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+machinekit-robot = { path = "../../robot" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+projectkit = { path = "../../../projectkit" }
+toolpathkit = { path = "../../../toolpathkit" }

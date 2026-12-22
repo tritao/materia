@@ -1,0 +1,14 @@
+version = 1
+entry = "eoat.EndEffectorExampleChecks"
+sourceRoots = ["..", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-eoat-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../.." }
+projectkit = { path = "../../../projectkit" }

@@ -1,0 +1,16 @@
+version = 1
+entry = "RobotArmPreview"
+sources = ["RobotArm.hx", "RobotArmPreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-robot-arm-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+machinekit-robot = { path = "../../robot" }
+projectkit = { path = "../../../projectkit" }

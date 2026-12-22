@@ -1,0 +1,12 @@
+version = 1
+entry = "NativeKinematicsTests"
+sourceRoots = ["src", "step-limits"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "kinematicskit-native-tests"
+
+[dependencies]
+kinematicskit-native = { path = ".." }

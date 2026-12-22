@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-recording"
+
+[dependencies]
+robotkit-core = { path = "../core" }
+robotkit-remote = { path = "../remote" }
+trajectorykit = { path = "../../trajectorykit" }

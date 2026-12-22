@@ -1,0 +1,13 @@
+version = 1
+entry = "VirtualPendantTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "machinekit-pendant-native-tests"
+
+[dependencies]
+machinekit = { path = "../.." }
+machinekit-pendant-native = { path = ".." }

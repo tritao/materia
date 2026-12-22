@@ -1,0 +1,14 @@
+version = 1
+entry = "LaserCaptureReplay"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build-replay"
+
+[package]
+name = "processkit-laser-capture-replay"
+
+[dependencies]
+processkit = { path = "../.." }
+sensorkit-laser = { path = "../../../sensorkit/laser" }
+spatialkit = { path = "../../../spatialkit" }

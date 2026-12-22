@@ -1,0 +1,19 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-inference"
+
+[dependencies]
+robotkit-autonomy = { path = "../autonomy" }
+robotkit-core = { path = "../core" }
+robotkit-remote = { path = "../remote" }
+robotkit-sim = { path = "../sim" }
+visionkit = { path = "../../visionkit" }
+
+[ffi]
+interfaces = ["bindings/robotkit-inference.hxi"]
+projections = ["bindings/robotkit-inference.hxmap"]

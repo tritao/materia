@@ -1,0 +1,25 @@
+version = 1
+entry = "MachineKitScripts"
+sourceRoots = [".", "../tests/src", "../examples/bench-mill", "../examples/cnc-router", "../examples/robot-arm", "../examples/robot-welder", "../examples/mobile-base", "../examples/corexy", "../examples/printer", "../examples/press-brake", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies", "../../machines/casting-shop", "../examples/robot-screwdriver", "../examples/sheet-router", "../examples/gantry-picker", "../examples/gantry-welder", "../examples/track-arm", "../examples/overhead-arm", "../examples/machine-tending", "../examples/cobot-arm", "../examples/xyz-stage", "../examples/linear-stage"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-scripts"
+
+[dependencies]
+cadbridge = { path = "../cadbridge" }
+cadkit = { path = "../../cadkit" }
+camkit = { path = "../../camkit" }
+cnckit = { path = "../../cnckit" }
+machinekit = { path = ".." }
+machinekit-picking-station-example = { path = "../examples/picking-station" }
+machinekit-process = { path = "../process" }
+machinekit-robot = { path = "../robot" }
+manufacturingkit = { path = "../../manufacturingkit" }
+processkit = { path = "../../processkit" }
+projectkit = { path = "../../projectkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+toolpathkit = { path = "../../toolpathkit" }

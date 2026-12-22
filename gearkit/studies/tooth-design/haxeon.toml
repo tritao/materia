@@ -1,0 +1,12 @@
+version = 1
+entry = "ToothStudy"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "gearkit-tooth-design-study"
+
+[dependencies]
+gearkit = { path = "../.." }

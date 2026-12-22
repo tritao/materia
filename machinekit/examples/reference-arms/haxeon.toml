@@ -1,0 +1,14 @@
+version = 1
+entry = "ReferenceArmsPreview"
+sourceRoots = [".", "build/assets"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-reference-arms"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+motionkit-robot = { path = "../../../motionkit/robot" }
+projectkit = { path = "../../../projectkit" }

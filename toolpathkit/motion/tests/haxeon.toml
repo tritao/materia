@@ -1,0 +1,24 @@
+version = 1
+entry = "ToolpathMotionTests"
+sourceRoots = ["src", "../../../motionkit/tests/src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "toolpathkit-motion-tests"
+
+[dependencies]
+cadbridge = { path = "../../../machinekit/cadbridge" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+haxeon-platform = { path = "../../../haxeon/packages/platform" }
+machinekit = { path = "../../../machinekit" }
+machinekit-motion = { path = "../../../machinekit/motion" }
+processkit = { path = "../../../processkit" }
+robotkit = { path = "../../../robotkit" }
+spatialkit = { path = "../../../spatialkit" }
+toolpathkit-motion = { path = ".." }
+
+[native]
+cmake = { target = "robotd_native", inputs = ["../../../robotkit/robotd/native/CMakeLists.txt", "../../../robotkit/CMakeLists.txt", "../../../robotkit/runtime/CMakeLists.txt", "../../../robotkit/runtime/include/robotkit_runtime.h", "../../../robotkit/runtime/include/robotkit_simkit.h", "../../../motionkit/native/CMakeLists.txt", "../../../motionkit/native/include/motionkit.h", "../../../trajectorykit/native/src/trajectory.cpp", "../../../trajectorykit/native/src/validation.cpp", "../../../trajectorykit/native/CMakeLists.txt", "../../../trajectorykit/native/include/trajectory_core.h", "../../../trajectorykit/native/include/trajectory_core.hpp", "../../../motionkit/native/src/generator.cpp", "../../../motionkit/native/src/path.cpp", "../../../motionkit/native/vendor/ruckig/CMakeLists.txt", "../../../motionkit/native/vendor/toppra/cpp/CMakeLists.txt", "../../../haxeon/vendor/nativekit/CMakeLists.txt", "../../../simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../../robotkit/robotd/native" }

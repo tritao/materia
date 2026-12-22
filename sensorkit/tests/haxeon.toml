@@ -1,0 +1,12 @@
+version = 1
+entry = "LaserProfileTests"
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "sensorkit-tests"
+
+[dependencies]
+sensorkit-laser = { path = "../laser" }

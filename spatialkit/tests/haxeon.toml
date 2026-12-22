@@ -1,0 +1,12 @@
+version = 1
+entry = "SpatialKitTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "spatialkit-tests"
+
+[dependencies]
+spatialkit = { path = ".." }

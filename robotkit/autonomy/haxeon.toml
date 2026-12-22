@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-autonomy"
+
+[dependencies]
+collisionkit = { path = "../../collisionkit" }
+kinematicskit = { path = "../../kinematicskit" }
+robotkit-core = { path = "../core" }
+robotkit-remote = { path = "../remote" }
+robotkit-serial = { path = "../serial" }
+spatialkit = { path = "../../spatialkit" }
+visionkit = { path = "../../visionkit" }

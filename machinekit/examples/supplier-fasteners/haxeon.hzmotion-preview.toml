@@ -1,0 +1,12 @@
+version = 1
+entry = "HzMotionPreview"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "../../../build/suppliers/hzmotion-preview"
+
+[package]
+name = "machinekit-hzmotion-preview"
+
+[dependencies]
+machinekit = { path = "../.." }

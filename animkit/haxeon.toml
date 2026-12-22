@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "animkit"
+
+[dependencies]
+haxeon-animation = { path = "../haxeon/packages/animation" }
+scenekit = { path = "../scenekit" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

@@ -1,0 +1,14 @@
+version = 1
+entry = "ToolServiceRunner"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-tool-service"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../.." }
+projectkit = { path = "../../../projectkit" }

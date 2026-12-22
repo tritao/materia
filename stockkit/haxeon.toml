@@ -1,0 +1,24 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "stockkit"
+
+[dependencies]
+gearkit = { path = "../gearkit" }
+spatialkit = { path = "../spatialkit" }
+toolpathkit = { path = "../toolpathkit" }
+
+[native]
+cmake = { target = "stockkit_core", inputs = ["native/CMakeLists.txt", "native/include/stockkit.h", "native/src/api.cpp", "native/src/api_internal.hpp", "native/src/ring/api_ring.cpp", "native/src/ring/rake.cpp", "native/src/ring/rake.hpp", "native/src/ring/ring.cpp", "native/src/ring/ring.hpp", "native/src/contour.cpp", "native/src/contour.hpp", "native/src/mesh.cpp", "native/src/mesh.hpp", "native/src/pool.cpp", "native/src/pool.hpp", "native/src/preview.cpp", "native/src/preview.hpp", "native/src/profile.cpp", "native/src/profile.hpp", "native/src/stock.cpp", "native/src/stock.hpp", "native/src/sweep.cpp", "native/src/sweep.hpp", "native/src/tool.cpp", "native/src/tool.hpp"], library = "stockkit_core", source = "native" }
+
+[ffi]
+interfaces = ["native/bindings/stockkit.hxi"]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

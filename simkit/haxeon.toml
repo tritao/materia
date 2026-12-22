@@ -1,0 +1,22 @@
+version = 1
+sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "simkit"
+
+[dependencies]
+haxeon-platform = { path = "../haxeon/packages/platform" }
+scenekit = { path = "../scenekit" }
+spatialkit = { path = "../spatialkit" }
+
+[ffi]
+interfaces = ["sim_core/bindings/nativekit-sim.hxi", "sim_mujoco/bindings/nativekit-sim-mujoco.hxi"]
+projections = ["sim_core/bindings/nativekit-sim.hxmap"]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

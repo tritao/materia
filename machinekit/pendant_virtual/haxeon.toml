@@ -1,0 +1,18 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "machinekit-pendant-native"
+
+[dependencies]
+machinekit = { path = ".." }
+projectkit = { path = "../../projectkit" }
+
+[native]
+cmake = { target = "machinekit_pendant", inputs = ["CMakeLists.txt", "Cargo.toml", "include/pendant_virtual.h", "src", "../pendant_core/Cargo.toml", "../pendant_core/src", "../operator_link/Cargo.toml", "../operator_link/src"], library = "machinekit_pendant", source = "." }
+
+[ffi]
+interfaces = ["bindings/machinekit-pendant.hxi"]

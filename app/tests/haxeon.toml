@@ -1,0 +1,15 @@
+version = 1
+entry = "tests.AppTests"
+sourceRoots = ["src", "../cad-tests/src", "add-menu", "belt-display", "insets-escape", "machine-groups", "project-loading", "scenario-selector", "selection-reference", "sheet-machining", "tree-hover", "tree-reference", "viewport-annotations", "../../processkit/tests/moonraker", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies", "../../machinekit/examples/bench-mill", "../../machinekit/examples/cnc-router", "../../machines/casting-shop"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "app-tests"
+
+[dependencies]
+app = { path = ".." }
+processkit = { path = "../../processkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }

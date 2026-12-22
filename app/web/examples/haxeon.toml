@@ -1,0 +1,12 @@
+version = 1
+entry = "WebExampleExport"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "materia-web-examples"
+
+[dependencies]
+app = { path = "../.." }

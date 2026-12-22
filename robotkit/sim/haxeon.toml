@@ -1,0 +1,20 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-sim"
+
+[dependencies]
+collisionkit = { path = "../../collisionkit" }
+robotkit-autonomy = { path = "../autonomy" }
+robotkit-core = { path = "../core" }
+scenekit = { path = "../../scenekit" }
+simkit = { path = "../../simkit" }
+spatialkit = { path = "../../spatialkit" }
+
+[ffi]
+interfaces = ["../runtime/bindings/robotkit-simkit.hxi"]
+projections = ["../runtime/bindings/robotkit-simkit.hxmap"]

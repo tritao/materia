@@ -1,0 +1,16 @@
+version = 1
+entry = "DocsFigures"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "materia-docs-figures"
+
+[dependencies]
+motionkit = { path = "../../motionkit" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

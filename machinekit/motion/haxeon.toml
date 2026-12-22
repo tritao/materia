@@ -1,0 +1,19 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "machinekit-motion"
+
+[dependencies]
+cadbridge = { path = "../cadbridge" }
+cadkit = { path = "../../cadkit" }
+haxeon-platform = { path = "../../haxeon/packages/platform" }
+machinekit = { path = ".." }
+motionkit = { path = "../../motionkit" }
+motionkit-robot = { path = "../../motionkit/robot" }
+projectkit = { path = "../../projectkit" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-serial = { path = "../../robotkit/serial" }

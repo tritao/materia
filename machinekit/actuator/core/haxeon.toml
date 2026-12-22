@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["../../haxe/src/machinekit/actuator"]
+scopeSourceRoots = false
+rootPackage = "machinekit.actuator"
+target = "host"
+
+[package]
+name = "machinekit-actuator"
+
+[dependencies]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

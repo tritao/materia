@@ -1,0 +1,21 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit"
+
+[dependencies]
+robotkit-autonomy = { path = "autonomy" }
+robotkit-core = { path = "core" }
+robotkit-recording = { path = "recording" }
+robotkit-remote = { path = "remote" }
+robotkit-serial = { path = "serial" }
+robotkit-sim = { path = "sim" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

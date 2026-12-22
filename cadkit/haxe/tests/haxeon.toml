@@ -1,0 +1,14 @@
+version = 1
+entry = "HaxeonSmoke"
+sourceRoots = [".", "dxf-import", "../../examples/modeling", "../../../bimkit/haxe/tests", "../../../bimkit/examples"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build/smoke"
+
+[package]
+name = "cadkit-smoke"
+
+[dependencies]
+bimkit = { path = "../../../bimkit" }
+cadkit = { path = "../.." }
+projectkit = { path = "../../../projectkit" }

@@ -1,0 +1,15 @@
+version = 1
+entry = "ZeroErrArmPreview"
+sources = ["ZeroErrArmPreview.hx", "StraightArmPreparation.hx", "StraightPlanningWindow.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-zeroerr-arm-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+projectkit = { path = "../../../projectkit" }

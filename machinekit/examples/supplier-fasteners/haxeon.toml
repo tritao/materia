@@ -1,0 +1,14 @@
+version = 1
+entry = "SupplierFastenersChecks"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-supplier-fasteners"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../.." }
+materia-sourcing = { path = "../../../tools/suppliers" }

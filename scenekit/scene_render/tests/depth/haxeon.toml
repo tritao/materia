@@ -1,0 +1,25 @@
+version = 1
+entry = "DepthCaptureTests"
+sourceRoots = ["."]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "scene-depth-tests"
+
+[dependencies]
+collisionkit = { path = "../../../../collisionkit" }
+collisionkit-native = { path = "../../../../collisionkit/native" }
+haxeon-gpu = { path = "../../../../haxeon/packages/gpu" }
+haxeon-platform = { path = "../../../../haxeon/packages/platform" }
+motionkit = { path = "../../../../motionkit" }
+motionkit-robot = { path = "../../../../motionkit/robot" }
+processkit = { path = "../../../../processkit" }
+robotkit-core = { path = "../../../../robotkit/core" }
+robotkit-sim = { path = "../../../../robotkit/sim" }
+scenekit = { path = "../../.." }
+sensorkit-laser = { path = "../../../../sensorkit/laser" }
+sensorkit-render = { path = "../../../../sensorkit/render" }
+spatialkit = { path = "../../../../spatialkit" }

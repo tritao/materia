@@ -1,0 +1,10 @@
+version = 1
+entry = "PanelCatalogueChecks"
+sourceRoots = ["src", "../../haxe/src", "../../../projectkit/src"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-enclosure-catalogue-checks"

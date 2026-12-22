@@ -1,0 +1,13 @@
+version = 1
+entry = "NativeCollisionTests"
+sourceRoots = ["src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "collisionkit-native-tests"
+
+[dependencies]
+collisionkit-native = { path = ".." }
+kinematicskit-native = { path = "../../../kinematicskit/native" }

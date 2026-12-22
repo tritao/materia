@@ -1,0 +1,12 @@
+version = 1
+entry = "LeadshineServos"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-leadshine-servos"
+
+[dependencies]
+machinekit = { path = "../.." }

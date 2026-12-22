@@ -1,0 +1,15 @@
+version = 1
+entry = "LinearStagePreview"
+sources = ["LinearStage.hx", "LinearStagePreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-linear-stage-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+projectkit = { path = "../../../projectkit" }

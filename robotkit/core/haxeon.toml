@@ -1,0 +1,19 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-core"
+
+[dependencies]
+collisionkit = { path = "../../collisionkit" }
+haxeon-platform = { path = "../../haxeon/packages/platform" }
+projectkit = { path = "../../projectkit" }
+spatialkit = { path = "../../spatialkit" }
+trajectorykit = { path = "../../trajectorykit" }
+
+[ffi]
+interfaces = ["../runtime/bindings/robotkit-runtime.hxi"]
+projections = ["../runtime/bindings/robotkit-runtime.hxmap"]

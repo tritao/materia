@@ -1,0 +1,7 @@
+version = 1
+sourceRoots = ["haxe"]
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "sensorkit-laser"

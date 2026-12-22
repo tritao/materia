@@ -1,0 +1,21 @@
+version = 1
+entry = "HobberTools"
+sourceRoots = ["src", "../machine", "../scenes", "../checks", "../studies", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "../../casting-shop", "../tests/hobber/src"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "flexspline-hobber-tools"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+gearkit = { path = "../../../gearkit" }
+machinekit = { path = "../../../machinekit" }
+manufacturingkit = { path = "../../../manufacturingkit" }
+materia-sourcing = { path = "../../../tools/suppliers" }
+stockkit = { path = "../../../stockkit" }
+toolpathkit = { path = "../../../toolpathkit" }
+toolpathkit-motion = { path = "../../../toolpathkit/motion" }

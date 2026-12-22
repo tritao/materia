@@ -1,0 +1,22 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "cadbridge"
+
+[dependencies]
+bimkit = { path = "../../bimkit" }
+cadkit = { path = "../../cadkit" }
+collisionkit = { path = "../../collisionkit" }
+haxeon-platform = { path = "../../haxeon/packages/platform" }
+kinematicskit = { path = "../../kinematicskit" }
+machinekit = { path = ".." }
+machinekit-robot = { path = "../robot" }
+projectkit = { path = "../../projectkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-sim = { path = "../../robotkit/sim" }
+spatialkit = { path = "../../spatialkit" }

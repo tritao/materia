@@ -1,0 +1,12 @@
+version = 1
+entry = "ExportLocalMotors"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build/catalog"
+
+[package]
+name = "machinekit-local-spindle-catalog"
+
+[dependencies]
+machinekit = { path = "../.." }

@@ -1,0 +1,24 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "toolpathkit-motion"
+
+[dependencies]
+cnckit = { path = "../../cnckit" }
+motionkit = { path = "../../motionkit" }
+motionkit-robot = { path = "../../motionkit/robot" }
+processkit = { path = "../../processkit" }
+processkit-session = { path = "../../processkit/session" }
+projectkit = { path = "../../projectkit" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-serial = { path = "../../robotkit/serial" }
+robotkit-sim = { path = "../../robotkit/sim" }
+scenekit = { path = "../../scenekit" }
+simkit = { path = "../../simkit" }
+spatialkit = { path = "../../spatialkit" }
+stockkit = { path = "../../stockkit" }
+toolpathkit = { path = ".." }

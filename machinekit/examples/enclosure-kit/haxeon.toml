@@ -1,0 +1,12 @@
+version = 1
+entry = "EnclosureKitPreview"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-enclosure-kit-example"
+
+[dependencies]
+machinekit = { path = "../.." }

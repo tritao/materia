@@ -1,0 +1,22 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "machinekit-process"
+
+[dependencies]
+cadkit = { path = "../../cadkit" }
+machinekit = { path = ".." }
+motionkit = { path = "../../motionkit" }
+motionkit-robot = { path = "../../motionkit/robot" }
+processkit = { path = "../../processkit" }
+processkit-session = { path = "../../processkit/session" }
+projectkit = { path = "../../projectkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-sim = { path = "../../robotkit/sim" }
+simkit = { path = "../../simkit" }
+spatialkit = { path = "../../spatialkit" }

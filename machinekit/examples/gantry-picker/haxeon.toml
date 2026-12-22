@@ -1,0 +1,16 @@
+version = 1
+entry = "GantryPickerPreview"
+sources = ["GantryPicker.hx", "GantryPickerPreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-gantry-picker-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+machinekit-robot = { path = "../../robot" }
+projectkit = { path = "../../../projectkit" }

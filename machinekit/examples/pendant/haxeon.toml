@@ -1,0 +1,12 @@
+version = 1
+entry = "PendantPreview"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-pendant-example"
+
+[dependencies]
+machinekit = { path = "../.." }

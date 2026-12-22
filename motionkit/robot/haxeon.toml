@@ -1,0 +1,18 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "motionkit-robot"
+
+[dependencies]
+collisionkit = { path = "../../collisionkit" }
+kinematicskit = { path = "../../kinematicskit" }
+kinematicskit-native = { path = "../../kinematicskit/native" }
+motionkit = { path = ".." }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-policy = { path = "../../robotkit/policy" }
+spatialkit = { path = "../../spatialkit" }

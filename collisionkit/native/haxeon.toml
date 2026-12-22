@@ -1,0 +1,18 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "collisionkit-native"
+
+[dependencies]
+collisionkit = { path = ".." }
+spatialkit = { path = "../../spatialkit" }
+
+[native]
+cmake = { target = "collisionkit_core", inputs = ["CMakeLists.txt", "include/collisionkit.h", "src/api.cpp", "src/decompose.cpp", "src/decompose.hpp", "src/world.cpp", "src/world.hpp", "src/handles.hpp", "vendor/coal/materia/CMakeLists.txt", "vendor/v-hacd/include/VHACD.h"], library = "collisionkit_core", source = "." }
+
+[ffi]
+interfaces = ["bindings/collisionkit.hxi"]

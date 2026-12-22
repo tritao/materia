@@ -1,0 +1,26 @@
+version = 1
+sourceRoots = ["haxe/src"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "cadkit"
+
+[dependencies]
+kinematicskit = { path = "../kinematicskit" }
+manufacturingkit = { path = "../manufacturingkit" }
+projectkit = { path = "../projectkit" }
+spatialkit = { path = "../spatialkit" }
+
+[native]
+cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists.txt", "core/CMakeLists.txt", "core/include/cadkit.h", "core/src/cadkit.cpp", "core/src/handle.hpp", "core/src/sketch2d.cpp", "core/src/sketch2d.hpp", "core/src/sketch_edge.hpp", "core/src/sketch_offset.cpp", "core/src/sketch_regions.cpp"], library = "cadkit-core", source = "native" }
+
+[ffi]
+interfaces = ["haxe/abi/CadKit.hxi"]
+projections = ["haxe/abi/CadKit.hxmap"]
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

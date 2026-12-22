@@ -1,0 +1,26 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "processkit-session"
+
+[dependencies]
+cnckit = { path = "../../cnckit" }
+collisionkit = { path = "../../collisionkit" }
+collisionkit-native = { path = "../../collisionkit/native" }
+kinematicskit = { path = "../../kinematicskit" }
+motionkit = { path = "../../motionkit" }
+motionkit-robot = { path = "../../motionkit/robot" }
+processkit = { path = ".." }
+projectkit = { path = "../../projectkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+robotkit-core = { path = "../../robotkit/core" }
+robotkit-sim = { path = "../../robotkit/sim" }
+scenekit = { path = "../../scenekit" }
+sensorkit-laser = { path = "../../sensorkit/laser" }
+simkit = { path = "../../simkit" }
+spatialkit = { path = "../../spatialkit" }
+visionkit = { path = "../../visionkit" }

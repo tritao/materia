@@ -1,0 +1,16 @@
+version = 1
+entry = "MobileBasePreview"
+sources = ["MobileBase.hx", "MobileBaseCell.hx", "MobileBasePreview.hx", "../robot-arm/RobotArm.hx"]
+sourceRoots = [".", "../robot-arm"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-mobile-base-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+machinekit-robot = { path = "../../robot" }
+projectkit = { path = "../../../projectkit" }

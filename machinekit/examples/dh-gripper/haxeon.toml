@@ -1,0 +1,16 @@
+version = 1
+entry = "DhGripperPreview"
+sources = ["DhGripperPreview.hx", "DhGripperJaws.hx", "DhGripperPresentation.hx", "DhCustomFingers.hx", "ManufacturingVariantChecks.hx", "DhDualToolPreview.hx", "DhExpertToolPreview.hx", "DhExpertRouteAudit.hx"]
+sourceRoots = ["."]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-dh-gripper-example"
+
+[dependencies]
+cadkit = { path = "../../../cadkit" }
+machinekit = { path = "../../" }
+projectkit = { path = "../../../projectkit" }

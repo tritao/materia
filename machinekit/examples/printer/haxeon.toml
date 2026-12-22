@@ -1,0 +1,20 @@
+version = 1
+entry = "CoreXyPrinterPreview"
+sources = ["CoreXyPrinter.hx", "CoreXyPrinterPreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-corexy-printer-example"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+machinekit = { path = "../../" }
+motionkit = { path = "../../../motionkit" }
+projectkit = { path = "../../../projectkit" }
+toolpathkit = { path = "../../../toolpathkit" }

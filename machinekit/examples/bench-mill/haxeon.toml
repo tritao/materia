@@ -1,0 +1,22 @@
+version = 1
+entry = "MillProject"
+sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "../cnc-router/CncRouter.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BearingBlockJob.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
+sourceRoots = ["../../../machines/casting-shop", ".", "../cnc-router", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-bench-mill-example"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+machinekit = { path = "../../" }
+manufacturingkit = { path = "../../../manufacturingkit" }
+projectkit = { path = "../../../projectkit" }
+robotkit-autonomy = { path = "../../../robotkit/autonomy" }
+toolpathkit = { path = "../../../toolpathkit" }
+toolpathkit-motion = { path = "../../../toolpathkit/motion" }

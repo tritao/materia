@@ -1,0 +1,20 @@
+version = 1
+entry = "CncRouterPreview"
+sources = ["CncRouter.hx", "CncRouterPreview.hx", "NemaMountPlate.hx", "MountPlateJob.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "machinekit-cnc-router-example"
+
+[dependencies]
+cadbridge = { path = "../../cadbridge" }
+cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
+machinekit = { path = "../../" }
+manufacturingkit = { path = "../../../manufacturingkit" }
+projectkit = { path = "../../../projectkit" }
+toolpathkit = { path = "../../../toolpathkit" }

@@ -1,0 +1,12 @@
+version = 1
+entry = "PanelToolingPreview"
+sourceRoots = ["."]
+target = "host"
+nullSafety = "warn"
+outputDir = "build/runner"
+
+[package]
+name = "machinekit-panel-tooling-example"
+
+[dependencies]
+machinekit = { path = "../.." }

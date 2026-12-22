@@ -1,0 +1,16 @@
+version = 1
+entry = "CamKitTests"
+sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "camkit-tests"
+
+[dependencies]
+camkit = { path = ".." }
+cnckit = { path = "../../cnckit" }
+stockkit = { path = "../../stockkit" }
+stockkit-cad = { path = "../../stockkit/cad" }
+toolpathkit-motion = { path = "../../toolpathkit/motion" }

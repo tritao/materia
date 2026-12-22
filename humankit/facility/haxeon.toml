@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "humankit-facility"
+
+[dependencies]
+humankit = { path = ".." }
+materia-automation = { path = "../../automationkit" }
+robotkit-autonomy = { path = "../../robotkit/autonomy" }
+robotkit-core = { path = "../../robotkit/core" }
+spatialkit = { path = "../../spatialkit" }

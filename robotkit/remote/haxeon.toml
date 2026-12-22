@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "robotkit-remote"
+
+[dependencies]
+haxeon-platform = { path = "../../haxeon/packages/platform" }
+robotkit-core = { path = "../core" }
+trajectorykit = { path = "../../trajectorykit" }

@@ -1,0 +1,14 @@
+version = 1
+entry = "StockKitTests"
+sourceRoots = ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "stockkit-tests"
+
+[dependencies]
+camkit = { path = "../../camkit" }
+stockkit = { path = ".." }
+stockkit-cad = { path = "../cad" }

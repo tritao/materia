@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "kinematicskit-native"
+
+[dependencies]
+kinematicskit = { path = ".." }
+
+[native]
+cmake = { target = "kinematicskit_core", inputs = ["CMakeLists.txt", "include/kinematicskit.h", "src/api.cpp", "src/model.cpp", "src/model.hpp", "src/handles.hpp", "src/qp.cpp", "src/qp.hpp", "src/proxsuite_config/proxsuite/config.hpp"], library = "kinematicskit_core", source = "." }
+
+[ffi]
+interfaces = ["bindings/kinematicskit.hxi"]

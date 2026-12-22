@@ -1,0 +1,23 @@
+version = 1
+entry = "FlexsplineHobberTests"
+sourceRoots = ["src", "hobber/src", "hobbing/src", "../machine", "../scenes", "../checks", "../studies"]
+target = "host"
+nullSafety = "warn"
+outputDir = "build"
+
+[package]
+name = "flexspline-hobber-tests"
+
+[dependencies]
+cadbridge = { path = "../../../machinekit/cadbridge" }
+camkit = { path = "../../../camkit" }
+gearkit = { path = "../../../gearkit" }
+machinekit = { path = "../../../machinekit" }
+processkit = { path = "../../../processkit" }
+stockkit = { path = "../../../stockkit" }
+toolpathkit-motion = { path = "../../../toolpathkit/motion" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120

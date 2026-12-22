@@ -1,0 +1,14 @@
+version = 1
+entry = "VariantPreview"
+sources = ["VariantPreview.hx"]
+sourceRoots = ["."]
+target = "host"
+nullSafety = "strict"
+outputDir = "build"
+
+[package]
+name = "project-variant-fixture"
+
+[dependencies]
+cadkit = { path = "../../../../cadkit" }
+projectkit = { path = "../../../../projectkit" }

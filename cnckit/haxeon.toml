@@ -1,0 +1,17 @@
+version = 1
+sourceRoots = ["haxe"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+
+[package]
+name = "cnckit"
+
+[dependencies]
+spatialkit = { path = "../spatialkit" }
+toolpathkit = { path = "../toolpathkit" }
+
+[format]
+indent = "spaces"
+indentWidth = 2
+lineWidth = 120
