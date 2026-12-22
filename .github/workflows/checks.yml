@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  HAXEON_UNIT_CACHE: "off"
+  HAXEON_COMPILER_SERVER: "0"
+
 jobs:
   wire-and-python:
     name: Wire schemas & supplier Python tests

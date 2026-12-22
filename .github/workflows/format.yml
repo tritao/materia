@@ -19,6 +19,10 @@ on:
       - ".github/actions/setup-haxeon/**"
 
 # Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
+env:
+  HAXEON_UNIT_CACHE: "off"
+  HAXEON_COMPILER_SERVER: "0"
+
 jobs:
   fmt:
     runs-on: ubuntu-latest

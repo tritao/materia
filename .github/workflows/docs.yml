@@ -6,6 +6,10 @@ on:
   pull_request:
     paths: ["docs/**", "**/*.hx", "**/*haxeon*.toml", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
 
+env:
+  HAXEON_UNIT_CACHE: "off"
+  HAXEON_COMPILER_SERVER: "0"
+
 jobs:
   build:
     runs-on: ubuntu-latest
