@@ -827,8 +827,9 @@ class ToolingTests {
     restored.recipe.releaseSystem.agent.coats++;
     check(ToolingCodec.recipeFingerprint(restored.recipe) != before,
       "Release process changes enter the recipe fingerprint");
-    var raw:Dynamic = ToolingCodec.documentRecord(source);
-    var badRecipe = CastingRecordCodec.withField(CastingRecordCodec.withoutField(raw.recipe, "releaseSystem"),
+    var raw = ToolingCodec.documentRecord(source);
+    var badRecipe = CastingRecordCodec.withField(CastingRecordCodec.withoutField(CastingRecordCodec.field(raw,
+      "recipe"), "releaseSystem"),
       "releaseSpec", "legacy placeholder");
     rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", badRecipe)),
       "Unknown recipe field: releaseSpec");
@@ -846,11 +847,16 @@ class ToolingTests {
     }
     check(ToolingCodec.recipeFingerprint(source.recipe) != before,
       "Fixture receiver selection enters the recipe fingerprint");
-    var raw:Dynamic = ToolingCodec.documentRecord(source);
-    raw.recipe.hardware.fixtureReceiver = "unknown";
-    rejects(() -> ToolingCodec.snapshot(raw), "Unknown fixture receiver");
-    var noReceiverRecipe = CastingRecordCodec.withField(raw.recipe, "hardware",
-      CastingRecordCodec.withoutField(raw.recipe.hardware, "fixtureReceiver"));
+    var raw = ToolingCodec.documentRecord(source);
+    var recipe = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(raw,
+      "recipe") ?? throw "missing recipe");
+    var hardware = CastingRecordCodec.requireObject(CastingRecordCodec.jsonField(recipe, "hardware")
+      ?? throw "missing hardware");
+    var badHardware = CastingRecordCodec.withField(hardware, "fixtureReceiver", "unknown");
+    rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe",
+      CastingRecordCodec.withField(recipe, "hardware", badHardware))), "Unknown fixture receiver");
+    var noReceiverRecipe = CastingRecordCodec.withField(recipe, "hardware",
+      CastingRecordCodec.withoutField(hardware, "fixtureReceiver"));
     rejects(() -> ToolingCodec.snapshot(CastingRecordCodec.withField(raw, "recipe", noReceiverRecipe)),
       "fixtureReceiver");
   }

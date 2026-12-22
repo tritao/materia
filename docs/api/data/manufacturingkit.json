@@ -1340,6 +1340,69 @@
        "doc": "Parse JSON text directly into a `JsonValue`."
       },
       {
+       "name": "parseJsonObject",
+       "kind": "method",
+       "signature": "(text:String):JsonObject",
+       "static": true,
+       "doc": "Parse JSON text directly into a `JsonObject`."
+      },
+      {
+       "name": "requireObject",
+       "kind": "method",
+       "signature": "(value:JsonValue, label:String = \"casting record\"):JsonObject",
+       "static": true,
+       "doc": "Require a `JsonValue` to be an object."
+      },
+      {
+       "name": "boundaryObject",
+       "kind": "method",
+       "signature": "(raw:Dynamic, label:String = \"casting record\"):JsonObject",
+       "static": true,
+       "doc": "Convert an arbitrary record value at a codec boundary into a `JsonObject`."
+      },
+      {
+       "name": "jsonField",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Null<JsonValue>",
+       "static": true,
+       "doc": "A non-null `JsonValue` field of a `JsonObject`, or null when absent or JSON null."
+      },
+      {
+       "name": "jsonNumber",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Float",
+       "static": true,
+       "doc": "A required finite number field of a `JsonObject`."
+      },
+      {
+       "name": "jsonString",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):String",
+       "static": true,
+       "doc": "A required string field of a `JsonObject`."
+      },
+      {
+       "name": "jsonArray",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Array<JsonValue>",
+       "static": true,
+       "doc": "A required array field of a `JsonObject`."
+      },
+      {
+       "name": "jsonBool",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Bool",
+       "static": true,
+       "doc": "A required boolean field of a `JsonObject`."
+      },
+      {
+       "name": "jsonFrame",
+       "kind": "method",
+       "signature": "(raw:JsonValue):AssemblyFrame",
+       "static": true,
+       "doc": "Validate and decode a frame from a `JsonValue`."
+      },
+      {
        "name": "fromJson",
        "kind": "method",
        "signature": "(value:JsonValue):Dynamic",
@@ -7820,13 +7883,13 @@
       {
        "name": "inputRecord",
        "kind": "method",
-       "signature": "(input:CastingToolingInput):Dynamic",
+       "signature": "(input:CastingToolingInput):JsonObject",
        "static": true
       },
       {
        "name": "documentRecord",
        "kind": "method",
-       "signature": "(document:ToolingDocument):Dynamic",
+       "signature": "(document:ToolingDocument):JsonObject",
        "static": true
       },
       {
@@ -7844,7 +7907,7 @@
       {
        "name": "recipeRecord",
        "kind": "method",
-       "signature": "(recipe:ToolingRecipe):Dynamic",
+       "signature": "(recipe:ToolingRecipe):JsonValue",
        "static": true
       },
       {
@@ -12318,13 +12381,13 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(authored:CastingMoldOptions):Dynamic",
+       "signature": "(authored:CastingMoldOptions):JsonValue",
        "static": true
       },
       {
        "name": "read",
        "kind": "method",
-       "signature": "(o:Dynamic):CastingMoldOptions",
+       "signature": "(raw:Dynamic):CastingMoldOptions",
        "static": true
       }
      ]
@@ -12642,7 +12705,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(volume:MoldVolume):Dynamic",
+       "signature": "(volume:MoldVolume):JsonObject",
        "static": true
       },
       {

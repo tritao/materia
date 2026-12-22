@@ -28,16 +28,16 @@ typedef CastingMoldAssessment = {
   /** Construction identity includes the source and its declared or recipe-derived choices. */
   public static function fingerprint(plan:CastingMoldPlan):String {
     var recipe = plan.document.recipe;
-    var choices:Dynamic = switch plan.construction {
+    var choices:std.json.JsonValue = switch plan.construction {
       case SharedBridges:
         MoldOptions.record(plan.options);
       case SinglePocket:
-        {
-          mode: "auto",
-          embedDepth: recipe.panel.measuredThickness / 3,
-          fitClearance: recipe.jointClearance,
-          adhesiveThickness: recipe.adhesiveLineThickness
-        };
+        std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("mode", std.json.JsonValue.Text("auto")),
+          new std.json.JsonField("embedDepth", std.json.JsonValue.Number(recipe.panel.measuredThickness / 3)),
+          new std.json.JsonField("fitClearance", std.json.JsonValue.Number(recipe.jointClearance)),
+          new std.json.JsonField("adhesiveThickness", std.json.JsonValue.Number(recipe.adhesiveLineThickness))
+        ]));
     };
     return ToolingCodec.digest({
       document: ToolingCodec.documentRecord(plan.document),
