@@ -15,6 +15,7 @@ import materia.project.SceneArtifact.SceneArtifactToolChangerTool;
 import nativekit.sim.SimObject;
 import processkit.session.AssemblyRobot;
 import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.CellSignals.CellSignalInputOverride;
 import processkit.session.SessionMember;
 import robotkit.simulation.Simulation;
 
@@ -25,12 +26,14 @@ typedef AssemblyToolRuntime = {
   var robot:Null<AssemblyRobot>;
   var robotIndex:Int;
   var mount:Null<nksim_joint>;
+  var atMaster:Bool;
 }
 
 /** Physical ownership and initial placement; mission selection is a separate measured operation. */
 class AssemblyToolRuntimes implements SessionMember {
   public final partition:AssemblyToolPartitionResult;
   public final tools:Array<AssemblyToolRuntime> = [];
+  public final feedback:Array<AssemblyChangerFeedback> = [];
   var restoreMounts:Null<Void->Void>;
   var releaseMounts:Null<Void->Void>;
 
@@ -52,7 +55,8 @@ class AssemblyToolRuntimes implements SessionMember {
         source: partition.tools[index++],
         robot: null,
         robotIndex: -1,
-        mount: null
+        mount: null,
+        atMaster: false
       });
     }
   }
@@ -62,13 +66,23 @@ class AssemblyToolRuntimes implements SessionMember {
     return null;
   }
 
+  /** Reserved physical inputs must not be republished by the cabinet wire bus. */
+  public function input(controller:String, channel:String):Null<CellSignalInputOverride> {
+    for (source in feedback) if (source.program.controllerId == controller) {
+      var value = source.input(channel);
+      if (value != null) return value;
+    }
+    return null;
+  }
+
   /** Align connectors once, then let the native fixed joint carry the articulated tool. */
   public function attachInitial(simulation:Simulation,
       definition:AssemblyDefinition,
       metres:Float,
       robots:Array<AssemblyRobot>,
       objects:Map<String, SimObject>,
-      center:String->Null<Array<Float>>):Void {
+      center:String->Null<Array<Float>>,
+      simulationTime:Void->Float):Void {
     var centers = new Map<String, Array<Float>>();
     for (part in AssemblyDefinitionFlattener.flatten(definition).occurrences) {
       var value = center(part.id);
@@ -76,6 +90,23 @@ class AssemblyToolRuntimes implements SessionMember {
     }
     restoreMounts = () -> createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
     createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
+    var programs:Array<SceneArtifactMission> = [];
+    for (entry in tools) if (programs.indexOf(entry.program) < 0) programs.push(entry.program);
+    for (program in programs) {
+      var changer = program.toolChanger;
+      if (changer == null) continue;
+      var owners = [
+        for (robot in robots) for (part in robot.parts) if (part.id == "project:" + changer.master.occurrence) robot
+      ];
+      if (owners.length != 1) throw "Changer master needs exactly one physical runtime owner";
+      var source = new AssemblyChangerFeedback(program,
+        owners[0].runtime,
+        simulation,
+        [for (entry in tools) if (entry.program == program) entry],
+        simulationTime);
+      feedback.push(source);
+      simulation.addStepObserver(source);
+    }
     releaseMounts = () -> {
       for (entry in tools) {
         var mount = entry.mount;
@@ -99,6 +130,7 @@ class AssemblyToolRuntimes implements SessionMember {
   public function reset():Void {
     var restore = restoreMounts;
     if (restore != null) restore();
+    for (source in feedback) source.reset();
   }
 
   public function dispose(?releases:Array<Void->Void>):Void {}
@@ -126,6 +158,7 @@ class AssemblyToolRuntimes implements SessionMember {
       if (robot == null || changer == null
         || entry.robotIndex < 0) throw "Tool runtime must be built before attachment";
       var at = entry.tool.id == changer.initialToolId ? changer.master : entry.tool.dock;
+      entry.atMaster = entry.tool.id == changer.initialToolId;
       var carrier:Null<AssemblyPart> = null;
       for (owner in robots) for (part in owner.parts) if (part.id == "project:" + at.occurrence) {
         if (carrier != null) throw 'Tool support "${at.occurrence}" has multiple physical owners';

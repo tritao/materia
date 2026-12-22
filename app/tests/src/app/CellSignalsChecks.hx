@@ -80,6 +80,36 @@ class CellSignalsChecks {
     bus.feed();
     check(Int64.compare(sequences[4], sequences[3]) > 0,
       "the signal sequence keeps counting up through a reset, whatever order receivers reset in");
+    var overridePublications = 0;
+    var measuredOverride:Null<EventValue> = Digital(true);
+    var overriddenBus = new CellSignals([
+      {
+        name: "changer.locked",
+        from: {controller: "press", port: "lock-copy"},
+        to: {controller: "robot", port: "lock-sensor"},
+        analog: false
+      },
+      {
+        name: "press.ready",
+        from: {controller: "press", port: "ready"},
+        to: {controller: "robot", port: "ready"},
+        analog: false
+      }
+    ],
+      () -> 1.0,
+      (_c, _n) -> Digital(false),
+      (_c, _ch, _v, _seq, _st) -> overridePublications++,
+      null,
+      (controller, channel) -> controller == "robot" && channel == "changer.locked" ? {value: measuredOverride} : null);
+    overriddenBus.feed();
+    check(overridePublications == 1 && sameValue(overriddenBus.input("robot", "changer.locked"), Digital(true))
+      && sameValue(overriddenBus.input("robot", "lock-sensor"), Digital(true)),
+      "measured physical input overrides skip cabinet wire publication and resolve port aliases");
+    measuredOverride = null;
+    overriddenBus.feed();
+    check(overridePublications == 2 && overriddenBus.input("robot", "changer.locked") == null
+      && overriddenBus.input("robot", "lock-sensor") == null,
+      "unavailable measured physical input stays null rather than falling back to cabinet wire values");
     println("Cell signal checks passed");
   }
 }

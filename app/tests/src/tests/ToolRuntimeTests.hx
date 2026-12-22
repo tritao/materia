@@ -7,7 +7,9 @@ import app.ProjectDocumentSession;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
+import motionkit.event.EventValue;
 import processkit.session.AssemblyRobot;
+import processkit.session.CellSignals;
 import processkit.session.MissionSessionProvider;
 import robotkit.simulation.SimulationHarness;
 import robotkit.simulation.SimulationSpace;
@@ -23,10 +25,48 @@ class ToolRuntimeTests {
   }
 
   public static function main():Int {
+    measuredSignalBus();
     for (backend in [SimulationSpace.DETERMINISTIC, SimulationSpace.MUJOCO]) ToolProcessRuntimeTests.run(backend);
     for (backend in [SimulationSpace.DETERMINISTIC, SimulationSpace.MUJOCO]) run(backend);
     println("Independent CAD tool runtimes passed on both backends");
     return 0;
+  }
+
+  static function measuredSignalBus():Void {
+    var publications = 0;
+    var measured:Null<EventValue> = EventValue.Digital(true);
+    var bus = new CellSignals([
+      {
+        name: "locked",
+        from: {controller: "cabinet", port: "lock-copy"},
+        to: {controller: "arm", port: "lock-sensor"},
+        analog: false
+      },
+      {
+        name: "ready",
+        from: {controller: "cabinet", port: "ready"},
+        to: {controller: "arm", port: "ready"},
+        analog: false
+      }
+    ],
+      () -> 1.0,
+      (_, _) -> EventValue.Digital(false),
+      (_, _, _, _, _) -> publications++,
+      null,
+      (controller, channel) -> controller == "arm" && channel == "locked" ? {value: measured} : null);
+    bus.feed();
+    check(publications == 1 && (switch bus.input("arm", "locked") {
+      case Digital(on): on;
+      case _: false;
+    }), "ordinary cabinet wires cannot overwrite or retime a measured changer input");
+    check(switch bus.input("arm", "lock-sensor") {
+      case Digital(on): on;
+      case _: false;
+    }, "destination port aliases resolve to the same physical input");
+    measured = null;
+    bus.feed();
+    check(publications == 2 && bus.input("arm", "locked") == null && bus.input("arm", "lock-sensor") == null,
+      "unavailable physical feedback stays unavailable instead of becoming a fresh false input");
   }
 
   static function run(backend:Int):Void {
@@ -252,6 +292,22 @@ class ToolRuntimeTests {
       var simulation = application.simulation;
       var space = application.space;
       if (simulation == null || space == null) throw "Automatic startup has no physical session";
+      var manager = application.toolRuntimes;
+      if (manager == null || manager.feedback.length != 1) throw "Automatic changer has no measured feedback";
+      var feedback = manager.feedback[0];
+      var locked = feedback.lock.observation();
+      check(locked.locked && locked.toolId == "a" && locked.sourceTimestampNs == Int64.ofInt(0),
+        "startup identity and lock come from the native mounted tool on the original physics clock");
+      feedback.lock.unlock(Int64.ofInt(0));
+      check(feedback.lock.observation().locked, "a command alone does not manufacture a new lock acquisition");
+      space.session.step();
+      var unlocked = feedback.lock.observation();
+      check(!unlocked.locked && unlocked.toolId == "a" && Int64.compare(unlocked.sourceTimestampNs,
+        locked.sourceTimestampNs) > 0,
+        "unlock input changes on a measured physics tick while the attached identity remains present");
+      feedback.lock.lock(unlocked.sourceTimestampNs);
+      space.session.step();
+      check(feedback.lock.observation().locked, "relocking is confirmed by a subsequent physical acquisition");
       var mounted = simulation.linkPose(1, 0), parked = simulation.linkPose(2, 0);
       check(Math.abs(mounted.position[0] - 0.625) < 1e-9 && Math.abs(parked.position[0] + 0.8) < 1e-9,
         "selected tool starts on the live powered-up flange and the other at its CAD dock");
@@ -282,7 +338,32 @@ class ToolRuntimeTests {
       check(Math.abs(moved.position[0] - beforeMove.position[0] - 0.25) < 1e-4
         && Math.abs(stillParked.position[0] - parked.position[0]) < 1e-5,
         "normal startup mounts follow the moving arm while the other tool remains at its independent dock");
+      var entry = manager.tools[0];
+      var mountedJoint = entry.mount;
+      if (mountedJoint == null) throw "Measured mounted tool lost its native joint";
+      space.session.stop();
+      simulation.destroyRobotJoint(mountedJoint);
+      entry.mount = null;
+      space.session.step();
+      var empty = feedback.lock.observation();
+      check(!empty.locked && empty.toolId == null,
+        "destroying the physical master joint reports empty even with lock output on and initialToolId unchanged");
+      space.session.stop();
+      var unknown = simulation.createRobotFixedFollower(0, 1, entry.robotIndex, 0);
+      space.session.step();
+      var rejected = false;
+      try feedback.lock.observation() catch (error:Dynamic)
+        rejected = '$error'.indexOf("uncommissioned physical attachment") >= 0;
+      var missingInput = feedback.input("locked");
+      check(rejected && missingInput != null && missingInput.value == null,
+        "an unknown real attachment refuses identity with a named fault and unavailable input");
+      space.session.stop();
+      simulation.destroyRobotJoint(unknown);
       check(application.reset(), "changer session resets through the normal application lifecycle");
+      var resetFeedback = feedback.lock.observation();
+      check(resetFeedback.locked && resetFeedback.toolId == "a" && resetFeedback.sourceClockId != empty.sourceClockId
+        && resetFeedback.sourceTimestampNs == Int64.ofInt(0),
+        "reset recommissions the physical inputs in a new clock epoch without reusing old frames");
       var resetArm = simulation.linkPose(0, 1), resetTool = simulation.linkPose(1, 0);
       check(Math.abs(resetTool.position[0] - resetArm.position[0] - 0.5) < 1e-6,
         "reset aligns the initial tool with the reset flange before the first physics tick");

@@ -315,6 +315,12 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
+        var measuredChangerInput:Null<String->String->Null<processkit.session.CellSignals.CellSignalInputOverride>> =
+          null;
+        if (candidateToolRuntimes != null) {
+          final changer:AssemblyToolRuntimes = candidateToolRuntimes;
+          measuredChangerInput = (controller, channel) -> changer.input(controller, channel);
+        }
         candidateSignals = new CellSignals(session.signals, () -> createdSpace.session.simulationTime(), (controller,
           channel) -> {
             var source = candidateByController.get(controller);
@@ -351,7 +357,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
               throw 'Signal "$channel" is not a controller output';
           };
           source.runtime.writeOutput(channel, output);
-        });
+        }, measuredChangerInput);
       }
       var build = new SessionBuild(buildContext,
         world,
@@ -618,7 +624,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             for (part in flat.occurrences) if (part.id == occurrence)
               return previewSession.assemblyPreviewCenter(part.definition);
             return null;
-          });
+          },
+            () -> createdSpace.session.simulationTime());
       }
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {

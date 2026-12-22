@@ -375,6 +375,15 @@ class AssemblyRobotBuilder {
       wire.analog ? "analog_input" : "digital_input",
       0.0,
       wire.name));
+    if (floating == null && ownerProgram != null && ownerProgram.toolChanger != null) {
+      var changer = ownerProgram.toolChanger;
+      // The simulated coupling supplies these discrete inputs from its physical graph.
+      // Reserve local authored input IDs too, so a generic presence adapter cannot publish them.
+      for (name in [changer.lockedInput].concat(changer.identityInputs)) {
+        for (sensor in converted.model.sensors.copy()) if (sensor.id == name) converted.model.sensors.remove(sensor);
+        converted.model.addSensor(new robotkit.model.Sensor(name, "digital_input", 0.0, name));
+      }
+    }
     var missionFrames = new Map<String, robotkit.model.Frame>();
     if (program != null) {
       function missionFrame(at:SceneArtifactPlace):Void {
@@ -505,7 +514,13 @@ class AssemblyRobotBuilder {
       var found = false;
       for (entry in blueprint.channels) if (entry.id == name) found = true;
       if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name,
-        control.analogChannels.indexOf(name) >= 0 ? ProcessEventValue.Analog(0) : ProcessEventValue.Digital(false)));
+        control.analogChannels.indexOf(name) >= 0 ? ProcessEventValue.Analog(0) : ProcessEventValue.Digital(ownerProgram
+        != null && ownerProgram.toolChanger != null && ownerProgram.toolChanger.lockOutput == name)));
+    }
+    if (floating == null && ownerProgram != null && ownerProgram.toolChanger != null) {
+      var name = ownerProgram.toolChanger.lockOutput;
+      if ([for (entry in blueprint.channels) if (entry.id == name) entry].length == 0)
+        blueprint.addChannel(new ProcessChannelDeclaration(name, ProcessEventValue.Digital(true)));
     }
     if (virtualWelder && (!localToolsOnly || [for (tool in session.robotTools) if (tool.torch != null
       && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
