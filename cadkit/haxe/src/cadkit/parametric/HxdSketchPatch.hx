@@ -100,10 +100,13 @@ class HxdSketchPatch {
         case "midpoint", "pointOn":
           final field = c.kind == "midpoint" ? "line" : "entity";
           add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
+        case "parallel", "perpendicular", "equal", "tangent", "coincident":
+          add('${c.kind} #$id { first = "$first" second = "${ref(c.second)}" }');
         case "radius": add('radius "Radius $id" #$id { entity = "$first" length = ${length(c.value)} }');
         case "distance":
           final second = c.second ?? throw new ParametricError("Missing distance endpoint");
-          final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height" : "Width";
+          final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height"
+            : Math.abs(solved.y(c.first) - solved.y(second)) < 1e-7 ? "Width" : "Length";
           add('distance "$label $id" #$id { start = "$first" end = "${ref(second)}" length = ${length(c.value)} }');
         default: return Err("Unsupported constraint " + c.kind);
       }

@@ -51,7 +51,7 @@ class SketchKeymap {
   /** A new tool for a "tool:" action, or null. */
   public static function toolFor(action:String, dimensioned:Bool = false):Null<SketchTool> {
     return switch action {
-      case "tool:line": new LineTool();
+      case "tool:line": new LineTool(!dimensioned);
       case "tool:guide": new GuideTool();
       case "tool:move": new MoveTool();
       case "tool:contour": new ContourTool();

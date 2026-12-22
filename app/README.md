@@ -151,6 +151,10 @@ Choose **Edit sketch** to open the common sketch toolbar. The selected sketch
 stays active until you apply or cancel. With **Select** active, double-click a
 dimension to edit it, including a dimension on a newly drawn profile.
 
+- **Line** (**L**) starts a chain. Click each corner, then click the starting
+  point to close it. To set a length, move the pointer in the desired direction,
+  type the length and press **Enter**. An open chain stays editable if Apply
+  fails. Choose **Line** again and snap to an endpoint to continue it.
 - **Circle** takes two clicks, first the center and then a point on the rim.
 - **Rectangle** takes two opposite corners in the selected sketch plane.
 - **Guide** adds a dashed construction line. Its points can drive profiles
@@ -178,8 +182,21 @@ A rim click on an existing point drives the circle through it. Other rim clicks
 set an editable radius. A rectangle with both opposite corners attached follows
 those anchors instead of adding width and height dimensions.
 
-Coordinates are
-projected onto the original sketch plane, which can sit behind the visible face.
+### Constraining a profile
+
+Choose **Select** and Shift-click to select multiple points or curves. In the
+**Sketch** panel, choose **Parallel** for opposite edges or **Equal** for two
+sides of a square. **Coincident** joins two points or holds a point on a curve.
+**Auto** makes a line horizontal or vertical according to its current direction.
+
+The solver shows the remaining degrees of freedom. Click a symbol or a row in
+the constraint list to select the relationship. **Show** selects constraints
+involved in a conflict or redundancy. **Resolve** tries a repair that preserves
+the constraints already present in the HXD file. **Remove redundant** also
+protects those constraints. Undo reverses a repair within the draft.
+
+Coordinates are projected onto the original sketch plane, which can sit behind
+the visible face.
 The sketch's downstream features determine the result. For example, a circle
 inside the lug outline creates a hole, and a circle in the drill pattern adds
 another cutter.

@@ -308,7 +308,7 @@ class SketchSceneTests {
     controller.open(next, () -> placement);
     check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
       && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
-    check(!controller.setTool("tool:line") && !controller.key("l") && !controller.key("ctrl+v"),
+    check(!controller.setTool("tool:spline") && !controller.key("u") && !controller.key("ctrl+v"),
       "unsupported tools stay unavailable through shortcuts");
     function click(x:Float, y:Float):Void {
       controller.pointer(0, x, y, 0.01);
@@ -332,6 +332,34 @@ class SketchSceneTests {
     near(center.x, 1.973, "translated center in metres");
     near(center.y, 0.004, "translated ordinate in metres");
     near(pose.radius("circle0"), 0.3, "radius in centimetres");
+  }
+
+  /** The same conflict is repairable in either owner. A source-backed draft protects its original distance. */
+  static function repairDraft(profilesOnly:Bool):Void {
+    final sketch = new cadkit.sketch.ConstrainedSketch();
+    sketch.addPoint(new cadkit.sketch.SketchPoint("a", 0, 0));
+    sketch.addPoint(new cadkit.sketch.SketchPoint("b", 5, 0));
+    sketch.addEntity(cadkit.sketch.SketchEntity.line("edge", "a", "b"));
+    sketch.addConstraint(SketchConstraint.fixed("origin", "a"));
+    sketch.addConstraint(SketchConstraint.distance("five", "a", "b", 5));
+    final draft = new app.editor.SketchDraft(sketch, profilesOnly);
+    final controller = new app.editor.SketchEditController(() -> {});
+    defer controller.close();
+    controller.open(draft, () -> new SketchSpace(sketch.plane));
+    final editor = draft.editor;
+    check(editor.diagnostic()?.degreesOfFreedom == 1, "one free rotation");
+    editor.selection.selectEntity("edge");
+    check(controller.command("constrain", "horizontal") && editor.diagnostic()?.degreesOfFreedom == 0,
+      "horizontal locks rotation");
+    check(controller.annotations(0.1).find(a -> a.glyph == "H") != null, "horizontal constraint glyph");
+    editor.edit("Conflict", s -> {
+      s.addConstraint(SketchConstraint.distance("six", "a", "b", 6));
+    });
+    check(controller.command("select-culprits") && editor.selection.hasConstraint("five")
+      && editor.selection.hasConstraint("six"), "show conflicting dimensions");
+    check(controller.command("resolve") && editor.diagnostic()?.status == "fully-constrained", "resolve conflict");
+    if (profilesOnly) check(editor.peek().constraints().find(c -> c.id == "five") != null, "keep authored dimension");
+    check(controller.undo() && editor.diagnostic()?.status == "conflicting" && controller.redo(), "repair history");
   }
 
   static function placedCadDraft():Void {
@@ -374,6 +402,8 @@ class SketchSceneTests {
   static function run():Void {
     independentDraft();
     placedCadDraft();
+    repairDraft(false);
+    repairDraft(true);
     var scene = new EditorScene([]);
     try {
       check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,

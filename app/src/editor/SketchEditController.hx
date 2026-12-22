@@ -194,7 +194,7 @@ class SketchEditController implements Observable {
 
   public function supportsTool(name:String):Bool {
     if (draft?.profilesOnly != true) return true;
-    return ["select", "circle", "rectangle", "guide", "move", "contour"].contains(name);
+    return ["select", "line", "circle", "rectangle", "guide", "move", "contour"].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -345,10 +345,22 @@ class SketchEditController implements Observable {
    * "select-culprits", "resolve" (the best resolution set), "remove-redundant", "delete", "construction", "dimension" (argument: id and
    * text, as "id=text"). True when it did something.
    */
+  public function supportsCommand(name:String, argument:String = ""):Bool {
+    final active = draft;
+    if (active == null) return false;
+    if (!active.profilesOnly) return true;
+    return switch name {
+      case "constrain": active.supportsConstraint(argument);
+      case "select-culprits", "resolve", "remove-redundant", "dimension": true;
+      default: false;
+    }
+  }
+
   public function command(name:String, argument:String = ""):Bool {
     var current = editor();
-    if (current == null) return false;
-    if (draft?.profilesOnly == true && name != "dimension") return false;
+    final active = draft;
+    if (current == null || active == null || !supportsCommand(name, argument)) return false;
+    if (active.profilesOnly && (current.editingDimension != null || removal() != null)) return false;
     var result:SketchActionResult = switch name {
       case "constrain": SketchConstrainer.apply(current, argument);
       case "fully-define": SketchFullyDefine.run(current);
@@ -356,11 +368,14 @@ class SketchEditController implements Observable {
         SketchDiagnosisTools.selectCulprits(current) ? SketchActionResult.success()
           : SketchActionResult.failure("nothing is in conflict");
       case "resolve":
-        var sets = SketchDiagnosisTools.resolutionSets(current);
-        sets.length == 0 || !sets[0].restores
-          ? SketchActionResult.failure("no way to resolve it by deleting constraints")
-          : SketchDiagnosisTools.resolve(current, sets[0]);
-      case "remove-redundant": SketchDiagnosisTools.removeRedundant(current);
+        final owner:SketchDraft = active;
+        final repair = SketchDiagnosisTools.resolutionSets(current).find(set -> set.restores && owner.canRepair(set.constraintIds));
+        repair == null ? SketchActionResult.failure("No safe repair available. Review the highlighted constraints.")
+          : SketchDiagnosisTools.resolve(current, repair);
+      case "remove-redundant":
+        active.canRepair(current.diagnostic()?.report?.suggestedRemovals ?? [])
+          ? SketchDiagnosisTools.removeRedundant(current)
+          : SketchActionResult.failure("Automatic repair would remove existing constraints. Try Resolve or undo the edit.");
       case "delete":
         current.deleteSelected()
           ? SketchActionResult.success() : SketchActionResult.failure("select something to delete");

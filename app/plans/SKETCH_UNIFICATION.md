@@ -63,13 +63,35 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 compares the opening and final snapshots. It maps temporary IDs together, stages
 structural changes, then resolves literal edits against the updated source.
 The owner checks regenerated points and radii before installing history.
-The HXD tool set currently covers Select, Rectangle, Circle, Guide, Move and
+The HXD tool set currently covers Select, Line, Rectangle, Circle, Guide, Move and
 Remove contour. Ordinary CAD selection and deletion remain available.
 
 ### 4. Open existing constraints and tools incrementally
 
-- [ ] Exercise the existing constraint commands, symbols, remaining degrees of freedom and conflict repair against both owners. Enable a command for HXD once its complete output survives Apply and reopen. Track missing schema coverage separately.
-- [ ] Test an open chain, close it, Apply, and reopen. Check unsupported tools through panel, shortcuts and paste. Add new authoring features only through the shared path.
+- [x] Exercise the existing constraint commands, symbols, remaining degrees of freedom and conflict repair against both owners. Enable a command for HXD once its complete output survives Apply and reopen. Track missing schema coverage separately.
+- [x] Test an open chain, close it, Apply, and reopen. Check unsupported tools through panel, shortcuts and paste. Add new authoring features only through the shared path.
+
+The shared panel and command dispatcher use the same availability checks. HXD
+supports coincident (including point on curve), horizontal, vertical, auto,
+parallel, perpendicular, tangent, equal, midpoint and fix. The solver panel
+shows degrees of freedom, constraints and suggested repairs. Automatic repairs
+may remove only constraints created in the current HXD draft. Explicit contour
+removal still requires confirmation.
+
+[HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx) exercises
+a failed open chain, closure, typed length, paired relationships, undo, save
+and reopen. [SketchSceneTests](../tests/src/tests/SketchSceneTests.hx) exercises
+symbols, degrees of freedom and undoable conflict repair in both draft modes.
+
+### Remaining HXD coverage
+
+- [ ] Extend the [schema](../../cadkit/schemas/parametric.schema.hxd), reader
+  and writer together for angle, collinear, concentric and symmetric constraints.
+  Keep angle entry unavailable until the construction axis and angle round-trip.
+- [ ] Support authoring arcs after testing direction, tangent chains and the
+  arc tool's numeric fields. Existing arc blocks remain readable.
+- [ ] Check every generated constraint and reference before enabling paste,
+  general dimension creation, automatic full definition or construction toggles.
 
 ## Completion standard
 

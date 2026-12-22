@@ -81,14 +81,12 @@ import haxeon.ui.widgets.text.TextField;
     if (scene.sketchToolName() == "move") result.push(new Keyed("move-hint", new Text("Shift-drag to move fixed anchors")));
     if (scene.sketchRemoval() != null)
       result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
-    if (scene.part == null) {
-      result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
-      var constraintButtons:Array<Keyed> = [
-        for (kind in SketchConstrainer.kinds())
-          button("sketch-constrain-" + kind, "sketch.constrain." + kind, kind.charAt(0).toUpperCase() + kind.substr(1))
-      ];
-      pack(result, "sketch-constraints", constraintButtons, rowStyle);
-    }
+    result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
+    var constraintButtons:Array<Keyed> = [
+      for (kind in SketchConstrainer.kinds()) if (scene.sketchSupportsCommand("constrain", kind))
+        button("sketch-constrain-" + kind, "sketch.constrain." + kind, kind.charAt(0).toUpperCase() + kind.substr(1))
+    ];
+    pack(result, "sketch-constraints", constraintButtons, rowStyle);
     result.push(sectionHeader(app, "solver", "SOLVER"));
     var diagnostic = editor.diagnostic();
     var status = diagnostic == null ? "not solved"
@@ -96,11 +94,9 @@ import haxeon.ui.widgets.text.TextField;
     result.push(new Keyed("sketch-status", new Text(status)));
     var message = scene.sketchMessage();
     if (message != "") result.push(new Keyed("sketch-message", new Text(message)));
-    if (scene.part != null) {
-      pack(result, "history", [button("undo", "sketch.undo", "Undo"), button("redo", "sketch.redo", "Redo")], rowStyle);
-      return result;
-    }
-    var repairs:Array<Keyed> = [button("sketch-fully-define", "sketch.fully-define", "Fully define")];
+    var repairs:Array<Keyed> = [];
+    if (scene.sketchSupportsCommand("fully-define"))
+      repairs.push(button("sketch-fully-define", "sketch.fully-define", "Fully define"));
     if (diagnostic != null
       && (diagnostic.status == "conflicting" || diagnostic.status == "redundant"
       || diagnostic.status == "nonconvergent")) {
@@ -111,10 +107,12 @@ import haxeon.ui.widgets.text.TextField;
     }
     repairs.push(button("sketch-undo", "sketch.undo", "Undo"));
     repairs.push(button("sketch-redo", "sketch.redo", "Redo"));
-    repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
-    repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
-    repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
-    repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
+    if (scene.part == null) {
+      repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
+      repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
+      repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
+      repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
+    }
     pack(result, "sketch-repairs", repairs, rowStyle);
     // The constraint list: pick one to select it; a selected dimension has a field for its value.
     var constraints = editor.sketch().constraints();
@@ -135,7 +133,7 @@ import haxeon.ui.widgets.text.TextField;
         result.push(new Keyed("sketch-list-more", new Text("… " + (constraints.length - LIST_LIMIT) + " more")));
     }
     var picked = editor.selection.constraints();
-    if (picked.length == 1) {
+    if (scene.part == null && picked.length == 1) {
       for (constraint in constraints)
         if (constraint.id == picked[0] && SketchConstraint.isDimension(constraint.kind)) {
           var id = constraint.id;

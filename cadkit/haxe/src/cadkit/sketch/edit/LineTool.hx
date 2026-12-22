@@ -36,7 +36,11 @@ class LineTool implements SketchHudTool {
   private var awake:Null<String> = null;
   private var previewRelation:Null<String> = null;
 
-  public function new() {}
+  final allowAngles:Bool;
+
+  public function new(allowAngles:Bool = true) {
+    this.allowAngles = allowAngles;
+  }
 
   public function name():String return "line";
 
@@ -187,16 +191,16 @@ class LineTool implements SketchHudTool {
   public function hudFields(editor:SketchEditor):Array<HudField> {
     if (!drawing)
       return [];
-    return [
-      new HudField("length", "Length", ParameterKind.Length, effectiveLength(), lockedLength != null),
-      new HudField("angle", "Angle", ParameterKind.Angle, effectiveAngle() * 180 / Math.PI, lockedAngle != null),
-    ];
+    final fields = [new HudField("length", "Length", ParameterKind.Length, effectiveLength(), lockedLength != null)];
+    if (allowAngles)
+      fields.push(new HudField("angle", "Angle", ParameterKind.Angle, effectiveAngle() * 180 / Math.PI, lockedAngle != null));
+    return fields;
   }
 
   public function lockField(editor:SketchEditor, index:Int, input:DimensionInput):Void {
     if (index == 0 && input.shown > 0)
       lockedLength = input.shown;
-    else if (index == 1)
+    else if (allowAngles && index == 1)
       lockedAngle = input.canonical;
   }
 

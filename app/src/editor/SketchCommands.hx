@@ -98,11 +98,15 @@ import haxeon.ui.core.UiKey;
         () -> shared() && app.scene.sketchSupportsTool(name) && app.scene.sketchEditingDimension() == null,
         () -> app.scene.sketchToolName() == name);
     }
+    var allowed = (name:String, argument:String) -> shared() && app.scene.sketchSupportsCommand(name, argument)
+      && app.scene.sketchEditingDimension() == null && app.scene.sketchRemoval() == null;
     for (kind in SketchConstrainer.kinds()) {
       var constraint = kind;
-      add("sketch.constrain." + constraint, label(constraint), () -> app.scene.sketchCommand("constrain", constraint));
+      add("sketch.constrain." + constraint, label(constraint), () -> app.scene.sketchCommand("constrain", constraint),
+        () -> allowed("constrain", constraint));
     }
-    var simple = (id:String, text:String, name:String) -> add(id, text, () -> app.scene.sketchCommand(name));
+    var simple = (id:String, text:String, name:String) -> add(id, text, () -> app.scene.sketchCommand(name),
+      () -> allowed(name, ""));
     simple("sketch.fully-define", "Fully define", "fully-define");
     simple("sketch.select-culprits", "Show conflict", "select-culprits");
     simple("sketch.resolve", "Resolve", "resolve");

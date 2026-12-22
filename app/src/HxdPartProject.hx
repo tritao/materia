@@ -16,7 +16,15 @@ class HxdPartProject implements std.Observable {
   var binding:Null<HxdSketchDraft>;
   public var editingSketch(get, never):Bool;
   function get_editingSketch():Bool return binding != null;
-  public var sketchMessage(default, null):String = "";
+  var feedback:String = "";
+  var feedbackRevision:Int = -1;
+  public var sketchMessage(get, never):String;
+  function get_sketchMessage():String return feedbackRevision == scene.sketchRevision() ? feedback : "";
+
+  function report(message:String):Void {
+    feedbackRevision = scene.sketchRevision();
+    feedback = message;
+  }
 
   function new(owner:EditorDocument, current:HxdDocumentSession, scene:EditorScene, activeSketch:Null<PartSketch>) {
     this.edits = new ProjectEditCoordinator(owner);
@@ -61,7 +69,7 @@ class HxdPartProject implements std.Observable {
     if (feature == null || part == null) return false;
     if (activeSketch?.id == id) return true;
     if (editingSketch) return false;
-    sketchMessage = "";
+    report("");
     final next = new PartSketch(id, feature, part.part.length_unit, revision);
     activeSketch = next;
     return true;
@@ -105,7 +113,7 @@ class HxdPartProject implements std.Observable {
     final space = view.space;
     scene.sketchController.open(next.draft, () -> space);
     binding = next;
-    sketchMessage = "";
+    report("");
     return true;
   }
 
@@ -116,11 +124,11 @@ class HxdPartProject implements std.Observable {
     if (node != null) {
       if (node.parentId != view.id || (node.kind != "distance" && node.kind != "radius")) return false;
       if (current.inspectorRow(id, "length")?.isEditableLiteral != true) {
-        sketchMessage = "Edit the driving expression instead";
+        report("Edit the driving expression instead");
         return false;
       }
     } else if (binding == null) return false;
-    sketchMessage = "";
+    report("");
     return beginSketch() && scene.sketchController.beginDimensionEdit(id);
   }
 
@@ -128,7 +136,7 @@ class HxdPartProject implements std.Observable {
     if (binding == null) return;
     scene.sketchController.close();
     binding = null;
-    sketchMessage = "";
+    report("");
   }
 
   public function applySketch():Result<Bool, String> {
@@ -140,7 +148,7 @@ class HxdPartProject implements std.Observable {
     };
     switch result {
       case Ok(_): cancelSketch();
-      case Err(reason): sketchMessage = reason;
+      case Err(reason): report(reason);
     }
     return result;
   }

@@ -675,6 +675,90 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function lineChain(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("chain-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    check(part.beginSketch() && scene.sketchKey("l"), "line shortcut");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    check(!scene.sketchKey("a") && !scene.sketchKey("ctrl+v") && !scene.sketchSetTool("tool:spline")
+      && !scene.sketchSupportsCommand("constrain", "symmetric") && !scene.sketchCommand("constrain", "collinear")
+      && scene.sketchToolName() == "line", "unsupported inputs leave the line active");
+    sketchClick(part, -40, -5, 0.05);
+    scene.sketchPointer(1, -32, -5, 0.05);
+    check(editor.hud.fields().length == 1 && scene.sketchKey("1") && scene.sketchKey("0") && scene.sketchKey("Enter"),
+      "type the first edge length without an unsupported angle field");
+    sketchClick(part, -30, 5, 0.05);
+    check(part.applySketch().isErr() && part.sketchMessage != "" && part.editingSketch && part.current.source == source
+      && !session.document.canUndo, "open chain cannot publish");
+    sketchClick(part, -40, 5, 0.05);
+    check(part.sketchMessage == "", "changing the chain clears the previous failure");
+    sketchClick(part, -40, -5, 0.05);
+    pickTool(part, "select");
+    editor.selection.selectEntity("line0");
+    editor.selection.selectEntity("line2", true);
+    check(scene.sketchCommand("constrain", "parallel"), "parallel opposite edges");
+    final free = editor.diagnostic()?.degreesOfFreedom ?? 0;
+    editor.selection.selectEntity("line0");
+    editor.selection.selectEntity("line3", true);
+    check(scene.sketchCommand("constrain", "perpendicular"), "perpendicular closing edge " + scene.sketchMessage());
+    check((editor.diagnostic()?.degreesOfFreedom ?? free) < free, "constraint removes freedom");
+    check(scene.sketchAnnotations(0.1).find(a -> a.constraintId == "perpendicular0") != null, "perpendicular symbol");
+    check(scene.sketchUndo() && scene.sketchRedo(), "local constraint history");
+    editor.selection.clear();
+    editor.selection.selectEntity("line0");
+    editor.selection.selectEntity("line1", true);
+    check(scene.sketchCommand("constrain", "equal"), "equal sides");
+    publishSketch(part);
+    final result = part.current.source;
+    check(result.indexOf('length = 10mm') >= 0 && result.indexOf('parallel #') >= 0
+      && result.indexOf('perpendicular #') >= 0 && result.indexOf('equal #') >= 0
+      && result.indexOf('start = "d3" end = "d0"') >= 0, "mapped closing edge and relationships");
+    near(volume(part), initial - 1200, "square cut");
+    check(session.document.undo() && part.current.source == source && session.document.redo(), "chain project history");
+    session.save();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing reopened chain");
+    check(loaded.current.source == result && loaded.beginSketch(), "reopened chain source");
+    near(volume(loaded), initial - 1200, "reopened square");
+    final restored = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing chain");
+    check(restored.constraints().find(c -> c.kind == "perpendicular" && c.first == "d4" && c.second == "d7") != null
+      && restored.constraints().find(c -> c.kind == "equal" && c.first == "d4" && c.second == "d5") != null,
+      "reopened constraints reference the same lines");
+    loaded.cancelSketch();
+
+    // Coincident points retain distinct identities. A tangent guide does not cut the solid.
+    drawProfile(loaded, "guide", -8, 8, 8, 8, true);
+    drawProfile(loaded, "guide", 8, 8, 12, 12, true);
+    pickTool(loaded, "select");
+    final selected = (session.scene.sketchEditor() ?? throw new Exception("Missing guide editor")).selection;
+    selected.selectPoint("p1");
+    selected.selectPoint("p2", true);
+    check(session.scene.sketchCommand("constrain", "coincident"), "join independent guide endpoints");
+    selected.selectEntity("line0");
+    selected.selectEntity("25", true);
+    check(session.scene.sketchCommand("constrain", "tangent"), "tangent guide");
+    publishSketch(loaded);
+    session.save();
+    session.open(path);
+    final guides = session.scene.part ?? throw new Exception("Missing guides");
+    check(guides.beginSketch(), "reopen guides");
+    final relations = (session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing guide draft")).constraints();
+    check(relations.find(c -> c.kind == "coincident" && c.first != c.second) != null
+      && relations.find(c -> c.kind == "tangent" && c.second == "25") != null, "reopened guide relationships");
+    near(volume(guides), initial - 1200, "guides preserve volume");
+    guides.cancelSketch();
+  }
+
   static function mixedSketch(root:String, cm:Bool):Void {
     final path = std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final fixture = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap();
@@ -949,6 +1033,7 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    lineChain(root);
     mixedSketch(root, false);
     mixedSketch(root, true);
     sketchMoves(root);

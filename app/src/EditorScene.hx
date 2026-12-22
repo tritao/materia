@@ -2595,6 +2595,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function hasActiveSketchEdit():Bool return sketchController.editor() != null;
 
+  public function sketchSupportsCommand(name:String, argument:String = ""):Bool
+    return sketchController.supportsCommand(name, argument);
+
   public function sketchSupportsTool(name:String):Bool return sketchController.supportsTool(name);
 
   public function sketchRemoval():Null<cadkit.sketch.edit.ContourRemoval> return sketchController.removal();
