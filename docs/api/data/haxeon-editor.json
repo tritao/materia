@@ -5,6 +5,135 @@
    "name": "haxeon.editor",
    "types": [
     {
+     "name": "ChangeDesc",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/ChangeDesc.hx",
+     "doc": "Length-only description of document changes (CodeMirror-style `ChangeDesc`).\n\nSections are `[oldLength, insertedLength]` pairs; an inserted length of -1\nmarks content kept unchanged. Derived positions, anchors, and ranges move\nthrough edits with `mapPosition` / `mapPos`, never by diffing text.",
+     "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Document length before the change, in code points."
+      },
+      {
+       "name": "newLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Document length after the change, in code points."
+      },
+      {
+       "name": "empty",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "True when this change modifies no ranges."
+      },
+      {
+       "name": "none",
+       "kind": "method",
+       "signature": "(documentLength:Int):ChangeDesc",
+       "static": true,
+       "doc": "A no-op change that leaves a document of `documentLength` untouched."
+      },
+      {
+       "name": "replacement",
+       "kind": "method",
+       "signature": "(documentLength:Int, start:Int, end:Int, insertedLength:Int):ChangeDesc",
+       "static": true,
+       "doc": "One replacement of `start...end` by `insertedLength` code points."
+      },
+      {
+       "name": "fromSpans",
+       "kind": "method",
+       "signature": "(documentLength:Int, spans:Array<ChangeSpan>):ChangeDesc",
+       "static": true,
+       "doc": "Builds a change description from ascending, non-overlapping replacements in old document coordinates."
+      },
+      {
+       "name": "mapPosition",
+       "kind": "method",
+       "signature": "(position:Int, assoc:Int = -1, mode:MapMode = MapMode.Simple):Null<Int>",
+       "doc": "Maps an old document position into the new document.\n\n`assoc < 0` stays before an insertion at `position`; `assoc >= 0` moves after it.\nReturns null when the content tracked by `mode` was deleted."
+      },
+      {
+       "name": "mapPos",
+       "kind": "method",
+       "signature": "(position:Int, assoc:Int = -1, mode:MapMode = MapMode.Simple):Null<Int>",
+       "doc": "Alias for `mapPosition`."
+      },
+      {
+       "name": "invert",
+       "kind": "method",
+       "signature": "():ChangeDesc",
+       "doc": "Returns the inverse length-only description mapping `newLength` back to `length`."
+      },
+      {
+       "name": "touchesRange",
+       "kind": "method",
+       "signature": "(from:Int, ?to:Int):RangeTouch",
+       "doc": "Reports whether any changed section touches `from...to` or strictly covers it."
+      },
+      {
+       "name": "forEachChange",
+       "kind": "method",
+       "signature": "(visit:(Int, Int, Int, Int) -> Void):Void",
+       "doc": "Calls `visit(fromA, toA, fromB, toB)` for each changed section in document order."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(next:ChangeDesc):ChangeDesc",
+       "doc": "Returns the composed change that applies `this` and then `next` (which must start from `newLength`)."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Compact human-readable section listing (e.g. `\"2 3:4 5\"`)."
+      }
+     ]
+    },
+    {
+     "name": "ChangeSpan",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/ChangeDesc.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One replacement of old document positions `start...end` by `insertedLength` code points.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Start offset of the replaced range in the old document."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "End offset of the replaced range in the old document."
+      },
+      {
+       "name": "insertedLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Length of the replacement text inserted in its place."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, insertedLength:Int)",
+       "doc": "Creates a replacement span `start...end` -> `insertedLength`."
+      }
+     ]
+    },
+    {
      "name": "CodepointOffset",
      "kind": "abstract",
      "file": "haxeon/packages/editor/src/CodepointOffset.hx",
@@ -17,6 +146,516 @@
      "file": "haxeon/packages/editor/src/GraphemePosition.hx",
      "underlying": "Int",
      "doc": "A code-point offset that has been aligned to a user-perceived grapheme\nboundary. Grapheme positions use document coordinates, not cluster ordinals."
+    },
+    {
+     "name": "LineColumn",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/TextDocument.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Zero-based line and code-point column coordinate within a text document.",
+     "fields": [
+      {
+       "name": "line",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Zero-based logical line (paragraph) index."
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Zero-based code-point offset from the start of `line`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(line:Int, column:Int)",
+       "doc": "Creates a line/column coordinate."
+      }
+     ]
+    },
+    {
+     "name": "MapMode",
+     "kind": "enum",
+     "file": "haxeon/packages/editor/src/ChangeDesc.hx",
+     "doc": "How position mapping treats a position beside deleted or replaced content.",
+     "fields": [
+      {
+       "name": "Simple",
+       "kind": "case",
+       "signature": "",
+       "doc": "Always maps to a position in the resulting document."
+      },
+      {
+       "name": "TrackDel",
+       "kind": "case",
+       "signature": "",
+       "doc": "Returns null when the position lies strictly inside deleted content."
+      },
+      {
+       "name": "TrackBefore",
+       "kind": "case",
+       "signature": "",
+       "doc": "Returns null when the content immediately before the position was deleted."
+      },
+      {
+       "name": "TrackAfter",
+       "kind": "case",
+       "signature": "",
+       "doc": "Returns null when the content immediately after the position was deleted."
+      }
+     ]
+    },
+    {
+     "name": "RangeTouch",
+     "kind": "enum",
+     "file": "haxeon/packages/editor/src/ChangeDesc.hx",
+     "doc": "Whether a changed section overlaps a range.",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": "",
+       "doc": "No changed section touches the range."
+      },
+      {
+       "name": "Touches",
+       "kind": "case",
+       "signature": "",
+       "doc": "At least one changed section touches or overlaps the range."
+      },
+      {
+       "name": "Covers",
+       "kind": "case",
+       "signature": "",
+       "doc": "A single changed section lies strictly around the entire range."
+      }
+     ]
+    },
+    {
+     "name": "SeekBias",
+     "kind": "enum",
+     "file": "haxeon/packages/editor/src/SumTree.hx",
+     "doc": "Which item a seek stops at when the target falls exactly on an item boundary.",
+     "fields": [
+      {
+       "name": "Left",
+       "kind": "case",
+       "signature": "",
+       "doc": "The first item whose cumulative end reaches the target (`>= target`)."
+      },
+      {
+       "name": "Right",
+       "kind": "case",
+       "signature": "",
+       "doc": "The first item whose cumulative end passes the target (`> target`)."
+      }
+     ]
+    },
+    {
+     "name": "SumTree",
+     "kind": "class",
+     "params": [
+      "T",
+      "S"
+     ],
+     "file": "haxeon/packages/editor/src/SumTree.hx",
+     "doc": "Persistent (path-copying) B+ tree of items with cached, associative summaries.\n\nAny additive projection of the summary (a dimension) can be sought in O(log n).\nAll internal and leaf nodes are immutable once constructed, so edits share\nunchanged subtrees and `snapshot()` is O(1) with zero copying.",
+     "fields": [
+      {
+       "name": "maximumChildren",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "Maximum number of entries per node before splitting."
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Number of leaf items stored in the tree."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(summarize:(T) -> S, add:(S, S) -> S, zero:S, ?items:Array<T>)",
+       "doc": "Builds a tree using `summarize`, associative `add`, identity `zero`, and optional initial `items`."
+      },
+      {
+       "name": "fromArray",
+       "kind": "method",
+       "signature": "<T, S>(items:Array<T>, summarize:(T) -> S, add:(S, S) -> S, zero:S):SumTree<T, S>",
+       "static": true,
+       "doc": "Builds a tree from `items` in O(n)."
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():SumTree<T, S>",
+       "doc": "Returns an O(1) zero-copy persistent snapshot sharing the current root."
+      },
+      {
+       "name": "rootNode",
+       "kind": "method",
+       "signature": "():SumTreeNode<T, S>",
+       "doc": "The immutable root node, for callers that descend with allocation-free stack accumulators."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Reports the first broken structural invariant, or null when valid."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():S",
+       "doc": "Sum of every item's summary."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(index:Int):T",
+       "doc": "Returns the item at `index`. Throws when `index` is out of range."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(index:Int):Void",
+       "doc": "Recomputes cached summaries along the path to `index` via path-copying."
+      },
+      {
+       "name": "withRefreshed",
+       "kind": "method",
+       "signature": "(index:Int):SumTree<T, S>",
+       "doc": "Returns a new tree whose summaries along the path to `index` are recomputed, leaving this tree unchanged."
+      },
+      {
+       "name": "replace",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, items:Array<T>):Void",
+       "doc": "Replaces items `start...end` with `items` in O(log n + items.length) via path-copying."
+      },
+      {
+       "name": "withReplaced",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, items:Array<T>):SumTree<T, S>",
+       "doc": "Returns a new tree with `start...end` replaced by `items`, leaving this tree unchanged."
+      },
+      {
+       "name": "slice",
+       "kind": "method",
+       "signature": "(start:Int, end:Int):Array<T>",
+       "doc": "Items `start...end` in order."
+      },
+      {
+       "name": "toArray",
+       "kind": "method",
+       "signature": "():Array<T>",
+       "doc": "Every item in document order."
+      },
+      {
+       "name": "seek",
+       "kind": "method",
+       "signature": "(dimension:(S) -> Float, target:Float, bias:SeekBias = SeekBias.Right):SumTreeCursor<T, S>",
+       "doc": "Cursor positioned at the item selected by `target` in `dimension`."
+      },
+      {
+       "name": "cursorAt",
+       "kind": "method",
+       "signature": "(index:Int):SumTreeCursor<T, S>",
+       "doc": "Cursor positioned at the item with the given index."
+      },
+      {
+       "name": "locate",
+       "kind": "method",
+       "signature": "(dimension:(S) -> Float, target:Float, bias:SeekBias):SumTreePosition<T, S>",
+       "doc": "Position of a dimension target; a null item lies past the last item."
+      },
+      {
+       "name": "locateIndex",
+       "kind": "method",
+       "signature": "(target:Int):SumTreePosition<T, S>",
+       "doc": "Position of an item index."
+      }
+     ]
+    },
+    {
+     "name": "SumTreeCursor",
+     "kind": "class",
+     "params": [
+      "T",
+      "S"
+     ],
+     "file": "haxeon/packages/editor/src/SumTree.hx",
+     "doc": "A cursor positioned within a `SumTree`: the item, its index, and the summary before it.",
+     "fields": [
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": "(default, null):Null<T>",
+       "doc": "The item under the cursor, or null past the last item."
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Leaf index of the cursor, in `0...tree.length`."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": "(default, null):S",
+       "doc": "Combined summary of all items strictly before `index`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tree:SumTree<T, S>)",
+       "doc": "Creates a cursor over `tree`, positioned past the end until sought."
+      },
+      {
+       "name": "seek",
+       "kind": "method",
+       "signature": "(dimension:(S) -> Float, target:Float, bias:SeekBias = SeekBias.Right):Void",
+       "doc": "Moves the cursor to the item selected by `target` in `dimension`."
+      },
+      {
+       "name": "seekIndex",
+       "kind": "method",
+       "signature": "(target:Int):Void",
+       "doc": "Moves the cursor to the leaf at `target`."
+      },
+      {
+       "name": "next",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Advances to the next item, clamping at `tree.length`."
+      },
+      {
+       "name": "prev",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Moves to the previous item, clamping at 0."
+      },
+      {
+       "name": "sliceTo",
+       "kind": "method",
+       "signature": "(dimension:(S) -> Float, target:Float, bias:SeekBias = SeekBias.Right):Array<T>",
+       "doc": "Returns items from the cursor up to `target` in `dimension`, leaving the cursor at the target."
+      },
+      {
+       "name": "suffix",
+       "kind": "method",
+       "signature": "():Array<T>",
+       "doc": "Returns every item from the cursor to the end, leaving the cursor past the last item."
+      }
+     ]
+    },
+    {
+     "name": "SumTreeNode",
+     "kind": "class",
+     "params": [
+      "T",
+      "S"
+     ],
+     "file": "haxeon/packages/editor/src/SumTree.hx",
+     "doc": "An immutable node inside a `SumTree`.",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "0 for leaves; every leaf in a tree lies at the same depth."
+      },
+      {
+       "name": "items",
+       "kind": "var",
+       "signature": ":Array<T>",
+       "final": true,
+       "doc": "Leaf items when `height == 0`; empty for internal nodes."
+      },
+      {
+       "name": "itemSummaries",
+       "kind": "var",
+       "signature": ":Array<S>",
+       "final": true,
+       "doc": "Cached per-item summaries when `height == 0`; empty for internal nodes."
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Array<SumTreeNode<T, S>>",
+       "final": true,
+       "doc": "Child subtrees when `height > 0`; empty for leaves."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":S",
+       "final": true,
+       "doc": "Combined summary of every item in this subtree."
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Total number of leaf items in this subtree."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(height:Int, items:Array<T>, itemSummaries:Array<S>, children:Array<SumTreeNode<T, S>>, summary:S, count:Int)",
+       "doc": "Creates an immutable `SumTreeNode`."
+      }
+     ]
+    },
+    {
+     "name": "SumTreePosition",
+     "kind": "class",
+     "params": [
+      "T",
+      "S"
+     ],
+     "file": "haxeon/packages/editor/src/SumTree.hx",
+     "doc": "Result of locating a position inside a `SumTree`.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Leaf index of the located position, or `tree.length` when past the end."
+      },
+      {
+       "name": "item",
+       "kind": "var",
+       "signature": ":Null<T>",
+       "final": true,
+       "doc": "The item at `index`, or null when past the end."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":S",
+       "final": true,
+       "doc": "Combined summary of all items strictly before `index`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, item:Null<T>, start:S)",
+       "doc": "Creates a tree position record."
+      }
+     ]
+    },
+    {
+     "name": "TextChunk",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/TextChunk.hx",
+     "doc": "One immutable rope leaf: a run of UTF-8 bytes aligned on code-point boundaries.\n\nCompact UTF-8 bytes are the single source of truth (no permanently retained\ndecoded `String` copy). Pure-ASCII chunks take O(1) coordinate paths; non-ASCII\nchunks lazily build sparse offset checkpoints and line-break tables on first query.",
+     "fields": [
+      {
+       "name": "bytes",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true,
+       "doc": "Raw UTF-8 bytes for this chunk."
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":TextSummary",
+       "final": true,
+       "doc": "Precomputed additive summary of this chunk."
+      },
+      {
+       "name": "ascii",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when every byte is an ASCII code point, so byte, code-point, and UTF-16 offsets coincide."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bytes:Bytes)",
+       "doc": "Creates a chunk over valid UTF-8 `bytes` aligned on code-point boundaries."
+      },
+      {
+       "name": "ofString",
+       "kind": "method",
+       "signature": "(value:String):TextChunk",
+       "static": true,
+       "doc": "Encodes `value` into a single `TextChunk`."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Decodes this chunk's bytes to a string on demand without retaining a duplicate copy."
+      },
+      {
+       "name": "byteOffsetOfCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the UTF-8 byte offset of local code-point `position`."
+      },
+      {
+       "name": "utf16OffsetOfCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the UTF-16 code-unit offset of local code-point `position`."
+      },
+      {
+       "name": "codepointOfByte",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Returns the local code-point offset for UTF-8 byte `offset`. Throws if inside a multi-byte character."
+      },
+      {
+       "name": "codepointOfUtf16",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Returns the local code-point offset for UTF-16 `offset`. Throws if inside a surrogate pair."
+      },
+      {
+       "name": "utf16UnitAt",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Returns the UTF-16 code unit at local UTF-16 `offset` (which must lie inside this chunk)."
+      },
+      {
+       "name": "newlinesBefore",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the number of U+000A line breaks strictly before local code-point `position`."
+      },
+      {
+       "name": "codepointOfNewline",
+       "kind": "method",
+       "signature": "(number:Int):Int",
+       "doc": "Returns the local code-point offset of the `number`th (1-based) line break in this chunk."
+      },
+      {
+       "name": "sliceBytes",
+       "kind": "method",
+       "signature": "(start:Int, end:Int):Bytes",
+       "doc": "Returns a raw UTF-8 byte subrange `start...end`."
+      },
+      {
+       "name": "sliceString",
+       "kind": "method",
+       "signature": "(start:Int, end:Int):String",
+       "doc": "Decodes the UTF-8 byte subrange `start...end` to a string on demand."
+      }
+     ]
     },
     {
      "name": "TextDocument",
@@ -40,6 +679,18 @@
        "doc": "Its length, in code points."
       },
       {
+       "name": "utf8ByteLength",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Its length, in UTF-8 bytes."
+      },
+      {
+       "name": "utf16Length",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Its length, in UTF-16 code units."
+      },
+      {
        "name": "text",
        "kind": "var",
        "signature": "(get, never):String",
@@ -55,7 +706,13 @@
        "name": "storage",
        "kind": "method",
        "signature": "():TextDocumentBuffer",
-       "doc": "The buffer that holds the text, shared rather than copied, for a view that keeps its own offsets over the document, such\nas a text editor. Edit through `replace`: a change made on the buffer does not move `revision`."
+       "doc": "The buffer that holds the text, shared rather than copied, for a view that keeps its own offsets over the\ndocument, such as a text editor. Edit through `replace`: a change made on the buffer does not move `revision`."
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():TextSnapshot",
+       "doc": "Returns an O(1) zero-copy immutable snapshot of the current text."
       },
       {
        "name": "replace",
@@ -70,6 +727,18 @@
        "doc": "The one replacement since revision `previous`, or null when there was more than one, so a reader can update\nincrementally or else start over."
       },
       {
+       "name": "lastChange",
+       "kind": "method",
+       "signature": "():Null<ChangeDesc>",
+       "doc": "The most recent document change description, or null if no edits have occurred."
+      },
+      {
+       "name": "changeSince",
+       "kind": "method",
+       "signature": "(fromRevision:Int):Null<ChangeDesc>",
+       "doc": "The composed change from an earlier `fromRevision` to the current one, or null once no longer retained."
+      },
+      {
        "name": "sliceCodepoints",
        "kind": "method",
        "signature": "(start:Int, end:Int):String",
@@ -92,6 +761,60 @@
        "kind": "method",
        "signature": "(number:Int):TextRange",
        "doc": "The code points of paragraph `number`, without its line break. Throws when there is no such paragraph."
+      },
+      {
+       "name": "longestLine",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The longest line in the document, in code points."
+      },
+      {
+       "name": "utf8OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-8 byte offset in O(log n)."
+      },
+      {
+       "name": "utf16OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-16 code-unit offset in O(log n)."
+      },
+      {
+       "name": "codepointOffsetForUtf8",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-8 byte offset to its code-point offset in O(log n)."
+      },
+      {
+       "name": "codepointOffsetForUtf16",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-16 code-unit offset to its code-point offset in O(log n)."
+      },
+      {
+       "name": "utf16UnitAt",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the UTF-16 code unit at `position`, or -1 at or past the end."
+      },
+      {
+       "name": "lineColumnAtOffset",
+       "kind": "method",
+       "signature": "(position:Int):LineColumn",
+       "doc": "Converts a code-point offset to its zero-based line and column in O(log n)."
+      },
+      {
+       "name": "offsetAtLineColumn",
+       "kind": "method",
+       "signature": "(line:Int, column:Int):Int",
+       "doc": "Converts a zero-based `line` and `column` to a code-point offset in O(log n)."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Reports the first broken structural invariant in the backing rope, or null when valid."
       }
      ]
     },
@@ -99,7 +822,7 @@
      "name": "TextDocumentBuffer",
      "kind": "class",
      "file": "haxeon/packages/editor/src/TextDocument.hx",
-     "doc": "Text storage and indexes used by a widget's private editor state.",
+     "doc": "Text storage and indexes backed by a persistent `SumTree<TextChunk, TextSummary>` rope.\n\nEach edit path-copies only the touched chunks and tree spine, leaving previous\n`TextSnapshot` instances untouched in O(1) space and time.",
      "fields": [
       {
        "name": "revision",
@@ -114,10 +837,22 @@
        "doc": "Its length, in code points."
       },
       {
+       "name": "utf8ByteLength",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Its length, in UTF-8 bytes."
+      },
+      {
+       "name": "utf16Length",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Its length, in UTF-16 code units."
+      },
+      {
        "name": "text",
        "kind": "var",
        "signature": "(get, never):String",
-       "doc": "The whole text."
+       "doc": "The whole text, materialized lazily on demand."
       },
       {
        "name": "new",
@@ -126,10 +861,10 @@
        "doc": "A buffer holding `value`."
       },
       {
-       "name": "get_text",
+       "name": "snapshot",
        "kind": "method",
-       "signature": "():String",
-       "doc": "The whole text, joined from its segments."
+       "signature": "():TextSnapshot",
+       "doc": "Returns an O(1) zero-copy immutable snapshot of the current buffer state."
       },
       {
        "name": "replace",
@@ -142,6 +877,18 @@
        "kind": "method",
        "signature": "(previous:Int):Null<TextDocumentEdit>",
        "doc": "The replacement that turned revision `previous` into the current one, or null when that took more than one\nreplacement (or none). Lets a view of the document update only what the edit touched."
+      },
+      {
+       "name": "lastChange",
+       "kind": "method",
+       "signature": "():Null<ChangeDesc>",
+       "doc": "The most recent document change description, or null if no edits have occurred."
+      },
+      {
+       "name": "changeSince",
+       "kind": "method",
+       "signature": "(fromRevision:Int):Null<ChangeDesc>",
+       "doc": "The composed change from an earlier `fromRevision` to the current one, or null once no longer retained."
       },
       {
        "name": "sliceCodepoints",
@@ -166,6 +913,60 @@
        "kind": "method",
        "signature": "(number:Int):TextRange",
        "doc": "The code points of paragraph `number`, without its line break. Throws when there is no such paragraph."
+      },
+      {
+       "name": "longestLine",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The longest line in the buffer, in code points."
+      },
+      {
+       "name": "utf8OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-8 byte offset in O(log n)."
+      },
+      {
+       "name": "utf16OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-16 code-unit offset in O(log n)."
+      },
+      {
+       "name": "codepointOffsetForUtf8",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-8 byte offset to its code-point offset in O(log n)."
+      },
+      {
+       "name": "codepointOffsetForUtf16",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-16 code-unit offset to its code-point offset in O(log n)."
+      },
+      {
+       "name": "utf16UnitAt",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the UTF-16 code unit at `position`, or -1 at or past the end."
+      },
+      {
+       "name": "lineColumnAtOffset",
+       "kind": "method",
+       "signature": "(position:Int):LineColumn",
+       "doc": "Converts a code-point offset to its zero-based line and column in O(log n)."
+      },
+      {
+       "name": "offsetAtLineColumn",
+       "kind": "method",
+       "signature": "(line:Int, column:Int):Int",
+       "doc": "Converts a zero-based `line` and `column` to a code-point offset in O(log n)."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Reports the first broken structural invariant in the backing rope, or null when valid."
       }
      ]
     },
@@ -377,6 +1178,241 @@
        "kind": "method",
        "signature": "(start:CodepointOffset, end:CodepointOffset)",
        "doc": "The code points from `start` to `end`."
+      }
+     ]
+    },
+    {
+     "name": "TextSnapshot",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/TextDocument.hx",
+     "doc": "Immutable, zero-copy snapshot of a `TextDocument` or `TextDocumentBuffer`.\n\nBacked by a persistent `SumTree<TextChunk, TextSummary>`, so taking a snapshot\nis O(1) and subsequent edits to the document never mutate earlier snapshots.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Revision at which this snapshot was taken."
+      },
+      {
+       "name": "codepointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Length in Unicode code points."
+      },
+      {
+       "name": "utf8ByteLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Length in UTF-8 bytes."
+      },
+      {
+       "name": "utf16Length",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Length in UTF-16 code units."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": "(get, never):String",
+       "doc": "Full text materialized lazily on demand."
+      },
+      {
+       "name": "longestLine",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The longest line in this snapshot, in code points."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Reports the first broken structural invariant in the backing rope, or null when valid."
+      },
+      {
+       "name": "sliceCodepoints",
+       "kind": "method",
+       "signature": "(start:Int, end:Int):String",
+       "doc": "Returns the text from code point `start` to `end`. Throws when outside the document."
+      },
+      {
+       "name": "utf8OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-8 byte offset in O(log n)."
+      },
+      {
+       "name": "utf16OffsetForCodepoint",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a code-point offset to its UTF-16 code-unit offset in O(log n)."
+      },
+      {
+       "name": "codepointOffsetForUtf8",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-8 byte offset to its code-point offset in O(log n). Throws if inside a multi-byte character."
+      },
+      {
+       "name": "codepointOffsetForUtf16",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Converts a UTF-16 code-unit offset to its code-point offset in O(log n). Throws if inside a surrogate pair."
+      },
+      {
+       "name": "utf16UnitAt",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "Returns the UTF-16 code unit at `position` (surrogates included), or -1 when out of bounds."
+      },
+      {
+       "name": "paragraphCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many paragraphs (logical lines) it has: one more than its line breaks."
+      },
+      {
+       "name": "paragraphIndexAtOffset",
+       "kind": "method",
+       "signature": "(position:Int):Int",
+       "doc": "The zero-based paragraph index containing code point `position`."
+      },
+      {
+       "name": "paragraphRangeAtIndex",
+       "kind": "method",
+       "signature": "(number:Int):TextRange",
+       "doc": "The code points of paragraph `number`, without its trailing line break. Throws when out of bounds."
+      },
+      {
+       "name": "lineColumnAtOffset",
+       "kind": "method",
+       "signature": "(position:Int):LineColumn",
+       "doc": "Converts a code-point offset to its zero-based line and column in O(log n)."
+      },
+      {
+       "name": "offsetAtLineColumn",
+       "kind": "method",
+       "signature": "(line:Int, column:Int):Int",
+       "doc": "Converts a zero-based `line` and `column` (clamped to the line's end) to a code-point offset in O(log n)."
+      }
+     ]
+    },
+    {
+     "name": "TextSummary",
+     "kind": "class",
+     "file": "haxeon/packages/editor/src/TextSummary.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Flat value-type summary of a rope chunk or subtree.\n\nCombining two adjacent summaries is associative, so a `SumTree` can seek\nbytes, code points, UTF-16 units, or line breaks in O(log n) with zero heap\nallocations per summary. Lines are separated by U+000A (`\\n`); line lengths\ncount Unicode code points.",
+     "fields": [
+      {
+       "name": "zero",
+       "kind": "var",
+       "signature": ":TextSummary",
+       "static": true,
+       "final": true,
+       "doc": "Identity element for summary combination."
+      },
+      {
+       "name": "bytes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of UTF-8 bytes."
+      },
+      {
+       "name": "codepoints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of Unicode scalar values (code points)."
+      },
+      {
+       "name": "utf16",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of UTF-16 code units."
+      },
+      {
+       "name": "newlines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of U+000A line-feed characters."
+      },
+      {
+       "name": "firstLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Code points before the first newline, or all of them when there is none."
+      },
+      {
+       "name": "lastLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Code points after the last newline, or all of them when there is none."
+      },
+      {
+       "name": "longestLine",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Longest line length in code points within this span."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bytes:Int, codepoints:Int, utf16:Int, newlines:Int, firstLine:Int, lastLine:Int, longestLine:Int)",
+       "doc": "Creates a text summary."
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(other:TextSummary):TextSummary",
+       "doc": "Combines this summary with an adjacent following summary `other`."
+      },
+      {
+       "name": "combine",
+       "kind": "method",
+       "signature": "(left:TextSummary, right:TextSummary):TextSummary",
+       "static": true,
+       "doc": "Associative binary combiner for `SumTree`."
+      },
+      {
+       "name": "codepointsOf",
+       "kind": "method",
+       "signature": "(summary:TextSummary):Float",
+       "static": true,
+       "doc": "Projection onto code points for `SumTree.seek`."
+      },
+      {
+       "name": "bytesOf",
+       "kind": "method",
+       "signature": "(summary:TextSummary):Float",
+       "static": true,
+       "doc": "Projection onto UTF-8 bytes for `SumTree.seek`."
+      },
+      {
+       "name": "utf16Of",
+       "kind": "method",
+       "signature": "(summary:TextSummary):Float",
+       "static": true,
+       "doc": "Projection onto UTF-16 code units for `SumTree.seek`."
+      },
+      {
+       "name": "newlinesOf",
+       "kind": "method",
+       "signature": "(summary:TextSummary):Float",
+       "static": true,
+       "doc": "Projection onto line breaks for `SumTree.seek`."
       }
      ]
     },

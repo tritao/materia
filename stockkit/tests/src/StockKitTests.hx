@@ -1,10 +1,10 @@
-import std.test.Shards;
-import std.test.Shards.TestGroup;
 import fixtures.ChainFixtures;
 import fixtures.CoreComparison;
 import fixtures.CoreFixtures;
 import fixtures.OracleFixtures;
 import fixtures.SampledReferenceFixtures;
+import std.test.Shards;
+import std.test.Shards.TestGroup;
 import toolpathkit.tool.CutterProfile;
 
 class StockKitTests {

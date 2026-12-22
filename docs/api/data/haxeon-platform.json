@@ -102,74 +102,6 @@
      ]
     },
     {
-     "name": "BrowserAppStatus",
-     "kind": "enum",
-     "file": "haxeon/packages/platform/src/BrowserHost.hx",
-     "doc": "Where a browser app is in its life.",
-     "fields": [
-      {
-       "name": "Starting",
-       "kind": "case",
-       "signature": "",
-       "doc": "Running, with no frame presented yet."
-      },
-      {
-       "name": "Presented",
-       "kind": "case",
-       "signature": "",
-       "doc": "Running, with a frame on screen."
-      },
-      {
-       "name": "Stopped",
-       "kind": "case",
-       "signature": "",
-       "doc": "Finished."
-      },
-      {
-       "name": "rawValue",
-       "kind": "var",
-       "signature": "(get, never):Int",
-       "doc": "The case's code."
-      },
-      {
-       "name": "fromRaw",
-       "kind": "method",
-       "signature": "(raw:Int):Null<BrowserAppStatus>",
-       "static": true,
-       "doc": "The case whose code is `raw`, or null when no case has it."
-      }
-     ]
-    },
-    {
-     "name": "BrowserHost",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/BrowserHost.hx",
-     "doc": "Drives the application registered by Runtime.launch from requestAnimationFrame.",
-     "fields": [
-      {
-       "name": "tick",
-       "kind": "method",
-       "signature": "():BrowserAppStatus",
-       "static": true,
-       "doc": "Runs one animation frame of the app."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(timeSeconds:Float):BrowserAppStatus",
-       "static": true,
-       "doc": "Switches the app to explicit frame times for deterministic captures and benchmarks."
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "():Bool",
-       "static": true,
-       "doc": "Requests shutdown. Returns false while the app still needs ticks to drain its last frame."
-      }
-     ]
-    },
-    {
      "name": "NativeKitError",
      "kind": "enum",
      "file": "haxeon/packages/platform/src/NativeKitError.hx",
@@ -543,6 +475,74 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Stops the loop. A browser host continues ticking until any pending frame completes."
+      }
+     ]
+    },
+    {
+     "name": "BrowserAppStatus",
+     "kind": "enum",
+     "file": "haxeon/packages/platform/src/app/BrowserHost.hx",
+     "doc": "Where a browser app is in its life.",
+     "fields": [
+      {
+       "name": "Starting",
+       "kind": "case",
+       "signature": "",
+       "doc": "Running, with no frame presented yet."
+      },
+      {
+       "name": "Presented",
+       "kind": "case",
+       "signature": "",
+       "doc": "Running, with a frame on screen."
+      },
+      {
+       "name": "Stopped",
+       "kind": "case",
+       "signature": "",
+       "doc": "Finished."
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:Int):Null<BrowserAppStatus>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "BrowserHost",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/app/BrowserHost.hx",
+     "doc": "Drives the application registered by Runtime.launch from requestAnimationFrame.",
+     "fields": [
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "():BrowserAppStatus",
+       "static": true,
+       "doc": "Runs one animation frame of the app."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(timeSeconds:Float):BrowserAppStatus",
+       "static": true,
+       "doc": "Switches the app to explicit frame times for deterministic captures and benchmarks."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "static": true,
+       "doc": "Requests shutdown. Returns false while the app still needs ticks to drain its last frame."
       }
      ]
     },
@@ -1276,8 +1276,8 @@
       {
        "name": "PointerScroll",
        "kind": "case",
-       "signature": "(source:Handle, x:Float, y:Float)",
-       "doc": "The wheel or trackpad scrolled."
+       "signature": "(source:Handle, x:Float, y:Float, device:ScrollSource)",
+       "doc": "The wheel or trackpad scrolled; `device` says which kind of device, when the platform can tell."
       },
       {
        "name": "PointerEnter",
@@ -2066,6 +2066,51 @@
   {
    "name": "haxeon.platform.system",
    "types": [
+    {
+     "name": "Appearance",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/system/Appearance.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "How the user set up the platform's look: a dark color scheme, high contrast, and their text size.",
+     "fields": [
+      {
+       "name": "dark",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the platform uses a dark color scheme."
+      },
+      {
+       "name": "highContrast",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the platform's high-contrast mode is on."
+      },
+      {
+       "name": "textScale",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The user's text size as a multiple of the platform's default: 1 there, and where the platform reports none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dark:Bool, highContrast:Bool, textScale:Float)",
+       "doc": "An appearance with these settings; `current` reads the platform's."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<Appearance>",
+       "static": true,
+       "doc": "The platform's appearance now, or null where it reports none (no display, or a platform without the query).\nUI thread only."
+      }
+     ]
+    },
     {
      "name": "FileWatch",
      "kind": "class",
