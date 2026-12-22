@@ -21,6 +21,10 @@ import materia.tooling.casting.CastingToolingInput;
 
 class InsertAnchorScreenDefect extends Exception {}
 
+private class HoleClearanceFailure extends Exception {
+  public function new(message:String) super(message);
+}
+
 /** A remembered derivation: the anchored source's values, or why no pattern fits. */
 enum InsertAnchorDerivation {
   Built(values:machinekit.component.ComponentValues);
@@ -555,9 +559,8 @@ class InsertAnchorGeometry {
       try {
         checkHoleClearance(spec);
         return null;
-      } catch (error:Dynamic) {
-        if ((error is String)) return '$error';
-        throw error;
+      } catch (error:HoleClearanceFailure) {
+        return error.message;
       }
     });
     if (reason != null) throw reason;
@@ -604,8 +607,8 @@ class InsertAnchorGeometry {
           // bypass the exact solid distance, including rotated bore spans.
           if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
           var measured = first.distance(second);
-          if (measured + 1e-7 < minimum) throw "Anchor "
-            + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm";
+          if (measured + 1e-7 < minimum) throw new HoleClearanceFailure("Anchor "
+            + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
         }
       }
     } catch (error:Dynamic) {

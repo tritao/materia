@@ -284,12 +284,16 @@ class RobotServer {
     if (currentClient != null) {
       try {
         TransportInterop.close(currentClient);
-      } catch (_:Dynamic) {}
+      } catch (error:Exception) {
+        _ = std.io.Stdio.stderr().writeText('robotd: failed to close client transport: ${error.message}\n');
+      }
     }
     for (observer in observers) {
       try {
         TransportInterop.close(observer);
-      } catch (_:Dynamic) {}
+      } catch (error:Exception) {
+        _ = std.io.Stdio.stderr().writeText('robotd: failed to close observer transport: ${error.message}\n');
+      }
     }
     observers.truncate(0);
     observerStreams.clear();
@@ -362,7 +366,8 @@ class RobotServer {
       var bytes:std.bytes.Bytes;
       try {
         bytes = TransportInterop.receive(transport);
-      } catch (_:Dynamic) {
+      } catch (error:Exception) {
+        _ = std.io.Stdio.stderr().writeText('robotd: client receive failed: ${error.message}\n');
         closeClient(transport);
         return;
       }
@@ -378,7 +383,8 @@ class RobotServer {
       var bytes:std.bytes.Bytes;
       try {
         bytes = TransportInterop.receive(transport);
-      } catch (_:Dynamic) {
+      } catch (error:Exception) {
+        _ = std.io.Stdio.stderr().writeText('robotd: observer receive failed: ${error.message}\n');
         closeObserver(transport);
         return;
       }
@@ -472,7 +478,8 @@ class RobotServer {
         observerSession));
       return;
     }
-    try authenticateHello(transport, value) catch (_:Dynamic) {
+    try authenticateHello(transport, value) catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: observer authentication failed: ${error.message}\n');
       sendTo(transport,
         observerSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -486,7 +493,8 @@ class RobotServer {
       var scheduler = outbound.get(transport.rawValue);
       if (scheduler == null) throw "missing outbound scheduler";
       scheduler.configure(value.subscriptions);
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: observer subscription config failed: ${error.message}\n');
       sendTo(transport,
         observerSession,
         new RobotFrame(RobotMessageType.Fault,
@@ -600,14 +608,16 @@ class RobotServer {
     }
     try {
       authenticateHello(client, value);
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: client authentication failed: ${error.message}\n');
       sendFault(401, "authentication or authorization denied", true);
       return;
     }
     var scheduler = client == null ? null : outbound.get(client.rawValue);
     try {
       if (scheduler != null) scheduler.configure(value.subscriptions);
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: client subscription config failed: ${error.message}\n');
       sendFault(422, "invalid stream subscriptions", false);
       return;
     }
@@ -1078,7 +1088,8 @@ class RobotServer {
       != OutboundFamily.Essential) throw "bulk RKF1 frames must use the outbound scheduler";
     try {
       TransportInterop.send(target, frame.encode());
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: send failed: ${error.message}\n');
       if (client != null && client.rawValue == target.rawValue) closeClient(target);
       else closeObserver(target);
     }
@@ -1104,7 +1115,8 @@ class RobotServer {
         return;
       }
       scheduler.logDrops(NativeKit.nk_time_now_ns(), targetSession);
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: scheduled send failed: ${error.message}\n');
       if (client != null && client.rawValue == target.rawValue) closeClient(target);
       else closeObserver(target);
     }
@@ -1123,7 +1135,9 @@ class RobotServer {
     outbound.remove(currentClient.rawValue);
     try {
       TransportInterop.close(currentClient);
-    } catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: failed to close client transport: ${error.message}\n');
+    }
   }
 
   function findObserver(value:TransportHandle):Null<TransportHandle> {
@@ -1150,6 +1164,8 @@ class RobotServer {
     outbound.remove(value.rawValue);
     try {
       TransportInterop.close(value);
-    } catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: failed to close observer transport: ${error.message}\n');
+    }
   }
 }

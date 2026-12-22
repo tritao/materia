@@ -385,7 +385,9 @@ class AssemblyPreview {
       ?proxyHulls:Array<Array<Float>>):SceneArtifactPart {
     var key:Null<String> = null;
     try key = partKey(part, materialId, deflection, massProperties, maxGeometricFaces, inspectionGeometry, proxyHulls)
-    catch (error:Dynamic) {}
+    catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('AssemblyPreview: skipping part cache for "$id": ${error.message}\n');
+    }
     var built = false;
     var result = parts.get(key, () -> {
       built = true;

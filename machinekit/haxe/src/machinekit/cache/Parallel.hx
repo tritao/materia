@@ -49,13 +49,13 @@ class Parallel {
   }
 
   static function cores():Int {
-    try {
-      var count = 0;
-      for (line in std.fs.Files.readText("/proc/cpuinfo").unwrap().split("\n")) if (line.startsWith("processor"))
-        count++;
-      return count < 1 ? 1 : count;
-    } catch (_:Dynamic) {
-      return 1;
+    switch std.fs.Files.readText("/proc/cpuinfo") {
+      case Ok(content):
+        var count = 0;
+        for (line in content.split("\n")) if (line.startsWith("processor")) count++;
+        return count < 1 ? 1 : count;
+      case Err(_):
+        return 1;
     }
   }
 

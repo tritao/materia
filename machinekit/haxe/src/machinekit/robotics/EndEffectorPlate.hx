@@ -142,7 +142,9 @@ class EndEffectorPlate extends MachineComponent {
         try {
           new EndEffectorPlate(new RobotFlange(40, 4), 12, 65, 4, designation);
           compatible.push(designation);
-        } catch (_:String) {}
+        } catch (_:Exception) {
+          // Screw size does not fit this flange/bolt-circle geometry; omit from catalog.
+        }
       }
       return new FilteredCatalogIndex(screws, compatible);
     });

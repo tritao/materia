@@ -65,7 +65,7 @@ class ServiceNetwork {
         try {
           var found = trace(flat, reference);
           if (!found.supplied) result.error("port.unsupplied", subject, unsuppliedMessage(found.chain));
-        } catch (error:String) result.error("port.service-cycle", subject, error);
+        } catch (error:Exception) result.error("port.service-cycle", subject, error.message);
       } else if (!isExposed(flat, member.id, port.name)) result.error("port.required-unconnected",
         subject,
         'Required consumer port "$subject" is unconnected');

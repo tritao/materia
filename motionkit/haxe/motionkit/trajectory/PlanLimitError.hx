@@ -1,15 +1,16 @@
 package motionkit.trajectory;
 
 /** A rejected plan still carries the validation report. */
-class PlanLimitError {
+class PlanLimitError extends Exception {
   public final report:ValidationReport;
 
   public function new(report:ValidationReport) {
     this.report = report;
+    super(format(report));
   }
 
   /** Names each failed check with the joint, time, value and limit where it failed. */
-  public function toString():String {
+  static function format(report:ValidationReport):String {
     // Check order and the failed status (2) follow MotionKit's native MK_CHECK_* constants.
     var names = ["position", "velocity", "acceleration", "jerk", "continuity", "task-space"];
     var failures:Array<String> = [];

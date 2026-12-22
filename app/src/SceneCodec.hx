@@ -450,7 +450,9 @@ class SceneCodec {
         }
         worker = {asset: stringField(source, "asset"), job: stringField(source, "job"), zones: zones};
         // A malformed job remains editable and is reported by the worker inspector.
-        try HumanJobSpec.parse(worker.job) catch (_:Dynamic) {}
+        try HumanJobSpec.parse(worker.job) catch (error:Exception) {
+          _ = std.io.Stdio.stderr().writeText('SceneCodec: deferred malformed worker job "${worker.job}": ${error.message}\n');
+        }
       } else {
         var workerField = value.field("worker");
         if (workerField != null && !workerField.match(JsonValue.Null))

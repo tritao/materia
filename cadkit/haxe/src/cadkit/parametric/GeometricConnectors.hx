@@ -75,18 +75,17 @@ class GeometricConnector {
 }
 
 /** A geometric connector that cannot be framed or mated: `code` is "unresolved", "ambiguous", "instance-dependent" or "incompatible-mate". */
-class GeometricConnectorError {
+class GeometricConnectorError extends Exception {
   public final code:String;
   public final connector:String;
-  public final message:String;
 
   public function new(code:String, connector:String, message:String) {
     this.code = code;
     this.connector = connector;
-    this.message = message;
+    super(message);
   }
 
-  public function toString():String return 'Geometric connector "$connector": $message';
+  override public function toString():String return 'Geometric connector "$connector": $message';
 }
 
 /** Where a face or edge offers a mate its frame, and the properties that identify it across edits. */

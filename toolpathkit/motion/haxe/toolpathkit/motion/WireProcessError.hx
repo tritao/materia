@@ -3,16 +3,18 @@ package toolpathkit.motion;
 import toolpathkit.path.Provenance;
 
 /** A fatal wire preflight diagnostic, retaining the authored source span. */
-class WireProcessError {
+class WireProcessError extends Exception {
   public final diagnostic:ToolpathDiagnostic;
   public final timeSeconds:Null<Float>;
 
   public function new(code:String, source:Provenance, message:String, ?timeSeconds:Float) {
-    diagnostic = new ToolpathDiagnostic(code, source, message);
+    var created = new ToolpathDiagnostic(code, source, message);
+    diagnostic = created;
     this.timeSeconds = timeSeconds;
+    super(format(created, timeSeconds));
   }
 
-  public function toString():String {
+  static function format(diagnostic:ToolpathDiagnostic, timeSeconds:Null<Float>):String {
     var source = diagnostic.provenance;
     var location = source.kind == Cam
       ? 'CAM operation ${source.operationId}' : 'G-code line ${source.line} column ${source.column}';

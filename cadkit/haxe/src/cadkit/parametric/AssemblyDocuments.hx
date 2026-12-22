@@ -31,19 +31,18 @@ typedef AssemblyDefinitionResolver = (String,
   AssemblyComponentOccurrence, Null<AssemblyComponentDefinition>) -> Null<Definition>;
 
 /** An owned relationship whose document endpoint has been removed. */
-class AssemblyDocumentDiagnostic {
+class AssemblyDocumentDiagnostic extends Exception {
   public final severity:String = "error";
   public final code:String;
   public final subject:String;
-  public final message:String;
 
   public function new(code:String, subject:String, message:String) {
     this.code = code;
     this.subject = subject;
-    this.message = message;
+    super(message);
   }
 
-  public function toString():String return '$code: $subject: $message';
+  override public function toString():String return '$code: $subject: $message';
 }
 
 /** Maps mechanical definitions to persistent CadKit document objects and relationships. */

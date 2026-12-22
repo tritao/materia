@@ -419,7 +419,8 @@ class KinematicGroup {
         tip.orientationError,
         solution.iterations,
         solution.status);
-    } catch (_:Dynamic) {
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('KinematicGroup.solve: IK solver threw: ${error.message}\n');
       return new IKResult(false,
         start.copy(),
         Math.POSITIVE_INFINITY,

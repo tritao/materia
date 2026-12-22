@@ -33,7 +33,9 @@ class PreparedProjectCache {
     if (context == null) return;
     try {
       context.store.write(key, PreparedSceneCodec.encode(parts));
-    } catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      println("Materia project: could not write prepared cache: " + error.message);
+    }
   }
 
   public static function hex(bytes:Bytes):String {

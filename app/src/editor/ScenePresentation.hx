@@ -104,9 +104,14 @@ import nativekit.scene.ChangeSet;
         nextSpatial = SpatialIndex.create(next);
         spatialFullRebuildCount = spatialFullRebuildCount + 1;
       }
-    } catch (_:Dynamic) {
-      if (nextSpatial != null) try nextSpatial.dispose() catch (_:Dynamic) {}
-      if (next != null) try next.dispose() catch (_:Dynamic) {}
+    } catch (error:Exception) {
+      if (nextSpatial != null) try nextSpatial.dispose() catch (cleanupError:Exception) {
+        _ = std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose spatial index: ${cleanupError.message}\n');
+      }
+      if (next != null) try next.dispose() catch (cleanupError:Exception) {
+        _ = std.io.Stdio.stderr().writeText('ScenePresentation: failed to dispose snapshot: ${cleanupError.message}\n');
+      }
+      _ = std.io.Stdio.stderr().writeText('ScenePresentation: rebuild deferred after failure: ${error.message}\n');
       presentationStale = true;
       return;
     }

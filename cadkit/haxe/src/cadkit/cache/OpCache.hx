@@ -194,7 +194,9 @@ class OpCache {
     var stored = store.read(diskKey);
     if (stored != null && !DiskStore.verifying()) {
       var decoded:Null<{value:T}> = null;
-      try decoded = {value: decode(stored)} catch (error:Dynamic) {}
+      try decoded = {value: decode(stored)} catch (error:Exception) {
+        _ = std.io.Stdio.stderr().writeText('OpCache: discarding unreadable cached query "$name": ${error.message}\n');
+      }
       if (decoded != null) {
         counts.queryHit(name);
         return decoded.value;

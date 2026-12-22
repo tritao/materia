@@ -1437,12 +1437,12 @@ class MachineAssemblyDescriptionTests {
     if (metreModel.definition().joints[0].closureTolerance
       != null) throw "AssemblyModel stored its default closure tolerance";
     var metreRejected = false;
-    try metreModel.solve() catch (error:String) metreRejected = error.indexOf("separated connectors") >= 0;
+    try metreModel.solve() catch (error:Exception) metreRejected = error.message.indexOf("separated connectors") >= 0;
     if (!metreRejected) throw "Metre closure did not use the length-unit default";
   }
 
   static function rejectsClosure(assembly:MachineAssembly):Bool {
-    try assembly.solvedPoses() catch (error:String) return error.indexOf("separated connectors") >= 0;
+    try assembly.solvedPoses() catch (error:Exception) return error.message.indexOf("separated connectors") >= 0;
     return false;
   }
 
