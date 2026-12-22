@@ -146,7 +146,7 @@
         "schemaVersion": 1,
         "robotId": "materia/robot",
         "model": {
-          "schemaVersion": 15,
+          "schemaVersion": 16,
           "name": "Materia robot",
           "collisionApproximation": "bounds-box",
           "floatingBase": false,
@@ -200,7 +200,15 @@
                     1
                   ],
                   "surface": null,
-                  "contact": "layers",
+                  "contact": {
+                    "version": 1,
+                    "value": [
+                      [
+                        "1:Layers",
+                        []
+                      ]
+                    ]
+                  },
                   "inflation": 0,
                   "name": ""
                 }
@@ -231,11 +239,49 @@
               "childLink": "worker-demo-arm",
               "includePath": null,
               "limits": {
-                "lower": -0.8,
-                "upper": 0.8,
-                "velocity": 2,
-                "effort": 5,
-                "maxAcceleration": null
+                "version": 1,
+                "value": [
+                  [
+                    "1:lower",
+                    -0.8
+                  ],
+                  [
+                    "2:upper",
+                    0.8
+                  ],
+                  [
+                    "3:velocity",
+                    2
+                  ],
+                  [
+                    "4:effort",
+                    5
+                  ],
+                  [
+                    "5:maxAcceleration",
+                    null
+                  ],
+                  [
+                    "6:jerk",
+                    null
+                  ],
+                  [
+                    "7:assumptions",
+                    null
+                  ],
+                  [
+                    "8:velocityLimiter",
+                    null
+                  ],
+                  [
+                    "9:rackingTolerance",
+                    null
+                  ],
+                  [
+                    "10:overtravel",
+                    null
+                  ]
+                ]
               },
               "parentFramePosition": [
                 0,
