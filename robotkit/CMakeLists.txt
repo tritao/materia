@@ -105,6 +105,9 @@ if(RK_BUILD_SIMKIT)
     endif()
     target_sources(robotkit_runtime PRIVATE
         runtime/src/simulation.cpp
+        runtime/src/simulation_build.cpp
+        runtime/src/simulation_drive.cpp
+        runtime/src/simulation_attachments.cpp
         runtime/src/simulation_robot.cpp
         runtime/src/simulation_c_api.cpp)
     target_compile_definitions(robotkit_runtime PRIVATE RK_HAS_SIMKIT=1)
