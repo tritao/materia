@@ -338,9 +338,12 @@ class SketchOperations {
       return SketchActionResult.failure("click on a curve to offset");
     var picker = editor.picker();
     var chain:Array<String> = picker == null ? [found.id] : picker.chain(found.id);
-    var geometry = SketchGeometry.build(draft, solution);
     var specs:Array<SketchCurveSpec> = [];
     try {
+      // Measure against the selected chain even if another curve is closer to the second click.
+      var members = [for (id in chain) id => true];
+      var geometry = SketchGeometry.fromSpecs(SketchGeometry.specsOf(draft, solution).filter(s -> members.exists(s.id)));
+      defer geometry.close();
       var amount = distance;
       if (!(amount > 0)) {
         var side = geometry.nearest(sideX, sideY, 1e300);
@@ -349,13 +352,10 @@ class SketchOperations {
         amount = side.distance;
       }
       if (!(amount > 0)) {
-        geometry.close();
         return SketchActionResult.failure("click away from the curve, on the side to offset to");
       }
       specs = geometry.offset(chain, amount, sideX, sideY);
-      geometry.close();
     } catch (error:Exception) {
-      geometry.close();
       return SketchActionResult.failure('$error');
     }
     if (specs.length == 0)
@@ -365,13 +365,13 @@ class SketchOperations {
       var w = new SketchDraftWriter(d);
       // Curves of the chain meet end to end: a point already made at the same place is shared.
       var tolerance = 1e-7 * Math.max(1.0, extentOf(draft, solution));
-      var points:Array<Array<Dynamic>> = [];
+      var points:Array<{id:String, x:Float, y:Float}> = [];
       var pointAt = function(px:Float, py:Float):String {
         for (known in points)
-          if (Math.abs(known[1] - px) < tolerance && Math.abs(known[2] - py) < tolerance)
-            return known[0];
+          if (Math.abs(known.x - px) < tolerance && Math.abs(known.y - py) < tolerance)
+            return known.id;
         var id = w.point(px, py);
-        points.push([id, px, py]);
+        points.push({id:id, x:px, y:py});
         return id;
       };
       for (spec in specs) {
@@ -382,8 +382,8 @@ class SketchOperations {
           id = w.circle(w.point(spec.a, spec.b), spec.c);
         } else {
           var centre = w.point(spec.a, spec.b);
-          id = w.arc(centre, w.point(spec.a + spec.c * Math.cos(spec.d), spec.b + spec.c * Math.sin(spec.d)),
-            w.point(spec.a + spec.c * Math.cos(spec.e), spec.b + spec.c * Math.sin(spec.e)), spec.clockwise);
+          id = w.arc(centre, pointAt(spec.a + spec.c * Math.cos(spec.d), spec.b + spec.c * Math.sin(spec.d)),
+            pointAt(spec.a + spec.c * Math.cos(spec.e), spec.b + spec.c * Math.sin(spec.e)), spec.clockwise);
         }
         made.push(id);
       }

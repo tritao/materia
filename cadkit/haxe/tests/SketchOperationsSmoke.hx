@@ -440,6 +440,8 @@ class SketchOperationsSmoke {
     check(grown.ok, "offset outwards: " + grown.message);
     var arcs = [for (entity in outside.sketch().entities()) if (entity.kind == "arc") entity].length;
     check(arcs == 4, "rounded corners: " + arcs);
+    var picker = outside.picker() ?? throw "missing offset picker";
+    check(picker.chain(outside.selection.entities()[0]).length == 8, "offset arcs share endpoints with both lines");
     check(!SketchOperations.offset(rectangle(), 50, 50, 0.05, 1, 0, 0).ok, "nothing under the click");
 
     // The tool: pick, then say which side.
