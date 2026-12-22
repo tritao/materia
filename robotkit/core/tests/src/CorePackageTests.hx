@@ -9,7 +9,13 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
+import robotkit.profile.RobotDriveConfiguration;
+import robotkit.profile.RobotForkConfiguration;
+import robotkit.profile.RobotMobileConfiguration;
 import robotkit.profile.RobotProfile;
+import robotkit.profile.RobotProfileCodec;
+import robotkit.profile.RobotProfileCodec.RobotProfileCodecError;
+import robotkit.profile.RobotProfileWire;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.skill.Skill;
@@ -61,7 +67,102 @@ class CorePackageTests {
     zeroJerkRuntime.dispose();
     testPublishedClock();
     testSkillRunnerCancelDiagnostic();
+    testRobotProfileCodec();
     println("RobotKit core-only package test passed");
+  }
+
+  static function testRobotProfileCodec():Void {
+    var empty = new RobotProfile();
+    var emptyJson = RobotProfileCodec.encode(empty);
+    var emptyBin = RobotProfileCodec.encodeBinary(empty);
+    switch RobotProfileCodec.tryDecode(emptyJson) {
+      case Ok(decoded):
+        if (decoded.mobileBase != null || decoded.forkMechanism != null)
+          throw "Empty RobotProfile round-trip gained unexpected roles";
+      case Err(err):
+        throw 'Empty RobotProfile JsonWire decode failed: $err';
+    }
+    switch RobotProfileCodec.tryDecodeBinary(emptyBin) {
+      case Ok(decoded):
+        if (decoded.mobileBase != null || decoded.forkMechanism != null)
+          throw "Empty RobotProfile MessagePack round-trip gained unexpected roles";
+      case Err(err):
+        throw 'Empty RobotProfile MessagePack decode failed: $err';
+    }
+
+    var diffProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left",
+      "joint/right", 0.1, 0.5),
+      0.8, 1.2, 1.0, 2.0, 0.9, 0.6),
+      new RobotForkConfiguration("joint/lift", 1000.0, 600.0, 1.5, "joint/tilt", null));
+    var diffWire = RobotProfileCodec.encode(diffProfile);
+    var diffBin = RobotProfileCodec.encodeBinary(diffProfile);
+    var diffDecoded = RobotProfileCodec.decode(diffWire);
+    var diffBinDecoded = RobotProfileCodec.decodeBinary(diffBin);
+    if (RobotProfileCodec.encode(diffBinDecoded).toString() != diffWire.toString())
+      throw "MessagePack RobotProfile did not round-trip identically to JsonWire";
+    if (diffDecoded.mobileBase == null || diffDecoded.forkMechanism == null)
+      throw "Differential+fork RobotProfile dropped roles";
+    if (RobotProfileCodec.fromJson(RobotProfileCodec.toJson(diffProfile)).forkMechanism == null)
+      throw "Raw JSON RobotProfile fixture round-trip dropped fork configuration";
+
+    var holonomicProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Holonomic([
+      "w1",
+      "w2",
+      "w3"
+    ], 0.08, 0.25),
+      0.5, 1.0, 1.0, 1.0));
+    if (RobotProfileCodec.decodeBinary(RobotProfileCodec.encodeBinary(holonomicProfile)).mobileBase == null)
+      throw "Holonomic RobotProfile MessagePack round-trip failed";
+
+    var ackermannProfile = new RobotProfile(new RobotMobileConfiguration(RobotDriveConfiguration.Ackermann("steer",
+      "drive", 1.2, 0.12, 0.45),
+      1.2, 1.5, 1.0, 1.0));
+    if (RobotProfileCodec.decode(RobotProfileCodec.encode(ackermannProfile)).mobileBase == null)
+      throw "Ackermann RobotProfile JsonWire round-trip failed";
+
+    var badVersionText = diffWire.toString()
+      .replace('"1:schemaVersion",' + RobotProfile.CURRENT_VERSION, '"1:schemaVersion",99');
+    switch RobotProfileCodec.tryDecode(std.bytes.Bytes.ofString(badVersionText)) {
+      case Err(UnsupportedVersion(found, expected)):
+        if (found != 99 || expected != RobotProfile.CURRENT_VERSION)
+          throw 'Unexpected UnsupportedVersion payload: $found vs $expected';
+      case other:
+        throw 'Expected UnsupportedVersion, got $other';
+    }
+    switch RobotProfileCodec.tryDecode(std.bytes.Bytes.ofString("{bad")) {
+      case Err(CorruptWire(_)):
+      case other:
+        throw 'Expected CorruptWire for malformed JsonWire, got $other';
+    }
+    switch RobotProfileCodec.tryDecodeBinary(std.bytes.Bytes.ofString("not-msgpack")) {
+      case Err(CorruptWire(_)):
+      case other:
+        throw 'Expected CorruptWire for malformed MessagePack, got $other';
+    }
+    switch RobotProfileCodec.tryFromWire({
+      schemaVersion: RobotProfile.CURRENT_VERSION,
+      mobileBase: {
+        drive: RobotDriveWire.Holonomic(["only-one"], 0.1, 0.2),
+        maxLinearSpeed: 1.0,
+        maxAngularSpeed: 1.0,
+        maxLinearAcceleration: 1.0,
+        maxAngularAcceleration: 1.0
+      }
+    }) {
+      case Err(ValidationFailed(_)):
+      case other:
+        throw 'Expected ValidationFailed for invalid holonomic wheels, got $other';
+    }
+    switch RobotProfileCodec.tryFromJson(std.json.Json.parse('{"schemaVersion":0}').unwrap()) {
+      case Err(UnsupportedVersion(found, expected)):
+        if (found != 0 || expected != RobotProfile.CURRENT_VERSION)
+          throw 'Unexpected JSON UnsupportedVersion payload: $found vs $expected';
+      case other:
+        throw 'Expected JSON UnsupportedVersion, got $other';
+    }
+    if (RobotProfileCodec.formatError(RobotProfileCodecError.UnsupportedVersion(0, 1))
+      != "Unsupported RobotProfile schema version")
+      throw "UnsupportedVersion error formatting drifted";
   }
 
   static function testSkillRunnerCancelDiagnostic():Void {
