@@ -762,7 +762,10 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
   public function updateRetainedPaint():Bool {
     var nextKey = paintKey();
-    if (submittedPaintKey == nextKey && !renderedImageArrived()) return true;
+    // With a dedicated render thread the first UI paint can precede GPU creation.
+    // Invalidate that retained background once the renderer can be borrowed.
+    final ready = renderer == null && host.gpuRendererId != 0;
+    if (!ready && submittedPaintKey == nextKey && !renderedImageArrived()) return true;
     var built = paintNode;
     if (built == null) return false;
     var current = RenderNode.latest(built);
@@ -874,6 +877,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       renderCount++;
     }
     if (renderer != null) showRenderedImage();
+    if (renderer == null || awaitingImage) host.requestFrame();
     canvas.fillLinearGradientRect(new Rect(0, 0, geometry.width, geometry.height),
       0.0,
       0.0,
@@ -922,6 +926,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (!awaitingImage || renderer == null) return false;
     var rendered = renderer.renderedImage();
     awaitingImage = rendered.pending;
+    if (awaitingImage) host.requestFrame();
     var image = rendered.image;
     if (image == null) return false;
     var arrived = image.nativeHandle().rawValue != shownImageId;
