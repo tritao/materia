@@ -197,7 +197,21 @@ class SketchCommandsSmoke {
       [for (constraint in points.editor.sketch().constraints()) if (constraint.kind == "angle") constraint][0];
     expect(corner.ok && Math.abs(Math.abs(angle.value) - Math.PI / 2) < 1e-9,
       "two lines: the angle between them, a right angle here: " + angle.value);
-    expect(SketchDimensions.setValue(points.editor, angle.id, "90").ok, "typed in degrees");
+    expect(angle.reference && !SketchDimensions.setValue(points.editor, angle.id, "60").ok,
+      "the rectangle already holds its right angle, so the measurement is read-only");
+
+    var bend = fresh();
+    bend.editor.setTool(new LineTool());
+    bend.click(0, 0).click(10, 0).click(14, 6);
+    bend.editor.cancel();
+    bend.editor.selection.clear();
+    bend.editor.selection.addEntity("line0");
+    bend.editor.selection.addEntity("line1");
+    expect(SketchDimensions.create(bend.editor).ok, "dimension a free angle");
+    var driving = [for (c in bend.editor.sketch().constraints()) if (c.kind == "angle") c][0];
+    expect(!driving.reference && SketchDimensions.setValue(bend.editor, driving.id, "60").ok, "typed in degrees");
+    near([for (c in bend.editor.sketch().constraints()) if (c.id == driving.id) c.value][0], Math.PI / 3,
+      "driving angle is stored in radians");
 
     // A circle: radius, then diameter.
     var circle = fresh();
