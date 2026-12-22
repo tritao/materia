@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <vector>
 #if defined(__GLIBC__) && (__GLIBC__ * 100 + __GLIBC_MINOR__ >= 233)
 #include <malloc.h>
@@ -610,6 +611,44 @@ void measured_fastening_transfers_force_through_combined_mass() {
 } // namespace
 
 int main() {
+    {
+        nkscene_scene scene = 0;
+        assert(nkscene_scene_create(&scene) == NKS_OK);
+        nksim_world_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.scene = scene;
+        desc.fixed_timestep = 0.01;
+        desc.physics_substeps = 1;
+        for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_PHYSICAL, NKSIM_FIDELITY_IDEAL}) {
+            desc.fidelity = fidelity;
+            nksim_world world = 0;
+            assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+            nksim_session_desc session_desc{};
+            session_desc.struct_size = sizeof(session_desc);
+            session_desc.scene = scene;
+            session_desc.world = world;
+            nksim_session session = 0;
+            assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+            nksim_session_status status{};
+            status.struct_size = sizeof(status);
+            assert(nksim_session_get_status(session, &status) == NKSIM_OK);
+            assert(status.fidelity == (fidelity == NKSIM_FIDELITY_IDEAL ? NKSIM_FIDELITY_IDEAL : NKSIM_FIDELITY_PHYSICAL));
+            assert(status.model_layers == (NKSIM_LAYER_DYNAMICS | NKSIM_LAYER_CONTACTS | (fidelity == NKSIM_FIDELITY_IDEAL ? 0 : NKSIM_LAYER_DRIVE_EFFECTS)));
+            assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+            assert(nksim_session_reset(session) == NKSIM_OK);
+            assert(nksim_session_get_status(session, &status) == NKSIM_OK);
+            assert(status.fidelity == (fidelity == NKSIM_FIDELITY_IDEAL ? NKSIM_FIDELITY_IDEAL : NKSIM_FIDELITY_PHYSICAL));
+            nksim_session_destroy(session);
+            nksim_world_destroy(world);
+        }
+        for (const auto fidelity : {NKSIM_FIDELITY_KINEMATIC, NKSIM_FIDELITY_TEST}) {
+            desc.fidelity = fidelity;
+            nksim_world rejected = 99;
+            assert(nksim_mujoco_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);
+            assert(rejected == 0);
+        }
+        nkscene_scene_destroy(scene);
+    }
     repeated_geometry_edits_release_retired_specs();
     reconfigure_cases::run(nksim_mujoco_world_create, true);
     held_objects_follow_dynamic_carriers_without_a_tick_of_lag();

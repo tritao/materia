@@ -95,6 +95,7 @@ struct JointRecord {
     double target_stiffness = 0.0;
     double target_damping = 0.0;
     double target_feedforward = 0.0;
+    double gravity_compensation = 0.0;
     double end_position = 0.0;
     double end_velocity = 0.0;
     double reference_duration = 0.0;
@@ -389,6 +390,7 @@ public:
     }
 
     nksim_result initialize(const nksim_world_desc &desc) override {
+        ideal = desc.fidelity == NKSIM_FIDELITY_IDEAL;
         spec = mj_makeSpec();
         if (!spec)
             return NKSIM_ERROR_OUT_OF_MEMORY;
@@ -571,7 +573,7 @@ public:
             auto &joint = joints.at(incoming);
             joint.state.position = joint.state.velocity = joint.state.effort = 0.0;
             joint.target_mode = 0;
-            servo_coordinates_dirty = true;
+            drive_coordinates_dirty = true;
             if (joint.brake) joint.brake->reset();
             if (joint_id >= 0) {
                 data->qpos[model->jnt_qposadr[joint_id]] = 0.0;
@@ -862,6 +864,7 @@ public:
         const auto id = next_joint++;
         JointRecord record;
         record.desc = desc;
+        if (ideal) record.desc.lead_stiffness = record.desc.lead_damping_ratio = 0.0;
         record.name = "nk_joint_" + std::to_string(id);
         record.state.backend_joint = id;
         joints.emplace(id, std::move(record));
@@ -926,7 +929,13 @@ public:
         return NKSIM_OK;
     }
 
-    std::uint32_t features() const noexcept override { return NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS; }
+    std::uint32_t default_fidelity() const noexcept override { return NKSIM_FIDELITY_PHYSICAL; }
+    bool supports_fidelity(std::uint32_t value) const noexcept override {
+        return value == NKSIM_FIDELITY_PHYSICAL || value == NKSIM_FIDELITY_IDEAL;
+    }
+    std::uint32_t features() const noexcept override {
+        return ideal ? 0 : NKSIM_WORLD_FEATURE_COMPLIANT_COUPLINGS;
+    }
     double position_precision() const noexcept override {
         // qpos is mjtNum. Preserve the runtime's sixteen representation roundoffs at the coordinate scale, not opt.tolerance:
         // the latter is a dimensionless optimization stopping criterion. Soft limits still require model overtravel.
@@ -1020,12 +1029,16 @@ public:
                 return NKSIM_ERROR_UNSUPPORTED;
         }
 
+        bool hold_changed = false;
         for (std::uint32_t index = 0; index < count; ++index) {
             auto &record = joints.at(targets[index].backend_joint);
+            hold_changed |= record.target_mode != targets[index].mode || record.target_stiffness != targets[index].stiffness ||
+                record.target_damping != targets[index].damping || record.target_max_force != targets[index].max_force;
             if (record.target_mode != targets[index].mode ||
                 record.target_max_force != targets[index].max_force ||
+                (record.gravity_compensation > 0.0) != (targets[index].gravity_compensation > 0.0) ||
                 (record.reference_duration > 0.0) != (targets[index].reference_duration > 0.0))
-                servo_coordinates_dirty = true;
+                drive_coordinates_dirty = true;
             record.target_mode = targets[index].mode;
             record.target = targets[index].target;
             record.target_max_force = targets[index].max_force;
@@ -1033,11 +1046,13 @@ public:
             record.target_stiffness = targets[index].stiffness;
             record.target_damping = targets[index].damping;
             record.target_feedforward = targets[index].feedforward;
+            record.gravity_compensation = targets[index].gravity_compensation;
             record.end_position = targets[index].end_position;
             record.end_velocity = targets[index].end_velocity;
             record.reference_duration = targets[index].reference_duration;
             record.reference_epoch = data ? data->time : 0.0;
         }
+        if (hold_changed) rebuild_hold_interval();
         return NKSIM_OK;
     }
 
@@ -1347,9 +1362,14 @@ public:
         // A belt's spring is integrated explicitly: a light pulley on it resolves the stretch at a rate the caller's step
         // may not (a free pulley on a gantry turns at hundreds of radians a second), so the step is divided until it does.
         // Its damper on a pulley of grams is stiffer still: the integrator that takes dampers implicitly is the one for it.
-        if (coupling_interval < dt)
-            substeps = std::max(substeps, static_cast<std::uint32_t>(std::ceil(dt / coupling_interval)));
-        if (std::isfinite(coupling_interval) && model->opt.integrator == mjINT_EULER)
+        const double interval = std::min(coupling_interval, hold_interval);
+        if (interval < dt) {
+            const double required = std::ceil(dt / interval);
+            if (!std::isfinite(required) || required > std::numeric_limits<std::uint32_t>::max())
+                return NKSIM_ERROR_INVALID_ARGUMENT;
+            substeps = std::max(substeps, static_cast<std::uint32_t>(required));
+        }
+        if (std::isfinite(interval) && model->opt.integrator == mjINT_EULER)
             model->opt.integrator = mjINT_IMPLICITFAST;
         model->opt.timestep = dt / static_cast<double>(substeps);
         if (model->opt.noslip_iterations > 0)
@@ -1383,6 +1403,7 @@ public:
             const auto carried = place_carriers(index * 1.0 / substeps, dt);
             if (carried != NKSIM_OK) return carried;
             if (!update_position_stiffness()) return NKSIM_ERROR_BACKEND;
+            update_ideal_sources();
             // A driven-joint update already needs fresh positions, velocities and
             // contact forces before choosing its input. Split the supported step
             // at that input boundary so mj_step does not rebuild those same
@@ -1748,36 +1769,37 @@ private:
         const auto actuator_result = add_joint_actuators();
         if (actuator_result != NKSIM_OK)
             return actuator_result;
+        // Ideal position sources are rigid solver constraints, not high-gain
+        // servos. Their residual is numerical, independent of authored gains.
+        // Effort/flow sources retain their declared capacity and contact response.
+        if (ideal) for (const auto id : joint_order) {
+            const auto &joint = joints.at(id);
+            if (joint.desc.type == NKSIM_JOINT_FIXED) continue;
+            auto *equality = mjs_addEquality(spec, nullptr);
+            if (!equality) return NKSIM_ERROR_OUT_OF_MEMORY;
+            const auto name = "nksim_ideal_source_" + std::to_string(id);
+            mjs_setName(equality->element, name.c_str());
+            equality->type = mjEQ_JOINT;
+            equality->objtype = mjOBJ_JOINT;
+            mjs_setString(equality->name1, joint.name.c_str());
+            equality->active = 0;
+            equality->solimp[0] = equality->solimp[1] = mjMAXIMP;
+        }
         for (std::size_t index = 0; index < couplings.size(); ++index) {
             const auto &coupling = couplings[index];
             const auto follower = joints.find(coupling.follower);
             if (follower == joints.end() || joints.find(coupling.leader) == joints.end())
                 return NKSIM_ERROR_INVALID_STATE;
-            std::size_t terms = 0;
             bool first = true, soft = false;
             for (std::size_t other = 0; other < couplings.size(); ++other)
                 if (couplings[other].follower == coupling.follower) {
-                    ++terms;
                     soft |= is_spring(couplings[other]);
                     if (other < index) first = false;
                 }
-            if (terms == 1 && !soft) {
-                // One leader: a joint equality, follower = ratio * leader + offset.
-                const auto leader = joints.find(coupling.leader);
-                auto *equality = mjs_addEquality(spec, nullptr);
-                if (!equality) return NKSIM_ERROR_OUT_OF_MEMORY;
-                const std::string name = "nksim_drive_coupling_" + std::to_string(coupling.follower);
-                mjs_setName(equality->element, name.c_str());
-                equality->type = mjEQ_JOINT;
-                equality->objtype = mjOBJ_JOINT;
-                mjs_setString(equality->name1, follower->second.name.c_str());
-                mjs_setString(equality->name2, leader->second.name.c_str());
-                equality->data[0] = coupling.offset;
-                equality->data[1] = coupling.ratio;
-                continue;
-            }
             if (!first) continue;
-            // Several leaders (or a belt): a fixed tendon of sum(ratio_i * leader_i) - follower, held by a tendon
+            // A fixed tendon includes the gearing in MuJoCo's inverse constraint mass, including a single leader.
+            // A joint equality omits its polynomial gearing from diagApprox, making high reductions spuriously soft.
+            // sum(ratio_i * leader_i) - follower is held by a tendon
             // equality at minus the summed offsets, so follower = sum(ratio_i * leader_i + offset_i).
             // Like the joint equality, the constraint is measured from the joints' reference pose.
             const std::string tendon_name = "nksim_coupling_" + std::to_string(coupling.follower);
@@ -1802,6 +1824,7 @@ private:
             equality->type = mjEQ_TENDON;
             equality->objtype = mjOBJ_TENDON;
             mjs_setString(equality->name1, tendon_name.c_str());
+            if (ideal) equality->solimp[0] = equality->solimp[1] = mjMAXIMP;
             equality->data[0] = -offsets;
         }
         for (std::size_t closure_index = 0; closure_index < closures.size(); ++closure_index) {
@@ -1933,7 +1956,13 @@ private:
         }
         derived_stale = false;
         if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
-        rebuild_servo_coordinates();
+        ideal_sources.clear();
+        if (ideal) for (const auto id : joint_order) {
+            const auto name = "nksim_ideal_source_" + std::to_string(id);
+            const int equality = mj_name2id(model, mjOBJ_EQUALITY, name.c_str());
+            if (equality >= 0) ideal_sources.push_back({id, equality});
+        }
+        rebuild_drive_coordinates();
         apply_joint_targets();
         // A topology rebuild is not a physics tick. The authored joint-zero
         // pose may intersect itself before the stopped robot is seeded. Build
@@ -1946,6 +1975,7 @@ private:
         model->opt.disableflags = disableflags;
         rebuild_coupling_responses();
         rebuild_brake_responses();
+        rebuild_hold_interval();
         body_ids.clear();
         for (const auto id : body_order) body_ids.emplace(model_body_id(id), id);
         return NKSIM_OK;
@@ -1971,19 +2001,19 @@ private:
     // All scalar coordinates share one cached nominal transmission space. The
     // mass matrix couples independent axes too, so splitting by transmission
     // would lose the articulated cross terms between an arm's joints.
-    void rebuild_servo_coordinates() {
-        servo_space = {};
+    void rebuild_drive_coordinates() {
+        drive_space = {};
         std::unordered_map<std::uint64_t, std::size_t> columns;
         for (auto id : joint_order) {
             const int joint = model_joint_id(joints.at(id));
             if (joint < 0 || (model->jnt_type[joint] != mjJNT_HINGE && model->jnt_type[joint] != mjJNT_SLIDE)) continue;
-            columns.emplace(id, servo_space.dofs.size());
-            servo_space.dofs.push_back(model->jnt_dofadr[joint]);
+            columns.emplace(id, drive_space.dofs.size());
+            drive_space.dofs.push_back(model->jnt_dofadr[joint]);
         }
         std::map<std::uint64_t, std::vector<double>> rows;
         for (const auto &term : couplings) {
             if (!columns.count(term.follower) || !columns.count(term.leader)) continue;
-            auto [row, fresh] = rows.try_emplace(term.follower, servo_space.dofs.size(), 0.0);
+            auto [row, fresh] = rows.try_emplace(term.follower, drive_space.dofs.size(), 0.0);
             if (fresh) row->second[columns.at(term.follower)] = 1.0;
             row->second[columns.at(term.leader)] -= term.ratio;
         }
@@ -1995,41 +2025,145 @@ private:
             if (norm > 0.0) for (double &value : row) value /= norm;
             equations.push_back(std::move(row));
         }
-        servo_space.basis = coupling_nullspace(std::move(equations), servo_space.dofs.size());
+        drive_space.basis = coupling_nullspace(std::move(equations), drive_space.dofs.size());
         servo_accelerations.assign(model->nv, 0.0);
+        generic_reference_accelerations.assign(model->nv, 0.0);
+        generic_reference_effort.assign(model->nv, 0.0);
         servo_qacc.assign(model->nv, 0.0);
         servo_mass_effort.assign(model->nv, 0.0);
         servo_effort.assign(model->nv, 0.0);
-        servo_limits.assign(model->nv, 0.0);
-        servo_coordinates_dirty = true;
-        velocity_coordinates.reset();
+        servo_mapped.assign(model->nv, false);
+        reference_coordinates.reset();
+        drive_limits.assign(model->nv, 0.0);
+        drive_coordinates_dirty = true;
+        bias_coordinates.reset();
+        bias_effort.assign(model->nv, 0.0);
+        generic_coordinates.reset();
+        generic_coupled.assign(model->nv, false);
+        generic_actuated.assign(model->nv, false);
+        generic_mapped.assign(model->nv, false);
+        for (const auto &term : couplings) for (auto id : {term.leader, term.follower}) {
+            const int joint = model_joint_id(joints.at(id));
+            if (joint >= 0) generic_coupled[model->jnt_dofadr[joint]] = true;
+        }
+        generic_lifted.assign(model->nv, 0.0);
+        generic_effort.assign(model->nv, 0.0);
+        generic_limits.assign(model->nv, 0.0);
     }
 
-    void servo_inertia_feedforward() {
+    void generic_coupled_accelerations(std::vector<mjtNum> &qacc_desired) {
+        std::vector<int> active;
+        if (drive_coordinates_dirty) {
+            std::fill(generic_actuated.begin(), generic_actuated.end(), false);
+            std::fill(generic_mapped.begin(), generic_mapped.end(), false);
+        }
+        for (auto id : joint_order) {
+            const auto &joint = joints.at(id);
+            if (ideal_source(joint)) continue;
+            if (joint.target_mode != NKSIM_JOINT_TARGET_POSITION && joint.target_mode != NKSIM_JOINT_TARGET_VELOCITY) continue;
+            const int native = model_joint_id(joint);
+            if (native < 0 || (model->jnt_type[native] != mjJNT_HINGE && model->jnt_type[native] != mjJNT_SLIDE)) continue;
+            const int dof = model->jnt_dofadr[native];
+            const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
+            if (!generic_coupled[dof] || limit < 0.0) continue;
+            generic_limits[dof] = limit;
+            if (drive_coordinates_dirty) { active.push_back(dof); generic_actuated[dof] = true; }
+        }
+        if (drive_coordinates_dirty) {
+            generic_coordinates = active.empty() ? nullptr : std::make_unique<DriveCoordinateMap>(drive_space, active);
+            if (generic_coordinates) for (std::size_t row = 0; row < generic_coordinates->dofs.size(); ++row)
+                generic_mapped[generic_coordinates->dofs[row]] = std::any_of(
+                    generic_coordinates->body_map[row].begin(), generic_coordinates->body_map[row].end(),
+                    [](double value) { return value != 0.0; });
+        }
+        if (!generic_coordinates) return;
+        std::fill(generic_lifted.begin(), generic_lifted.end(), 0.0);
+        generic_coordinates->accelerations(qacc_desired, generic_lifted);
+        for (int dof = 0; dof < model->nv; ++dof) if (generic_mapped[dof]) qacc_desired[dof] = generic_lifted[dof];
+    }
+
+    void servo_inertia_feedforward(const std::vector<mjtNum> &bias_forces) {
         std::fill(servo_accelerations.begin(), servo_accelerations.end(), 0.0);
+        std::fill(generic_reference_accelerations.begin(), generic_reference_accelerations.end(), 0.0);
         std::fill(servo_qacc.begin(), servo_qacc.end(), 0.0);
         std::fill(servo_effort.begin(), servo_effort.end(), 0.0);
         std::vector<int> active;
+        std::vector<int> reference_drives;
+        bool needs_bias = false, needs_generic_reference = false;
         for (auto id : joint_order) {
             const auto &joint = joints.at(id);
-            if (joint.target_mode != NKSIM_JOINT_TARGET_SERVO &&
-                !(joint.target_mode == NKSIM_JOINT_TARGET_POSITION && joint.reference_duration > 0.0)) continue;
+            const bool physical = !ideal && joint.target_mode == NKSIM_JOINT_TARGET_SERVO;
+            const bool generic = !ideal_source(joint) && (joint.target_mode == NKSIM_JOINT_TARGET_POSITION ||
+                joint.target_mode == NKSIM_JOINT_TARGET_VELOCITY);
+            if (!physical && !generic) continue;
             const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
             if (limit < 0.0) continue;
             const int native = model_joint_id(joint);
             if (native < 0 || (model->jnt_type[native] != mjJNT_HINGE && model->jnt_type[native] != mjJNT_SLIDE)) continue;
             const int dof = model->jnt_dofadr[native];
-            if (servo_coordinates_dirty) active.push_back(dof);
+            if (drive_coordinates_dirty) reference_drives.push_back(dof);
+            drive_limits[dof] = limit;
+            if (!physical) {
+                generic_reference_accelerations[dof] = servo_reference(joint).acceleration;
+                needs_generic_reference |= generic_reference_accelerations[dof] != 0.0;
+                continue;
+            }
+            if (drive_coordinates_dirty) active.push_back(dof);
             servo_accelerations[dof] = servo_reference(joint).acceleration;
-            servo_limits[dof] = limit;
+            needs_bias |= joint.gravity_compensation > 0.0;
         }
-        if (servo_coordinates_dirty) {
-            servo_coordinates = std::make_unique<ServoCoordinateMap>(servo_space, active);
-            servo_coordinates_dirty = false;
+        if (drive_coordinates_dirty) {
+            servo_coordinates = std::make_unique<DriveCoordinateMap>(drive_space, active);
+            std::fill(servo_mapped.begin(), servo_mapped.end(), false);
+            for (std::size_t row = 0; row < servo_coordinates->dofs.size(); ++row)
+                servo_mapped[servo_coordinates->dofs[row]] = std::any_of(
+                    servo_coordinates->body_map[row].begin(), servo_coordinates->body_map[row].end(),
+                    [](double value) { return value != 0.0; });
+            reference_coordinates = std::make_unique<DriveCoordinateMap>(drive_space, reference_drives);
+            auto bias_drives = active;
+            for (int dof = 0; dof < model->nv; ++dof) if (generic_actuated[dof]) {
+                bias_drives.push_back(dof);
+                drive_limits[dof] = generic_limits[dof];
+            }
+            bias_coordinates = needs_bias || bias_drives.size() > active.size()
+                ? std::make_unique<DriveCoordinateMap>(drive_space, bias_drives) : nullptr;
+            drive_coordinates_dirty = false;
         }
         servo_coordinates->accelerations(servo_accelerations, servo_qacc);
         mj_mulM(model, data, servo_mass_effort.data(), servo_qacc.data());
-        servo_coordinates->efforts(servo_mass_effort, servo_limits, servo_effort);
+        // A moving physical axis also accelerates a generic arm mounted on it.
+        // Allocate that known reference load to all drives, while keeping the
+        // generic position-error feedback out of the physical reference law.
+        reference_coordinates->efforts(servo_mass_effort, drive_limits, servo_effort);
+        // Converse cross term: a generic arm's planned acceleration reacts on
+        // its physical carriage. Only the plan reference enters this term, never
+        // the generic controller's position-error acceleration. Do not add a new
+        // self-feedforward here: generic reference tracking stays in its own controller.
+        if (needs_generic_reference && !servo_coordinates->motors.empty()) {
+            std::fill(servo_qacc.begin(), servo_qacc.end(), 0.0);
+            reference_coordinates->accelerations(generic_reference_accelerations, servo_qacc);
+            mj_mulM(model, data, servo_mass_effort.data(), servo_qacc.data());
+            std::fill(generic_reference_effort.begin(), generic_reference_effort.end(), 0.0);
+            servo_coordinates->efforts(servo_mass_effort, drive_limits, generic_reference_effort);
+            for (int dof = 0; dof < model->nv; ++dof) servo_effort[dof] += generic_reference_effort[dof];
+        }
+        // Allocate the steady load once, netting out passive counterbalance bias forces.
+        // Reference feedforward and generic feedback retain their own drive laws;
+        // feedback from one controller is not another's reference.
+        std::fill(bias_effort.begin(), bias_effort.end(), 0.0);
+        if (bias_coordinates) {
+            for (int dof = 0; dof < model->nv; ++dof)
+                servo_qacc[dof] = data->qfrc_bias[dof] - bias_forces[dof];
+            bias_coordinates->efforts(servo_qacc, drive_limits, bias_effort);
+        }
+        for (auto id : joint_order) {
+            const auto &joint = joints.at(id);
+            if (ideal || joint.target_mode != NKSIM_JOINT_TARGET_SERVO || joint.gravity_compensation == 0.0) continue;
+            const int native = model_joint_id(joint);
+            if (native < 0) continue;
+            const int dof = model->jnt_dofadr[native];
+            servo_effort[dof] += joint.gravity_compensation * bias_effort[dof];
+        }
     }
 
     // MuJoCo's mass-normalised equality response follows transmission compliance
@@ -2083,7 +2217,37 @@ private:
 
     // Whether a coupling is a spring to simulate: any stiffness. Only a stiffness of zero is an ideal constraint; a damping
     // ratio of zero is an undamped spring.
-    static bool is_spring(const nksim::BackendJointCoupling &term) { return term.stiffness > 0.0; }
+    bool is_spring(const nksim::BackendJointCoupling &term) const { return !ideal && term.stiffness > 0.0; }
+
+    // Equality impulses are solved separately from the actuator update. A hold
+    // tuned on the full reflected load must also resolve its shaft before that
+    // impulse transmits the load. Using only the rigid-load inertia can leave
+    // the fast shaft/constraint relaxation unresolved even under implicit damping.
+    // Without such an equality the implicit integrator handles damping in the
+    // same solve as the motion, so this extra limit does not apply.
+    // Resolve half a pole per step: sqrt(K/I) for a conjugate pair, or
+    // C/(2I) + sqrt((C/(2I))^2-K/I) for the fast overdamped pole.
+    void rebuild_hold_interval() {
+        hold_interval = std::numeric_limits<double>::infinity();
+        if (!model || ideal) return;
+        for (auto id : joint_order) {
+            const auto &joint = joints.at(id);
+            if (!hold_constraint_joints.count(id) || joint.target_mode != NKSIM_JOINT_TARGET_SERVO ||
+                !(joint.target_stiffness > 0 || joint.target_damping > 0)) continue;
+            const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
+            if (limit < 0) continue;
+            const int native = model_joint_id(joint);
+            if (native < 0) continue;
+            const double inverse = model->dof_invweight0[model->jnt_dofadr[native]];
+            if (inverse > 0) {
+                const double frequency = std::sqrt(joint.target_stiffness * inverse);
+                const double decay = 0.5 * joint.target_damping * inverse;
+                const double fastest = decay > frequency
+                    ? decay + std::sqrt((decay - frequency) * (decay + frequency)) : frequency;
+                hold_interval = std::min(hold_interval, 0.5 / fastest);
+            }
+        }
+    }
 
     // A coupling with stiffness and a damping ratio is a belt, and a belt is a spring: the fixed tendon of the stretch (the leaders'
     // motion less the follower's) carries MuJoCo's own passive spring and damper, so the force is the belt's whatever
@@ -2098,6 +2262,14 @@ private:
     // with MuJoCo's standard reference and the follower's inertia.
     void rebuild_coupling_responses() {
         coupling_responses.clear();
+        hold_constraint_joints.clear();
+        for (const auto &term : couplings) {
+            const auto name = "nksim_drive_coupling_" + std::to_string(term.follower);
+            if (mj_name2id(model, mjOBJ_EQUALITY, name.c_str()) >= 0) {
+                hold_constraint_joints.insert(term.leader);
+                hold_constraint_joints.insert(term.follower);
+            }
+        }
         position_springs.clear();
         position_force.assign(model->nv, 0.0);
         next_position_force.assign(model->nv, 0.0);
@@ -2179,6 +2351,10 @@ private:
             // A zero-stiffness relation is an ideal mechanical constraint. Give
             // it the smallest stable MuJoCo time constant at step time; leaving
             // the default 20 ms response lets high-force drives stretch it.
+            // Zero authored stiffness means an ideal transmission, independently of drive mode.
+            // Topology fixes its impedance; only the integration time-constant floor changes at step time.
+            model->eq_solimp[mjNIMP * equality] = mjMAXIMP;
+            model->eq_solimp[mjNIMP * equality + 1] = mjMAXIMP;
             if (follower_inverse > 0.0) coupling_responses.push_back({equality, 0.0, 1.0});
         }
         for (const auto &[joint_id, joint] : joints) {
@@ -2189,6 +2365,7 @@ private:
             const double advance_inverse = model->dof_invweight0[model->jnt_dofadr[advance]];
             const int tendon = mj_name2id(model, mjOBJ_TENDON, name.c_str());
             if (tendon < 0) {
+                hold_constraint_joints.insert(joint_id);
                 // An ideal helix takes the stiffest stable response, as an ideal coupling does.
                 const int equality = mj_name2id(model, mjOBJ_EQUALITY, name.c_str());
                 if (equality >= 0 && advance_inverse > 0.0) coupling_responses.push_back({equality, 0.0, 1.0});
@@ -2872,7 +3049,24 @@ private:
     // captures cross-joint coupling for free — mj_mulM(qacc_des) naturally
     // distributes each dof's desired acceleration through the whole
     // articulated system's inertia, not just its own row.
+    bool ideal_source(const JointRecord &joint) const {
+        const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
+        return ideal && (joint.target_mode == NKSIM_JOINT_TARGET_POSITION ||
+            joint.target_mode == NKSIM_JOINT_TARGET_SERVO) && limit >= 0.0;
+    }
+
+    void update_ideal_sources() {
+        for (const auto &[id, equality] : ideal_sources) {
+            const auto &joint = joints.at(id);
+            data->eq_active[equality] = ideal_source(joint);
+            model->eq_data[equality * mjNEQDATA] = servo_reference(joint).position;
+            model->eq_solref[equality * mjNREF] = 2.0 * model->opt.timestep;
+            model->eq_solref[equality * mjNREF + 1] = 1.0;
+        }
+    }
+
     void apply_joint_targets() {
+        update_ideal_sources();
         // Only a driven joint reads the mass matrix and bias forces, so a world of kinematic bodies and no driven
         // joints never pays for a forward pass here.
         for (const auto joint_id : joint_order)
@@ -2919,6 +3113,7 @@ private:
         // that mj_mulM below turns into torque through the full inertia.
         for (const auto joint_id : joint_order) {
             auto &joint = joints.at(joint_id);
+            if (ideal_source(joint)) continue;
             if (joint.target_mode != NKSIM_JOINT_TARGET_POSITION &&
                 joint.target_mode != NKSIM_JOINT_TARGET_VELOCITY &&
                 joint.target_mode != NKSIM_JOINT_TARGET_FLOW)
@@ -2939,8 +3134,12 @@ private:
             case NKSIM_JOINT_TARGET_POSITION: {
                 constexpr double omega_n = 2.0 * 3.14159265358979323846 * 10.0;
                 constexpr double zeta = 1.0;
-                const auto reference = servo_reference(joint);
-                qacc_desired[dof] = omega_n * omega_n * (reference.position - q)
+                // A streamed target is one analytic position/velocity/acceleration
+                // sample, just as for a physical hold. Keep the ten-Hz error law;
+                // do not create a second, delayed reference by discarding its derivatives.
+                const auto reference = joint.reference_duration > 0.0 ? servo_reference(joint)
+                    : ServoReference{joint.target, 0.0, 0.0};
+                qacc_desired[dof] = reference.acceleration + omega_n * omega_n * (reference.position - q)
                     + 2.0 * zeta * omega_n * (reference.velocity - qdot);
                 break;
             }
@@ -2957,41 +3156,22 @@ private:
             }
             }
         }
-        // A speed source drives the load through its nominal transmission coordinate, even when the
-        // physical transmission is compliant. Lift its acceleration to that load before inverse dynamics;
-        // local motor inertia alone supplies neither load acceleration nor its steady gravity torque.
-        std::vector<int> velocity_motors;
-        std::vector<mjtNum> velocity_limits(nv, 0.0), lifted(nv, 0.0), velocity_effort(nv, 0.0);
-        for (const auto id : joint_order) {
-            const auto &joint = joints.at(id);
-            if (joint.target_mode != NKSIM_JOINT_TARGET_VELOCITY) continue;
-            const int native = model_joint_id(joint);
-            if (native < 0 || (model->jnt_type[native] != mjJNT_HINGE && model->jnt_type[native] != mjJNT_SLIDE)) continue;
-            const int dof = model->jnt_dofadr[native];
-            const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
-            if (limit < 0.0) continue;
-            velocity_motors.push_back(dof);
-            velocity_limits[dof] = limit;
-        }
-        if (!velocity_coordinates || velocity_coordinates->motors != velocity_motors)
-            velocity_coordinates = std::make_unique<ServoCoordinateMap>(servo_space, velocity_motors);
-        velocity_coordinates->accelerations(qacc_desired, lifted);
-        for (const int dof : velocity_motors) qacc_desired[dof] = 0.0;
-        for (std::size_t dof = 0; dof < nv; ++dof) qacc_desired[dof] += lifted[dof];
-        // A sliding or turning joint no computed-torque target drives (one a servo or a coupling moves, or a free one)
-        // enters the inverse dynamics with the acceleration the last solve gave it, so a held joint carries what its
-        // parent is doing: a drawbar held in a spindle on an accelerating Z. Floating roots keep zero, as their
-        // kinematic placement discards the solved motion.
+        generic_coupled_accelerations(qacc_desired);
+        servo_inertia_feedforward(bias_forces);
+        // A sliding or turning joint no computed-torque target or physical servo drives (an effort-driven
+        // or free joint) enters the inverse dynamics with the acceleration the last solve gave it, so a
+        // held joint carries what its parent is doing: a drawbar held in a spindle on an accelerating Z.
+        // Servo-mapped joints already contribute their planned reference via servo_inertia_feedforward.
         for (int jnt = 0; jnt < model->njnt; ++jnt) {
             if (model->jnt_type[jnt] != mjJNT_HINGE && model->jnt_type[jnt] != mjJNT_SLIDE) continue;
             const auto dof = static_cast<std::size_t>(model->jnt_dofadr[jnt]);
-            if (!commanded[dof] && lifted[dof] == 0.0) qacc_desired[dof] = data->qacc[dof];
+            if (!commanded[dof] && !generic_mapped[dof] && !servo_mapped[dof]) qacc_desired[dof] = data->qacc[dof];
         }
         mj_mulM(model, data, m_qacc.data(), qacc_desired.data());
-        std::vector<mjtNum> total_effort(m_qacc);
-        for (std::size_t dof = 0; dof < nv; ++dof) total_effort[dof] += data->qfrc_bias[dof] - bias_forces[dof];
-        velocity_coordinates->efforts(total_effort, velocity_limits, velocity_effort);
-        servo_inertia_feedforward();
+        std::fill(generic_effort.begin(), generic_effort.end(), 0.0);
+        if (generic_coordinates) {
+            generic_coordinates->efforts(m_qacc, generic_limits, generic_effort);
+        }
 
         for (const auto joint_id : joint_order) {
             auto &joint = joints.at(joint_id);
@@ -3003,7 +3183,7 @@ private:
             if (servo >= 0) {
                 const auto limit = joint.target_max_force != 0.0
                     ? joint.target_max_force : joint.desc.max_force;
-                const bool servoing = joint.target_mode == NKSIM_JOINT_TARGET_SERVO && limit >= 0.0;
+                const bool servoing = !ideal && joint.target_mode == NKSIM_JOINT_TARGET_SERVO && limit >= 0.0;
                 auto *servo_gain = model->actuator_gainprm + mjNGAIN * servo;
                 auto *servo_bias = model->actuator_biasprm + mjNBIAS * servo;
                 const auto reference = servo_reference(joint);
@@ -3052,10 +3232,9 @@ private:
             double torque = 0.0;
             switch (joint.target_mode) {
             case NKSIM_JOINT_TARGET_POSITION:
-                torque = m_qacc[dof] + servo_effort[dof] + bias;
-                break;
             case NKSIM_JOINT_TARGET_VELOCITY:
-                torque = velocity_effort[dof];
+                torque = ideal_source(joint) ? 0.0
+                    : (generic_actuated[dof] ? generic_effort[dof] + bias_effort[dof] : m_qacc[dof] + bias) + servo_effort[dof];
                 break;
             case NKSIM_JOINT_TARGET_FLOW:
                 torque = m_qacc[dof] + bias - contact_load[dof];
@@ -3167,6 +3346,8 @@ private:
     std::vector<CouplingResponse> coupling_responses;
     // The longest step the belts' springs are stable and resolved at, seconds; infinite without a belt.
     double coupling_interval = std::numeric_limits<double>::infinity();
+    double hold_interval = std::numeric_limits<double>::infinity();
+    std::unordered_set<std::uint64_t> hold_constraint_joints;
     struct BrakeSolverResponse {
         JointRecord *joint = nullptr;
         int dof = 0;
@@ -3174,10 +3355,16 @@ private:
         std::array<mjtNum, mjNIMP> impedance{};
     };
     std::vector<BrakeSolverResponse> brake_responses;
-    DriveCoordinateSpace servo_space;
-    std::unique_ptr<ServoCoordinateMap> servo_coordinates, velocity_coordinates;
-    bool servo_coordinates_dirty = true;
-    std::vector<mjtNum> servo_accelerations, servo_qacc, servo_mass_effort, servo_effort, servo_limits;
+    DriveCoordinateSpace drive_space;
+    std::unique_ptr<DriveCoordinateMap> servo_coordinates;
+    std::unique_ptr<DriveCoordinateMap> reference_coordinates;
+    std::unique_ptr<DriveCoordinateMap> generic_coordinates, bias_coordinates;
+    std::vector<mjtNum> bias_effort;
+    std::vector<bool> generic_coupled, generic_actuated, generic_mapped, servo_mapped;
+    std::vector<mjtNum> generic_lifted, generic_effort, generic_limits;
+    bool drive_coordinates_dirty = true;
+    std::vector<mjtNum> servo_accelerations, servo_qacc, servo_mass_effort, servo_effort, drive_limits;
+    std::vector<mjtNum> generic_reference_accelerations, generic_reference_effort;
     std::vector<mjtNum> stiction_position_jacobian, stiction_rotation_jacobian;
     double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
@@ -3198,6 +3385,8 @@ private:
     std::uint64_t next_joint = 1;
     std::uint64_t saved_next_body = 1;
     std::uint64_t saved_next_joint = 1;
+    bool ideal = false;
+    std::vector<std::pair<std::uint64_t, int>> ideal_sources;
     bool topology_update = false;
     bool derived_stale = false;
 };

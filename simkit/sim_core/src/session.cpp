@@ -399,8 +399,9 @@ struct Frame {
 
 class Session {
 public:
-    Session(nkscene_scene scene, nksim_world world, const nksim_world_desc &desc)
-        : scene_(scene), world_(world), fixed_timestep_(desc.fixed_timestep),
+    Session(nkscene_scene scene, nksim_world world, const nksim_world_desc &desc, std::uint32_t model_layers)
+        : scene_(scene), world_(world), fidelity_(desc.fidelity),
+          model_layers_(model_layers), fixed_timestep_(desc.fixed_timestep),
           period_(static_cast<std::int64_t>(desc.fixed_timestep * 1'000'000'000.0)) {
         std::copy_n(desc.gravity, 3, gravity_);
     }
@@ -416,6 +417,8 @@ public:
         out.step_index = step_index_;
         out.simulation_time = simulation_time_;
         out.fixed_timestep = fixed_timestep_;
+        out.fidelity = fidelity_;
+        out.model_layers = model_layers_;
         std::copy_n(gravity_, 3, out.gravity);
         return NKSIM_OK;
     }
@@ -1593,6 +1596,8 @@ private:
 
     nkscene_scene scene_;
     nksim_world world_;
+    const std::uint32_t fidelity_;
+    const std::uint32_t model_layers_;
     double fixed_timestep_;
     double gravity_[3]{};
     std::chrono::nanoseconds period_;
@@ -1673,7 +1678,7 @@ nksim_result NKSIM_CALL nksim_session_create(const nksim_session_desc *desc,
     const auto world = nksim::resolve_world(desc->world);
     if (!world) return NKSIM_ERROR_INVALID_HANDLE;
     const auto handle = nksim::sessions().store(
-        std::make_shared<nksim::Session>(desc->scene, desc->world, world->desc()));
+        std::make_shared<nksim::Session>(desc->scene, desc->world, world->desc(), world->model_layers()));
     if (handle == 0) return NKSIM_ERROR_OUT_OF_MEMORY;
     *out_session = handle;
     return NKSIM_OK;

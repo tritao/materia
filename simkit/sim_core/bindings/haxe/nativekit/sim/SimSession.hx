@@ -11,6 +11,9 @@ import spatialkit.Transform3;
  * participant shares. Dispose it before the world and scene.
  */
 class SimSession {
+  /** Concrete execution category, including Test for diagnostic dynamics. */
+  public final fidelity:SimulationFidelity;
+  public final modelLayers:SimulationModelLayers;
   final owner:Ownednksim_session;
   final world:nksim_world;
   final stepObservers:Array<{id:Int, callback:Void->Void}> = [];
@@ -27,6 +30,30 @@ class SimSession {
     var result = NativeKitSim.nksim_session_create(desc);
     SimWorld.check(result.status, "session.create");
     owner = result.out_session;
+    var profile = new nksim_session_status();
+    profile.set_struct_size(nksim_session_status.byteSize());
+    var statusResult = NativeKitSim.nksim_session_get_status(owner.borrow(), profile);
+    if (statusResult.status != NativeKitSimConstants.NKSIM_OK) {
+      owner.close();
+      SimWorld.check(statusResult.status, "session.status");
+    }
+    var level = profile.get_fidelity();
+    if (level < NativeKitSimConstants.NKSIM_FIDELITY_PHYSICAL || level > NativeKitSimConstants.NKSIM_FIDELITY_TEST) {
+      owner.close();
+      throw "Simulation world did not declare a concrete fidelity level";
+    }
+    fidelity = cast level;
+    modelLayers = new SimulationModelLayers(profile.get_model_layers());
+    try SimulationAcceptance.observe(fidelity) catch (error:Dynamic) {
+      owner.close();
+      throw error;
+    }
+  }
+
+  /** Declare the minimum semantics before evaluating an acceptance property. */
+  public function acceptance(name:String, minimum:SimulationFidelity):SimulationCheck {
+    SimulationAcceptance.observe(fidelity);
+    return new SimulationCheck(name, minimum, fidelity);
   }
 
   public function nativeHandle():nksim_session {

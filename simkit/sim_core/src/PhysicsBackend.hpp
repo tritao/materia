@@ -123,6 +123,7 @@ struct BackendJointTarget {
     double end_position = 0.0;
     double end_velocity = 0.0;
     double reference_duration = 0.0;
+    double gravity_compensation = 0.0;
 };
 
 struct BackendComplianceCoordinate { std::uint64_t joint; double gradient; };
@@ -166,6 +167,12 @@ class PhysicsBackend {
 public:
     virtual ~PhysicsBackend() = default;
 
+    /** Every backend declares a concrete level. Test is diagnostic only; it
+     * cannot satisfy engineering checks by numeric ordering of enum values. */
+    virtual std::uint32_t default_fidelity() const noexcept = 0;
+    virtual bool supports_fidelity(std::uint32_t fidelity) const noexcept {
+        return fidelity != NKSIM_FIDELITY_BACKEND_DEFAULT && fidelity == default_fidelity();
+    }
     virtual nksim_result initialize(const nksim_world_desc &desc) = 0;
     /** `NKSIM_WORLD_FEATURE_*` flags of what this backend simulates beyond rigid joints. */
     virtual std::uint32_t features() const noexcept { return 0; }

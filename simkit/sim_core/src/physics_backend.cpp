@@ -161,6 +161,8 @@ struct TestJoint {
 
 class TestPhysicsBackend final : public PhysicsBackend {
 public:
+    std::uint32_t default_fidelity() const noexcept override { return NKSIM_FIDELITY_TEST; }
+
     nksim_result initialize(const nksim_world_desc &desc) override {
         gravity = {desc.gravity[0], desc.gravity[1], desc.gravity[2]};
         return NKSIM_OK;

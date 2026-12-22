@@ -22,12 +22,13 @@ struct Space {
     nksim_world world = 0;
     nksim_session session = 0;
 
-    explicit Space(double timestep = 0.01) {
+    explicit Space(double timestep = 0.01, std::uint32_t fidelity = NKSIM_FIDELITY_BACKEND_DEFAULT) {
         assert(nkscene_scene_create(&scene) == NKS_OK);
         nksim_world_desc desc{};
         desc.struct_size = sizeof(desc);
         desc.scene = scene;
         desc.fixed_timestep = timestep;
+        desc.fidelity = fidelity;
         desc.physics_substeps = 1;
         desc.gravity[2] = -9.81;
         assert(nksim_world_create(&desc, &world) == NKSIM_OK);
@@ -1098,5 +1099,27 @@ int main() {
     actors_follow_timed_keyframes();
     participants_share_every_tick();
     owned_carriers_use_current_targets_in_dependency_order();
+    for (const auto fidelity : {NKSIM_FIDELITY_BACKEND_DEFAULT, NKSIM_FIDELITY_TEST}) {
+        Space space(0.01, fidelity);
+        nksim_session_status status{};
+        status.struct_size = sizeof(status);
+        assert(nksim_session_get_status(space.session, &status) == NKSIM_OK);
+        assert(status.fidelity == NKSIM_FIDELITY_TEST);
+        assert(status.model_layers == NKSIM_LAYER_TEST_DYNAMICS);
+        nksim_world_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.scene = space.scene;
+        desc.fixed_timestep = 0.01;
+        desc.physics_substeps = 1;
+        for (const auto unsupported : {NKSIM_FIDELITY_PHYSICAL, NKSIM_FIDELITY_IDEAL, NKSIM_FIDELITY_KINEMATIC}) {
+            desc.fidelity = unsupported;
+            nksim_world rejected = 99;
+            assert(nksim_world_create(&desc, &rejected) == NKSIM_ERROR_UNSUPPORTED);
+            assert(rejected == 0);
+        }
+        desc.fidelity = 99;
+        nksim_world rejected = 0;
+        assert(nksim_world_create(&desc, &rejected) == NKSIM_ERROR_INVALID_ARGUMENT);
+    }
     return 0;
 }

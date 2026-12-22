@@ -4,6 +4,7 @@ import NativeKitScene;
 import NativeKitSim;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
+import spatialkit.Transform3;
 
 /** Thin typed Haxeon façade over an explicitly stepped simulation world. */
 class SimWorld {
@@ -27,6 +28,11 @@ class SimWorld {
       var desc = makeDescription(scene, options);
       var result = NativeKitSim.nksim_world_create(desc);
       check(result.status, "world.create");
+      // Successful core construction resolves to the diagnostic Test backend.
+      try SimulationAcceptance.observe(SimulationFidelity.Test) catch (error:Dynamic) {
+        result.out_world.close();
+        throw error;
+      }
       result.out_world;
     };
   }
@@ -42,6 +48,7 @@ class SimWorld {
     if (gravity.length != 3) throw "Simulation gravity must contain three values";
     for (index in 0...3) desc.set_gravity(index, gravity[index]);
     if (options != null) {
+      if (options.fidelity != null) desc.set_fidelity(options.fidelity);
       if (options.integrator != null) desc.set_integrator(options.integrator);
       if (options.frictionCone != null) desc.set_friction_cone(options.frictionCone);
       if (options.solverIterations != null) desc.set_solver_iterations(options.solverIterations);
@@ -145,13 +152,26 @@ class SimWorld {
     return body;
   }
 
-  public function createJoint(type:JointType, bodyA:Body, bodyB:Body):Joint {
+  /** Joint frames in the two bodies' local rest coordinates must describe
+   * the same world pivot. The hinge/slide axis is body A's local +Z. */
+  public function createJoint(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint {
     ensureLive();
+    if (frameA == null || frameB == null) throw "Joint creation requires both local rest frames";
     var desc = new nksim_joint_desc();
     desc.set_struct_size(nksim_joint_desc.byteSize());
     desc.set_type(type);
     desc.set_body_a(bodyA.nativeHandle());
     desc.set_body_b(bodyB.nativeHandle());
+    var a = SimPoseNative.toNative(frameA);
+    var b = SimPoseNative.toNative(frameB);
+    for (index in 0...3) {
+      desc.set_anchor_a(index, a.get_position(index));
+      desc.set_anchor_b(index, b.get_position(index));
+    }
+    for (index in 0...4) {
+      desc.set_rotation_a(index, a.get_rotation(index));
+      desc.set_rotation_b(index, b.get_rotation(index));
+    }
     desc.set_axis_a(2, 1.0);
     var result = NativeKitSim.nksim_joint_create(owner.borrow(), desc);
     check(result.status, "world.createJoint");

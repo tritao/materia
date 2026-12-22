@@ -322,6 +322,7 @@ public:
     nksim_result set_joint_brake_release(nksim_joint joint, bool energized);
 
     const nksim_world_desc &desc() const noexcept { return world_desc; }
+    std::uint32_t model_layers() const noexcept { return model_layers_; }
 
 private:
     nksim_result refresh_kinematic_bodies();
@@ -340,6 +341,7 @@ private:
                                const std::array<double, 4> &rotation) noexcept;
 
     nksim_world_desc world_desc{};
+    const std::uint32_t model_layers_;
     Clock clock;
     std::thread::id owner_thread;
     std::unique_ptr<PhysicsBackend> backend;

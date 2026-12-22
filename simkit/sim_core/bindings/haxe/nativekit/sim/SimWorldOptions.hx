@@ -2,6 +2,8 @@ package nativekit.sim;
 
 /** How a simulation world steps; unset fields keep the defaults. */
 typedef SimWorldOptions = {
+  /** Unset retains the backend default. Explicit unsupported levels fail construction. */
+  ?fidelity:SimulationFidelity,
   ?timestep:Float,
   ?physicsSubsteps:Int,
   ?gravity:Array<Float>,

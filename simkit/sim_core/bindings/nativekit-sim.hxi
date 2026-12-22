@@ -22,6 +22,14 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 	const NKSIM_ERROR_STALE_ID = -6;
 	const NKSIM_ERROR_UNSUPPORTED = -5;
 	const NKSIM_ERROR_WRONG_THREAD = -7;
+	const NKSIM_FIDELITY_BACKEND_DEFAULT = 0;
+	const NKSIM_FIDELITY_IDEAL = 2;
+	const NKSIM_FIDELITY_KINEMATIC = 3;
+	const NKSIM_FIDELITY_PHYSICAL = 1;
+	/**
+	 * Simplified diagnostic backend, not an engineering fidelity guarantee.
+	 */
+	const NKSIM_FIDELITY_TEST = 4;
 	const NKSIM_FRICTION_CONE_DEFAULT = 0;
 	const NKSIM_FRICTION_CONE_ELLIPTIC = 2;
 	const NKSIM_FRICTION_CONE_PYRAMIDAL = 1;
@@ -70,6 +78,13 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 	 */
 	const NKSIM_JOINT_TARGET_SERVO = 4;
 	const NKSIM_JOINT_TARGET_VELOCITY = 2;
+	const NKSIM_LAYER_CONTACTS = 2;
+	const NKSIM_LAYER_DRIVE_EFFECTS = 4;
+	const NKSIM_LAYER_DYNAMICS = 1;
+	/**
+	 * Simplified dynamics, projected joints and collision proxies for tests.
+	 */
+	const NKSIM_LAYER_TEST_DYNAMICS = 8;
 	const NKSIM_MAX_COMPLIANCE_COORDINATES = 8;
 	const NKSIM_MAX_COMPLIANCE_SPRINGS = 8;
 	const NKSIM_MOTION_DYNAMIC = 2;
@@ -915,6 +930,10 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		end_position: f64;
 		end_velocity: f64;
 		reference_duration: f64;
+		/**
+		 * Fraction [0,1] of generalized gravity/Coriolis bias carried by the servo drive.
+		 */
+		gravity_compensation: f64;
 	}
 	struct nksim_object_desc {
 		struct_size: u32 @struct_size;
@@ -1003,7 +1022,15 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		simulation_time: f64;
 		fixed_timestep: f64;
 		gravity: array<f64, 3>;
-		reserved: array<u64, 2>;
+		/**
+		 * Resolved NKSIM_FIDELITY_* level; never BACKEND_DEFAULT.
+		 */
+		fidelity: u32;
+		/**
+		 * NKSIM_LAYER_* flags selected by the world.
+		 */
+		model_layers: u32;
+		reserved: array<u64, 1>;
 	}
 	struct nksim_shape_desc {
 		struct_size: u32 @struct_size;
@@ -1072,7 +1099,7 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		 * Optional friction-only no-slip postprocessing iterations (MuJoCo); zero disables.
 		 */
 		noslip_iterations: u32;
-		reserved0: u32;
+		fidelity: u32;
 		/**
 		 * Optional arena+stack memory budget in bytes (MuJoCo); zero keeps its default.
 		 */

@@ -118,6 +118,27 @@ enum {
     NKSIM_FRICTION_CONE_ELLIPTIC = 2
 };
 
+/** Simulation semantics, independent of the numerical backend. Zero retains the
+ * backend's declared default level; zero is never a resolved session level. Unsupported
+ * explicit levels fail construction rather than falling back to another level. */
+enum {
+    NKSIM_FIDELITY_BACKEND_DEFAULT = 0,
+    NKSIM_FIDELITY_PHYSICAL = 1,
+    NKSIM_FIDELITY_IDEAL = 2,
+    NKSIM_FIDELITY_KINEMATIC = 3,
+    /** Simplified diagnostic backend, not an engineering fidelity guarantee. */
+    NKSIM_FIDELITY_TEST = 4
+};
+
+/** Whole model layers. Selected once at construction, never per participant. */
+enum {
+    NKSIM_LAYER_DYNAMICS = 1,
+    NKSIM_LAYER_CONTACTS = 2,
+    NKSIM_LAYER_DRIVE_EFFECTS = 4,
+    /** Simplified dynamics, projected joints and collision proxies for tests. */
+    NKSIM_LAYER_TEST_DYNAMICS = 8
+};
+
 typedef struct nksim_world_desc {
     uint32_t struct_size NK_STRUCT_SIZE;
     nkscene_scene scene;
@@ -129,7 +150,7 @@ typedef struct nksim_world_desc {
     double friction_impedance_ratio;
     /** Optional friction-only no-slip postprocessing iterations (MuJoCo); zero disables. */
     uint32_t noslip_iterations;
-    uint32_t reserved0;
+    uint32_t fidelity;
     /** Optional arena+stack memory budget in bytes (MuJoCo); zero keeps its default. */
     uint64_t arena_memory_bytes;
     /** Optional constraint optimizer termination tolerance (MuJoCo); zero keeps its defaults. */
@@ -340,16 +361,20 @@ typedef struct nksim_joint_target {
     uint32_t mode;
     double target;
     double max_force; /**< 0: inherit joint ceiling; negative: unpowered; positive: override ceiling. */
-    /* Position/servo reference velocity; gains and feedforward are servo-only.
-       The complete current layout is required. */
+    /* Servo parameters; POSITION plan references also carry velocity. The complete current layout is required. */
     double velocity;
     double stiffness;
     double damping;
     double feedforward;
-    /* Drive reference advanced from the command epoch at every physics substep. */
+    /* Consistent plan reference, advanced from the command epoch at each physics substep.
+       POSITION references use analytic velocity/acceleration feedforward with
+       the unchanged generic error gains, and supply reaction loads to physical drives.
+       A zero duration retains the static generic position law. */
     double end_position;
     double end_velocity;
     double reference_duration;
+    /** Fraction [0,1] of generalized gravity/Coriolis bias carried by the servo drive. */
+    double gravity_compensation;
 } nksim_joint_target;
 
 /**

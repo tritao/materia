@@ -4,6 +4,7 @@ import NativeKitSim;
 import NativeKitSimMujoco;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
+import spatialkit.Transform3;
 
 /** Creates the engine-neutral simulation façade with the MuJoCo backend. */
 class MujocoSimWorld {
@@ -22,6 +23,14 @@ class MujocoSimWorld {
     var desc = SimWorld.makeDescription(scene, options);
     var result = NativeKitSimMujoco.nksim_mujoco_world_create(desc);
     SimWorld.check(result.status, "mujocoWorld.create");
+    // The successful MuJoCo factory resolves default to Physical; Ideal is
+    // its only other supported level. Keep world-only checks in the guard.
+    var actual = options != null && options.fidelity == SimulationFidelity.Ideal
+      ? SimulationFidelity.Ideal : SimulationFidelity.Physical;
+    try SimulationAcceptance.observe(actual) catch (error:Dynamic) {
+      result.out_world.close();
+      throw error;
+    }
     return new MujocoSimWorld(SimWorld.fromNativeOwner(scene, result.out_world));
   }
 
@@ -45,8 +54,9 @@ class MujocoSimWorld {
     mass,
     shape);
 
-  public function createJoint(type:JointType,
-      bodyA:Body, bodyB:Body):Joint return world.createJoint(type, bodyA, bodyB);
+  /** Local rest frames must meet at the same world pivot; axis is body A's +Z. */
+  public function createJoint(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3,
+      frameB:Transform3):Joint return world.createJoint(type, bodyA, bodyB, frameA, frameB);
 
   public function step():StepResult return world.step();
 

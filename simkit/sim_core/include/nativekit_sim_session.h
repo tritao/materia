@@ -53,7 +53,11 @@ typedef struct nksim_session_status {
     double simulation_time;
     double fixed_timestep;
     double gravity[3];
-    uint64_t reserved[2];
+    /** Resolved NKSIM_FIDELITY_* level; never BACKEND_DEFAULT. */
+    uint32_t fidelity;
+    /** NKSIM_LAYER_* flags selected by the world. */
+    uint32_t model_layers;
+    uint64_t reserved[1];
 } nksim_session_status;
 
 typedef struct nksim_pose {

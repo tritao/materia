@@ -3,6 +3,7 @@ import nativekit.scene.Transform;
 import nativekit.sim.JointType;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
+import spatialkit.Transform3;
 
 /** Runtime smoke for the typed MuJoCo world façade and shared Sim API. */
 class MujocoBindingRuntime {
@@ -52,7 +53,17 @@ class MujocoBindingRuntime {
     var armShape = jointWorld.createShapeBox(0.1, 0.1, 0.5);
     var base = jointWorld.createBody(baseNode, MotionType.Static, 0.0);
     var arm = jointWorld.createBody(armNode, MotionType.Dynamic, 1.0, armShape);
-    var joint = jointWorld.createJoint(JointType.Revolute, base, arm);
+    // Zero anchors disagree by one metre. Keep the native rejection;
+    // describe the common pivot explicitly instead of moving either body.
+    var rejected = false;
+    try {
+      var invalid = jointWorld.createJoint(JointType.Revolute, base, arm, new Transform3(0, 0, 0),
+        new Transform3(0, 0, 0));
+      invalid.dispose();
+    } catch (_:Dynamic) rejected = true;
+    if (!rejected) return 5;
+    var joint = jointWorld.createJoint(JointType.Revolute, base, arm, new Transform3(1, 0, 0), new Transform3(0, 0, 0));
+    if (arm.state().x != 1.0 || joint.state().position != 0.0) return 6;
     joint.setTargetPosition(0.2, 20.0);
     for (index in 0...20) {
       var step = jointWorld.step();
