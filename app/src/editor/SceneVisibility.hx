@@ -96,6 +96,7 @@ typedef VisibilityState = {
     return edit(scene, "Isolate selected", after);
   }
   static function edit(scene:EditorScene, label:String, after:Array<VisibilityState>):Bool {
+    if (scene.part != null) return false;
     var before = snapshot(scene), changed = false;
     for (i in 0...before.length) if (before[i].visible != after[i].visible || !same(before[i].hiddenBy,
       after[i].hiddenBy)) changed = true;

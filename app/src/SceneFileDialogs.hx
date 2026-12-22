@@ -46,7 +46,9 @@ class SceneFileDialogs {
   }
 
   public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
-    chooseResource(save, save ? "Save scene" : "Open scene", save ? "Untitled.materia.json" : null, current, complete);
+    final part = current != null && current.endsWith(".part.hxd");
+    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene or part",
+      save ? (part ? "Untitled.part.hxd" : "Untitled.materia.json") : null, current, complete);
   }
 
   public function chooseExport(title:String,

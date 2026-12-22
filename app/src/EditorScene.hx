@@ -183,6 +183,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   final runtimeOriginalGeometry:Map<String, Geometry> = new Map();
   /** Child nodes showing parts of objects' runtime geometry, by object then part. */
   final runtimeParts:Map<String, RuntimeGeometryParts> = new Map();
+  @:allow(app.HxdPartProject) public var part(default, null):Null<HxdPartProject>;
   final generatedGeometry:Map<String, GeometryData>;
   /** Printed-pattern textures by geometry key, and the scene textures made from them. */
   final generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>;
@@ -687,7 +688,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
   public var extrusionTargetProvider:Null<String->Null<app.editor.ExtrusionPlacement.ExtrusionTarget>> = null;
 
-  public function canCreate():Bool return objects.length < 10000;
+  public function canCreate():Bool return part == null && objects.length < 10000;
 
   function allocateId(prefix:String = "rectangle"):String return model.allocateId(this, prefix);
 
@@ -1783,9 +1784,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     });
   }
 
-  public function duplicateSelected():Bool return model.duplicateSelected(this);
+  public function duplicateSelected():Bool return part == null && model.duplicateSelected(this);
 
   public function deleteSelected():Bool {
+    if (part != null) return false;
     if (extrusionPlacement.dependents(selectedId).length > 0)
       throw "Detach mounted accessories before deleting their profile";
     return model.deleteSelected(this);
@@ -2076,6 +2078,17 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   // Reconcile document records into the runtime scene while preserving stable nodes.
+  @:allow(app.HxdPartProject)
+  function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void {
+    final old = generatedGeometry.copy();
+    generatedGeometry.clear();
+    try refreshGenerated([item], meshes) catch (failure:Exception) {
+      generatedGeometry.clear();
+      for (key => mesh in old) generatedGeometry.set(key, mesh);
+      throw failure;
+    }
+  }
+
   public function refreshGenerated(data:Array<SceneObjectData>,
       geometry:Map<String, GeometryData>,
       ?textures:Map<String, PrintedPatternTextures.PatternTexture>):Void {
@@ -2184,7 +2197,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
-  public function canMoveObject(id:String):Bool return object(id) != null && !kinematicOccurrences.exists(id)
+  public function canMoveObject(id:String):Bool return part == null && object(id) != null && !kinematicOccurrences.exists(id)
     && !extrusionPlacement.isMounted(id);
 
   /** Rebuilds selected-object descriptors after project-owned assembly settings change. */

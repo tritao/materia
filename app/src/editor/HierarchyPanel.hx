@@ -67,6 +67,10 @@ import haxeon.ui.widgets.text.Text;
       selectedPath: app.treeModel.selectionPath());
     app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
     app.treeModel.onVisibilityChanged = app.invalidateView;
+    if (app.scene.part != null) return new Column([
+      new Keyed("heading", app.sectionHeading("PART")),
+      new Keyed("tree", tree)
+    ], treeStyle);
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
       new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary,

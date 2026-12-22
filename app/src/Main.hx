@@ -208,7 +208,8 @@ class Main {
         null,
         null,
         true) : new ReferenceEditorApp();
-      if (projectPath.length > 0) {
+      if (projectPath.endsWith(".part.hxd")) editor.session.open(projectPath);
+      else if (projectPath.length > 0) {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
       }
@@ -1054,12 +1055,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
     var deferredProject:Null<String> = null;
     if (projectPath != null) {
-      if (hostContext != null) deferredProject = projectPath;
+      if (projectPath.endsWith(".part.hxd")) session.open(projectPath);
+      else if (hostContext != null) deferredProject = projectPath;
       else {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
     }
+    // The initial viewport below already belongs to this generation. Saving must
+    // not replace it or discard the user's framing.
+    sceneGeneration = session.generation;
     bimEditor = createBimEditor(session);
     // The launcher gives native file dialogs when its host has a window for them; a headless run opens none.
     this.files = files;
@@ -1161,7 +1166,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       viewport.setLightingPreset(lightingPreset);
       configurePresentationViewport();
     }
-    for (line in demo ? [
+    for (line in scene.part != null ? [
+      "Part ready",
+      "Double-click a dimension and press Enter to apply. Escape cancels the edit."
+    ] : demo ? [
       "Demo scene ready",
       "Select a box; edit position or visibility",
       "Middle-drag to orbit; Shift+middle to pan; right-drag + WASD to fly; scroll to zoom"
@@ -2432,6 +2440,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       context -> HierarchyPanel.build(this, context)), DockPanelContent.observing("extrusions",
       context -> app.editor.ExtrusionLibraryPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
       (context, width) -> {
+        if (scene.part != null) return new Text("BIM editing is available in scene documents.");
         var editor = bimEditor;
         return editor.atWidth(width);
       }), DockPanelContent.observingWithWidth("perspective", perspectivePanel),
@@ -2442,7 +2451,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       context -> machineControlPanel.build(this, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
       DockPanelContent.observing("sketch", context -> app.editor.SketchPanel.build(this, context)),
-      DockPanelContent.observing("sensors", context -> SensorPanel.build(this, context)),
+      DockPanelContent.observing("sensors", context -> scene.part == null ? SensorPanel.build(this, context)
+        : new Text("Sensor editing is available in scene documents.")),
       DockPanelContent.observing("console", context -> consolePanel(context)),
       DockPanelContent.observing("telemetry",
       _ -> telemetry.build(currentFramePresentation,
@@ -3235,6 +3245,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         nextViewport.setSampleCount(antialiasing);
         nextViewport.setLightingPreset(lightingPreset);
         configurePresentationViewport();
+        if (scene.part != null) {
+          workspace.activate("perspective");
+          scene.select("scene");
+          nextViewport.frameSelected();
+        }
       }
       sceneInspector = null;
       sceneProperties = null;
@@ -3267,7 +3282,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
-    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return session.scriptOwnership
+    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return scene.part == null && session.scriptOwnership
     == null && !documents.blocked()
     && !simulation.isActive() && kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());

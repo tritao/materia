@@ -120,6 +120,28 @@ periodic seam and end rims, restored selection IDs and scene revision isolation:
 ./haxeon/scripts/haxeon run --project=app/tests/haxeon.feature-edges.json
 ```
 
+## Editing a part in HXD
+
+Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../cadkit/examples/lug.part.hxd)
+from the repository root with a built editor, run the following command.
+
+```sh
+./app/run-built.sh --project="$PWD/cadkit/examples/lug.part.hxd"
+```
+
+Double-click **60** in the viewport, type **75** and press **Enter**.
+The reach changes and the pin stays in place. Press **Escape** to cancel typing.
+Viewport numbers use the part’s length unit. The inspector shows lengths in millimetres
+and marks formulas with **(fx)**. Change those formulas in the source.
+
+**Ctrl+Z** and **Ctrl+Shift+Z** undo and redo accepted edits. **Save As** writes a
+`.part.hxd` copy, preserving comments, formulas and solver seeds. **Save** updates
+the open file, including the example if you opened it directly.
+
+The viewport shows the first active solved constrained sketch. Use the inspector for
+length fields on other features. Adding geometry and changing sketch topology still
+require source edits.
+
 ## Machine travel controls
 
 Opening an assembly with movable joints opens the **Machine** tab beside Inspector.

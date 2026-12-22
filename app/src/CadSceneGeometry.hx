@@ -12,9 +12,9 @@ class CadSceneGeometry {
   public static inline var MIN_SCENE_SIZE:Float = 0.000001;
 
   /** A shape's scene size in metres from its exact bounds; flat axes get MIN_SCENE_SIZE. */
-  public static function dimensionsOf(shape:Shape):CadModelDimensions {
+  public static function dimensionsOf(shape:Shape, scale:Float = METRES_PER_MILLIMETRE):CadModelDimensions {
     var bounds = shape.bounds(), minimum = bounds.get_min(), maximum = bounds.get_max();
-    inline function size(low:Float, high:Float):Float return Math.max((high - low) * METRES_PER_MILLIMETRE,
+    inline function size(low:Float, high:Float):Float return Math.max((high - low) * scale,
       MIN_SCENE_SIZE);
     return {
       width: size(minimum.get_x(), maximum.get_x()),

@@ -210,6 +210,16 @@ class ProjectDocumentSession implements Observable {
 
   public function open(file:String):Void {
     var absolute = checkedPath(file);
+    if (absolute.endsWith(".part.hxd")) {
+      final owner = createDocument();
+      final part = HxdPartProject.open(std.fs.Files.readText(absolute).unwrap(), owner);
+      try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
+      catch (failure:Exception) {
+        part.close();
+        throw failure;
+      }
+      return;
+    }
     if (openArtifact(absolute)) return;
     var text:String;
     try text =
@@ -1492,6 +1502,16 @@ class ProjectDocumentSession implements Observable {
     var destination = file == null ? path : file;
     if (destination == null) throw "Choose a filename for this scene";
     var absolute = checkedPath(destination);
+    final part = scene.part;
+    if (part != null) {
+      if (!absolute.endsWith(".part.hxd")) throw "Save a part with the .part.hxd extension";
+      AtomicWrite.text(absolute, part.current.source);
+      path = absolute;
+      document.markSaved();
+      scene.markSaved();
+      return;
+    }
+    if (absolute.endsWith(".part.hxd")) throw "A scene cannot overwrite an HXD part";
     var project = projectReference == null ? null : projectSaveData(absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(scene,
@@ -1591,6 +1611,7 @@ class ProjectDocumentSession implements Observable {
     bim = nextBim;
     path = file;
     generation++;
+    previous.part?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
@@ -2115,6 +2136,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function dispose():Void {
+    scene.part?.close();
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();

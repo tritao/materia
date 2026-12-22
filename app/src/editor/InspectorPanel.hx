@@ -49,6 +49,16 @@ import spatialkit.Radians;
     style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     style.background = appearance.theme.tokens.surface;
     var groupKey = app.treeModel.selectionKey();
+    final part = scene.part;
+    if (part != null) {
+      final rows = PartInspector.rows(part);
+      if (rows.length == 0) return new Text("No part dimensions");
+      final inspector = new PropertyInspector(rows, style, null, null,
+        app.inspectorState("part:" + session.generation), "Part dimensions",
+        enabled: !app.documents.blocked() && !simulation.isActive(), labelWidth: 96.0);
+      app.sceneInspector = inspector;
+      return inspector;
+    }
     var group = app.treeModel.groupInfo(groupKey);
     if (group != null) {
       var editable = !app.documents.blocked();

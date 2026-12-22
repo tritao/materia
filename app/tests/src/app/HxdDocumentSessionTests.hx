@@ -529,8 +529,66 @@ part "Mini Block" #c001 {
       && !formula.dirty && !formula.canUndo, "dimension input preserves formulas");
   }
 
+  static function desktopPart(root:String):Void {
+    final file = root + "/cadkit/examples/lug.part.hxd";
+    final path = std.process.Environment.temporaryDirectory().join("lug-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    final controller = new SceneDocumentController(session, (_, _, done) -> done(file, null),
+      () -> {}, () -> {}, () -> {});
+    controller.requestOpen();
+    check(!controller.needsTrustConfirmation() && controller.error == null, "open a data-only HXD part");
+    final part = session.scene.part ?? throw new Exception("Missing part host");
+    final source = part.current.source;
+    final initial = session.scene.records()[0];
+    near(initial.width, 0.080, "initial viewport metres", 0.00001);
+    check(!session.isDirty() && !session.scene.canMoveObject(initial.id), "source owns part placement");
+    final dims = part.dimensions ?? throw new Exception("Missing dimensions");
+    check(dims.annotations(0.1).length == 2 && dims.begin(part, "41"), "reach annotation");
+    for (key in ["7", "5", "Enter"]) check(dims.key(part, key), "dimension key " + key);
+    final edited = source.replace("60mm", "75mm");
+    check(part.current.source == edited && session.isDirty(), "viewport edit publishes source");
+    final changed = session.scene.records()[0];
+    near(changed.width, 0.095, "regenerated viewport metres", 0.00001);
+    check(initial.meshSnapshot != changed.meshSnapshot, "mesh invalidated");
+    check(part.editDimension("a1", "41", "71", 0).isErr(), "reject stale handle");
+    check(part.edit("41", "length", Units.lengthMm(-3), part.revision).isErr(), "reject invalid geometry");
+    check(session.scene.records()[0].meshSnapshot == changed.meshSnapshot && part.current.source == edited,
+      "failure leaves source and mesh intact");
+    check(session.document.undo() && !session.isDirty() && part.current.source == source, "undo to opening");
+    check(session.document.redo() && part.current.source == edited, "redo to edited");
+    final rows = app.editor.PartInspector.rows(part);
+    check(rows.length == 3, "driving dimensions and extrusion");
+    final amount = rows.find(row -> row.id == "part.b1.amount") ?? throw new Exception("Missing extrusion");
+    final commit = amount.commit ?? throw new Exception("Missing inspector commit");
+    final context = new haxeon.ui.core.Command.CommandContext(session.document);
+    check(commit(context, Float(16), null).isApplied(), "inspector commit");
+    near(session.scene.records()[0].depth, 0.016, "inspector regeneration", 0.00001);
+    check(!commit(context, Float(17), null).isApplied(), "stale inspector row rejected");
+    check(session.document.undo() && part.current.source == edited, "inspector shares project history");
+    var refused = false;
+    try session.save(path + ".json") catch (_:Exception) refused = true;
+    check(refused && session.path == file && session.isDirty(), "refuse lossy save");
+    check(!session.scene.canCreate() && !session.scene.duplicateSelected()
+      && !session.scene.deleteSelected(), "source-owned geometry");
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    check(!session.isDirty() && Files.readText(path).unwrap() == edited, "save exact HXD");
+    session.open(path);
+    check(part.current.isDisposed && session.scene.part?.current.source == edited, "release and reopen");
+    near(session.scene.records()[0].width, 0.095, "reopened geometry", 0.00001);
+    final reopened = session.scene;
+    Files.writeText(path, "part {").unwrap();
+    controller.requestOpenPath(path);
+    check(controller.error != null && !controller.needsTrustConfirmation()
+      && session.scene == reopened && reopened.part?.current.source == edited, "bad part keeps live document");
+    session.newDocument();
+    check(session.scene.part == null, "normal scene restored");
+  }
+
   public static function run():Void {
     final root = repoRoot();
+    desktopPart(root);
     testLug(root);
     testSketchInput(root);
     testMountingPlatePartSession(root);

@@ -67,6 +67,11 @@ class SceneDocumentController implements Observable {
 
   function openAccepted(path:String):Void {
     try {
+      if (path.endsWith(".part.hxd")) {
+        session.open(path);
+        changed();
+        return;
+      }
       if (ProjectSourceLoader.isPrebuilt(path)) {
         if (openArtifact != null) openArtifact(path);
         else session.open(path);

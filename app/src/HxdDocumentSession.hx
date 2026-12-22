@@ -485,6 +485,12 @@ class HxdDocumentSession {
   /** Interpret sketch input in the part's display units. Only the HXD session publishes the solve and history. */
   public function editSketchDimension(sketchId:String, constraintId:String, text:String,
       expectedRevision:Int):Result<Void, String> {
+    final value = try sketchDimensionValue(sketchId, constraintId, text, expectedRevision);
+    return editField(constraintId, "length", value);
+  }
+
+  public function sketchDimensionValue(sketchId:String, constraintId:String, text:String,
+      expectedRevision:Int):Result<Value, String> {
     final part = partDocument;
     if (part == null) return Err("A live HXD part is required");
     if (revision != expectedRevision || isDragging) return Err("Sketch changed while editing the dimension");
@@ -498,7 +504,7 @@ class HxdDocumentSession {
     if (input.error != null) return Err(input.error);
     if (input.name != null || input.expression != null) return Err("Use HXD to author named dimensions");
     if (input.canonical <= 0) return Err("A driving length must be positive");
-    return editField(constraintId, "length", std.expression.Units.lengthMm(input.canonical));
+    return Ok(std.expression.Units.lengthMm(input.canonical));
   }
 
   /** Losslessly edit a literal field via `Binding.edit`, preserving comments, formatting, and formulas. */

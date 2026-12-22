@@ -2198,6 +2198,16 @@ class EditorPerspectiveViewport implements View implements Observable {
    * marker), and what is selected. Everything goes through the sketch's own space, so units and the part's placement are right.
    */
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
+    final dimensions = scene.part?.dimensions;
+    if (dimensions != null) {
+      final space = dimensions.space;
+      if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
+      sketchPainter.paint(canvas, dimensions.annotations(pixelSize(space, width, height)), (x, y) -> {
+        final world = space.toWorld(x, y);
+        return camera.project(world.x, world.y, world.z, width, height);
+      }, dimensions.editor.editingDimension, dimensions.editor.dimensionText, dimensions.error);
+      return;
+    }
     var space = scene.sketchSpace();
     var sketch = scene.sketchDraftSnapshot();
     if (space == null || sketch == null) return;
@@ -2654,6 +2664,28 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.stopPropagation();
         return;
       }
+      final part = scene.part;
+      final dimensions = part?.dimensions;
+      if (part != null && dimensions != null && event.button == 0 && editingEnabled()) {
+        final label = sketchPainter?.constraintAt(event.localX, event.localY);
+        if (label != null) {
+          final now = std.time.Clock.unixTime();
+          if (now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
+            && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
+            && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS) {
+            dimensions.begin(part, label);
+            sketchLastPressTime = -1;
+          } else sketchLastPressTime = now;
+          sketchLastPressX = event.localX;
+          sketchLastPressY = event.localY;
+          sketchDragRevision++;
+          event.preventDefault();
+          event.stopPropagation();
+          host.requestFrame();
+          return;
+        }
+        dimensions.key(part, "Escape");
+      }
       if (event.button == 0 && editingEnabled() && scene.hasActiveSketchEdit()) {
         // The press goes to the active sketch tool, in sketch coordinates.
         var space = scene.sketchSpace();
@@ -2923,6 +2955,17 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.preventDefault();
         event.stopPropagation();
         return;
+      }
+      final part = scene.part;
+      if (part != null && editingEnabled() && part.dimensions?.editor?.editingDimension != null) {
+        final name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
+        if (name != null && part.dimensions?.key(part, name) == true) {
+          sketchDragRevision++;
+          event.preventDefault();
+          event.stopPropagation();
+          host.requestFrame();
+          return;
+        }
       }
       if (flyKey(event, true)) return;
       if (editingEnabled() && scene.hasActiveSketchEdit()) {
