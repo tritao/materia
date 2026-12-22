@@ -12,6 +12,7 @@ import cadkit.sketch.edit.SketchOperationTool;
 import cadkit.sketch.edit.HudField;
 import cadkit.sketch.edit.SketchActionResult;
 import cadkit.sketch.edit.SketchArrays;
+import cadkit.sketch.edit.SketchPatternActions;
 import cadkit.sketch.edit.DimensionInput;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.SketchAnnotation;
@@ -368,7 +369,7 @@ class SketchEditController implements Observable {
     if (!active.profilesOnly) return true;
     return switch name {
       case "constrain": active.supportsConstraint(argument);
-      case "pattern-count", "pattern-angle", "pattern-center": true;
+      case "pattern-count", "pattern-angle", "pattern-center", "pattern-select", "pattern-delete", "pattern-dissolve": true;
       case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy", "paste": true;
       default: false;
     }
@@ -380,6 +381,9 @@ class SketchEditController implements Observable {
     if (current == null || active == null || !supportsCommand(name, argument)) return false;
     if (active.profilesOnly && (current.editingDimension != null || removal() != null)) return false;
     var result:SketchActionResult = switch name {
+      case "pattern-select": SketchPatternActions.select(current, argument);
+      case "pattern-delete": SketchPatternActions.deletePattern(current, argument);
+      case "pattern-dissolve": SketchPatternActions.dissolve(current, argument);
       case "pattern-center":
         final points = current.selection.points();
         final pattern = current.peek().patterns().find(p -> p.id == argument);
@@ -457,6 +461,8 @@ class SketchEditController implements Observable {
     if (current == null || solved == null || sketch == null) return [];
     if (overlayRevision == sketchDraftRevision
       && Math.abs(overlayDeflection - deflection) <= 1e-12 * Math.max(1.0, deflection)) return overlayCurves;
+    var related = new Map<String, Bool>();
+    for (p in SketchPatternActions.related(current)) for (id in p.members) related.set(id, true);
     var curves:Array<SketchOverlayCurve> = [];
     var native = SketchGeometry.build(sketch, solved);
     try {
@@ -464,7 +470,8 @@ class SketchEditController implements Observable {
       var index = 0;
       for (entity in sketch.entities()) {
         curves.push(new SketchOverlayCurve(entity.id, lines[index], entity.construction,
-          solved.freeEntities.indexOf(entity.id) >= 0, current.selection.hasEntity(entity.id), hoverId == entity.id));
+          solved.freeEntities.indexOf(entity.id) >= 0, current.selection.hasEntity(entity.id),
+          hoverId == entity.id || related.exists(entity.id)));
         index++;
       }
       native.close();

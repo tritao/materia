@@ -88,6 +88,7 @@ class SketchDraftCodec {
           new JsonField("id", JsonValue.Text(p.id)),
           new JsonField("count", JsonValue.Integer(Int64.ofInt(p.count))),
           new JsonField("members", JsonValue.List([for (id in p.members) JsonValue.Text(id)])),
+          new JsonField("helpers", JsonValue.List([for (id in p.helpers) JsonValue.Text(id)])),
           new JsonField("links", JsonValue.List([for (id in p.links) JsonValue.Text(id)]))
         ]))])),
         new JsonField("constraints", JsonValue.List(constraints))
@@ -188,7 +189,7 @@ class SketchDraftCodec {
       function ids(name:String):Array<String>
         return [for (item in arrayField(record, name)) item.asText() ?? throw "invalid pattern reference"];
       sketch.addPattern(new cadkit.sketch.SketchPattern(stringField(record, "id"), integerField(record, "count"),
-        ids("members"), ids("links")));
+        ids("members"), ids("links"), record.field("helpers") == null ? [] : ids("helpers")));
     }
     return new SketchDraftRecord(featureIndex, sketch);
   }

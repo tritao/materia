@@ -116,6 +116,10 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
   count, step dimensions, angle and pivot. Regeneration uses the existing
   solver links. Retain surviving IDs and refuse removal of referenced copies.
   Keep older ungrouped relationships intact without inferring membership.
+- [x] Highlight related curves while preserving individual selection. Support
+  explicit group selection, deleting copies and dissolving links at the solved
+  pose. Persist ownership of generated guides and pivots, and retain helpers
+  that other geometry still uses.
 - [ ] In Haxeon’s shared schema writer, shorten converted literals when the
   shorter text evaluates to exactly the same quantity. For example, a −60°
   edit can currently serialize as `-59.99999999999999deg`.

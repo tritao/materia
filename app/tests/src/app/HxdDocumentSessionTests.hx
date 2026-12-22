@@ -766,7 +766,50 @@ part "Mini Block" #c001 {
     final anchor = ring.first(moved).third ?? throw new Exception("Missing pivot");
     check(anchor != "14" && moved.constraints().filter(c -> c.kind == "rotated" && c.third == anchor).length == 3,
       "persist a single remapped center for every copy");
-    resized.cancelSketch();
+    final host = session.scene;
+    final active = host.sketchEditor() ?? throw new Exception("Missing pattern editor");
+    final instance = moved.entities().find(e -> e.id == ring.members[1]) ?? throw new Exception("Missing copy");
+    final before = host.sketchDraftSolution() ?? throw new Exception("Missing pattern solution");
+    pickTool(resized, "select");
+    sketchClick(resized, before.x(instance.first) + 2, before.y(instance.first), 0.02);
+    check(active.selection.entities().length == 1 && active.selection.hasEntity(instance.id),
+      "picking a copy keeps the individual selection");
+    check(host.sketchOverlay(0.1).filter(e -> ring.members.contains(e.entityId) && (e.selected || e.hovered)).length == 4,
+      "all related curves highlighted");
+    check(host.sketchCommand("pattern-select", ring.id) && active.selection.entities().length == 4, "select complete ring");
+    final radius = moved.constraints().find(c -> c.kind == "radius" && c.first == ring.members[0])
+      ?? throw new Exception("Missing seed radius");
+    check(host.sketchCommand("dimension", radius.id + "=1.5"), "resize repeated holes before releasing them");
+    final linked = host.sketchDraftSolution() ?? throw new Exception("Missing linked solution");
+    final previous = resized.current.source;
+    check(host.sketchCommand("pattern-dissolve", ring.id) && host.sketchUndo()
+      && active.peek().patterns().length == 2 && host.sketchRedo(), "one undoable dissolve");
+    check(host.sketchCommand("pattern-delete", row.id) && host.sketchUndo()
+      && active.peek().patterns().length == 1 && host.sketchRedo(), "one undoable deletion");
+    publishSketch(resized);
+    final detached = resized.current.source;
+    check(session.document.undo() && resized.current.source == previous && session.document.redo()
+      && resized.current.source == detached, "exact history for both pattern operations");
+    session.save();
+    session.open(path);
+    final released = session.scene.part ?? throw new Exception("Missing released pattern");
+    near(volume(released), initial - Math.PI * (4 + 4 * 1.5 * 1.5) * 12, "one seed and four independent holes");
+    check(released.beginSketch(), "reopen released copies");
+    final free = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing independent geometry");
+    final freePose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing independent solution");
+    check(free.patterns().length == 0 && free.entities().find(e -> e.id == row.members[0]) != null
+      && free.entities().filter(e -> e.construction).length == 1 && free.points().find(p -> p.id == anchor) != null,
+      "keep the seed and separate pivot guide, remove the owned vector");
+    for (id in ring.members) {
+      final circle = free.entities().find(e -> e.id == id) ?? throw new Exception("Lost member");
+      near(freePose.x(circle.first), linked.x(circle.first), "preserve solved x", 1e-5);
+      near(freePose.y(circle.first), linked.y(circle.first), "preserve solved y", 1e-5);
+      near(freePose.radius(id), 1.5, "preserve solved radius", 1e-5);
+    }
+    check(session.scene.sketchCommand("dimension", radius.id + "=2"), "resize independent seed");
+    final changed = session.scene.sketchDraftSolution() ?? throw new Exception("Missing independent resize");
+    near(changed.radius(instance.id), 1.5, "detached hole stays independent");
+    released.cancelSketch();
   }
 
   static function chamferMirrorOffset(root:String):Void {

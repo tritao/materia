@@ -199,6 +199,7 @@ schema "part" {
     field "count" { type = "Int" }
     field "members" { type = "List<String>" }
     field "links" { type = "List<String>" }
+    field "helpers" { type = "List<String>" default = [] }
   }
   block "translated" {
     labels = 0

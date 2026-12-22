@@ -105,7 +105,8 @@ class HxdSketchPatch {
         if (old.kind == "circle" && e.kind == "arc" && old.first == e.first && !e.clockwise) {
           arcs.push({id:id, start:ref(e.second), end:ref(e.third)});
         } else {
-          if (old.kind != e.kind || old.radius != e.radius || old.clockwise != e.clockwise
+          if (old.radius != e.radius && e.kind == "circle") change(id, "radius", e.radius);
+          if (old.kind != e.kind || (old.radius != e.radius && e.kind != "circle") || old.clockwise != e.clockwise
               || (e.kind != "line" && old.first != e.first)) return Err('Unsupported change to entity #$id');
           final line = e.kind == "line";
           if ((line ? old.first : old.second) != (line ? e.first : e.second))
@@ -188,8 +189,12 @@ class HxdSketchPatch {
       final id = assign(p.id, old != null);
       if (old == p) continue;
       if (old == null) {
-        add('pattern #$id { count = ${p.count} members = ${references(p.members)} links = ${references(p.links)} }');
+        final helpers = p.helpers.length == 0 ? "" : ' helpers = ${references(p.helpers)}';
+        add('pattern #$id { count = ${p.count} members = ${references(p.members)} links = ${references(p.links)}$helpers }');
       } else {
+        if (p.helpers.length != old.helpers.length)
+          resized.push({id:id, name:"helpers", text:references(p.helpers)});
+        if (old.count == p.count) continue;
         resized.push({id:id, name:"count", text:'${p.count}'});
         resized.push({id:id, name:"members", text:references(p.members)});
         resized.push({id:id, name:"links", text:references(p.links)});

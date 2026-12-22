@@ -232,6 +232,22 @@ message under **Solver** and resolve the dependency first.
   **Use selected point as center**.
 - To change the size of every repeated hole, edit the original radius.
 
+Click a member to highlight its pattern. The individual curve or point stays
+selected for editing. In the corresponding **Sketch** panel section, choose
+one of the following actions.
+
+- **Select all** selects the original and every copy in the pattern.
+- **Dissolve** keeps the curves where they are and releases the pattern links.
+  Other constraints still apply. For example, changing the original radius
+  will no longer resize the other holes through the pattern.
+- **Delete pattern** keeps the original and removes the copies. If a separate
+  constraint or curve uses a copy, the editor blocks the deletion and names
+  the dependency under **Solver**.
+
+Both removal actions clean up unused guides and centers created by the
+pattern. Existing geometry, shared guides and older helpers with unknown
+ownership stay in the sketch.
+
 Use sketch undo to reverse one change. **Apply** regenerates the part.
 Older HXD files containing only individual translation and rotation
 constraints keep those links. Group controls require a saved `pattern` block.

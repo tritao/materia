@@ -67,12 +67,24 @@ import haxeon.ui.widgets.text.TextField;
     };
     var button = (key:String, command:String, text:String) -> new Keyed(key,
       new CommandButton(command, app.commands, displayLabel: text));
+    var related = cadkit.sketch.edit.SketchPatternActions.related(editor);
     for (pattern in editor.peek().patterns()) {
       var id = pattern.id;
       var link = pattern.first(editor.peek());
       var circular = link.kind == "rotated";
       var title = circular ? "Circular" : "Linear";
-      result.push(sectionHeader(app, "pattern-" + id, '$title pattern · $id'));
+      var suffix = related.contains(pattern) ? " · selected" : "";
+      result.push(sectionHeader(app, "pattern-" + id, '$title pattern · $id$suffix'));
+      function action(label:String, command:String):Keyed {
+        return new Keyed(command + "-" + id, new Button(label, null, () -> {
+          scene.sketchCommand(command, id);
+          app.invalidateView();
+        }, true));
+      }
+      result.push(new Keyed("pattern-actions-" + id, new Row([
+        action("Select all", "pattern-select"), action("Dissolve", "pattern-dissolve"),
+        action("Delete pattern", "pattern-delete")
+      ], rowStyle())));
       function field(label:String, value:String, command:String, key:String):Void {
         var input = new TextField(value, null, null, label, onSubmit: (text:String) -> {
           scene.sketchCommand(command, key + "=" + text);
