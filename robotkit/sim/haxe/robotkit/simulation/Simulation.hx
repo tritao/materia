@@ -1222,6 +1222,36 @@ class Simulation {
     check(RobotKitSimKit.rk_simulation_destroy_robot_joint(owner.borrow(), joint), "simulation.destroyRobotJoint");
   }
 
+  /** A physical mount and its two body poses from one snapshot, including its original clock. */
+  public function observeRobotMount(childRobotIndex:Int):RobotMountObservation {
+    ensureLive();
+    var observed = new rk_simulation_robot_mount_observation();
+    observed.set_struct_size(rk_simulation_robot_mount_observation.byteSize());
+    check(RobotKitSimKit.rk_simulation_observe_robot_mount(owner.borrow(), childRobotIndex, observed).status,
+      "simulation.observeRobotMount");
+    var parent = observed.get_parent_pose();
+    var root = observed.get_root_pose();
+    var parentRobotIndex:Null<Int> = observed.get_parent_robot_index() == 0xffffffff
+      ? null : cast observed.get_parent_robot_index();
+    return {
+      mounted: observed.get_mounted() != 0,
+      parentRobotIndex: parentRobotIndex,
+      rootLinkIndex: cast observed.get_child_root_link_index(),
+      joint: observed.get_joint(),
+      parentBody: observed.get_parent_body(),
+      parentPose: {
+        position: [for (i in 0...3) parent.get_position(i)],
+        rotation: [for (i in 0...4) parent.get_rotation(i)]
+      },
+      rootPose: {
+        position: [for (i in 0...3) root.get_position(i)],
+        rotation: [for (i in 0...4) root.get_rotation(i)]
+      },
+      simulationTime: observed.get_simulation_time(),
+      stepIndex: observed.get_step_index()
+    };
+  }
+
   /** The native body carrying an environment object, or zero while free. */
   public function objectCarrier(object:nativekit.sim.SimObject):nksim_body {
     ensureLive();

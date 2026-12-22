@@ -1,5 +1,8 @@
 #include "robotkit_simkit.h"
 #include "../src/sensor_math.hpp"
+#include "tool_mount_mass.hpp"
+#include "tool_mount_observation.hpp"
+#include "tool_mount_parent_pose.hpp"
 
 #include <cstdio>
 #include <algorithm>
@@ -1692,6 +1695,9 @@ int main() {
     screw_threads_into_its_member_and_is_owned_by_the_shared_robot_simulation();
     fixed_object_follower_tracks_and_releases_a_live_cad_body();
     articulated_robot_follower_tracks_and_releases_without_losing_tool_joints();
+    mounted_tool_mass_loads_arm<SessionFixture>();
+    robot_mount_observations_come_from_physics<SessionFixture>();
+    robot_mount_with_only_parent_displaced<SessionFixture>();
     process_joint_drive_requires_process_ownership();
     return 0;
 }

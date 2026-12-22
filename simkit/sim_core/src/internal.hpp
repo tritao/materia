@@ -332,9 +332,9 @@ private:
     nksim_result node_pose(nkscene_node_id node,
                                  std::array<double, 3> &position,
                                  std::array<double, 4> &rotation) const;
-    nksim_result set_backend_body_state(const Body &body);
+    nksim_result set_backend_body_state(const Body &body, bool resetting = false);
     nksim_result set_backend_body_state(std::uint64_t backend_body,
-                                        const nksim_body_state &state);
+                                        const nksim_body_state &state, bool resetting = false);
     void commit_kinematic_targets() noexcept;
     void initialize_body_state(Body &body, const std::array<double, 3> &position,
                                const std::array<double, 4> &rotation) noexcept;

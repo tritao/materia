@@ -524,6 +524,20 @@ rk_result RK_CALL rk_simulation_destroy_robot_joint(rk_simulation simulation, nk
     }
 }
 
+rk_result RK_CALL rk_simulation_observe_robot_mount(rk_simulation simulation,
+    uint32_t child_robot_index, rk_simulation_robot_mount_observation *out_observation) {
+    if (!out_observation) return RK_ERROR_INVALID_ARGUMENT;
+    const auto value = resolve(simulation);
+    if (!value) return RK_ERROR_INVALID_HANDLE;
+    try {
+        return value->observe_robot_mount(child_robot_index, *out_observation);
+    } catch (const std::bad_alloc &) {
+        return RK_ERROR_OUT_OF_MEMORY;
+    } catch (...) {
+        return RK_ERROR_BACKEND;
+    }
+}
+
 rk_result RK_CALL rk_simulation_destroy_object_joint(rk_simulation simulation, nksim_joint joint) {
     const auto value = resolve(simulation);
     if (!value) return RK_ERROR_INVALID_HANDLE;

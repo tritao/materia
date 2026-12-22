@@ -288,12 +288,12 @@ void World::initialize_body_state(Body &body, const std::array<double, 3> &posit
     body.state.rotation[3] = rotation[3];
 }
 
-nksim_result World::set_backend_body_state(const Body &body) {
-    return set_backend_body_state(body.backend_body, body.state);
+nksim_result World::set_backend_body_state(const Body &body, bool resetting) {
+    return set_backend_body_state(body.backend_body, body.state, resetting);
 }
 
 nksim_result World::set_backend_body_state(std::uint64_t backend_body,
-                                           const nksim_body_state &source) {
+                                           const nksim_body_state &source, bool resetting) {
     BackendBodyState state{};
     state.backend_body = backend_body;
     std::copy(std::begin(source.position), std::end(source.position), state.position.begin());
@@ -303,7 +303,7 @@ nksim_result World::set_backend_body_state(std::uint64_t backend_body,
     std::copy(std::begin(source.angular_velocity), std::end(source.angular_velocity),
               state.angular_velocity.begin());
     state.sleeping = source.sleeping;
-    return backend->body_set_state(backend_body, state);
+    return resetting ? backend->body_reset_state(backend_body, state) : backend->body_set_state(backend_body, state);
 }
 
 // Kinematic bodies follow their scene node, or an exact drive for one step.
@@ -1098,7 +1098,7 @@ nksim_result World::reset_body(nksim_body body) {
         return NKSIM_ERROR_INVALID_HANDLE;
     const auto previous = value->state;
     value->state = value->initial_state;
-    const auto result = set_backend_body_state(*value);
+    const auto result = set_backend_body_state(*value, true);
     if (result != NKSIM_OK) { value->state = previous; return result; }
     value->kinematic_continuous = false;
     value->kinematic_drive_pending = false;
@@ -1115,7 +1115,7 @@ nksim_result World::reset() {
         body.state = body.initial_state;
         body.kinematic_continuous = false;
         body.kinematic_drive_pending = false;
-        result = set_backend_body_state(body);
+        result = set_backend_body_state(body, true);
     });
     if (result != NKSIM_OK)
         return result;

@@ -60,6 +60,21 @@ typedef struct rk_simulation_pose {
     double rotation[4];
 } rk_simulation_pose;
 
+/** One physical mount observation, with both poses taken from the same physics snapshot. */
+typedef struct rk_simulation_robot_mount_observation {
+    uint32_t struct_size RK_STRUCT_SIZE;
+    uint32_t mounted RK_BOOL32;
+    /** UINT32_MAX for an environment parent or an unmounted tool. */
+    uint32_t parent_robot_index;
+    uint32_t child_root_link_index;
+    nksim_joint joint;
+    nksim_body parent_body;
+    rk_simulation_pose parent_pose;
+    rk_simulation_pose root_pose;
+    double simulation_time;
+    uint64_t step_index;
+} rk_simulation_robot_mount_observation;
+
 typedef struct rk_simulation_closure_desc {
     uint32_t parent_link;
     uint32_t child_link;
@@ -824,6 +839,11 @@ RK_API rk_result RK_CALL rk_simulation_create_robot_body_fixed_follower(
 /** Removes an articulated robot mount created by this simulation while the host is stopped. */
 RK_API rk_result RK_CALL rk_simulation_destroy_robot_joint(
     rk_simulation simulation, nksim_joint joint);
+
+/** Reports a mount only when its joint exists in the sampled physics state, never from a request alone. */
+RK_API rk_result RK_CALL rk_simulation_observe_robot_mount(
+    rk_simulation simulation, uint32_t child_robot_index,
+    rk_simulation_robot_mount_observation *out_observation RK_INOUT);
 /**
  * Contact involving one robot link. Physically coupled object followers are attributed to their carrier link.
  * tool_piece_index is -1 for link geometry.

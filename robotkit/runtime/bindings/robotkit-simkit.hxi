@@ -372,6 +372,14 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		out_sensor: ptr<rk_simulation_device_sensor> @inout
 	) -> rk_result;
 	/**
+	 * Reports a mount only when its joint exists in the sampled physics state, never from a request alone.
+	 */
+	extern fn rk_simulation_observe_robot_mount(
+		simulation: rk_simulation,
+		child_robot_index: u32,
+		out_observation: ptr<rk_simulation_robot_mount_observation> @inout
+	) -> rk_result;
+	/**
 	 * Jumps one attached robot's base to a pose for the next tick.
 	 *
 	 * Like rk_simulation_drive_robot_base(), this is accepted while the shared
@@ -1069,6 +1077,24 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		 */
 		virtual_device_actuator_hold_stiffness: array<f64, 64>;
 		virtual_device_actuator_hold_damping: array<f64, 64>;
+	}
+	/**
+	 * One physical mount observation, with both poses taken from the same physics snapshot.
+	 */
+	struct rk_simulation_robot_mount_observation {
+		struct_size: u32 @struct_size;
+		mounted: u32;
+		/**
+		 * UINT32_MAX for an environment parent or an unmounted tool.
+		 */
+		parent_robot_index: u32;
+		child_root_link_index: u32;
+		joint: nksim_joint;
+		parent_body: nksim_body;
+		parent_pose: rk_simulation_pose;
+		root_pose: rk_simulation_pose;
+		simulation_time: f64;
+		step_index: u64;
 	}
 	/**
 	 * World-frame twist of one body: metres per second and radians per second.

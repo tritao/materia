@@ -177,6 +177,10 @@ public:
     virtual nksim_result body_destroy(std::uint64_t body) = 0;
     virtual nksim_result body_set_state(std::uint64_t body,
                                         const BackendBodyState &state) = 0;
+    /** Reset a constrained body's joint coordinate rather than independently teleporting it. */
+    virtual nksim_result body_reset_state(std::uint64_t body, const BackendBodyState &state) {
+        return body_set_state(body, state);
+    }
     /** Atomically replace geometry/material properties without changing IDs,
         rest frames, joints, exclusions or live state. Not a staged operation. */
     virtual nksim_result body_reconfigure(std::uint64_t, const BackendBodyDesc &) {

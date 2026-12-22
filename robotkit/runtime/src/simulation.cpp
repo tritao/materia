@@ -1111,19 +1111,29 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
 
 namespace { rk_result set_body_pose(nksim_world,nksim_body,const double[3],const double[4]); }
 
+rk_result Simulation::reset_robot_base_pose(uint32_t robot_index, nksim_world world) {
+    auto pose = robot_initial_poses_[robot_index];
+    const bool mounted = std::any_of(robot_joints_.begin(), robot_joints_.end(),
+        [robot_index](const RobotJointOwner &owner) { return owner.child_robot_index == robot_index; });
+    if (mounted) {
+        // Its physical joint owns the root pose, including when only this tool resets.
+        const auto observed = read_body_pose(robot_base_bodies_[robot_index], pose);
+        if (observed != RK_OK) return observed;
+    } else if (set_body_pose(world, robot_base_bodies_[robot_index], pose.position, pose.rotation) != RK_OK)
+        return RK_ERROR_BACKEND;
+    return set_robot_base_node_pose(robot_index, pose);
+}
+
 rk_result Simulation::reset_robots() {
     const auto world = stopped_world();
     if (world == 0) return RK_ERROR_INVALID_STATE;
     for (std::size_t index = 0; index < runtimes_.size(); ++index) {
-        if(set_body_pose(world,robot_base_bodies_[index],robot_initial_poses_[index].position,
-            robot_initial_poses_[index].rotation)!=RK_OK)return RK_ERROR_BACKEND;
+        const auto restored = reset_robot_base_pose(static_cast<uint32_t>(index), world);
+        if (restored != RK_OK) return restored;
         // Kinematic bases follow their scene node on every tick, so a pose
         // driven by drive_robot_base() or a drive plant is restored there too.
         drives_[index].yaw = 0.0;
         std::fill(std::begin(drives_[index].rates), std::end(drives_[index].rates), 0.0);
-        if (set_robot_base_node_pose(static_cast<uint32_t>(index),
-                                     robot_initial_poses_[index]) != RK_OK)
-            return RK_ERROR_BACKEND;
         if (virtual_devices_[index] && !virtual_devices_[index]->reset()) return RK_ERROR_BACKEND;
         if (auto binding = bindings_[index].lock()) binding->reset();
         runtimes_[index]->reset_state();
@@ -1294,13 +1304,11 @@ rk_result Simulation::reset_robot(uint32_t robot_index) {
     for (auto body : binding->bodies_)
         if (nksim_body_reset(world, body) != NKSIM_OK)
             return RK_ERROR_BACKEND;
-    if(set_body_pose(world,robot_base_bodies_[robot_index],robot_initial_poses_[robot_index].position,
-        robot_initial_poses_[robot_index].rotation)!=RK_OK)return RK_ERROR_BACKEND;
+    const auto restored = reset_robot_base_pose(robot_index, world);
+    if (restored != RK_OK) return restored;
     auto &drive = drives_[robot_index];
     drive.yaw = 0.0;
     std::fill(std::begin(drive.rates), std::end(drive.rates), 0.0);
-    if (set_robot_base_node_pose(robot_index, robot_initial_poses_[robot_index]) != RK_OK)
-        return RK_ERROR_BACKEND;
     if (virtual_devices_[robot_index] && !virtual_devices_[robot_index]->reset()) return RK_ERROR_BACKEND;
     binding->reset();
     runtimes_[robot_index]->reset_state();
@@ -2180,6 +2188,78 @@ rk_result Simulation::destroy_robot_joint(nksim_joint joint) {
     if (nksim_world_end_topology_update(world) != NKSIM_OK) return RK_ERROR_BACKEND;
     robot_joints_.erase(found);
     return RK_OK;
+}
+
+rk_result Simulation::observe_robot_mount(uint32_t child_robot_index,
+        rk_simulation_robot_mount_observation &observation) const {
+    Lock lock(session_);
+    if (observation.struct_size < sizeof(observation) || child_robot_index >= bindings_.size() ||
+        child_robot_index >= robot_floating_.size() || !robot_floating_[child_robot_index])
+        return RK_ERROR_INVALID_ARGUMENT;
+    const auto child = bindings_[child_robot_index].lock();
+    if (!child) return RK_ERROR_INVALID_HANDLE;
+    const auto owner = std::find_if(robot_joints_.begin(), robot_joints_.end(),
+        [child_robot_index](const RobotJointOwner &entry) { return entry.child_robot_index == child_robot_index; });
+    nksim_snapshot snapshot = nksim_session_latest_snapshot(session_), owned = 0;
+    if (snapshot == 0) {
+        const auto world = stopped_world();
+        if (world == 0 || nksim_world_snapshot(world, &owned) != NKSIM_OK)
+            return RK_ERROR_INVALID_STATE;
+        snapshot = owned;
+    }
+    observation = {};
+    observation.struct_size = sizeof(observation);
+    observation.parent_robot_index = std::numeric_limits<uint32_t>::max();
+    observation.parent_pose.struct_size = observation.root_pose.struct_size = sizeof(rk_simulation_pose);
+    observation.parent_pose.rotation[3] = observation.root_pose.rotation[3] = 1.0;
+    const auto result = [&]() -> rk_result {
+        nksim_clock clock{};
+        clock.struct_size = sizeof(clock);
+        if (nksim_snapshot_get_clock(snapshot, &clock) != NKSIM_OK) return RK_ERROR_BACKEND;
+        observation.simulation_time = clock.time;
+        observation.step_index = clock.step_index;
+        bool present = false;
+        if (owner != robot_joints_.end()) {
+            uint64_t count = 0;
+            if (nksim_snapshot_get_joint_count(snapshot, &count) != NKSIM_OK) return RK_ERROR_BACKEND;
+            for (uint64_t index = 0; index < count; ++index) {
+                nksim_joint_state state{};
+                state.struct_size = sizeof(state);
+                if (nksim_snapshot_get_joint(snapshot, index, &state) != NKSIM_OK) return RK_ERROR_BACKEND;
+                if (state.joint == owner->joint) { present = true; break; }
+            }
+        }
+        uint64_t count = 0;
+        if (nksim_snapshot_get_body_count(snapshot, &count) != NKSIM_OK) return RK_ERROR_BACKEND;
+        bool have_root = false, have_parent = !present;
+        for (uint64_t index = 0; index < count; ++index) {
+            nksim_body_state state{};
+            state.struct_size = sizeof(state);
+            if (nksim_snapshot_get_body(snapshot, index, &state) != NKSIM_OK) return RK_ERROR_BACKEND;
+            auto copy_pose = [&](rk_simulation_pose &pose) {
+                std::copy_n(state.position, 3, pose.position);
+                std::copy_n(state.rotation, 4, pose.rotation);
+            };
+            if (state.body == robot_base_bodies_[child_robot_index]) {
+                copy_pose(observation.root_pose); have_root = true;
+            }
+            if (present && state.body == owner->parent_body) {
+                copy_pose(observation.parent_pose); have_parent = true;
+            }
+            if (have_root && have_parent) break;
+        }
+        if (!have_root || !have_parent) return RK_ERROR_BACKEND;
+        if (present) {
+            observation.mounted = 1;
+            observation.parent_robot_index = owner->parent_robot_index;
+            observation.child_root_link_index = owner->child_root_link_index;
+            observation.joint = owner->joint;
+            observation.parent_body = owner->parent_body;
+        }
+        return RK_OK;
+    }();
+    if (owned) nksim_snapshot_destroy(owned);
+    return result;
 }
 
 rk_result Simulation::destroy_object_joint(nksim_joint joint) {

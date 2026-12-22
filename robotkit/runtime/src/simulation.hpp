@@ -109,6 +109,8 @@ public:
     rk_result create_robot_body_fixed_follower(nksim_body parent_body,
         uint32_t child_robot_index, uint32_t child_root_link_index, nksim_joint &out_joint);
     rk_result destroy_robot_joint(nksim_joint joint);
+    rk_result observe_robot_mount(uint32_t child_robot_index,
+        rk_simulation_robot_mount_observation &observation) const;
     rk_result get_robot_contacts(rk_robot_runtime runtime,
                                  std::vector<rk_robot_contact> &out,
                                  uint64_t *step_index = nullptr) const;
@@ -155,6 +157,7 @@ private:
      * the next tick, and re-seeds any drive plant from it.
      */
     rk_result set_robot_base_node_pose(uint32_t robot_index, const rk_simulation_pose &pose);
+    rk_result reset_robot_base_pose(uint32_t robot_index, nksim_world world);
     rk_result write_robot_base_node(uint32_t robot_index, const rk_simulation_pose &pose);
     /** Re-seeds a robot's drive plant (pose, heading, tilt). */
     void seed_drive(uint32_t robot_index, const rk_simulation_pose &pose);
