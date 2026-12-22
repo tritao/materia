@@ -121,8 +121,32 @@ SurfaceSpace surface_space(const std::array<float, 16> &view_projection) noexcep
     return result;
 }
 
-// The distance the visible-surface buffer holds where nothing is shown; the shaders compare with a little less.
+// The distance the visible-surface buffer holds where nothing is shown; readers compare with a little less.
 constexpr float no_surface_distance = 1.0e30f;
+constexpr float farthest_surface_distance = 1.0e29f;
+
+/* The world point shown at a pixel (counted from the top left) at a distance; false when the view projection is singular. */
+bool surface_point(const SurfaceSpace &space, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height,
+                   float distance, Vec3 &point) noexcept {
+    const auto &m = space.unproject;
+    const double w = static_cast<double>(m[11]) * distance + m[15];
+    if (w == 0 || !std::isfinite(w)) return false;
+    const double ndc_x = (x + 0.5) / width * 2 - 1, ndc_y = 1 - (y + 0.5) / height * 2;
+    const auto component = [&](int row) {
+        return static_cast<float>(m[row] * ndc_x * w + m[4 + row] * ndc_y * w + static_cast<double>(m[8 + row]) * distance + m[12 + row]);
+    };
+    point = {component(0), component(1), component(2)};
+    return true;
+}
+
+/* A world point's window depth: 0 at the near plane, 1 at the far plane. */
+float window_depth(const std::array<float, 16> &view_projection, const Vec3 &point) noexcept {
+    const auto clip = [&](int row) {
+        return static_cast<double>(view_projection[row]) * point.x + static_cast<double>(view_projection[4 + row]) * point.y +
+               static_cast<double>(view_projection[8 + row]) * point.z + view_projection[12 + row];
+    };
+    return static_cast<float>(clip(2) / clip(3) * 0.5 + 0.5);
+}
 
 struct PickOutputUniformData {
     // x: 1 for the visible-surface buffer; y: double sided; z: 1 and 2 for a cap's steps; w: a cap's plane.
@@ -594,7 +618,7 @@ struct NativeKitGpuExecutor::State {
     nkgpu_sampler surface_sampler{};
     /**
      * This frame's visible-surface buffer is rendered: the part id (pick_color), face (pick_subelement) and
-     * distance along the view direction (pick_depth_value) of the surface each pixel shows. Ambient occlusion samples it; strokes and section contours
+     * distance along the view direction (surface_distances) of the surface each pixel shows. Picking reads it back; ambient occlusion samples it; strokes and section contours
      * take their visibility from it (app/plans/STROKE_VISIBILITY.md).
      */
     bool surface_buffer_ready = false;
@@ -614,7 +638,7 @@ struct NativeKitGpuExecutor::State {
     nkgpu_sampler postprocess_sampler{};
     nkgpu_image pick_color{};
     nkgpu_image pick_subelement{};
-    nkgpu_image pick_depth_value{};
+    nkgpu_image surface_distances{};
     nkgpu_image pick_depth{};
     nkgpu_image default_image{};
     nkgpu_sampler default_sampler{};
@@ -736,8 +760,8 @@ struct NativeKitGpuExecutor::State {
             (void)nkgpu_image_destroy(renderer, pick_color);
         if (renderer.id && pick_subelement.id)
             (void)nkgpu_image_destroy(renderer, pick_subelement);
-        if (renderer.id && pick_depth_value.id)
-            (void)nkgpu_image_destroy(renderer, pick_depth_value);
+        if (renderer.id && surface_distances.id)
+            (void)nkgpu_image_destroy(renderer, surface_distances);
         if (renderer.id && pick_depth.id)
             (void)nkgpu_image_destroy(renderer, pick_depth);
         if (renderer.id && default_image.id)
@@ -798,7 +822,7 @@ struct NativeKitGpuExecutor::State {
         postprocess_sampler = {};
         pick_color = {};
         pick_subelement = {};
-        pick_depth_value = {};
+        surface_distances = {};
         pick_depth = {};
         default_image = {};
         default_sampler = {};
@@ -817,7 +841,7 @@ struct GpuPickRequest::State {
     nkgpu_renderer renderer{};
     nkgpu_readback color_readback{};
     nkgpu_readback subelement_readback{};
-    nkgpu_readback depth_readback{};
+    nkgpu_readback distance_readback{};
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     std::uint32_t x = 0;
@@ -836,8 +860,8 @@ struct GpuPickRequest::State {
             (void)nkgpu_readback_destroy(renderer, color_readback);
         if (subelement_readback.id)
             (void)nkgpu_readback_destroy(renderer, subelement_readback);
-        if (depth_readback.id)
-            (void)nkgpu_readback_destroy(renderer, depth_readback);
+        if (distance_readback.id)
+            (void)nkgpu_readback_destroy(renderer, distance_readback);
     }
 };
 
@@ -1050,7 +1074,7 @@ nkgpu_result apply_stroke_surfaces(StateT &state, const RenderPlan &plan, bool b
                      static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;
     if ((result = nkgpu_apply_image(state.renderer, 0, state.pick_color)) != NKGPU_OK ||
-        (result = nkgpu_apply_image(state.renderer, 1, state.pick_depth_value)) != NKGPU_OK ||
+        (result = nkgpu_apply_image(state.renderer, 1, state.surface_distances)) != NKGPU_OK ||
         (result = nkgpu_apply_image(state.renderer, 2, state.pick_subelement)) != NKGPU_OK ||
         (result = nkgpu_apply_sampler(state.renderer, 0, state.surface_sampler)) != NKGPU_OK)
         return result;
@@ -1431,7 +1455,7 @@ nkgpu_result draw_surfaces(StateT &state, const RenderPlan &plan, const SceneSna
             (result = nkgpu_apply_image(state.renderer, 4, material_gpu->second.images[4])) !=
                 NKGPU_OK ||
             (result = nkgpu_apply_image(state.renderer, 5, lighting_data.ao_params[1] > 0.0f
-                ? state.pick_depth_value : material_gpu->second.images[3])) != NKGPU_OK ||
+                ? state.surface_distances : material_gpu->second.images[3])) != NKGPU_OK ||
             (result = nkgpu_apply_sampler(state.renderer, 1, state.ao_sampler)) != NKGPU_OK ||
             (result = nkgpu_apply_sampler(state.renderer, 0, material_gpu->second.sampler)) !=
                 NKGPU_OK ||
@@ -1591,20 +1615,20 @@ bool ensure_pick_pipeline(StateT &state, GpuExecutionStats &stats, int cap_mode 
 template <class StateT>
 bool ensure_pick_targets(StateT &state, std::uint32_t width, std::uint32_t height,
                          GpuExecutionStats &stats) {
-    if (state.pick_color.id && state.pick_subelement.id && state.pick_depth_value.id &&
+    if (state.pick_color.id && state.pick_subelement.id && state.surface_distances.id &&
         state.pick_width == width && state.pick_height == height)
         return true;
     if (state.pick_color.id)
         (void)nkgpu_image_destroy(state.renderer, state.pick_color);
     if (state.pick_subelement.id)
         (void)nkgpu_image_destroy(state.renderer, state.pick_subelement);
-    if (state.pick_depth_value.id)
-        (void)nkgpu_image_destroy(state.renderer, state.pick_depth_value);
+    if (state.surface_distances.id)
+        (void)nkgpu_image_destroy(state.renderer, state.surface_distances);
     if (state.pick_depth.id)
         (void)nkgpu_image_destroy(state.renderer, state.pick_depth);
     state.pick_color = {};
     state.pick_subelement = {};
-    state.pick_depth_value = {};
+    state.surface_distances = {};
     state.pick_depth = {};
 
     nkgpu_image_desc color{};
@@ -1631,7 +1655,7 @@ bool ensure_pick_targets(StateT &state, std::uint32_t width, std::uint32_t heigh
     nkgpu_image_desc depth_value = color;
     depth_value.format = NKGPU_IMAGEFORMAT_R32F;
     depth_value.usage |= NKGPU_IMAGE_SAMPLED;
-    result = nkgpu_image_create_desc(state.renderer, &depth_value, &state.pick_depth_value);
+    result = nkgpu_image_create_desc(state.renderer, &depth_value, &state.surface_distances);
     if (result != NKGPU_OK) {
         (void)nkgpu_image_destroy(state.renderer, state.pick_color);
         (void)nkgpu_image_destroy(state.renderer, state.pick_subelement);
@@ -1653,10 +1677,10 @@ bool ensure_pick_targets(StateT &state, std::uint32_t width, std::uint32_t heigh
     if (result != NKGPU_OK) {
         (void)nkgpu_image_destroy(state.renderer, state.pick_color);
         (void)nkgpu_image_destroy(state.renderer, state.pick_subelement);
-        (void)nkgpu_image_destroy(state.renderer, state.pick_depth_value);
+        (void)nkgpu_image_destroy(state.renderer, state.surface_distances);
         state.pick_color = {};
         state.pick_subelement = {};
-        state.pick_depth_value = {};
+        state.surface_distances = {};
         return set_failure(state, stats, result);
     }
     state.pick_width = width;
@@ -2927,10 +2951,10 @@ nkgpu_result render_pick_pass(StateT &state, const RenderPlan &plan, const Scene
     pass.colors[1].action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.colors[1].action.store_action = NKGPU_STOREACTION_STORE;
     pass.colors[1].action.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
-    pass.colors[2].image = state.pick_depth_value;
+    pass.colors[2].image = state.surface_distances;
     pass.colors[2].action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.colors[2].action.store_action = NKGPU_STOREACTION_STORE;
-    pass.colors[2].action.clear_color = {visible_surfaces ? no_surface_distance : 1.0f, 0.0f, 0.0f, 0.0f};
+    pass.colors[2].action.clear_color = {no_surface_distance, 0.0f, 0.0f, 0.0f};
     pass.depth_stencil = state.pick_depth;
     pass.depth_stencil_action.load_action = NKGPU_LOADACTION_CLEAR;
     pass.depth_stencil_action.store_action = NKGPU_STOREACTION_STORE;
@@ -3126,38 +3150,17 @@ void set_lighting_camera(LightingUniformData &lighting, const RenderPlan &plan) 
                                       camera.view_direction[2], 0.0f};
 }
 
-bool unproject_pick_pixel(const RenderPlan &plan, std::uint32_t x, std::uint32_t y,
-                          std::uint32_t width, std::uint32_t height, float depth,
-                          Vec3 &world_position) noexcept {
-    if (!width || !height || !std::isfinite(depth))
-        return false;
-    std::array<float, 16> inverse{};
-    if (!invert_matrix(plan.view_projection(), inverse))
-        return false;
-    const std::array<float, 4> clip{
-        (static_cast<float>(x) + 0.5f) / static_cast<float>(width) * 2.0f - 1.0f,
-        1.0f - (static_cast<float>(y) + 0.5f) / static_cast<float>(height) * 2.0f,
-        depth * 2.0f - 1.0f, 1.0f};
-    std::array<float, 4> world{};
-    for (std::size_t row = 0; row < 4; ++row)
-        for (std::size_t column = 0; column < 4; ++column)
-            world[row] += inverse[column * 4 + row] * clip[column];
-    if (std::abs(world[3]) < 1.0e-8f)
-        return false;
-    world_position = {world[0] / world[3], world[1] / world[3], world[2] / world[3]};
-    return true;
-}
-
 void resolve_pick_result(const RenderPlan &plan, const SceneSnapshot &snapshot,
                          std::uint32_t pick_id, std::uint32_t subelement_id, std::uint32_t x,
-                         std::uint32_t y, std::uint32_t width, std::uint32_t height, float depth,
+                         std::uint32_t y, std::uint32_t width, std::uint32_t height, float distance,
                          PickResult &out_result) {
     out_result = {};
     if (pick_id == 0 || pick_id > plan.items().size())
         return;
     out_result = nkscene::pick(plan, snapshot, pick_id - 1, {}, 0.0f);
-    out_result.depth = depth;
-    (void)unproject_pick_pixel(plan, x, y, width, height, depth, out_result.worldPosition);
+    if (distance < farthest_surface_distance &&
+        surface_point(surface_space(plan.view_projection()), x, y, width, height, distance, out_result.worldPosition))
+        out_result.depth = window_depth(plan.view_projection(), out_result.worldPosition);
     if (subelement_id & cap_subelement_tag) { out_result.subelement={subelement_id}; return; }
     if (subelement_id == 0)
         return;
@@ -3714,11 +3717,19 @@ nkgpu_result NativeKitGpuExecutor::capture_depth(const RenderPlan &plan,
 
     const auto pixel_count = static_cast<std::size_t>(width) * height;
     out_depth.resize(pixel_count);
-    result = read_back_pick_image(*state_, state_->pick_depth_value, width, height,
+    result = read_back_pick_image(*state_, state_->surface_distances, width, height,
                                   pixel_count * sizeof(float),
                                   reinterpret_cast<std::uint8_t *>(out_depth.data()));
     if (result != NKGPU_OK)
         out_depth.clear();
+    const auto space = surface_space(plan.view_projection());
+    for (std::size_t index = 0; index < out_depth.size(); ++index) {
+        Vec3 point;
+        const auto x = static_cast<std::uint32_t>(index % width), y = static_cast<std::uint32_t>(index / width);
+        out_depth[index] = out_depth[index] < farthest_surface_distance &&
+                                   surface_point(space, x, y, width, height, out_depth[index], point)
+                               ? window_depth(plan.view_projection(), point) : 1.0f;
+    }
     state_->last_result = result;
     return result;
 }
@@ -3825,9 +3836,9 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
             (void)nkgpu_readback_destroy(request_state.renderer, request_state.subelement_readback);
             request_state.subelement_readback = {};
         }
-        if (request_state.depth_readback.id) {
-            (void)nkgpu_readback_destroy(request_state.renderer, request_state.depth_readback);
-            request_state.depth_readback = {};
+        if (request_state.distance_readback.id) {
+            (void)nkgpu_readback_destroy(request_state.renderer, request_state.distance_readback);
+            request_state.distance_readback = {};
         }
         return request_state.state;
     }
@@ -3855,7 +3866,7 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
     nkgpu_readback_info depth_info{};
     depth_info.struct_size = sizeof(depth_info);
     result =
-        nkgpu_readback_query(request_state.renderer, request_state.depth_readback, &depth_info);
+        nkgpu_readback_query(request_state.renderer, request_state.distance_readback, &depth_info);
     if (result != NKGPU_OK) {
         request_state.state = NKS_RENDER_PICK_FAILED;
         request_state.error = result;
@@ -3894,12 +3905,12 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
         *out_error = request_state.error;
         return request_state.state;
     }
-    float depth = 1.0f;
+    float distance = no_surface_distance;
     read_size = 0;
     result =
-        nkgpu_readback_read(request_state.renderer, request_state.depth_readback,
-                            reinterpret_cast<std::uint8_t *>(&depth), sizeof(depth), &read_size);
-    if (result != NKGPU_OK || read_size < sizeof(depth)) {
+        nkgpu_readback_read(request_state.renderer, request_state.distance_readback,
+                            reinterpret_cast<std::uint8_t *>(&distance), sizeof(distance), &read_size);
+    if (result != NKGPU_OK || read_size < sizeof(distance)) {
         request_state.state = NKS_RENDER_PICK_FAILED;
         request_state.error = result != NKGPU_OK ? result : NKGPU_ERROR_UNKNOWN;
         *out_error = request_state.error;
@@ -3907,13 +3918,13 @@ std::uint32_t NativeKitGpuExecutor::poll_pick_pixel(GpuPickRequest &request,
     }
     (void)nkgpu_readback_destroy(request_state.renderer, request_state.color_readback);
     (void)nkgpu_readback_destroy(request_state.renderer, request_state.subelement_readback);
-    (void)nkgpu_readback_destroy(request_state.renderer, request_state.depth_readback);
+    (void)nkgpu_readback_destroy(request_state.renderer, request_state.distance_readback);
     request_state.color_readback = {};
     request_state.subelement_readback = {};
-    request_state.depth_readback = {};
+    request_state.distance_readback = {};
     resolve_pick_result(current_plan, current_snapshot, decode_pick_id(pixel),
                         (subelement_pixel[3]>0 && subelement_pixel[3]<255 ? cap_subelement_tag | (subelement_pixel[3]-1) : decode_pick_id(subelement_pixel)), request_state.x, request_state.y,
-                        request_state.width, request_state.height, depth, request_state.result);
+                        request_state.width, request_state.height, distance, request_state.result);
     request_state.state = NKS_RENDER_PICK_READY;
     *out_result = request_state.result;
     return request_state.state;
@@ -3991,8 +4002,8 @@ nkgpu_result NativeKitGpuExecutor::begin_pick_pixel(const RenderPlan &plan,
         state_->last_result = result;
         return result;
     }
-    if ((result = begin_pick_readback(*state_, state_->pick_depth_value, x, y,
-                                      request->state_->depth_readback)) != NKGPU_OK) {
+    if ((result = begin_pick_readback(*state_, state_->surface_distances, x, y,
+                                      request->state_->distance_readback)) != NKGPU_OK) {
         (void)nkgpu_readback_destroy(state_->renderer, request->state_->color_readback);
         (void)nkgpu_readback_destroy(state_->renderer, request->state_->subelement_readback);
         request->state_->color_readback = {};

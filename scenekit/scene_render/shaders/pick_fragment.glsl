@@ -10,7 +10,7 @@ uniform vec4 clip_planes[32];
 uniform vec4 clip_plane_count;
 out vec4 fragment_color;
 layout(location=1) out vec4 fragment_subelement;
-layout(location=2) out vec4 fragment_depth;
+layout(location=2) out vec4 fragment_distance;
 uniform vec4 pick_output;
 // Distance along the view direction: dot(xyz, point) + w.
 uniform vec4 surface_axis;
@@ -33,8 +33,6 @@ void main() {
                                float((id >> 8u) & 0xffu) / 255.0,
                                float((id >> 16u) & 0xffu) / 255.0,
                                cap_surface ? (pick_output.w + 1.0) / 255.0 : 1.0);
-    // Picking retains device depth. Ambient occlusion and stroke visibility read the distance along the view direction, in
-    // world units, which keeps its precision when a close camera needs a very small near plane.
-    fragment_depth = vec4(pick_output.x > 0.0 ? dot(surface_axis.xyz, world_position) + surface_axis.w : gl_FragCoord.z,
-                          0.0, 0.0, 0.0);
+    // In world units, unlike device depth, so it keeps its precision when a close camera needs a very small near plane.
+    fragment_distance = vec4(dot(surface_axis.xyz, world_position) + surface_axis.w, 0.0, 0.0, 0.0);
 }

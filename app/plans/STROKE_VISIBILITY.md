@@ -157,7 +157,8 @@ and pipelines are gone; ambient occlusion and the depth rule for transparent par
 the distance (`SurfaceSpace`). The distance is in world units, not device depth, so a very small near plane costs no
 precision. In a parallel view clip-space w is constant, so the old test could tell no distances apart and drew edges hidden
 under another part's border; the regression now runs in both views. GPU time for the house in a 3D view of about 800x820,
-buffer and strokes together: 0.67 ms before, 0.57 ms with a prototype of this.
+buffer and strokes together: 0.67 ms before, 0.58 ms after. Picking reads the same distance: a point worked out from device
+depth drifted off its surface when the camera was far away for its near plane.
 
 **Twice the resolution, measured and not taken:** with four samples of the buffer per pixel the dashes left on the
 enclosure's top frame go away, and so does the need for the sliver rule. It cost about 0.4 ms more in that small view.

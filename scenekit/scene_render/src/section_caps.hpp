@@ -120,7 +120,7 @@ nkgpu_result draw_caps(StateT &state,const RenderPlan &plan,const SceneSnapshot 
                 if((result=nkgpu_apply_uniform_data(state.renderer,0,reinterpret_cast<const std::uint8_t *>(&data),sizeof(data)))!=NKGPU_OK)return result;
                 if((result=nkgpu_apply_uniform_data(state.renderer,3,reinterpret_cast<const std::uint8_t *>(&lighting),sizeof(lighting)))!=NKGPU_OK)return result;
                 for(unsigned i=0;i<5;++i)if((result=nkgpu_apply_image(state.renderer,i,textures.images[i]))!=NKGPU_OK)return result;
-                if((result=nkgpu_apply_image(state.renderer,5,lighting.ao_params[1]>0?state.pick_depth_value:textures.images[3]))!=NKGPU_OK)return result;
+                if((result=nkgpu_apply_image(state.renderer,5,lighting.ao_params[1]>0?state.surface_distances:textures.images[3]))!=NKGPU_OK)return result;
                 if((result=nkgpu_apply_sampler(state.renderer,0,textures.sampler))!=NKGPU_OK)return result;
                 if((result=nkgpu_apply_sampler(state.renderer,1,state.ao_sampler))!=NKGPU_OK)return result;
             }
