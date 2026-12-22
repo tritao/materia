@@ -73,6 +73,16 @@ path for its immutable artifact snapshot. Scalar and text reads avoid temporary
 byte buffers in both paths. See [decoding benchmarks](tests/decoding/README.md) for
 native allocation measurements and the Chrome runner.
 
+Scene artifact schema 51 adds an optional typed `@:wire` `wireCutting` section
+(`materia.project.SceneWireCutting`). Its Mach3 source has four explicitly linear
+axis letters, a declared voltage/power S mapping, configured G4 P units and
+four-axis G54–G59 offsets. Installed guide origins, physical CAD guide seats,
+spring occurrences, nominal rest lengths, wire R(T), supply ratings, independent
+foam heat-transfer coefficients, kerf calibration and assumption flags travel with
+the job. Validation rejects competing manufacturing, mission, sheet, axis or
+digital programs, missing stock/controller references, inconsistent wire offsets
+and a power binding that disagrees with wire resistance.
+
 Scene artifact schema 42 includes optional project runtime settings: a selected job,
 dynamic occurrence IDs and joint motion tracks. Native publishers resolve these
 from source manifests so downloaded artifacts open independently of source files.

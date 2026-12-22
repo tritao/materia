@@ -45,6 +45,12 @@ typedef AssemblySimulationModel = {
   var partLinks:Map<String, AssemblyPartLink>;
   var closureIds:Array<String>;
   var closures:Array<AssemblySimulationClosure>;
+  /**
+   * Each joint's assembly coordinate at the model's zero, in SI units (metres or radians): a robot joint counts from
+   * where the assembly was placed, so an axis coordinate as the machine names it (a program's, a G-code's) is the model
+   * coordinate plus this.
+   */
+  var jointPlacements:Map<String, Float>;
 }
 
 /** Candidate occurrence hulls on opposite sides of a mechanical joint. */
@@ -350,6 +356,7 @@ class AssemblySimulationBridge {
     }]];
     var partLinks = new Map<String, AssemblyPartLink>();
     var offsets = new Map<String, AssemblyFrame>();
+    var jointPlacements = new Map<String, Float>();
     var linkIndexOfPart = new Map<String, Int>();
     for (body in AssemblyBodies.of(definition)) {
       if (free.exists(body.id)) continue;
@@ -538,6 +545,7 @@ class AssemblySimulationBridge {
         scale);
       joint.axis = [edge.axis.x, edge.axis.y, edge.axis.z];
       var factor = edge.type == AssemblyJointType.Prismatic ? scale : 1.0;
+      jointPlacements.set(edge.id, initial * factor);
       joint.limits = new JointLimits(edge.limits.lower == null ? -1e9 : (edge.limits.lower - initial) * factor,
         edge.limits.upper == null ? 1e9 : (edge.limits.upper - initial) * factor,
         edge.limits.velocity == null ? null : edge.limits.velocity * factor,
@@ -871,7 +879,8 @@ class AssemblySimulationBridge {
         contact.repeatability * scale,
         contact.seed,
         contact.driveJoint,
-        contact.homeAfter);
+        contact.homeAfter,
+        contact.limitOnceReferenced == true);
       model.addSwitch(added);
       var sensor = new robotkit.model.Sensor(contact.id, "trip_switch", 0.0, contact.id);
       sensor.frame = frame;
@@ -914,7 +923,8 @@ class AssemblySimulationBridge {
       jointInterfaces: jointInterfaces(definition, model),
       partLinks: partLinks,
       closureIds: closures,
-      closures: closureGeometry
+      closures: closureGeometry,
+      jointPlacements: jointPlacements
     };
   }
 

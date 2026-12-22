@@ -336,6 +336,8 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
   @:id(13) @:optional var driveJoint:String;
   /** Home coordinates that must finish before this switch's coordinate can move. */
   @:id(14) @:optional var homeAfter:Array<String>;
+  /** A home switch that is also its end's limit once its coordinate is referenced (one input for both). */
+  @:id(15) @:optional var limitOnceReferenced:Bool;
 }
 
 /** A connector exported from a member of an assembly definition. */

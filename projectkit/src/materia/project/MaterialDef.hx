@@ -31,6 +31,11 @@ package materia.project;
   @:id(7) @:optional var propertiesAssumed:Null<Bool>;
   /** Dry static friction coefficient against steel. Contacts take the larger of two materials' coefficients. */
   @:id(8) @:optional var friction:Null<Float>;
+  /**
+   * Whether the material carries current in bulk (a metal, painted or anodised included: its bolted joints conduct). A
+   * material that does not say counts as conducting wherever an assembly must be kept apart electrically.
+   */
+  @:id(9) @:optional var conductive:Null<Bool>;
 }
 
 /** Strengths and elastic modulus in MPa. Optional for nonstructural materials. */

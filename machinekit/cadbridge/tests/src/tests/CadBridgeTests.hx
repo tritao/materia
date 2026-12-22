@@ -102,6 +102,7 @@ class CadBridgeTests {
     testSharedChangerLock();
     testTorchBindings();
     testAssemblySimulationBridge();
+    testJointPlacementsAndLimitOnceReferenced();
     testFreePartInertia();
     testAssemblySimulationSubtree();
     testDerivedExternalAxes();
@@ -111,6 +112,96 @@ class CadBridgeTests {
     testWallBridgeAreaNormalAndExclusion();
     testBimFrameHierarchy();
     testBimWallToPatchPlanEndToEnd();
+  }
+
+  static function testJointPlacementsAndLimitOnceReferenced():Void {
+    var frame = AssemblyFrames.identity();
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
+      id: "placement-bridge-test",
+      lengthUnit: "mm",
+      definitions: [{id: "body", connectors: [{name: "a", frame: frame}, {name: "b", frame: frame}]}],
+      occurrences: [
+        {id: "base", definition: "body", initialPose: frame},
+        {id: "slide", definition: "body", initialPose: frame},
+        {id: "arm", definition: "body", initialPose: frame}
+      ],
+      joints: [
+        {
+          id: "x",
+          type: Prismatic,
+          role: Tree,
+          parent: "base",
+          child: "slide",
+          parentConnector: "a",
+          childConnector: "a",
+          axis: {x: 1, y: 0, z: 0},
+          limits: {lower: -50, upper: 250, velocity: 100, effort: 50},
+          defaultValue: 75.0
+        },
+        {
+          id: "theta",
+          type: Revolute,
+          role: Tree,
+          parent: "slide",
+          child: "arm",
+          parentConnector: "b",
+          childConnector: "a",
+          axis: {x: 0, y: 0, z: 1},
+          limits: {lower: -1.5, upper: 1.5, velocity: 2.0, effort: 10},
+          defaultValue: 0.4
+        }
+      ],
+      switches: [{
+        id: "x-home",
+        joint: "x",
+        part: "base",
+        connector: "b",
+        trigger: "slide",
+        triggerConnector: "b",
+        role: "home",
+        side: -1,
+        trip: -45.0,
+        hysteresis: 0.5,
+        repeatability: 0.05,
+        seed: 11,
+        limitOnceReferenced: true
+      }]
+    };
+    var vertices = Bytes.alloc(4 * 24);
+    var points = [0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 0.0, 10.0];
+    for (index in 0...points.length) vertices.setDouble(index * 8, points[index]);
+    var parts = AssemblyPhysicalPartView.fromSceneArtifact({
+      metresPerUnit: 0.001,
+      lengthUnit: "mm",
+      parts: [{
+        id: "body",
+        name: "body",
+        red: 0.5,
+        green: 0.5,
+        blue: 0.5,
+        materialId: "machined-steel",
+        materialDensity: 7850.0,
+        volume: 1000000.0,
+        centerOfMass: [0.0, 0.0, 0.0],
+        inertia: [10000000000.0, 0, 0, 0, 10000000000.0, 0, 0, 0, 10000000000.0],
+        vertexCount: 4,
+        indexCount: 0,
+        vertices: vertices,
+        normals: Bytes.alloc(4 * 24),
+        indices: Bytes.alloc(0),
+        faceRanges: []
+      }]
+    });
+    var converted = AssemblySimulationBridge.toRobotModel(definition, parts);
+    var xPlacement = converted.jointPlacements.get("x");
+    var thetaPlacement = converted.jointPlacements.get("theta");
+    check(xPlacement != null && Math.abs(xPlacement - 0.075) < 1e-12,
+      "prismatic jointPlacement is placed defaultValue scaled to metres");
+    check(thetaPlacement != null && Math.abs(thetaPlacement - 0.4) < 1e-12,
+      "revolute jointPlacement preserves radians without length scaling");
+    check(converted.model.switches.length == 1 && converted.model.switches[0].limitOnceReferenced == true,
+      "AssemblySwitch.limitOnceReferenced propagates to RobotModel JointSwitch");
   }
 
   static function testFreePartInertia():Void {

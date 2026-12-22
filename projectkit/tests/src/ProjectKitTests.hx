@@ -3002,6 +3002,7 @@ class ProjectKitTests {
     machineMetadata();
     machining();
     printing();
+    assertions += SceneWireCuttingTests.run();
     mobileBase();
     toolChangerMission();
     perControllerPrograms();
@@ -3009,6 +3010,81 @@ class ProjectKitTests {
     bodies();
     check(MaterialLibrary.require("steel-c45").physical.density == 7850, "steel density");
     check(MaterialLibrary.fromSpec("steel C45") == "steel-c45", "material lookup");
+    check(MaterialLibrary.require("steel-c45").physical.conductive == true
+      && !MaterialLibrary.isInsulator(MaterialLibrary.require("steel-c45")), "steel conducts");
+    check(MaterialLibrary.require("copper").physical.density == 8960
+      && MaterialLibrary.require("copper").physical.conductive == true, "copper conducts");
+    check(MaterialLibrary.require("neutral").physical.conductive == null
+      && !MaterialLibrary.isInsulator(MaterialLibrary.require("neutral")),
+      "unspecified material counts as conducting");
+    for (id in ["phenolic", "ptfe", "eps", "xps", "rubber"]) {
+      var mat = MaterialLibrary.require(id);
+      check(mat.physical.conductive == false && MaterialLibrary.isInsulator(mat), '$id is an insulator');
+    }
+    check(MaterialLibrary.require("eps").physical.density == 20
+      && MaterialLibrary.require("xps").physical.density == 35,
+      "EPS and XPS nominal foam densities");
+    check(MaterialLibrary.fromSpec("EPS") == "eps" && MaterialLibrary.fromSpec("XPS") == "xps"
+      && MaterialLibrary.fromSpec("phenolic laminate") == "phenolic" && MaterialLibrary.fromSpec("PTFE") == "ptfe",
+      "foam and insulator spec lookups");
+    var foamEncoded = JsonWire.encode([MaterialLibrary.require("eps"), MaterialLibrary.require("copper")]);
+    var foamDecoded:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(foamEncoded) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
+    check(foamDecoded.length == 2 && foamDecoded[0].physical.conductive == false
+      && foamDecoded[1].physical.conductive == true, "material conductive flag survives typed wire round trip");
+    // Home switch limitOnceReferenced validation, codec round trip, and flattening.
+    var switchFrame = AssemblyFrames.identity();
+    var switchAssembly:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "home-limit-test",
+      lengthUnit: "mm",
+      definitions: [{id: "part", connectors: [{name: "a", frame: switchFrame}, {name: "b", frame: switchFrame}]}],
+      occurrences: [
+        {id: "base", definition: "part", initialPose: switchFrame},
+        {id: "carriage", definition: "part", initialPose: switchFrame}
+      ],
+      joints: [{
+        id: "x",
+        type: Prismatic,
+        role: Tree,
+        parent: "base",
+        child: "carriage",
+        parentConnector: "a",
+        childConnector: "a",
+        axis: {x: 1, y: 0, z: 0},
+        limits: {lower: 0, upper: 100, velocity: null, effort: null},
+        defaultValue: 0
+      }],
+      switches: [{
+        id: "x-home",
+        joint: "x",
+        part: "base",
+        connector: "b",
+        trigger: "carriage",
+        triggerConnector: "b",
+        role: "home",
+        side: -1,
+        trip: 0.0,
+        hysteresis: 0.5,
+        repeatability: 0.05,
+        seed: 7,
+        limitOnceReferenced: true
+      }]
+    };
+    var decodedSwitchAssembly = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(switchAssembly));
+    var decodedSwitches = decodedSwitchAssembly.switches;
+    check(decodedSwitches != null && decodedSwitches.length == 1 && decodedSwitches[0].limitOnceReferenced == true,
+      "limitOnceReferenced survives AssemblyDefinitionCodec round trip");
+    var flatSwitchAssembly = AssemblyDefinitionFlattener.flatten(decodedSwitchAssembly);
+    var flatSwitches = flatSwitchAssembly.switches;
+    check(flatSwitches != null && flatSwitches.length == 1 && flatSwitches[0].limitOnceReferenced == true,
+      "limitOnceReferenced survives AssemblyDefinitionFlattener");
+    var badSwitchAssembly = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(switchAssembly));
+    if (badSwitchAssembly.switches != null) badSwitchAssembly.switches[0].role = "limit";
+    rejects(() -> AssemblyDefinitionCodec.validate(badSwitchAssembly),
+      "non-home switch cannot declare limitOnceReferenced");
     rejects(() -> MaterialLibrary.require("unknown"), "unknown material");
     var custom:MaterialDef = {
       id: "custom-bronze",

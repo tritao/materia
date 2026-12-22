@@ -19,11 +19,12 @@ class MaterialLibrary {
       roughness:Float,
       density:Float,
       spec:String,
-      friction:Float = 0.5):MaterialDef return {
+      friction:Float = 0.5,
+      conductive:Null<Bool> = null):MaterialDef return {
         id: id,
         name: name,
         visual: {baseColor: color, metallic: metallic, roughness: roughness},
-        physical: {density: density, spec: spec, friction: friction}
+        physical: {density: density, spec: spec, friction: friction, conductive: conductive}
       };
 
   /**
@@ -38,7 +39,8 @@ class MaterialLibrary {
       0.65,
       1000,
       "unspecified",
-      0.5),
+      0.5,
+      null),
     material("painted",
       "Painted steel",
       [0.24, 0.34, 0.43],
@@ -46,7 +48,8 @@ class MaterialLibrary {
       0.48,
       7850,
       "painted steel",
-      0.5),
+      0.5,
+      true),
     material("machined-steel",
       "Machined steel",
       [0.77, 0.78, 0.79],
@@ -54,7 +57,8 @@ class MaterialLibrary {
       0.34,
       7850,
       "steel",
-      0.6),
+      0.6,
+      true),
     material("steel-c45",
       "C45 steel",
       [0.77, 0.78, 0.79],
@@ -62,7 +66,8 @@ class MaterialLibrary {
       0.34,
       7850,
       "steel C45",
-      0.6),
+      0.6,
+      true),
     material("steel-8",
       "Class 8 steel",
       [0.77, 0.78, 0.79],
@@ -70,7 +75,8 @@ class MaterialLibrary {
       0.34,
       7850,
       "steel 8",
-      0.6),
+      0.6,
+      true),
     material("steel-8-8",
       "Class 8.8 steel",
       [0.77, 0.78, 0.79],
@@ -78,7 +84,8 @@ class MaterialLibrary {
       0.34,
       7850,
       "steel 8.8",
-      0.6),
+      0.6,
+      true),
     material("steel-10-9",
       "Class 10.9 steel",
       [0.77, 0.78, 0.79],
@@ -86,7 +93,8 @@ class MaterialLibrary {
       0.34,
       7850,
       "steel 10.9",
-      0.6),
+      0.6,
+      true),
     material("stainless-a2-70",
       "A2-70 stainless steel",
       [0.79, 0.79, 0.78],
@@ -94,7 +102,8 @@ class MaterialLibrary {
       0.32,
       7900,
       "stainless A2-70",
-      0.6),
+      0.6,
+      true),
     material("steel-12-9",
       "Class 12.9 steel",
       [0.18, 0.19, 0.20],
@@ -102,7 +111,8 @@ class MaterialLibrary {
       0.52,
       7850,
       "steel 12.9",
-      0.6),
+      0.6,
+      true),
     material("black-oxide",
       "Black oxide steel",
       [0.18, 0.19, 0.20],
@@ -110,7 +120,8 @@ class MaterialLibrary {
       0.52,
       7850,
       "steel 12.9",
-      0.6),
+      0.6,
+      true),
     material("bearing-steel",
       "Bearing steel",
       [0.79, 0.80, 0.81],
@@ -118,7 +129,8 @@ class MaterialLibrary {
       0.30,
       7810,
       "bearing steel",
-      0.6),
+      0.6,
+      true),
     aluminium6061(),
     material("rubber",
       "Rubber",
@@ -127,7 +139,8 @@ class MaterialLibrary {
       0.90,
       1100,
       "rubber",
-      1.0),
+      1.0,
+      false),
     material("nitrile-rubber",
       "Nitrile rubber",
       [0.10, 0.10, 0.11],
@@ -135,9 +148,10 @@ class MaterialLibrary {
       0.90,
       1100,
       "nitrile rubber NBR",
-      1.0),
+      1.0,
+      false),
     // Nominal planning density; print-lot properties must be supplied for production validation.
-    material("pa12-nylon", "PA12 nylon (nominal)", [0.68, 0.69, 0.71], 0.0, 0.85, 1000, "PA12 nylon", 0.35),
+    material("pa12-nylon", "PA12 nylon (nominal)", [0.68, 0.69, 0.71], 0.0, 0.85, 1000, "PA12 nylon", 0.35, false),
     material("plastic",
       "Engineering plastic",
       [0.28, 0.30, 0.32],
@@ -145,83 +159,104 @@ class MaterialLibrary {
       0.55,
       1200,
       "plastic",
-      0.35),
+      0.35,
+      false),
     // Moulded operator controls (buttons, knobs, caps): the colour a panel shows. Nominal ABS density.
-    material("abs-black", "ABS, black", [0.07, 0.07, 0.08], 0.0, 0.45, 1050, "ABS black"),
+    material("abs-black", "ABS, black", [0.07, 0.07, 0.08], 0.0, 0.45, 1050, "ABS black", 0.35, false),
     material("abs-white",
       "ABS, white",
       [0.86, 0.86, 0.84],
       0.0,
       0.40,
       1050,
-      "ABS white"),
+      "ABS white",
+      0.35,
+      false),
     material("abs-red",
       "ABS, signal red",
       [0.78, 0.07, 0.06],
       0.0,
       0.32,
       1050,
-      "ABS red"),
+      "ABS red",
+      0.35,
+      false),
     material("abs-green",
       "ABS, signal green",
       [0.07, 0.52, 0.20],
       0.0,
       0.35,
       1050,
-      "ABS green"),
+      "ABS green",
+      0.35,
+      false),
     material("abs-yellow",
       "ABS, signal yellow",
       [0.95, 0.74, 0.06],
       0.0,
       0.35,
       1050,
-      "ABS yellow"),
+      "ABS yellow",
+      0.35,
+      false),
     material("abs-blue",
       "ABS, signal blue",
       [0.10, 0.28, 0.68],
       0.0,
       0.35,
       1050,
-      "ABS blue"),
+      "ABS blue",
+      0.35,
+      false),
     material("abs-grey",
       "ABS, mid grey",
       [0.38, 0.39, 0.41],
       0.0,
       0.45,
       1050,
-      "ABS grey"),
+      "ABS grey",
+      0.35,
+      false),
     material("pcb-blue",
       "FR-4 circuit board, blue",
       [0.06, 0.22, 0.56],
       0.0,
       0.42,
       1850,
-      "FR4 PCB blue"),
+      "FR4 PCB blue",
+      0.35,
+      false),
     material("polyimide",
       "Polyimide film (flex circuit)",
       [0.80, 0.46, 0.08],
       0.0,
       0.35,
       1420,
-      "polyimide film"),
+      "polyimide film",
+      0.35,
+      false),
     material("fr4-pcb",
       "FR-4 circuit board, green",
       [0.04, 0.33, 0.17],
       0.0,
       0.42,
       1850,
-      "FR4 PCB"),
+      "FR4 PCB",
+      0.35,
+      false),
     // Housings of purchased electrical devices (DIN-rail modules, drives, controller cabinets): what is seen and what
     // the BOM names. Their mass comes from an assumed effective density, not this density (machinekit EffectiveDensities).
     material("device-housing",
-      "Device housing, light grey", [0.80, 0.80, 0.78], 0.0, 0.55, 1200, "device housing"),
+      "Device housing, light grey", [0.80, 0.80, 0.78], 0.0, 0.55, 1200, "device housing", 0.35, false),
     material("device-housing-dark",
       "Device housing, dark grey",
       [0.20, 0.21, 0.22],
       0.0,
       0.50,
       1200,
-      "device housing dark"),
+      "device housing dark",
+      0.35,
+      false),
     polycarbonate(),
     material("polyurethane",
       "Polyurethane",
@@ -230,7 +265,8 @@ class MaterialLibrary {
       0.65,
       1200,
       "polyurethane PU",
-      0.8),
+      0.8,
+      false),
     routerMaterial("plywood-birch",
       "Birch plywood",
       680,
@@ -257,7 +293,9 @@ class MaterialLibrary {
       1.0,
       0.35,
       14500,
-      "carbide"),
+      "carbide",
+      0.5,
+      true),
     material("cast-iron",
       "Cast iron",
       [0.58, 0.59, 0.60],
@@ -265,7 +303,8 @@ class MaterialLibrary {
       0.55,
       7200,
       "cast iron",
-      0.4),
+      0.4,
+      true),
     material("bronze",
       "Bronze",
       [0.80, 0.60, 0.38],
@@ -273,7 +312,8 @@ class MaterialLibrary {
       0.38,
       8800,
       "bronze",
-      0.35),
+      0.35,
+      true),
     material("brass",
       "Brass",
       [0.92, 0.82, 0.55],
@@ -281,7 +321,17 @@ class MaterialLibrary {
       0.34,
       8500,
       "brass",
-      0.35),
+      0.35,
+      true),
+    material("copper",
+      "Copper",
+      [0.88, 0.56, 0.38],
+      1.0,
+      0.32,
+      8960,
+      "copper",
+      0.35,
+      true),
     material("spring-steel",
       "Spring steel",
       [0.72, 0.73, 0.75],
@@ -289,39 +339,88 @@ class MaterialLibrary {
       0.38,
       7850,
       "spring steel",
-      0.6),
+      0.6,
+      true),
+    // Insulators that keep a live part off a machine's frame (a hot wire's comb): densities are typical, assumed.
+    material("phenolic",
+      "Phenolic laminate",
+      [0.45, 0.30, 0.18],
+      0.0,
+      0.6,
+      1350,
+      "phenolic laminate",
+      0.35,
+      false),
+    material("ptfe",
+      "PTFE",
+      [0.93, 0.93, 0.91],
+      0.0,
+      0.5,
+      2200,
+      "PTFE",
+      0.1,
+      false),
+    // Foams a hot wire cuts: nominal densities of common grades, assumed; their melt properties come with the kerf model.
+    material("eps",
+      "Expanded polystyrene (EPS)",
+      [0.95, 0.95, 0.93],
+      0.0,
+      0.95,
+      20,
+      "EPS",
+      0.35,
+      false),
+    material("xps",
+      "Extruded polystyrene (XPS)",
+      [0.55, 0.75, 0.92],
+      0.0,
+      0.85,
+      35,
+      "XPS",
+      0.35,
+      false),
     sheetSteel(),
     sheetAluminium(),
     enclosureMaterial("compact-laminate",
       "Compact laminate",
-      1400),
+      1400,
+      false),
     enclosureMaterial("grp",
       "Glass reinforced plastic",
-      1800),
+      1800,
+      false),
     enclosureMaterial("pp",
       "Polypropylene",
-      900),
+      900,
+      false),
     enclosureMaterial("hdpe",
       "HDPE",
-      950),
+      950,
+      false),
     enclosureMaterial("uhmw-pe",
       "UHMW polyethylene",
-      930),
+      930,
+      false),
     enclosureMaterial("fr-acm",
       "FR aluminium composite panel",
-      1800),
+      1800,
+      true),
     enclosureMaterial("al-honeycomb",
       "Aluminium honeycomb panel",
-      200),
+      200,
+      true),
     enclosureMaterial("insulated-sandwich",
       "Insulated sandwich panel",
-      100),
+      100,
+      false),
     enclosureMaterial("stainless-sheet",
       "Stainless sheet",
-      7900),
+      7900,
+      true),
     enclosureMaterial("panel-adhesive",
       "Panel adhesive",
-      1200)
+      1200,
+      false)
   ];
 
   static function routerMaterial(id:String,
@@ -333,7 +432,7 @@ class MaterialLibrary {
       high:Float):MaterialDef {
     var spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
     var friction = id == "acrylic" ? 0.35 : 0.45;
-    var result = material(id, name, [0.70, 0.55, 0.34], 0, 0.72, density, spec, friction);
+    var result = material(id, name, [0.70, 0.55, 0.34], 0, 0.72, density, spec, friction, false);
     result.routerCutting = {
       assumed: true,
       specificEnergyJPerMm3: energy,
@@ -353,7 +452,8 @@ class MaterialLibrary {
 
   /** Clear viewing sheet; visual opacity does not change physical material properties. */
   static function polycarbonate():MaterialDef {
-    var result = material("polycarbonate", "Polycarbonate", [0.58, 0.74, 0.79], 0, 0.2, 1200, "polycarbonate", 0.35);
+    var result = material("polycarbonate", "Polycarbonate", [0.58, 0.74, 0.79], 0, 0.2, 1200, "polycarbonate", 0.35,
+      false);
     result.visual.alpha = 0.18;
     return result;
   }
@@ -367,21 +467,23 @@ class MaterialLibrary {
       0.42,
       2700,
       "aluminium 6061",
-      0.6);
+      0.6,
+      true);
     result.machining = {specificCuttingForce: 800};
     return result;
   }
 
   /** Planning densities only. IDs imply no chemical, fire or impact qualification. */
-  static function enclosureMaterial(id:String, name:String, density:Float):MaterialDef {
-    var result = material(id, name + " (assumed)", [0.65, 0.68, 0.70], 0, 0.6, density, name);
+  static function enclosureMaterial(id:String, name:String, density:Float, conductive:Bool):MaterialDef {
+    var result = material(id, name + " (assumed)", [0.65, 0.68, 0.70], 0, 0.6, density, name, 0.5, conductive);
     result.physical.propertiesAssumed = true;
     return result;
   }
 
   /** Display/BOM assumptions only; supplier lot data belongs in tooling stock records. */
   static function toolingEPS():MaterialDef {
-    var result = material("tooling-eps", "EPS tooling (nominal)", [0.93, 0.94, 0.95], 0, 0.95, 20, "EPS tooling");
+    var result = material("tooling-eps", "EPS tooling (nominal)", [0.93, 0.94, 0.95], 0, 0.95, 20, "EPS tooling", 0.5,
+      false);
     result.physical.propertiesAssumed = true;
     return result;
   }
@@ -392,7 +494,9 @@ class MaterialLibrary {
       0,
       0.65,
       650,
-      "coated particleboard");
+      "coated particleboard",
+      0.5,
+      false);
     result.physical.propertiesAssumed = true;
     return result;
   }
@@ -405,7 +509,9 @@ class MaterialLibrary {
       0.0,
       0.9,
       1800,
-      "replication compound (assumed)");
+      "replication compound (assumed)",
+      0.5,
+      false);
     result.physical.youngsModulusPa = 4e9;
     result.physical.propertiesAssumed = true;
     return result;
@@ -414,7 +520,8 @@ class MaterialLibrary {
   /** Assumed epoxy-granite bulk inputs, for checks that explicitly consume them.
       eta=0.02 uses an assumed cast-iron reference eta=0.0025 (8x); not a modal result. */
   static function mineralCast():MaterialDef {
-    var result = material("mineral-cast", "Mineral cast", [0.16, 0.17, 0.18], 0.0, 0.95, 2400, "mineral cast");
+    var result = material("mineral-cast", "Mineral cast", [0.16, 0.17, 0.18], 0.0, 0.95, 2400, "mineral cast", 0.5,
+      false);
     result.physical.youngsModulusPa = 35e9;
     result.physical.dampingLossFactor = 0.02;
     result.physical.thermalExpansionPerK = 14e-6;
@@ -426,7 +533,7 @@ class MaterialLibrary {
   /** Plan material A. Mechanical values and development defaults are assumed, not lot certificates. */
   static function sheetSteel():MaterialDef {
     var result = material("mild-steel", "Mild steel sheet", [0.77, 0.78, 0.79], 1.0, 0.34, 7850, "mild steel sheet",
-      0.6);
+      0.6, true);
     result.mechanical = {uts: 400, yield: 250, youngs: 205000};
     result.sheet = {
       kFactorTable: [{ratio: 0, k: 0.30}, {ratio: 1, k: 0.38}, {ratio: 3, k: 0.45}],
@@ -446,7 +553,8 @@ class MaterialLibrary {
       0.38,
       2680,
       "aluminium 5052-H32 sheet",
-      0.6);
+      0.6,
+      true);
     result.mechanical = {uts: 228, yield: 193, youngs: 70000};
     result.sheet = {
       kFactorTable: [{ratio: 0, k: 0.33}, {ratio: 1, k: 0.40}, {ratio: 3, k: 0.45}],
@@ -483,6 +591,9 @@ class MaterialLibrary {
     var value = item.physical.friction;
     return value != null ? value : 0.5;
   }
+
+  /** Whether the material is declared electrically insulating; unspecified materials count as conducting. */
+  public static function isInsulator(item:MaterialDef):Bool return item.physical.conductive == false;
 
   public static function specs():Array<String> {
     var result:Array<String> = [];

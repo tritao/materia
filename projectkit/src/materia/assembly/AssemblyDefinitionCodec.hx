@@ -359,6 +359,9 @@ class AssemblyDefinitionCodec {
     for (contact in switches) {
       var dependencies = contact.homeAfter == null ? [] : contact.homeAfter;
       if (contact.role != "home" && dependencies.length > 0) throw "Only home switches may declare homing dependencies";
+      if (contact.role != "home"
+        && contact.limitOnceReferenced == true)
+        throw 'Switch "${contact.id}" is a limit once referenced but not a home';
       if (contact.role != "home") continue;
       var seenDependencies = new Map<String, Bool>();
       for (id in dependencies) {

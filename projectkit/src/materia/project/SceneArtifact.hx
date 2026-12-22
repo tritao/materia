@@ -29,6 +29,8 @@ import materia.project.SceneArtifactSheet;
 import materia.project.SceneArtifactSuction;
 import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.SceneBending;
+import materia.project.SceneWireCutting;
+import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import spatialkit.LengthUnit;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
@@ -119,6 +121,8 @@ typedef SceneArtifactData = {
   @:optional var project:SceneArtifactProject;
   /** A print job the generator made for its own printer; see SceneArtifactPrinting. */
   @:optional var printing:SceneArtifactPrinting;
+  /** Four-axis sensorless hot-wire process; exclusive execution ownership. */
+  @:optional var wireCutting:SceneWireCutting;
 }
 
 typedef SceneArtifactCellController = {
@@ -1021,8 +1025,8 @@ typedef SceneArtifactMachining = {
  * The controller generates at most `stepTickHz` step edges a second per channel. Driver
  * microstepping and input-rate limits belong to the machine's actuators; binding combines them.
  */
-typedef SceneArtifactController = {
-  var stepTickHz:Int;
+@:wire typedef SceneArtifactController = {
+  @:id(1) var stepTickHz:Int;
 }
 
 /** One tool of a machining job's tool table; see SceneArtifactMachining. */
@@ -1121,7 +1125,7 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline var VERSION:Int = 50;
+  public static inline var VERSION:Int = 51;
   public static inline var MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
@@ -1208,10 +1212,15 @@ class SceneArtifact {
     if (sheets.length > 2000000) throw "Scene artifact sheet stock is too large";
     var printing = data.printing == null ? Bytes.alloc(0) : json(data.printing);
     if (printing.length > 40000000) throw "Scene artifact print job is too large";
+    var authoredWireCutting = data.wireCutting;
+    var wireCutting = authoredWireCutting == null
+      ? Bytes.alloc(0) : text(SceneWireCuttingCodec.encode(authoredWireCutting));
+    if (wireCutting.length > 8000000) throw "Scene artifact wire-cutting job is too large";
     var length = 40 + presentation.length + unitText.length + assemblyDefinition.length + assemblyState.length
       + recipeDocument.length + recipeDiagnostics.length + 4 + machining.length + 4 + mobileBase.length
       + 4 + mission.length + 4 + robotTools.length + 4 + robotSensors.length + 4 + machineMotion.length
-      + 4 + controllers.length + 4 + signals.length + 4 + project.length + 4 + sheets.length + 4 + printing.length + 4;
+      + 4 + controllers.length + 4 + signals.length + 4 + project.length + 4 + sheets.length + 4 + printing.length + 4
+      + wireCutting.length + 4;
     for (part in data.parts) {
       validatePart(part, true);
       var id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
@@ -1397,6 +1406,9 @@ class SceneArtifact {
     offset = putInt(result, offset, printing.length);
     result.blit(offset, printing, 0, printing.length);
     offset += printing.length;
+    offset = putInt(result, offset, wireCutting.length);
+    result.blit(offset, wireCutting, 0, wireCutting.length);
+    offset += wireCutting.length;
     if (offset != result.length) throw "Scene artifact size mismatch";
     return result;
   }
@@ -1538,7 +1550,8 @@ class SceneArtifact {
     if (guard != null) {
       if (motion.program != null || motion.digitalProgram != null
         || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null || data.printing != null
-        || data.missions != null) throw "Enclosure guard currently requires exclusive hobber/door execution ownership";
+        || data.wireCutting != null || data.missions != null)
+        throw "Enclosure guard currently requires exclusive hobber/door execution ownership";
       if (joints.indexOf(guard.doorJoint) < 0
         || guard.spindleJoints == null || guard.axisJoints == null || guard.spindleJoints.length == 0
         || guard.axisJoints.length == 0) throw "Enclosure guard needs a door, spindle and axis bindings";
@@ -1574,7 +1587,8 @@ class SceneArtifact {
         || hobbing.handling == null)) throw "Unified hobbing scenarios require a guard and handling configuration";
       if (motion.program != null || motion.digitalProgram != null
         || motion.pressBrake != null || motion.virtualDevice == true || data.machining != null
-        || data.printing != null || data.missions != null) throw "Hobbing requires exclusive machine-program ownership";
+        || data.printing != null || data.wireCutting != null
+        || data.missions != null) throw "Hobbing requires exclusive machine-program ownership";
       if (hobbing.axes == null || hobbing.axes.length != 6
         || occurrences.indexOf(hobbing.stock) < 0) throw "Hobbing needs six joints and a stock occurrence";
       for (i in 0...6) if (joints.indexOf(hobbing.axes[i]) < 0
@@ -1856,6 +1870,14 @@ class SceneArtifact {
       == program.controllerId) throw "Scene artifact CNC job and mission need distinct controller owners";
     if (data.printing != null && (data.machining != null
       || missions != null)) throw "Scene artifact cannot combine a print job with machining or a mission";
+    if (data.wireCutting != null) {
+      var motion = data.machineMotion;
+      if (data.machining != null || data.printing != null || missions != null || data.sheets != null
+        || (motion != null && (motion.program != null || motion.digitalProgram != null || motion.pressBrake != null
+        || motion.hobbing != null || motion.enclosureGuard != null)))
+        throw "Scene artifact wire cutting needs exclusive execution ownership";
+      SceneWireCuttingCodec.validate(data.wireCutting, data);
+    }
     if (data.printing != null) validatePrinting(data.printing, data);
     if (data.machining != null) validateMachining(data.machining, ids, data.assemblyDefinition);
     if (data.mobileBase != null) validateMobileBase(data.mobileBase, data.assemblyDefinition);
@@ -5020,6 +5042,10 @@ private class SceneArtifactReader {
     if (printingLength < 0 || printingLength > 40000000) throw "Scene artifact print job is too large";
     if (printingLength > 0) printing =
       @:privateAccess SceneArtifact.decodePrinting(SceneArtifact.parseJson(readString(printingLength)));
+    var wireCutting:Null<SceneWireCutting> = null;
+    var wireCuttingLength = readInt();
+    if (wireCuttingLength < 0 || wireCuttingLength > 8000000) throw "Scene artifact wire-cutting job is too large";
+    if (wireCuttingLength > 0) wireCutting = SceneWireCuttingCodec.decode(readString(wireCuttingLength));
     if (offset != source.length) throw "Scene artifact contains trailing data";
     var result:SceneArtifactData = {
       metresPerUnit: metresPerUnit,
@@ -5040,7 +5066,8 @@ private class SceneArtifactReader {
       signals: signals,
       project: project,
       sheets: sheets,
-      printing: printing
+      printing: printing,
+      wireCutting: wireCutting
     };
     @:privateAccess SceneArtifact.validateHeader(result);
     return result;
