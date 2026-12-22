@@ -6053,6 +6053,39 @@
      ]
     },
     {
+     "name": "CoordinatedShaping",
+     "kind": "typedef",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramShaping.hx",
+     "fields": [
+      {
+       "name": "delay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deviation",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "impulses",
+       "kind": "var",
+       "signature": ":Null<Array<ShaperImpulses>>"
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Null<Array<Null<ShaperImpulses>>>"
+      },
+      {
+       "name": "tail",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Coordinated per-joint input shaping state derived from an exact affine tool-point map."
+    },
+    {
      "name": "CouplingProjection",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/CouplingProjection.hx",
@@ -11262,10 +11295,16 @@
        "final": true
       },
       {
+       "name": "timingSections",
+       "kind": "method",
+       "signature": "(path:PosePath):Array<{offset:Float, path:PosePath}>",
+       "static": true,
+       "doc": "Split a path at authored task-velocity discontinuities, preserving section distances."
+      },
+      {
        "name": "shapeJoints",
        "kind": "method",
-       "signature": "(shapers:Null<Array<Null<InputShaper>>>):Void",
-       "doc": "Shapes the motion of the joints that have a shaper (`shapers`, one entry per joint in joint order, null for a joint\nthat is not shaped): each path's motion is convolved with the shaper's impulses, which keeps the carriage from\nringing at the machine's resonance. A joint without a shaper (the other axis, the extruder) is delayed by the same\naverage, so everything stays in step, and the path's events with it. Joints that follow others are shaped through\ntheir leaders. Shaping is only meaningful where a joint's motion is the tool's (Cartesian axes): the task-space\ncheck allows the shaped tool the spread that the impulses can open between the motion and its delayed copy."
+       "signature": "(shapers:Null<Array<Null<InputShaper>>>):Void"
       },
       {
        "name": "withJointPathPlanner",
@@ -11306,14 +11345,232 @@
        "name": "restartPublished",
        "kind": "method",
        "signature": "(sources:Array<ExecutionPlan>, sourceNs:std.Int64, settings:PublishedPathClockSettings, id:std.Int64):Null<ExecutionPlan>",
+       "doc": "Normal-planner rest start of retained materialized publications."
+      }
+     ]
+    },
+    {
+     "name": "ProgramJointMoves",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramJointMoves.hx",
+     "doc": "Joint-space move resolution, free moves, planned routes, and fly-by chaining for `ProgramCompiler`.",
+     "fields": [
+      {
+       "name": "publishedJointScale",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>, active:Array<Bool>):Float",
+       "static": true
+      },
+      {
+       "name": "pathActiveJoints",
+       "kind": "method",
+       "signature": "(path:Array<Array<Float>>):Array<Bool>",
+       "static": true
+      },
+      {
+       "name": "freeMove",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, from:Array<Float>, to:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>):Trajectory",
+       "static": true,
+       "doc": "Ruckig keeps its normal geometry/synchronization. Uniform derivative\nscaling reserves the complete published/rest-start chain before generation."
+      },
+      {
+       "name": "generateEntry",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, from:Array<Float>, to:Array<Float>):Trajectory",
+       "static": true,
+       "doc": "The stopped joint transition used for free path entry/exit checks.\nCaller owns and must dispose the returned trajectory."
+      },
+      {
+       "name": "positionBounds",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, count:Int, upper:Bool):Array<Float>",
+       "static": true,
+       "doc": "The lower (or upper) position bound each joint is claimed to keep to, unbounded where none is claimed."
+      },
+      {
+       "name": "plannedMove",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, from:Array<Float>, to:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>, index:Int):Trajectory",
+       "static": true,
+       "doc": "A planned joint move (COLLISION.md CL7): the motion planner's waypoints,\neach edge timed rest to rest with phase synchronization, so the timed path\nruns along the straight edges that were checked. Validation (CL4b) then\nchecks the whole motion again."
+      },
+      {
+       "name": "flyByChainEnd",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, program:MotionProgram, index:Int):Int",
+       "static": true,
+       "doc": "The last op of the planned joint moves joined by fly-bys from `index`, or `index` when none can fly by."
+      },
+      {
+       "name": "flyBy",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, program:MotionProgram, first:Int, last:Int, start:Array<Float>):PendingMotion",
+       "static": true,
+       "doc": "Planned joint moves `first` to `last` as one motion: each edge planned and certified as for\na single planned move, the joined path timed through its waypoints by\n`JointPathTiming.blended`, which certifies the curved motion near each waypoint with\n`flyByCertificate` or stops there. Uses the strictest limits of the joined moves."
+      },
+      {
+       "name": "profileJointRoute",
+       "kind": "method",
+       "signature": "(index:Int, plan:MotionPlan):Void",
+       "static": true,
+       "doc": "Opt-in route diagnostics use the same profiling switch as Cartesian compilation."
+      },
+      {
+       "name": "resolveTarget",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, target:MoveTarget, start:Array<Float>, index:Int):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "zeros",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "effective",
+       "kind": "method",
+       "signature": "(machine:Array<Float>, requested:Float):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "noteBlend",
+       "kind": "method",
+       "signature": "(blend:Blend, index:Int, sink:ProgramSink):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProgramPathLowering",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramPathLowering.hx",
+     "doc": "Cartesian path sampling, differential kinematics, timing, and event lowering for `ProgramCompiler`.",
+     "fields": [
+      {
+       "name": "toolPointMap",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler):Null<AffineJointMap>",
+       "static": true,
+       "doc": "Tool-point maps are also used by the Cartesian input shaper. Path planning\nselects a map for its own coordinate domain below."
+      },
+      {
+       "name": "pathMap",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, path:PosePath):Null<AffineJointMap>",
+       "static": true
+      },
+      {
+       "name": "blendLinear",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, start:Transform3, corner:Transform3, end:Transform3, tolerance:Float, firstFeed:Float, secondFeed:Float):Null<PosePath>",
+       "static": true,
+       "doc": "C3's planar corner geometry, retained as a typed pose path for IK."
+      },
+      {
+       "name": "preparePath",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, path:PosePath, startQ:Array<Float>, feed:Float, index:Int, ?preplannedCurve:JointPathSamples):PreparedProgramPath",
+       "static": true
+      },
+      {
+       "name": "lowerPath",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, path:PosePath, startQ:Array<Float>, feed:Float, authoredEvents:Array<PathEvent>, index:Int, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?preplannedCurve:JointPathSamples, eventOffset:Float = 0.0, eventLast:Bool = true):PendingMotion",
+       "static": true
+      },
+      {
+       "name": "requireFrame",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, requested:String, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "checkJointPosition",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, q:Array<Float>, index:Int, distance:Null<Float>, ?start:Array<Float>):Void",
+       "static": true,
+       "doc": "A joint may sit at its `start` position even just outside its bound, within the start tolerance\n(a stepper homed onto a limit comes to rest a step or two past it): the validator's rule, ValidationLimits.admittedBounds."
+      },
+      {
+       "name": "pathSamples",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, path:PosePath):Array<PathSample>",
+       "static": true
+      },
+      {
+       "name": "requireFixedOrientation",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, start:Transform3, targets:Array<Transform3>, freedom:Null<OrientationPolicy>, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "solverFailure",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler):String",
+       "static": true
+      },
+      {
+       "name": "jointRate",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, q:Array<Float>, linear:Array<Float>, angular:Array<Float>, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "static": true,
+       "doc": "dq/ds for a pose moving at `linear` and `angular` per metre of path, or null at a singularity."
+      },
+      {
+       "name": "jointCurvature",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, q:Array<Float>, rate:Array<Float>, pose:PoseDerivatives, ?redundancyRate:Array<Float>, ?freedom:OrientationPolicy):Array<Float>",
+       "static": true,
+       "doc": "d²q/ds²: how dq/ds changes along the path, from the pose's second\nderivative and the kinematics' change between nearby configurations.\nExact for a Cartesian machine, whose kinematics do not change."
+      },
+      {
+       "name": "primitiveSpeedAt",
+       "kind": "method",
+       "signature": "(path:PosePath, distance:Float):Float",
+       "static": true
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "(actual:Transform3, desired:Transform3, policy:OrientationPolicy):Float",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProgramPlanBuilder",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramPlanBuilder.hx",
+     "doc": "Segment merging, retiming budget, restart assembly, and certification handoff for `ProgramCompiler`.",
+     "fields": [
+      {
+       "name": "mergeRuns",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, trajectory:Trajectory, share:Float, budget:MergeErrorBudget):Trajectory",
+       "static": true,
+       "doc": "A copy of `trajectory` in which runs of segments are one quintic each within `share` of the merge tolerances (the\nfollowers not yet projected). Merges applied one after the other add their errors, so together they share one budget."
+      },
+      {
+       "name": "retimingBudget",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler):Null<RetimingErrorBudget>",
+       "static": true,
+       "doc": "Reserve from the existing joint lowering claim, not from start mismatch,\nclearance or an invented Cartesian-to-joint conversion. Native path lowering\nspends the other half; positive shaping weights cannot amplify that error.\nFree joint moves start with exact materialized geometry and are rechecked\nfor clearance on every restart under this same compiler accuracy policy."
+      },
+      {
+       "name": "restartPublished",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, sources:Array<ExecutionPlan>, sourceNs:std.Int64, settings:PublishedPathClockSettings, id:std.Int64):Null<ExecutionPlan>",
+       "static": true,
        "doc": "Normal-planner rest start of retained materialized publications. A null\nresult asks the runner to retain another continuous source window; it does\nnot alter the currently Held revision or its original program owner."
       },
       {
-       "name": "timingSections",
+       "name": "finish",
        "kind": "method",
-       "signature": "(path:PosePath):Array<{offset:Float, path:PosePath}>",
-       "static": true,
-       "doc": "Split a path at authored task-velocity discontinuities, preserving section distances."
+       "signature": "(compiler:ProgramCompiler, pending:PendingMotion, id:std.Int64, ?sourceCheck:PlanCheck):ExecutionPlan",
+       "static": true
       }
      ]
     },
@@ -11430,6 +11687,102 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "ProgramSectionLowering",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramSectionLowering.hx",
+     "doc": "Program op lowering, path section sequencing, and streaming advancement for `ProgramCompiler`.",
+     "fields": [
+      {
+       "name": "lowerMoveJ",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, target:MoveTarget, options:MotionOptions, blend:Blend):Void",
+       "static": true
+      },
+      {
+       "name": "lowerMoveL",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, pose:Transform3, requestedFrame:String, feed:Float, blend:Blend, freedom:Null<OrientationPolicy>):Void",
+       "static": true
+      },
+      {
+       "name": "lowerMoveC",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, via:Transform3, endPose:Transform3, requestedFrame:String, feed:Float, blend:Blend, freedom:Null<OrientationPolicy>):Void",
+       "static": true
+      },
+      {
+       "name": "lowerFollowPath",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, index:Int, path:PosePath, requestedFrame:String, feed:Float, events:Array<PathEvent>):Void",
+       "static": true
+      },
+      {
+       "name": "retireOutputs",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation):Void",
+       "static": true,
+       "doc": "Output-only phases still need one endpoint-owned event carrier."
+      },
+      {
+       "name": "lowerSection",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation):Void",
+       "static": true
+      },
+      {
+       "name": "completeSection",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation, last:Bool, retreat:Null<Array<Float>>, distanceColumns:Null<DistanceDriveColumns>, exitTrajectory:Null<Trajectory>, releaseTransitions:() -> Void):Void",
+       "static": true
+      },
+      {
+       "name": "advanceStreaming",
+       "kind": "method",
+       "signature": "(compiler:ProgramCompiler, c:ProgramCompilation):Void",
+       "static": true
+      },
+      {
+       "name": "pathLength",
+       "kind": "method",
+       "signature": "(pending:PendingMotion):Float",
+       "static": true
+      },
+      {
+       "name": "attachLeadingOutputs",
+       "kind": "method",
+       "signature": "(pending:PendingMotion, leading:Array<{channel:String, value:EventValue}>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProgramShaping",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramShaping.hx",
+     "doc": "Input shaping coordination and per-motion filter settings for `ProgramCompiler`.",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():CoordinatedShaping",
+       "static": true
+      },
+      {
+       "name": "coordinate",
+       "kind": "method",
+       "signature": "(shapers:Null<Array<Null<InputShaper>>>, maxVelocity:Array<Float>, maxAcceleration:Array<Float>, map:Null<AffineJointMap>):CoordinatedShaping",
+       "static": true,
+       "doc": "Shapes the motion of the joints that have a shaper (`shapers`, one entry per joint in joint order, null for a joint\nthat is not shaped): each path's motion is convolved with the shaper's impulses, which keeps the carriage from\nringing at the machine's resonance. A joint without a shaper (the other axis, the extruder) is delayed by the same\naverage, so everything stays in step, and the path's events with it. Joints that follow others are shaped through\ntheir leaders. Shaping is only meaningful where a joint's motion is the tool's (Cartesian axes): the task-space\ncheck allows the shaped tool the spread that the impulses can open between the motion and its delayed copy."
+      },
+      {
+       "name": "filterSettings",
+       "kind": "method",
+       "signature": "(shaping:Null<Array<ShaperImpulses>>, shapingSources:Null<Array<Null<ShaperImpulses>>>, shapingDelay:Float, pressureAdvance:Float, pressureAdvanceWindow:Float, ?geometry:JointPathSamples):MotionFilterSettings",
+       "static": true
       }
      ]
     },

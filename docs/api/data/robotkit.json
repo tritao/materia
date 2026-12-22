@@ -15806,6 +15806,29 @@
      ]
     },
     {
+     "name": "RobotDriveWire",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "doc": "`@:wire` drive configuration payload for `RobotProfileCodec`.",
+     "fields": [
+      {
+       "name": "Differential",
+       "kind": "case",
+       "signature": "(leftWheelJoint:String, rightWheelJoint:String, wheelRadius:Float, trackWidth:Float)"
+      },
+      {
+       "name": "Ackermann",
+       "kind": "case",
+       "signature": "(steeringJoint:String, driveWheelJoint:String, wheelBase:Float, wheelRadius:Float, maxSteeringAngle:Float)"
+      },
+      {
+       "name": "Holonomic",
+       "kind": "case",
+       "signature": "(wheelJointIds:Array<String>, wheelRadius:Float, baseRadius:Float)"
+      }
+     ]
+    },
+    {
      "name": "RobotForkConfiguration",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotForkConfiguration.hx",
@@ -15853,6 +15876,46 @@
        "signature": "(liftJointId:JointId, maxMassKg:Float, maxLoadMomentKgMeters:Float, maxLiftHeightMeters:Float, ?tiltJointId:JointId, ?spreadJointId:JointId)"
       }
      ]
+    },
+    {
+     "name": "RobotForkWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "liftJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxLiftHeightMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLoadMomentKgMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxMassKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spreadJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "tiltJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "`@:wire` fork-axis payload for `RobotProfileCodec`."
     },
     {
      "name": "RobotMobileConfiguration",
@@ -15910,6 +15973,51 @@
      ]
     },
     {
+     "name": "RobotMobileWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":RobotDriveWire"
+      },
+      {
+       "name": "footprintLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "footprintWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxAngularAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "`@:wire` mobile-base payload for `RobotProfileCodec`."
+    },
+    {
      "name": "RobotProfile",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotProfile.hx",
@@ -15943,8 +16051,14 @@
      "name": "RobotProfileCodec",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotProfileCodec.hx",
-     "doc": "The single saved profile format. Binding to mechanical IDs is checked by the compiler.",
+     "doc": "Canonical, versioned `@:wire` codec (`JsonWire` + `MessagePack`) for a saved `RobotProfile`.\n`toJson` / `fromJson` / `toRecord` / `fromRecord` retain the raw JSON fixture format while\nsharing the same `RobotProfileWire` validation path.",
      "fields": [
+      {
+       "name": "formatError",
+       "kind": "method",
+       "signature": "(error:RobotProfileCodecError):String",
+       "static": true
+      },
       {
        "name": "encode",
        "kind": "method",
@@ -15952,9 +16066,45 @@
        "static": true
       },
       {
+       "name": "encodeBinary",
+       "kind": "method",
+       "signature": "(profile:RobotProfile):Bytes",
+       "static": true
+      },
+      {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
+       "name": "tryDecodeBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
        "name": "decode",
        "kind": "method",
        "signature": "(bytes:Bytes):RobotProfile",
+       "static": true
+      },
+      {
+       "name": "decodeBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):RobotProfile",
+       "static": true
+      },
+      {
+       "name": "toWire",
+       "kind": "method",
+       "signature": "(profile:RobotProfile):RobotProfileWire",
+       "static": true
+      },
+      {
+       "name": "tryFromWire",
+       "kind": "method",
+       "signature": "(wire:RobotProfileWire):Result<RobotProfile, RobotProfileCodecError>",
        "static": true
       },
       {
@@ -15970,6 +16120,12 @@
        "static": true
       },
       {
+       "name": "tryFromJson",
+       "kind": "method",
+       "signature": "(value:Null<JsonValue>):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
        "name": "toRecord",
        "kind": "method",
        "signature": "(profile:RobotProfile):Dynamic",
@@ -15982,6 +16138,54 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "RobotProfileCodecError",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileCodec.hx",
+     "doc": "Typed decode failures returned by `RobotProfileCodec.tryDecode` and `tryDecodeBinary`.",
+     "fields": [
+      {
+       "name": "CorruptWire",
+       "kind": "case",
+       "signature": "(error:WireError)"
+      },
+      {
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(found:Int, expected:Int)"
+      },
+      {
+       "name": "ValidationFailed",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "RobotProfileWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "forkMechanism",
+       "kind": "var",
+       "signature": ":RobotForkWire",
+       "optional": true
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": ":RobotMobileWire",
+       "optional": true
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "`@:wire` root payload for `RobotProfileCodec` (`JsonWire` + `MessagePack`)."
     }
    ]
   },
