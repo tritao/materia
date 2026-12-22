@@ -279,6 +279,8 @@ class CoreFixtures {
   }
 
   static function lowest(move:CutMove):Float return switch move.motion {
+    case Path(Ruled(_, _)):
+      throw "Point stock fixtures need projected wire slabs";
     case Path(Line(start, end)):
       Math.min(start.z, end.z);
     case Path(Arc(center, _, _, _)):

@@ -16,14 +16,19 @@ class Setup {
   /** Translation from work coordinates to machine coordinates, in metres. */
   public final workOrigin:Vec3;
   public final stock:Null<SetupStock>;
+  public final wireFrame:Null<WireFrame>;
+  public final wireSet:Null<WireSet>;
 
-  public function new(id:String, workOrigin:Vec3, ?stock:SetupStock) {
+  public function new(id:String, workOrigin:Vec3, ?stock:SetupStock, ?wireFrame:WireFrame, ?wireSet:WireSet) {
     if (id == null || id.length == 0) throw "setup needs an ID";
     if (workOrigin == null || !Math.isFinite(workOrigin.x)
       || !Math.isFinite(workOrigin.y) || !Math.isFinite(workOrigin.z)) throw "setup needs a finite work origin";
     this.id = id;
     this.workOrigin = workOrigin;
     this.stock = stock;
+    this.wireFrame = wireFrame;
+    if (wireSet != null && wireFrame == null) throw "An installed wire set needs a wire frame";
+    this.wireSet = wireSet;
   }
 
   /**
@@ -55,6 +60,11 @@ class Setup {
 
   function checkPath(geometry:PathGeometry,
       span:Provenance, radius:Float, cutting:Bool, profile:Null<CutterProfile>):Void {
+    switch geometry {
+      case Ruled(_, _):
+        throw "Wire stock and clearance need wire process checks";
+      case _:
+    }
     var stock = this.stock;
     if (stock == null) throw "CAM validation needs stock and clearance bounds";
     var length = GeometryTools.length(geometry);
@@ -67,6 +77,8 @@ class Setup {
       'rapid traverse is below safe Z ${stock.safeZ}');
     // Short chords plus their maximum arc sagitta conservatively cover a curved path.
     var segments = switch geometry {
+      case Ruled(_, _):
+        throw "Wire stock and clearance need wire process checks";
       case Line(_, _):
         1;
       case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
@@ -77,6 +89,8 @@ class Setup {
     for (index in 1...(segments + 1)) {
       var current = GeometryTools.pointAt(geometry, index == segments ? length : length * index / segments);
       var margin = switch geometry {
+        case Ruled(_, _):
+          throw "Wire stock and clearance need wire process checks";
         case Line(_, _):
           0.0;
         case Arc(_, arcRadius, _, sweep), Circular(_, arcRadius, _, sweep, _, _):

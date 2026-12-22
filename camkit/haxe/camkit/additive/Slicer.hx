@@ -164,10 +164,16 @@ private class SliceRun {
 
   function startSequence():Void {
     var start = Provenance.cam(0, "start");
-    ops.push(ToolpathOp.Heat("bed", settings.bedTemperature, false, start));
-    ops.push(ToolpathOp.Heat("hotend", settings.hotendTemperature, false, start));
-    ops.push(ToolpathOp.Heat("bed", settings.bedTemperature, true, start));
-    ops.push(ToolpathOp.Heat("hotend", settings.hotendTemperature, true, start));
+    ops.push(ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(settings.bedTemperature), false, start));
+    ops.push(ToolpathOp.Heat("hotend",
+      toolpathkit.path.HeatSetpoint.Temperature(settings.hotendTemperature),
+      false,
+      start));
+    ops.push(ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(settings.bedTemperature), true, start));
+    ops.push(ToolpathOp.Heat("hotend",
+      toolpathkit.path.HeatSetpoint.Temperature(settings.hotendTemperature),
+      true,
+      start));
     // A purge line along the front of the bed: one bead, laid at the purge height.
     var from = profile.purgeStart, to = profile.purgeEnd;
     travelTo(from.x, from.y, from.z, start);
@@ -198,8 +204,8 @@ private class SliceRun {
     beadHeight = 0.0;
     retract(end);
     ops.push(ToolpathOp.Fan("part", 0.0, end));
-    ops.push(ToolpathOp.Heat("hotend", 0.0, false, end));
-    ops.push(ToolpathOp.Heat("bed", 0.0, false, end));
+    ops.push(ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(0.0), false, end));
+    ops.push(ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(0.0), false, end));
     var lifted = new Vec3(x, y, z + profile.parkLift);
     ops.push(ToolpathOp.Move(Rapid, PathGeometry.Line(new Vec3(x, y, z), lifted), settings.travelSpeed, 0.0, end));
     ops.push(ToolpathOp.Move(Rapid,

@@ -29,6 +29,8 @@ class TravelEnvelope {
       frame.advance(op);
       var geometry:Null<PathGeometry> = null, span:Null<Provenance> = null;
       switch op {
+        case Move(_, Ruled(_, _), _, _, s), MachineMove(_, Ruled(_, _), _, _, s):
+          throw 'travel line ${s.line}: ruled paths need wire travel checks at both towers';
         case Move(_, g, _, _, s):
           geometry = GeometryOffset.translate(g, frame.toMachine());
           span = s;

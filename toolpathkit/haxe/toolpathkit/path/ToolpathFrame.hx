@@ -1,5 +1,7 @@
 package toolpathkit.path;
 
+import spatialkit.Vec3;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
@@ -54,6 +56,22 @@ class ToolpathFrame {
   public function toMachine():Array<Float> {
     var origin = setup.workOrigin;
     return [origin.x, origin.y, origin.z + toolLength];
+  }
+
+  /**
+    Both physical station points, with the wire frame and optional work
+    origin applied. G53-style machine moves omit the setup work origin.
+  **/
+  public function wirePoints(geometry:PathGeometry, distance:Float,
+      machineMove:Bool = false):RuledGeometry.StationPoints {
+    var wire = setup.wireFrame;
+    if (wire == null) throw "Wire points need a wire setup";
+    if (toolLength != 0) throw "Wire motion does not use a tool-length offset";
+    var pair = wire.pointsAt(geometry, distance), origin = setup.workOrigin;
+    function placed(point:Vec3):Vec3 return machineMove ? point : new Vec3(point.x + origin.x,
+      point.y + origin.y,
+      point.z + origin.z);
+    return {a: placed(pair.a), b: placed(pair.b)};
   }
 
   /** The tool in the spindle, resolved in the program's library. */

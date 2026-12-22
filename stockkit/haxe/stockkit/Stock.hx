@@ -714,6 +714,8 @@ class Stock {
         g;
     };
     switch geometry {
+      case Ruled(_, _):
+        throw "Ruled station paths need wire-frame projection and swept slabs; use CutMotion.Wire";
       case Line(start, end):
         native.set_kind(StockKitNativeConstants.SK_MOVE_LINE);
         native.set_start(0, start.x);

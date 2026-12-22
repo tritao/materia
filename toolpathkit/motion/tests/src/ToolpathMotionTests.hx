@@ -99,8 +99,8 @@ class ToolpathMotionTests {
       0.0001,
       origin);
     var result = ToolpathMotion.lower(pathProgram([
-      ToolpathOp.Heat("bed", 60.0, true, origin),
-      ToolpathOp.Heat("hotend", 200.0, false, origin),
+      ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(60.0), true, origin),
+      ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(200.0), false, origin),
       ToolpathOp.Fan("part", 0.5, origin),
       ToolpathOp.Deposit(area, 4.5e-4, 2.0e-4, origin),
       line([0, 0], [0.02, 0], Cut, 0.2),
@@ -146,7 +146,9 @@ class ToolpathMotionTests {
       < 0) throw 'a heater not waited for is set, not waited for, got ${kinds.join(",")} and $eventChannels';
     // Without a printer binding the printing operations are refused.
     var refused = false;
-    try ToolpathMotion.lower(pathProgram([ToolpathOp.Heat("bed", 60.0, true, origin)]),
+    try ToolpathMotion.lower(pathProgram([
+      ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(60.0), true, origin)
+    ]),
       new MachineBinding("work", "x", "y", "z", 0.25, new toolpathkit.motion.ToolpathChannels(""))) catch (_:Dynamic)
       refused = true;
     if (!refused) throw "a mill has no heaters";
@@ -206,7 +208,7 @@ class ToolpathMotionTests {
       ToolpathOp.Deposit(8e-8, 4.5e-4, 2e-4, origin),
       ToolpathOp.DepositOff(origin),
       ToolpathOp.FilamentMove(-0.001, 0.03, origin),
-      ToolpathOp.Heat("hotend", 210, true, origin),
+      ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(210), true, origin),
       ToolpathOp.Fan("part", 1.0, origin)
     ]) {
       rejected = false;

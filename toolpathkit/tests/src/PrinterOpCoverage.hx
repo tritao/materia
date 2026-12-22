@@ -2,6 +2,7 @@ import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.ArcFitting;
+import toolpathkit.path.HeatSetpoint;
 import toolpathkit.path.PrinterOps;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
@@ -76,7 +77,10 @@ class PrinterOpCoverage {
 
   /** The static cold-extrusion check: filament and beads only after a waited heat to the minimum. */
   static function coldExtrusion():Void {
-    function heat(celsius:Float, wait:Bool):ToolpathOp return ToolpathOp.Heat("hotend", celsius, wait, span);
+    function heat(celsius:Float, wait:Bool):ToolpathOp return ToolpathOp.Heat("hotend",
+      HeatSetpoint.Temperature(celsius),
+      wait,
+      span);
     var deposit = ToolpathOp.Deposit(8.0e-8, 4.5e-4, 2.0e-4, span);
     var prime = ToolpathOp.FilamentMove(0.0015, 0.005, span);
     var retract = ToolpathOp.FilamentMove(-0.0008, 0.035, span);
@@ -92,8 +96,11 @@ class PrinterOpCoverage {
       "waiting for less than the minimum does not either");
     check(PrinterOps.coldExtrusion([heat(210.0, true), heat(0.0, false), prime], 170.0).length == 1,
       "turning the heater off makes it cold again");
-    check(PrinterOps.coldExtrusion([ToolpathOp.Heat("bed", 60.0, true, span), deposit, line(0.0, 0.01)], 170.0).length
-      == 1,
+    check(PrinterOps.coldExtrusion([
+      ToolpathOp.Heat("bed", HeatSetpoint.Temperature(60.0), true, span),
+      deposit,
+      line(0.0, 0.01)
+    ], 170.0).length == 1,
       "the bed is not the hotend");
     check(PrinterOps.coldExtrusion([deposit, ToolpathOp.DepositOff(span), line(0.0, 0.01)], 170.0).length == 0,
       "moves with no bead need no heat");
@@ -114,9 +121,12 @@ class PrinterOpCoverage {
     rejects(() -> program([ToolpathOp.FilamentMove(0.001, 0.0, span)]), "positive finite speed");
     rejects(() -> program([ToolpathOp.FilamentMove(0.001, Math.POSITIVE_INFINITY, span)]), "positive finite speed");
     program([ToolpathOp.FilamentMove(0.001, 0.02, span), ToolpathOp.FilamentMove(-0.001, 0.02, span)]);
-    rejects(() -> program([ToolpathOp.Heat("", 210, true, span)]), "heater name");
-    rejects(() -> program([ToolpathOp.Heat("hotend", -1, true, span)]), "temperature");
-    program([ToolpathOp.Heat("hotend", 210, true, span), ToolpathOp.Heat("bed", 0, false, span)]);
+    rejects(() -> program([ToolpathOp.Heat("", HeatSetpoint.Temperature(210), true, span)]), "heater name");
+    rejects(() -> program([ToolpathOp.Heat("hotend", HeatSetpoint.Temperature(-1), true, span)]), "temperature");
+    program([
+      ToolpathOp.Heat("hotend", HeatSetpoint.Temperature(210), true, span),
+      ToolpathOp.Heat("bed", HeatSetpoint.Temperature(0), false, span)
+    ]);
     rejects(() -> program([ToolpathOp.Fan("", 0.5, span)]), "fan name");
     rejects(() -> program([ToolpathOp.Fan("part", 1.5, span)]), "duty must be from 0 to 1");
     rejects(() -> program([ToolpathOp.Fan("part", -0.1, span)]), "duty must be from 0 to 1");
@@ -135,7 +145,7 @@ class PrinterOpCoverage {
   static function passThrough():Void {
     var bead = 0.00000008;
     var ops:Array<ToolpathOp> = [
-      ToolpathOp.Heat("hotend", 210, true, span),
+      ToolpathOp.Heat("hotend", HeatSetpoint.Temperature(210), true, span),
       ToolpathOp.Layer(0, 0.0002, span),
       ToolpathOp.Feature(ExternalPerimeter, span),
       ToolpathOp.Deposit(bead, 0.00045, 0.0002, span),

@@ -50,7 +50,7 @@ class PrinterGcodeTests {
 
   static function tag(op:ToolpathOp):String return switch op {
     case Heat(heater, celsius, wait, _):
-      'heat $heater ${celsius}${wait ? " wait" : ""}';
+      'heat $heater ${toolpathkit.path.HeatSetpoints.temperature(celsius)}${wait ? " wait" : ""}';
     case Fan(fan, duty, _):
       'fan $fan ${Math.round(duty * 255)}';
     case Layer(index, _, _):
@@ -333,7 +333,9 @@ class PrinterGcodeTests {
     try PrinterWriter.write(cncOnly, new CncController(LinuxCnc)) catch (error:Dynamic) message = '$error';
     check(message.indexOf("printer controller") >= 0, "and a CNC controller");
     message = "";
-    var heater = new ToolpathProgram([ToolpathOp.Heat("tank", 40, false, span)],
+    var heater = new ToolpathProgram([
+      ToolpathOp.Heat("tank", toolpathkit.path.HeatSetpoint.Temperature(40), false, span)
+    ],
       new ToolLibrary(),
       [new Setup("1", new Vec3(0, 0, 0))]);
     try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = '$error';
@@ -355,8 +357,8 @@ class PrinterGcodeTests {
       0.0001,
       span);
     var ops:Array<ToolpathOp> = [
-      ToolpathOp.Heat("bed", 60, true, span),
-      ToolpathOp.Heat("hotend", 210, true, span),
+      ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(60), true, span),
+      ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(210), true, span),
       ToolpathOp.Fan("part", 1.0, span),
       ToolpathOp.PrintObject("tab", true, span),
       ToolpathOp.Layer(0, z, span),
@@ -378,8 +380,8 @@ class PrinterGcodeTests {
       line(p(55, 52), p(56, 52)),
       ToolpathOp.PrintObject("tab", false, span),
       ToolpathOp.Fan("part", 0.0, span),
-      ToolpathOp.Heat("hotend", 0, false, span),
-      ToolpathOp.Heat("bed", 0, false, span),
+      ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(0), false, span),
+      ToolpathOp.Heat("bed", toolpathkit.path.HeatSetpoint.Temperature(0), false, span),
       ToolpathOp.End(span)
     ];
     return new ToolpathProgram(ops, new ToolLibrary(), [new Setup("1", new Vec3(0, 0, 0))]);

@@ -155,6 +155,8 @@ class CncCompensator {
   static function offset(g:PathGeometry, side:Int, radius:Float, plane:ArcPlane, span:Provenance):PathGeometry {
     var handed = side * (plane == XZ ? -1 : 1);
     return switch g {
+      case Ruled(_, _):
+        throw error(span, "wire kerf compensation belongs to its station profiles");
       case Line(start, end):
         var a = coords(start, plane), b = coords(end, plane);
         if (Math.abs(a[2] - b[2]) > 1e-9) throw error(span, "cutter compensation requires motion in its active plane");

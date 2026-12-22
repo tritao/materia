@@ -4,6 +4,10 @@ package toolpathkit.geometry;
 import spatialkit.Vec3;
 /** Translates paths and offsets planar closed contours without CAM dependencies. */
 class GeometryOffset {
+  /**
+    Offset in the geometry's own coordinates. Ruled geometry stays local
+    to its wire frame; use ToolpathFrame.wirePoints for machine projection.
+  **/
   public static function translate(geometry:PathGeometry, offset:Array<Float>):PathGeometry {
     if (geometry == null
       || offset == null || offset.length != 3) throw "geometry translation needs a path and three offsets";
@@ -15,6 +19,8 @@ class GeometryOffset {
         Arc(point(center, offset), radius, startAngle, sweep);
       case Circular(center, radius, startAngle, sweep, plane, rise):
         Circular(point(center, offset), radius, startAngle, sweep, plane, rise);
+      case Ruled(a, b):
+        Ruled(translate(a, offset), translate(b, offset));
     };
   }
 

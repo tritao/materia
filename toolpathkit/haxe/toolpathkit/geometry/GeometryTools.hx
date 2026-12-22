@@ -11,6 +11,8 @@ class GeometryTools {
       Math.abs(sweep) * radius;
     case Circular(_, radius, _, sweep, _, rise):
       Math.sqrt(radius * radius * sweep * sweep + rise * rise);
+    case Ruled(_, _):
+      toolpathkit.path.RuledGeometry.length(geometry);
   };
 
   public static function pointAt(geometry:PathGeometry, distance:Float):Vec3 {
@@ -19,6 +21,8 @@ class GeometryTools {
       || distance < 0.0 || distance > total) throw "CNC geometry distance is outside its length";
     var alpha = total == 0.0 ? 0.0 : distance / total;
     return switch geometry {
+      case Ruled(_, _):
+        throw "Wire geometry has two station points; use RuledGeometry.pointsAt";
       case Line(start, end):
         new Vec3(start.x + (end.x - start.x) * alpha,
           start.y + (end.y - start.y) * alpha,
@@ -47,6 +51,8 @@ class GeometryTools {
       || distance < 0.0 || distance > total) throw "CNC geometry tangent needs a nonzero path and in-range distance";
     var alpha = distance / total;
     return switch geometry {
+      case Ruled(_, _):
+        throw "Wire geometry has two station rates; use RuledGeometry.ratesAt";
       case Line(start, end):
         new Vec3((end.x - start.x) / total, (end.y - start.y) / total, (end.z - start.z) / total);
       case Arc(_, _, startAngle, sweep):

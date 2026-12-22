@@ -235,7 +235,7 @@ class PrinterInterpreter {
   function heat(heater:String, celsius:Float, wait:Bool, block:CncBlock):Void {
     if (!(celsius >= 0.0)) fail(block.span.line, 1, "temperatures cannot be negative");
     placeMarkers();
-    ops.push(ToolpathOp.Heat(heater, celsius, wait, block.span));
+    ops.push(ToolpathOp.Heat(heater, toolpathkit.path.HeatSetpoint.Temperature(celsius), wait, block.span));
   }
 
   static function toolHeater(tool:Null<CncWord>):String {

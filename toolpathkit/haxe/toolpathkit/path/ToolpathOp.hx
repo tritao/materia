@@ -66,8 +66,12 @@ enum ToolpathOp {
     Positive primes, negative retracts. It is how retraction, unretraction and purge are written.
   **/
   FilamentMove(length:Float, speed:Float, provenance:Provenance);
-  /** Sets a heater, such as `hotend` or `bed`, to `celsius`; with `wait`, later moves wait until it is there. */
-  Heat(heater:String, celsius:Float, wait:Bool, provenance:Provenance);
+  /**
+    Sets temperature (Celsius) or power (watts per wire), as the heater
+    binding permits. With wait, later moves wait for temperature or for the
+    open-loop plant to settle. Zero switches heat off.
+  **/
+  Heat(heater:String, setpoint:HeatSetpoint, wait:Bool, provenance:Provenance);
   /** Sets a fan to a duty from 0 to 1. */
   Fan(fan:String, duty:Float, provenance:Provenance);
   /** Marker: the layer `index` (from 0) printed at height `z`. Lowering ignores it. */

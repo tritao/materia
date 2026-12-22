@@ -255,6 +255,8 @@ private class SampledPath {
   public function new(geometry:PathGeometry) {
     this.geometry = geometry;
     length = switch geometry {
+      case Ruled(_, _):
+        throw "Point-tool reference cannot certify a wire slab";
       case Line(a, b):
         Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z));
       case Arc(_, radius, _, sweep):
@@ -266,6 +268,8 @@ private class SampledPath {
   }
 
   public function x(t:Float):Float return switch geometry {
+    case Ruled(_, _):
+      throw "Point-tool reference cannot certify a wire slab";
     case Line(a, b):
       a.x + (b.x - a.x) * t;
     case Arc(c, radius, start, sweep):
@@ -275,6 +279,8 @@ private class SampledPath {
   };
 
   public function y(t:Float):Float return switch geometry {
+    case Ruled(_, _):
+      throw "Point-tool reference cannot certify a wire slab";
     case Line(a, b):
       a.y + (b.y - a.y) * t;
     case Arc(c, radius, start, sweep):
@@ -284,6 +290,8 @@ private class SampledPath {
   };
 
   public function z(t:Float):Float return switch geometry {
+    case Ruled(_, _):
+      throw "Point-tool reference cannot certify a wire slab";
     case Line(a, b):
       a.z + (b.z - a.z) * t;
     case Arc(c, _, _, _):

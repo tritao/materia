@@ -135,6 +135,8 @@ class DocsRuntime {
         0.0;
       case Arc(_, _, _, sweepAngle) | Circular(_, _, _, sweepAngle, _, _):
         sweepAngle;
+      case Ruled(_, _):
+        throw "DocsRuntime does not preview ruled wire paths";
     };
     var steps = sweep == 0 ? 1 : Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 36))).toInt();
     var length = GeometryTools.length(geometry);

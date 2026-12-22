@@ -75,6 +75,8 @@ class PrinterWriter {
           if (kind == Cut && !(speed > 0.0)) throw "printer G-code feed needs positive speed";
           var command = kind == Cut || kind == Plunge || kind == Ramp ? "G1" : "G0";
           switch geometry {
+            case Ruled(_, _):
+              throw "Printer G-code cannot represent wire station paths";
             case Line(_, end):
               lines.push(line3(command, end, speed, GeometryTools.length(geometry), extrude));
             case Arc(_, _, _, _), Circular(_, _, _, _, _, _):
@@ -157,7 +159,7 @@ class PrinterWriter {
         case FilamentMove(length, speed, _):
           lines.push('G1 E${CncWriter.number(length * 1000.0)}${feedWord(speed)}');
         case Heat(heater, celsius, wait, _):
-          lines.push(heatLine(heater, celsius, wait, flavour));
+          lines.push(heatLine(heater, toolpathkit.path.HeatSetpoints.temperature(celsius), wait, flavour));
         case Fan(fan, duty, _):
           lines.push(fanLine(fan, duty, flavour));
         case Layer(_, z, _):

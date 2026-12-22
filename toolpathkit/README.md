@@ -44,6 +44,20 @@ inside or outside paths for a planar closed contour; `translate` places a
 geometry by an XYZ offset. Cutter shapes and tool lookup live in
 `toolpathkit.tool`.
 
+`PathGeometry.Ruled(a, b)` pairs two exact local XY lines or arcs, each at
+its own Z station in `Setup.wireFrame`. `WireFrame` supplies orthonormal
+axes and ordered stations in the part frame. The common distance measures
+the longer side; both sides advance by the same fraction. `RuledGeometry`
+queries both points, their derivatives and speeds normal to the wire.
+`ToolpathFrame.wirePoints` applies the frame and work origin; machine moves
+omit the work origin. Single-point geometry queries refuse paired paths.
+Programs reject invalid stations, feeds and discontinuities at either face;
+`wireFindings` records stationary-side pivots with source provenance.
+
+`Heat(name, setpoint, wait, provenance)` uses an explicit physical quantity:
+`HeatSetpoint.Temperature(celsius)` for a temperature controller or
+`HeatSetpoint.Power(wattsPerWire)` for a wire supply. Both accept zero as off.
+
 Run the standalone core suite with:
 
 ```sh

@@ -753,7 +753,7 @@ class CncKitTests {
     check(rejected, "writer rejects a mismatched H tool length");
     // LinuxCNC has no extruder, heater or fan: any printing operation is refused with its line.
     var printing:Array<ToolpathOp> = [
-      ToolpathOp.Heat("hotend", 210, true, p),
+      ToolpathOp.Heat("hotend", toolpathkit.path.HeatSetpoint.Temperature(210), true, p),
       ToolpathOp.Deposit(8e-8, 4.5e-4, 2e-4, p),
       ToolpathOp.FilamentMove(-0.001, 0.03, p),
       ToolpathOp.Fan("part", 1.0, p),

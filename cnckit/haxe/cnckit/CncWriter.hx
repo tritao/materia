@@ -123,6 +123,8 @@ class CncWriter {
                 case YZ:
                   'J${millimetres(center.y - start.y)} K${millimetres(center.z - start.z)}';
               };
+            case Ruled(_, _):
+              throw "Ruled paths need a hot-wire post";
           }
           lines.push(command);
         case Dwell(seconds, _):

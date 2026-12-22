@@ -171,6 +171,8 @@ class OracleFixtures {
   }
 
   static function lowestPoint(geometry:PathGeometry):Float return switch geometry {
+    case Ruled(_, _):
+      throw "Point stock fixtures need projected wire slabs";
     case Line(start, end):
       Math.min(start.z, end.z);
     case Arc(center, _, _, _):

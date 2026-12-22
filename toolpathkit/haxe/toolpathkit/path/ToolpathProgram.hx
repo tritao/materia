@@ -1,6 +1,7 @@
 package toolpathkit.path;
 
 import toolpathkit.geometry.GeometryTools;
+import toolpathkit.path.WireOps.WireFinding;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.ToolLibrary;
 
@@ -9,6 +10,8 @@ class ToolpathProgram {
   public final ops:Array<ToolpathOp>;
   public final tools:ToolLibrary;
   public final setups:Array<Setup>;
+  /** Nonfatal wire geometry findings, including stationary-side pivots. */
+  public final wireFindings:Array<WireFinding>;
 
   public function new(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>) {
     if (ops == null || tools == null
@@ -50,6 +53,7 @@ class ToolpathProgram {
     this.ops = ops.copy();
     this.tools = tools;
     this.setups = setups.copy();
+    this.wireFindings = WireOps.validate(ops, setups);
   }
 
   /**

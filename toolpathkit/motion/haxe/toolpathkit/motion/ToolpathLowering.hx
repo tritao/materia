@@ -227,8 +227,9 @@ class ToolpathLowering {
           new MotionOptions(speed / printer.gearRadius),
           Blend.ExactStop),
           span);
-      case Heat(heater, celsius, wait, span):
+      case Heat(heater, setpoint, wait, span):
         if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
+        var celsius = toolpathkit.path.HeatSetpoints.temperature(setpoint);
         var value = EventValue.Analog(celsius);
         if (wait && celsius > 0.0) {
           // Later moves wait until it is there: a barrier, like a spindle coming up to speed.
@@ -456,6 +457,8 @@ class ToolpathLowering {
         case YZ:
           CircularPlane.YZ;
       }, rise);
+    case Ruled(_, _):
+      throw "Ruled paths require wire kinematics lowering";
   };
 
   static function point(value:spatialkit.Vec3):PathPoint return new PathPoint(value.x, value.y, value.z);

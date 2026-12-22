@@ -67,6 +67,8 @@ class ExactOracle {
         arc(profile, center, radius, startAngle, sweep);
       case Circular(_, _, _, _, _, _):
         throw "exact oracle cannot sweep helical or non-XY circular moves";
+      case Ruled(_, _):
+        throw "Point-tool oracle cannot certify a wire slab";
     };
     var actual = solid.volume();
     if (Math.abs(actual - expected) > VOLUME_TOLERANCE * expected) {

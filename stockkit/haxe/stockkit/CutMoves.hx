@@ -31,6 +31,8 @@ class CutMoves {
       var op = ops[index];
       frame.advance(op);
       switch op {
+        case Move(_, Ruled(_, _), _, _, provenance), MachineMove(_, Ruled(_, _), _, _, provenance):
+          throw 'stock operation ${provenance.operationId == null ? '${provenance.line}' : provenance.operationId}: ruled paths need wire-frame projection and swept slabs';
         case PositionJoint(joint, position, _):
           if (turn != null) turned = turn(joint, position);
         case Move(kind, geometry, _, _, provenance):
