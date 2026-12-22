@@ -1,0 +1,658 @@
+#include "gpu_executor_internal.hpp"
+#include "scene_shader_sources.hpp"
+#include "section_contours.hpp"
+#include "surface_lod.hpp"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <initializer_list>
+#include <limits>
+#include <map>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+namespace nkscene {
+
+
+SurfaceSpace surface_space(const std::array<float, 16> &view_projection) noexcept {
+    using Row = std::array<double, 4>;
+    const auto row = [&](int index) {
+        return Row{view_projection[index], view_projection[4 + index], view_projection[8 + index], view_projection[12 + index]};
+    };
+    const auto length = [](const Row &v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); };
+    const auto cross = [](const Row &a, const Row &b) {
+        return Row{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 0};
+    };
+    const Row x = row(0), y = row(1), w = row(3);
+    // In perspective, w grows along the view direction. In a parallel view it is constant, and depth does.
+    const double per_distance = length(w);
+    const bool perspective = per_distance > 1.0e-12;
+    Row axis = perspective ? w : row(2);
+    const double scale = perspective ? per_distance : std::max(length(axis), 1.0e-30);
+    for (auto &component : axis) component /= scale;
+
+    SurfaceSpace result;
+    for (int index = 0; index < 4; ++index) result.axis[index] = static_cast<float>(axis[index]);
+    // A point satisfies x.point = ndc.x * w - x.w, y.point = ndc.y * w - y.w and axis.point = distance - axis.w.
+    const Row to_x = cross(y, axis), to_y = cross(axis, x), to_axis = cross(x, y);
+    const double determinant = x[0] * to_x[0] + x[1] * to_x[1] + x[2] * to_x[2];
+    if (determinant == 0) return result;
+    for (int index = 0; index < 3; ++index) {
+        result.unproject[index] = static_cast<float>(to_x[index] / determinant);
+        result.unproject[4 + index] = static_cast<float>(to_y[index] / determinant);
+        result.unproject[8 + index] = static_cast<float>(to_axis[index] / determinant);
+        result.unproject[12 + index] = static_cast<float>(
+            -(to_x[index] * x[3] + to_y[index] * y[3] + to_axis[index] * axis[3]) / determinant);
+    }
+    result.unproject[11] = static_cast<float>(perspective ? per_distance : 0.0);
+    result.unproject[15] = static_cast<float>(perspective ? 0.0 : w[3]);
+    return result;
+}
+
+// The distance the visible-surface buffer holds where nothing is shown; readers compare with a little less.
+
+/* The world point shown at a pixel (counted from the top left) at a distance; false when the view projection is singular. */
+bool surface_point(const SurfaceSpace &space, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height,
+                   float distance, Vec3 &point) noexcept {
+    const auto &m = space.unproject;
+    const double w = static_cast<double>(m[11]) * distance + m[15];
+    if (w == 0 || !std::isfinite(w)) return false;
+    const double ndc_x = (x + 0.5) / width * 2 - 1, ndc_y = 1 - (y + 0.5) / height * 2;
+    const auto component = [&](int row) {
+        return static_cast<float>(m[row] * ndc_x * w + m[4 + row] * ndc_y * w + static_cast<double>(m[8 + row]) * distance + m[12 + row]);
+    };
+    point = {component(0), component(1), component(2)};
+    return true;
+}
+
+/* A world point's window depth: 0 at the near plane, 1 at the far plane. */
+float window_depth(const std::array<float, 16> &view_projection, const Vec3 &point) noexcept {
+    const auto clip = [&](int row) {
+        return static_cast<double>(view_projection[row]) * point.x + static_cast<double>(view_projection[4 + row]) * point.y +
+               static_cast<double>(view_projection[8 + row]) * point.z + view_projection[12 + row];
+    };
+    return static_cast<float>(clip(2) / clip(3) * 0.5 + 0.5);
+}
+
+LightingUniformData lighting_uniform_data(const RenderPlan &plan,
+                                          const SceneSnapshot &snapshot) noexcept {
+    LightingUniformData result;
+    if (plan.studio_lighting().enabled) {
+        const auto &studio = plan.studio_lighting();
+        result.lighting_mode = {1.0f, 3.0f, studio.reflection, studio.exposure};
+        for (std::size_t index = 0; index < 3; ++index) {
+            const auto &direction = studio.directions[index];
+            const auto &color = studio.colors[index];
+            result.light_position_type[index] = {direction[0], direction[1], direction[2], 1.0f};
+            result.light_color_intensity[index] = {color[0], color[1], color[2], direction[3]};
+            result.light_cones[index] = {0.0f, 0.0f, studio.light_radii[index], 0.0f};
+        }
+        result.light_cones[0][3] = studio.environment ? 1.0f : 0.0f;
+        result.ao_params = plan.studio_lighting().surface_detail;
+        result.ao_params[1] = 0.0f; // enabled only after the capture depth prepass
+        result.ambient_sky = plan.studio_lighting().ambient_sky;
+        result.ambient_ground = plan.studio_lighting().ambient_ground;
+        return result;
+    }
+    std::size_t count = 0;
+    for (const auto &node : snapshot.nodes()) {
+        if (!node.light.valid())
+            continue;
+        const auto *light = snapshot.find_light(node.light);
+        if (!light || count == LightingUniformData::max_lights)
+            continue;
+        const auto &matrix = node.world_transform.transform.matrix;
+        std::array<float, 3> travel{-matrix[0], -matrix[1], -matrix[2]};
+        const auto length = std::sqrt(travel[0] * travel[0] + travel[1] * travel[1] +
+                                      travel[2] * travel[2]);
+        if (length <= 1.0e-6f || !std::isfinite(length))
+            continue;
+        for (auto &component : travel)
+            component /= length;
+        const auto type = static_cast<float>(static_cast<std::uint32_t>(light->type));
+        result.light_position_type[count] = light->type == LightType::Directional
+                                                ? std::array<float, 4>{travel[0], travel[1],
+                                                                       travel[2], type}
+                                                : std::array<float, 4>{matrix[12], matrix[13],
+                                                                       matrix[14], type};
+        result.light_direction_range[count] = {travel[0], travel[1], travel[2], light->range};
+        result.light_color_intensity[count] = {light->color[0], light->color[1],
+                                               light->color[2], light->intensity * 0.65f};
+        result.light_cones[count] = {std::cos(light->inner_cone_angle),
+                                     std::cos(light->outer_cone_angle), 0.0f, 0.0f};
+        ++count;
+    }
+    if (count == 0) {
+        result.light_position_type[0] = {0.35f, 0.45f, 0.82f, 1.0f};
+        result.light_color_intensity[0] = {1.0f, 1.0f, 1.0f, 0.65f};
+        count = 1;
+    }
+    result.lighting_mode[1] = static_cast<float>(count);
+    return result;
+}
+
+ClipUniformData clip_uniform_data(const RenderPlan &plan) {
+    ClipUniformData result;
+    const auto planes = plan.clip_planes();
+    result.count[0] = static_cast<float>(planes.size());
+    for (std::size_t index = 0; index < planes.size(); ++index)
+        result.planes[index] = planes[index];
+    return result;
+}
+bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                         std::uint32_t samples, GpuExecutionStats &stats) {
+    if (!frame_has_strokes(state))
+        return true;
+    // Strokes have no depth test; without this frame's visible-surface buffer they would show hidden edges.
+    if (!state.surface_buffer_ready)
+        return set_failure(state, stats, NKGPU_ERROR_WRONG_STATE);
+    if (!ensure_stroke_pipeline(state, stats, samples))
+        return false;
+    const auto &stroke_pipeline = state.pipelines[pipeline_slot(samples)].stroke;
+    const auto width = std::max(state.viewport_width, 1u);
+    const auto height = std::max(state.viewport_height, 1u);
+    const StrokeUniformData viewport{{static_cast<float>(width), static_cast<float>(height), 0.85f, 0.0f}};
+    const auto clip_data = clip_uniform_data(plan);
+    bool globals_bound = false;
+    for (const auto &batch : state.batches) {
+        const auto geometry = state.geometry_resources.find(batch.key.geometry);
+        if (geometry == state.geometry_resources.end() || !geometry->second.stroke_buffer.id ||
+            !geometry->second.stroke_vertex_count)
+            continue;
+        // An object with no alpha shows nothing, edges included.
+        const auto *material = snapshot.find_material(batch.key.material);
+        if (material && material_is_invisible(*material->state))
+            continue;
+        const auto color = stroke_color_for(plan,material);
+        nkgpu_result result = NKGPU_OK;
+        if (!globals_bound) {
+            if ((result = nkgpu_apply_pipeline(state.renderer, stroke_pipeline)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 1,
+                    reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()),
+                    sizeof(float) * 16)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 2,
+                    reinterpret_cast<const std::uint8_t *>(&clip_data), sizeof(clip_data))) != NKGPU_OK)
+                return set_failure(state, stats, result);
+            globals_bound = true;
+        }
+        if (result == NKGPU_OK)
+            result = nkgpu_apply_uniform_data(state.renderer, 3,
+                reinterpret_cast<const std::uint8_t *>(&viewport), sizeof(viewport));
+        if (result == NKGPU_OK)
+            result = apply_stroke_surfaces(state, plan, material && !material_in_surface_buffer(*material->state));
+        if (result == NKGPU_OK)
+            result = nkgpu_apply_uniform_data(state.renderer, 0,
+                reinterpret_cast<const std::uint8_t *>(color.data()), sizeof(color));
+        if (result == NKGPU_OK)
+            result = nkgpu_apply_vertex_buffer(state.renderer, 0,
+                                               geometry->second.stroke_buffer, 0);
+        if (result == NKGPU_OK)
+            result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer, 0);
+        if (result == NKGPU_OK)
+            result = nkgpu_draw(state.renderer, 0, geometry->second.stroke_vertex_count,
+                                static_cast<std::uint32_t>(batch.instances.size()));
+        if (result != NKGPU_OK)
+            return set_failure(state, stats, result);
+        if (state.capture_profiler) state.capture_profiler->triangles(geometry->second.stroke_vertex_count, batch.instances.size());
+        ++stats.draw_calls;
+    }
+    return true;
+}
+
+/* Makes the surface pipelines the scene's batches need, before a frame begins. */
+
+#include "section_caps.hpp"
+#include "section_contour_gpu.hpp"
+
+bool prepare_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                       unsigned width, unsigned height, unsigned samples, bool picking, GpuExecutionStats &stats) {
+    return prepare_caps(state, plan, snapshot, width, height, samples, picking, stats);
+}
+nkgpu_result draw_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                            const LightingUniformData &lighting, unsigned samples, bool picking,
+                            bool visible_surfaces, GpuExecutionStats &stats) {
+    return draw_caps(state, plan, snapshot, lighting, samples, picking, visible_surfaces, stats);
+}
+bool prepare_contours_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                           unsigned samples, GpuExecutionStats &stats) {
+    return prepare_contours(state, plan, snapshot, samples, stats);
+}
+bool draw_contours_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                        unsigned samples, GpuExecutionStats &stats) {
+    return draw_contours(state, plan, snapshot, samples, stats);
+}
+nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                           const ClipUniformData &clip_data, const LightingUniformData &lighting_data,
+                           std::uint32_t samples, GpuExecutionStats &stats, bool image_lod) {
+    const auto &set = state.pipelines[pipeline_slot(samples)];
+    nkgpu_pipeline active_pipeline{};
+    const auto draw = [&](const auto &batch, std::size_t first_instance,
+                          std::size_t instance_count, bool blended) -> nkgpu_result {
+        const auto geometry = state.geometry_resources.find(batch.key.geometry);
+        if (geometry == state.geometry_resources.end() || !geometry->second.buffer.id)
+            return NKGPU_OK;
+        const auto original_count = geometry->second.indexed ? geometry->second.index_count : geometry->second.vertex_count;
+        const auto *material = snapshot.find_material(batch.key.material);
+        const auto *lod = [&]() -> const typename GpuExecutorState::GeometryGpu::Lod * {
+            if (!image_lod || blended || plan.full_detail() || !plan.clip_planes().empty() ||
+                geometry->second.lods.empty() || !material) return nullptr;
+            const auto &s = *material->state;
+            if (s.alpha_mode != AlphaMode::Opaque || s.base_color[3]*s.opacity < 1.0f ||
+                s.base_color_texture.valid() || s.metallic_roughness_texture.valid() ||
+                s.normal_texture.valid() || s.emissive_texture.valid() || s.occlusion_texture.valid()) return nullptr;
+            const auto *resource = snapshot.find_geometry(batch.key.geometry);
+            if (!resource) return nullptr;
+            float radius = 0;
+            for (const auto &level : geometry->second.lods) radius = std::max(radius, level.error);
+            double scale = 0;
+            // One level for the entire existing instance group: the largest
+            // projected instance controls quality, with no camera-time uploads.
+            for (const auto &record : batch.records) {
+                const auto projected = render_internal::surface_lod_pixel_scale(resource->bounds,
+                    plan.view_projection(), record.transform, state.viewport_width, state.viewport_height, radius);
+                if (!std::isfinite(projected)) return nullptr;
+                scale = std::max(scale, projected);
+            }
+            for (auto level = geometry->second.lods.rbegin(); level != geometry->second.lods.rend(); ++level)
+                if (level->error * scale <= render_internal::surface_lod_pixel_error) return &*level;
+            return nullptr;
+        }();
+        const auto element_count = lod ? lod->index_count : original_count;
+        const bool indexed = lod || geometry->second.indexed;
+        if (!element_count)
+            return NKGPU_OK;
+        const auto &pipeline =
+            blended ? (indexed ? set.indexed_blend : set.blend)
+                    : (indexed ? set.indexed : set.surface);
+        MaterialUniformData material_data;
+        if (material) {
+            material_data.base_color = material->state->base_color;
+            material_data.base_color[3] *= material->state->opacity;
+            material_data.surface_params = {
+                material->state->metallic, material->state->roughness,
+                material->state->alpha_cutoff,
+                static_cast<float>(static_cast<std::uint32_t>(material->state->alpha_mode))};
+            material_data.emissive = {material->state->emissive[0], material->state->emissive[1],
+                                      material->state->emissive[2], 1.0f};
+        }
+        const auto material_gpu = state.material_resources.find(batch.key.material);
+        if (material_gpu == state.material_resources.end())
+            return NKGPU_ERROR_INVALID_HANDLE;
+        material_data.texture_flags[3] = material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f;
+        material_data.texture_flags[0] = material_gpu->second.has_normal_map ? 1.0f : 0.0f;
+        material_data.texture_flags[1] = material_gpu->second.base_color_srgb ? 1.0f : 0.0f;
+        material_data.texture_flags[2] = material_gpu->second.emissive_srgb ? 1.0f : 0.0f;
+        nkgpu_result result = NKGPU_OK;
+        // Applying even the same pipeline resets Sokol's required-uniform
+        // tracking. Keep it bound between compatible draws, and upload pass
+        // uniforms again on every actual pipeline transition (including blend).
+        if (active_pipeline.id != pipeline.id) {
+            if ((result = nkgpu_apply_pipeline(state.renderer, pipeline)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 1,
+                    reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()), sizeof(float) * 16)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 3,
+                    reinterpret_cast<const std::uint8_t *>(&lighting_data), sizeof(lighting_data))) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 2,
+                    reinterpret_cast<const std::uint8_t *>(&clip_data), sizeof(clip_data))) != NKGPU_OK)
+                return result;
+            active_pipeline = pipeline;
+        }
+        if ((result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.buffer, 0)) !=
+                NKGPU_OK ||
+            (indexed &&
+             (result = nkgpu_apply_index_buffer(state.renderer, lod ? lod->buffer : geometry->second.index_buffer,
+                                                0)) != NKGPU_OK) ||
+            (result = nkgpu_apply_vertex_buffer(
+                 state.renderer, 1, batch.buffer,
+                 static_cast<std::uint32_t>(first_instance * instance_stride))) != NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 0, material_gpu->second.images[0])) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 1, material_gpu->second.images[1])) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 2, material_gpu->second.images[2])) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 3, material_gpu->second.images[3])) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 4, material_gpu->second.images[4])) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_image(state.renderer, 5, lighting_data.ao_params[1] > 0.0f
+                ? state.surface_distances : material_gpu->second.images[3])) != NKGPU_OK ||
+            (result = nkgpu_apply_sampler(state.renderer, 1, state.ao_sampler)) != NKGPU_OK ||
+            (result = nkgpu_apply_sampler(state.renderer, 0, material_gpu->second.sampler)) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_uniform_data(
+                 state.renderer, 0, reinterpret_cast<const std::uint8_t *>(&material_data),
+                 sizeof(material_data))) != NKGPU_OK ||
+            (result = nkgpu_draw(state.renderer, 0, element_count,
+                                 static_cast<std::uint32_t>(instance_count))) != NKGPU_OK)
+            return result;
+        if (state.capture_profiler) state.capture_profiler->triangles(element_count, instance_count);
+        if (lod && state.capture_profiler) state.capture_profiler->surfaceLod(original_count, element_count, instance_count);
+        ++stats.draw_calls;
+        return NKGPU_OK;
+    };
+
+    struct BlendedInstance {
+        std::size_t batch;
+        std::size_t instance;
+        float depth;
+    };
+    std::vector<BlendedInstance> blended;
+    const auto &view_projection = plan.view_projection();
+    const auto transforms = plan.transforms();
+    for (std::size_t index = 0; index < state.batches.size(); ++index) {
+        const auto &batch = state.batches[index];
+        const auto *material = snapshot.find_material(batch.key.material);
+        if (!material || !material_is_blended(*material->state)) {
+            const auto result = draw(batch, 0, batch.instances.size(), false);
+            if (result != NKGPU_OK)
+                return result;
+            continue;
+        }
+        if (material_is_invisible(*material->state))
+            continue;
+        for (std::size_t instance = 0; instance < batch.instances.size(); ++instance) {
+            const auto item_index = plan.item_index(batch.instances[instance]);
+            if (item_index == static_cast<std::size_t>(-1) ||
+                plan.items()[item_index].transformIndex >= transforms.size())
+                continue;
+            const auto &matrix = transforms[plan.items()[item_index].transformIndex].transform.matrix;
+            // Clip-space depth of the instance origin; larger is farther.
+            const auto x = matrix[12], y = matrix[13], z = matrix[14];
+            const auto clip_z = view_projection[2] * x + view_projection[6] * y +
+                                view_projection[10] * z + view_projection[14];
+            const auto clip_w = view_projection[3] * x + view_projection[7] * y +
+                                view_projection[11] * z + view_projection[15];
+            blended.push_back({index, instance, clip_w != 0.0f ? clip_z / clip_w : clip_z});
+        }
+    }
+    if(auto result=draw_caps_pass(state,plan,snapshot,lighting_data,samples,false,false,stats);result!=NKGPU_OK)return result;
+    active_pipeline = {}; // Caps may have changed the bound pipeline and uniform state.
+    std::stable_sort(blended.begin(), blended.end(),
+                     [](const BlendedInstance &left, const BlendedInstance &right) {
+                         return left.depth > right.depth;
+                     });
+    for (const auto &entry : blended) {
+        const auto result = draw(state.batches[entry.batch], entry.instance, 1, true);
+        if (result != NKGPU_OK)
+            return result;
+    }
+    return NKGPU_OK;
+}
+nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                              std::uint32_t width, std::uint32_t height, GpuExecutionStats &stats,
+                              bool visible_surfaces) {
+    if (!ensure_pick_targets(state, width, height, stats))
+        return state.last_result;
+    for (const auto &batch : state.batches) {
+        const auto *material = snapshot.find_material(batch.key.material);
+        if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
+        const auto *resource = snapshot.find_geometry(batch.key.geometry);
+        if (resource && state.geometry_resources.contains(resource->id) &&
+            !ensure_pick_geometry(state, *resource, stats)) return state.last_result;
+        const auto geometry = state.geometry_resources.find(batch.key.geometry);
+        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
+            continue;
+        const auto element_count = geometry->second.pick_vertex_count;
+        if (element_count && !ensure_pick_pipeline(state, stats))
+            return state.last_result;
+    }
+
+    if(!prepare_caps_pass(state,plan,snapshot,width,height,1,true,stats))return state.last_result;
+    auto result = nkgpu_frame_begin(state.renderer);
+    if (result != NKGPU_OK) {
+        state.last_result = result;
+        return result;
+    }
+    bool pass_active = false;
+    const auto fail_frame = [&](nkgpu_result failure) {
+        if(state.capture_profiler)state.capture_profiler->pause();
+        if (pass_active)
+            (void)nkgpu_end_pass(state.renderer);
+        (void)nkgpu_end_frame(state.renderer);
+        state.last_result = failure;
+        return failure;
+    };
+
+    nkgpu_render_pass_desc pass{};
+    pass.struct_size = sizeof(pass);
+    pass.color_count = 3;
+    pass.colors[0].image = state.pick_color;
+    pass.colors[0].action.load_action = NKGPU_LOADACTION_CLEAR;
+    pass.colors[0].action.store_action = NKGPU_STOREACTION_STORE;
+    pass.colors[0].action.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
+    pass.colors[1].image = state.pick_subelement;
+    pass.colors[1].action.load_action = NKGPU_LOADACTION_CLEAR;
+    pass.colors[1].action.store_action = NKGPU_STOREACTION_STORE;
+    pass.colors[1].action.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
+    pass.colors[2].image = state.surface_distances;
+    pass.colors[2].action.load_action = NKGPU_LOADACTION_CLEAR;
+    pass.colors[2].action.store_action = NKGPU_STOREACTION_STORE;
+    pass.colors[2].action.clear_color = {no_surface_distance, 0.0f, 0.0f, 0.0f};
+    pass.depth_stencil = state.pick_depth;
+    pass.depth_stencil_action.load_action = NKGPU_LOADACTION_CLEAR;
+    pass.depth_stencil_action.store_action = NKGPU_STOREACTION_STORE;
+    pass.depth_stencil_action.clear_depth = 1.0f;
+    result = nkgpu_begin_render_pass(state.renderer, &pass);
+    if (result != NKGPU_OK)
+        return fail_frame(result);
+    pass_active = true;
+    if(state.capture_profiler)state.capture_profiler->pass("aoSurfaces");
+
+    if ((result = nkgpu_apply_viewport(state.renderer, 0, 0, static_cast<std::int32_t>(width),
+                                       static_cast<std::int32_t>(height))) != NKGPU_OK)
+        return fail_frame(result);
+
+    const auto clip_data = clip_uniform_data(plan);
+    const auto surface_axis = surface_space(plan.view_projection()).axis;
+    bool globals_bound = false;
+    for (const auto &batch : state.batches) {
+        const auto *material = snapshot.find_material(batch.key.material);
+        const PickOutputUniformData pick_output{{visible_surfaces ? 1.0f : 0.0f,
+            material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0}, surface_axis};
+        if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
+        const auto geometry = state.geometry_resources.find(batch.key.geometry);
+        if (geometry == state.geometry_resources.end() || !geometry->second.pick_buffer.id)
+            continue;
+        const auto element_count = geometry->second.pick_vertex_count;
+        if (!element_count)
+            continue;
+        if (!globals_bound) {
+            if ((result = nkgpu_apply_pipeline(state.renderer, state.pick_pipeline)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 1,
+                    reinterpret_cast<const std::uint8_t *>(plan.view_projection().data()), sizeof(float) * 16)) != NKGPU_OK ||
+                (result = nkgpu_apply_uniform_data(state.renderer, 2,
+                    reinterpret_cast<const std::uint8_t *>(&clip_data), sizeof(clip_data))) != NKGPU_OK)
+                return fail_frame(result);
+            globals_bound = true;
+        }
+        if ((result = nkgpu_apply_uniform_data(state.renderer, 0,
+                 reinterpret_cast<const std::uint8_t *>(&pick_output), sizeof(pick_output))) != NKGPU_OK ||
+            (result = nkgpu_apply_vertex_buffer(state.renderer, 0, geometry->second.pick_buffer, 0)) !=
+                NKGPU_OK ||
+            (result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer, 0)) != NKGPU_OK ||
+            (result = nkgpu_draw(state.renderer, 0, element_count,
+                                 static_cast<std::uint32_t>(batch.instances.size()))) != NKGPU_OK)
+            return fail_frame(result);
+        if (state.capture_profiler) state.capture_profiler->triangles(element_count, batch.instances.size());
+    }
+    if((result=draw_caps_pass(state,plan,snapshot,LightingUniformData{},1,true,visible_surfaces,stats))!=NKGPU_OK)return fail_frame(result);
+    if(state.capture_profiler)state.capture_profiler->pass("aoResolve");
+    if ((result = nkgpu_end_pass(state.renderer)) != NKGPU_OK) {
+        pass_active = false;
+        if(state.capture_profiler)state.capture_profiler->pause();
+        (void)nkgpu_end_frame(state.renderer);
+        state.last_result = result;
+        return result;
+    }
+    pass_active = false;
+    if(state.capture_profiler)state.capture_profiler->pause();
+    if ((result = nkgpu_end_frame(state.renderer)) != NKGPU_OK) {
+        state.last_result = result;
+        return result;
+    }
+    return NKGPU_OK;
+}
+
+nkgpu_result wait_for_readback(nkgpu_renderer renderer, nkgpu_readback readback,
+                               nkgpu_readback_info &info) {
+    info = {};
+    info.struct_size = sizeof(info);
+    auto result = nkgpu_readback_query(renderer, readback, &info);
+    if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
+        return result;
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    for (int attempt = 0; std::chrono::steady_clock::now() < deadline; ++attempt) {
+        if (attempt < 32) {
+            std::this_thread::yield();
+        } else {
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+        }
+        result = nkgpu_readback_query(renderer, readback, &info);
+        if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
+            break;
+    }
+    return result;
+}
+
+/*
+ * Reads a whole pick target back into `destination`, which holds exactly
+ * `size` bytes, waiting for the readback to finish.
+ */
+nkgpu_result read_back_pick_image(GpuExecutorState &state, nkgpu_image image, std::uint32_t width,
+                                  std::uint32_t height, std::size_t size,
+                                  std::uint8_t *destination) {
+    nkgpu_image_readback_desc readback_desc{};
+    readback_desc.struct_size = sizeof(readback_desc);
+    readback_desc.image = image;
+    readback_desc.width = width;
+    readback_desc.height = height;
+    nkgpu_readback readback{};
+    auto result = nkgpu_readback_begin_image(state.renderer, &readback_desc, &readback);
+    if (result != NKGPU_OK)
+        return result;
+
+    nkgpu_readback_info info{};
+    result = wait_for_readback(state.renderer, readback, info);
+    if (result == NKGPU_OK && info.state == NKGPU_READBACK_READY && info.size == size) {
+        std::uint32_t read_size = 0;
+        result = nkgpu_readback_read(state.renderer, readback, destination, info.size, &read_size);
+        if (result == NKGPU_OK && read_size != info.size)
+            result = NKGPU_ERROR_UNKNOWN;
+    } else if (result == NKGPU_OK) {
+        result = info.state == NKGPU_READBACK_PENDING ? NKGPU_ERROR_WRONG_STATE
+                                                       : NKGPU_ERROR_UNKNOWN;
+    }
+    (void)nkgpu_readback_destroy(state.renderer, readback);
+    return result;
+}
+nkgpu_result begin_pick_readback(GpuExecutorState &state, nkgpu_image image, std::uint32_t x, std::uint32_t y,
+                                 nkgpu_readback &out_readback) {
+    nkgpu_image_readback_desc readback_desc{};
+    readback_desc.struct_size = sizeof(readback_desc);
+    readback_desc.image = image;
+    readback_desc.width = 1;
+    readback_desc.height = 1;
+    readback_desc.x = x;
+    readback_desc.y = y;
+    return nkgpu_readback_begin_image(state.renderer, &readback_desc, &out_readback);
+}
+
+bool invert_matrix(const std::array<float, 16> &matrix, std::array<float, 16> &inverse) noexcept {
+    float augmented[4][8]{};
+    for (std::size_t row = 0; row < 4; ++row) {
+        for (std::size_t column = 0; column < 4; ++column)
+            augmented[row][column] = matrix[column * 4 + row];
+        augmented[row][4 + row] = 1.0f;
+    }
+    for (std::size_t column = 0; column < 4; ++column) {
+        auto pivot = column;
+        for (std::size_t row = column + 1; row < 4; ++row)
+            if (std::abs(augmented[row][column]) > std::abs(augmented[pivot][column]))
+                pivot = row;
+        if (std::abs(augmented[pivot][column]) < 1.0e-8f)
+            return false;
+        if (pivot != column)
+            for (std::size_t index = 0; index < 8; ++index)
+                std::swap(augmented[pivot][index], augmented[column][index]);
+        const auto divisor = augmented[column][column];
+        for (auto &value : augmented[column])
+            value /= divisor;
+        for (std::size_t row = 0; row < 4; ++row) {
+            if (row == column)
+                continue;
+            const auto factor = augmented[row][column];
+            for (std::size_t index = 0; index < 8; ++index)
+                augmented[row][index] -= factor * augmented[column][index];
+        }
+    }
+    for (std::size_t row = 0; row < 4; ++row)
+        for (std::size_t column = 0; column < 4; ++column)
+            inverse[column * 4 + row] = augmented[row][4 + column];
+    return true;
+}
+
+std::array<float, 4> camera_position_from_view_projection(const RenderPlan &plan) noexcept {
+    std::array<float, 16> inverse{};
+    if (!invert_matrix(plan.view_projection(), inverse))
+        return {0.0f, 0.0f, 1.0f, 0.0f};
+    // The near-plane center approximates the eye for perspective cameras. Its
+    // offset is only one near-plane distance and keeps SceneCamera ABI stable.
+    const float homogeneous[4] = {-inverse[8] + inverse[12],
+                                  -inverse[9] + inverse[13],
+                                  -inverse[10] + inverse[14],
+                                  -inverse[11] + inverse[15]};
+    if (std::abs(homogeneous[3]) < 1.0e-8f)
+        return {0.0f, 0.0f, 1.0f, 0.0f};
+    return {homogeneous[0] / homogeneous[3], homogeneous[1] / homogeneous[3],
+            homogeneous[2] / homogeneous[3], 1.0f};
+}
+
+void set_lighting_camera(LightingUniformData &lighting, const RenderPlan &plan) noexcept {
+    const auto &camera = plan.camera();
+    if (!camera.has_view_pose) {
+        lighting.camera_position = camera_position_from_view_projection(plan);
+        return;
+    }
+    lighting.camera_position = {camera.position[0], camera.position[1], camera.position[2],
+                                camera.orthographic ? 0.0f : 1.0f};
+    lighting.camera_view_direction = {camera.view_direction[0], camera.view_direction[1],
+                                      camera.view_direction[2], 0.0f};
+}
+
+void resolve_pick_result(const RenderPlan &plan, const SceneSnapshot &snapshot,
+                         std::uint32_t pick_id, std::uint32_t subelement_id, std::uint32_t x,
+                         std::uint32_t y, std::uint32_t width, std::uint32_t height, float distance,
+                         PickResult &out_result) {
+    out_result = {};
+    if (pick_id == 0 || pick_id > plan.items().size())
+        return;
+    out_result = nkscene::pick(plan, snapshot, pick_id - 1, {}, 0.0f);
+    if (distance < farthest_surface_distance &&
+        surface_point(surface_space(plan.view_projection()), x, y, width, height, distance, out_result.worldPosition))
+        out_result.depth = window_depth(plan.view_projection(), out_result.worldPosition);
+    if (subelement_id & cap_subelement_tag) { out_result.subelement={subelement_id}; return; }
+    if (subelement_id == 0)
+        return;
+    const auto &item = plan.items()[pick_id - 1];
+    if (const auto *geometry = snapshot.find_geometry(item.geometry)) {
+        const auto element_count = geometry->payload->element_count();
+        const auto primitive = static_cast<std::size_t>(subelement_id - 1);
+        if (primitive < element_count / 3)
+            out_result.subelement = {geometry->subelements->id_for_primitive(primitive)};
+    }
+}
+
+
+} // namespace nkscene

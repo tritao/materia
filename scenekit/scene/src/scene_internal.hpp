@@ -4,6 +4,7 @@
 
 #include "changeset.hpp"
 #include "component_store.hpp"
+#include "handles.hpp"
 #include "hierarchy.hpp"
 #include "node_store.hpp"
 #include "resources.hpp"
@@ -13,6 +14,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <span>
 #include <unordered_map>
@@ -238,5 +240,16 @@ NKS_API std::shared_ptr<const SceneSnapshot> resolve_snapshot_handle(
     nkscene_snapshot snapshot) noexcept;
 NKS_API std::shared_ptr<const ChangeSet> resolve_change_set_handle(
     nkscene_change_set changes) noexcept;
+
+struct RuntimeRegistry {
+    std::mutex mutex;
+    HandleTable<Scene> scenes;
+    HandleTable<Transaction> transactions;
+    HandleTable<SceneSnapshot> snapshots;
+    HandleTable<ChangeSet> change_sets;
+};
+
+RuntimeRegistry &registry();
+void copy_snapshot_node(const SceneNode &source, nkscene_snapshot_node &target) noexcept;
 
 } // namespace nkscene

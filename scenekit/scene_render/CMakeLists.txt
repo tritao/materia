@@ -29,6 +29,9 @@ set(NKSCENE_SURFACE_LOD_SOURCES
 add_library(nativekit_scene_render ${NK_LIBRARY_TYPE}
     ${NKSCENE_SURFACE_LOD_SOURCES}
     src/gpu_executor.cpp
+    src/gpu_executor_pipelines.cpp
+    src/gpu_executor_resources.cpp
+    src/gpu_executor_passes.cpp
     src/instance_batches.cpp
     src/picking.cpp
     src/render_compiler.cpp

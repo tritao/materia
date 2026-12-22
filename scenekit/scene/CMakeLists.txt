@@ -1,4 +1,8 @@
-add_library(nativekit_scene ${NK_LIBRARY_TYPE} src/scene.cpp)
+add_library(nativekit_scene ${NK_LIBRARY_TYPE}
+    src/scene.cpp
+    src/scene_snapshot.cpp
+    src/scene_resources.cpp
+    src/scene_c_api.cpp)
 add_library(NativeKit::scene ALIAS nativekit_scene)
 target_compile_features(nativekit_scene PRIVATE cxx_std_20)
 target_compile_definitions(nativekit_scene PRIVATE NKSCENE_BUILDING_LIBRARY)
