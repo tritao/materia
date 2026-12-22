@@ -18,7 +18,7 @@ class FoundationDesignTests {
     removed.close();
     assertions++;
     if (difference > 1e-3) throw id + " symmetric difference: " + difference;
-    Sys.println(id + " symmetric difference: " + difference);
+    println(id + " symmetric difference: " + difference);
   }
 
   /** Certify that the approved radius adds only the two intended fillets,
@@ -49,7 +49,7 @@ class FoundationDesignTests {
       assertions++;
       if (removed.volume() > 1e-3 || outside.volume() > 1e-3 || Math.abs(added.volume() - expected)
         > 1e-3) throw "Column corner correction changes geometry outside the approved fillets";
-      Sys.println("Approved column corner correction adds "
+      println("Approved column corner correction adds "
         + added.volume() + " mm3; removed " + removed.volume() + " mm3");
       var oldRows:Array<machinekit.structural.MineralFoundation.PostCureInsertPlacement> =
         [for (row in previous.column.insertLocations()) {
@@ -354,12 +354,12 @@ class FoundationDesignTests {
       Std.string(e).indexOf("Unsupported insert hole recipe") >= 0;
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
-    var cwd = Sys.getCwd(),
+    var cwd = std.fs.Files.workingDirectory().toString(),
       root = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
         ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/foundation-design";
     var frame = MillProject.smallFrame();
     columnCornerCorrection(frame);
-    if (Sys.args().indexOf("--export-approved-mill") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--export-approved-mill") >= 0) {
       for (row in [{id: "mill-base", body: frame.base.body}, {id: "mill-column", body: frame.column.body}]) {
         var part = row.body.geometry();
         try part.shape.exportStep(root + "/" + row.id + "-simplified.step") catch (error:Dynamic) {
@@ -370,7 +370,7 @@ class FoundationDesignTests {
       }
       return;
     }
-    if (Sys.args().indexOf("--export-approved-hobber") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--export-approved-hobber") >= 0) {
       var sources:Array<{id:String, part:machinekit.structural.MineralFoundation}> = [
         {id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())},
         {id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())}
@@ -401,11 +401,13 @@ class FoundationDesignTests {
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
     var reference:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + "/reference.json").unwrap());
-    if (Sys.args().indexOf("--audit-openings") >= 0) for (source in [frame.base.body,
-      frame.column.body]) for (feature in source.castingFeatures()) Sys.println(feature.id
+    if (std.process.Environment.arguments().indexOf("--audit-openings") >= 0) for (source in [
+      frame.base.body,
+      frame.column.body
+    ]) for (feature in source.castingFeatures()) println(feature.id
       + " " + materia.project.CanonicalJson.write(feature.openings));
-    var millOnly = Sys.args().indexOf("--mill-only") >= 0;
-    if (millOnly && Sys.args().indexOf("--write-baseline-current")
+    var millOnly = std.process.Environment.arguments().indexOf("--mill-only") >= 0;
+    if (millOnly && std.process.Environment.arguments().indexOf("--write-baseline-current")
       >= 0) throw "A focused mill check cannot overwrite the four-foundation baseline";
     var foundations:Array<{id:String, part:machinekit.structural.MineralFoundation}> = [
       {id: "mill-base", part: frame.base},
@@ -531,7 +533,7 @@ class FoundationDesignTests {
           != "drive-mount") throw "Hobber drive seats require their explicit source role";
       }
     }
-    if (Sys.args().indexOf("--write-baseline-current") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--write-baseline-current") >= 0) {
       Reflect.setField(baseline, "currentDesign", currentRows);
       Reflect.setField(baseline,
         "currentDesignBasis",
@@ -540,6 +542,6 @@ class FoundationDesignTests {
         + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(baseline), "  ") + "\n").unwrap();
     }
-    Sys.println("FoundationDesignTests: " + assertions + " assertions passed");
+    println("FoundationDesignTests: " + assertions + " assertions passed");
   }
 }

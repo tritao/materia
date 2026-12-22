@@ -217,7 +217,7 @@ class ContactSearchTests {
     digital = new ContactSearch(new Vec3(), new Vec3(0, 0, -1), 0.1, 0.01, 0.02, 0.002, 0, "tool_contact", "arm/base");
     digital.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
     check(digital.failure != null && digital.contact == null, "A different sensor kind cannot authorize tool contact");
-    Sys.println('Contact search: $checks assertions passed');
+    println('Contact search: $checks assertions passed');
     return checks;
   }
 }

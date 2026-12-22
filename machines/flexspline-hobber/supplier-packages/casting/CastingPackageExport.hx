@@ -112,7 +112,7 @@ class CastingPackageExport {
     }}]};
   }
 
-  static function main() run(Sys.args());
+  static function main() run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length != 2
@@ -120,10 +120,10 @@ class CastingPackageExport {
     var dir = args[0], kind = args[1];
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.createDirectory(dir + "/inserts").unwrap();
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var foundation:MineralFoundation = kind == "bed"
       ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
-    var sized = Sys.time() - began;
+    var sized = std.time.Clock.unixTime() - began;
     var body = foundation.body, cache = new PosedParts(), closers:Array<cadkit.modeling.Part> = [];
     var dims = HobberSkeleton.reference().foundationDimensions(kind);
     var asCast = body.asCastGeometry();
@@ -353,11 +353,11 @@ class CastingPackageExport {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), " ")).unwrap();
     for (p in closers) p.close();
     cache.close();
-    Sys.println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');
+    println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');
     // Profiling: MACHINEKIT_MEMO_REPORT=1 prints the sizing time and each build-time memo's hits and misses.
-    if (Sys.getEnv("MACHINEKIT_MEMO_REPORT") != null) {
-      Sys.println('sized $kind in ${Math.round(sized * 10) / 10} s');
-      for (line in machinekit.cache.Memos.report()) Sys.println(line);
+    if (std.process.Environment.variable("MACHINEKIT_MEMO_REPORT") != null) {
+      println('sized $kind in ${Math.round(sized * 10) / 10} s');
+      for (line in machinekit.cache.Memos.report()) println(line);
     }
   }
 }

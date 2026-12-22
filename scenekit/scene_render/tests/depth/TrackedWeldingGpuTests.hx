@@ -214,14 +214,14 @@ class TrackedWeldingGpuTests {
       'Tracked welding must follow the live rendered displacement: ${maximumError * 1000} mm');
     check(endpointOvershoot < processkit.WeldTrackingMotion.POSITION_TOLERANCE,
       'Tracked endpoint must settle within its declared position tolerance: ${endpointOvershoot * 1000} mm');
-    Sys.println('Tracked timed endpoint overshoot: ${endpointOvershoot * 1000} mm');
+    println('Tracked timed endpoint overshoot: ${endpointOvershoot * 1000} mm');
     check(!switch runtime.channelValue(channels.arc) {
       case Digital(value): value;
       default: false;
     }, "Completed tracked welding must leave the native arc command off");
     check(runner.tracking.atRest() && runner.restarts() == 0,
       "Completed tracked welding must be clear, stopped and without unnecessary restart");
-    Sys.println('Tracked welding phases with 20 micrometre noise: complete, 0 restarts, live displacement error ${maximumError * 1000} mm; native arc-off/rest passed');
+    println('Tracked welding phases with 20 micrometre noise: complete, 0 restarts, live displacement error ${maximumError * 1000} mm; native arc-off/rest passed');
     check(sawArcDuringRelease, "Normal wire-off release must preserve the native arc for checked burnback");
     runner.dispose();
     function faultTrial(mode:String):Void {
@@ -387,7 +387,7 @@ class TrackedWeldingGpuTests {
         check(trial.completed() && trial.restarts() == 0 && trial.runCount == 2 && trial.runIndex == 2
           && ignitions == 2,
           'Both checked rendered runs must complete with two ignitions and no fault restart: ${trial.failure()}');
-        Sys.println('Tracked checked run handoff: ${trial.runCount} runs, $ignitions ignitions, native arc-off/rest and exclusive ownership passed');
+        println('Tracked checked run handoff: ${trial.runCount} runs, $ignitions ignitions, native arc-off/rest and exclusive ownership passed');
       } else if (mode == "offset" || mode == "weave") {
         check(trial.completed() && trial.restarts() == 0,
           'Tracked $mode must execute its complete pass: ${trial.failure()}');
@@ -405,10 +405,10 @@ class TrackedWeldingGpuTests {
         check(trial.restarts() == (mode == "no-arc" ? 4 : 0),
           'Tracked $mode has the expected bounded restart attempts');
       }
-      if (mode == "clearance") Sys.println('Tracked clearance minimum gap: ${minimumGap * 1000} mm');
-      if (mode == "offset") Sys.println('Tracked face-offset error: ${offsetError * 1000} mm');
-      if (mode == "weave") Sys.println('Tracked weave peak-to-peak: ${(maximumY - minimumY) * 1000} mm');
-      Sys.println('Tracked welding $mode: ${trial.completed() ? "completed" : "controlled failure"}, ${trial.restarts()} restart attempts; arc-off/rest passed');
+      if (mode == "clearance") println('Tracked clearance minimum gap: ${minimumGap * 1000} mm');
+      if (mode == "offset") println('Tracked face-offset error: ${offsetError * 1000} mm');
+      if (mode == "weave") println('Tracked weave peak-to-peak: ${(maximumY - minimumY) * 1000} mm');
+      println('Tracked welding $mode: ${trial.completed() ? "completed" : "controlled failure"}, ${trial.restarts()} restart attempts; arc-off/rest passed');
       trial.dispose();
     }
     for (mode in [

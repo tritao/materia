@@ -80,7 +80,7 @@ class PrintingJobBindingTests {
     near(variant.printer.pressureAdvance, 0, "Explicit no-advance comparison was ignored");
     check(!variant.printer.shapers.keys().hasNext(), "Explicit unshaped comparison was ignored");
     near(job.pressureAdvance, 0.031, "Comparison variant mutated the scene job");
-    Sys.println('Printing job binding checks passed ($assertions assertions)');
+    println('Printing job binding checks passed ($assertions assertions)');
   }
 
   /** Check all simultaneous jerk sign corners through the independent torque evaluator. */

@@ -339,12 +339,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   public function run(requested:WeldPlan):Void {
     if (running()) throw "A weld is already running";
     releaseSelected();
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var group = cast(motion.compiler.solver, ManipulatorKinematics).manipulator;
     var before = group.numericSolveCount(), start = startPositions();
     var chosen = selectWeld(motion.compiler, wrist, clearance, requested, start, configuration);
     runSelected(chosen.problem, chosen.curves);
-    planningSeconds = Sys.time() - began;
+    planningSeconds = std.time.Clock.unixTime() - began;
     planningIkSolves = group.numericSolveCount() - before;
   }
 
@@ -370,7 +370,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     // work. The same geometry owns entry and retreat; both directions use DP.
     var airDistance = 2 * requested.parameters.approach;
     var alternatives = clearance == null ? [0.0] : [airDistance, 0.0];
-    var auditDirections = Sys.getEnv("PROCESS_PATH_VERIFY_DIRECTIONS") == "1";
+    var auditDirections = (#if wasm (null:Null<String>) #else std.process.Environment
+      .variable("PROCESS_PATH_VERIFY_DIRECTIONS") #end) == "1";
     for (clearanceDistance in alternatives) {
       var directions = [problem, problem.reversed()];
       var ranked:Array<{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool}> = [];
@@ -416,7 +417,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         var direction = ranked[rank];
         try {
           var selected = selectProblem(compiler, clearance, direction.problem, start, configuration);
-          if (auditDirections) Sys.println("PROCESS_PATH_DIRECTION_FINE "
+          if (auditDirections) println("PROCESS_PATH_DIRECTION_FINE "
             + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
               new std.json.JsonField("direction", std.json.JsonValue.Integer(std.Int64.ofInt(direction.index))),
               new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost))
@@ -434,8 +435,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
           if (!auditDirections) break;
         } catch (error:Dynamic) {
           reasons.push(Std.string(error));
-          if (Sys.getEnv("PROCESS_PATH_PROFILE")
-            == "1") Sys.println("PROCESS_PATH_ALTERNATIVE_REJECTED "
+          if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+            == "1") println("PROCESS_PATH_ALTERNATIVE_REJECTED "
             + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
               new std.json.JsonField("reversed", std.json.JsonValue.Bool(direction.index == 1)),
               new std.json.JsonField("airClearance", std.json.JsonValue.Number(clearanceDistance)),
@@ -443,8 +444,8 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
             ]))));
         }
       }
-      if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1"
-        || auditDirections) Sys.println("PROCESS_PATH_DIRECTION "
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1"
+        || auditDirections) println("PROCESS_PATH_DIRECTION "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("coarseFirst", std.json.JsonValue.Integer(std.Int64.ofInt(ranked[0].index))),
           new std.json.JsonField("coarseCosts",
@@ -477,7 +478,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     if (problem == null || problem.path.frameId != FRAME) throw "Selected weld must use the runner's task frame";
     releaseSelected();
     var group = cast(motion.compiler.solver, ManipulatorKinematics).manipulator;
-    var began = Sys.time(), before = group.numericSolveCount();
+    var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
     var program = new WeldPathProgram(problem, curves, channels);
     var compiled = program.compile(motion.compiler,
       group,
@@ -501,7 +502,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         last.q[last.q.length - 1],
         true);
       prepareWeld(problem.plan, problem.seam, problem.retreat);
-      planningSeconds = Sys.time() - began;
+      planningSeconds = std.time.Clock.unixTime() - began;
       planningIkSolves = group.numericSolveCount() - before;
     } catch (error:Dynamic) {
       releaseSelected();
@@ -523,20 +524,21 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         cost:Float,
         unreachable:Bool
       } {
-    var began = Sys.time(), group = cast(compiler.solver, ManipulatorKinematics).manipulator;
+    var began = std.time.Clock.unixTime(), group = cast(compiler.solver, ManipulatorKinematics).manipulator;
     var inputs = selectionInputs(compiler, problem, start, configuration, resolution);
     var candidates = new motionkit.robot.CandidateProblem(group, inputs.request, inputs.sampling, true);
     var unreachable = false;
     for (sample in candidates.samples) if (sample.candidates.length == 0) unreachable = true;
     if (unreachable) {
-      if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION "
-        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
-          new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
-          new std.json.JsonField("cost", std.json.JsonValue.Null),
-          new std.json.JsonField("unreachable", std.json.JsonValue.Bool(true)),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began))
-        ]))));
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+        println("PROCESS_PATH_COARSE_DIRECTION "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
+            new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
+            new std.json.JsonField("cost", std.json.JsonValue.Null),
+            new std.json.JsonField("unreachable", std.json.JsonValue.Bool(true)),
+            new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began))
+          ]))));
       return {cost: Math.POSITIVE_INFINITY, unreachable: true};
     }
     candidates.pruneUnreachableBounds();
@@ -574,16 +576,17 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         (from, to) -> entryFailure(compiler, activeClearance, problem, from, to),
         q -> activeClearance.violation(q, false));
     };
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
-        new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
-        new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost)),
-        new std.json.JsonField("unreachable", std.json.JsonValue.Bool(unreachable)),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
-        new std.json.JsonField("diagnostic",
-          selected.diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(selected.diagnostic))
-      ]))));
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+      println("PROCESS_PATH_COARSE_DIRECTION "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
+          new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
+          new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost)),
+          new std.json.JsonField("unreachable", std.json.JsonValue.Bool(unreachable)),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+          new std.json.JsonField("diagnostic",
+            selected.diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(selected.diagnostic))
+        ]))));
     return {cost: selected.cost, unreachable: unreachable};
   }
 
@@ -790,7 +793,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         // Recovery starts at the measured stopped state, never the prior program's endpoint.
         var positions = motion.robot.snapshot().positions;
         var stopped = [for (index in motion.jointIndices) positions.get(index)];
-        var began = Sys.time(), before = group.numericSolveCount();
+        var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
         var curves = selectProblem(motion.compiler, clearance, problem, stopped, configuration).curves;
         var program = new WeldPathProgram(problem, curves, channels, process.interruptedAt);
         var compiled = program.compile(motion.compiler,
@@ -802,7 +805,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         if (selectedCompilation != null) selectedCompilation.dispose();
         selectedProgram = program;
         selectedCompilation = compiled;
-        planningSeconds += Sys.time() - began;
+        planningSeconds += std.time.Clock.unixTime() - began;
         planningIkSolves += group.numericSolveCount() - before;
       }
       var activeProgram = selectedProgram;

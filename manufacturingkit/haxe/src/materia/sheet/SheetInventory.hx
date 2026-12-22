@@ -237,7 +237,8 @@ class SheetInventory {
   static function cloneRecord(value:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec.decode(SheetProjectCodec.encode(value));
 
   static function absolutePath(value:String):String return materia.project.LaunchPaths
-    .normalize(std.fs.Path.of(value).isAbsolute() ? value : std.fs.Path.of(Sys.getCwd()).join(value).toString());
+    .normalize(std.fs.Path.of(value).isAbsolute()
+    ? value : std.fs.Path.of(std.fs.Files.workingDirectory().toString()).join(value).toString());
 
   static function findPiece(value:SheetProjectRecord, id:String):StockPiece {
     for (item in value.stockPieces) if (item.id == id) return item;

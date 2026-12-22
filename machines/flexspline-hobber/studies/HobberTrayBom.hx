@@ -10,7 +10,7 @@ class HobberTrayBom {
     return '"' + s.split('"').join('""') + '"';
   }
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-bom.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -124,6 +124,6 @@ class HobberTrayBom {
       ]) csv(v)].join(","));
     }
     std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();
-    Sys.println('Tray BOM: ${rows.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
+    println('Tray BOM: ${rows.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
   }
 }

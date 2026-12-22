@@ -40,7 +40,7 @@ class TrackArmChecks {
       || definition.actuators.length != 7) throw "Track arm must retain six arm drives and the rack drive";
     var arm = [for (occurrence in definition.occurrences) if (occurrence.id == "arm/toolFlange") occurrence];
     if (arm.length != 1 || arm[0].includePath != "arm") throw "The arm must own its tool flange";
-    Sys.println("Track arm: 3 m rack axis, whole six-axis arm, two table stations");
+    println("Track arm: 3 m rack axis, whole six-axis arm, two table stations");
   }
 }
 

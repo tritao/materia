@@ -71,6 +71,6 @@ class FloorMapTests {
     var detour = roomy.plan(west, east);
     check(detour.length > east.x - west.x, "Footprint-derived bounds preserve the route between selected stations");
     check(FloorMap.navigationMargin(0.3, 0.3) == 1, "Light carrier mapping keeps its existing margin");
-    Sys.println('RobotKit floor map tests passed ($assertions assertions)');
+    println('RobotKit floor map tests passed ($assertions assertions)');
   }
 }

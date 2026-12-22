@@ -979,7 +979,7 @@ class CastingMoldTests {
     rejects(() -> CastingMoldPlanner.validate(invalidRule), "change requests cannot name nonexistent validation rules");
     ReviewContractTests.run(CastingMoldPlanner.plan(contractDocument, options(contractDocument)));
     ProcessTests.run(CastingMoldPlanner.plan(contractDocument, options(contractDocument)));
-    Sys.println('CastingMoldTests: $assertions assertions passed');
+    println('CastingMoldTests: $assertions assertions passed');
   }
 
   static function replicationReservation(document:ToolingDocument):Void {

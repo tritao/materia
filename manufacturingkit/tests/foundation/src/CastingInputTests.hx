@@ -32,6 +32,6 @@ class CastingInputTests {
     var error = "";
     try I.require(missing) catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf("RM0 placement allocation") >= 0, "Unresolved arithmetic names its missing input");
-    Sys.println('CastingInputTests: $assertions assertions passed');
+    println('CastingInputTests: $assertions assertions passed');
   }
 }

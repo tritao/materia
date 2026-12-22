@@ -57,6 +57,6 @@ class PackedCableChainMeshTests {
     var copy:machinekit.gantry.GantryCableChain = cast rebuilt;
     check(copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
       "end bindings survive recipe reload");
-    Sys.println('PackedCableChainMeshTests: $checks assertions passed');
+    println('PackedCableChainMeshTests: $checks assertions passed');
   }
 }

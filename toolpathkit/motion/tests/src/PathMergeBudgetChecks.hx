@@ -71,7 +71,7 @@ class PathMergeBudgetChecks {
       path.withAuthoredGeometry(new GeometricPath([line]), 1e-4, 1e-4);
       check(PathMergeBudget.derive(solver, timing, pending, 0.01, projection) == null,
         "Exhausted tolerance invented a budget");
-      Sys.println("Path merge-budget integration checks passed");
+      println("Path merge-budget integration checks passed");
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
     } catch (error:Dynamic) {

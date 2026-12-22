@@ -62,7 +62,7 @@ class RobotArmChecks {
       var actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator> =
         cast model.definition("industrial-arm").actuators;
       if (actuators == null || actuators.length != 6) throw "Industrial class must retain all six drive actuators";
-      Sys.println('industrial arm ${arm.reference.designation}: zero and spherical axes passed');
+      println('industrial arm ${arm.reference.designation}: zero and spherical axes passed');
     }
   }
 
@@ -151,16 +151,16 @@ class RobotArmChecks {
     var lift = readyTool.z - contact.z;
     if (!(lift > 80)) throw 'Suction cup should hang well below the tool flange, got $lift mm';
     var approach = AssemblyFrames.transformVector(contact, 0, 1, 0);
-    Sys.println('robot arm: cup contact at ${Math.round(contact.x)}, ${Math.round(contact.y)}, ${Math.round(contact.z)} mm, '
+    println('robot arm: cup contact at ${Math.round(contact.x)}, ${Math.round(contact.y)}, ${Math.round(contact.z)} mm, '
       + 'axis ${Math.round(approach.x * 100) / 100}, ${Math.round(approach.y * 100) / 100}, ${Math.round(approach.z * 100) / 100}');
     var moving = robot.toolFlange.massProperties().mass;
     for (joint in robot.joints) moving += joint.massProperties().mass;
     for (spec in robot.specs) moving += spec.gearbox.massProperties().mass;
     for (link in robot.links) moving += link.massProperties().mass;
     moving += robot.tool.massPropertiesAtMount().mass;
-    Sys.println('robot arm: ${Math.round(moving * 10) / 10} kg above the base flange, '
+    println('robot arm: ${Math.round(moving * 10) / 10} kg above the base flange, '
       + '${Math.round(robot.massProperties().mass * 10) / 10} kg in all');
-    Sys.println('robot arm: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, tool at '
+    println('robot arm: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, tool at '
       + '${Math.round(readyTool.x)}, ${Math.round(readyTool.y)}, ${Math.round(readyTool.z)} mm in the ready pose');
   }
 }

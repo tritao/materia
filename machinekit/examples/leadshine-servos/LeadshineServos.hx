@@ -49,7 +49,7 @@ class LeadshineServos {
     var scene = SceneArtifact.decode(preview());
     if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length
       != 52) throw "Leadshine gallery is missing motor or shaft occurrences";
-    var directory = Sys.getEnv("LEADSHINE_STEP_DIR");
+    var directory = std.process.Environment.variable("LEADSHINE_STEP_DIR");
     if (directory != null) {
       if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
       for (name in LeadshineServo.catalog().designations()) {
@@ -60,6 +60,6 @@ class LeadshineServos {
         shaft.close();
       }
     }
-    Sys.println('Leadshine gallery: ${scene.parts.length} motor and shaft parts');
+    println('Leadshine gallery: ${scene.parts.length} motor and shaft parts');
   }
 }

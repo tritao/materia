@@ -98,6 +98,6 @@ class DhGripperJaws {
       rejected = true;
     }
     if (!rejected) throw "Coupled jaw accepted independent motion";
-    Sys.println('Jaw checks passed: 11 openings from $gapOffset to ${gapOffset+50} mm; CAD pad gap, interference, synchronization and limits');
+    println('Jaw checks passed: 11 openings from $gapOffset to ${gapOffset+50} mm; CAD pad gap, interference, synchronization and limits');
   }
 }

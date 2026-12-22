@@ -215,7 +215,7 @@ class VisionKitRobotKitTests {
 
   static function testDeployment():Void {
     var root = "../../robotkit/tests/fixtures/device-deployment/";
-    var directory = Sys.getCwd() + "build-robotkit/deployment-fixture";
+    var directory = std.fs.Files.workingDirectory().toString() + "build-robotkit/deployment-fixture";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var model = Json.parse(std.fs.Files.readText(root + "robot.json").unwrap()).unwrap().asObject();
     if (model == null) throw "robot.json must be a JSON object";

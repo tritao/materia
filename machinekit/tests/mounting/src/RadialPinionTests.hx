@@ -84,9 +84,9 @@ class RadialPinionTests {
         state.setJoint(id + "-preload-pivot", 0);
         state.forwardKinematics();
       }
-      Sys.println('RadialPinionTests bed ' + bed + ': ownership, centre datum, solids and stroke pass');
-      Sys.stdout().flush();
+      println('RadialPinionTests bed ' + bed + ': ownership, centre datum, solids and stroke pass');
+      _ = std.io.Stdio.stdout().flush();
     }
-    Sys.println('RadialPinionTests: ' + assertions + ' assertions pass');
+    println('RadialPinionTests: ' + assertions + ' assertions pass');
   }
 }

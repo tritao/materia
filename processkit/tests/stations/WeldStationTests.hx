@@ -125,7 +125,7 @@ class WeldStationTests {
     check(WeldStationPlanner.plan([], [], new Pose2(), access, distance).stations.length == 0,
       "Empty work needs no stations");
     check(seams.length == 6 && candidates.length == 3, "Planning leaves its inputs unchanged");
-    Sys.println('ProcessKit welding station tests passed ($checks checks)');
+    println('ProcessKit welding station tests passed ($checks checks)');
   }
 
   static function candidateGeometry():Void {

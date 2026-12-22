@@ -89,7 +89,7 @@ class TendingReachReuseChecks {
         retained.request)) == materia.project.CanonicalJson.write(retained.positions),
         "repair retains every unaffected real-cell route exactly");
     require(changed.transfers.length == count - 1, "real-cell repair leaves its input certificate untouched");
-    Sys.println('Tending reuse checks passed ($assertions assertions)');
+    println('Tending reuse checks passed ($assertions assertions)');
   }
   static function refused(proposal:TendingReach.TendingReachResult, reason:String):Void {
     var caught = false;

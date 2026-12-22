@@ -128,6 +128,6 @@ class LeadshineServoTests {
       try motor.mountingCutout(args.t, args.c) catch (_:Dynamic) rejected = true;
       if (!rejected) throw "Invalid cutout accepted";
     }
-    Sys.println('Leadshine: all ${names.length} variants, geometry, interfaces, ratings and recipes passed');
+    println('Leadshine: all ${names.length} variants, geometry, interfaces, ratings and recipes passed');
   }
 }

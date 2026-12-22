@@ -70,6 +70,6 @@ class ShopRecipeTests {
     var other = CastingShopRecipe.tooling("independent-casting");
     base.panel.materialSpec = "changed only in this test";
     same(other.panel.materialSpec, "coated particleboard", "independent recipe stock");
-    Sys.println("Shared shop recipe: " + assertions + " assertions passed");
+    println("Shared shop recipe: " + assertions + " assertions passed");
   }
 }

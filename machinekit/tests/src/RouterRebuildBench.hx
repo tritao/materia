@@ -4,11 +4,11 @@ class RouterRebuildBench {
     for (belts in [false, true]) {
       var router = new CncRouter(belts);
       var warm = router.describe();
-      var started = Sys.time();
+      var started = std.time.Clock.unixTime();
       for (_ in 0...3) {
         var result = router.describe();
       }
-      Sys.println((belts ? "belt" : "screw") + " router: " + (Sys.time() - started) / 3 + " s/rebuild");
+      println((belts ? "belt" : "screw") + " router: " + (std.time.Clock.unixTime() - started) / 3 + " s/rebuild");
     }
   }
 }

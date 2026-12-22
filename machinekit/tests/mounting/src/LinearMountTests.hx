@@ -347,6 +347,6 @@ class LinearMountTests {
     }, "nonfinite mechanics input fails");
     check(machinekit.structural.LinearMountCompliance.decode("null") == null,
       "legacy member has no invented compliance");
-    Sys.println('LinearMountTests: $count assertions passed');
+    println('LinearMountTests: $count assertions passed');
   }
 }

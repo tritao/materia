@@ -199,6 +199,6 @@ class ContactRegistrationSequenceTests {
       1, "probe/touch", "tool/tcp", "robot-clock", 0.00002)) catch (_:Dynamic) rejected = true;
     check(rejected && overBudget.measurements.length == 0 && overBudget.result == null,
       "An observation outside the saved measurement-error budget cannot enter registration");
-    Sys.println('Contact registration sequence: $checks assertions passed');
+    println('Contact registration sequence: $checks assertions passed');
   }
 }

@@ -91,7 +91,7 @@ class SheetNamedEdgeSmoke {
     try missing.finish().close() catch (_:Dynamic) failed = true;
     check(failed, "a name the wall does not have is an error");
     named.close();
-    Sys.println('SheetNamedEdgeSmoke: $checks checks');
+    println('SheetNamedEdgeSmoke: $checks checks');
     return checks;
   }
 

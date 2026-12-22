@@ -84,6 +84,6 @@ class PressureAdvanceLimitsTests {
       try PressureAdvanceLimits.planning(2, 70, 5000, bad, 0.04) catch (_:Dynamic) refused = true;
       if (!refused) throw 'Invalid lead accepted: $bad';
     }
-    Sys.println('Pressure advance bounds passed ($checks derivative checks)');
+    println('Pressure advance bounds passed ($checks derivative checks)');
   }
 }

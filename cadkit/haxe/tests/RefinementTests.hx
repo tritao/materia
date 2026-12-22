@@ -89,6 +89,6 @@ class RefinementTests {
     joined.close();
     b.close();
     a.close();
-    Sys.println("Refinement passed: geometry, naming aliases, idempotence, source ownership, STEP roundtrip, threads, separate solids");
+    println("Refinement passed: geometry, naming aliases, idempotence, source ownership, STEP roundtrip, threads, separate solids");
   }
 }

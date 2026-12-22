@@ -19,7 +19,7 @@ class CircularSplineTests {
 
   public static function run():Void {
     profile();
-    Sys.println('CircularSplineTests: $assertions assertions passed');
+    println('CircularSplineTests: $assertions assertions passed');
   }
 
   /** The circular spline as a tooth profile: closed outline, radii, regions, and a clearance that agrees with the profile it is built from. */

@@ -2,7 +2,7 @@ package tests;
 
 class IntegrationMain {
   public static function main():Void {
-    var arguments = Sys.args();
+    var arguments = std.process.Environment.arguments();
     // Workspace tests invoke the entry without arguments. The TCP client
     // needs the managed robotd fixture; world-tcp.sh calls back with --port
     // and --camera-fixture so that invocation runs the client directly.
@@ -25,13 +25,17 @@ class IntegrationMain {
   }
 
   static function runFixture():Void {
-    var directory = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    var directory = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
       var script = std.fs.Path.of(directory).join("robotkit").join("tests").join("world-tcp.sh").toString();
       if (std.fs.Files.metadata(script).isOk()) {
-        Sys.println("RobotKit TCP integration: starting the managed robotd fixture");
-        var status = Sys.command("bash", [script]);
-        if (status != 0) Sys.exit(status);
+        println("RobotKit TCP integration: starting the managed robotd fixture");
+        switch new std.process.Command("bash").args([script]).status() {
+          case Ok(Exited(0)):
+          case Ok(Exited(code)): std.process.Environment.exit(code);
+          case Ok(Signaled(signal)): std.process.Environment.exit(128 + signal);
+          case Err(error): throw 'Failed to run $script: $error';
+        }
         return;
       }
       var parent = ({var _p = std.fs.Path.of(directory).parent();

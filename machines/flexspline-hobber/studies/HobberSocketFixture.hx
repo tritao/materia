@@ -35,7 +35,7 @@ class HobberSocketFixture {
   }
 
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/HobberSocketFixture.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -335,6 +335,6 @@ class HobberSocketFixture {
         blocking: removal.removal.blocking
       }),
       "  ")).unwrap();
-    Sys.println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
+    println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
   }
 }

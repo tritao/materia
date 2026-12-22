@@ -112,13 +112,13 @@ class ProgramPlanner {
       > lookaheadSeconds) workerCompiler.maximumPathPlanSeconds = lookaheadSeconds;
     var sink = new WorkerSink(this);
     var compilation:ProgramPlanningWork;
-    var preparedAt = Sys.time();
+    var preparedAt = std.time.Clock.unixTime();
     try compilation = workerCompiler.begin(program, initialQ, firstPlanId, firstOp, sink);
     catch (error:Dynamic) {
       dispose();
       throw error;
     }
-    planningSeconds += Sys.time() - preparedAt;
+    planningSeconds += std.time.Clock.unixTime() - preparedAt;
     var self = this;
     registry.acquire();
     live.push(this);
@@ -162,7 +162,7 @@ class ProgramPlanner {
     registry.release();
     for (planner in planners) planner.dispose();
     var polls = Std.int(Math.ceil(timeoutSeconds / 0.005));
-    while (active() > 0 && polls-- > 0) Sys.sleep(0.005);
+    while (active() > 0 && polls-- > 0) std.time.Clock.sleep(0.005);
     return active();
   }
 
@@ -286,9 +286,9 @@ class ProgramPlanner {
     var numeric:Null<ManipulatorKinematics> = Std.isOfType(compiler.solver,
       ManipulatorKinematics) ? cast compiler.solver : null;
     var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var more = compilation.step();
-    var elapsed = Sys.time() - began;
+    var elapsed = std.time.Clock.unixTime() - began;
     var solves = numeric == null ? 0 : numeric.manipulator.numericSolveCount() - before;
     condition.acquire();
     planningSeconds += elapsed;

@@ -217,7 +217,7 @@ class WorldCoreAndRecordingTests {
       completed = done;
       doneMutex.release();
       if (completed) break;
-      Sys.sleep(0.01);
+      std.time.Clock.sleep(0.01);
     }
     check(completed, "worker thread completes owner-boundary probe");
     check(rejected, "RobotWorld rejects direct non-owner map access");
@@ -443,7 +443,7 @@ class WorldCoreAndRecordingTests {
   }
 
   static function testMcapRoundTrip():Void {
-    var path = '/tmp/robotkit-${Sys.getPid()}-roundtrip.mcap';
+    var path = '/tmp/robotkit-${std.process.Environment.id()}-roundtrip.mcap';
     var writer = new McapRobotRecording(path, 1024 * 1024);
     var sensor = new SensorFrame("lidar/front",
       "lidar",
@@ -541,8 +541,9 @@ class WorldCoreAndRecordingTests {
     writer.close();
 
     var loaded = McapRecordingReader.load(path);
-    var v5Path = Sys.getCwd() + "/robotkit/tests/fixtures/recording-v5.mcap";
-    if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = Sys.getCwd() + "/fixtures/recording-v5.mcap";
+    var v5Path = std.fs.Files.workingDirectory().toString() + "/robotkit/tests/fixtures/recording-v5.mcap";
+    if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = std.fs.Files.workingDirectory().toString()
+      + "/fixtures/recording-v5.mcap";
     var v5Error = "";
     try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = Std.string(error);
     check(v5Error.indexOf("schema version is not 9") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
@@ -600,10 +601,10 @@ class WorldCoreAndRecordingTests {
     var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25));
     equal(behavior.update(replay), 1, "reloaded observations use unchanged behavior APIs");
     replay.close();
-    if (Sys.getEnv("ROBOTKIT_KEEP_MCAP") == null) std.fs.Files.delete(path).unwrap();
-    else Sys.println('RobotKit MCAP fixture: $path');
+    if (std.process.Environment.variable("ROBOTKIT_KEEP_MCAP") == null) std.fs.Files.delete(path).unwrap();
+    else println('RobotKit MCAP fixture: $path');
     for (compression in ["none", "lz4"]) {
-      var variantPath = '/tmp/robotkit-${Sys.getPid()}-$compression-v7.mcap';
+      var variantPath = '/tmp/robotkit-${std.process.Environment.id()}-$compression-v7.mcap';
       var channels = new RecordingChannels();
       channels.register(new TestRecordingChannel());
       var pixels = std.bytes.Bytes.alloc(512 * 1024 * 3);
@@ -666,7 +667,7 @@ class WorldCoreAndRecordingTests {
   }
 
   static function testMcapRobustness():Void {
-    var longPath = '/tmp/robotkit-${Sys.getPid()}-long.mcap';
+    var longPath = '/tmp/robotkit-${std.process.Environment.id()}-long.mcap';
     var writer = new McapRobotRecording(longPath, 16 * 1024 * 1024, false);
     equal(writer.memory, null, "file-only recording disables in-memory retention");
     for (index in 0...1000) writer.recordSnapshot(new RobotSnapshot("long",
@@ -700,7 +701,7 @@ class WorldCoreAndRecordingTests {
     std.fs.Files.delete(longPath).unwrap();
     std.fs.Files.delete(longPath + ".incomplete.status").unwrap();
 
-    var overflowPath = '/tmp/robotkit-${Sys.getPid()}-overflow.mcap';
+    var overflowPath = '/tmp/robotkit-${std.process.Environment.id()}-overflow.mcap';
     var overflow = new McapRobotRecording(overflowPath, 1, false);
     throws(() -> overflow.recordSnapshot(new RobotSnapshot("overflow",
       Int64.ofInt(1),
@@ -719,7 +720,7 @@ class WorldCoreAndRecordingTests {
     std.fs.Files.delete(overflowPath).unwrap();
     std.fs.Files.delete(overflowPath + ".incomplete.status").unwrap();
 
-    var failurePath = '/tmp/robotkit-${Sys.getPid()}-write-failure';
+    var failurePath = '/tmp/robotkit-${std.process.Environment.id()}-write-failure';
     std.fs.Files.createDirectory(failurePath).unwrap();
     throws(() -> new McapRobotRecording(failurePath, 1024, false),
       "MCAP writer creation reports output open failure synchronously");

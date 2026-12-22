@@ -35,6 +35,6 @@ class GraspShapeTests {
     // closes less, since its tips start off the palm and come down to the part. Either way the index follows the part.
     if (!(index[0] < index[1] && index[1] < index[2]) && !(index[0] > index[1]
       && index[1] > index[2])) throw 'The index finger did not follow the part: $index';
-    Sys.println('grasp shape: index ${[for (v in index) Math.round(v * 100) / 100]}, pinky ${[for (v in pinky) Math.round(v * 100) / 100]}, thumb ${[for (v in thumb) Math.round(v * 100) / 100]} for parts 1.6, 3 and 4 cm on a side');
+    println('grasp shape: index ${[for (v in index) Math.round(v * 100) / 100]}, pinky ${[for (v in pinky) Math.round(v * 100) / 100]}, thumb ${[for (v in thumb) Math.round(v * 100) / 100]} for parts 1.6, 3 and 4 cm on a side');
   }
 }

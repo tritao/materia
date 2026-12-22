@@ -51,7 +51,7 @@ class SupplierEnvelopeTests {
       throw error;
     }
     imported.close();
-    Sys.println("Supplier envelope checks passed");
+    println("Supplier envelope checks passed");
   }
 
   static function check(ok:Bool, message:String):Void {

@@ -40,7 +40,7 @@ class HobbingErrorTests {
       null,
       threads);
     var budget = job.budget();
-    Sys.println(budget.report());
+    println(budget.report());
     check(budget.contributions.length == 3, "physical sweep per source and all-source inspection");
     var mandrel = budget.contributions.filter(row -> row.source.id == "mandrel")[0].measurement;
     near(mandrel.value("Fr"),
@@ -51,7 +51,7 @@ class HobbingErrorTests {
     check(Math.abs(axial.value("ffalpha") - budget.baseline.value("ffalpha")) > 0.00001,
       "axial hob error changes measured profile form");
     check(budget.additive, "physical small-error traces meet 25% + 0.1 um superposition criterion");
-    Sys.println("QUICK_ERRORS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+    println("QUICK_ERRORS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("threads", std.json.JsonValue.Integer(std.Int64.ofInt(threads))),
       new std.json.JsonField("sweepToleranceMm", std.json.JsonValue.Number(tolerance)),
       new std.json.JsonField("pathToleranceMm", std.json.JsonValue.Number(tolerance / 16)),
@@ -62,7 +62,7 @@ class HobbingErrorTests {
       new std.json.JsonField("scope",
         std.json.JsonValue.Text("m1 z20 face2 coarse physical source budget; no ISO qualification"))
     ]))));
-    Sys.println('Physical hobbing errors: $checks assertions passed');
+    println('Physical hobbing errors: $checks assertions passed');
   }
   static function knotParity():Void {
     var spec = new GearSpec(1, 20, 2, new Involute(20 * Math.PI / 180)),
@@ -112,7 +112,7 @@ class HobbingErrorTests {
       {a: direct.helices, b: localized.helices}]) for (i in 0...pair.a.length) for (j in 0...pair.a[i].filtered
       .length) if (pair.a[i].filtered[j] != pair.b[i].filtered[j]) throw "localized knots change a measured trace";
     check(true, "localized unsorted/duplicate/outside knots preserve every profile and lead trace");
-    Sys.println('Motion knot parity: $checks assertions passed');
+    println('Motion knot parity: $checks assertions passed');
   }
   static function crossParity():Void {
     var spec = new GearSpec(1, 20, 2, new Involute(20 * Math.PI / 180)),
@@ -186,7 +186,7 @@ class HobbingErrorTests {
       ]) for (i in 0...pair.a.length) if (pair.a[i] != pair.b[i]) throw "inspection cross changes thickness or runout";
       check(true, "all profile/lead/thickness/runout traces identical, baseline and combined warped cutter");
     }
-    Sys.println('Inspection cross parity: $checks assertions passed');
+    println('Inspection cross parity: $checks assertions passed');
   }
   static function faceEnds():Void {
     var spec = new GearSpec(1, 20, 2, new Involute(20 * Math.PI / 180)),
@@ -227,13 +227,13 @@ class HobbingErrorTests {
       sweep.dispose();
       for (part in covered.stocks) part.dispose();
     }
-    Sys.println('FACE_END_FIXTURE ' + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+    println('FACE_END_FIXTURE ' + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("baselineFbeta", std.json.JsonValue.Number(reports[0].value("Fbeta"))),
       new std.json.JsonField("excessFbeta", std.json.JsonValue.Number(reports[1].value("Fbeta"))),
       new std.json.JsonField("baselineForm", std.json.JsonValue.Number(reports[0].value("ffbeta"))),
       new std.json.JsonField("excessForm", std.json.JsonValue.Number(reports[1].value("ffbeta")))
     ]))));
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
     check(reports[1].value("Fbeta") > reports[0].value("Fbeta") + 0.25 * 20 * Math.sin(spec.form.pressureAngle()),
       "physical 20 um radial recession at one end exposes excess material in lead inspection");
     near(legacy[1].value("Fbeta"),
@@ -299,7 +299,7 @@ class HobbingErrorTests {
       reports[0].value(key),
       1e-12,
       'sparse end planes preserve $key');
-    Sys.println('Face-end inspection: $checks assertions passed; baseline Fbeta=${reports[0].value("Fbeta")} um; end-excess Fbeta=${reports[1].value("Fbeta")} um');
+    println('Face-end inspection: $checks assertions passed; baseline Fbeta=${reports[0].value("Fbeta")} um; end-excess Fbeta=${reports[1].value("Fbeta")} um');
   }
   static function multiConvergence():Void {
     var spec = new GearSpec(1, 20, 2, new Involute(20 * Math.PI / 180)),
@@ -352,30 +352,30 @@ class HobbingErrorTests {
     a.dispose();
     b.dispose();
     dense.dispose();
-    Sys.println('Multi-domain convergence: $checks assertions passed');
+    println('Multi-domain convergence: $checks assertions passed');
   }
   public static function main():Void {
-    if (Sys.args().indexOf("multi-convergence") >= 0) {
+    if (std.process.Environment.arguments().indexOf("multi-convergence") >= 0) {
       multiConvergence();
       return;
     }
-    if (Sys.args().indexOf("face-ends") >= 0) {
+    if (std.process.Environment.arguments().indexOf("face-ends") >= 0) {
       faceEnds();
       return;
     }
-    if (Sys.args().indexOf("cross-parity") >= 0) {
+    if (std.process.Environment.arguments().indexOf("cross-parity") >= 0) {
       crossParity();
       return;
     }
-    if (Sys.args().indexOf("knot-parity") >= 0) {
+    if (std.process.Environment.arguments().indexOf("knot-parity") >= 0) {
       knotParity();
       return;
     }
-    if (Sys.args().indexOf("physical-fine") >= 0) {
+    if (std.process.Environment.arguments().indexOf("physical-fine") >= 0) {
       physical(0.000025, 8);
       return;
     }
-    if (Sys.args().indexOf("physical") >= 0) {
+    if (std.process.Environment.arguments().indexOf("physical") >= 0) {
       physical();
       return;
     }
@@ -480,6 +480,6 @@ class HobbingErrorTests {
       46 - e / 2,
       1e-12,
       "recorded pose offsets survive interpolation");
-    Sys.println('Hobbing errors: $checks assertions passed');
+    println('Hobbing errors: $checks assertions passed');
   }
 }

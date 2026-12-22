@@ -492,7 +492,8 @@ class ProceduralExcavator {
   static function hole(x:Float, z:Float, radius:Float):ExcavatorHole return {x: x, z: z, radius: radius};
 
   public static function main():Void {
-    var output = Sys.args().length == 0 ? "procedural-excavator" : Sys.args()[0];
+    var output = std.process.Environment.arguments().length == 0
+      ? "procedural-excavator" : std.process.Environment.arguments()[0];
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var components = build();
     var metrics:Array<std.json.JsonValue> = [];
@@ -523,7 +524,7 @@ class ProceduralExcavator {
         ])));
         component.part.exportStep(output + "/" + component.name + ".step");
       }
-      Sys.println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("componentCount", std.json.JsonValue.Integer(std.Int64.ofInt(components.length))),
         new std.json.JsonField("components", std.json.JsonValue.List(metrics))
       ])), "  "));

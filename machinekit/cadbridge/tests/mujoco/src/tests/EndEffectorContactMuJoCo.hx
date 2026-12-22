@@ -47,7 +47,7 @@ class EndEffectorContactMuJoCo {
   public static function main():Void {
     testCupProximity();
     testVacuumFeedback();
-    Sys.println("CadBridge MuJoCo cup proximity and vacuum feedback passed");
+    println("CadBridge MuJoCo cup proximity and vacuum feedback passed");
   }
 
   static function testCupProximity():Void {

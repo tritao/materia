@@ -21,7 +21,8 @@ class HobbingSweep {
       || !Math.isFinite(tolerance) || tolerance <= 0) throw "invalid hob sweep extent/tolerance";
     this.hob = hob;
     this.tolerance = tolerance;
-    batchDomains = Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1";
+    batchDomains =
+      (#if wasm (null:Null<String>) #else std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS") #end) == "1";
     var vertices:Array<Float> = [], regions:Array<sk_rake_region> = [];
     var xmin = 0.0, xmax = 0.0, ymin = 0.0, ymax = 0.0, zmin = 0.0, zmax = 0.0;
     for (gash in 0...hob.gashes) for (tooth in firstTooth...lastTooth + 1) {
@@ -130,7 +131,7 @@ class HobbingSweep {
       for (level in 0...maxRefinements + 1) {
         for (i in 0...stocks.length) stocks[i].restore(initial[i]);
         poses = 0;
-        var step = tolerance / (4 * Math.pow(4, level)), began = Sys.time(), completed = 0;
+        var step = tolerance / (4 * Math.pow(4, level)), began = std.time.Clock.unixTime(), completed = 0;
         if (progress != null) progress({
           phase: "start",
           level: level,
@@ -147,7 +148,7 @@ class HobbingSweep {
             completed: completed,
             windows: passes.length,
             poses: poses,
-            seconds: Sys.time() - began
+            seconds: std.time.Clock.unixTime() - began
           });
         }
 
@@ -197,7 +198,7 @@ class HobbingSweep {
             axialIndex: worstZ,
             domains: domains,
             poses: poses,
-            seconds: Sys.time() - began
+            seconds: std.time.Clock.unixTime() - began
           });
           if (worst <= tolerance) {
             for (saved in initial) saved.dispose();

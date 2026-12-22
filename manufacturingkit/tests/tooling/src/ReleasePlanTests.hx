@@ -116,7 +116,7 @@ class ReleasePlanTests {
     var dry = ReleasePlans.build("casting", plan.system, 0, [face("steel", "insert", BondingSteel, 0, false)]);
     check(ReleasePlans.validate(dry).filter(row -> row.status == Pending).length == 0,
       "Unused coating products do not produce repeated missing-input findings");
-    Sys.println('ReleasePlanTests: $assertions assertions passed');
+    println('ReleasePlanTests: $assertions assertions passed');
   }
   public static function main():Void run();
 }

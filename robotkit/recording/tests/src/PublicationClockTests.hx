@@ -106,6 +106,6 @@ class PublicationClockTests {
       try RobotRecordingCodec.readCommand(encoded) catch (_:Dynamic) rejected = true;
       check(rejected, "zero recorded feed override admitted");
     }
-    Sys.println('Publication clock transport tests passed ($assertions assertions)');
+    println('Publication clock transport tests passed ($assertions assertions)');
   }
 }

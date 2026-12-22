@@ -30,6 +30,6 @@ class PlaceWithdrawTests {
     if (closest
       < MIN_AHEAD) throw 'The hand came ${closest} m in front of the chest; it should stay at least $MIN_AHEAD m ahead';
     if (highest > 0.0) throw 'The elbow rose ${highest} m above the shoulder';
-    Sys.println('place withdrawal: hand stayed at least ${Math.round(closest * 1000) / 1000} m ahead of the chest, elbow below the shoulder');
+    println('place withdrawal: hand stayed at least ${Math.round(closest * 1000) / 1000} m ahead of the chest, elbow below the shoulder');
   }
 }

@@ -48,7 +48,7 @@ import std.Int64;
     testGraspAndPlace();
     testTorchWindow();
     testServoStopsAboveTheTable();
-    Sys.println('Clearance validation tests passed ($assertions assertions)');
+    println('Clearance validation tests passed ($assertions assertions)');
   }
 
   static function torch():ClearanceBodyData return {
@@ -131,7 +131,7 @@ import std.Int64;
       'the closest pair is named with its clearance (${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} >= ${report.collision.limit})');
     check(report.guarantees().collision == trajectorykit.validation.ValidationGuarantee.Proven,
       "the guarantee is a proof");
-    Sys.println('CL4B passing cell: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), bound');
+    println('CL4B passing cell: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), bound');
     compiled.dispose();
     // Without a clearance world the check stays unchecked.
     var free = processkit.WeldingPlanRunner.planning(arm, 2.0).compiler.compile(moves([target]), START, Int64.ofInt(1));
@@ -217,7 +217,7 @@ import std.Int64;
     var message = throwsWith(() -> compiler(world).compile(moves([to]), from, Int64.ofInt(1)).dispose());
     check(message.indexOf("trajectory clearance bound (bead, plate)") >= 0,
       'the bound finds the contact the sampled check missed (radius $radius m, samples ${gap} rad apart: $message)');
-    Sys.println('CL4B between samples: radius $radius m, samples $gap rad apart; $message');
+    println('CL4B between samples: radius $radius m, samples $gap rad apart; $message');
   }
 
   /** With no bisection the bound cannot close, and the report says sampled over the open interval. */
@@ -300,7 +300,7 @@ import std.Int64;
     check(all.length == 2 && all[0].collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED
       && all[1].collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "the grasp and the place replay clear");
-    Sys.println('CL4B grasp and place: ${[for (r in all) r.collisionPair.nameA + "/" + r.collisionPair.nameB + " " + r.collision.value + " m"]}');
+    println('CL4B grasp and place: ${[for (r in all) r.collisionPair.nameA + "/" + r.collisionPair.nameB + " " + r.collision.value + " m"]}');
     compiled.dispose();
     // After the place, the part is where the torch left it, and the torch is clear of it.
     var placed = world.closest(leave);
@@ -334,7 +334,7 @@ import std.Int64;
     var report = reports(compiled)[0];
     check(report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "inside the window the approach margin holds");
-    Sys.println('CL4B torch window: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), method ${report.collision.method}');
+    println('CL4B torch window: ${report.collisionPair.nameA}/${report.collisionPair.nameB} ${report.collision.value} m (needs ${report.collision.limit}), method ${report.collision.method}');
     compiled.dispose();
   }
 
@@ -379,7 +379,7 @@ import std.Int64;
     slid = arm.tcpPose(q).translation().x - start.x;
     check(held > 0 && closest >= 0.005 - 1e-3, 'the servo stops short of the table (closest ${closest} m)');
     check(slid > 0.2, 'and slides along it (${slid} m)');
-    Sys.println('CL5 servo: closest ${closest} m above the table after sliding ${slid} m');
+    println('CL5 servo: closest ${closest} m above the table after sliding ${slid} m');
     servo.dispose();
     world.dispose();
   }

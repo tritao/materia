@@ -89,7 +89,7 @@ class LinearTrackCheck {
     var limits = model.coupledLimits("track");
     check(limits.requireVelocity() > 0 && limits.requireAcceleration() > 0,
       "rack drive and moving arm mass derive track limits");
-    Sys.println('Linear track: 3 m travel, arm ownership and end clearance; ${limits.requireVelocity() * 1000} mm/s, ${limits.requireAcceleration()} m/s²');
+    println('Linear track: 3 m travel, arm ownership and end clearance; ${limits.requireVelocity() * 1000} mm/s, ${limits.requireAcceleration()} m/s²');
   }
 
   static function endClearance(track:LinearTrack, state:AssemblyState):Void {

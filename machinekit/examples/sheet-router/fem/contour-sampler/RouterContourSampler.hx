@@ -87,7 +87,7 @@ class RouterContourSampler {
     }
     throw "Linux compilation peak RSS is unavailable";
   }
-  static function main():Void run(Sys.args());
+  static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length != 2) throw "RouterContourSampler config.json output-prefix";
@@ -129,16 +129,16 @@ class RouterContourSampler {
     if (config.clockAdmission.accelerationStepMPerS2 <= 0 || config.clockAdmission.source.trim().length
       == 0) throw "Positive clock acceleration allocation and provenance required";
     var jerks = [config.jerkX, config.jerkY, config.jerkZ];
-    var ablation = Sys.getEnv("MOTIONKIT_ROUTER_RESERVE_ABLATION");
+    var ablation = std.process.Environment.variable("MOTIONKIT_ROUTER_RESERVE_ABLATION");
     var reserveSettings:Null<PublicationReserveAblation> = null;
     var driveJerks = jerks, driveSource = config.jerkSource, publicationSeconds = 10.0;
     if (ablation != null) {
       if (config.backend != "affine") throw "Publication ablation requires affine timing";
       driveJerks = [number(raw, "driveJerkX"), number(raw, "driveJerkY"), number(raw, "driveJerkZ")];
       driveSource = text(raw, "driveSource");
-      var widthText = Sys.getEnv("MOTIONKIT_ROUTER_RESERVE_WIDTH"),
-        restartText = Sys.getEnv("MOTIONKIT_ROUTER_RESTART_HORIZON"),
-        windowText = Sys.getEnv("MOTIONKIT_ROUTER_PUBLICATION_SECONDS");
+      var widthText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESERVE_WIDTH"),
+        restartText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESTART_HORIZON"),
+        windowText = std.process.Environment.variable("MOTIONKIT_ROUTER_PUBLICATION_SECONDS");
       var width = widthText == null ? 60 : Std.parseInt(widthText);
       if (width == null) throw "Invalid diagnostic filter width";
       reserveSettings = new PublicationReserveAblation(ablation,
@@ -223,9 +223,11 @@ class RouterContourSampler {
       "work",
       config.entry == "rapid-x" ? 40 / 60 : 20 / 60,
       [])]);
-    var start = motionGeometry.pointAt(0), began = Sys.cpuTime(), beganWall = Sys.time();
+    var start = motionGeometry.pointAt(0),
+      began = std.time.Clock.processCpuTime(),
+      beganWall = std.time.Clock.unixTime();
     var compiled = compiler.compile(program, [start.x, start.y, start.z], Int64.ofInt(1));
-    var planningCpu = Sys.cpuTime() - began, planningWall = Sys.time() - beganWall;
+    var planningCpu = std.time.Clock.processCpuTime() - began, planningWall = std.time.Clock.unixTime() - beganWall;
     var planningPeakRss = peakRssKiB();
     var plans:Array<ExecutionPlan> = [];
     var ends:Array<Float> = [], duration = 0.0, segments = 0;
@@ -320,7 +322,7 @@ class RouterContourSampler {
       planningWallS: planningWall,
       planningPeakRssKiB: planningPeakRss,
       memoryScope: "Linux process VmHWM after compilation; includes VM startup, excludes CSV construction",
-      cpuClock: "Sys.cpuTime; sub-tick planning may report zero",
+      cpuClock: "std.time.Clock.processCpuTime; sub-tick planning may report zero",
       plans: plans.length,
       segments: segments,
       certificates: [for (plan in plans) {
@@ -335,7 +337,7 @@ class RouterContourSampler {
     };
     Files.writeText(args[1] + ".json", Json.print(toJsonValue(metadata), "  ")).unwrap();
     compiled.dispose();
-    Sys.println("ROUTER_CONTOUR " + Json.print(toJsonValue(metadata)));
+    println("ROUTER_CONTOUR " + Json.print(toJsonValue(metadata)));
   }
 
   static function fromJson(value:JsonValue):Dynamic return switch value {

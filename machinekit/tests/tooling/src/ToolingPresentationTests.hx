@@ -60,7 +60,7 @@ class ToolingPresentationTests {
     moved = PresentationEvaluator.evaluate(nested, solved, record, cursor, "").poses.get("unit/cover");
     if (moved == null || Math.abs(moved.x - 10) > 1e-8
       || Math.abs(moved.y - 30) > 1e-8) throw "Nested review offsets must use the structural parent frame";
-    Sys.println("Tooling presentation: rotated joint and nested parent checks passed");
+    println("Tooling presentation: rotated joint and nested parent checks passed");
     PanelNativeTests.run();
     BoxMoldTests.run();
   }

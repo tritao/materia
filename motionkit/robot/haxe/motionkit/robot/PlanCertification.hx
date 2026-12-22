@@ -53,7 +53,9 @@ class PlanCertification {
     var plan:Null<ExecutionPlan> = null;
     try {
       if (pending.geometryCurve != null
-        && pending.geometryClearance && Sys.getEnv("PROCESS_PATH_VERIFY_CLEARANCE") == "1") {
+        && pending.geometryClearance
+        && (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_CLEARANCE") #end)
+        == "1") {
         var curve:JointPathSamples = cast pending.geometryCurve;
         if (Std.isOfType(curve.clearanceProof, JointCurveClearance)) {
           var proof:JointCurveClearance = cast curve.clearanceProof;
@@ -63,7 +65,8 @@ class PlanCertification {
       // With changes to the cell in this op, the conservative check below replays them instead.
       var planner = context.jointPathPlanner;
       if (planner != null && (!pending.geometryClearance
-        || Sys.getEnv("PROCESS_PATH_VERIFY_CLEARANCE") == "1") && !hasClearanceEvents(pending.opIndex)) {
+        || (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_CLEARANCE") #end)
+        == "1") && !hasClearanceEvents(pending.opIndex)) {
         // What is checked is what is executed: the shaped motion, when there is shaping.
         var failure = planner.checkMotion(timedMotion);
         if (failure
@@ -128,7 +131,8 @@ class PlanCertification {
         }
       }
       mark("taskSpaceCertificate");
-      var auditTask = Sys.getEnv("PROCESS_PATH_VERIFY_TASK") == "1";
+      var auditTask =
+        (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_VERIFY_TASK") #end) == "1";
       if (pending.path != null && (taskProof == null || auditTask)) checkTaskSpace(completedPlan,
         pending.path,
         pending.checkDistances,
@@ -143,7 +147,7 @@ class PlanCertification {
         shaped ? context.shapingDeviation : 0.0);
       if (taskProof != null) completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
         taskProof.positionTolerance);
-      if (profiling && pending.path != null) Sys.println("PROCESS_PATH_TASK_CERTIFICATE "
+      if (profiling && pending.path != null) println("PROCESS_PATH_TASK_CERTIFICATE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
           new std.json.JsonField("certified", std.json.JsonValue.Bool(taskProof != null)),
@@ -172,13 +176,15 @@ class PlanCertification {
           > 0) throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
       }
       mark("planCheck");
-      if (Sys.getEnv("MOTIONKIT_MEASURE_DERIVATIVES") == "1") {
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MOTIONKIT_MEASURE_DERIVATIVES") #end)
+        == "1") {
         var report = completedPlan.report;
         var velocity = report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY];
         var acceleration = report.checks[TrajectoryCoreConstants.MK_CHECK_ACCELERATION];
         var jerk = report.checks[TrajectoryCoreConstants.MK_CHECK_JERK];
-        var measureCase = Sys.getEnv("MOTIONKIT_MEASURE_CASE");
-        Sys.println("MOTION_DERIVATIVE_REPORT " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        var measureCase =
+          (#if wasm (null:Null<String>) #else std.process.Environment.variable("MOTIONKIT_MEASURE_CASE") #end);
+        println("MOTION_DERIVATIVE_REPORT " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("caseName",
             measureCase == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(measureCase)),
           new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
@@ -261,21 +267,22 @@ class PlanCertification {
       return;
     }
     var events = [for (event in context.clearanceEvents) if (event.op == pending.opIndex) event];
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var proof = planner.proveMotion(motion, velocityBounds(motion), events, context.clearanceDepthLimit);
     if (proof == null) return;
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_TRAJECTORY_CLEARANCE "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(pending.opIndex))),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
-        new std.json.JsonField("duration", std.json.JsonValue.Number(duration)),
-        new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-        new std.json.JsonField("closed", std.json.JsonValue.Bool(proof.closed)),
-        new std.json.JsonField("openStart", std.json.JsonValue.Number(proof.openStart)),
-        new std.json.JsonField("openEnd", std.json.JsonValue.Number(proof.openEnd)),
-        new std.json.JsonField("closest",
-          proof.closest == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(proof.closest.distance))
-      ]))));
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+      println("PROCESS_PATH_TRAJECTORY_CLEARANCE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(pending.opIndex))),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+          new std.json.JsonField("duration", std.json.JsonValue.Number(duration)),
+          new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+          new std.json.JsonField("closed", std.json.JsonValue.Bool(proof.closed)),
+          new std.json.JsonField("openStart", std.json.JsonValue.Number(proof.openStart)),
+          new std.json.JsonField("openEnd", std.json.JsonValue.Number(proof.openEnd)),
+          new std.json.JsonField("closest",
+            proof.closest == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(proof.closest.distance))
+        ]))));
     var failure = proof.failure;
     if (failure != null) {
       setClearance(plan,
@@ -414,7 +421,7 @@ class PlanCertification {
       worstTime,
       tolerance,
       Trajectory.nanoseconds(plan.durationSeconds / timeSteps));
-    if (certificate != null) Sys.println("PROCESS_PATH_TASK_AUDIT "
+    if (certificate != null) println("PROCESS_PATH_TASK_AUDIT "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
         new std.json.JsonField("samples",

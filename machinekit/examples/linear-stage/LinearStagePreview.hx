@@ -22,6 +22,6 @@ class LinearStagePreview {
     var bytes = stage();
     std.fs.Files.createDirectory("build").unwrap();
     std.fs.Files.write("build/linear-stage.scene", bytes).unwrap();
-    Sys.println("Linear stage scene written: " + bytes.length + " bytes");
+    println("Linear stage scene written: " + bytes.length + " bytes");
   }
 }

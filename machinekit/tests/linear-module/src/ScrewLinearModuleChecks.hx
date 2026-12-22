@@ -78,7 +78,7 @@ class ScrewLinearModuleChecks {
     air.close();
     cache.close();
   }
-  public static function main():Void run(Sys.args());
+  public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(?requested:Array<String>):Void {
     HobberComponents.install();
@@ -144,7 +144,7 @@ class ScrewLinearModuleChecks {
         var momentary = result.momentaryFactor;
         check(momentary != null && momentary >= machinekit.assembly.JointSlip.MOMENTARY_FACTOR,
           "Fixed support pins pass peak motor thrust with actual foot engagement");
-        Sys.println('Packed support pin actual foot engagement ' + Math.min(actualA,
+        println('Packed support pin actual foot engagement ' + Math.min(actualA,
           actualB) + ' mm; bearing factors ' + result.peakFactor + ' / ' + momentary + ' (strengths ASSUMED).');
       }
       axis.checkJointLoads(axis.loads({peak: 1000.0, momentary: 2000.0}));
@@ -155,16 +155,16 @@ class ScrewLinearModuleChecks {
         if (momentary != null) crashFactor = Math.min(crashFactor, momentary);
         if (slip.label.startsWith("Scale ")) scaleFactor = Math.min(scaleFactor, slip.peakFactor);
       }
-      Sys.println('Joint slip minimum factors normal $normalFactor / momentary $crashFactor; scale-only normal $scaleFactor (20/40 N ASSUMED).');
-      for (finding in fasteners.diagnostics.items) Sys.println(finding.code + " " + finding.message);
-      Sys.println('Module ${size.profile} stroke ${size.stroke}: screw ${spec.screwLength}, rail ${spec.railLength}, walls ${spec.wallWidth} x ${spec.wallHeight}, carriage plane ${spec.carriageBottom()}, ${fasteners.count()} screws / ${fasteners.dowelCount()} pins.');
+      println('Joint slip minimum factors normal $normalFactor / momentary $crashFactor; scale-only normal $scaleFactor (20/40 N ASSUMED).');
+      for (finding in fasteners.diagnostics.items) println(finding.code + " " + finding.message);
+      println('Module ${size.profile} stroke ${size.stroke}: screw ${spec.screwLength}, rail ${spec.railLength}, walls ${spec.wallWidth} x ${spec.wallHeight}, carriage plane ${spec.carriageBottom()}, ${fasteners.count()} screws / ${fasteners.dowelCount()} pins.');
       var report = AssemblyIntegrity.check(axis, {
         strict: true,
         runningGap: 2.0,
         fittedBefore: axis.fittingOrder(),
         processContacts: axis.stopContacts()
       });
-      for (finding in report.diagnostics.items) Sys.println(finding.code + " " + finding.message);
+      for (finding in report.diagnostics.items) println(finding.code + " " + finding.message);
       check([for (finding in report.diagnostics.items) if (finding.code == "fasteners.edge-support") finding].length
         == 0, "Made module parts pass edge support");
       check(report.errors().length == 0, "Module integrity/clearance/fastener access");
@@ -183,7 +183,7 @@ class ScrewLinearModuleChecks {
       var lengths = SealedScaleData.series("JFT-40").lengths;
       check([for (length in lengths) if (length < spec.scaleHousing.measuringLength
         && length >= size.stroke + 2 * spec.overtravel) length].length == 0, "Smallest standard measuring length");
-      Sys.println('Scale ML ${spec.scaleHousing.measuringLength}, housing ${spec.scaleHousing.overallLength()}, outside wall ${spec.wallWidth} x ${spec.wallHeight}, head normal stack ${fit.normalStack} / fit +/-${fit.normalFit}, gap stack ${fit.gapStack} / adjustment +/-${fit.gapAdjustment} mm; stack assumptions unqualified.');
+      println('Scale ML ${spec.scaleHousing.measuringLength}, housing ${spec.scaleHousing.overallLength()}, outside wall ${spec.wallWidth} x ${spec.wallHeight}, head normal stack ${fit.normalStack} / fit +/-${fit.normalFit}, gap stack ${fit.gapStack} / adjustment +/-${fit.gapAdjustment} mm; stack assumptions unqualified.');
       var cache = new PosedParts(), carriage = axis.component("nutCarrier");
       for (role in ["stopFront", "stopRear"]) {
         var coordinate = (role.startsWith("stopFront") ? -1 : 1) * (size.stroke / 2 + spec.overtravel);
@@ -260,7 +260,7 @@ class ScrewLinearModuleChecks {
       axis.addTo(model, "");
       var state = model.initialState();
       var line = state.worldConnector("scaleHousing", "axis"), mount = state.worldConnector("carriage", "interface");
-      Sys.println('Scale Abbe from carriage interface: ${Math.abs(line.y-mount.y)} across / ${Math.abs(line.z-mount.z)} normal mm; cable R${SealedScaleData.CABLE_BEND_RADIUS}.');
+      println('Scale Abbe from carriage interface: ${Math.abs(line.y-mount.y)} across / ${Math.abs(line.z-mount.z)} normal mm; cable R${SealedScaleData.CABLE_BEND_RADIUS}.');
       var overDefinition = model.definition("physical-overtravel");
       for (joint in overDefinition.joints) if (joint.id == "travel") {
         joint.limits.lower = -size.stroke / 2 - spec.overtravel;
@@ -294,9 +294,9 @@ class ScrewLinearModuleChecks {
         .length == 1, "Independent load position encoder");
       check([for (encoder in definition.encoders) if (encoder.id == "test-drive.encoder"
         && encoder.joint == "screw-turn") encoder].length == 1, "Native motor velocity feedback survives load scale");
-      Sys.println(axis.stockAcceptance());
+      println(axis.stockAcceptance());
     }
     check(selected > 0, "Requested module size exists");
-    Sys.println('ScrewLinearModuleChecks: $assertions assertions passed');
+    println('ScrewLinearModuleChecks: $assertions assertions passed');
   }
 }

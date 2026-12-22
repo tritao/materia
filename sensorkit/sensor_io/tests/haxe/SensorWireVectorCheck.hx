@@ -11,7 +11,7 @@ import std.wire.MessagePackFrame;
 /** Generated interop check. Compile with Haxeon and pass the generated TSV path. */
 class SensorWireVectorCheck {
   static function main():Int {
-    var expected = readVectors(Sys.args()[0]);
+    var expected = readVectors(std.process.Environment.arguments()[0]);
     var packed = new PackedFrameMessage();
     packed.schemaVersion = 1;
     packed.messageType = MessageType.cameraFrame;

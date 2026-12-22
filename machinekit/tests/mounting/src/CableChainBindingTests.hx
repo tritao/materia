@@ -70,6 +70,6 @@ class CableChainBindingTests {
         }
       }
     }
-    Sys.println('CableChainBindingTests: $checks assertions passed');
+    println('CableChainBindingTests: $checks assertions passed');
   }
 }

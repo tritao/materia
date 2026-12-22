@@ -88,6 +88,6 @@ import materia.tooling.casting.CastingMoldPlanner;
 
   public static function main():Void {
     fixture();
-    Sys.println('EnvelopeMoldTests: $assertions assertions passed');
+    println('EnvelopeMoldTests: $assertions assertions passed');
   }
 }

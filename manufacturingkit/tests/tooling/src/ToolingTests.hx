@@ -874,14 +874,14 @@ class ToolingTests {
     insertEnvelopeRecords();
     vocabularyRoundTrips();
     releaseContract();
-    if (Sys.getEnv("TOOLING_ONLY") == "anchors") {
+    if (std.process.Environment.variable("TOOLING_ONLY") == "anchors") {
       AnchorCapacityTests.run(fixture());
       return;
     }
-    if (Sys.getEnv("TOOLING_ONLY") == "fixture-faces") {
+    if (std.process.Environment.variable("TOOLING_ONLY") == "fixture-faces") {
       fixtureFaces();
       fixturePanelFaces();
-      Sys.println('FixtureFaceTests: $assertions assertions passed');
+      println('FixtureFaceTests: $assertions assertions passed');
       return;
     }
     routedSocketFaces();
@@ -889,7 +889,7 @@ class ToolingTests {
     epsFillPortal();
     fixtureFaces();
     fixturePanelFaces();
-    if (Sys.getEnv("TOOLING_ONLY") == "castability") {
+    if (std.process.Environment.variable("TOOLING_ONLY") == "castability") {
       var document = fixture();
       document.recipe.minimumLigament = 2; // Same mold fixture as CastingMoldTests.run.
       var plan = materia.tooling.casting.CastingMoldPlanner.plan(document, CastingMoldTests.options(document));
@@ -1136,7 +1136,7 @@ class ToolingTests {
     check(ToolingReview.inspect(reusable).filter(d -> d.ruleId == "tooling.process" && d.status == "pending").length
       == 1,
       "evidence references alone never qualify process");
-    Sys.println('ToolingTests: $assertions assertions passed');
+    println('ToolingTests: $assertions assertions passed');
     ReleaseSystemTests.run();
     ReleasePlanTests.run();
     PanelTests.run();

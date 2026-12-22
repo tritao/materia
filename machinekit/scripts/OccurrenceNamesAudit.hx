@@ -22,7 +22,7 @@ class OccurrenceNamesAudit {
         var message = Std.string(error);
         if (name == "machine-tending"
           && message.indexOf("tending reach layout was certified for other cell inputs") >= 0) {
-          Sys.println("Occurrence audit: machine-tending unavailable at its existing stale reach certificate");
+          println("Occurrence audit: machine-tending unavailable at its existing stale reach certificate");
           continue;
         }
         failures.push(name + " construction: " + message);
@@ -42,6 +42,6 @@ class OccurrenceNamesAudit {
       catch (error:Dynamic) failures.push("hobber-enclosure construction: " + Std.string(error));
     }
     if (failures.length > 0) throw "Occurrence naming audit failed: " + failures.join("; ");
-    Sys.println('Occurrence names: $checked assemblies, $occurrences occurrences passed');
+    println('Occurrence names: $checked assemblies, $occurrences occurrences passed');
   }
 }

@@ -19,9 +19,10 @@ class NativeJointPath {
       if (samples == null) throw "Native joint path requires samples";
       if (samples.jointCount
         > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Native joint path exceeds the joint limit";
-      var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-      var began = profile ? Sys.time() : 0.0;
-      var cpuBegan = profile ? Sys.cpuTime() : 0.0;
+      var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+        == "1";
+      var began = profile ? std.time.Clock.unixTime() : 0.0;
+      var cpuBegan = profile ? std.time.Clock.processCpuTime() : 0.0;
       var native:Array<mk_path_sample> = [];
       for (index in 0...samples.s.length) {
         var sample = new mk_path_sample();
@@ -42,11 +43,11 @@ class NativeJointPath {
       var created = MotionKitNative.mk_path_create(native);
       check(created.status, "path.create");
       owner = created.out_path;
-      if (profile) Sys.println("PROCESS_PATH_STAGE "
+      if (profile) println("PROCESS_PATH_STAGE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
-          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpuBegan))
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
+          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpuBegan))
         ]))));
     }
   }

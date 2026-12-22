@@ -26,7 +26,7 @@ class BoxMoldTests {
     try fn() catch (e:Dynamic) {
       caught = true;
       message = Std.string(e);
-      Sys.println("Expected rejection: " + message);
+      println("Expected rejection: " + message);
     }
     check(caught && (expected == null || message.indexOf(expected) >= 0), label + "; got " + message);
   }
@@ -232,6 +232,6 @@ class BoxMoldTests {
     var native = block.geometry();
     check(Math.abs(native.volume() - 24000) < 1e-6, "core block CAD volume");
     native.close();
-    Sys.println('BoxMoldTests: $assertions assertions passed');
+    println('BoxMoldTests: $assertions assertions passed');
   }
 }

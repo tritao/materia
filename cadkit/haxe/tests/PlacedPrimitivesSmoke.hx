@@ -126,7 +126,7 @@ class PlacedPrimitivesSmoke {
     restored.recompute();
     near(output(restored).volume(), plateVolume(250), "restored binding still drives the plate");
     restored.close();
-    Sys.println("PlacedPrimitivesSmoke: boxes from bounds, axis cylinders, cut-many and union-all pass");
+    println("PlacedPrimitivesSmoke: boxes from bounds, axis cylinders, cut-many and union-all pass");
   }
 
   public static function main():Void run();

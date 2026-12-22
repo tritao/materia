@@ -35,7 +35,7 @@ class ClearanceTests {
     testCrossingEdges();
     testBoundsPreserveHullChecks();
     testSolidEdges();
-    Sys.println('RobotKit clearance tests passed ($assertions assertions)');
+    println('RobotKit clearance tests passed ($assertions assertions)');
     return assertions;
   }
 

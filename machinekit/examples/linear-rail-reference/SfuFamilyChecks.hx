@@ -130,7 +130,7 @@ class SfuFamilyChecks {
     var encoded = assembly.encode(), loaded = MachineAssembly.decode(encoded, registry);
     check(loaded.components().length == assembly.components().length && bom(loaded) == bom(assembly),
       "SFU family recipes and engineering BOM survive reload");
-    var output = Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/";
+    var output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/";
     std.fs.Files.writeText(output + "sfu-family-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         checks: checks,

@@ -301,7 +301,7 @@ class MillFramePreview {
         xy);
     MillZAxisIntegrity.check(new MillZAxis(z), frame).throwIfErrors();
     MillXYStageIntegrity.check(new MillXYStage(xy), frame).throwIfErrors();
-    var root = Sys.getCwd(),
+    var root = std.fs.Files.workingDirectory().toString(),
       directory = std.fs.Files.metadata(root + "/machinekit").isOk()
         ? root + "/machinekit/examples/bench-mill/build" : root + "/build";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
@@ -314,12 +314,12 @@ class MillFramePreview {
       var path = directory + "/" + entry.name + ".mtrg";
       std.fs.Files.write(path,
         materia.project.SceneArtifact.encode(AssemblyPreview.scene(entry.assembly, entry.name))).unwrap();
-      Sys.println('Mill frame preview: $path');
+      println('Mill frame preview: $path');
     }
     writeServiceStudy(concept(reference, frame), z, directory);
 
     MillDesignStudy.write(concept(reference, frame), frame, directory);
     writeReport(concept(reference, frame), frame, directory, true);
-    Sys.println('Mill frame concept report: $directory/mill-frame-concept.json');
+    println('Mill frame concept report: $directory/mill-frame-concept.json');
   }
 }

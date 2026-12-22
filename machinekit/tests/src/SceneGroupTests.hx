@@ -126,6 +126,6 @@ class SceneGroupTests {
     old.schemaVersion--;
     try MachineAssembly.fromDescription(old) catch (_:Dynamic) rejected = true;
     expect(rejected, "old schema rejected");
-    Sys.println("Scene group library tests passed (22 checks)");
+    println("Scene group library tests passed (22 checks)");
   }
 }

@@ -119,7 +119,7 @@ class MixedScene {
   static function check(value:Bool, message:String):Void {
     if (!value) {
       failures++;
-      Sys.println('FAIL: $message');
+      println('FAIL: $message');
     }
   }
 
@@ -203,8 +203,8 @@ class MixedScene {
 
   public static function run(args:Array<String>):Void {
     if (args.length < 1) {
-      Sys.println("usage: mixed <g1 robot.json>");
-      Sys.exit(2);
+      println("usage: mixed <g1 robot.json>");
+      std.process.Environment.exit(2);
     }
     var g1 = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     if (!g1.floatingBase) throw "mixed needs a floating-base robot";
@@ -224,7 +224,7 @@ class MixedScene {
       if (i % record < armLength) armWorst = Math.max(armWorst, difference);
       else gantryWorst = Math.max(gantryWorst, difference);
     }
-    Sys.println('G1 toppled (safety ${mixed.humanoidSafety}); failed steps ${mixed.failedSteps} of $TICKS; '
+    println('G1 toppled (safety ${mixed.humanoidSafety}); failed steps ${mixed.failedSteps} of $TICKS; '
       + 'arm and gantry safety ${mixed.safeties}; trace difference: arm $armWorst, gantry $gantryWorst');
     check(mixed.humanoidSafety == RobotKitRuntimeConstants.RK_SAFETY_FAULT, "the G1 should have faulted");
     check(mixed.failedSteps == 0, 'a G1 fault failed ${mixed.failedSteps} session steps');
@@ -236,13 +236,13 @@ class MixedScene {
 
     for (name in ["gantry bed", "arm base"]) {
       var height = dropOnto(g1, name, 0.55, 0.5);
-      Sys.println('G1 dropped onto the $name: base height ${height} after 0.5 s (0.55 + 0.79 = 1.34 on it, 0.79 through it)');
+      println('G1 dropped onto the $name: base height ${height} after 0.5 s (0.55 + 0.79 = 1.34 on it, 0.79 through it)');
       check(height > 1.2, 'the G1 fell through the $name (height $height)');
     }
     if (failures > 0) {
-      Sys.println('FAIL: $failures mixed-scene check(s)');
-      Sys.exit(1);
+      println('FAIL: $failures mixed-scene check(s)');
+      std.process.Environment.exit(1);
     }
-    Sys.println("PASS: arm, CNC gantry and G1 share one session without disturbing each other");
+    println("PASS: arm, CNC gantry and G1 share one session without disturbing each other");
   }
 }

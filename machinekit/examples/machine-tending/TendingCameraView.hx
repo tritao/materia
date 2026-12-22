@@ -50,6 +50,6 @@ class TendingCameraViewChecks {
       "a portrait roll that clips the wide tray is rejected");
     require(!TendingCameraView.contains(model, camera(Quat.identity(), 0.6), corners),
       "far depth range remains enforced");
-    Sys.println("Tending camera frustum checks passed (9 assertions)");
+    println("Tending camera frustum checks passed (9 assertions)");
   }
 }

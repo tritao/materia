@@ -73,7 +73,7 @@ class MobileWelderChecks {
     var mass = carrier.massProperties();
     if (mass.unaccounted.length != 0
       || mass.mass < 230 + 55 + 45 + 75) throw "Carried equipment mass is not accounted for";
-    Sys.println('Carried mass ${Math.round(mass.mass * 10) / 10} kg; equipment footprint and clearance passed');
+    println('Carried mass ${Math.round(mass.mass * 10) / 10} kg; equipment footprint and clearance passed');
     var scene = SceneArtifact.decode(MobileWelderPreview.cell());
     var drive:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
     if (scene.mobileBase == null || scene.robotTools == null
@@ -113,7 +113,7 @@ class MobileWelderChecks {
       >= 0) throw "The work clamp must ground the work, not the floating chassis";
     if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)
       throw "Heavy payload acceleration must follow the available drive effort and carried mass";
-    Sys.println('Mobile scene: ${Math.round(drive.maxLinearAcceleration * 1000) / 1000} m/s2, independently grounded work');
-    Sys.println('Mobile payload layout and tool service checks passed; welding platform ${carrier.length} x ${carrier.width} mm');
+    println('Mobile scene: ${Math.round(drive.maxLinearAcceleration * 1000) / 1000} m/s2, independently grounded work');
+    println('Mobile payload layout and tool service checks passed; welding platform ${carrier.length} x ${carrier.width} mm');
   }
 }

@@ -181,7 +181,7 @@ class SheetSimulationChecks {
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Regrip preserves the manufactured bend");
     session.stop();
     session.releaseObject(part.root);
-    Sys.println('Physical sheet $id mass=${part.mass} loaded=$loaded released=$released root=$root');
+    println('Physical sheet $id mass=${part.mass} loaded=$loaded released=$released root=$root');
     part.dispose();
     floor.dispose();
     carrier.dispose();

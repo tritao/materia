@@ -134,7 +134,7 @@ class ToothStudy {
     var radii = curvatureRadii(corner);
     radii.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var cornerDepth = corner[0].y;
-    Sys.println('  rack $label: flank heights ${f(yLo / m, 3)}..${f(yHi / m, 3)} m, x at pitch datum ${f(rack.flankAt(0).x, 4)} mm (pi m/4 = ${f(Math.PI * m / 4, 4)}), flank angle ${f(angleAt(yLo + 0.02 * (yHi - yLo)), 1)} / ${f(angleAt(0), 1)} / ${f(angleAt(yHi - 0.02 * (yHi - yLo)), 1)} deg (low / pitch / high), '
+    println('  rack $label: flank heights ${f(yLo / m, 3)}..${f(yHi / m, 3)} m, x at pitch datum ${f(rack.flankAt(0).x, 4)} mm (pi m/4 = ${f(Math.PI * m / 4, 4)}), flank angle ${f(angleAt(yLo + 0.02 * (yHi - yLo)), 1)} / ${f(angleAt(0), 1)} / ${f(angleAt(yHi - 0.02 * (yHi - yLo)), 1)} deg (low / pitch / high), '
       + 'straight-20deg-line deviation ${f(lineDeviation(fl, slope20) * 1000, 1)} um at datum half-thickness ${f(lineOffset(fl, slope20), 4)} mm, best straight line ${f(Math.atan(best) * 180 / Math.PI, 1)} deg deviation ${f(lineDeviation(fl, best) * 1000, 1)} um, '
       + 'flank x reversals ${reversals(fl)}, root fold ${rack.hasRootFold}, rack tip depth ${f(-cornerDepth / m, 3)} m, '
       + 'rack corner curvature radius min/median/max ${radii.length == 0 ? "n/a" : f(radii[0], 4) + "/" + f(radii[radii.length >> 1], 4) + "/" + f(radii[radii.length - 1], 4)} mm');
@@ -150,13 +150,13 @@ class ToothStudy {
     rackReport("D2s DCA root fillet 0.38m", d2);
     var maxFillet = maxCutterTipRadius(r -> new GearSpec(m, 200, 8, DoubleCircularArc.liu(m), false, 0, r).profile(),
       m);
-    Sys.println('  D2s largest circular root fillet that fits: ${f(maxFillet)} mm (${f(maxFillet / m)} m); D1 trochoid 0.472 m, D3 0.110 m (same test)');
+    println('  D2s largest circular root fillet that fits: ${f(maxFillet)} mm (${f(maxFillet / m)} m); D1 trochoid 0.472 m, D3 0.110 m (same test)');
     for (rf in [0.1, 0.2, 0.38, 0.6, 0.7]) {
       var spec = new GearSpec(m, 200, 8, DoubleCircularArc.liu(m), false, 0, rf * m);
       var hob = HobCheck.problem(spec);
       var r = curvatureRadii(ConjugateRack.of(spec.profile(), 256).cornerSamples());
       r.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
-      Sys.println('    D2s root fillet ${rf} m: hobbable ${hob == null ? "yes" : "NO " + hob}, rack corner curvature radius min ${f(r[0], 4)} mm, median ${f(r[r.length >> 1], 4)} mm');
+      println('    D2s root fillet ${rf} m: hobbable ${hob == null ? "yes" : "NO " + hob}, rack corner curvature radius min ${f(r[0], 4)} mm, median ${f(r[r.length >> 1], 4)} mm');
     }
     // The reference 20 deg hob (straight flanks, tooth depth 1.25 m + tip land) against the D2s flank, aligned at the pitch datum.
     var r1 = ConjugateRack.of(d1.profile(), 256), r2 = ConjugateRack.of(d2.profile(), 256);
@@ -171,7 +171,7 @@ class ToothStudy {
       }
       n++;
     }
-    Sys.println('  D1 rack flank against the D2s rack flank over the common heights ($n samples): largest x difference ${f(worst * 1000, 1)} um at height ${f(worstY / m, 3)} m (as cut, no offset)');
+    println('  D1 rack flank against the D2s rack flank over the common heights ($n samples): largest x difference ${f(worst * 1000, 1)} um at height ${f(worstY / m, 3)} m (as cut, no offset)');
   }
 
   /** Cam comparison: each cam with its own derived circular spline (so transmission error is zero by construction;
@@ -189,7 +189,7 @@ class ToothStudy {
         worstW = Math.max(worstW, Math.abs(pair.cam.w(phi) - ref.w(phi)));
         worstDw = Math.max(worstDw, Math.abs(pair.cam.dw(phi) - ref.dw(phi)));
       }
-      Sys.println('  cam $base ${cam}: interference ${r.interference.length == 0 ? "no" : "YES"}, rootClr ${f(r.rootClearance * 1000, 1)} um, minorTipClr ${f(r.minorTipClearance * 1000, 1)} um, '
+      println('  cam $base ${cam}: interference ${r.interference.length == 0 ? "no" : "YES"}, rootClr ${f(r.rootClearance * 1000, 1)} um, minorTipClr ${f(r.minorTipClearance * 1000, 1)} um, '
         + 'flank(5um) ${f(r.flankEngagedFraction * 100, 1)}%, flank(20um) ${f(r20.flankEngagedFraction * 100, 1)}%, tip edge(5um) ${f(r.tipContactFraction * 100, 1)}%, tip edge(20um) ${f(r20.tipContactFraction * 100, 1)}%, min clr flank ${f(r.minFlankClearance * 1000, 1)} / tip ${f(r.minTipClearance * 1000, 1)} um, zone(5um) +-${f(r.contactZone * 180 / Math.PI, 0)} deg, '
         + 'max |w - cosine w| ${f(worstW * 1000, 1)} um, max |dw - cosine dw| ${f(worstDw * 1000, 1)} um/rad');
     }
@@ -199,17 +199,17 @@ class ToothStudy {
       kappa and cam amplitude error is meshed against it. One circular pitch of wave-generator angle is a full period. */
   static function fixedStudy():Void {
     var deg = DEG, samples = 24;
-    Sys.println("  fixed circular spline study: TE = drive-flank contact rotation about its mean; backlash = drive minus reverse rotation (negative = overlap, i.e. interference); "
+    println("  fixed circular spline study: TE = drive-flank contact rotation about its mean; backlash = drive minus reverse rotation (negative = overlap, i.e. interference); "
       + 'arcsec at the flexspline, um at the circular-spline pitch circle (R = 30.3 mm); $samples wave-generator angles over one circular pitch; flank / tip = teeth within 1 um at the drive-flank position, mean (max)');
     for (base in ["D1", "D2s"]) {
       function make(kappa:Float, cam:String):StrainWaveInput return base == "D1"
         ? new StrainWaveInput("D1", "involute", 0.3, 200, 202, kappa, cam, 20 * deg)
         : new StrainWaveInput("D2s", "double-circular-arc", 0.3, 200, 202, kappa, cam);
-      var t0 = Sys.time();
+      var t0 = std.time.Clock.unixTime();
       var spline = CircularSpline.derived('$base cosine kappa 1', new StrainWavePair(make(1.0, "cosine")));
-      Sys.println('  circular spline $base cosine kappa 1: tip radius ${f(spline.tipRadius, 4)} mm, root circle ${f(spline.rootRadius, 4)} mm, sweep deviation bound ${f(spline.deviationBound * 1000, 2)} um, built in ${f(Sys.time() - t0, 1)} s');
+      println('  circular spline $base cosine kappa 1: tip radius ${f(spline.tipRadius, 4)} mm, root circle ${f(spline.rootRadius, 4)} mm, sweep deviation bound ${f(spline.deviationBound * 1000, 2)} um, built in ${f(std.time.Clock.unixTime() - t0, 1)} s');
       for (cam in ["cosine", "ellipse", "resal"]) for (kappa in [0.9, 1.0, 1.1]) for (amp in [-0.002, 0.0, 0.002]) {
-        var t1 = Sys.time();
+        var t1 = std.time.Clock.unixTime();
         var r = FixedMesh.run(spline, new StrainWavePair(make(kappa, cam)), new MeshErrors(amp), samples);
         var rp = 0.3 * 202 / 2, um = rp * 1000;
         var issues = [];
@@ -217,23 +217,23 @@ class ToothStudy {
         if (r.radialOverlap > 1e-6) issues.push('tip overlap ${f(r.radialOverlap * 1000, 1)} um');
         if (r.backlashMin < 0) issues.push('negative free range');
         if (r.unresolved > 0) issues.push('${r.unresolved} unresolved');
-        Sys.println('  $base cs, flex $cam kappa $kappa amp ${f(amp * 1000, 0)} um: TE p-p ${f(r.tePeakToPeakArcsec(), 2)}", mean drive ${f(r.meanDrive * FixedMeshReport.ARCSEC, 1)}", '
+        println('  $base cs, flex $cam kappa $kappa amp ${f(amp * 1000, 0)} um: TE p-p ${f(r.tePeakToPeakArcsec(), 2)}", mean drive ${f(r.meanDrive * FixedMeshReport.ARCSEC, 1)}", '
           + 'backlash mean ${f(r.backlashMeanArcsec(), 1)}" (${f(r.backlashMean * um, 1)} um; min ${f(r.backlashMin * um, 1)}, max ${f(r.backlashMax * um, 1)}), '
           + 'flank ${f(r.meanFlankContacts, 1)} (${r.maxFlankContacts}), tip edge ${f(r.meanTipContacts, 1)} (${r.maxTipContacts}), first contact flank ${f(r.firstContactFlank * 100, 0)}% / tip ${f(r.firstContactTip * 100, 0)}%, '
-          + 'interference: ${issues.length == 0 ? "none" : issues.join(", ")} [${f(Sys.time() - t1, 1)} s]');
+          + 'interference: ${issues.length == 0 ? "none" : issues.join(", ")} [${f(std.time.Clock.unixTime() - t1, 1)} s]');
       }
     }
   }
 
   static function sweepRow(tag:String, spline:CircularSpline, flex:StrainWaveInput, amp:Float, samples:Int):Void {
-    var t1 = Sys.time();
+    var t1 = std.time.Clock.unixTime();
     var r = FixedMesh.run(spline, new StrainWavePair(flex), new MeshErrors(amp), samples);
     var um = 0.3 * 202 / 2 * 1000, issues = [];
     if (r.rootBottoming > 1e-6) issues.push('root ${f(r.rootBottoming * 1000, 1)}');
     if (r.radialOverlap > 1e-6) issues.push('tip overlap ${f(r.radialOverlap * 1000, 1)}');
     if (r.backlashMin < 0) issues.push('overlap');
     if (r.unresolved > 0) issues.push('${r.unresolved} unresolved');
-    Sys.println('  SWEEP $tag flexK ${flex.kappa} amp ${f(amp * 1000, 0)}: TE ${f(r.tePeakToPeakArcsec(), 2)} | backlash ${f(r.backlashMean * um, 1)} (min ${f(r.backlashMin * um, 1)}) | flank ${f(r.meanFlankContacts, 1)} tip ${f(r.meanTipContacts, 1)} | ${issues.length == 0 ? "none" : issues.join(", ")} [${f(Sys.time() - t1, 1)} s]');
+    println('  SWEEP $tag flexK ${flex.kappa} amp ${f(amp * 1000, 0)}: TE ${f(r.tePeakToPeakArcsec(), 2)} | backlash ${f(r.backlashMean * um, 1)} (min ${f(r.backlashMin * um, 1)}) | flank ${f(r.meanFlankContacts, 1)} tip ${f(r.meanTipContacts, 1)} | ${issues.length == 0 ? "none" : issues.join(", ")} [${f(std.time.Clock.unixTime() - t1, 1)} s]');
   }
 
   /** Design-kappa sweep: splines derived at kappa_d, run with kappa_d - 0.1, - 0.05 and 0, each at -2 / 0 / +2 um; plus a nominal involute spline against D1. */
@@ -246,11 +246,11 @@ class ToothStudy {
       for (kd in [0.9, 1.0, 1.1, 1.2]) {
         var spline:Null<CircularSpline> = null;
         try spline = CircularSpline.derived('$base kd $kd', new StrainWavePair(make(kd))) catch (e:Dynamic)
-          Sys.println('  SWEEP $base kd $kd: not derivable: ${Std.string(e)}');
+          println('  SWEEP $base kd $kd: not derivable: ${Std.string(e)}');
         if (spline == null) continue;
         for (dk in [0.1, 0.05, 0.0]) for (amp in [-0.002, 0.0, 0.002]) {
           try sweepRow('$base kd $kd', spline, make(kd - dk), amp,
-            samples) catch (e:Dynamic) Sys.println('  SWEEP $base kd $kd flexK ${kd - dk}: ${Std.string(e)}');
+            samples) catch (e:Dynamic) println('  SWEEP $base kd $kd flexK ${kd - dk}: ${Std.string(e)}');
         }
       }
     }
@@ -260,16 +260,16 @@ class ToothStudy {
   }
 
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0 && args[0].substr(0, 4) == "mod-") {
       ModifiedInvoluteStudy.run(args[0], args.slice(1));
       return;
     }
-    if (Sys.args().indexOf("sweep") >= 0) {
+    if (std.process.Environment.arguments().indexOf("sweep") >= 0) {
       sweepStudy();
       return;
     }
-    if (Sys.args().indexOf("fixed") >= 0) {
+    if (std.process.Environment.arguments().indexOf("fixed") >= 0) {
       fixedStudy();
       return;
     }
@@ -280,7 +280,7 @@ class ToothStudy {
     var max30 = maxCutterTipRadius(r -> {
       return new GearSpec(m, 200, 8, new Involute(30 * deg), false, 0, r).profile();
     }, m);
-    Sys.println('  largest hob corner radius that leaves a cutter land (m 0.3, Z 200, full depth): 20 deg ${f(max20)} mm (${f(max20 / m)} m), 30 deg ${f(max30)} mm (${f(max30 / m)} m)');
+    println('  largest hob corner radius that leaves a cutter land (m 0.3, Z 200, full depth): 20 deg ${f(max20)} mm (${f(max20 / m)} m), 30 deg ${f(max30)} mm (${f(max30 / m)} m)');
     var rho30 = 0.9 * max30;
     var cases:Array<{label:String, input:StrainWaveInput, rho:Null<Float>}> = [];
     for (k in [0.8, 1.0, 1.1, 1.2]) cases.push({
@@ -302,9 +302,9 @@ class ToothStudy {
     // The default 0.38 m hob corner radius (the reference hob's) cannot cut 30 deg at full depth.
     try {
       new StrainWavePair(d3(1.0));
-      Sys.println("  D3 30deg with the default 0.38 m corner radius: builds");
+      println("  D3 30deg with the default 0.38 m corner radius: builds");
     } catch (e:Dynamic) {
-      Sys.println('  D3 30deg with the default 0.38 m corner radius: ${Std.string(e)}');
+      println('  D3 30deg with the default 0.38 m corner radius: ${Std.string(e)}');
     }
     // D2, double-circular-arc (Liu 2025 optimum). "D2s" is the shape scaled to m 0.3 / 200 teeth; "D2" is the unscaled paper case.
     for (k in [0.8, 1.0, 1.1, 1.2]) cases.push({label: "D2s DCA rho 0.38m", input: d2Scaled(k), rho: null});
@@ -321,7 +321,7 @@ class ToothStudy {
       var r = MeshingAnalysis.run(pair, 0.005, 24);
       var r20 = MeshingAnalysis.run(pair, 0.02, 24);
       var hob = HobCheck.problem(pair.flex);
-      Sys.println('  ${c.label} kappa ${c.input.kappa}: '
+      println('  ${c.label} kappa ${c.input.kappa}: '
         + 'interference ${r.interference.length == 0 ? "no" : "YES"}, rootClr ${f(r.rootClearance * 1000, 1)} um, minorTipClr ${f(r.minorTipClearance * 1000, 1)} um, '
         + 'CS tip trim ${f((r.derivedTipRadius - pair.circularTipRadius()) * 1000, 1)} um, flank(5um) ${f(r.flankEngagedFraction * 100, 1)}%, flank(20um) ${f(r20.flankEngagedFraction * 100, 1)}%, tip edge(5um) ${f(r.tipContactFraction * 100, 1)}%, tip edge(20um) ${f(r20.tipContactFraction * 100, 1)}%, min clr flank ${f(r.minFlankClearance * 1000, 1)} / tip ${f(r.minTipClearance * 1000, 1)} um, zone(5um) +-${f(r.contactZone * 180 / Math.PI, 0)} deg, '
         + 'rootFilletRmin ${f(minRootCurvatureRadius(pair.profile), 4)} mm, tipLand ${f(tipLand(pair.profile), 4)} mm, hobbable ${hob == null ? "yes" : "NO " + hob}');

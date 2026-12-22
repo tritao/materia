@@ -457,7 +457,7 @@ class CamToolingPanelTests {
       0.01),
       "CAM depth exceeds flute length");
     rejects(() -> CamToolingPanels.contour(circle, 0), "positive chord tolerance");
-    Sys.println('CamToolingPanelTests: $assertions assertions passed');
+    println('CamToolingPanelTests: $assertions assertions passed');
     return assertions;
   }
 }

@@ -111,7 +111,7 @@ class PlaceFeatureSmoke {
     checkBounds(output(relativeRestored), expectedBounds(10, 20, 30, [local, raised]), "restored relative placement");
     relativeRestored.close();
 
-    Sys.println("PlaceFeatureSmoke: placement, named origin and datum frames pass");
+    println("PlaceFeatureSmoke: placement, named origin and datum frames pass");
   }
 
   public static function main():Void run();

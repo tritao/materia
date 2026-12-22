@@ -5,8 +5,8 @@ import materia.project.SceneArtifact;
 /** Openable Materia artifact retaining the worked axis's components and joints. */
 class RbkSfuAxisPreview {
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
-    if (root == null) root = Sys.getCwd();
+    var root = std.process.Environment.variable("MATERIA_ROOT");
+    if (root == null) root = std.fs.Files.workingDirectory().toString();
     var directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
     var assembly = MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
@@ -46,6 +46,6 @@ class RbkSfuAxisPreview {
         throw "Axis preview lost its framing camera";
     }
     std.fs.Files.write(output, bytes).unwrap();
-    Sys.println("Exported Materia assembly: " + output);
+    println("Exported Materia assembly: " + output);
   }
 }

@@ -35,7 +35,7 @@ class NamingGoldenSmoke {
   ];
 
   public static function run():Void {
-    var printing = Sys.getEnv("CADKIT_NAMING_GOLDEN") == "print";
+    var printing = std.process.Environment.variable("CADKIT_NAMING_GOLDEN") == "print";
     var failures:Array<String> = [];
     for (model in ["box fillet", "plate hole slot", "sketch extrude", "pattern"]) {
       var document = new Document();
@@ -46,7 +46,7 @@ class NamingGoldenSmoke {
       var names = shape.elementNames(CadKit.ShapeKind.Face);
       std.Comparison.sort(names);
       var text = names.join(" ; ");
-      if (printing) Sys.println('\t\t"$model" => "$text",');
+      if (printing) println('\t\t"$model" => "$text",');
       else if (GOLDEN.get(model)
         != text) failures.push('$model:\n    expected ${GOLDEN.get(model)}\n    got      $text');
       document.close();

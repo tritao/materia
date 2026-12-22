@@ -11,10 +11,10 @@ class LaunchPathsTests {
 
   public static function run():Int {
     assertions = 0;
-    var saved = Sys.getEnv(LaunchPaths.variable);
-    var home = Sys.getCwd();
+    var saved = std.process.Environment.variable(LaunchPaths.variable);
+    var home = std.fs.Files.workingDirectory().toString();
     try {
-      Sys.putEnv(LaunchPaths.variable, "/work/repo");
+      std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
       same(LaunchPaths.invokedFrom(), "/work/repo", "the start directory comes from HAXEON_INVOKED_FROM");
       same(LaunchPaths.resolve("machinekit/examples/hobber/materia.project.json"),
         "/work/repo/machinekit/examples/hobber/materia.project.json",
@@ -26,14 +26,15 @@ class LaunchPathsTests {
       same(LaunchPaths.resolve(null), "", "a null path becomes empty, never null");
 
       // Unset or empty: the working directory is the start directory.
-      Sys.putEnv(LaunchPaths.variable, "");
-      same(LaunchPaths.invokedFrom(), Sys.getCwd(), "an empty variable means the working directory");
+      std.process.Environment.setVariable(LaunchPaths.variable, "");
+      same(LaunchPaths.invokedFrom(), std.fs.Files.workingDirectory().toString(),
+        "an empty variable means the working directory");
       same(LaunchPaths.resolve("x.json"),
-        LaunchPaths.resolve(Sys.getCwd() + "/x.json"),
+        LaunchPaths.resolve(std.fs.Files.workingDirectory().toString() + "/x.json"),
         "so relative paths are taken from it");
 
       // A path that does not exist still resolves, so the message can name it (it used to print "null").
-      Sys.putEnv(LaunchPaths.variable, "/work/repo");
+      std.process.Environment.setVariable(LaunchPaths.variable, "/work/repo");
       var missing = LaunchPaths.existing("machines/flexspline-hobber/materia.project.json");
       same(missing,
         "/work/repo/machines/flexspline-hobber/materia.project.json",
@@ -42,15 +43,15 @@ class LaunchPathsTests {
       if (missing == null) throw "existing never returns null";
 
       // A path that exists is returned as its real path, found from the start directory rather than the working directory.
-      var tmp = Sys.getEnv("TMPDIR");
+      var tmp = std.process.Environment.variable("TMPDIR");
       if (tmp == null || tmp == "") tmp = "/tmp";
-      var start = tmp + "/materia-launchpaths-test-" + Sys.getPid();
+      var start = tmp + "/materia-launchpaths-test-" + std.process.Environment.id();
       var elsewhere = start + "/project-dir";
       std.fs.Files.createDirectory(start).unwrap();
       std.fs.Files.createDirectory(elsewhere).unwrap();
       std.fs.Files.writeText(start + "/p.json", "{}").unwrap();
-      Sys.putEnv(LaunchPaths.variable, start);
-      Sys.setCwd(elsewhere);
+      std.process.Environment.setVariable(LaunchPaths.variable, start);
+      std.fs.Files.setWorkingDirectory(elsewhere).unwrap();
       same(LaunchPaths.existing("p.json"),
         std.fs.Files.canonical(start + "/p.json").unwrap().toString(),
         "an existing file is found from the start directory, not the working directory");
@@ -58,12 +59,12 @@ class LaunchPathsTests {
       if (std.fs.Files.metadata("p.json").isOk())
         throw "the working directory must not hold the file for this to prove anything";
     } catch (error:Dynamic) {
-      Sys.setCwd(home);
-      Sys.putEnv(LaunchPaths.variable, saved == null ? "" : saved);
+      std.fs.Files.setWorkingDirectory(home).unwrap();
+      std.process.Environment.setVariable(LaunchPaths.variable, saved == null ? "" : saved);
       throw error;
     }
-    Sys.setCwd(home);
-    Sys.putEnv(LaunchPaths.variable, saved == null ? "" : saved);
+    std.fs.Files.setWorkingDirectory(home).unwrap();
+    std.process.Environment.setVariable(LaunchPaths.variable, saved == null ? "" : saved);
     return assertions;
   }
 }

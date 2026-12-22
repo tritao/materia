@@ -223,6 +223,6 @@ class PanelTests {
     catch (e:Dynamic) cyclicMessage = Std.string(e);
     check(cyclicMessage == "Cyclic panel blocking graph: a, b; edges: a -> b, b -> a",
       "cycle diagnostic excludes downstream dependents");
-    Sys.println('PanelTests: $count assertions passed');
+    println('PanelTests: $count assertions passed');
   }
 }

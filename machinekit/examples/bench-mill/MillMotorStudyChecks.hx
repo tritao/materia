@@ -74,11 +74,11 @@ class MillMotorStudyChecks {
       near(state.joint("motor-turn"), 1.25 / drive.speedRatio(), "saved assembly retains pulley ratio");
       var recreated = cast(drive.componentType().create(drive.values()), MillSpindleDrivePart);
       near(recreated.centres(), drive.centres(), "carrier recipe retains drive settings");
-      Sys.println('Selected drive ${p.name}: geometry and reconstruction passed');
+      println('Selected drive ${p.name}: geometry and reconstruction passed');
     }
     var rejected = false;
     try MillMotorStudy.selection(c.frame, "ELM2M-2900LD180FT-H", 8, 18) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Pulley with insufficient material around bore must be rejected";
-    Sys.println("Selectable mill drive checks passed");
+    println("Selectable mill drive checks passed");
   }
 }

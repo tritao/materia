@@ -1456,7 +1456,7 @@ class PlannerTests extends MotionKitTestSupport {
     var wider = widerRig.machine.movePath(path, PathPlanningOptions.blend(0.002), new MotionOptions(0.08, 0.4));
     check(wider.durationSeconds() < exact.durationSeconds(),
       '2 mm fillet ${wider.durationSeconds()} is faster than exact stop ${exact.durationSeconds()}');
-    Sys.println('cartesian blends: exact ${exact.durationSeconds()} s, 0.5 mm ${blended.durationSeconds()} s, 2 mm ${wider.durationSeconds()} s');
+    println('cartesian blends: exact ${exact.durationSeconds()} s, 0.5 mm ${blended.durationSeconds()} s, 2 mm ${wider.durationSeconds()} s');
     widerRig.harness.dispose();
     var closestCorner = 1.0;
     var cornerSpeed = 0.0;

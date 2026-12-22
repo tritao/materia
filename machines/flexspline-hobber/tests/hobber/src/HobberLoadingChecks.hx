@@ -112,6 +112,6 @@ class HobberLoadingChecks {
       for (p in gripper.concat(sweptJaws)) p.close();
       cache.close();
     }
-    Sys.println('HOBBER_LOADING_PASS $count exact front cup/gripper/neighbour checks; OD25/140 face20; X110, 35 mm final vertical move; rim support and closed-end clearance passed');
+    println('HOBBER_LOADING_PASS $count exact front cup/gripper/neighbour checks; OD25/140 face20; X110, 35 mm final vertical move; rim support and closed-end clearance passed');
   }
 }

@@ -16,8 +16,8 @@ class SlotHardwareChecks {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
-    if (root == null) root = Sys.getCwd();
+    var root = std.process.Environment.variable("MATERIA_ROOT");
+    if (root == null) root = std.fs.Files.workingDirectory().toString();
     var dir = root + "/build/suppliers/vallder/";
     var registry = MachineKitComponents.standard();
     var hardware:Dynamic =
@@ -71,7 +71,7 @@ class SlotHardwareChecks {
     }
     std.fs.Files.writeText(dir + "slot-nuts.bom.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(plan.lines(procurement)), "  ")).unwrap();
-    if (Sys.args().indexOf("--recipes-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--recipes-only") >= 0) {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
     }

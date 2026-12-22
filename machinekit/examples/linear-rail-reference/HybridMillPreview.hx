@@ -6,7 +6,7 @@ import materia.project.SceneArtifact;
 /** Explicit supplier-CAD review build; the ordinary mill remains self contained. */
 class HybridMillPreview {
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/linear-rail-reference").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -32,6 +32,6 @@ class HybridMillPreview {
     if (count != 12) throw 'Expected twelve supplier carriages, got $count';
     std.fs.Files.write(output + "mill-hybrid.mtrg",
       SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-hybrid-rail-reference"))).unwrap();
-    Sys.println('Exported hybrid mill with $count supplier carriages: ' + output + "mill-hybrid.mtrg");
+    println('Exported hybrid mill with $count supplier carriages: ' + output + "mill-hybrid.mtrg");
   }
 }

@@ -1,7 +1,7 @@
 /** Run existing shared-builder regressions in separate guarded processes. */
 class RackCallerChecks {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     run(args.length == 0 ? "gantry" : args[0]);
   }
 
@@ -14,6 +14,6 @@ class RackCallerChecks {
       case _:
         throw "Choose gantry or track caller regressions";
     }
-    Sys.println("Required-mount caller regressions pass");
+    println("Required-mount caller regressions pass");
   }
 }

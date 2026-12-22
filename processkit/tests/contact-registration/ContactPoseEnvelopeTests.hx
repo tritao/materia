@@ -151,6 +151,6 @@ class ContactPoseEnvelopeTests {
     var constrained = planar.constrainWorkFrame(unconstrained);
     check(constrained != null && planar.containsWorkFrame(constrained),
       "Noisy registration finds a frame satisfying both root bounds and every measured plane");
-    Sys.println('Contact pose envelope: $checks assertions passed');
+    println('Contact pose envelope: $checks assertions passed');
   }
 }

@@ -5,9 +5,10 @@ import cadkit.Shape;
 class SupplierCadCheck {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
   public static function main() {
-    var path = Sys.getEnv("MATERIA_CAD_FILE"), resultPath = Sys.getEnv("MATERIA_CAD_RESULT");
+    var path = std.process.Environment.variable("MATERIA_CAD_FILE"),
+      resultPath = std.process.Environment.variable("MATERIA_CAD_RESULT");
     if (path == null || resultPath == null) {
-      Sys.println("CAD validation worker ready");
+      println("CAD validation worker ready");
       return;
     }
     var shape = Shape.importStep(path);

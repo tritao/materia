@@ -345,10 +345,11 @@ class HobberEnclosureChecks {
       var rebuilt = MachineAssembly.decode(assembly.encode());
       if (rebuilt.components().length != parts.length) throw "Enclosure save/reopen lost components";
       cache.close();
-      Sys.println('Hobber enclosure passed: $samples machine/door samples, $checked exact near-pair checks, loading corridor, port, mass and save/reopen');
+      println('Hobber enclosure passed: $samples machine/door samples, $checked exact near-pair checks, loading corridor, port, mass and save/reopen');
       // Export only after acceptance, using the checked fit rather than sizing against a different model.
       var scene = HobberScenePresentation.build(assembly,
-        fitted.machine, shell.layout.stroke), root = Sys.getCwd();
+        fitted.machine, shell.layout.stroke),
+        root = std.fs.Files.workingDirectory().toString();
       while (!std.fs.Files.metadata(root
         + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) root =
         ({var _p = std.fs.Path.of(root).parent();

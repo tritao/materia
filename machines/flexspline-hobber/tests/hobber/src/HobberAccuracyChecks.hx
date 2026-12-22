@@ -145,36 +145,36 @@ class HobberAccuracyChecks {
   }
 
   public static function main():Void {
-    var args = Sys.args(), began = Sys.time();
+    var args = std.process.Environment.arguments(), began = std.time.Clock.unixTime();
     var machine = new FlexsplineHobber();
-    Sys.println('machine built in ${Math.round(Sys.time() - began)} s');
+    println('machine built in ${Math.round(std.time.Clock.unixTime() - began)} s');
     var i = inputs(machine);
     selfTest(i);
-    Sys.println('self test ok ($assertions assertions)');
-    Sys.println("ISO 1328-1:2013 class limits from the standard's formulas (gearkit.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
+    println('self test ok ($assertions assertions)');
+    println("ISO 1328-1:2013 class limits from the standard's formulas (gearkit.Iso1328: fp = 0.001 d + 0.4 m + 5, Fp = 0.002 d + 0.55 sqrt(d) + 0.7 m + 12, Fr = 0.9 Fp, "
       + "profile and helix terms from the standard, class 5 base times 2^((class-5)/2)). m 0.3 is below the standard's module range (m >= 0.5): extrapolated classes.");
-    Sys.println('part errors read from the machine: ${[for (u in i.runouts) u.part + "." + u.quantity + "=" + u.micrometres + "um(" + u.basis + ")"].join(", ")}');
+    println('part errors read from the machine: ${[for (u in i.runouts) u.part + "." + u.quantity + "=" + u.micrometres + "um(" + u.basis + ")"].join(", ")}');
     if (args.indexOf("uncompensated") >= 0) {
       var raw = HobberAccuracyBudget.run(i, false);
-      for (line in HobberAccuracyBudget.report(i, raw, false)) Sys.println(line);
-      Sys.println("failures before compensation: " + HobberAccuracyBudget.failures(raw).join("; "));
+      for (line in HobberAccuracyBudget.report(i, raw, false)) println(line);
+      println("failures before compensation: " + HobberAccuracyBudget.failures(raw).join("; "));
     }
     var result = HobberAccuracyBudget.run(i, true);
-    for (line in HobberAccuracyBudget.report(i, result)) Sys.println(line);
-    Sys.println("top limiting contributors (share of the class " + HobberAccuracyBudget.TARGET_CLASS
+    for (line in HobberAccuracyBudget.report(i, result)) println(line);
+    println("top limiting contributors (share of the class " + HobberAccuracyBudget.TARGET_CLASS
       + " limit on the worst parameter):");
-    for (line in HobberAccuracyBudget.limiting(result)) Sys.println("  " + line);
-    for (line in HobberAccuracyBudget.speedRippleCrossCheck(i)) Sys.println(line);
+    for (line in HobberAccuracyBudget.limiting(result)) println("  " + line);
+    for (line in HobberAccuracyBudget.speedRippleCrossCheck(i)) println(line);
     for (line in HobberAccuracyBudget.smoothnessSpec(i, result.contributors, result.limitTarget[1], [50, 100, 200]))
-      Sys.println(line);
+      println(line);
     var failures = HobberAccuracyBudget.failures(result);
     if (failures.length > 0) {
-      for (f in failures) Sys.println("GATE FAIL " + f);
+      for (f in failures) println("GATE FAIL " + f);
       if (args.indexOf("report") < 0) {
-        Sys.println('accuracy budget: FAILED (${failures.length} parameter(s) worse than class ${HobberAccuracyBudget.TARGET_CLASS})');
-        Sys.exit(1);
+        println('accuracy budget: FAILED (${failures.length} parameter(s) worse than class ${HobberAccuracyBudget.TARGET_CLASS})');
+        std.process.Environment.exit(1);
       }
     }
-    Sys.println('accuracy budget: ${failures.length == 0 ? "passed" : "reported"} in ${Math.round(Sys.time() - began)} s');
+    println('accuracy budget: ${failures.length == 0 ? "passed" : "reported"} in ${Math.round(std.time.Clock.unixTime() - began)} s');
   }
 }

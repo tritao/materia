@@ -123,7 +123,7 @@ class HobberXAssembly {
     var machine = new FlexsplineHobber();
     check(machine);
     var carriage = ["Xbridge"].concat([for (role in HobberCarriageRib.ROLES) "Xrib-" + role]);
-    Sys.println("XC measured deck+ribs mass kg: " + HobberJointLoads.massOf(machine, carriage)
+    println("XC measured deck+ribs mass kg: " + HobberJointLoads.massOf(machine, carriage)
       + "; sole pads kg: " + HobberJointLoads.massOf(machine,
       [for (pad in HobberSkeleton.reference().columnSolePads()) "column/" + pad.id]));
   }
@@ -175,7 +175,7 @@ class HobberXAssembly {
     }
     cache.close();
     if (count != 2) throw "Expected two X scale head driver corridors";
-    Sys.println('X scale head: $count low-profile AF3 key corridors clear with guards removed, including bed; ASSUMED D3.5 / 6 mm stub / 90 mm reach.');
+    println('X scale head: $count low-profile AF3 key corridors clear with guards removed, including bed; ASSUMED D3.5 / 6 mm stub / 90 mm reach.');
     return count;
   }
   /** Ordinary nuts remain reachable from the open channel end: no invisible
@@ -266,7 +266,7 @@ class HobberXAssembly {
     }
     cache.close();
     if (count != 4) throw "Expected four bay nut spanner corridors";
-    Sys.println('Motor bay: $count rear-entry AF5.5 spanner corridors clear; ASSUMED D10 jaw / 5 x 2 mm handle / 7 mm offset / >=140 mm reach.');
+    println('Motor bay: $count rear-entry AF5.5 spanner corridors clear; ASSUMED D10 jaw / 5 x 2 mm handle / 7 mm offset / >=140 mm reach.');
     return count;
   }
   /** Long AF2.5 leg through the actual roof ports with only their plugs off.
@@ -333,7 +333,7 @@ class HobberXAssembly {
     }
     cache.close();
     if (count != 4) throw "Expected four guard-foot tool corridors";
-    Sys.println('X guard feet: $count AF2.5 D3.5 x100 mm corridors clear, plugs removed, front at X retract/rear at X minimum; tool envelope ASSUMED.');
+    println('X guard feet: $count AF2.5 D3.5 x100 mm corridors clear, plugs removed, front at X retract/rear at X minimum; tool envelope ASSUMED.');
     return count;
   }
 
@@ -380,7 +380,7 @@ class HobberXAssembly {
       }, screws, []);
       if (checks.length != 1) throw "Missing rib friction check: " + entry.id;
       for (result in checks) {
-        Sys.println(machinekit.assembly.JointSlip.describe(result));
+        println(machinekit.assembly.JointSlip.describe(result));
         var momentary = result.momentaryFactor;
         if (!result.passes || result.peakFactor < 3 || momentary == null || momentary < 3) {
           cache.close();
@@ -426,7 +426,7 @@ class HobberXAssembly {
       if (matches != 1) throw 'Precision joint ${joint.id} needs exactly one alignment declaration, got $matches';
       count++;
     }
-    Sys.println('X assembly: $count precision joints have alignment methods; ${declarations.length} steps name tools and measurement. Short matched ground bars; A6 release remains open.');
+    println('X assembly: $count precision joints have alignment methods; ${declarations.length} steps name tools and measurement. Short matched ground bars; A6 release remains open.');
     return count + headAccess(machine) + bayNutAccess(machine) + guardFootAccess(machine) + ribSlip(machine);
   }
 }

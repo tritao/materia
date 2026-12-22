@@ -79,6 +79,6 @@ class JunctionTests {
     rejects(() -> JunctionThickness.analyze("body", "s", block, [], {diameterToleranceMm: 0, maximumCells: 20}),
       "Invalid junction search settings");
     rejects(() -> JunctionThickness.analyze("body", "s", [b(0, 0, 0, -1, 1, 1)], []), "Invalid junction box");
-    Sys.println('JunctionTests: $assertions assertions passed');
+    println('JunctionTests: $assertions assertions passed');
   }
 }

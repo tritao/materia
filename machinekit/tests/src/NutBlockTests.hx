@@ -122,7 +122,7 @@ class NutBlockTests {
     holeList();
     pinned();
     routes();
-    Sys.println("nut block: cut-out, block, ground stock rows and routes pass");
+    println("nut block: cut-out, block, ground stock rows and routes pass");
   }
 }
 

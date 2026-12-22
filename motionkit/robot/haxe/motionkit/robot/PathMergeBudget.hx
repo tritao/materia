@@ -19,14 +19,15 @@ class PathMergeBudget {
       curve:JointPathSamples,
       seconds:Float,
       projection:Null<CouplingProjection>) {
-    var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var wall = profiling ? Sys.time() : 0.0, cpu = profiling ? Sys.cpuTime() : 0.0;
+    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    var wall = profiling ? std.time.Clock.unixTime() : 0.0, cpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
     budget = calculate(solver, timing, path, curve, seconds, projection);
-    if (profiling) Sys.println("PROCESS_PATH_STAGE "
+    if (profiling) println("PROCESS_PATH_STAGE "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - wall)),
-        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpu))
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - wall)),
+        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(std.time.Clock.processCpuTime() - cpu))
       ]))));
   }
 

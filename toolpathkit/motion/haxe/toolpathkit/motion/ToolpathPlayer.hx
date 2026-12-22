@@ -219,7 +219,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
       }
     }
     if (!prepare()) return;
-    var clock = Sys.time();
+    var clock = std.time.Clock.unixTime();
     beforeStep();
     var passFinished = started && motion.completed && !passCounted;
     exchangeSignals(passFinished);
@@ -235,8 +235,8 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
       motion.run(program, !planAhead);
       started = true;
       passCounted = false;
-      runSeconds += Sys.time() - clock;
-      clock = Sys.time();
+      runSeconds += std.time.Clock.unixTime() - clock;
+      clock = std.time.Clock.unixTime();
     }
     motion.update(session.fixedTimestep());
     if (encoders.readings.length > 0) {
@@ -248,7 +248,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
           Math.abs(seen.positions.get(joint) - seen.setpointPositions.get(joint)));
       }
     }
-    var spent = Sys.time() - clock;
+    var spent = std.time.Clock.unixTime() - clock;
     motionSeconds += spent;
     slowestUpdate = Math.max(slowestUpdate, spent);
     var motionFailure = motion.failure;

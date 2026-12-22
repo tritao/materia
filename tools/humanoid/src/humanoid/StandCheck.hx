@@ -18,9 +18,9 @@ import std.Int64;
 class StandCheck {
   public static function run(args:Array<String>):Void {
     if (args.length != 9) {
-      Sys.println("usage: stand <robot.json> <poses.json> <pose> <seconds> <control-period-s> <substeps> "
+      println("usage: stand <robot.json> <poses.json> <pose> <seconds> <control-period-s> <substeps> "
         + "<integrator> <solver-iterations> <line-search-iterations>");
-      Sys.exit(2);
+      std.process.Environment.exit(2);
     }
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     var pose = Pose.load(args[1], args[2]);
@@ -67,16 +67,16 @@ class StandCheck {
       var upZ = 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]);
       worstTilt = Math.max(worstTilt, Math.acos(Math.max(-1.0, Math.min(1.0, upZ))));
       if ((tick + 1) % Std.int(Math.round(1.0 / period))
-        == 0) Sys.println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
+        == 0) println('t=${(tick + 1) * period}: base height ${base.position[2]}, tilt so far $worstTilt rad');
     }
     var finalHeight = simulation.robotPose(0).position[2];
     harness.dispose();
-    Sys.println('${model.name} holding "${pose.name}" for $seconds s: base height $startHeight -> $finalHeight '
+    println('${model.name} holding "${pose.name}" for $seconds s: base height $startHeight -> $finalHeight '
       + '(lowest $lowest), worst tilt $worstTilt rad');
     if (finalHeight < 0.9 * startHeight || worstTilt > 0.3) {
-      Sys.println("FAIL: did not stay standing");
-      Sys.exit(1);
+      println("FAIL: did not stay standing");
+      std.process.Environment.exit(1);
     }
-    Sys.println("PASS: stood");
+    println("PASS: stood");
   }
 }

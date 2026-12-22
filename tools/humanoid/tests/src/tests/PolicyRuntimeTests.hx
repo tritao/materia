@@ -18,7 +18,7 @@ class PolicyRuntimeTests {
     velocityReferenceRampsExpiresAndRejects();
     gravityEstimatorFollowsGyroAndIgnoresShocks();
     controllerChecksSpecAgainstModelAndNetwork();
-    Sys.println("Policy runtime tests passed");
+    println("Policy runtime tests passed");
   }
 
   static function ns(seconds:Float):Int64 return Int64.fromFloat(seconds * 1e9 + 0.5);

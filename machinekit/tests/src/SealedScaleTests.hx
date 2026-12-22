@@ -31,7 +31,7 @@ class SealedScaleTests {
     faces();
     options();
     var compared = SealedScaleStepTests.run();
-    Sys.println('Sealed scale: length selection, overall length, mass, connectors, tolerances, feedback and ${compared} of 3 supplier STEP comparisons passed');
+    println('Sealed scale: length selection, overall length, mass, connectors, tolerances, feedback and ${compared} of 3 supplier STEP comparisons passed');
   }
 
   static function lengths():Void {

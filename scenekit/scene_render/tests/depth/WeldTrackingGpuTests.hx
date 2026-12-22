@@ -362,9 +362,9 @@ class WeldTrackingGpuTests {
     check(owner.atRest(), "Clearance rejection must reach observed rest");
     check(minimumGap >= 0.003 - 0.000001,
       'Native braking must preserve the three millimetre clearance margin: ${minimumGap * 1000} mm');
-    Sys.println('Shared servo engagement: preparation, acknowledged ignition/pooling, input timeout/lost acknowledgments, crater wire-stop and recovery ignition passed');
-    Sys.println('Continuous servo clearance: minimum gap ${minimumGap * 1000} mm; arc-off/rest passed');
-    Sys.println('Rendered observed motion: alignment ${alignmentError * 1000} mm, live displacement tracking ${trackingError * 1000} mm with 20 micrometre noise; missing/stale arc-off/rest passed');
+    println('Shared servo engagement: preparation, acknowledged ignition/pooling, input timeout/lost acknowledgments, crater wire-stop and recovery ignition passed');
+    println('Continuous servo clearance: minimum gap ${minimumGap * 1000} mm; arc-off/rest passed');
+    println('Rendered observed motion: alignment ${alignmentError * 1000} mm, live displacement tracking ${trackingError * 1000} mm with 20 micrometre noise; missing/stale arc-off/rest passed');
     servo.dispose();
     harness.dispose();
     snapshot.dispose();

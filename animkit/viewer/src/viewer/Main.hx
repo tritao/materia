@@ -8,13 +8,13 @@ class Main {
   public static function main():Void {
     var path:Null<String> = null;
     var clip:Null<String> = null;
-    for (arg in Sys.args()) {
+    for (arg in std.process.Environment.arguments()) {
       if (arg.indexOf("--clip=") == 0) clip = arg.substr(7);
       else path = arg;
     }
     if (path == null) {
-      Sys.println("usage: animation-viewer <file.glb> [--clip=<name>]");
-      Sys.exit(2);
+      println("usage: animation-viewer <file.glb> [--clip=<name>]");
+      std.process.Environment.exit(2);
       return;
     }
     var options = new UiHostOptions();

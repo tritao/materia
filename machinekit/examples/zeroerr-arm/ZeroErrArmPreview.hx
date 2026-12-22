@@ -11,8 +11,8 @@ import std.text.StringBuilder;
 
 class ZeroErrArmPreview {
   public static final DIRECTORY = "machinekit/examples/zeroerr-arm";
-  static function straight():Bool return Sys.args().indexOf("--straight") >= 0;
-  static function revised():Bool return straight() || Sys.args().indexOf("--revised") >= 0;
+  static function straight():Bool return std.process.Environment.arguments().indexOf("--straight") >= 0;
+  static function revised():Bool return straight() || std.process.Environment.arguments().indexOf("--revised") >= 0;
   static function buildDirectory():String return DIRECTORY + (straight()
     ? "/build/straight" : revised() ? "/build/revised" : "/build");
   static function layoutPath():String return straight() ? StraightArmPreparation.paths().layoutPath
@@ -62,8 +62,8 @@ class ZeroErrArmPreview {
       tolerance:Float = 1e-5):Void if (!Math.isFinite(a) || Math.abs(a - b) > tolerance) throw '$label: $a != $b';
 
   public static function check(arm:ZeroErrReferenceArm):Void {
-    Sys.println("Checking reference assembly and supplier solids");
-    Sys.stdout().flush();
+    println("Checking reference assembly and supplier solids");
+    _ = std.io.Stdio.stdout().flush();
     arm.validate();
     var model = new AssemblyModel("mm");
     arm.addTo(model, "");
@@ -113,8 +113,8 @@ class ZeroErrArmPreview {
       }
     });
     var poses:Array<Array<Float>> = [[0, 0, 0, 0, 0, 0], ready(), [0.2, -0.4, 0.7, 0.2, -0.3, 0.4]];
-    Sys.println("Checking independent six-axis kinematics");
-    Sys.stdout().flush();
+    println("Checking independent six-axis kinematics");
+    _ = std.io.Stdio.stdout().flush();
     for (i in 0...6) {
       var q = [0.0, 0, 0, 0, 0, 0];
       q[i] = 0.3;
@@ -152,7 +152,7 @@ class ZeroErrArmPreview {
         near(actual.z, wanted[2], id + " FK z");
       }
     }
-    Sys.println('ZeroErr reference: ${arm.components().length} valid source-derived solids, zero placements, six articulated joints, independent FK at ${poses.length} poses');
+    println('ZeroErr reference: ${arm.components().length} valid source-derived solids, zero placements, six articulated joints, independent FK at ${poses.length} poses');
   }
 
   public static function ready():Array<Float> return [0.2, -0.8, 1.0, 0.1, -0.6, 0.2];
@@ -250,14 +250,14 @@ class ZeroErrArmPreview {
       ]) samples.push(q);
     }
     var shard = 0, shards = 1;
-    for (arg in Sys.args()) {
+    for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--shard=")) shard = Std.parseInt(arg.substr(8));
       if (arg.startsWith("--shards=")) shards = Std.parseInt(arg.substr(9));
     }
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];
     var custom = false, poseFile:Null<String> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--pose-file=")) {
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--pose-file=")) {
       poseFile = arg.substr(12);
       var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
       custom = true;
@@ -275,7 +275,7 @@ class ZeroErrArmPreview {
     }
     var reportPath = buildDirectory() + "/" + (screen ? (custom ? 'motion-screen-custom-$shard.json'
       : (shards > 1 ? 'motion-screen-$shard.json' : "motion-screen.json")) : "clearance-report.json");
-    var coversOnly = Sys.args().indexOf("--cover-regression") >= 0;
+    var coversOnly = std.process.Environment.arguments().indexOf("--cover-regression") >= 0;
     if (coversOnly) {
       if (!straight() || !screen || !custom) throw "Cover regression requires straight custom motion probes";
       reportPath = buildDirectory() + '/cover-motion-$shard.json';
@@ -315,8 +315,8 @@ class ZeroErrArmPreview {
     var fixedVolumes:Map<String, Float> = [];
     PosedParts.scope(parts -> {
       for (q in samples) {
-        Sys.println('Checking structural overlap at $q');
-        Sys.stdout().flush();
+        println('Checking structural overlap at $q');
+        _ = std.io.Stdio.stdout().flush();
         for (i in 0...6) state.setJoint('j${i+1}', q[i]);
         var overlaps:Array<Dynamic> = [], indeterminate:Array<Dynamic> = [];
         var poses = [for (e in entries) state.worldPose(e.id)];
@@ -366,8 +366,8 @@ class ZeroErrArmPreview {
         // Preserve completed observations even if a subsequent pose fails.
         std.fs.Files.writeText(reportPath,
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-        Sys.println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
-        Sys.stdout().flush();
+        println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
+        _ = std.io.Stdio.stdout().flush();
       }
     });
     std.fs.Files.writeText(reportPath,
@@ -419,18 +419,18 @@ class ZeroErrArmPreview {
         toolNormal: [normal.x, normal.y, normal.z]
       }),
       "  ")).unwrap();
-    Sys.println("Exported exterior engineering properties; supplier actuator masses must replace CAD mass");
+    println("Exported exterior engineering properties; supplier actuator masses must replace CAD mass");
   }
 
   public static function export(arm:ZeroErrReferenceArm):Void {
-    Sys.println("Building review scene from supplier CAD");
-    Sys.stdout().flush();
+    println("Building review scene from supplier CAD");
+    _ = std.io.Stdio.stdout().flush();
     var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
       straight() ? "zeroerr-straight80-prototype"
       : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference");
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
     var planningHash:Null<String> = null;
-    var geometryReview = Sys.args().indexOf("--geometry-review-export") >= 0;
+    var geometryReview = std.process.Environment.arguments().indexOf("--geometry-review-export") >= 0;
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
     if (straight() && !geometryReview) {
       planningHash = StraightPlanningWindow.apply(definition, layoutPath());
@@ -490,7 +490,7 @@ class ZeroErrArmPreview {
       }
     }
     std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
-    Sys.println('Exported $stem.scene and $stem.mesh.json');
+    println('Exported $stem.scene and $stem.mesh.json');
   }
 
   /** Apply reviewed simulation restrictions without rebuilding unchanged CAD meshes. */
@@ -532,25 +532,26 @@ class ZeroErrArmPreview {
       "  ")).unwrap();
     std.fs.Files.write(directory + ".mesh.json",
       std.fs.Files.read(directory + "-geometry.mesh.json").unwrap()).unwrap();
-    Sys.println("Applied reviewed J3/J4 simulation restrictions; CAD geometry unchanged");
+    println("Applied reviewed J3/J4 simulation restrictions; CAD geometry unchanged");
   }
 
   public static function run():Void {
-    if (Sys.args().indexOf("--apply-planning-window") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--apply-planning-window") >= 0) {
       applyPlanningWindow();
       return;
     }
-    Sys.println("Loading pinned ZeroErr reference CAD");
-    Sys.stdout().flush();
+    println("Loading pinned ZeroErr reference CAD");
+    _ = std.io.Stdio.stdout().flush();
     var arm = make();
     try {
       // Cover-only regressions reuse separately audited, identical source CAD.
       // The normal export still validates every solid and independent FK.
-      if (Sys.args().indexOf("--cover-regression") < 0 || Sys.args().indexOf("--export") >= 0) check(arm);
-      if (Sys.args().indexOf("--clearance") >= 0) clearance(arm);
-      if (Sys.args().indexOf("--engineering") >= 0) engineering(arm);
-      if (Sys.args().indexOf("--export") >= 0) export(arm);
-      if (Sys.args().indexOf("--motion-screen") >= 0) clearance(arm, true);
+      if (std.process.Environment.arguments().indexOf("--cover-regression") < 0
+        || std.process.Environment.arguments().indexOf("--export") >= 0) check(arm);
+      if (std.process.Environment.arguments().indexOf("--clearance") >= 0) clearance(arm);
+      if (std.process.Environment.arguments().indexOf("--engineering") >= 0) engineering(arm);
+      if (std.process.Environment.arguments().indexOf("--export") >= 0) export(arm);
+      if (std.process.Environment.arguments().indexOf("--motion-screen") >= 0) clearance(arm, true);
       arm.close();
     } catch (error:Dynamic) {
       arm.close();

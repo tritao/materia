@@ -215,7 +215,7 @@ class MachinedPackageExport {
     };
   }
 
-  static function main() run(Sys.args());
+  static function main() run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
@@ -287,7 +287,7 @@ class MachinedPackageExport {
         direction: [0.0, 0, -1]
       });
       parts.push(exportPart(dir + "/step", part, holes, item.quantity, part.description));
-      Sys.println("exported " + part.designation + " x" + item.quantity);
+      println("exported " + part.designation + " x" + item.quantity);
     }
     var data = {
       machine: "FlexsplineHobber",
@@ -297,6 +297,6 @@ class MachinedPackageExport {
       parts: parts
     };
     std.fs.Files.writeText('$dir/machined-package.json', materia.project.CanonicalJson.write(data)).unwrap();
-    Sys.println('wrote $dir/machined-package.json with ${parts.length} parts');
+    println('wrote $dir/machined-package.json with ${parts.length} parts');
   }
 }

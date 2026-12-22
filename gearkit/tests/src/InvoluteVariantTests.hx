@@ -85,6 +85,6 @@ class InvoluteVariantTests {
     near(pair.circularTipRadius(), 30.3 - m, 1e-12, "nominal circular-spline tip stays full depth for an involute");
     rejects(() -> new StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", null, 0.7),
       "own tooth height");
-    Sys.println('InvoluteVariantTests: $assertions assertions passed');
+    println('InvoluteVariantTests: $assertions assertions passed');
   }
 }

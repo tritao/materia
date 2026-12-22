@@ -53,7 +53,7 @@ class WeldPlanningTests {
     testEntryUsesTheCurrentConfiguration();
     testReverseTravelPreservesThePushAngle();
     testCollidingWeldIsRefused();
-    Sys.println('ProcessKit weld planning tests passed ($assertions assertions)');
+    println('ProcessKit weld planning tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -91,7 +91,7 @@ class WeldPlanningTests {
           "retained offline joint curve reaches the complete authored torch orientation");
       }
     }
-    Sys.println('Tracked offline station orientation passed ($assertions assertions)');
+    println('Tracked offline station orientation passed ($assertions assertions)');
   }
 
   static function testJoinedPathProblem():Void {
@@ -925,7 +925,7 @@ class WeldPlanningTests {
     var turned = walled.planner.plan(seam(), walled.start);
     check(Math.abs(turned.rolls[0]) > 0.5,
       'beside a wall the torch is rolled so that its neck points away (${turned.rolls[0]} rad)');
-    Sys.println('weld planning: open seam roll ${open.rolls[0]} via "${open.entry.name}", ${open.checked} poses; beside a wall roll ${turned.rolls[0]}, ${turned.checked} poses');
+    println('weld planning: open seam roll ${open.rolls[0]} via "${open.entry.name}", ${open.checked} poses; beside a wall roll ${turned.rolls[0]}, ${turned.checked} poses');
     check(turned.checked > open.checked / 2,
       'and the rolls tried before it were checked too (${turned.checked} poses)');
   }
@@ -948,7 +948,7 @@ class WeldPlanningTests {
     check(text.indexOf("wall") >= 0 && (text.indexOf("torch") >= 0 || text.indexOf("neck") >= 0),
       'the reason names the parts: $text');
     check(text.indexOf("mm") >= 0 && text.indexOf("tip ") >= 0, 'and the pose of the tip: $text');
-    Sys.println('weld planning: refused: $text');
+    println('weld planning: refused: $text');
   }
 
   static function testClosedRunChoosesAReachableCorner():Void {

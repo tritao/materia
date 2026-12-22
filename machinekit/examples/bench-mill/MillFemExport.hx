@@ -12,7 +12,7 @@ class MillFemExport {
   public static inline var DIRECTORY = "machinekit/examples/bench-mill";
 
   public static function root():String {
-    var path = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    var path = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (!std.fs.Files.metadata(path + "/machinekit/examples/bench-mill").isOk()) {
       var parent = ({var _p = std.fs.Path.of(path).parent();
       _p == null ? "" : _p.toString();
@@ -111,8 +111,8 @@ class MillFemExport {
   static function sourceBuildProvenance(repository:String, folder:String):Dynamic {
     ensure(folder + "/provenance");
     var paths = [
-      std.fs.Files.canonical(Sys.programPath()).unwrap().toString(),
-      std.fs.Files.canonical(Sys.executablePath()).unwrap().toString()
+      std.fs.Files.canonical(std.process.Environment.programPath().toString()).unwrap().toString(),
+      std.fs.Files.canonical(std.process.Environment.executablePath().toString()).unwrap().toString()
     ];
     var reader = new std.process.Command("cat").arg(std.fs.Files.canonical("/proc/self/maps").unwrap().toString())
       .output().unwrap();
@@ -320,7 +320,7 @@ class MillFemExport {
     };
     std.fs.Files.writeText(folder + "/column.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
-    Sys.println("Column torsion packet: " + folder + "/column.json");
+    println("Column torsion packet: " + folder + "/column.json");
   }
 
   /** Two explicit source radii; geometry and hole positions use the normal frame
@@ -383,23 +383,23 @@ class MillFemExport {
       };
       std.fs.Files.writeText(folder + "/column.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
-      Sys.println("Column foot corner packet: " + folder + "/column.json");
+      println("Column foot corner packet: " + folder + "/column.json");
     }
   }
 
   public static function main():Void {
-    if (Sys.args().indexOf("--column-foot-corners") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--column-foot-corners") >= 0) {
       columnFootPackets();
       return;
     }
-    if (Sys.args().indexOf("--column-torsion") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--column-torsion") >= 0) {
       columnTorsionPacket();
       return;
     }
     var mill = build(), zLayout:MillZAxisLayout = mill.frame.zAxis;
     var name = "center", x = 0.0, y = 0.0, z = zLayout.lower / 2;
     var verifyRepeat = false, poseMatrix = false;
-    var args = Sys.args(), i = 0;
+    var args = std.process.Environment.arguments(), i = 0;
     while (i < args.length) {
       var flag = args[i++];
       if (i >= args.length) throw 'Missing value for $flag';
@@ -445,7 +445,7 @@ class MillFemExport {
           target,
           null,
           folder + "/mill-frame-concept.json");
-        Sys.println('FEM pose packet: $target/manifest.json');
+        println('FEM pose packet: $target/manifest.json');
       }
       std.fs.Files.writeText(folder + "/poses.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(entries), "  ") + "\n").unwrap();
@@ -476,9 +476,9 @@ class MillFemExport {
           method: "Two exports from the same loaded build and posed assembly; complete manifest and STEP hashes identical"
         }),
         "  ") + "\n").unwrap();
-      Sys.println("Complete manifest and STEP hash repeat verification passed");
+      println("Complete manifest and STEP hash repeat verification passed");
     }
     var parts:Array<Dynamic> = result.parts;
-    Sys.println('FEM packet: $folder/manifest.json (${parts.length} components; no structural solution)');
+    println('FEM packet: $folder/manifest.json (${parts.length} components; no structural solution)');
   }
 }

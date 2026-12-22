@@ -8,7 +8,7 @@ class OnnxPolicyTests {
     affineModelCarriesItsState();
     rejectsBadInputs();
     unitreeG1MatchesPython();
-    Sys.println("OnnxPolicy tests passed");
+    println("OnnxPolicy tests passed");
   }
 
   static function near(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;

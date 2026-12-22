@@ -26,7 +26,7 @@ class HydraulicRuntimeTests {
     run(1);
     pressureLoss(0);
     pressureLoss(1);
-    Sys.println('Hydraulic runtime tests passed ($assertions assertions)');
+    println('Hydraulic runtime tests passed ($assertions assertions)');
   }
   public static function pressureLoss(backend:Int):Int {
     var firstAssertion = assertions;

@@ -32,12 +32,12 @@ import spatialkit.Transform3;
 
 class HumanSimTests {
   static function main():Void {
-    var probe = Sys.getEnv("HUMANKIT_PROBE");
+    var probe = std.process.Environment.variable("HUMANKIT_PROBE");
     if (probe != null) {
       ArmFlipProbe.run(probe);
       return;
     }
-    if (Sys.getEnv("HUMANKIT_BODYCLEAR") != null) {
+    if (std.process.Environment.variable("HUMANKIT_BODYCLEAR") != null) {
       BodyClearanceProbe.run();
       return;
     }
@@ -46,7 +46,8 @@ class HumanSimTests {
     PlaceWithdrawTests.run();
     UniversalSweepTests.run();
     // The bundled worker re-skinned onto the library skeleton: the same layouts, bar the low shelves its shorter arms cannot reach.
-    if (Sys.getEnv("HUMANKIT_CHARACTER") == null) UniversalSweepTests.run("quaternius/worker-ual.glb");
+    if (std.process.Environment.variable("HUMANKIT_CHARACTER") == null)
+      UniversalSweepTests.run("quaternius/worker-ual.glb");
     TorsoClearanceTests.run();
     MotionQualityTests.run();
     ScenarioSweepTests.run();
@@ -166,7 +167,7 @@ class HumanSimTests {
     if (horizontal > 0.02 || vertical > 0.01 || speed
       > 0.001)
       throw 'Placed part missed target: horizontal=$horizontal vertical=$vertical speed=$speed pose=${finalPose.x}, ${finalPose.y}, ${finalPose.z}';
-    Sys.println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
+    println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
     var now = session.simulationTime();
     robot.pushKeyframe(now, [new Transform3(3.0, 0.0, 1.5)]);
     robot.pushKeyframe(now + 0.5, [new Transform3(2.0, 0.0, 1.5)]);

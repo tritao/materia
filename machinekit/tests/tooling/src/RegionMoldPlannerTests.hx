@@ -262,6 +262,6 @@ class RegionMoldPlannerTests {
       throw error;
     }
     P.setGeometry(previous);
-    Sys.println("RegionMoldPlannerTests: " + assertions + " assertions passed");
+    println("RegionMoldPlannerTests: " + assertions + " assertions passed");
   }
 }

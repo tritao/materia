@@ -25,10 +25,10 @@ import std.Int64;
 class Conformance {
   public static function run(args:Array<String>):Void {
     if (args.length != 10 && args.length != 12) {
-      Sys.println("usage: conformance <robot.json> <reference.csv> <control-period-s> <substeps> "
+      println("usage: conformance <robot.json> <reference.csv> <control-period-s> <substeps> "
         + "<amplitude> <integrator> <solver-iterations> <line-search-iterations> "
         + "<position-tolerance-m> <angle-tolerance-rad> [<poses.json> <pose>]");
-      Sys.exit(2);
+      std.process.Environment.exit(2);
     }
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     var rows =
@@ -122,21 +122,21 @@ class Conformance {
       if (firstFailure < 0 && (positionError > positionTolerance || Math.max(angleError,
         jointError) > angleTolerance)) {
         firstFailure = tick + 1;
-        Sys.println('first over tolerance, t=${expected[0]}: base ${positionError} m, ${angleError} rad; '
+        println('first over tolerance, t=${expected[0]}: base ${positionError} m, ${angleError} rad; '
           + 'joints ${jointError} rad (worst ${header[8 + worstColumn]} at '
           + '${snapshot.q.get(jointColumns[worstColumn])}, reference ${expected[8 + worstColumn]})');
       }
       if (tick < 3 || (tick + 1) % Std.int(Math.max(1, Math.round(0.25 / period)))
-        == 0) Sys.println('t=${expected[0]}: base ${positionError} m, ${angleError} rad; joints ${jointError} rad'
+        == 0) println('t=${expected[0]}: base ${positionError} m, ${angleError} rad; joints ${jointError} rad'
         + ' (worst ${header[8 + worstColumn]})');
     }
     harness.dispose();
-    Sys.println('${model.name}: ${reference.length - 1} ticks, worst base position $worstPosition m, '
+    println('${model.name}: ${reference.length - 1} ticks, worst base position $worstPosition m, '
       + 'worst angle $worstAngle rad (joints $worstJoint rad)');
     if (firstFailure >= 0) {
-      Sys.println('FAIL: first exceeds tolerance at t=${reference[firstFailure][0]} s');
-      Sys.exit(1);
+      println('FAIL: first exceeds tolerance at t=${reference[firstFailure][0]} s');
+      std.process.Environment.exit(1);
     }
-    Sys.println("PASS: RobotKit matches plain MuJoCo within tolerance");
+    println("PASS: RobotKit matches plain MuJoCo within tolerance");
   }
 }

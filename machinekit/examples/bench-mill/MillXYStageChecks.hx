@@ -373,6 +373,6 @@ class MillXYStageChecks {
     near(state.worldPose("xyStage/table").x, -125, "integrated X");
     near(state.worldPose("xyStage/table").y, l.centreY - 75, "integrated Y");
     near(state.worldPose("zAxis/head").z, z.headBottom - 250, "integrated Z");
-    Sys.println('Mill XY stage: $assertions assertions passed');
+    println('Mill XY stage: $assertions assertions passed');
   }
 }

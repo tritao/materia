@@ -124,6 +124,6 @@ class SheetRouterVacuumChecks {
         assertions: assertions,
         reports: reports
       }), "  ") + "\n").unwrap();
-    Sys.println('SR8: $assertions assertions passed');
+    println('SR8: $assertions assertions passed');
   }
 }

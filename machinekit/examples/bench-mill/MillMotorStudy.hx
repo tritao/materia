@@ -170,8 +170,8 @@ class MillMotorStudy {
   }
   public static function main():Void {
     var c = context(), baseline = MillFramePreview.concept(c.reference, c.frame), baselineMass = movingMass(baseline);
-    var directory = Sys.getEnv("MILL_MOTOR_STUDY_OUTPUT");
-    if (directory == null) directory = Sys.getCwd() + "/build/motor-study";
+    var directory = std.process.Environment.variable("MILL_MOTOR_STUDY_OUTPUT");
+    if (directory == null) directory = std.fs.Files.workingDirectory().toString() + "/build/motor-study";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var reports:Array<MillMotorReport> = [];
     for (p in [
@@ -190,10 +190,10 @@ class MillMotorStudy {
         std.json.Json.print(DocumentCodec.toJsonValue(result), "  ")).unwrap();
       std.fs.Files.write(directory + "/mill-motor-" + p.id + ".mtrg",
         SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id))).unwrap();
-      Sys.println('Motor study ${p.id}: added Z mass ${result.addedMovingMassKg} kg');
+      println('Motor study ${p.id}: added Z mass ${result.addedMovingMassKg} kg');
     }
     std.fs.Files.writeText(directory + "/motor-study.json",
       std.json.Json.print(DocumentCodec.toJsonValue({candidates: reports}), "  ")).unwrap();
-    Sys.println('Motor study written to $directory');
+    println('Motor study written to $directory');
   }
 }

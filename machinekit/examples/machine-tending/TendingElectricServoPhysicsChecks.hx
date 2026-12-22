@@ -154,7 +154,7 @@ class TendingElectricServoPhysicsChecks {
       };
       std.fs.Files.writeText("build/electric-servo-physics-checks.json",
         Json.print(toJsonValue(result), "  ")).unwrap();
-      Sys.println(materia.project.CanonicalJson.write(result));
+      println(materia.project.CanonicalJson.write(result));
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();

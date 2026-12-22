@@ -134,6 +134,6 @@ class FoundationRelationshipTests {
     try MachineAssembly.fromDescription(version) catch (error:Dynamic) rejected =
       Std.string(error).indexOf("unsupported") >= 0;
     check(rejected, "assembly schema rejects previous version without a compatibility reader");
-    Sys.println('FoundationRelationshipTests: $assertions assertions passed');
+    println('FoundationRelationshipTests: $assertions assertions passed');
   }
 }

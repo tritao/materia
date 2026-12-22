@@ -18,7 +18,7 @@ class SheetRouterSheetChecks {
     new Vec3(x + w, y + h, 0.018),
     new Vec3(x, y + h, 0.018)
   ]);
-  static function main():Void run(Sys.args());
+  static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var reports:Array<Dynamic> = [];
@@ -122,7 +122,7 @@ class SheetRouterSheetChecks {
             removedM3: before - stock.volume()
           });
           checkpoint.dispose();
-          Sys.println('SR11 bed=$bed accepted ${op.id}, holding margin=${report.components[0].margin}');
+          println('SR11 bed=$bed accepted ${op.id}, holding margin=${report.components[0].margin}');
           return true;
         });
       check(ordered.operations[0].id == "small-hole" && ordered.operations[1].id == "small-profile",
@@ -149,6 +149,6 @@ class SheetRouterSheetChecks {
     var output = {assertions: assertions, reports: reports};
     if (args.length > 0) std.fs.Files.writeText(args[0],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
-    Sys.println('Router cabinet checks passed ($assertions assertions)');
+    println('Router cabinet checks passed ($assertions assertions)');
   }
 }

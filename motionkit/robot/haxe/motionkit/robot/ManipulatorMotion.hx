@@ -498,7 +498,7 @@ class ManipulatorMotion {
     while (true) {
       retiringPlanners = [for (worker in retiringPlanners) if (!worker.isStopped()) worker];
       if (retiringPlanners.length == 0 || polls-- <= 0) return retiringPlanners.length;
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
   }
   public function firedEvents():Array<FiredProcessEvent> {

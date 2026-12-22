@@ -578,7 +578,7 @@ class CoreXyPrinterChecks {
           state, [0, 0, 10], "belt" + letter, other) > 1e-3) throw 'belt $letter runs through $other';
       }
     }
-    Sys.println('corexy printer: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
+    println('corexy printer: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${printer.billOfMaterials().lines().length} BOM lines, ${Math.round(printer.massProperties().mass * 10) / 10} kg');
   }
 

@@ -18,7 +18,7 @@ class FlexsplineHobberBaseReport {
     ];
   }
   public static function measure(machine:FlexsplineHobber):Dynamic {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();

@@ -11,6 +11,6 @@ class ManufacturingKitTests {
       {name: "BoxPlannerTests", run: BoxPlannerTests.main},
       {name: "MoldRegionMathTests", run: MoldRegionMathTests.main}
     ]);
-    if (everything) Sys.println("ManufacturingKit tests passed");
+    if (everything) println("ManufacturingKit tests passed");
   }
 }

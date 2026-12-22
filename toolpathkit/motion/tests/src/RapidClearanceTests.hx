@@ -103,6 +103,6 @@ class RapidClearanceTests {
         [0.001, 0.001, 0.002]);
     } catch (_:Dynamic) refused = true;
     if (!refused) throw "A risky rapid with no machining feed must be refused";
-    Sys.println("Rapid clearance checks passed: work/G53 frames, actual tool length, cutter radius, approach/retract/traverse and source identity");
+    println("Rapid clearance checks passed: work/G53 frames, actual tool length, cutter radius, approach/retract/traverse and source identity");
   }
 }

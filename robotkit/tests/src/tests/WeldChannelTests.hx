@@ -37,7 +37,7 @@ class WeldChannelTests {
     testStopsTakeTheArcOff();
     testNothingChangesWithoutAStop();
     testSetupCannotOverrideThePolicy();
-    Sys.println('RobotKit weld channel tests passed ($assertions assertions)');
+    println('RobotKit weld channel tests passed ($assertions assertions)');
     return assertions;
   }
 

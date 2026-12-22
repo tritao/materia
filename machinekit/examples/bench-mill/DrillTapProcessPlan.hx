@@ -223,8 +223,8 @@ class DrillTapProcessPlan {
       op1Removal = p.op1Removal,
       op2Removal = p.op2Removal;
     for (row in p.setups)
-      Sys.println('${row.setup}: ${row.indices} indices, ${row.order}, ${row.toolChanges} tool changes, ${round(row.removalCm3)} cm³ removed, ${round(row.minutes)} min');
-    Sys.println('Cycle ${round(minutes)} min per housing (target ${TARGET_LOW}–${TARGET_HIGH}); ${perDay} a day on two shifts; '
+      println('${row.setup}: ${row.indices} indices, ${row.order}, ${row.toolChanges} tool changes, ${round(row.removalCm3)} cm³ removed, ${round(row.minutes)} min');
+    println('Cycle ${round(minutes)} min per housing (target ${TARGET_LOW}–${TARGET_HIGH}); ${perDay} a day on two shifts; '
       + 'roughing at ${round(mrr)} cm³/min (${round(powerMrr)} power-limited, ${RIGIDITY_CAP} rigidity cap); tool change ${round(change)} s');
 
     check(Math.abs(stockVolume - op1Removal - op2Removal - finishedVolume) < 1,
@@ -232,7 +232,7 @@ class DrillTapProcessPlan {
     check(op1Removal > 0 && op2Removal > 0, "Both operations remove material");
     check(ops.length > 0 && ops.filter(o -> o.setup == "op2").length > 0, "Both operations have operations");
     check(minutes <= TARGET_HIGH, 'The cycle meets the ${TARGET_HIGH} min target: ${round(minutes)} min');
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/process-plan.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT9a process plan; toolpaths and the editor cut are DT9b",
@@ -247,6 +247,6 @@ class DrillTapProcessPlan {
       setups: p.setups,
       operations: ops
     }), "  ")).unwrap();
-    Sys.println('Drill-tap process plan: $assertions assertions, ${ops.length} operations');
+    println('Drill-tap process plan: $assertions assertions, ${ops.length} operations');
   }
 }

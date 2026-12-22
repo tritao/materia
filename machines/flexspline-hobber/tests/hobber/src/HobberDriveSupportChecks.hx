@@ -80,7 +80,9 @@ class HobberDriveSupportChecks {
     var missing = backing.subtract(composite), missingVolume = missing.volume(), required = backing.volume();
     missing.close();
     backing.close();
-    var n = 0, measureOnly = Sys.args().indexOf("measure-only") >= 0, probes:Array<Dynamic> = [];
+    var n = 0,
+      measureOnly = std.process.Environment.arguments().indexOf("measure-only") >= 0,
+      probes:Array<Dynamic> = [];
     try {
       n++;
       if (!measureOnly
@@ -146,7 +148,7 @@ class HobberDriveSupportChecks {
       if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
         || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)
         < 0).length > 0) throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
-      var output = Sys.getEnv("HOBBER_DRIVE_SUPPORT_EVIDENCE");
+      var output = std.process.Environment.variable("HOBBER_DRIVE_SUPPORT_EVIDENCE");
       if (output != null) {
         section(output + "-box-intermediate-motor-flange.svg",
           [for (b in cells) BoxAlgebra.limits(b)],
@@ -175,7 +177,7 @@ class HobberDriveSupportChecks {
       };
       if (output != null) std.fs.Files.writeText(output + ".json",
         materia.project.CanonicalJson.write(result)).unwrap();
-      Sys.println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
+      println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
     } catch (error:Dynamic) {
       intermediate.close();
       composite.close();

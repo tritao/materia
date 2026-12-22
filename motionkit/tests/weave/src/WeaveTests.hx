@@ -79,6 +79,6 @@ class WeaveTests {
     near(hz.period, sine.period, 1e-12, "per-second frequency converts using nominal seam speed");
     var mm = WeaveProfile.perMillimetre(WeavePattern.Sine, 0.002, 0.05, 0.01, 0.1);
     near(mm.period, sine.period, 1e-12, "per-millimetre frequency converts to SI progress");
-    Sys.println('MotionKit weave tests passed ($assertions assertions)');
+    println('MotionKit weave tests passed ($assertions assertions)');
   }
 }

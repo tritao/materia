@@ -29,7 +29,7 @@ class BrakedReferencePreview {
       }
     };
     std.fs.Files.write(root + "/zeroerr-slow.mtrg", SceneArtifact.encode(scene)).unwrap();
-    Sys.println("Single J2 excursion: +5 degrees and return; 2 deg/s, 4 deg/s^2; one pass, then powered hold");
+    println("Single J2 excursion: +5 degrees and return; 2 deg/s, 4 deg/s^2; one pass, then powered hold");
   }
 
   public static function run():Void {
@@ -177,7 +177,7 @@ class BrakedReferencePreview {
     std.fs.Files.writeText(root + "/arm-design/zeroerr-braked-inertials.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({totalMassKg: mass, bodies: bodies}),
       "  ")).unwrap();
-    Sys.println("Stationary original preview: "
+    println("Stationary original preview: "
       + out + "; total mass=" + mass + " kg; brakes=" + converted.model.brakes.length);
   }
 }

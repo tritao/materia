@@ -71,7 +71,7 @@ class RealRackMountTests {
     }
     var result = cleat.connection(1000, 400, 400);
     check(result.pass, "cleat connection envelope");
-    Sys.println(materia.project.CanonicalJson.write(result));
+    println(materia.project.CanonicalJson.write(result));
     var rack = run.section, mesh = RackGeometry.rack(run);
     check(mesh.length == 2000 && mesh.teeth == 400, "run mesh fields");
     var b = new machinekit.assembly.AxisBuilder();
@@ -176,14 +176,14 @@ class RealRackMountTests {
     reject(() -> {
       broken.validate(b, one, location.pose);
     }, "geometric air gap rejected despite declared graph");
-    Sys.println("Physical rack contact graph passes");
+    println("Physical rack contact graph passes");
     var masses:Array<Dynamic> = [], total = 0.0;
     for (id in built.members) {
       var part = b.component(id), mass = part.massProperties(), f = b.zeroPose(id);
       masses.push({id: id, massKg: mass.mass, pose: f});
       total += mass.mass;
     }
-    Sys.println("Local mount added mass kg=" + total);
+    println("Local mount added mass kg=" + total);
     var output = "build/router-mount-implementation", made = "";
     for (part in output.split("/")) {
       made = made == "" ? part : made + "/" + part;
@@ -197,15 +197,15 @@ class RealRackMountTests {
       }),
       "  ")).unwrap();
 
-    Sys.println("RealRackMountTests: " + assertions + " local source/contact assertions passed");
-    if (Sys.args().indexOf("--fixture-only") >= 0) return;
+    println("RealRackMountTests: " + assertions + " local source/contact assertions passed");
+    if (std.process.Environment.arguments().indexOf("--fixture-only") >= 0) return;
     for (bed in [2600.0, 3150.0]) {
-      Sys.println("Building router " + bed);
-      Sys.stdout().flush();
+      println("Building router " + bed);
+      _ = std.io.Stdio.stdout().flush();
       var router = new SheetRouter(new SheetRouterSpec(bed));
       router.check().throwIfErrors();
-      Sys.println("Built router " + bed + " components=" + router.components().length);
-      Sys.stdout().flush();
+      println("Built router " + bed + " components=" + router.components().length);
+      _ = std.io.Stdio.stdout().flush();
     }
   }
 }

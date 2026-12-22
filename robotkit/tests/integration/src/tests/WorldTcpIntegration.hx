@@ -75,7 +75,7 @@ class WorldTcpIntegration {
         var state = remote.snapshot();
         return state.positions.length == 3 && state.positions.get(0) == 0.5;
       }, "restarted host sequence did not reach the still-powered device");
-      Sys.println("robotd restart negotiated a new safe serial session and reset command sequence");
+      println("robotd restart negotiated a new safe serial session and reset command sequence");
     } catch (error:Dynamic) failure = error;
     world.close();
     runtime.dispose();
@@ -257,7 +257,7 @@ class WorldTcpIntegration {
       // Same behavior instance, fresh runner per adapter. Compare settled values,
       // not sequence numbers or timestamps from independently ticking clocks.
       var tick = 3;
-      var recordingPath = '/tmp/robotkit-world-tcp-${Sys.getPid()}.mcap';
+      var recordingPath = '/tmp/robotkit-world-tcp-${std.process.Environment.id()}.mcap';
       var recording = new McapRobotRecording(recordingPath, 1024 * 1024);
       var recordedTargets:Array<Float> = [];
       for (target in [-0.4, 0.75, 0.0]) {
@@ -422,8 +422,8 @@ class WorldTcpIntegration {
       })
         || fleet.availableRobotIds().indexOf(LOGICAL_ID)
         < 0) throw "serial mission did not complete and release its fleet assignment";
-      Sys.println("SkillRunner GoTo, shared behavior, and MissionExecutor passed: local simulation and robotd serial");
-      Sys.println('RobotKit TCP world test passed: logical=$LOGICAL_ID protocol=42 q0=$position');
+      println("SkillRunner GoTo, shared behavior, and MissionExecutor passed: local simulation and robotd serial");
+      println('RobotKit TCP world test passed: logical=$LOGICAL_ID protocol=42 q0=$position');
     } catch (error:Dynamic) failure = error;
     world.close();
     simulationHarness.dispose();

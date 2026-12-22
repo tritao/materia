@@ -69,15 +69,15 @@ class HobberInstallationChecks {
       faceHeightMm: actual.joint("Z"),
       scope: "exported reference setup and detailed mesh enclosed by audited conservative cylinder"
     };
-    var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
+    var output = std.process.Environment.variable("HOBBER_INSTALLATION_EVIDENCE");
     if (output != null) std.fs.Files.writeText(output + "/scene.json",
       materia.project.CanonicalJson.write(report)).unwrap();
-    Sys.println("HOBBER_INSTALLED_SCENE_PASS " + materia.project.CanonicalJson.write(report));
+    println("HOBBER_INSTALLED_SCENE_PASS " + materia.project.CanonicalJson.write(report));
   }
   public static function run():Void {
-    var input = Sys.args().indexOf("scene");
+    var input = std.process.Environment.arguments().indexOf("scene");
     if (input >= 0) {
-      scene(Sys.args()[input + 1]);
+      scene(std.process.Environment.arguments()[input + 1]);
       return;
     }
 
@@ -213,9 +213,9 @@ class HobberInstallationChecks {
       assertions: assertions,
       configurations: rows
     };
-    var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
+    var output = std.process.Environment.variable("HOBBER_INSTALLATION_EVIDENCE");
     if (output != null) std.fs.Files.writeText(output + "/installation.json",
       materia.project.CanonicalJson.write(report)).unwrap();
-    Sys.println("HOBBER_INSTALLATION_PASS " + materia.project.CanonicalJson.write(report));
+    println("HOBBER_INSTALLATION_PASS " + materia.project.CanonicalJson.write(report));
   }
 }

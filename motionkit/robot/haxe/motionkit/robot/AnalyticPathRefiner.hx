@@ -231,13 +231,14 @@ class AnalyticPathRefiner {
       trust = 1.0;
     while (true) {
       install(linearization);
-      if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_REFINEMENT "
-        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("coordinates", std.json.JsonValue.Integer(std.Int64.ofInt(d))),
-          new std.json.JsonField("controlKnots", std.json.JsonValue.Integer(std.Int64.ofInt(n))),
-          new std.json.JsonField("exactKnots", std.json.JsonValue.Integer(std.Int64.ofInt(fullDistances.length))),
-          new std.json.JsonField("timed", std.json.JsonValue.Bool(drives != null))
-        ]))));
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+        println("PROCESS_PATH_REFINEMENT "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("coordinates", std.json.JsonValue.Integer(std.Int64.ofInt(d))),
+            new std.json.JsonField("controlKnots", std.json.JsonValue.Integer(std.Int64.ofInt(n))),
+            new std.json.JsonField("exactKnots", std.json.JsonValue.Integer(std.Int64.ofInt(fullDistances.length))),
+            new std.json.JsonField("timed", std.json.JsonValue.Bool(drives != null))
+          ]))));
       var bounds:Array<MotionKitNative.mk_refinement_bound> = [],
         costs:Array<MotionKitNative.mk_refinement_cost> = [];
       for (i in 0...n) {

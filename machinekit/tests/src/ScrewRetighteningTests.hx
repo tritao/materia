@@ -111,7 +111,7 @@ class ScrewRetighteningTests {
     rejects(() -> {
       var invalid = retained.retighten(new TighteningProgram(shortened), ScrewdriverProcessTests.joint());
     });
-    Sys.println('Screw retightening: $count checks passed');
+    println('Screw retightening: $count checks passed');
     runHeadSeat();
   }
   static function runHeadSeat():Void {
@@ -157,6 +157,6 @@ class ScrewRetighteningTests {
     var weak = new TighteningModel(new TighteningProgram(qualification.settings, true), weakJoint);
     check(weak.step(input(100)).result == ScrewdriverContract.STRIPPED && weak.reading.torqueNm == 0,
       "A joint already at its strip threshold cannot become a successful head-seat stop");
-    Sys.println('Screw head-seat stop: $count checks passed');
+    println('Screw head-seat stop: $count checks passed');
   }
 }

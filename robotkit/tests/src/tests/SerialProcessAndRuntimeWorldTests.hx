@@ -99,7 +99,7 @@ import tests.RobotWorldTestSupport.throws;
     try robot = new SerialRobot("serial-probe",
       model,
       new robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${Sys.getPid()}',
+      '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       layout,
       1e-6) catch (_:Dynamic) failed = true;
@@ -109,7 +109,7 @@ import tests.RobotWorldTestSupport.throws;
     try new SerialRobot("under-period",
       model,
       new robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${Sys.getPid()}',
+      '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       layout,
       1e-6,
@@ -121,7 +121,7 @@ import tests.RobotWorldTestSupport.throws;
     try new SerialRobot("unwired",
       model,
       new robotkit.profile.RobotProfile(),
-      '/dev/robotkit-missing-${Sys.getPid()}',
+      '/dev/robotkit-missing-${std.process.Environment.id()}',
       "000102030405060708090a0b0c0d0e0f",
       new DeviceLayout([]),
       1e-6) catch (error:Dynamic) unwiredMessage = Std.string(error);
@@ -129,8 +129,8 @@ import tests.RobotWorldTestSupport.throws;
   }
 
   static function testSerialDeploymentVersions():Void {
-    var fixture = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/";
-    if (!std.fs.Files.metadata(fixture + "deployment.json").isOk()) fixture = Sys.getCwd()
+    var fixture = std.fs.Files.workingDirectory().toString() + "/robotkit/tests/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(fixture + "deployment.json").isOk()) fixture = std.fs.Files.workingDirectory().toString()
       + "/fixtures/device-deployment/";
     var current = new SerialDeployment(fixture + "deployment.json");
     equal(current.protocol, "rkd6", "v5 deployment implies RKD6");
@@ -147,7 +147,7 @@ import tests.RobotWorldTestSupport.throws;
       "the binding's model carries the step tick's rate ceiling");
     // Deployments that named a compiled fingerprint say what to change.
     var legacy = std.fs.Files.readText(fixture + "deployment-v3.json").unwrap();
-    var legacyPath = fixture + "legacy-${Sys.getPid()}.json";
+    var legacyPath = fixture + 'legacy-${std.process.Environment.id()}.json';
     function loads(text:String):String {
       std.fs.Files.writeText(legacyPath, text).unwrap();
       var message = "";
@@ -167,17 +167,18 @@ import tests.RobotWorldTestSupport.throws;
     var unwiredLayout = jsonObject(std.fs.Files.readText(fixture + "layout.json").unwrap());
     var unwiredChannels = jsonArray(unwiredLayout, "channels").copy();
     unwiredChannels.pop();
-    std.fs.Files.writeText(fixture + "layout-unwired-${Sys.getPid()}.json",
+    std.fs.Files.writeText(fixture + 'layout-unwired-${std.process.Environment.id()}.json',
       std.json.Json.print(jsonSet(unwiredLayout, "channels", std.json.JsonValue.List(unwiredChannels)))).unwrap();
     var unwiredDevice = unwired.object("device");
     if (unwiredDevice == null) throw "expected device object";
     var unwiredMessage = loads(std.json.Json.print(jsonSet(unwired,
       "device",
-      jsonSet(unwiredDevice, "layout", std.json.JsonValue.Text("layout-unwired-${Sys.getPid()}.json")))));
-    std.fs.Files.delete(fixture + "layout-unwired-${Sys.getPid()}.json").unwrap();
+      jsonSet(unwiredDevice, "layout",
+      std.json.JsonValue.Text('layout-unwired-${std.process.Environment.id()}.json')))));
+    std.fs.Files.delete(fixture + 'layout-unwired-${std.process.Environment.id()}.json').unwrap();
     check(unwiredMessage.indexOf("has no channel") >= 0, "a stepper without a channel fails loudly: " + unwiredMessage);
-    var bench = Sys.getCwd() + "/robotkit/deployment/bench-nucleo-g474re/deployment.json";
-    if (!std.fs.Files.metadata(bench).isOk()) bench = Sys.getCwd()
+    var bench = std.fs.Files.workingDirectory().toString() + "/robotkit/deployment/bench-nucleo-g474re/deployment.json";
+    if (!std.fs.Files.metadata(bench).isOk()) bench = std.fs.Files.workingDirectory().toString()
       + "/../deployment/bench-nucleo-g474re/deployment.json";
     var benchDeployment = new SerialDeployment(bench);
     equal(benchDeployment.protocol, "rkd6", "bench deployment selects RKD6");
@@ -185,8 +186,10 @@ import tests.RobotWorldTestSupport.throws;
   }
 
   static function testProcessChannelDeployment():Void {
-    var path = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/deployment.json";
-    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/device-deployment/deployment.json";
+    var path = std.fs.Files.workingDirectory().toString()
+      + "/robotkit/tests/fixtures/device-deployment/deployment.json";
+    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
+      + "/fixtures/device-deployment/deployment.json";
     var deployment = new SerialDeployment(path);
     equal(deployment.channels.length, 1, "deployment declares one process channel");
     equal(deployment.channels[0].id, "sprayer.flow", "deployment keeps channel ID");
@@ -744,8 +747,9 @@ import tests.RobotWorldTestSupport.throws;
     var robot = host.addSimulatedRobot("headless-arm", model);
     var snapshot = host.step(Int64.ofInt(3000));
     check(snapshot.robot(robot.id()) != null, "worldd composes one world and one shared simulation");
-    var deploymentPath = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/perception-worldd.json";
-    if (!std.fs.Files.metadata(deploymentPath).isOk()) deploymentPath = Sys.getCwd()
+    var deploymentPath = std.fs.Files.workingDirectory().toString()
+      + "/robotkit/tests/fixtures/device-deployment/perception-worldd.json";
+    if (!std.fs.Files.metadata(deploymentPath).isOk()) deploymentPath = std.fs.Files.workingDirectory().toString()
       + "/fixtures/device-deployment/perception-worldd.json";
     var remote = host.addRemoteRobot("worldd-camera", false, new SerialDeployment(deploymentPath));
     var pixels = std.bytes.Bytes.alloc(8 * 4 * 3);
@@ -770,7 +774,7 @@ import tests.RobotWorldTestSupport.throws;
         case _:
       }
       if (worldObservation) break;
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     check(worldObservation, "worldd-hosted perception consumes subscribed remote camera frames");
     host.close();
@@ -942,7 +946,7 @@ import tests.RobotWorldTestSupport.throws;
 
     var planSimulation = planSimulationHarness.simulation;
     var planRuntime = planSimulation.addRobot(blueprint);
-    var planPath = '/tmp/robotkit-${Sys.getPid()}-plan-session.mcap';
+    var planPath = '/tmp/robotkit-${std.process.Environment.id()}-plan-session.mcap';
     var writer = new McapRobotRecording(planPath, 1024 * 1024);
     var recorded = new RecordingRobot(new SimulatedRobot("plan-session", planRuntime, model.name, ["base", "tool"],
       ["shoulder"]),

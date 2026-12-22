@@ -55,7 +55,7 @@ class FoldedZRouterCheck {
         false;
     }) throw "Folded Z must compile from its actual two pulleys";
     var directZ = direct.coupledLimits("z"), foldedZ = converted.coupledLimits("z");
-    Sys.println('folded Z acceleration: direct ${directZ.requireAcceleration() * 1000}, folded ${foldedZ.requireAcceleration() * 1000} mm/s²');
+    println('folded Z acceleration: direct ${directZ.requireAcceleration() * 1000}, folded ${foldedZ.requireAcceleration() * 1000} mm/s²');
     // AssemblyPreview now passes the authored CAD component mass and inertia into the
     // simulation, so the moving-carriage acceleration baseline reflects that physical model.
     CncRouterChecks.near(directZ.requireVelocity() * 1000, 43.6539272481, "direct Z speed baseline", 1e-6);
@@ -83,7 +83,7 @@ class FoldedZRouterCheck {
     CncRouterChecks.near(foldedLoad.stiffness / 1e6, 486.86732785, "folded Z stiffness baseline, MN/m", 0.01);
     CncRouterChecks.near(directLoad.backlash * 1000, 0.05, "direct Z backlash baseline", 1e-6);
     CncRouterChecks.near(foldedLoad.backlash * 1000, 0.051, "folded Z backlash baseline", 1e-6);
-    Sys.println('router mass: direct ${new CncRouter().massProperties().mass}, folded ${folded.massProperties().mass}');
+    println('router mass: direct ${new CncRouter().massProperties().mass}, folded ${folded.massProperties().mass}');
     // The home switches sit on the shared switch brackets (AxisBuilder.addHomeSwitch), 1.02 g lighter than the router's own
     // mounting plates were.
     // Its power supply and controller weigh as housings at sourced effective densities, no longer as solid blocks,
@@ -138,7 +138,7 @@ class FoldedZRouterCheck {
           ["screwZ", "spindle", "uprightRight", "beamUpper"]);
       }
     });
-    Sys.println('folded Z: ${belt.teeth} teeth; direct/folded speed ${directZ.requireVelocity() * 1000}/${foldedZ.requireVelocity() * 1000} mm/s, acceleration ${directZ.requireAcceleration() * 1000}/${foldedZ.requireAcceleration() * 1000} mm/s², stiffness rigid/${foldedLoad.stiffness} N/m, backlash ${directLoad.backlash * 1000}/${foldedLoad.backlash * 1000} mm, mass ${Math.round(new CncRouter().massProperties().mass * 10) / 10}/${Math.round(folded.massProperties().mass * 10) / 10} kg');
+    println('folded Z: ${belt.teeth} teeth; direct/folded speed ${directZ.requireVelocity() * 1000}/${foldedZ.requireVelocity() * 1000} mm/s, acceleration ${directZ.requireAcceleration() * 1000}/${foldedZ.requireAcceleration() * 1000} mm/s², stiffness rigid/${foldedLoad.stiffness} N/m, backlash ${directLoad.backlash * 1000}/${foldedLoad.backlash * 1000} mm, mass ${Math.round(new CncRouter().massProperties().mass * 10) / 10}/${Math.round(folded.massProperties().mass * 10) / 10} kg');
   }
 
 }

@@ -226,6 +226,6 @@ class ReviewContractTests {
     check(noCore.cores.length == 0 && ToolingFabrication.plan(noCore,
       s).validation.filter(v -> v.rule == "fabrication.materials.compatibility" && v.status == "fail").length == 1,
       "unknown adhesive plus styrene fails without cores");
-    Sys.println('ReviewContractTests: $assertions assertions passed');
+    println('ReviewContractTests: $assertions assertions passed');
   }
 }

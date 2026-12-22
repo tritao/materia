@@ -6,7 +6,7 @@ class CableHarnessCheck {
     if (!ok) throw message;
   }
   static function main() {
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var directory = root + "/build/suppliers/lcsccable/example/";
     var text = std.fs.Files.readText(directory + "geometry.json").unwrap();
@@ -71,7 +71,7 @@ class CableHarnessCheck {
           manufacturing_qualified: false
         }),
         "  ") + "\n").unwrap();
-      Sys.println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
+      println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
     } catch (error:Dynamic) {
       part.close();
       throw error;

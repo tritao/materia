@@ -39,6 +39,6 @@ class HobberTableTiltChecks {
       direct = new HobbingAxes(45, 0, 4, 0, 0.5, 0, tilt).poseValues(),
       sampled = midpoint.poseValues();
     for (i in 0...12) near(sampled[i], direct[i], 0);
-    Sys.println('TABLE_TILT_PASS $count assertions; load-induced bearing tilt distinct from 2 um axial TIR; assumed stiffness, full source/combined HB11 acceptance open');
+    println('TABLE_TILT_PASS $count assertions; load-induced bearing tilt distinct from 2 um axial TIR; assumed stiffness, full source/combined HB11 acceptance open');
   }
 }

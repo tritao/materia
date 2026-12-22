@@ -144,7 +144,7 @@ class PartRecordingTests {
     for (occurrence in ["left", "right"])
       check(pairSources.features.filter(row -> row.occurrence == occurrence).length > 0, '$occurrence lists the steps');
 
-    Sys.println("PartRecordingTests: recorded geometry, parameter rules, derived holes and scene histories pass");
+    println("PartRecordingTests: recorded geometry, parameter rules, derived holes and scene histories pass");
   }
 
   public static function main():Void run();

@@ -71,7 +71,7 @@ class ResonanceTests {
       check(refused,
         'refuse mixed modes, mismatched artifacts, PSD as damping evidence, too few cycles or out-of-capture interval ($kind)');
     }
-    Sys.println("Klipper resonance checks passed");
+    println("Klipper resonance checks passed");
   }
   public static function main():Void run();
 }

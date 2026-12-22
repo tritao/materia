@@ -279,7 +279,7 @@ class MobileWeldStations {
   function registrationProblem(station:WeldStationCandidate):Null<String> {
     if (registrationChecks.exists(station.id)) return registrationChecks.get(station.id);
     var problem:Null<String> = null;
-    Sys.println('Mobile station ${station.id} starts its registration preflight');
+    println('Mobile station ${station.id} starts its registration preflight');
     try {
       var selected = context(station);
       // Registration adds the physical wire to its own copy; welding keeps the reusable station description.
@@ -309,14 +309,14 @@ class MobileWeldStations {
       var request:Null<ContactProbeRequest> = sequence.start();
       var selectedStage = sequence.activeStage();
       if (selectedStage != null)
-        Sys.println('Mobile station ${station.id} selected a ${selectedStage.probes.length}-contact registration stage');
+        println('Mobile station ${station.id} selected a ${selectedStage.probes.length}-contact registration stage');
       var contacts = 0;
       while (request != null) {
         contacts++;
         if (contacts > 6) throw "CAD registration plan exceeded its six contact points";
         var stage = sequence.activeStage();
         if (stage == null) throw "CAD registration plan lost its selected plane";
-        Sys.println('Mobile station ${station.id} plans registration contact $contacts/6');
+        println('Mobile station ${station.id} plans registration contact $contacts/6');
         var estimate = sequence.envelope.estimate();
         var rootNormal = estimate.rotation().rotate(stage.normal);
         var rootPlanePoint = estimate.transformPointVec(stage.normal.scale(stage.offset));
@@ -370,7 +370,7 @@ class MobileWeldStations {
         }
         selectedStage = sequence.activeStage();
         if (request != null && selectedStage != null)
-          Sys.println('Mobile station ${station.id} selected a ${selectedStage.probes.length}-contact registration stage');
+          println('Mobile station ${station.id} selected a ${selectedStage.probes.length}-contact registration stage');
       }
       var result = sequence.result;
       if (contacts != 6 || result == null
@@ -379,14 +379,14 @@ class MobileWeldStations {
       var restore = probes.approachJoints(ready, registrationJoints);
       for (joint in 0...ready.length) if (Math.abs(restore.endJoints[joint] - ready[joint])
         > 0.005) throw 'CAD registration return misses ready joint $joint';
-      Sys.println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
+      println('Mobile station ${station.id} proves 3-2-1 contact registration and checked return');
     } catch (error:Dynamic) {
       var summary = Std.string(error).trim();
       var end = summary.indexOf(";");
       if (end >= 0) summary = summary.substr(0, end);
       if (summary.length > 180) summary = summary.substr(0, 177) + "...";
       problem = summary;
-      Sys.println('Mobile station ${station.id} rejects contact registration: $problem');
+      println('Mobile station ${station.id} rejects contact registration: $problem');
     }
     registrationChecks.set(station.id, problem);
     return problem;
@@ -420,7 +420,7 @@ class MobileWeldStations {
         var last = selection.curves[selection.curves.length - 1];
         q = last.q[last.q.length - 1];
       }
-      Sys.println('Mobile station ${station.id} proves $name with shared path selection');
+      println('Mobile station ${station.id} proves $name with shared path selection');
       return null;
     } catch (error:Dynamic) return Std.string(error);
   }
@@ -480,7 +480,7 @@ class MobileWeldStations {
                 viewRolls, null, portion -> processkit.WeldContactPath.interiorEnds(portion, probeWireDiameter));
               q = parts[parts.length - 1].endJoints.copy();
               if (parts.length > 1)
-                Sys.println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
+                println('Mobile station ${station.id} partitions ${runNames.join(", ")} into ${parts.length} fully checked deposition runs');
             } else {
               var selection = selected.checked(requested, q, null, viewRolls);
               var last = selection.curves[selection.curves.length - 1];
@@ -567,7 +567,7 @@ class MobileWeldStations {
       // pose and current cell geometry; these nominal edges only prove station feasibility.
       result.push({kind: "stow", at: tools[0].contact});
     }
-    Sys.println('Mobile weld mission: ${chosen.stations.length} stations, ${seams.length} CAD seams, ${chosen.travelCost} m route');
+    println('Mobile weld mission: ${chosen.stations.length} stations, ${seams.length} CAD seams, ${chosen.travelCost} m route');
     return result;
   }
 }

@@ -70,6 +70,6 @@ class CastingRegionTests {
       default:
         false;
     }, "difference may have no cuts without inventing a solid");
-    Sys.println("CastingRegionTests: " + assertions + " assertions passed");
+    println("CastingRegionTests: " + assertions + " assertions passed");
   }
 }

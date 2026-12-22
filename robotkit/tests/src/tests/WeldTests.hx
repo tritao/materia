@@ -49,7 +49,7 @@ class WeldTests {
     testPathBead();
     testLegFollowsTravelSpeed();
     testWeldPlan();
-    Sys.println('RobotKit weld tests passed ($assertions assertions)');
+    println('RobotKit weld tests passed ($assertions assertions)');
     return assertions;
   }
 

@@ -51,7 +51,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
     source = new ModelSource(path);
     if (clipName != null) {
       var found = source.names.indexOf(clipName);
-      if (found < 0) Sys.println('$path has no clip "$clipName"; showing "${source.names[0]}"');
+      if (found < 0) println('$path has no clip "$clipName"; showing "${source.names[0]}"');
       else clip = found;
     }
     var grown = new LayoutStyle();
@@ -64,7 +64,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
     clipList = new ClipList(source.names, source.durations);
     if (clip > 0) pendingScrollTo = clip;
     source.pose(clip, time);
-    Sys.println('viewing ${source.names.length} clips of $path');
+    println('viewing ${source.names.length} clips of $path');
   }
 
   public function context():UiContext return ui;
@@ -112,7 +112,7 @@ class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
 
   /** Runs the clip by the wall clock, once per frame. */
   function advance():Void {
-    var now = Sys.time();
+    var now = std.time.Clock.unixTime();
     var elapsed = lastTime < 0.0 ? 0.0 : Math.min(now - lastTime, 0.1);
     lastTime = now;
     if (!playing) return;

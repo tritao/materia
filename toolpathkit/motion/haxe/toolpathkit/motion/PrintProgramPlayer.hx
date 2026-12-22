@@ -430,7 +430,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       activeStock = makeStock();
       stock = activeStock;
     }
-    var clock = Sys.time();
+    var clock = std.time.Clock.unixTime();
     // What the machine did, not what was asked, and not what the controller believes: the axes and the extruder where
     // physics has them (the links), so a belt's stretch or a carriage's swing reaches the deposit.
     var snapshot = robot.robot.snapshot();
@@ -469,20 +469,20 @@ class PrintProgramPlayer extends ToolpathPlayer {
       session.fixedTimestep(),
       at.op,
       provenance == null ? new Provenance(0, 0, 0) : provenance);
-    depositSeconds += Sys.time() - clock;
+    depositSeconds += std.time.Clock.unixTime() - clock;
   }
 
   /** Shows the printed material as it grows: a few times a second it is contoured on its own thread and the chunks that changed are shown. */
   override public function present():Void {
     var laid = stock, id = stockObject;
     if (laid == null || id == null || !showPrint) return;
-    var clock = Sys.time();
+    var clock = std.time.Clock.unixTime();
     var chunks = laid.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, laid.previewChunks(), chunks);
     var now = session.simulationTime();
     if (laid.hasChanged()
       && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && laid.refreshPreview()) stockShownAt = now;
-    meshingSeconds += Sys.time() - clock;
+    meshingSeconds += std.time.Clock.unixTime() - clock;
   }
 
   /** Stops printing and gives the printed part's object its own geometry back. */

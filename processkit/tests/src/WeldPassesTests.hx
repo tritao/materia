@@ -84,6 +84,6 @@ class WeldPassesTests {
         false;
     }, "failure identifies pass");
     check(later.starts == 0, "failed pass prevents later strikes");
-    Sys.println('Weld pass tests passed: $checks assertions');
+    println('Weld pass tests passed: $checks assertions');
   }
 }

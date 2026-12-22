@@ -125,6 +125,6 @@ class RailSeatTests {
         && item.subject == "deliberate-misalignment").length == 1,
         tilt ? "small angular mismatch is caught independently" : "real screw displacement is caught independently");
     }
-    Sys.println('RailSeatTests: $assertions assertions passed; $count connector-derived service screws');
+    println('RailSeatTests: $assertions assertions passed; $count connector-derived service screws');
   }
 }

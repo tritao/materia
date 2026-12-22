@@ -72,7 +72,7 @@ class DocsRuntime {
         ])));
       case _:
     }
-    Sys.println(Json.print(Object(JsonObject.of([
+    println(Json.print(Object(JsonObject.of([
       new JsonField("diagnostics", List(diagnostics)),
       new JsonField("moves", List(moves))
     ]))));
@@ -96,7 +96,7 @@ class DocsRuntime {
       ])));
       teeth += 2;
     }
-    Sys.println(Json.print(Object(JsonObject.of([new JsonField("rows", List(rows))]))));
+    println(Json.print(Object(JsonObject.of([new JsonField("rows", List(rows))]))));
     return rows.length;
   }
 

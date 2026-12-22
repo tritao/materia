@@ -19,7 +19,7 @@ class PendantDocumentTests {
       if (f.label == "") unlabelled++;
     }
     var summary = [for (g in groups.keys()) g + " " + groups.get(g)];
-    Sys.println(name + ": " + recorded.featureCount() + " features (" + summary.join(", ") + "), volume "
+    println(name + ": " + recorded.featureCount() + " features (" + summary.join(", ") + "), volume "
       + result.volume());
     check(result.volume() > 0, name + ": the recording makes a solid");
     check(unlabelled == 0, name + ": " + unlabelled + " features have no label");
@@ -44,7 +44,7 @@ class PendantDocumentTests {
       if (perGroup.exists(row.group)) count = perGroup.get(row.group);
       perGroup.set(row.group, count + row.faces.length);
     }
-    Sys.println("  faces by group: " + [for (g in perGroup.keys()) g + " " + perGroup.get(g)].join(", "));
+    println("  faces by group: " + [for (g in perGroup.keys()) g + " " + perGroup.get(g)].join(", "));
 
     // Labels, groups and the rounded profile survive a save and load.
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(recorded));
@@ -68,7 +68,7 @@ class PendantDocumentTests {
       entry.d.document.close();
     }
     sceneSources();
-    Sys.println("Pendant recordings ok");
+    println("Pendant recordings ok");
   }
 
   /** The scene is built from the recorded steps, so the source map's face numbers are the scene's face numbers. */
@@ -106,7 +106,7 @@ class PendantDocumentTests {
       steps++;
       if (feature.faces.length > 0) withFaces++;
     }
-    Sys.println("scene sources: " + steps + " steps, " + withFaces + " with faces");
+    println("scene sources: " + steps + " steps, " + withFaces + " with faces");
     check(steps > 0 && withFaces > 0, "The source map lists steps with faces");
     for (d in [documents.plate, documents.shell, documents.board]) d.document.close();
   }

@@ -134,7 +134,7 @@ class AnimKitTests {
       missing = true;
     }
     if (!missing) throw "Loading a missing file did not fail";
-    Sys.println("animkit haxe tests: ok");
+    println("animkit haxe tests: ok");
   }
 
   static function matrixGap(a:std.bytes.Bytes, b:std.bytes.Bytes):Float {
@@ -145,7 +145,7 @@ class AnimKitTests {
   }
 
   static function soldierPath():String {
-    var configured = Sys.getEnv("ANIMKIT_ASSET_DIR");
+    var configured = std.process.Environment.variable("ANIMKIT_ASSET_DIR");
     var roots = configured != null ? [configured] : ["animkit/assets", "../assets", "assets"];
     for (root in roots) {
       var candidate = root + "/kenney/character-soldier.glb";

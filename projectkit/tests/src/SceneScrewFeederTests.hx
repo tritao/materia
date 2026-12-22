@@ -122,6 +122,6 @@ class SceneScrewFeederTests {
       feed.inventory = ["screw1"];
       flat.occurrences[3].definition = "same";
     });
-    Sys.println('Scene screw feeder wire tests passed ($checks checks)');
+    println('Scene screw feeder wire tests passed ($checks checks)');
   }
 }

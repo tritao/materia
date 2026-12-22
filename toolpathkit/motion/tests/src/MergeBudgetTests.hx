@@ -81,6 +81,6 @@ class MergeBudgetTests {
     var primitive = new PoseGeometry(blend, 0.1, 1e-4, 0.02);
     geometry(primitive, 0, blend.length());
     geometry(primitive, 0.23 * blend.length(), 0.79 * blend.length());
-    Sys.println("Merge budgets and continuous geometric bounds passed");
+    println("Merge budgets and continuous geometric bounds passed");
   }
 }

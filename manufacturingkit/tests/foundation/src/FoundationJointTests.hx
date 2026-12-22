@@ -111,6 +111,6 @@ class FoundationJointTests {
     source.route = FoundationJointRoute.Replicated;
     check(J.snapshot(source).route == FoundationJointRoute.Replicated,
       "replication and grouting are explicit source routes");
-    Sys.println('FoundationJointTests: $assertions assertions passed');
+    println('FoundationJointTests: $assertions assertions passed');
   }
 }

@@ -59,7 +59,7 @@ class ParameterRoleSmoke {
     check(roles(restored) == before, 'roles restored: ${roles(restored)} vs $before');
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     restored.close();
-    Sys.println("ParameterRoleSmoke: editable, derived and fixed parameters keep their rule and source");
+    println("ParameterRoleSmoke: editable, derived and fixed parameters keep their rule and source");
   }
 
   public static function main():Void run();

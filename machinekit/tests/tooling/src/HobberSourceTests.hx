@@ -58,8 +58,10 @@ import materia.assembly.AssemblyFrames as F;
   }
 
   static function foundationIntent():Void {
-    var selections = Sys.args().indexOf("--column-only") >= 0 ? [HobberMoldSetup.HobberMoldCasting.Column]
-      : Sys.args().indexOf("--plinth-only") >= 0 ? [HobberMoldSetup.HobberMoldCasting.Plinth] : [
+    var selections = std.process.Environment.arguments().indexOf("--column-only") >= 0
+      ? [HobberMoldSetup.HobberMoldCasting.Column]
+      : std.process.Environment.arguments().indexOf("--plinth-only") >= 0
+      ? [HobberMoldSetup.HobberMoldCasting.Plinth] : [
         HobberMoldSetup.HobberMoldCasting.Plinth,
         HobberMoldSetup.HobberMoldCasting.Column
       ];
@@ -147,7 +149,7 @@ import materia.assembly.AssemblyFrames as F;
         check(Math.abs(rules.demand.liftingShareN - expected) < 1e-4,
           "A shared plate carries both possible active lifting paths, not only one point's share: " + insert.id);
         var size = materia.casting.InsertSpec.InsertBodyCodec.box(insert.body, insert.id);
-        Sys.println("Source lifting " + kind + "/" + insert.id + " at "
+        println("Source lifting " + kind + "/" + insert.id + " at "
           + insert.pose.x + ", " + insert.pose.y + "; blank " + size.width + " x " + size.depth + " x " + size.height);
       }
       var minimum = document.recipe.designReview.minimumLiftingPoints;
@@ -216,7 +218,7 @@ import materia.assembly.AssemblyFrames as F;
         check(lifting.length == 2 && points.length == 4,
           "The merged source keeps four independent threads on two clear plates");
       }
-      if (Sys.args().indexOf("--mold-check") >= 0) {
+      if (std.process.Environment.arguments().indexOf("--mold-check") >= 0) {
         var planned = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
         for (fixture in planned.fixtures) check(fixture.fixings.length > 0,
           "Every declared source fixture thread has a supported screw chase: " + fixture.insertId);
@@ -231,8 +233,8 @@ import materia.assembly.AssemblyFrames as F;
   }
   public static function main():Void {
     bodyIntent();
-    Sys.println("Hobber source cavity intent passed");
+    println("Hobber source cavity intent passed");
     foundationIntent();
-    Sys.println('HobberSourceTests: $assertions assertions passed');
+    println('HobberSourceTests: $assertions assertions passed');
   }
 }

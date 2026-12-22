@@ -22,6 +22,6 @@ class XyzStagePreview {
     var bytes = stage();
     std.fs.Files.createDirectory("build").unwrap();
     std.fs.Files.write("build/xyz-stage.scene", bytes).unwrap();
-    Sys.println("XYZ stage scene written: " + bytes.length + " bytes");
+    println("XYZ stage scene written: " + bytes.length + " bytes");
   }
 }

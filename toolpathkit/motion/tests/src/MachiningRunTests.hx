@@ -227,13 +227,13 @@ class MachiningRunTests {
     if (shutdown.ops.length != 4) throw "spindle fault shutdown needs spindle and coolant off";
     simulationHarness.dispose();
     var full = pocketTicks(1.0), slowed = pocketTicks(0.5);
-    Sys.println("MACHINING_OVERRIDE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+    println("MACHINING_OVERRIDE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("fullSeconds", std.json.JsonValue.Number(full * 0.01)),
       new std.json.JsonField("halfOverrideSeconds", std.json.JsonValue.Number(slowed * 0.01)),
       new std.json.JsonField("simulationPeriodSeconds", std.json.JsonValue.Number(0.01))
     ]))));
     if (!(slowed > full * 1.3)) throw 'a 50% speed override set mid-run slows the pocket: $slowed ticks against $full';
-    Sys.println("Machining run tests passed (12 assertions)");
+    println("Machining run tests passed (12 assertions)");
   }
 
   static function homeFixture(robot:SimulatedRobot,

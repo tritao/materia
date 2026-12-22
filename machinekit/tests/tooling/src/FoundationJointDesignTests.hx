@@ -147,7 +147,8 @@ class FoundationJointDesignTests {
 
   static function exportJoint(plan:materia.tooling.casting.CastingMoldPlan):Void {
     var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, FoundationContextTests.fabricationSpec());
-    var directory = Sys.getCwd() + "/build/tooling/synthetic-foundation-joint-" + fabrication.fingerprint.substr(0, 12);
+    var directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/synthetic-foundation-joint-"
+      + fabrication.fingerprint.substr(0, 12);
     machinekit.tooling.ToolingFiles.directory(directory);
     var checks = machinekit.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
     var validationBefore = materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation));
@@ -494,6 +495,6 @@ class FoundationJointDesignTests {
     }
     finiteContact();
     toolingSnapshot();
-    Sys.println('FoundationJointDesignTests: $assertions assertions passed');
+    println('FoundationJointDesignTests: $assertions assertions passed');
   }
 }

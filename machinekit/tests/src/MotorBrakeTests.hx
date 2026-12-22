@@ -80,6 +80,6 @@ class MotorBrakeTests {
         restoredSolid.close();
       }
     }
-    Sys.println("Motor brake recipe, saved binding and nested scope checks passed");
+    println("Motor brake recipe, saved binding and nested scope checks passed");
   }
 }

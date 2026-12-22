@@ -21,7 +21,7 @@ class StockKitTests {
       {name: "CutMoveTests", run: CutMoveTests.run, weight: 0.05},
       {name: "SampledReferenceFixtures", run: SampledReferenceFixtures.run, weight: 4}
     ];
-    var quick = Sys.args().indexOf("--quick") >= 0;
+    var quick = std.process.Environment.arguments().indexOf("--quick") >= 0;
     if (!quick) {
       groups.push({name: "HobbingReference", run: HobbingTests.reference, weight: 1.8});
       groups.push({name: "CoreFixtures", run: CoreFixtures.run, weight: 4.5});
@@ -29,7 +29,7 @@ class StockKitTests {
       for (group in ChainFixtures.groups()) groups.push(group);
     }
     var everything = Shards.run(groups);
-    if (everything) Sys.println('StockKit ${quick ? "quick " : ""}tests passed (${Assert.count} assertions, '
+    if (everything) println('StockKit ${quick ? "quick " : ""}tests passed (${Assert.count} assertions, '
       + '${CoreComparison.raysCompared} core rays checked against references)');
   }
 

@@ -54,6 +54,6 @@ class HeaterPolicyTests {
     var rejected = false;
     try new HeaterControlPolicy(invalid) catch (_:Dynamic) rejected = true;
     check(rejected, "Duty outside the physical range accepted");
-    Sys.println("Heater control policy response checks passed");
+    println("Heater control policy response checks passed");
   }
 }

@@ -230,7 +230,7 @@ class FormerManufacturingTests {
         "each panel has an accessible neutral machining record: " + board.reasons.join("; "));
       check(board.sealingFaces.length > 0, "every routed panel lists its sealing faces");
     }
-    var directory = Sys.getCwd() + "/build/former-manufacturing-review";
+    var directory = std.fs.Files.workingDirectory().toString() + "/build/former-manufacturing-review";
     machinekit.tooling.ToolingFiles.directory(directory);
     machinekit.tooling.FormerShopExport.write(report, directory);
     var encoded = std.fs.Files.readText(directory + "/" + report.formers[0].id + ".assembly.json").unwrap();
@@ -247,13 +247,13 @@ class FormerManufacturingTests {
       default:
         false;
     }, "drafted tall former reports the missing leaning-panel construction explicitly");
-    if (Sys.args().indexOf("--mill") >= 0) {
-      var started = Sys.time();
+    if (std.process.Environment.arguments().indexOf("--mill") >= 0) {
+      var started = std.time.Clock.unixTime();
       var frame = MillProject.smallFrame();
-      Sys.println("FORMER production frame seconds " + (Sys.time() - started));
+      println("FORMER production frame seconds " + (std.time.Clock.unixTime() - started));
       var plan = materia.tooling.casting.CastingMoldPlanner.plan(MillMoldSetup.document(frame),
         MillMoldSetup.options(frame));
-      Sys.println("FORMER production plan seconds " + (Sys.time() - started));
+      println("FORMER production plan seconds " + (std.time.Clock.unixTime() - started));
       var source = machinekit.tooling.ToolingSourceCasting.fromInput(plan.document.input).geometry();
       var resin = machinekit.assembly.PosedParts.moved(source, plan.document.setup.sourceToMold);
       source.close();
@@ -262,7 +262,7 @@ class FormerManufacturingTests {
           plan.document.recipe,
           resin,
           materia.tooling.casting.MoldRegions.envelope(plan.document));
-        Sys.println(former.volume.id + " " + switch build.build {
+        println(former.volume.id + " " + switch build.build {
           case Solid(stock, _, _):
             "solid / " + stock.measuredThickness + " mm";
           case PanelBox(stock, panels, body):
@@ -277,11 +277,11 @@ class FormerManufacturingTests {
             true;
         }, "production former construction: " + former.volume.id);
       }
-      if (Sys.args().indexOf("--shop") >= 0) {
+      if (std.process.Environment.arguments().indexOf("--shop") >= 0) {
         var report = machinekit.tooling.FormerShopExport.build(plan);
         for (item in report.formers) for (board in item.boards) {
           var machining = board.machining;
-          if (machining == null) Sys.println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
+          if (machining == null) println("FORMER-SHOP " + board.id + " unsupported " + board.reasons.join("; "));
           else {
             var settings = MillFabricationSetup.cam([materia.tooling.panel.PanelJoints.blank("board",
               40,
@@ -293,7 +293,7 @@ class FormerManufacturingTests {
             var accepted = programs.length > 0;
             check(accepted,
               "Every production board passes cutter-fit without changing its source contact: " + board.id);
-            Sys.println("FORMER-SHOP " + board.id + " programs " + programs.length);
+            println("FORMER-SHOP " + board.id + " programs " + programs.length);
             var solid = switch item.construction.build {
               case Solid(_, _, _):
                 true;
@@ -303,13 +303,13 @@ class FormerManufacturingTests {
             if (accepted && solid) {
               var former = plan.formers.filter(former -> former.volume.id == item.id)[0];
               removal(former, plan.document.recipe);
-              Sys.println("FORMER-STOCKKIT " + board.id + " passed");
+              println("FORMER-STOCKKIT " + board.id + " passed");
             }
           }
         }
       }
       resin.close();
     }
-    Sys.println('FormerManufacturingTests: $assertions assertions passed');
+    println('FormerManufacturingTests: $assertions assertions passed');
   }
 }

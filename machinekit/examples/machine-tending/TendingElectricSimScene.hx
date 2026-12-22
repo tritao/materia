@@ -87,7 +87,7 @@ class TendingElectricSimScene {
           d.collisionHulls = cast saved.pieces;
           inflation.set(d.id, saved.inflationMm);
         } else {
-          Sys.println("Decomposing electric service geometry: " + d.id);
+          println("Decomposing electric service geometry: " + d.id);
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
           d.collisionHulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);

@@ -232,8 +232,8 @@ class SheetRouterAtcSimulation {
     if (Math.isFinite(lastQ[0])) maximumGeometrySpacingMm = Math.max(maximumGeometrySpacingMm, distance(lastQ, q));
     nativeChecks++;
     if (nativeChecks % 50 == 0) {
-      Sys.println('SR7 geometry $nativeChecks: ' + atc.action + ' q=' + q);
-      Sys.stdout().flush();
+      println('SR7 geometry $nativeChecks: ' + atc.action + ' q=' + q);
+      _ = std.io.Stdio.stdout().flush();
     }
     lastQ = q.copy();
     lastCover = cover;

@@ -171,18 +171,18 @@ class DrillTapHousingCut {
       if (p.setup == "op2") {
         // The transfer: the cell parts the housing from the bar ends and takes them away.
         var away = transfer(stock);
-        Sys.println('Transfer: the bar ends leave with ${round(away * 1e6, 1)} cm³');
+        println('Transfer: the bar ends leave with ${round(away * 1e6, 1)} cm³');
       }
       var origin = new Vec3(p.workOffset[0] / 1000, p.workOffset[1] / 1000, p.workOffset[2] / 1000);
       var moves = CutMoves.fromProgram(p.program, origin, (joint, position) -> {
         check(joint == DrillTapHousingProgram.A_JOINT, '${p.setup} indexes only the A axis');
         return turn(l, p.setup, position);
       });
-      var started = Sys.time();
+      var started = std.time.Clock.unixTime();
       var report = stock.cut(moves);
       var rapid = report.rapidContacts(CONTACT_VOLUME), holder = report.collisions(CONTACT_VOLUME);
       var removed = report.removedVolume() * 1e9;
-      Sys.println('${p.setup}: ${moves.length} moves cut ${round(removed / 1000, 1)} cm³ in ${round(Sys.time() - started, 1)} s; '
+      println('${p.setup}: ${moves.length} moves cut ${round(removed / 1000, 1)} cm³ in ${round(std.time.Clock.unixTime() - started, 1)} s; '
         + '${rapid.length} rapids and ${holder.length} holders touched the stock');
       for (o in rapid.concat(holder).slice(0, 4)) {
         var from = "", to = "";
@@ -193,7 +193,7 @@ class DrillTapHousingCut {
             to = mm(toolpathkit.geometry.GeometryTools.pointAt(g, toolpathkit.geometry.GeometryTools.length(g)));
           case _:
         }
-        Sys.println('  ${o.move.kind} at op ${o.move.opIndex} (${o.move.provenance.featureRef}) $from to $to work mm: '
+        println('  ${o.move.kind} at op ${o.move.opIndex} (${o.move.provenance.featureRef}) $from to $to work mm: '
           + 'cut ${round(o.removed * 1e9, 3)} mm³, holder ${round(o.holderContact * 1e9, 3)} mm³');
       }
       check(rapid.length == 0, '${p.setup}: no rapid cuts stock');
@@ -208,7 +208,7 @@ class DrillTapHousingCut {
         worst.leftoverVolume = Math.max(worst.leftoverVolume, c.leftoverVolume() * 1e9);
         worst.gougeVolume = Math.max(worst.gougeVolume, c.gougeVolume() * 1e9);
       }
-      var dump = Sys.getEnv("DT_HEIGHTS");
+      var dump = std.process.Environment.variable("DT_HEIGHTS");
       if (dump != null) {
         dumpRays(stock, lattice, '$dump-${p.setup}');
         dumpRays(goal, lattice, '$dump-${p.setup}-target');
@@ -219,7 +219,7 @@ class DrillTapHousingCut {
         p.setup == "op1" ? (_ -> false) : (at -> ReferenceHousing.creaseDistance(at) <= blend),
         dump == null ? null : '$dump-${p.setup}-steps.txt');
       goal.dispose();
-      Sys.println('  against ${p.setup == "op1" ? "the in-process part" : "the finished housing"}: leftover ${round(worst.leftoverVolume / 1000, 2)} cm³ '
+      println('  against ${p.setup == "op1" ? "the in-process part" : "the finished housing"}: leftover ${round(worst.leftoverVolume / 1000, 2)} cm³ '
         + '(${round(step.depth, 3)} mm deep${p.setup == "op1" ? "" : " outside the junction blend"} at ${round(step.at.x, 1)}, ${round(step.at.y, 1)}, ${round(step.at.z, 1)}), gouge ${round(worst.gougeVolume, 3)} mm³ (deepest ${round(worst.gouge, 4)} mm)');
       check(worst.gouge < SPACING / 10, '${p.setup} does not cut into the part: deepest gouge ${worst.gouge} mm');
       // What 3+1 waterline steps leave at the drum-stem junction, and Op 1's corners round the tabs that Op 2 takes.
@@ -240,13 +240,13 @@ class DrillTapHousingCut {
         deepestGougeMm: worst.gouge
       });
     }
-    Sys.println('Removed ${round((initial - stock.volume()) * 1e6, 1)} cm³ of the ${round(initial * 1e6, 1)} cm³ bar');
+    println('Removed ${round((initial - stock.volume()) * 1e6, 1)} cm³ of the ${round(initial * 1e6, 1)} cm³ bar');
 
     var bores = inspect(stock, lattice, l.housing);
     for (b in bores) {
       var spread = 0.0, offset = 0.0;
       for (d in b.diameters) spread = Math.max(spread, Math.abs(d - b.nominal));
-      Sys.println('${b.feature}: Ø${b.nominal} measured ${[for (d in b.diameters) round(d, 4)].join(", ")} at ${b.centres.length} depths');
+      println('${b.feature}: Ø${b.nominal} measured ${[for (d in b.diameters) round(d, 4)].join(", ")} at ${b.centres.length} depths');
       check(spread < 0.005, '${b.feature} is cut to size: ${spread} mm off');
     }
     // Coaxiality to datum A, the gear register's axis: twice the largest radial offset of a bore centre from it.
@@ -261,11 +261,11 @@ class DrillTapHousingCut {
       var worstOffset = 0.0;
       for (c in b.centres) worstOffset = Math.max(worstOffset,
         Math.sqrt(Math.pow(c.x - ax, 2) + Math.pow(c.y - ay, 2)));
-      Sys.println('${b.feature}: coaxial to A within Ø${round(2 * worstOffset, 5)} (drawing Ø0.01)');
+      println('${b.feature}: coaxial to A within Ø${round(2 * worstOffset, 5)} (drawing Ø0.01)');
       check(2 * worstOffset <= 0.01, '${b.feature} coaxiality');
       coaxial.push({feature: b.feature, coaxiality: 2 * worstOffset});
     }
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText('$dir/housing-cut.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT9b cut of both programs on one bar, headless",
@@ -276,7 +276,7 @@ class DrillTapHousingCut {
     }), "  ")).unwrap();
     bar.close();
     stock.dispose();
-    Sys.println('Drill-tap housing cut: $assertions assertions');
+    println('Drill-tap housing cut: $assertions assertions');
   }
 
   /**

@@ -23,7 +23,7 @@ class MillMoldChecks {
     var failed = false;
     try fn() catch (e:Dynamic) {
       failed = true;
-      Sys.println("Expected mold rejection: " + Std.string(e));
+      println("Expected mold rejection: " + Std.string(e));
     }
     check(failed, label);
   }
@@ -142,7 +142,7 @@ class MillMoldChecks {
     for (record in CastingMoldCad.corePanelFit(plan)) verify(record.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
       record.message);
-    Sys.println('Column mold plan: $count assertions passed');
+    println('Column mold plan: $count assertions passed');
   }
 
   public static function run(frame:BenchMillFrame,
@@ -410,6 +410,6 @@ class MillMoldChecks {
       review, memberIds) catch (error:Dynamic) cycleError = Std.string(error);
     group.members.pop();
     check(cycleError.indexOf("Cyclic playback group") >= 0, "playback reports cyclic group expansion");
-    Sys.println('MillMoldChecks: $assertions assertions passed');
+    println('MillMoldChecks: $assertions assertions passed');
   }
 }

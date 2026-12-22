@@ -104,7 +104,7 @@ class SceneScrewTests {
     data.parts[0].threads = [thread, thread];
     refused("named thread is ambiguous");
     data.parts[0].threads = [thread];
-    Sys.println("Scene screw named faces: 6 checks passed");
+    println("Scene screw named faces: 6 checks passed");
     flat.occurrences.push({id: "spare", definition: "part", initialPose: AssemblyFrames.identity()});
     flat.occurrences.push({id: "reserve", definition: "nest", initialPose: AssemblyFrames.identity()});
     flat.occurrences.push({id: "bin", definition: "bin", initialPose: AssemblyFrames.identity()});
@@ -135,7 +135,7 @@ class SceneScrewTests {
     sensors.pop();
     flat.occurrences.pop();
     refused('recovery occurrence "bin"');
-    Sys.println("Scene screw recovery identity: 5 checks passed");
+    println("Scene screw recovery identity: 5 checks passed");
   }
   public static function run():Void {
     var source = job();
@@ -201,7 +201,7 @@ class SceneScrewTests {
     try SceneScrewDefinition.validate(recovering,
       ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]) catch (_:Dynamic) rejected = true;
     check(rejected, "Reject frames require a unit rotation");
-    Sys.println('Scene screw definitions: $checks checks passed');
+    println('Scene screw definitions: $checks checks passed');
     runInvocations();
   }
   static function runInvocations():Void {
@@ -266,7 +266,7 @@ class SceneScrewTests {
     var missingSupply = job();
     missingSupply.screw = "";
     refused([{kind: "screw", screw: Single(missingSupply)}]);
-    Sys.println('Scene screw invocation: $checks checks passed');
+    println('Scene screw invocation: $checks checks passed');
     runWireNumbers(qualified);
   }
   static function runWireNumbers(qualified:SceneScrew):Void {
@@ -325,6 +325,6 @@ class SceneScrewTests {
     if (decodedPickup == null) throw "Decoded presenter lost its pickup frame";
     check(decodedPickup.x == largePickup.x,
       "Mission envelope encoding preserves large Float coordinates through its intermediate JSON parse");
-    Sys.println('Scene wire numbers: $checks checks passed');
+    println('Scene wire numbers: $checks checks passed');
   }
 }

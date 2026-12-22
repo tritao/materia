@@ -60,7 +60,7 @@ class ManufacturingRouteTests {
   public static function run():Void {
     stock();
     routes();
-    Sys.println("manufacturing routes: ground stock rows and routes pass");
+    println("manufacturing routes: ground stock rows and routes pass");
   }
 }
 

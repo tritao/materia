@@ -150,7 +150,7 @@ class HobberMoldReview {
     var finalFrame = playback[playback.length - 1];
     if (finalFrame.visibleMemberIds.length != 1 || finalFrame.visibleMemberIds[0]
       != 'cured-casting') throw 'All sacrificial EPS must be removed in the final playback';
-    Sys.println('Hobber playback: checked stock installation, manual bond release, EPS breakup and cured ownership pass');
-    Sys.println('Hobber native reconstruction and both continuous removal graphs pass');
+    println('Hobber playback: checked stock installation, manual bond release, EPS breakup and cured ownership pass');
+    println('Hobber native reconstruction and both continuous removal graphs pass');
   }
 }

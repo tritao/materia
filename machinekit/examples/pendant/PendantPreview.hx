@@ -16,7 +16,7 @@ class PendantPreview {
 
   public static function main():Void {
     var bytes = preview();
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/pendant/PendantPreview.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -27,6 +27,6 @@ class PendantPreview {
     var output = root + "/machinekit/examples/pendant/build";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.write(output + "/pendant.scene", bytes).unwrap();
-    Sys.println("Pendant scene written");
+    println("Pendant scene written");
   }
 }

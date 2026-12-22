@@ -164,7 +164,7 @@ class FakeModbusOwner {
         server.drop();
       }
       mutex.release();
-      Sys.sleep(0.002);
+      std.time.Clock.sleep(0.002);
     }
     ended.release();
   }

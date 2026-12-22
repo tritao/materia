@@ -177,6 +177,6 @@ class WeldRunTests {
       "Reversed derived weave geometry matches the complete reversed pass");
     WeldPassPathTests.run();
     WeldWeaveTests.run();
-    Sys.println('Weld run planning passed ($assertions assertions)');
+    println('Weld run planning passed ($assertions assertions)');
   }
 }

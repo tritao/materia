@@ -241,22 +241,22 @@ private class ReachPlannerStates implements motionkit.planner.PlannerSpace {
 class TendingReach {
   /** Opt-in diagnostics: distinguish cumulative VM allocations, retained heap and OS RSS. */
   static function memory(stage:String):Void {
-    if (Sys.args().indexOf("--profile-memory") < 0) return;
+    if (std.process.Environment.arguments().indexOf("--profile-memory") < 0) return;
     #if (haxeon || hl)
-    Sys.println("Reach memory " + materia.project.CanonicalJson.write({
+    println("Reach memory " + materia.project.CanonicalJson.write({
       stage: stage,
-      time: Sys.time(),
+      time: std.time.Clock.unixTime(),
       heapBytes: std.memory.Collector.heapBytes().toFloat(),
       allocatedBytes: std.memory.Collector.allocatedBytes().toFloat(),
       collections: std.memory.Collector.collections().toFloat(),
       sinceCollection: std.memory.Collector.allocatedBytesSinceCollection().toFloat(),
       triggerBytes: std.memory.Collector.triggerBytes().toFloat()
     }));
-    for (arg in Sys.args()) if (arg.startsWith("--profile-census=")) {
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--profile-census=")) {
       std.memory.Collector.writeCensus(arg.substr("--profile-census=".length));
     }
     #end
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
   }
 
   /** Bounded setup/fallback probe; deliberately rejects a proposal without starting IK or
@@ -426,8 +426,8 @@ class TendingReach {
 
   /** Revalidate saved poses/routes, repairing routes or falling back to search; store the current fingerprint. */
   public static function store(fresh:Bool = false, search:Bool = false):Void {
-    Sys.println("Reach search: fingerprinting current cell inputs");
-    Sys.stdout().flush();
+    println("Reach search: fingerprinting current cell inputs");
+    _ = std.io.Stdio.stdout().flush();
     var production = TendingCyclePlan.bearingBlocks();
     var inputs = new TendingReachInputs(null, true);
     var fingerprint = TendingReachLayout.fingerprint(production, inputs);
@@ -443,7 +443,7 @@ class TendingReach {
     var result = study(inputs.cell, production, preferred, search ? null : previous, inputs, true);
     var source = TendingReachLayout.certificateSource(result, fingerprint);
     var path = certificatePath();
-    for (argument in Sys.args()) if (argument.startsWith("--certificate-output=")) {
+    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--certificate-output=")) {
       path = argument.substr("--certificate-output=".length);
       if (path.length == 0) throw "--certificate-output needs a file path";
     }
@@ -473,7 +473,7 @@ class TendingReach {
   }
 
   static function certificatePath():String {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/machine-tending/TendingReach.hx").isOk()) {
       var parentPath = std.fs.Path.of(root).parent();
       var parent = parentPath == null ? "" : parentPath.toString();
@@ -708,10 +708,10 @@ class TendingReach {
       ?reuse:TendingReachResult,
       ?inputs:TendingReachInputs,
       fallback:Bool = false):TendingReachResult {
-    var searchStarted = Sys.time();
+    var searchStarted = std.time.Clock.unixTime();
     function progress(message:String):Void {
-      Sys.println('Reach search (${Math.round(Sys.time() - searchStarted)} s): $message');
-      Sys.stdout().flush();
+      println('Reach search (${Math.round(std.time.Clock.unixTime() - searchStarted)} s): $message');
+      _ = std.io.Stdio.stdout().flush();
     }
     progress("building geometry and collision states");
     memory("study entry");
@@ -920,8 +920,8 @@ class TendingReach {
     var tableWidth = trayWidth + 40;
     var tableDepth = trayDepth + 40;
     var edgeGap = TRAY_MACHINE_EDGE_GAP_MM;
-    for (argument in Sys.args()) if (argument.startsWith("--tray-gap-mm=")) {
-      if (Sys.args().indexOf("--diagnose") < 0)
+    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-gap-mm=")) {
+      if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-gap-mm is only available for a read-only --diagnose run";
       edgeGap = Std.parseFloat(argument.substr("--tray-gap-mm=".length));
       if (!Math.isFinite(edgeGap) || edgeGap < 0) throw "--tray-gap-mm needs a finite non-negative distance";
@@ -1001,8 +1001,8 @@ class TendingReach {
     if (!Math.isFinite(doorFront + fixtureBack + fixtureLow
       + fixtureHigh)) throw "Tray placement needs finite fixture and overlapping door sweep bounds";
     var frontReserve = TRAY_HANDLING_RESERVE_MM;
-    for (argument in Sys.args()) if (argument.startsWith("--tray-front-reserve-mm=")) {
-      if (Sys.args().indexOf("--diagnose") < 0)
+    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-front-reserve-mm=")) {
+      if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
       frontReserve = Std.parseFloat(argument.substr("--tray-front-reserve-mm=".length));
       if (!Math.isFinite(frontReserve) || frontReserve < 0)
@@ -1309,13 +1309,13 @@ class TendingReach {
     if (prioritizePlacement(candidates, preferredPlacement, source.reference.d[3], classBaseY, true))
       progress("trying the design candidate nearest the previous placement first; recertifying all poses and paths");
     var placementLimit = candidates.length;
-    for (argument in Sys.args()) if (argument.startsWith("--max-placements=")) {
+    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--max-placements=")) {
       var limit = Std.parseInt(argument.substr("--max-placements=".length));
       if (limit == null || limit < 1) throw "--max-placements needs a positive count";
       placementLimit = Std.int(Math.min(placementLimit, limit));
     }
     var searchCandidates = candidates.slice(0, placementLimit);
-    for (argument in Sys.args()) if (argument.startsWith("--placement-index=")) {
+    for (argument in std.process.Environment.arguments()) if (argument.startsWith("--placement-index=")) {
       var index = Std.parseInt(argument.substr("--placement-index=".length));
       if (index == null || index < 1 || index > candidates.length)
         throw "--placement-index is outside the design grid";
@@ -1364,7 +1364,7 @@ class TendingReach {
         }
         if (reuse != null) progress("revalidating saved poses and routes against current geometry");
       }
-      if (Sys.args().indexOf("--profile-setup") >= 0) {
+      if (std.process.Environment.arguments().indexOf("--profile-setup") >= 0) {
         clearance.space.dispose();
         throw new ReachProfileComplete();
       }
@@ -2873,7 +2873,7 @@ private class ReachProfileComplete extends Exception {
 
 /** Revalidate/repair by default. `--search` reruns optimization; `--fresh` also resets placement order. */
 function main():Void {
-  var args = Sys.args();
+  var args = std.process.Environment.arguments();
   #if (haxeon || hl)
   for (arg in args) if (arg.startsWith("--profile-census=")) std.memory.Collector.startCensus(1048576);
   #end
@@ -2892,7 +2892,7 @@ function main():Void {
   else if (args.indexOf("--diagnose") >= 0) {
     var inputs = new TendingReachInputs(null, true);
     var result = TendingReach.study(inputs.cell, TendingCyclePlan.bearingBlocks(), null, null, inputs);
-    Sys.println('Diagnostic study certified ${result.poses.length} poses; certificate was not stored');
+    println('Diagnostic study certified ${result.poses.length} poses; certificate was not stored');
   } else if (args.indexOf("--store") >= 0) TendingReach.store(args.indexOf("--fresh") >= 0,
     args.indexOf("--search") >= 0);
   else if (args.indexOf("--check") >= 0) TendingReach.check(args.indexOf("--fresh") >= 0,

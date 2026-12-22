@@ -143,6 +143,6 @@ class NativeMoldKernelTests {
     materia.tooling.casting.CastingMoldPlanner.setGeometry(previous);
     document.recipe.mixDensityKgM3 /= 2;
     near(kernel.castingMass(document).massKg, mass.massKg / 2, "density changes cannot reuse stale mass facts");
-    Sys.println("NativeMoldKernelTests: " + assertions + " assertions passed");
+    println("NativeMoldKernelTests: " + assertions + " assertions passed");
   }
 }

@@ -131,7 +131,7 @@ class TendingElectricGripperPhysicsChecks {
           1000 + i);
         harness.step();
         if (grip.grippedObjects(harness.simulation.robotContacts(runtime)).indexOf(stock.handle.rawValue) < 0) {
-          Sys.println(materia.project.CanonicalJson.write({
+          println(materia.project.CanonicalJson.write({
             tick: i,
             wrist: harness.simulation.jointSample(0, 0).get_position(),
             opening: grip.opening(),
@@ -154,7 +154,7 @@ class TendingElectricGripperPhysicsChecks {
       var dot = Math.abs(relative.x * initialRelative.x
         + relative.y * initialRelative.y + relative.z * initialRelative.z + relative.w * initialRelative.w);
       var rollDrift = 2 * Math.acos(Math.min(1, dot)) * 180 / Math.PI;
-      Sys.println("Wrist roll drift degrees: " + rollDrift);
+      println("Wrist roll drift degrees: " + rollDrift);
       if (rollDrift > 0.1) throw "Wrist-roll drift exceeds the handling model's orientation budget";
       // Separate instance is an explicit new run, never automatic fault recovery.
       var release = new SimulatedElectricGripper(harness.simulation, 0, 1, [2, 3], -0.025, 0, 70, 0.005, 0);
@@ -212,7 +212,7 @@ class TendingElectricGripperPhysicsChecks {
       };
       std.fs.Files.writeText("build/electric-gripper-physics-checks.json",
         Json.print(toJsonValue(result), "  ")).unwrap();
-      Sys.println(materia.project.CanonicalJson.write(result));
+      println(materia.project.CanonicalJson.write(result));
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();

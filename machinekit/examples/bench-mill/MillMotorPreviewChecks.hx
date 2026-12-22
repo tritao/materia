@@ -45,8 +45,8 @@ class MillMotorPreviewChecks {
       });
     MachineKitRecipes.forget(fresh);
     fresh.close();
-    Sys.println("Drive recipe reconciliation passed before rendering");
-    if (Sys.getEnv("MILL_MOTOR_RECIPE_ONLY") == "1") return;
+    println("Drive recipe reconciliation passed before rendering");
+    if (std.process.Environment.variable("MILL_MOTOR_RECIPE_ONLY") == "1") return;
     var bytes = MillMotorStudy.preview(saved), scene = SceneArtifact.decode(bytes);
     var found = false;
     for (part in scene.parts) if (part.name == "ELM2M-2000LB130F-H") found = true;
@@ -69,8 +69,8 @@ class MillMotorPreviewChecks {
     MachineKitRecipes.forget(reopened);
     reopened.close();
     if (!retained) throw "Returned document lost selected motor";
-    var output = Sys.getEnv("MILL_MOTOR_PREVIEW_OUTPUT");
+    var output = std.process.Environment.variable("MILL_MOTOR_PREVIEW_OUTPUT");
     if (output != null) std.fs.Files.write(output, bytes).unwrap();
-    Sys.println('Editable mill preview: ${scene.parts.length} render parts; motor, ratio and recipe round-trip passed');
+    println('Editable mill preview: ${scene.parts.length} render parts; motor, ratio and recipe round-trip passed');
   }
 }

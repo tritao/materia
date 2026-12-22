@@ -1,7 +1,7 @@
 /** Separate process per bed/check keeps native CAD within the router case cap. */
 class RouterRackMountChecks {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     run(args.length == 0 ? "contracts" : args[0], args.length > 1 ? Std.parseFloat(args[1]) : 2600.0);
   }
 
@@ -18,7 +18,7 @@ class RouterRackMountChecks {
         var machine = new SheetRouter(new SheetRouterSpec(3150));
         for (suffix in ["X", "YLeft", "YRight"]) {
           var a = "pinion" + suffix + "Reducer", b = "pinion" + suffix + "OutputShaft";
-          Sys.println(materia.project.CanonicalJson.write({
+          println(materia.project.CanonicalJson.write({
             a: a,
             b: b,
             designationA: machine.component(a).designation,

@@ -77,6 +77,6 @@ class OriginalArmReview {
     };
     std.fs.Files.writeText(root + "/build/original-evaluation/hull-comparison.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
-    for (r in reports) Sys.println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
+    for (r in reports) println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
   }
 }

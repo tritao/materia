@@ -5,6 +5,6 @@
 class NamingAuditMain {
   public static function main():Void {
     MachineKitNamingAudit.run();
-    Sys.println("naming audit passed");
+    println("naming audit passed");
   }
 }

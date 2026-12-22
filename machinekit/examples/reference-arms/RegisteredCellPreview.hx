@@ -252,6 +252,6 @@ class RegisteredCellPreview {
       });
     }
     std.fs.Files.writeText(meshDirectory + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
-    Sys.println(id + " saved registered CAD review with checked physical tool TCP");
+    println(id + " saved registered CAD review with checked physical tool TCP");
   }
 }

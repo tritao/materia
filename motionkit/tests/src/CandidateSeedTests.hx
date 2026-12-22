@@ -58,7 +58,7 @@ class CandidateSeedTests {
     var screen = new SeedRecorder(new KinematicGroup(sevenAxis, sevenLinks[0].id, sevenFrame.id));
     screen.sampleCandidates(new Transform3(0, 0, 0, 0, 0, 0, 1), 1, new IkTolerance());
     check(screen.seeds.length == 8 + 14, "A redundant-arm feasibility screen uses eight seeds and endpoint probes");
-    Sys.println('Candidate seed tests passed ($checks assertions)');
+    println('Candidate seed tests passed ($checks assertions)');
   }
 }
 

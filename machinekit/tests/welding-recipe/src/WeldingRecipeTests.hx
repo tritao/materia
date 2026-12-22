@@ -69,6 +69,6 @@ class WeldingRecipeTests {
     check(multi.path.length == 1 && multi.passes.length == 3, "all passes share one CAD path");
     near(multi.legSize, 0.01, "saved target is the final leg");
     near(multi.passes[1].interpassDwell, 0.5, "saved cooling dwell");
-    Sys.println('Welding recipe tests passed: $checks assertions');
+    println('Welding recipe tests passed: $checks assertions');
   }
 }

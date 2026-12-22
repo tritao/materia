@@ -203,7 +203,8 @@ class InsertAnchorTests {
     check(nativeProcess.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
       "exact fill does not qualify unsupported geometric section measurements");
-    var processDirectory = Sys.getCwd() + "/build/tooling/anchor-process-" + nativeProcess.sourceFingerprint.substr(0,
+    var processDirectory = std.fs.Files.workingDirectory().toString() + "/build/tooling/anchor-process-"
+      + nativeProcess.sourceFingerprint.substr(0,
       12);
     machinekit.tooling.ToolingFiles.directory(processDirectory);
     var exportChecks = machinekit.tooling.ToolingProcessExport.write(cast assessment.plan,
@@ -802,6 +803,6 @@ class InsertAnchorTests {
     locked.locking = InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput
       .Unresolved("Anchor retaining compound and cure/torque evidence"));
     foundationGeometry(source);
-    Sys.println('InsertAnchorTests: $assertions assertions passed');
+    println('InsertAnchorTests: $assertions assertions passed');
   }
 }

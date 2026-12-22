@@ -103,7 +103,7 @@ class HolesFeatureSmoke {
     near(shapeOf(restored.outputFeature()).volume(), expectedVolume(), "restored plate");
     restored.close();
     brokenBore();
-    Sys.println("HolesFeatureSmoke: hole specs cut in one step, named, threaded, saved and identical to the direct cut");
+    println("HolesFeatureSmoke: hole specs cut in one step, named, threaded, saved and identical to the direct cut");
   }
 
   /**

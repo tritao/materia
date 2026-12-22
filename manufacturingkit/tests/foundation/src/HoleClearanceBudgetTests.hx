@@ -219,7 +219,7 @@ class HoleClearanceBudgetTests {
     try materia.casting.InsertManufacturing.InsertManufacturingCodec.snapshot(raw) catch (e:Dynamic) error =
       Std.string(e);
     check(error.length > 0, "old manufacturing encoding has no compatibility default");
-    Sys.println('HoleClearanceBudgetTests: $assertions assertions passed');
+    println('HoleClearanceBudgetTests: $assertions assertions passed');
   }
 
   public static function main():Void run();

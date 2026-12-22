@@ -85,6 +85,6 @@ class MachineKitCoreTests {
       {name: "ShopRecipeTests", run: () -> ShopRecipeTests.run()},
       {name: "WeldingRecipeTests", run: WeldingRecipeTests.main}
     ]);
-    if (everything) Sys.println("MachineKit core tests passed");
+    if (everything) println("MachineKit core tests passed");
   }
 }

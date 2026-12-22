@@ -101,7 +101,7 @@ class WayCoverTests {
     drain();
     service();
     boxes();
-    Sys.println("way cover: plans, sweep, flange bolts, BOM, drain rule, service removal and box covers pass");
+    println("way cover: plans, sweep, flange bolts, BOM, drain rule, service removal and box covers pass");
   }
 
   /** Save full mount stock/interfaces and derived holes, including a locating dowel. */

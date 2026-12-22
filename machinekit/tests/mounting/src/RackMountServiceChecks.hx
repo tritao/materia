@@ -258,8 +258,8 @@ class RackMountServiceChecks {
         ]
       }),
       "  ")).unwrap();
-    Sys.println('Rack mount service ' + bed + ': ' + tools + ' tool trials, ' + rows.length + ' clashes');
-    Sys.stdout().flush();
+    println('Rack mount service ' + bed + ': ' + tools + ' tool trials, ' + rows.length + ' clashes');
+    _ = std.io.Stdio.stdout().flush();
     if (rows.length > 0) throw "Mount service access fails; see report";
   }
 }

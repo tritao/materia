@@ -62,6 +62,6 @@ class ContactRegistrationPrecisionTests {
     rejected = false;
     try request.withPrecision(0.00001, 0.00001, 0.02) catch (_:Dynamic) rejected = true;
     check(rejected, "Calibrated error cannot consume the whole budget and leave no room for acquisition age");
-    Sys.println('Contact registration precision: $checks assertions passed');
+    println('Contact registration precision: $checks assertions passed');
   }
 }

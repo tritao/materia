@@ -88,7 +88,7 @@ class WristCableQualification {
         automaticCablePlacementRejected: rejected
       }),
       "  ")).unwrap();
-    Sys.println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
+    println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
       + gaps.length + " missing evidence items; no clearance claim emitted.");
   }
 }

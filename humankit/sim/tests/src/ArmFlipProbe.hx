@@ -9,7 +9,7 @@ import humankit.Mat4;
 class ArmFlipProbe {
   public static function run(spec:String):Void {
     var parts = spec.split(",");
-    var envCharacter = Sys.getEnv("HUMANKIT_CHARACTER");
+    var envCharacter = std.process.Environment.variable("HUMANKIT_CHARACTER");
     var layout:RackLayout = {
       hand: parts[0],
       surface: Std.parseFloat(parts[1]),
@@ -22,7 +22,7 @@ class ArmFlipProbe {
     worker.body.posture.hingeWithCrouch = true;
     var gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
     var rows:Array<String> = [], ticks = 0;
-    var envSide = Sys.getEnv("PROBE_SIDE");
+    var envSide = std.process.Environment.variable("PROBE_SIDE");
     var tracked = envSide != null ? envSide : parts[0];
     var side = tracked == "left" ? "L" : "R";
     var before:Null<Array<Float>> = null;
@@ -31,8 +31,8 @@ class ArmFlipProbe {
     var worstRate = 0.0, worstAt = -1;
     var rates:Array<Float> = [];
     while (!worker.currentJobDone() && ticks++ < 1500) {
-      Sys.stderr().writeString('TICK ${ticks}\n');
-      Sys.stderr().flush();
+      _ = std.io.Stdio.stderr().writeText('TICK ${ticks}\n');
+      _ = std.io.Stdio.stderr().flush();
       scenario.tick();
       gate.sample();
       var pose = worker.body.character.pose;
@@ -70,7 +70,7 @@ class ArmFlipProbe {
         Math.cos(travelDirection - facingNow)) * 180.0 / Math.PI;
       lastRoot = [travel[12], travel[13]];
       var feetInfo = "";
-      if (Sys.getEnv("PROBE_FEET") != null) {
+      if (std.process.Environment.variable("PROBE_FEET") != null) {
         var footL = worker.body.toWorld(bonePos(pose, HumanBone.FootL)),
           footR = worker.body.toWorld(bonePos(pose, HumanBone.FootR));
         feetInfo =
@@ -82,14 +82,15 @@ class ArmFlipProbe {
     }
     var failures:Array<String> = [];
     gate.check("probe", failures);
-    Sys.println('GATE ${spec}: worst plane turn ${f(gate.worst().turn)} rad/s; ' + (failures.length
+    println('GATE ${spec}: worst plane turn ${f(gate.worst().turn)} rad/s; ' + (failures.length
       == 0 ? "no failures" : failures.join(" | ")));
-    Sys.println('PROBE ${spec}: job done=${worker.currentJobDone()} failure=${worker.currentJobFailure()} worst plane turn ${f(worstRate)} rad/s at row $worstAt of ${rows.length}');
+    println('PROBE ${spec}: job done=${worker.currentJobDone()} failure=${worker.currentJobFailure()} worst plane turn ${f(worstRate)} rad/s at row $worstAt of ${rows.length}');
     var parsedCentre = parts.length > 4 ? Std.parseInt(parts[4]) : null;
     var centre = parsedCentre != null ? parsedCentre - 1 : worstAt;
-    for (row in (Sys.getEnv("PROBE_ALL") != null ? 0 : Std.int(Math.max(0,
-      centre - 60)))...(Sys.getEnv("PROBE_ALL") != null ? rows.length : Std.int(Math.min(rows.length,
-      centre + 8)))) Sys.println(rows[row]);
+    for (row in (std.process.Environment.variable("PROBE_ALL") != null ? 0 : Std.int(Math.max(0,
+      centre - 60)))...(std.process.Environment.variable("PROBE_ALL") != null
+      ? rows.length : Std.int(Math.min(rows.length,
+      centre + 8)))) println(rows[row]);
   }
 
   static function bonePos(pose:haxeon.animation.rig.HumanPose, bone:HumanBone):Array<Float> {

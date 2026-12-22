@@ -135,7 +135,7 @@ class WristPlugCandidate {
         || x > bodyHigh.get_x() + 0.001 || y < bodyLow.get_y() - 0.001 || y > bodyHigh.get_y() + 0.001
         || z > bodyHigh.get_z() + 0.001) throw "Exterior clip truncated the connector envelope";
     }
-    if (Sys.args().indexOf("--exterior-check-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--exterior-check-only") >= 0) {
       std.fs.Files.writeText(directory + "/exterior-envelope-check.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           candidate: config.id,
@@ -150,7 +150,7 @@ class WristPlugCandidate {
       body.close();
       wrist.close();
       step.close();
-      Sys.println("Exterior envelope guard passed for " + config.id + "; sideways elbow and strain relief retained");
+      println("Exterior envelope guard passed for " + config.id + "; sideways elbow and strain relief retained");
       return;
     }
     var cad:Array<Dynamic> = [], nominalPlug:Shape = null;
@@ -287,7 +287,7 @@ class WristPlugCandidate {
         matingFrameQualified: false
       }),
       "  ")).unwrap();
-    Sys.println("Saved candidate/wrist scenes, static supplier-CAD separation checks and "
+    println("Saved candidate/wrist scenes, static supplier-CAD separation checks and "
       + screens.length + " representative-pose mesh screens; mating remains unqualified");
   }
   public static function inspectFile(file:String,
@@ -378,6 +378,6 @@ class WristPlugCandidate {
       || source.subshapeCount(CadKit.ShapeKind.Face) != 308) throw "Changed Binder candidate topology";
     layout(root, directory, source);
     source.close();
-    Sys.println("Imported Binder candidate supplier STEP and saved exact surface observations");
+    println("Imported Binder candidate supplier STEP and saved exact surface observations");
   }
 }

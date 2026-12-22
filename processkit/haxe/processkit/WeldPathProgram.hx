@@ -204,11 +204,11 @@ class WeldPathProgram {
         Math.max(0.0, Math.min(lengths[section], overlap - seamOffsets[section])),
         processkit.tool.WeldArcModel.MIN_WIRE_SPEED);
     };
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var compiled = execution.compile(configuration == null ? source : new MotionProgram(source.ops, configuration),
       start,
       planId);
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") {
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1") {
       var rows:Array<std.json.JsonValue> = [];
       for (block in compiled.blocks) for (i in 0...block.plans.length) {
         var section = sectionOps.indexOf(block.opIndices[i]);
@@ -220,8 +220,8 @@ class WeldPathProgram {
           new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(block.plans[i].durationSeconds))
         ])));
       }
-      Sys.println("PROCESS_PATH_WELD_CLOCK " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("compileSeconds", std.json.JsonValue.Number(Sys.time() - began)),
+      println("PROCESS_PATH_WELD_CLOCK " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("compileSeconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
         new std.json.JsonField("authoredTravelSpeed", std.json.JsonValue.Number(problem.plan.parameters.travelSpeed)),
         new std.json.JsonField("sections", std.json.JsonValue.List(rows)),
         new std.json.JsonField("maxVelocity",

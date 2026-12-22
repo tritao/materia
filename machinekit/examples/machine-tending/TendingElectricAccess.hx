@@ -114,8 +114,8 @@ class TendingElectricAccess {
       dot)) <= 0.0003)) throw 'Saved approach needs new IK: $label';
   }
   static function progress(s:String):Void {
-    Sys.println(s);
-    Sys.stdout().flush();
+    println(s);
+    _ = std.io.Stdio.stdout().flush();
   }
   static function nearSeat(a:AssemblyFrame, b:AssemblyFrame):Bool {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
@@ -276,19 +276,23 @@ class TendingElectricAccess {
     return out;
   }
   public static function main():Void {
-    var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
+    var clearanceFirst = std.process.Environment.arguments().indexOf("--clearance-first") >= 0;
     var snapshotRoot = DhGripperPreview.directory() + "/../machine-tending/build/";
     if (clearanceFirst
-      && Sys.args().indexOf("--plan-saved") < 0) throw "Clearance-first planning requires reviewed proposal samples";
-    var viseOnly = Sys.args().indexOf("--vise-only") >= 0, exactVise = Sys.args().indexOf("--coarse-only") < 0;
-    if (Sys.args().indexOf("--audit-process") >= 0 && Sys.args().indexOf("--plan-saved")
+      && std.process.Environment.arguments().indexOf("--plan-saved") < 0)
+      throw "Clearance-first planning requires reviewed proposal samples";
+    var viseOnly = std.process.Environment.arguments().indexOf("--vise-only") >= 0,
+      exactVise = std.process.Environment.arguments().indexOf("--coarse-only") < 0;
+    if (std.process.Environment.arguments().indexOf("--audit-process") >= 0
+      && std.process.Environment.arguments().indexOf("--plan-saved")
       < 0) throw "--audit-process requires --plan-saved and a saved proposal report";
     var setback = 0.0;
-    for (arg in Sys.args()) if (arg.startsWith("--tray-setback=")) setback =
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--tray-setback=")) setback =
       Std.parseFloat(arg.substr("--tray-setback=".length));
     if (!Math.isFinite(setback) || setback < 0 || setback > 80) throw "Tray setback study range is 0 to 80 mm";
     var selectedCase:Null<String> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--case=")) selectedCase = arg.substr("--case=".length);
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--case=")) selectedCase =
+      arg.substr("--case=".length);
     var sides = ["a", "b"];
     if (selectedCase != null) {
       var split = selectedCase.split("/");
@@ -298,16 +302,17 @@ class TendingElectricAccess {
     }
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseOnly
       ? "electric-expert-vise" : "electric-expert-access") + (setback
-      == 0 ? "" : "-setback-" + setback) + (Sys.args().indexOf("--trays-only") >= 0 ? "-trays" : "");
+      == 0 ? "" : "-setback-" + setback)
+      + (std.process.Environment.arguments().indexOf("--trays-only") >= 0 ? "-trays" : "");
     var baseDirectory = directory;
     if (clearanceFirst) directory += "-clearance-first";
     if (selectedCase != null) directory += "-case-" + selectedCase.split("/").join("-");
     std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
-    for (arg in Sys.args()) if (arg.startsWith("--proposal-report=")) proposalFile =
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--proposal-report=")) proposalFile =
       arg.substr("--proposal-report=".length);
     var priorRows:Array<Dynamic> = [];
-    if (Sys.args().indexOf("--reuse-endpoints") >= 0) for (folder in [
+    if (std.process.Environment.arguments().indexOf("--reuse-endpoints") >= 0) for (folder in [
       "electric-expert-vise",
       "electric-expert-access",
       std.fs.Path.of(baseDirectory).name()
@@ -319,15 +324,16 @@ class TendingElectricAccess {
         for (row in rows) priorRows.push(row);
       }
     }
-    if (Sys.args().indexOf("--reuse-endpoints") >= 0 && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
+    if (std.process.Environment.arguments().indexOf("--reuse-endpoints") >= 0
+      && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
       var progress:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/progress.json").unwrap());
       var rows:Array<Dynamic> = cast progress.results;
       for (row in rows) priorRows.unshift(row);
     }
-    var geometryStarted = Sys.time(), geometryCache = new TendingGeometryCache(true);
+    var geometryStarted = std.time.Clock.unixTime(), geometryCache = new TendingGeometryCache(true);
     progress("Building current dual tool and live cell geometry");
-    var cachedExpert = Sys.args().indexOf("--cached-expert") >= 0;
+    var cachedExpert = std.process.Environment.arguments().indexOf("--cached-expert") >= 0;
     var toolBytes = cachedExpert ? std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap() : DhExpertToolPreview.preview();
     var reference = DhGripperPreview.referenceFrame;
@@ -355,7 +361,8 @@ class TendingElectricAccess {
     fixtures.exposePort("mains", "mill/mill/powerSupply", "mains");
     var vise:machinekit.milling.PneumaticVise = cell.mill.vise;
     var stations:Array<AccessStation> = [];
-    var fillOutfeed = Sys.args().indexOf("--plan-saved") >= 0 || Sys.args().indexOf("--geometry-only") >= 0;
+    var fillOutfeed = std.process.Environment.arguments().indexOf("--plan-saved") >= 0
+      || std.process.Environment.arguments().indexOf("--geometry-only") >= 0;
     for (tray in layout.trays) {
       var inventory = new MachineAssembly();
       inventory.group("Cell fixtures");
@@ -398,7 +405,8 @@ class TendingElectricAccess {
     stations.unshift({id: "vise-seat",
       pose: fs.worldConnector("mill/mill/vise/body", "seat"), blank: null, vise: true});
     if (viseOnly) stations = [for (station in stations) if (station.vise) station];
-    if (Sys.args().indexOf("--trays-only") >= 0) stations = [for (station in stations) if (!station.vise) station];
+    if (std.process.Environment.arguments().indexOf("--trays-only") >= 0) stations =
+      [for (station in stations) if (!station.vise) station];
     if (selectedCase != null) {
       stations = [for (station in stations) if (station.id == selectedCase.split("/")[0]) station];
       if (stations.length != 1) throw "Unknown selected station";
@@ -424,7 +432,7 @@ class TendingElectricAccess {
     flange.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
     flange.rotation = [carrier.offset.qx, carrier.offset.qy, carrier.offset.qz, carrier.offset.qw];
     var manipulator = new Manipulator(converted.model, converted.model.links[base.link].id, flange.id);
-    var geometrySeconds = Sys.time() - geometryStarted;
+    var geometrySeconds = std.time.Clock.unixTime() - geometryStarted;
     progress('Scene construction: $geometrySeconds seconds');
     var results:Array<AccessResult> = [];
     var fixturePhysical = AssemblyPhysicalPartView.fromSceneArtifact(fixtureScene);
@@ -432,8 +440,10 @@ class TendingElectricAccess {
     DhCustomFingers.checkBlankOrientation(topStock.shape, 604);
     topStock.close();
     var hullCache:Map<String, Array<Array<Float>>> = [];
-    var profiles = Sys.args().indexOf("--all-profiles") >= 0 ? ["reference-side-entry",
-      "tending-top-entry"] : ["tending-top-entry"];
+    var profiles = std.process.Environment.arguments().indexOf("--all-profiles") >= 0 ? [
+      "reference-side-entry",
+      "tending-top-entry"
+    ] : ["tending-top-entry"];
     for (profile in profiles) {
       progress('Screening $profile: ${stations.length} stations, ${sides.length} grippers, four headings');
       var tool = SceneArtifact.decode(toolBytes);
@@ -447,7 +457,8 @@ class TendingElectricAccess {
         layout.armPlacement,
         reference.offset,
         profile == "tending-top-entry",
-        Sys.args().indexOf("--plan-saved") >= 0 ? directory + "/planner-native" : directory) : null;
+        std.process.Environment.arguments().indexOf("--plan-saved") >= 0 ? directory + "/planner-native" : directory)
+        : null;
       var world = new NativeCollisionWorld(),
         names:Map<Int, String> = [],
         env:Array<AccessBody> = [],
@@ -538,7 +549,8 @@ class TendingElectricAccess {
       function fixturePoses(station:AccessStation):Void {
         fs.setJoint("mill/door", station.vise ? cell.doorStroke : 0);
         fs.setJoint("mill/mill/vise/jaw",
-          Sys.args().indexOf("--plan-saved") >= 0 && station.id == "vise-seat" ? vise.grippedPosition : 0);
+          std.process.Environment.arguments().indexOf("--plan-saved") >= 0
+          && station.id == "vise-seat" ? vise.grippedPosition : 0);
         for (body in env) {
           world.setBodyPose(body.body, cp(fs.worldPose(body.id)));
           world.setBodyRule(toolBody, body.body, body.id == station.blank ? Allow : Check, Allowed);
@@ -594,7 +606,7 @@ class TendingElectricAccess {
         }
         return out;
       }
-      if (Sys.args().indexOf("--plan-saved") >= 0) {
+      if (std.process.Environment.arguments().indexOf("--plan-saved") >= 0) {
         var sourceBytes = std.fs.Files.read(proposalFile).unwrap(),
           saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(sourceBytes.toString());
         var currentProvenance = {
@@ -722,7 +734,7 @@ class TendingElectricAccess {
             row.side,
             row.wrist,
             converted.model.links[carrier.link].id);
-          if (Sys.args().indexOf("--audit-process") >= 0) {
+          if (std.process.Environment.arguments().indexOf("--audit-process") >= 0) {
             for (j in 0...6) armState.setJoint("j" + (j + 1), row.routeQ[row.routeQ.length - 1][j]);
             var jaw = TendingJawStrokeAudit.run(tool,
               ts,
@@ -780,7 +792,10 @@ class TendingElectricAccess {
           }
           progress('Automatic transfer and continuous approach: ${row.station}/${row.side}');
           var insertionStart = row.path.length - Std.int(Math.ceil((station.vise ? VISE_APPROACH : 100.0) / STEP)) - 1;
-          var failedEdge = -1, failedOpening = work.jawOpeningMm, reason:Null<String> = null, started = Sys.time();
+          var failedEdge = -1,
+            failedOpening = work.jawOpeningMm,
+            reason:Null<String> = null,
+            started = std.time.Clock.unixTime();
           for (i in 1...row.routeQ.length) {
             // The authored final straight approach is a process phase. Do not
             // switch to an air policy halfway through a segment entering that phase.
@@ -795,7 +810,7 @@ class TendingElectricAccess {
             }
             if (failedEdge >= 0) break;
           }
-          var approachSeconds = Sys.time() - started;
+          var approachSeconds = std.time.Clock.unixTime() - started;
           // A blocked mandatory approach makes free-space search unnecessary.
           var guarded = reason != null && reason.startsWith("intended stock/fixture contact");
           var key = station.vise ? "door-open" : "door-closed", transport = transportWorlds.get(key);
@@ -832,7 +847,8 @@ class TendingElectricAccess {
             proposals.push([layout.parkPose.copy(), q, row.routeQ[0].copy()]);
           }
           var transfer:Dynamic = (failedEdge < 0
-            || guarded) && Sys.args().indexOf("--approaches-only") < 0 ? transport.plan(layout.parkPose,
+            || guarded)
+            && std.process.Environment.arguments().indexOf("--approaches-only") < 0 ? transport.plan(layout.parkPose,
             row.routeQ[0],
             transport,
             proposals) : {
@@ -859,7 +875,7 @@ class TendingElectricAccess {
               waypoints[i])) otherStateClear = false;
           }
           var smoke:Dynamic = null;
-          if (planned.length == 0 && Sys.args().indexOf("--planner-smoke") >= 0) {
+          if (planned.length == 0 && std.process.Environment.arguments().indexOf("--planner-smoke") >= 0) {
             var nearby = layout.parkPose.copy();
             nearby[0] += 0.02;
             smoke = states[0].plan(layout.parkPose, nearby, states[states.length - 1]);
@@ -867,7 +883,7 @@ class TendingElectricAccess {
             progress("Parking-motion positive control passed in the declared approach state");
           }
           var withdrawal:Dynamic = null, locatingReview:Dynamic = null;
-          if (Sys.args().indexOf("--check-withdrawal") >= 0) {
+          if (std.process.Environment.arguments().indexOf("--check-withdrawal") >= 0) {
             var releasedWrist = row.wrist;
             if (clearanceOffset != null) {
               var seat = fs.worldConnector("mill/mill/vise/body", "seat"),
@@ -1043,7 +1059,7 @@ class TendingElectricAccess {
             "  "));
           std.fs.Files.write(proposalFile, sourceBytes).unwrap();
         }
-        if (Sys.args().indexOf("--audit-process") >= 0) {
+        if (std.process.Environment.arguments().indexOf("--audit-process") >= 0) {
           var door = TendingDoorSweepAudit.run(fs,
             armState,
             layout.armPlacement,
@@ -1070,7 +1086,8 @@ class TendingElectricAccess {
         for (space in transportWorlds) space.close();
         if (planned.length == 0) throw "No current solved routes available for automatic planning";
         std.fs.Files.writeText(directory
-          + (Sys.args().indexOf("--approaches-only") >= 0 ? "/approach-report.json" : "/planner-report.json"),
+          + (std.process.Environment.arguments().indexOf("--approaches-only") >= 0
+          ? "/approach-report.json" : "/planner-report.json"),
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             planner: "RRT-Connect",
             seed: 17,
@@ -1196,7 +1213,7 @@ class TendingElectricAccess {
           && r.station == station.id && r.geometricClear) r].length;
         progress('Geometry $profile/${station.id}: $clear of ${sides.length*4} headings clear');
       }
-      if (Sys.args().indexOf("--geometry-only") >= 0) {
+      if (std.process.Environment.arguments().indexOf("--geometry-only") >= 0) {
         for (j in 0...6) armState.setJoint("j" + (j + 1), layout.parkPose[j]);
         var parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
         toolPose(parked, 17);
@@ -1256,7 +1273,7 @@ class TendingElectricAccess {
         var elbowBack = elbow.copy();
         elbowBack[0] = Math.PI;
         seeds.push(elbowBack);
-        if (Sys.args().indexOf("--extended-ik-seeds") >= 0) {
+        if (std.process.Environment.arguments().indexOf("--extended-ik-seeds") >= 0) {
           var relative = metric(layout.armPlacement).inverse().compose(metric(candidates[0].wrist));
           var bearing = Math.atan2(relative.translation().y, relative.translation().x);
           for (base in [bearing, bearing + Math.PI]) for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2]) for (elbow in [

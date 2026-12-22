@@ -53,5 +53,5 @@ function main():Void {
     seams += weld.path.length;
   }
   if (mission.steps.length != 4 || seams != 10) throw "The gantry must weld all ten seams in four runs";
-  Sys.println("gantry welder: XYZ + CA, four runs, ten CAD-derived seams");
+  println("gantry welder: XYZ + CA, four runs, ten CAD-derived seams");
 }

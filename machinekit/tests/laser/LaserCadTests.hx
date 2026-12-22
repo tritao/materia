@@ -104,6 +104,6 @@ class LaserCadTests {
       "Mobile tracking configuration carries and exports its physical torch profiler");
     check([for (sensor in mobileSensors) if (sensor.kind == "lidar") sensor].length == 1,
       "Torch profiling and base lidar retain distinct CAD-mounted devices");
-    Sys.println('CAD laser profiler: $checks checks passed');
+    println('CAD laser profiler: $checks checks passed');
   }
 }

@@ -70,6 +70,6 @@ class WorkerResetTests {
     // At the start, while walking to the rack, while carrying, and while placing.
     var points = [0, 60, fresh.pickedAt + 30, fresh.poses.length - 30];
     for (point in points) checkResetAt(point, fresh);
-    Sys.println('worker reset: resets at ticks ${points.join(", ")} each reran the job along the fresh path (${fresh.poses.length} ticks)');
+    println('worker reset: resets at ticks ${points.join(", ")} each reran the job along the fresh path (${fresh.poses.length} ticks)');
   }
 }

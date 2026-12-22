@@ -23,7 +23,7 @@ class SpatialTests {
     testPose2Bridge();
     testAdjointConsistency();
     testFrameTree3TwoBranches();
-    Sys.println('RobotKit spatial tests passed ($assertions assertions)');
+    println('RobotKit spatial tests passed ($assertions assertions)');
     return assertions;
   }
 

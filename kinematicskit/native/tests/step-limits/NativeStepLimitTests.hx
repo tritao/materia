@@ -51,6 +51,6 @@ class NativeStepLimitTests {
         "A failed QP returns a finite damped step within the same travel bounds");
     }
     qp.dispose();
-    Sys.println('Native step limits: $checks assertions passed');
+    println('Native step limits: $checks assertions passed');
   }
 }

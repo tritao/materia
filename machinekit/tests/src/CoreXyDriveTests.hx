@@ -105,7 +105,7 @@ class CoreXyDriveTests {
       pulseCeiling * radius / 2,
       "the controller pulse ceiling limits both axes",
       1e-9);
-    Sys.println('corexy plotter drives: motors ${Math.round(rate * 10) / 10} rad/s, axes to ${Math.round(x.requireVelocity() * 1e4) / 10} mm/s, '
+    println('corexy plotter drives: motors ${Math.round(rate * 10) / 10} rad/s, axes to ${Math.round(x.requireVelocity() * 1e4) / 10} mm/s, '
       + '${Math.round(x.requireAcceleration() * 10) / 10} (x) and ${Math.round(y.requireAcceleration() * 10) / 10} (y) m/s²');
   }
 }

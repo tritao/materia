@@ -29,7 +29,7 @@ class CollisionMuJoCoTests {
   public static function main():Void {
     testSharedDescription();
     testConvexPoseAndInflation();
-    Sys.println('Collision MuJoCo tests passed ($assertions assertions)');
+    println('Collision MuJoCo tests passed ($assertions assertions)');
   }
 
   /** Authored convex pose/contact reaches MuJoCo; query inflation stays in coal. */
@@ -192,7 +192,7 @@ class CollisionMuJoCoTests {
       }
     }
     check(contacts > 0, 'the sampled configurations touch ($contacts contacts)');
-    Sys.println('CL3B cross-check: $contacts MuJoCo contacts over 60 configurations, all coal collisions');
+    println('CL3B cross-check: $contacts MuJoCo contacts over 60 configurations, all coal collisions');
     world.dispose();
   }
 

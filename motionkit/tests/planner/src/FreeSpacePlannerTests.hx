@@ -64,9 +64,9 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     testDeterministicFromSeed();
     testPlannedMoveThroughValidation();
     testFlyByThroughGap();
-    var bench = Sys.getEnv("PLANNER_BENCH_DIR");
+    var bench = std.process.Environment.variable("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
-    Sys.println('Planner tests passed ($assertions assertions)');
+    println('Planner tests passed ($assertions assertions)');
   }
 
   static function testExactQueryCache():Void {
@@ -274,7 +274,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     check(Math.abs(end.positions[0] - 0.8) < 1e-9 && Math.abs(end.positions[1] - 0.5) < 1e-9
       && Math.abs(end.velocities[0]) < 1e-9 && Math.abs(end.velocities[1]) < 1e-9,
       "the fly-by motion stops at its goal");
-    Sys.println('Fly-by gap: ${blended.durationSeconds()} s, stopping at each corner ${stopped.durationSeconds()} s');
+    println('Fly-by gap: ${blended.durationSeconds()} s, stopping at each corner ${stopped.durationSeconds()} s');
     stopped.dispose();
     blended.dispose();
     scene.world.dispose();
@@ -309,7 +309,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       crossing = crossing || Math.abs(y) < 0.08;
     }
     check(crossing, "it crosses the wall in the gap");
-    Sys.println('CL7 narrow passage: ${path.length} waypoints, length ${plan.length()}, ${plan.iterations} iterations, ${plan.nodes} nodes, ${plan.edgeChecks} edge checks, ${Math.round(100 * plan.checkSeconds / Math.max(plan.totalSeconds, 1e-9))}% of ${plan.totalSeconds} s in checks');
+    println('CL7 narrow passage: ${path.length} waypoints, length ${plan.length()}, ${plan.iterations} iterations, ${plan.nodes} nodes, ${plan.edgeChecks} edge checks, ${Math.round(100 * plan.checkSeconds / Math.max(plan.totalSeconds, 1e-9))}% of ${plan.totalSeconds} s in checks');
     scene.world.dispose();
   }
 
@@ -380,7 +380,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       }
       std.fs.Files.writeText('$dir/${scene.name}.ours',
         "seed found seconds length checkSeconds edgeChecks nodes\n" + rows.join("\n") + "\n").unwrap();
-      Sys.println('CL7 benchmark scene ${scene.name} written');
+      println('CL7 benchmark scene ${scene.name} written');
     }
     maze.world.dispose();
     post.world.dispose();
@@ -574,7 +574,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     motion.dispose();
     check(path.length > 2 && worst < 1e-6,
       'the timed path follows the ${path.length - 1} checked edges (worst ${worst} rad)');
-    Sys.println('CL7 planned move: ${path.length - 1} edges, ${plan.report.collisionPair.nameA}/${plan.report.collisionPair.nameB} ${plan.report.collision.value} m, method ${plan.report.collision.method}');
+    println('CL7 planned move: ${path.length - 1} edges, ${plan.report.collisionPair.nameA}/${plan.report.collisionPair.nameB} ${plan.report.collision.value} m, method ${plan.report.collision.method}');
     // The same route as planned joint moves joined by fly-bys: one motion through the detour, validated, faster.
     compiler.flyByCertificate = space;
     var ops = [for (k in 1...path.length) MotionOp.MoveJ(MoveTarget.JointTarget(path[k]),
@@ -588,7 +588,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     var stoppedMotion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     check(flownMotion.durationSeconds() <= stoppedMotion.durationSeconds(),
       'flying by the detour is no slower (${flownMotion.durationSeconds()} vs ${stoppedMotion.durationSeconds()} s)');
-    Sys.println('CL7 fly-by: ${flownMotion.durationSeconds()} s against ${stoppedMotion.durationSeconds()} s stopping at each waypoint');
+    println('CL7 fly-by: ${flownMotion.durationSeconds()} s against ${stoppedMotion.durationSeconds()} s stopping at each waypoint');
     flownMotion.dispose();
     stoppedMotion.dispose();
     flown.dispose();

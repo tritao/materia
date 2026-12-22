@@ -185,14 +185,14 @@ class DrillTapEnclosure {
       boundaryGuardProvided: false
     });
     check(uses.length > 0, "The shell has panels");
-    Sys.println('Drill-tap enclosure ${Math.round(layout.width())} x ${Math.round(layout.depth())} x ${Math.round(layout.height())} mm '
+    println('Drill-tap enclosure ${Math.round(layout.width())} x ${Math.round(layout.depth())} x ${Math.round(layout.height())} mm '
       + '(W x D x H from the base top), door ${Math.round(layout.doorWidth)} mm in two leaves, ${fit.samples} samples; '
       + '${issues.length} flood-qualification issues');
     var rules:Map<String, Int> = [];
     for (issue in issues) rules.set(issue.rule + ": " + issue.message,
       (rules.get(issue.rule + ": " + issue.message) ?? 0) + 1);
-    for (rule => count in rules) Sys.println('  $count panel(s) — $rule');
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    for (rule => count in rules) println('  $count panel(s) — $rule');
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/enclosure.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT8 shell and doors, drive cabinet beside it",
@@ -205,6 +205,6 @@ class DrillTapEnclosure {
       floodQualificationIssues: [for (i in issues) {rule: i.rule, panel: i.panelId, zone: i.zone, message: i.message}],
       assumptions: '75 mm clearance; 500 mm opening; opposed leaves; ${GRIPPER} mm gripper reservation, ${LIFT} mm lift'
     }), "  ")).unwrap();
-    Sys.println('Drill-tap enclosure: $assertions assertions');
+    println('Drill-tap enclosure: $assertions assertions');
   }
 }

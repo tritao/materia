@@ -75,6 +75,6 @@ class ContactClockTests {
     s = search();
     s.observe(Int64.ofInt(1), "joint.0", new Vec3(), frame(1, -1, "joint.0"));
     check(s.failure != null, "Negative sensor time is rejected even on a matching clock");
-    Sys.println('Contact clocks: $checks assertions passed');
+    println('Contact clocks: $checks assertions passed');
   }
 }

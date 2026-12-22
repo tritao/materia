@@ -77,7 +77,7 @@ class RotaryHeadCheck {
     near(normal.z, 1 / Math.sqrt(2), "CA flange normal Z");
     stopGeometry(ca);
     integratedHeads();
-    Sys.println("Rotary heads: C/CA FK, gearbox drives and physical tilt stops passed");
+    println("Rotary heads: C/CA FK, gearbox drives and physical tilt stops passed");
   }
 
   static function integratedHeads():Void {

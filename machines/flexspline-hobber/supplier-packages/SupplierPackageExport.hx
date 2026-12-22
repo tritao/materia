@@ -42,7 +42,7 @@ class SupplierPackageExport {
   // A swivel mechanism range (PARTS.md SwivelHead, layout check range) for the keep-out sweep.
   static inline final SWIVEL_DEG = 15.0;
 
-  static function main() run(Sys.args());
+  static function main() run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output.json>";
@@ -127,6 +127,6 @@ class SupplierPackageExport {
     };
     std.fs.Files.writeText(args[0],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
-    Sys.println('wrote ${args[0]}: ${region.length} rack points');
+    println('wrote ${args[0]}: ${region.length} rack points');
   }
 }

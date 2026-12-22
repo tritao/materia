@@ -9,7 +9,7 @@ private class LintCounts {
 
 /** Report default-recipe and exported BOM identity problems without failing the rollout. */
 class BomLintReport {
-  public static function main():Void run(Sys.args());
+  public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(paths:Array<String>):Void {
     var bad = 0, unavailable = 0, checked = 0;
@@ -19,17 +19,17 @@ class BomLintReport {
         number = type.create().bom.partNumber;
       } catch (error:Dynamic) {
         unavailable++;
-        Sys.println('recipe ${type.id}: default unavailable: ${Std.string(error)}');
+        println('recipe ${type.id}: default unavailable: ${Std.string(error)}');
         continue;
       }
       checked++;
       var problems = PartNumberLint.problems(number);
       if (problems.length > 0) {
         bad++;
-        Sys.println('recipe ${type.id}: $number: ${problems.join(", ")}');
+        println('recipe ${type.id}: $number: ${problems.join(", ")}');
       }
     }
-    Sys.println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
+    println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
     for (path in paths) {
       var doc:Dynamic = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
       var engineering = new LintCounts();
@@ -41,10 +41,10 @@ class BomLintReport {
         var problems = PartNumberLint.problems(number);
         if (problems.length > 0) {
           invalid++;
-          Sys.println('$path: $number [type ${line.item.typeId}]: ${problems.join(", ")}');
+          println('$path: $number [type ${line.item.typeId}]: ${problems.join(", ")}');
         }
       }
-      Sys.println('$path: ${engineering.lines} engineering occurrences, ${engineering.invalid} invalid; '
+      println('$path: ${engineering.lines} engineering occurrences, ${engineering.invalid} invalid; '
         + '${lines.length} procurement lines, $invalid invalid');
     }
   }
@@ -58,7 +58,7 @@ class BomLintReport {
       counts.lines++;
       if (problems.length > 0) {
         counts.invalid++;
-        Sys.println('$path: engineering $number [type ${line.item.typeId}]: ${problems.join(", ")}');
+        println('$path: engineering $number [type ${line.item.typeId}]: ${problems.join(", ")}');
       }
     }
     for (child in children) lintNode(child, path, counts);

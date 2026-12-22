@@ -160,7 +160,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
     submitted.splice(0, index + 1);
     if (ready.status != 0) {
       carriedDrops += Int64.toInt(ready.dropped) + 1;
-      Sys.println('perception pipeline $pipelineId: inference worker status ${ready.status}');
+      println('perception pipeline $pipelineId: inference worker status ${ready.status}');
       return [];
     }
     var detections = decode(ready.output, ready, threshold, iouThreshold);

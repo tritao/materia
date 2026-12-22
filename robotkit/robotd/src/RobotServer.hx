@@ -160,7 +160,7 @@ class RobotServer {
         else runtime.stop();
       } catch (cleanupError:Dynamic) {
         stopError = cleanupError;
-        Sys.stderr().writeString('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
+        _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
       nativeRuntime.dispose();
       if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
@@ -176,7 +176,7 @@ class RobotServer {
         else runtime.stop();
       } catch (cleanupError:Dynamic) {
         stopError = cleanupError;
-        Sys.stderr().writeString('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
+        _ = std.io.Stdio.stderr().writeText('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
       }
       nativeRuntime.dispose();
       if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
@@ -186,7 +186,7 @@ class RobotServer {
 
   public function run(?once:Bool = false):Void {
     onceMode = once;
-    Sys.println('robotd: listening on $listenAddress:$port');
+    println('robotd: listening on $listenAddress:$port');
     try {
       var stopped = false;
       while (!stopped) {
@@ -332,7 +332,7 @@ class RobotServer {
     if (!accepted.isValid()) return;
     var scheduler:OutboundScheduler;
     try scheduler = new OutboundScheduler(accepted, bulkBudgetBytes) catch (error:Dynamic) {
-      Sys.println('robotd: rejecting connection: $error');
+      println('robotd: rejecting connection: $error');
       TransportInterop.close(accepted);
       return;
     }
@@ -866,7 +866,7 @@ class RobotServer {
     var elapsedNs = Int64.sub(NativeKit.nk_time_now_ns(), lastLeaseRenewalNs);
     var timeoutNs = Int64.fromFloat(CONTROL_LEASE_TIMEOUT_MS * 1000000.0);
     if (Int64.compare(elapsedNs, timeoutNs) < 0) return;
-    Sys.println('robotd: control lease expired for session ${sessionId}');
+    println('robotd: control lease expired for session ${sessionId}');
     var current = client;
     if (current != null) closeClient(current);
     else releaseRemoteOwner();

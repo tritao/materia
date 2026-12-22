@@ -221,6 +221,6 @@ class ReplicationContactTests {
     }
     for (part in parts) part.close();
     replicatedLayer();
-    Sys.println('ReplicationContactTests: $assertions assertions passed');
+    println('ReplicationContactTests: $assertions assertions passed');
   }
 }

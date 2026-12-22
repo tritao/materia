@@ -71,7 +71,7 @@ class EaikModelExport {
       numbers(q);
       pose(arm.tcpPose(q));
     }
-    Sys.println('Exported compiled EAIK fixture $name');
+    println('Exported compiled EAIK fixture $name');
   }
   public static function main():Void {
     lines.push("7");
@@ -82,7 +82,7 @@ class EaikModelExport {
     fixture("Cobot850", new CobotArm(machinekit.robotics.CobotClass.Reach850), false);
     fixture("Cobot900", new CobotArm(machinekit.robotics.CobotClass.Reach900), false);
     fixture("Cobot1300", new CobotArm(machinekit.robotics.CobotClass.Reach1300), false);
-    var output = Sys.getEnv("EAIK_MODEL_FIXTURES");
+    var output = std.process.Environment.variable("EAIK_MODEL_FIXTURES");
     if (output == null) throw "Set EAIK_MODEL_FIXTURES to the native spike input file";
     std.fs.Files.writeText(output, lines.join("\n") + "\n").unwrap();
   }

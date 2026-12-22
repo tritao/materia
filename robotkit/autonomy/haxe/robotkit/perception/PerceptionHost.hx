@@ -27,7 +27,7 @@ class PerceptionHost {
       try {
         for (value in pipeline.poll()) output.push(value);
       } catch (error:Dynamic) {
-        Sys.println('perception pipeline ${pipeline.id()} poll failed: $error');
+        println('perception pipeline ${pipeline.id()} poll failed: $error');
       }
     }
     return output;

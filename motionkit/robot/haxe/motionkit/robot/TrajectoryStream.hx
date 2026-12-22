@@ -651,7 +651,8 @@ class TrajectoryStream {
       || marginPeriods < 1) throw "Replacement requires a positive owner period and future anchor margin";
     for (_ in 0...2) {
       var observation = observe();
-      var profile = Sys.getEnv("MOTIONKIT_REPLACEMENT_PROFILE") == "1";
+      var profile = (#if wasm (null:Null<String>) #else std.process.Environment
+        .variable("MOTIONKIT_REPLACEMENT_PROFILE") #end) == "1";
       if (!observation.trajectoryActive || Int64.compare(observation.activePlanId, Int64.ofInt(0)) == 0) return null;
       // Tags name streamed chunks. Recover the trajectory origin using the
       // chunk's recorded offset, rather than treating every tag as time zero.
@@ -662,7 +663,7 @@ class TrajectoryStream {
       // IDs name submitted chunks, not ExecutionPlan.planId, and may already
       // name an appended successor before the next owner tick selects it.
       if (requireOwnedPublication && chunkStart == null && queuedStart == null) {
-        if (profile) Sys.println("PATH_REPLACEMENT "
+        if (profile) println("PATH_REPLACEMENT "
           + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
             new std.json.JsonField("reason", std.json.JsonValue.Text("unowned-tag")),
             new std.json.JsonField("tag", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTag))),
@@ -686,7 +687,7 @@ class TrajectoryStream {
       if (sourceUntilNs != null && Int64.compare(anchorNs, sourceUntilNs) >= 0) return null;
       var sourceNs = Int64.sub(anchorNs, startNs);
       var localSeconds = Int64.toFloat(sourceNs) * 1e-9;
-      if (profile) Sys.println("PATH_REPLACEMENT "
+      if (profile) println("PATH_REPLACEMENT "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("reason", std.json.JsonValue.Text("source-anchor")),
           new std.json.JsonField("tag", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTag))),

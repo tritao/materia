@@ -12,7 +12,7 @@ class SheetRouterPreview {
 
   /** Writes the standard router's scene to `build/sheet-router.mtrg` (the project uses `router` and `longRouter` directly). */
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/sheet-router/SheetRouter.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -23,6 +23,6 @@ class SheetRouterPreview {
     var output = root + "/machinekit/examples/sheet-router/build";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.write(output + "/sheet-router.mtrg", router()).unwrap();
-    Sys.println("Sheet router scene written to " + output + "/sheet-router.mtrg");
+    println("Sheet router scene written to " + output + "/sheet-router.mtrg");
   }
 }

@@ -11,19 +11,20 @@ class TendingGeometryCache {
   final directory:Null<String>;
   public function new(enabled:Bool) {
     if (enabled) {
-      Sys.println("Reach geometry: checking loaded-code cache identity");
+      println("Reach geometry: checking loaded-code cache identity");
       directory = runtimeDirectory();
     } else directory = null;
   }
 
   static function runtimeDirectory():Null<String> {
-    if (Sys.systemName() != "Linux" || Sys.args().indexOf("--no-geometry-cache") >= 0) return null;
+    if (std.process.Environment.operatingSystem() != Linux
+      || std.process.Environment.arguments().indexOf("--no-geometry-cache") >= 0) return null;
     try {
-      var program = Sys.programPath();
+      var program = std.process.Environment.programPath().toString();
       if (!program.endsWith(".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
       var paths = [
         std.fs.Files.canonical(program).unwrap().toString(),
-        std.fs.Files.canonical(Sys.executablePath()).unwrap().toString()
+        std.fs.Files.canonical(std.process.Environment.executablePath().toString()).unwrap().toString()
       ];
       // Some supported runtimes treat procfs's reported zero size as an empty
       // file. Resolve "self" in this process before the streaming reader starts.
@@ -44,15 +45,15 @@ class TendingGeometryCache {
       paths.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
       // Native hashing avoids copying hundreds of megabytes through the VM.
       var key = contentKey(paths);
-      var root = Sys.getEnv("XDG_CACHE_HOME");
+      var root = std.process.Environment.variable("XDG_CACHE_HOME");
       if (root == null || root.length == 0) {
-        var home = Sys.getEnv("HOME");
+        var home = std.process.Environment.variable("HOME");
         if (home == null || home.length == 0) return null;
         root = home + "/.cache";
       }
       return root + "/materia/tending-geometry-v1/" + key;
     } catch (error:Dynamic) {
-      Sys.println('Reach geometry: disk cache unavailable ($error)');
+      println('Reach geometry: disk cache unavailable ($error)');
       return null;
     }
   }
@@ -88,7 +89,7 @@ class TendingGeometryCache {
         var bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
         for (i in 0...32) if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
         var data = SceneArtifact.decode(bytes);
-        Sys.println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
+        println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
         return {data: data, bytes: bytes};
       } catch (_:Dynamic) {
         // Corrupt/truncated cache entries are disposable; regenerate from source.

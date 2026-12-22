@@ -4,9 +4,9 @@ import materia.tooling.casting.CastingMoldPlanner;
 /** Phase 4 acceptance is a test suite, independent of full artifact export. */
 class MillMoldSuite {
   public static function main():Void {
-    var small = Sys.args().indexOf("--small") >= 0;
+    var small = std.process.Environment.arguments().indexOf("--small") >= 0;
     var frame = MillProject.smallFrame();
-    if (Sys.args().indexOf("--column-plan") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--column-plan") >= 0) {
       MillMoldChecks.columnPlan(frame);
       return;
     }
@@ -14,7 +14,8 @@ class MillMoldSuite {
       : CastingMoldCad.plan(MillMoldSetup.document(frame),
       MillMoldSetup.options(frame));
     var review = CastingMoldCad.review(p);
-    if (!small && Sys.args().indexOf("--assembly-only") < 0) MillMoldChecks.run(frame, p, review);
+    if (!small && std.process.Environment.arguments().indexOf("--assembly-only") < 0) MillMoldChecks.run(frame, p,
+      review);
     var scene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
     scene.presentation = machinekit.tooling.ToolingPresentation.casting(p, scene, review);
     var steps = scene.presentation.procedures[0].steps;
@@ -120,6 +121,6 @@ class MillMoldSuite {
       Std.string(error).indexOf("Missing hardware attachment relationship") >= 0;
     p.hardware.pop();
     if (!rejected) throw "Unclassified hardware received a fallback assembly step";
-    Sys.println("Casting presentation: planner step order and artifact validation passed");
+    println("Casting presentation: planner step order and artifact validation passed");
   }
 }

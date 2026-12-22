@@ -6,6 +6,6 @@ class Main {
     OnnxPolicyTests.run();
     PolicyRuntimeTests.run();
     WalkTests.run();
-    Sys.println("humanoid tests passed");
+    println("humanoid tests passed");
   }
 }

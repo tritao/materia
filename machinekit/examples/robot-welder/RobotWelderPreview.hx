@@ -231,7 +231,7 @@ class RobotWelderChecks {
     ]) if ([for (number in parts) if (number.startsWith(prefix)) number].length == 0)
       throw 'The bill of materials should list $prefix equipment, got $parts';
     var mass = cell.massProperties().mass;
-    Sys.println('robot welder: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
+    println('robot welder: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
   }
 
@@ -315,7 +315,7 @@ class RobotWelderChecks {
     var failed = false;
     try WeldingEquipment.of(open, []) catch (_:Dynamic) failed = true;
     if (!failed) throw "A power source with no work clamp should be refused";
-    Sys.println('robot welder: torch tool grounded on ${grounded.join(", ")}');
+    println('robot welder: torch tool grounded on ${grounded.join(", ")}');
   }
 
   /**
@@ -354,7 +354,7 @@ class RobotWelderChecks {
     var wire = AssemblyFrames.transformVector({x: 0.0,
       y: 0.0, z: 0.0, qx: q[0], qy: q[1], qz: q[2], qw: q[3]}, 0, 0, 1);
     if (!(wire.z < -0.5)) throw 'The seam\'s wire should point down at the plate, got ${wire.z}';
-    Sys.println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
+    println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
       + '${Math.round(process.voltage * 10) / 10} V, ${Math.round(process.travelSpeed * 10000) / 10} mm/s');
   }
 
@@ -439,7 +439,7 @@ class RobotWelderChecks {
     try missing.require() catch (error:Dynamic) text = Std.string(error);
     if (text.indexOf("work/beam") < 0
       || missing.steps.length != 0) throw 'A joint with no seam should stop the mission, naming the members: $text';
-    Sys.println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
+    println('robot welder: the default mission welds ${found.length} seams (${Math.round(expected)} mm) in ${generated.runs.length} runs; '
       + 'air travel ${Math.round(ordered.air)} mm and ${Math.round(ordered.turned * 180 / Math.PI)} degrees of turning against ${Math.round(baseline.air)} mm and ${Math.round(baseline.turned * 180 / Math.PI)} in the order found');
   }
 
@@ -469,7 +469,7 @@ class RobotWelderChecks {
     var scene = SceneArtifact.decode(RobotWelderPreview.postCell());
     if (scene.missions == null
       || scene.missions[0].steps.length != 1) throw "The post cell should carry a mission of one weld";
-    Sys.println('robot welder: post mission welds ${weld.path.length} sides as one step');
+    println('robot welder: post mission welds ${weld.path.length} sides as one step');
   }
 
   /**
@@ -531,7 +531,7 @@ class RobotWelderChecks {
     if (!(flange.z - tcp.z > 150 && flange.z - tcp.z
       < reach)) throw 'The wire tip should hang below the flange, got ${Math.round(flange.z - tcp.z)} mm';
     if (!(tcp.z > WeldingCell.TABLE_TOP - 1)) throw "The wire tip should clear the table at the ready pose";
-    Sys.println('robot welder: wire tip at ${Math.round(tcp.x)}, ${Math.round(tcp.y)}, ${Math.round(tcp.z)} mm, '
+    println('robot welder: wire tip at ${Math.round(tcp.x)}, ${Math.round(tcp.y)}, ${Math.round(tcp.z)} mm, '
       + 'wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)} in the ready pose');
   }
 
@@ -596,7 +596,7 @@ class RobotWelderChecks {
           seed,
           "arm/tool/torch",
           "tcp");
-        Sys.println('chain $chainNumber side $index at $fraction, ${out} mm out: ${found == null ? "UNREACHABLE" : "reached"} (${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}; wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)})');
+        println('chain $chainNumber side $index at $fraction, ${out} mm out: ${found == null ? "UNREACHABLE" : "reached"} (${Math.round(target.x)}, ${Math.round(target.y)}, ${Math.round(target.z)}; wire ${round2(wire.x)}, ${round2(wire.y)}, ${round2(wire.z)})');
       }
       chainNumber++;
     }

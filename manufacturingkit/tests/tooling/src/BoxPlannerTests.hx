@@ -422,6 +422,6 @@ class BoxPlannerTests {
     var pad = padPlan.supportPanels.filter(x -> x.panel.id.endsWith("-north-pad"))[0];
     pad.pose.y = MoldCores.singleBox(padPlan.cores[0].foamEnvelope, padPlan.cores[0].id).y;
     rejects(() -> CastingMoldPlanner.validate(padPlan), "carrier pad overlap rejected by neutral planner");
-    Sys.println('BoxPlannerTests: $assertions assertions passed');
+    println('BoxPlannerTests: $assertions assertions passed');
   }
 }

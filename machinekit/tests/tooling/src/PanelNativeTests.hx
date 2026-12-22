@@ -67,7 +67,7 @@ class PanelNativeTests {
         {width: 220, height: 160, primary: {x: 40, y: 40}, secondary: {x: 140, y: 80}, bolt: {x: 90, y: 110}})
     ];
     for (pair in pairs) {
-      Sys.println("Checking exact panel pair: " + pair.joint.id);
+      println("Checking exact panel pair: " + pair.joint.id);
       for (p in [pair.fixed, pair.moving]) {
         var component = ToolingPanel.fromPlan(p), solid = component.geometry();
         check(solid.valid() && solid.solidCount() == 1, "connected valid panel solid");
@@ -268,6 +268,6 @@ class PanelNativeTests {
       shape.close();
       check(Dxf.write(PanelDrawing.drawing(p)).indexOf("ARC") >= 0, "coupon DXF retains relief arcs");
     }
-    Sys.println('PanelNativeTests: $count assertions passed');
+    println('PanelNativeTests: $count assertions passed');
   }
 }

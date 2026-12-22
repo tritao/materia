@@ -243,6 +243,6 @@ class AnchorCapacityTests {
     insert.holes[1].frame.x -= 0.0001;
     var below = Checks.check(insert).filter(row -> row.rule.indexOf(".spacing.") >= 0);
     check(below.length == 1 && below[0].status == Fail, "a real flange-spacing shortfall still fails");
-    Sys.println('AnchorCapacityTests: $assertions assertions passed');
+    println('AnchorCapacityTests: $assertions assertions passed');
   }
 }

@@ -398,12 +398,12 @@ class DrillTapStudy {
     restored.validate();
     check(restored.components().length == a.components().length, "drill-tap assembly persists");
 
-    Sys.println("Drill-tap Z stack (mm above the table top):");
-    Sys.println('  A axis ${fmt(h)}; swing Op 1 ${fmt(l.op1Swing)}, Op 2 ${fmt(l.op2Swing)}, faceplate ${fmt(l.indexer.rotatingRadius())}');
-    Sys.println('  body top ${fmt(l.bodyTop)}, tailstock top ${fmt(l.tailstockTop)}, stack top ${fmt(l.stackTop)}');
-    Sys.println('  gauge range ${c.noseMin}–${c.noseMax}; cuts need ${fmt(lowest)}–${fmt(highest)}; tool change +${l.toolChangeHeight}');
-    Sys.println('  column ${c.frame.columnHeight}, Z rails ${c.frame.zRailLength}, faceplate at table X ${fmt(l.faceplateX)}, A on slot Y ${l.axisY}');
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    println("Drill-tap Z stack (mm above the table top):");
+    println('  A axis ${fmt(h)}; swing Op 1 ${fmt(l.op1Swing)}, Op 2 ${fmt(l.op2Swing)}, faceplate ${fmt(l.indexer.rotatingRadius())}');
+    println('  body top ${fmt(l.bodyTop)}, tailstock top ${fmt(l.tailstockTop)}, stack top ${fmt(l.stackTop)}');
+    println('  gauge range ${c.noseMin}–${c.noseMax}; cuts need ${fmt(lowest)}–${fmt(highest)}; tool change +${l.toolChangeHeight}');
+    println('  column ${c.frame.columnHeight}, Z rails ${c.frame.zRailLength}, faceplate at table X ${fmt(l.faceplateX)}, A on slot Y ${l.axisY}');
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     var report = {
       status: "DT2 envelope; spindle, turret and drives follow in DT3-DT5", units: "mm",
@@ -449,6 +449,6 @@ class DrillTapStudy {
     std.fs.Files.writeText(dir + "/checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/drill-tap.assembly.json", a.encode()).unwrap();
-    Sys.println('Drill-tap envelope: $assertions assertions, ${reaches.length} tool reaches, $audited continuous envelope pairs passed');
+    println('Drill-tap envelope: $assertions assertions, ${reaches.length} tool reaches, $audited continuous envelope pairs passed');
   }
 }

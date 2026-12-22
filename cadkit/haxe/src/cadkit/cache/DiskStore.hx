@@ -64,13 +64,14 @@ class DiskStore {
   public static function verifying():Bool {
     var forced = verifyOverride;
     if (forced != null) return forced;
-    var value = Sys.getEnv("MATERIA_CACHE_VERIFY");
+    var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_VERIFY") #end);
     return value != null && value != "" && value != "0";
   }
 
   static function fromEnvironment():Null<DiskStore> {
-    if (Sys.getEnv("MATERIA_CACHE") == "off") return null;
-    var directory = Sys.getEnv("MATERIA_CACHE_DIR");
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE") #end) == "off")
+      return null;
+    var directory = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_DIR") #end);
     if (directory == null || directory == "") {
       #if wasm
       // A browser has no user cache directory.
@@ -82,7 +83,7 @@ class DiskStore {
       #end
     }
     var megabytes:Float = defaultCapMegabytes;
-    var text = Sys.getEnv("MATERIA_CACHE_MAX_MB");
+    var text = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_MAX_MB") #end);
     if (text != null && text != "") {
       var parsed = Std.parseFloat(text);
       if (!Math.isNaN(parsed) && parsed >= 0) megabytes = parsed;
@@ -106,13 +107,13 @@ class DiskStore {
     };
     if (stored.length < headerBytes || stored.getInt32(0) != magic
       || stored.getInt32(4) != stored.length - headerBytes) return null;
-    if (Std.int(Sys.time()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
+    if (Std.int(std.time.Clock.unixTime()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
     return stored.sub(headerBytes, stored.length - headerBytes);
   }
 
   /** Temp file, then rename over the destination: whole or absent to every reader. */
   static function publish(path:String, content:Bytes):Bool {
-    var temporary = path + "." + Std.random(1 << 30) + "." + Math.round(Sys.time() * 1000) + ".tmp";
+    var temporary = path + "." + Std.random(1 << 30) + "." + Math.round(std.time.Clock.unixTime() * 1000) + ".tmp";
     switch std.fs.Files.write(temporary, content) {
       case Ok(_):
       case Err(_):

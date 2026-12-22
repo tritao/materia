@@ -127,7 +127,7 @@ class BenchMillChecks {
         values.push(actual * 1000);
       }
       if (Math.abs(values[0] - values[2]) < values[1] * 0.01) throw '$id stiffness must vary with nut station';
-      Sys.println('bench mill ${spec.id} stiffness ends/middle: $values N/m');
+      println('bench mill ${spec.id} stiffness ends/middle: $values N/m');
     }
   }
 

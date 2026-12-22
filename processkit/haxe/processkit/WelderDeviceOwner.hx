@@ -166,7 +166,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
           mutex.release();
           throw error;
         }
-        Sys.sleep(period);
+        std.time.Clock.sleep(period);
       }
     } catch (error:Dynamic) {
       mutex.acquire();
@@ -176,7 +176,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
       mutex.release();
       try device.safe() catch (safeError:Dynamic) {
         var safeDetail = 'safe failed: ${Std.string(safeError)}';
-        Sys.stderr().writeString('WelderDeviceOwner: $safeDetail\n');
+        _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $safeDetail\n');
         mutex.acquire();
         failure = failure == null ? safeDetail : '$failure ($safeDetail)';
         mutex.release();
@@ -184,7 +184,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
     }
     try device.close() catch (closeError:Dynamic) {
       var closeDetail = 'close failed: ${Std.string(closeError)}';
-      Sys.stderr().writeString('WelderDeviceOwner: $closeDetail\n');
+      _ = std.io.Stdio.stderr().writeText('WelderDeviceOwner: $closeDetail\n');
       mutex.acquire();
       failure = failure == null ? closeDetail : '$failure ($closeDetail)';
       inhibit();

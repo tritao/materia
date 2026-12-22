@@ -202,6 +202,6 @@ class InsertManufacturingTests {
     draft.blank = Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity());
     draft.inspections.push(ThreadGauge("fixing"));
     rejects(() -> Codec.references(draft, holes, []), "source threaded hole");
-    Sys.println('InsertManufacturingTests: $assertions assertions passed');
+    println('InsertManufacturingTests: $assertions assertions passed');
   }
 }

@@ -23,11 +23,11 @@ class SketchEditorBenchmark {
   }
 
   static function time(label:String, size:Int, repeats:Int, work:Int->Void):Void {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     for (index in 0...repeats)
       work(index);
-    var each = (Sys.time() - started) * 1000.0 / repeats;
-    Sys.println("editor " + label + " entities=" + size + " ms=" + Math.round(each * 1000) / 1000);
+    var each = (std.time.Clock.unixTime() - started) * 1000.0 / repeats;
+    println("editor " + label + " entities=" + size + " ms=" + Math.round(each * 1000) / 1000);
   }
 
   static function event(x:Float, y:Float, clicks:Int = 1):SketchPointerEvent

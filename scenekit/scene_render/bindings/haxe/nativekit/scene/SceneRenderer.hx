@@ -208,7 +208,7 @@ class SceneRenderer {
   }
 
   function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Ownednkscene_render_plan {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var snapshotValue = snapshot.nativeHandle(), viewValue = view.nativeValue();
     var plan = planOwner;
     if (plan == null) {
@@ -238,7 +238,7 @@ class SceneRenderer {
       checkScene(refreshResult.status, "sceneRenderer.refresh");
       lastUpdateValue = refreshResult.out_update;
     }
-    lastPlanPrepareSeconds = Sys.time() - started;
+    lastPlanPrepareSeconds = std.time.Clock.unixTime() - started;
     return plan;
   }
 

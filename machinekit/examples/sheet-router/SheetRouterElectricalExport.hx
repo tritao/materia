@@ -1,6 +1,6 @@
 import machinekit.component.AssumedCatalogComponent;
 class SheetRouterElectricalExport {
-  static function main():Void run(Sys.args());
+  static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var beds:Array<Dynamic> = [];

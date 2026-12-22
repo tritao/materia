@@ -83,7 +83,7 @@ class MillWayCoverChecks {
     var members:Array<String> = [];
     for (entry in covers) {
       var cover = mill.coverOf(entry.id), plan = cover.plan;
-      Sys.println('${entry.id}: ${plan.row.id}, ${plan.folds} folds, folds to ${r(plan.compressed)} mm in ${r(plan.space)}, reaches ${r(plan.extended)} mm, '
+      println('${entry.id}: ${plan.row.id}, ${plan.folds} folds, folds to ${r(plan.compressed)} mm in ${r(plan.space)}, reaches ${r(plan.extended)} mm, '
         + '${plan.levels} skins, flanges ${r(2 * plan.plateHalf())} x ${r(plan.outerHeight())} mm');
       check(plan.compressed <= plan.space + 1e-9,
         '${entry.id} folds to ${plan.compressed} mm but only ${plan.space} mm is free at the near stop');
@@ -110,11 +110,11 @@ class MillWayCoverChecks {
       "y" => y,
       "z" => z
     ]);
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var report = AssemblyIntegrity.check(mill, {sweepStates: states});
     var related = [for (item in report.errors()) if (mentions(item.message, members)) item];
-    Sys.println('integrity: ${report.errors().length} findings in ${report.statesChecked} states, ${related.length} on the covers, ${Math.round(Sys.time() - started)} s');
-    for (item in related) Sys.println("  " + item.code + ": " + item.message);
+    println('integrity: ${report.errors().length} findings in ${report.statesChecked} states, ${related.length} on the covers, ${Math.round(std.time.Clock.unixTime() - started)} s');
+    for (item in related) println("  " + item.code + ": " + item.message);
     check(related.length == 0,
       "the covers are clear of the whole mill in every state: " + [for (item in related) item.message].join("; "));
     // Freeze the measured covered design's full finding set, including volumes and distances. The default has one design;
@@ -129,13 +129,13 @@ class MillWayCoverChecks {
     check(report.statesChecked == baseline.statesChecked, "the regression baseline checks every requested state");
     check(actual.length == expected.length && added.length == 0 && missing.length == 0,
       "integrity findings changed; added: " + added.join("; ") + "; missing: " + missing.join("; "));
-    Sys.println('integrity baseline: ${expected.length} exact findings unchanged');
+    println('integrity baseline: ${expected.length} exact findings unchanged');
     // The flange screws are derived (the mill's constructor throws without them) and fit: the covers go on after everything they surround.
     var derived = mill.derivedFasteners();
     if (derived == null) throw "The mill derived no fasteners";
     var screws = AssemblyIntegrity.fasteners(mill, {fittedBefore: mill.coverInstallationOrder()});
     var screwFindings = [for (item in screws.errors()) if (mentions(item.message, members)) item];
-    for (item in screwFindings) Sys.println("  " + item.code + ": " + item.message);
+    for (item in screwFindings) println("  " + item.code + ": " + item.message);
     check(screwFindings.length == 0,
       "the cover flange screws fit: " + [for (item in screwFindings) item.message].join("; "));
     var flangeJoints =
@@ -175,6 +175,6 @@ class MillWayCoverChecks {
     check(coverQuantity == covers.length, 'six covers are bought, the BOM has $coverQuantity');
     var wipers = [for (line in lines) if (line.partNumber.startsWith("WIPER-")) line];
     check(wipers.length == 1 && wipers[0].quantity == 24, "24 block end wipers on the twelve guide blocks");
-    Sys.println("mill way covers: six covers fit, reach, sweep clear, bolt on and drain; BOM has the covers and 24 wipers");
+    println("mill way covers: six covers fit, reach, sweep clear, bolt on and drain; BOM has the covers and 24 wipers");
   }
 }

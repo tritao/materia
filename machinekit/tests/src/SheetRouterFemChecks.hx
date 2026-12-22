@@ -29,30 +29,30 @@ class SheetRouterFemChecks {
     try AssemblyFemExport.stepText("no data", "part") catch (_:Dynamic) rejected = true;
     check(rejected, "truncated STEP rejected");
     MillFemChecks.main();
-    Sys.println("Sheet router SR5: " + assertions + " exporter/centreline assertions passed");
+    println("Sheet router SR5: " + assertions + " exporter/centreline assertions passed");
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--export-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--export-only") >= 0) {
       SheetRouterFemExport.main();
       return;
     }
-    if (Sys.args().indexOf("--baseline") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--baseline") >= 0) {
       SheetRouterAxesTests.main();
       return;
     }
-    if (Sys.args().indexOf("--layout") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--layout") >= 0) {
       SheetRouterGuideChecks.main();
       return;
     }
-    if (Sys.args().indexOf("--name") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--name") >= 0) {
       MillFemExport.main();
       return;
     }
-    if (Sys.args().indexOf("--y-loads") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--y-loads") >= 0) {
       SheetRouterFemYLoads.main();
       return;
     }
     checks();
-    if (Sys.args().indexOf("--checks-only") < 0) SheetRouterFemExport.main();
+    if (std.process.Environment.arguments().indexOf("--checks-only") < 0) SheetRouterFemExport.main();
   }
 }

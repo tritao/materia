@@ -375,7 +375,7 @@ class MillCapacityStudy {
         "Preview retains complete spindle: " + id);
     check(decoded.parts.filter(part -> part.id == "carriage" || part.id == "head").length == 0,
       "No duplicate placeholder Z members");
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/capacity";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/capacity";
     std.fs.Files.createDirectory(dir).unwrap();
     var report = {
       status: "packaging study; drives and structural performance not qualified",
@@ -434,6 +434,6 @@ class MillCapacityStudy {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/mill-capacity.assembly.json", a.encode()).unwrap();
     std.fs.Files.write(dir + "/mill-capacity.mtrg", previewBytes).unwrap();
-    Sys.println('Mill capacity: $assertions assertions; $audited continuous envelope pairs passed');
+    println('Mill capacity: $assertions assertions; $audited continuous envelope pairs passed');
   }
 }

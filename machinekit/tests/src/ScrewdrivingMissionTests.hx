@@ -134,7 +134,7 @@ class ScrewdrivingMissionTests {
     });
     check(reusedPrimary.steps.length == 0 && reusedPrimary.diagnostics.hasErrors(),
       "A replacement cannot consume another fastening's primary supply");
-    Sys.println('Screwdriving mission: $count checks passed');
+    println('Screwdriving mission: $count checks passed');
     count = 0;
     var staged = ScrewdrivingMission.generate(found, (fastening) -> {
       var request = job(fastening);
@@ -171,7 +171,7 @@ class ScrewdrivingMissionTests {
     var missingPolicy = ScrewdrivingMission.generate(found, job, null, (_) -> 2);
     check(missingPolicy.steps.length == 0 && missingPolicy.diagnostics.hasErrors(),
       "Missing staged replacement policy produces named generation diagnostics before scene encoding");
-    Sys.println('Screw staged generation: $count checks passed');
+    println('Screw staged generation: $count checks passed');
   }
   static function main():Void run();
 }

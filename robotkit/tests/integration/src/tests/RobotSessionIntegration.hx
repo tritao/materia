@@ -52,7 +52,7 @@ class RobotSessionIntegration {
         () -> safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_FAULT
         || safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "old plan survived controller disconnect");
-      Sys.println("robotd RKD6 minimal-device integration passed");
+      println("robotd RKD6 minimal-device integration passed");
     } catch (error:Dynamic) failure = error;
     first.close();
     second.close();
@@ -152,7 +152,7 @@ class RobotSessionIntegration {
       // Do not poll, wait, or send anything during the silent interval. The
       // controller socket stays open locally while robotd's monotonic timer
       // expires the lease and applies emergency stop.
-      Sys.sleep((timeoutMs + 500) / 1000.0);
+      std.time.Clock.sleep((timeoutMs + 500) / 1000.0);
       if (!controller.isConnected()) throw "silent controller observed a close before lease timeout";
       var closeWaitStart = NativeKit.nk_time_now_ns();
       var closeWaitLimit = Int64.fromFloat(1500000000.0);
@@ -187,7 +187,7 @@ class RobotSessionIntegration {
       waitFor(replacement,
         () -> safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "new lease owner could not explicitly reset the expired safety stop");
-      Sys.println('robotd lease heartbeat and timeout test passed (${timeoutMs}ms)');
+      println('robotd lease heartbeat and timeout test passed (${timeoutMs}ms)');
     } catch (error:Dynamic) failure = error;
     controller.close();
     replacement.close();
@@ -219,7 +219,7 @@ class RobotSessionIntegration {
       waitFor(observer,
         () -> positionOf(observer) != afterClose,
         "denied controller disconnect stopped local behavior");
-      Sys.println("robotd local behavior ownership test passed");
+      println("robotd local behavior ownership test passed");
     } catch (error:Dynamic) failure = error;
     first.close();
     observer.close();
@@ -348,7 +348,7 @@ class RobotSessionIntegration {
           () -> reconnect.latestState != null
           && reconnect.latestState.q.length > 0 && reconnect.latestState.q[0] == 0.25,
           "reconnected controller command did not reach runtime");
-        Sys.println('robotd session test passed: observer=${sessionOf(observer)} '
+        println('robotd session test passed: observer=${sessionOf(observer)} '
           + 'controller=${oldSession} reconnect=${sessionOf(reconnect)}');
       } catch (error:Dynamic) {
         failure = '$stage: $error';
@@ -361,7 +361,7 @@ class RobotSessionIntegration {
     observer.close();
     runtime.dispose();
     if (failure != null) {
-      Sys.println('robotd session test failure: ${Std.string(failure)}');
+      println('robotd session test failure: ${Std.string(failure)}');
       throw failure;
     }
   }

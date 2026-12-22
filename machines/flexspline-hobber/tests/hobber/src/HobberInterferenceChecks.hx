@@ -7,9 +7,10 @@ import gearkit.Involute;
 /** Exact solids, including fixed neighbours and contacts suppressed in the interactive scene. */
 class HobberInterferenceChecks {
   public static function run():Void {
-    var output = Sys.getEnv("HOBBER_INTERFERENCE_EVIDENCE");
+    var output = std.process.Environment.variable("HOBBER_INTERFERENCE_EVIDENCE");
     if (output == null) throw "HOBBER_INTERFERENCE_EVIDENCE required";
-    var reference = Sys.args().indexOf("reference") >= 0, sweep = Sys.args().indexOf("sweep") >= 0;
+    var reference = std.process.Environment.arguments().indexOf("reference") >= 0,
+      sweep = std.process.Environment.arguments().indexOf("sweep") >= 0;
     var machine = reference
       ? new FlexsplineHobber() : new FlexsplineHobber(new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
       4);
@@ -31,7 +32,7 @@ class HobberInterferenceChecks {
       var from = groups.get(j.child), to = groups.get(j.parent);
       for (m in members) if (groups.get(m.id) == from) groups.set(m.id, to);
     }
-    var overlaps:Array<Dynamic> = [], checked = 0, began = Sys.time(), completed = 0, unexpected = 0;
+    var overlaps:Array<Dynamic> = [], checked = 0, began = std.time.Clock.unixTime(), completed = 0, unexpected = 0;
     var samples = [{x: machine.travel[0].initial, y: 0.0, z: 0.0, a: 0.0}];
     var setup = FlexsplineHobberPreview.inspectionState(machine);
     samples.push({
@@ -81,7 +82,7 @@ class HobberInterferenceChecks {
         checked: checked,
         thresholdMm3: 0.001,
         unexpected: unexpected,
-        seconds: Sys.time() - began,
+        seconds: std.time.Clock.unixTime() - began,
         overlaps: overlaps
       })).unwrap();
     try {
@@ -137,7 +138,7 @@ class HobberInterferenceChecks {
               common.close();
               var bb = PosedParts.boxOf(local);
               local.close();
-              Sys.println("HOBBER_SOLID_OVERLAP " + materia.project.CanonicalJson.write({
+              println("HOBBER_SOLID_OVERLAP " + materia.project.CanonicalJson.write({
                 pair: row,
                 workFrameBoundsMm: bb
               }));
@@ -146,11 +147,11 @@ class HobberInterferenceChecks {
         }
         completed++;
         save();
-        Sys.println('HOBBER_INTERFERENCE_PROGRESS samples=$completed/${samples.length} unexpected=$unexpected seconds=${Sys.time()-began}');
-        Sys.stdout().flush();
+        println('HOBBER_INTERFERENCE_PROGRESS samples=$completed/${samples.length} unexpected=$unexpected seconds=${std.time.Clock.unixTime()-began}');
+        _ = std.io.Stdio.stdout().flush();
       }
       save();
-      Sys.println('HOBBER_INTERFERENCE_COMPLETE checked=$checked unexpected=$unexpected seconds=${Sys.time()-began}');
+      println('HOBBER_INTERFERENCE_COMPLETE checked=$checked unexpected=$unexpected seconds=${std.time.Clock.unixTime()-began}');
     } catch (error:Dynamic) {
       cache.close();
       throw error;

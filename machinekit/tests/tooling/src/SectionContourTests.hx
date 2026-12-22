@@ -118,6 +118,6 @@ class SectionContourTests {
       scope.close();
       throw error;
     }
-    Sys.println("SectionContourTests: " + assertions + " assertions passed");
+    println("SectionContourTests: " + assertions + " assertions passed");
   }
 }

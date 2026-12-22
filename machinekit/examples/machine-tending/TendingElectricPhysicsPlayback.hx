@@ -18,8 +18,8 @@ class TendingElectricPhysicsPlayback {
     return output.substr(0, 64);
   }
   public static function main():Void {
-    Sys.println("Electric physics playback: locating inputs");
-    var repo = Sys.getCwd();
+    println("Electric physics playback: locating inputs");
+    var repo = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(repo + "/machinekit/examples/machine-tending").isOk()) {
       var parent =
         ({var _p = std.fs.Path.of(repo.endsWith("/") ? repo.substr(0, repo.length - 1) : repo).parent();
@@ -28,18 +28,18 @@ class TendingElectricPhysicsPlayback {
       if (parent == repo || parent.length == 0) throw "Run playback within the Materia checkout";
       repo = parent;
     }
-    Sys.setCwd(repo);
-    var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
+    std.fs.Files.setWorkingDirectory(repo).unwrap();
+    var clearanceFirst = std.process.Environment.arguments().indexOf("--clearance-first") >= 0;
     var root = "machinekit/examples/machine-tending/build/",
       review:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + (clearanceFirst
         ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap());
     var profileRows:Array<Dynamic> = cast review.runtimeProfiles;
     if (review.modelSimulationReady != true || profileRows == null
       || profileRows.length != 28) throw "Playback requires the passing full electric cycle review";
-    Sys.println("Review loaded; reading geometry");
+    println("Review loaded; reading geometry");
     var armBytes = std.fs.Files.read(root + "electric-simulation-inputs/arm.mtrg").unwrap(),
       toolBytes = std.fs.Files.read(root + "electric-simulation-inputs/tool.mtrg").unwrap();
-    Sys.println("Geometry loaded; checking hashes");
+    println("Geometry loaded; checking hashes");
     if (fileDigest(root + "electric-simulation-inputs/arm.mtrg") != review.provenance.armSha256
       || fileDigest(root + "electric-simulation-inputs/tool.mtrg")
       != review.provenance.toolSha256) throw "Playback geometry differs from reviewed routes";
@@ -48,7 +48,7 @@ class TendingElectricPhysicsPlayback {
       != review.provenance.fixtureSha256) throw "Playback fixtures differ from reviewed geometry";
     var sources:Array<Dynamic> = cast review.sources;
     for (source in sources) {
-      Sys.println("Checking review source: " + source.path);
+      println("Checking review source: " + source.path);
       if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
@@ -61,12 +61,13 @@ class TendingElectricPhysicsPlayback {
     var proposalText = reader.stdoutText();
     var proposal:Dynamic = cadkit.parametric.DocumentCodec.parseJson(proposalText);
     if (fileDigest(proposal.path) != proposal.sha) throw "Placement proposal changed";
-    Sys.println("Input hashes verified; building the physical electric scene");
-    Sys.stdout().flush();
+    println("Input hashes verified; building the physical electric scene");
+    _ = std.io.Stdio.stdout().flush();
     var scene = new TendingElectricSimScene(SceneArtifact.decode(armBytes),
       SceneArtifact.decode(toolBytes),
       review.provenance.toolSha256);
-    var backend = Sys.args().indexOf("--deterministic") >= 0 ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
+    var backend = std.process.Environment.arguments().indexOf("--deterministic") >= 0
+      ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
     var p:Dynamic = proposal.armPlacement;
     var placement:materia.assembly.AssemblyRecord.AssemblyFrame = {
       x: p.x,
@@ -77,23 +78,23 @@ class TendingElectricPhysicsPlayback {
       qz: p.qz,
       qw: p.qw
     };
-    var smoke = Sys.args().indexOf("--withdraw-smoke") >= 0;
-    var placementSmoke = Sys.args().indexOf("--placement-smoke") >= 0;
-    var yawClampCheck = Sys.args().indexOf("--seat-yaw-clamp-check") >= 0;
-    var settlingCheck = Sys.args().indexOf("--seat-settling-check") >= 0 || yawClampCheck;
-    var locatingOffsetCheck = Sys.args().indexOf("--locating-offset-check") >= 0;
+    var smoke = std.process.Environment.arguments().indexOf("--withdraw-smoke") >= 0;
+    var placementSmoke = std.process.Environment.arguments().indexOf("--placement-smoke") >= 0;
+    var yawClampCheck = std.process.Environment.arguments().indexOf("--seat-yaw-clamp-check") >= 0;
+    var settlingCheck = std.process.Environment.arguments().indexOf("--seat-settling-check") >= 0 || yawClampCheck;
+    var locatingOffsetCheck = std.process.Environment.arguments().indexOf("--locating-offset-check") >= 0;
     var pickupSide:Null<String> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--vise-pickup-smoke=")) pickupSide =
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--vise-pickup-smoke=")) pickupSide =
       arg.substr("--vise-pickup-smoke=".length);
     if (pickupSide != null && (!clearanceFirst || ["a",
       "b"].indexOf(pickupSide) < 0)) throw "Vise pickup check requires a clearance-first gripper side";
     var traySide:Null<String> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--tray-placement-smoke=")) traySide =
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--tray-placement-smoke=")) traySide =
       arg.substr("--tray-placement-smoke=".length);
     if (traySide != null && (!clearanceFirst || ["a",
       "b"].indexOf(traySide) < 0)) throw "Tray placement check requires a clearance-first gripper side";
     var locatingSide:Null<String> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--locating-smoke=")) locatingSide =
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--locating-smoke=")) locatingSide =
       arg.substr("--locating-smoke=".length);
     if (locatingOffsetCheck
       && locatingSide == null) throw "The measured-grasp regression requires a locating gripper side";
@@ -162,7 +163,7 @@ class TendingElectricPhysicsPlayback {
       locatingSide != null);
     if (smoke) cell.progressPath = root + "electric-physics-withdrawal-progress.json";
     if (placementSmoke) cell.progressPath = root + "electric-physics-placement-progress.json";
-    var progressOverride = Sys.getEnv("MATERIA_TENDING_PROGRESS_PATH");
+    var progressOverride = std.process.Environment.variable("MATERIA_TENDING_PROGRESS_PATH");
     if (clearanceFirst) cell.progressPath = cell.progressPath.replace(".json", "-clearance-first.json");
     if (progressOverride != null) cell.progressPath = progressOverride;
     var events:Array<Dynamic> = [], passed = false, failure:Null<String> = null, cuts = 0, delivered = 0;
@@ -196,8 +197,8 @@ class TendingElectricPhysicsPlayback {
       }
       if (stable < 10) throw "Arm controller cannot settle at the reviewed start within 0.00001 rad";
       if (settlingCheck) {
-        Sys.println("Physics seat check: free stock settling on the actual vise parallels");
-        Sys.stdout().flush();
+        println("Physics seat check: free stock settling on the actual vise parallels");
+        _ = std.io.Stdio.stdout().flush();
         var selected:Dynamic = profiles.get("vise-load/a");
         var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? {
           x: 0.1, y: 0.0, z: 0.5, qx: 0.0, qy: 0.0, qz: Math.sin(0.00125), qw: Math.cos(0.00125)
@@ -431,8 +432,8 @@ class TendingElectricPhysicsPlayback {
         });
         passed = true;
       } else if (smoke) {
-        Sys.println("Physics withdrawal smoke: actual grasp, then certified withdrawal to park");
-        Sys.stdout().flush();
+        println("Physics withdrawal smoke: actual grasp, then certified withdrawal to park");
+        _ = std.io.Stdio.stdout().flush();
         cell.grasp("a", 0);
         held.set("a", 0);
         route("infeedTray-0-0", "a", true, 0);
@@ -442,8 +443,8 @@ class TendingElectricPhysicsPlayback {
         var plan = TendingCyclePlan.electricBearingBlocks(), placementComplete = false;
         for (operation in plan.operations()) {
           activeOperation = Std.string(operation);
-          Sys.println("Physics operation: " + Std.string(operation));
-          Sys.stdout().flush();
+          println("Physics operation: " + Std.string(operation));
+          _ = std.io.Stdio.stdout().flush();
           switch (operation) {
             case Collect(slot, tool, _, _):
               var selected = side(tool), station = 'infeedTray-${plan.rowOf(slot)}-${plan.columnOf(slot)}';
@@ -524,7 +525,7 @@ class TendingElectricPhysicsPlayback {
     } catch (error:Dynamic) {
       failure = Std.string(error);
       failureStack = std.StackTrace.toString(std.StackTrace.exceptionStack());
-      Sys.println(failureStack);
+      println(failureStack);
       cell.driver.stopAndHold();
     }
     var faultContacts = [for (contact in cell.harness.simulation.robotContacts(cell.runtime)) {
@@ -633,7 +634,7 @@ class TendingElectricPhysicsPlayback {
     std.fs.Files.writeText(root + reportFile,
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     cell.dispose();
-    Sys.println(materia.project.CanonicalJson.write(report));
-    if (!passed) Sys.exit(1);
+    println(materia.project.CanonicalJson.write(report));
+    if (!passed) std.process.Environment.exit(1);
   }
 }

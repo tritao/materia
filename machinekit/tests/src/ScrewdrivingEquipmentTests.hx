@@ -179,7 +179,7 @@ class ScrewdrivingEquipmentTests {
       case _:
         throw "The bridge lost its driver variant";
     }
-    Sys.println('Screwdriving equipment: $count checks passed');
+    println('Screwdriving equipment: $count checks passed');
   }
 }
 

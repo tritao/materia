@@ -26,8 +26,8 @@ class RbkSfuAxisChecks {
     return v;
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
-    if (root == null) root = Sys.getCwd();
+    var root = std.process.Environment.variable("MATERIA_ROOT");
+    if (root == null) root = std.fs.Files.workingDirectory().toString();
     var dir = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var axis = new RbkSfuAxis(), registry = RbkSfuAxis.registry();
@@ -117,7 +117,7 @@ class RbkSfuAxisChecks {
         results.push({travel_mm: travel, a: pair[0], b: pair[1], intersection_mm3: v});
         if (v > 0.001) failures++;
       }
-      if (travel == 0 && Sys.args().indexOf("--export-step") >= 0) {
+      if (travel == 0 && std.process.Environment.arguments().indexOf("--export-step") >= 0) {
         var shapes:Array<Shape> = [];
         for (p in world) shapes.push(p.shape);
         var compound = Shape.compound(shapes);

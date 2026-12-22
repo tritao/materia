@@ -19,7 +19,7 @@ class VallderCatalogAxisChecks {
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT"),
+    var root = std.process.Environment.variable("MATERIA_ROOT"),
       directory = root + "/build/suppliers/vallder/",
       registry = MachineKitComponents.standard();
     var text = std.fs.Files.readText(directory + "recipes.json").unwrap(),

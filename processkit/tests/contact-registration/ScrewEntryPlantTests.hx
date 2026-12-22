@@ -100,7 +100,7 @@ class ScrewEntryPlantTests {
     var plainBore = simulate(cell(0, 0, {u: 0, v: 0, radius: 0.0003, chamfer: 0.0004, depth: null}), spring);
     check(plainBore.phase == Seated && plainBore.searches == 0,
       'a bore without a modelled thread hands over at the CAD plane: ${plainBore.failure}');
-    Sys.println('Screw entry plant, ${summary.join(", ")}');
+    println('Screw entry plant, ${summary.join(", ")}');
   }
 
   static function rejections():Void {
@@ -109,7 +109,7 @@ class ScrewEntryPlantTests {
     try new ScrewEntryController(limits,
       axisU, axisV, 0.04, limits.entryAdvance, admittance(limits, 4000.0)) catch (_:Dynamic) rejected = true;
     check(rejected, "a depth tolerance as large as the entry advance would accept a flat surface as a hole");
-    Sys.println('Screw entry plant: $checks checks passed');
+    println('Screw entry plant: $checks checks passed');
   }
 
   static function round(value:Float):Float return Math.round(value * 100) / 100;

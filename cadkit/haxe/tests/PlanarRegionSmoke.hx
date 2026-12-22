@@ -69,6 +69,6 @@ class PlanarRegionSmoke {
     check(top.isEmpty(), "a plane above the part misses it");
     for (region in [top, gone, whole, inside, band, inset, section]) region.close();
     part.close();
-    Sys.println("Planar region tests passed");
+    println("Planar region tests passed");
   }
 }

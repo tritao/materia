@@ -171,7 +171,7 @@ class SheetRouterNewAxesChecks {
     }, 'undersized shared supply rejected');
     var belt = options();
     reject(() -> fixture(belt, Belt(TimingBeltProfile.GT2, 20, 9)), 'unsupported reducer/belt combination rejected');
-    Sys.println('SR2 servo/steel checks: ' + assertions + ' assertions passed');
+    println('SR2 servo/steel checks: ' + assertions + ' assertions passed');
     return assertions;
   }
 }

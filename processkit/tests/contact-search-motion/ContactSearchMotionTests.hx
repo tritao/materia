@@ -660,7 +660,7 @@ import std.Int64;
     registrationReturnsToStart(true, true);
     sixAxisPreparation();
     resetEpochs();
-    Sys.println('Contact search native motion: $checks assertions passed');
+    println('Contact search native motion: $checks assertions passed');
   }
 
   static function registrationReturnsToStart(neverSettles:Bool = false, explicitReturn:Bool = false):Void {

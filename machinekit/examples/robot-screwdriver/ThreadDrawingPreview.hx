@@ -38,12 +38,12 @@ class ThreadDrawingPreview {
 
   public static function main():Void {
 
-    var directory = Sys.getEnv("MATERIA_DRAWING_OUTPUT_DIR");
+    var directory = std.process.Environment.variable("MATERIA_DRAWING_OUTPUT_DIR");
     if (directory == null) directory = "build/drawing";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (drawing in ThreadDrawingPreview.exports()) {
       std.fs.Files.writeText(directory + "/" + drawing.name, drawing.svg).unwrap();
-      Sys.println('Exported CAD drawing ${drawing.name} (${drawing.svg.length} characters)');
+      println('Exported CAD drawing ${drawing.name} (${drawing.svg.length} characters)');
     }
   }
 }

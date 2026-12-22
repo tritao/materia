@@ -49,6 +49,6 @@ class PressSweepTests {
       runs++;
     }
     if (failures.length > 0) throw "Press sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");
-    Sys.println('press sweep: $runs presses within the gates');
+    println('press sweep: $runs presses within the gates');
   }
 }

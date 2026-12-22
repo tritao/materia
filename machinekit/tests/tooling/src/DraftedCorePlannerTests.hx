@@ -86,6 +86,6 @@ class DraftedCorePlannerTests {
     try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,
       "impossible cross-profile stock splitting fails with the source feature ID");
-    Sys.println("DraftedCorePlannerTests: " + assertions + " assertions passed");
+    println("DraftedCorePlannerTests: " + assertions + " assertions passed");
   }
 }

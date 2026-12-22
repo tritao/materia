@@ -48,7 +48,7 @@ class FixedMeshTests {
     runout();
     centreDistance();
     interference();
-    Sys.println('FixedMeshTests: $assertions assertions passed; rigid limit TE ${f(rigidTe * ARC, 4)}" and backlash error ${f(rigidBacklash * ARC, 4)}", '
+    println('FixedMeshTests: $assertions assertions passed; rigid limit TE ${f(rigidTe * ARC, 4)}" and backlash error ${f(rigidBacklash * ARC, 4)}", '
       + 'self-consistency (by construction) bound ${f(selfBound * 1000, 2)} um, TE ${f(selfTe * ARC, 2)}", backlash ${f(selfBacklash * ARC, 2)}", '
       + 'runout TE / (2 e / r_b) ${f(runoutRatio, 4)}, centre-distance shift / (e sin a / r_b) ${f(radialRatio, 4)}');
   }
@@ -76,7 +76,7 @@ class FixedMeshTests {
       rigidTe = Math.max(rigidTe, r.tePeakToPeak);
       rigidBacklash = Math.max(rigidBacklash, Math.abs(r.backlashMean - analytic));
       if (shift == 0.1)
-        Sys.println('    rigid limit, circular-spline shift 0.1: backlash ${f(r.backlashMeanArcsec(), 3)}" against analytic ${f(analytic * ARC, 3)}", TE ${f(r.tePeakToPeakArcsec(), 4)}"');
+        println('    rigid limit, circular-spline shift 0.1: backlash ${f(r.backlashMeanArcsec(), 3)}" against analytic ${f(analytic * ARC, 3)}", TE ${f(r.tePeakToPeakArcsec(), 4)}"');
     }
   }
 

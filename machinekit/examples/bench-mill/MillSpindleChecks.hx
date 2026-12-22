@@ -168,6 +168,6 @@ class MillSpindleChecks {
     blocked.include("frame", fixed);
     check(MillSpindleIntegrity.checkPayload(blocked, l).hasErrors(),
       "continuous spindle sweep detects obstruction away from zero pose");
-    Sys.println('BT30 spindle package: $assertions assertions passed');
+    println('BT30 spindle package: $assertions assertions passed');
   }
 }

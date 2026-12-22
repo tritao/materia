@@ -308,6 +308,6 @@ class InsertStageTests {
       }]);
     rejects(() -> machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "wrong-stage", 1),
       "Foundation design requires a service-stage insert");
-    Sys.println('InsertStageTests: $assertions assertions passed');
+    println('InsertStageTests: $assertions assertions passed');
   }
 }

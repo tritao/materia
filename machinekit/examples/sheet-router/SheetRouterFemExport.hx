@@ -166,17 +166,17 @@ class SheetRouterFemExport {
     return result;
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--fabrication") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--fabrication") >= 0) {
       SheetRouterFabrication.main();
       return;
     }
-    var root = Sys.getEnv("SHEET_ROUTER_FEM_OUTPUT");
+    var root = std.process.Environment.variable("SHEET_ROUTER_FEM_OUTPUT");
     if (root == null) root = "build/sheet-router-sr6";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
       var result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + Std.int(length));
       var parts:Array<Dynamic> = result.parts, beams:Array<Dynamic> = result.beams;
-      Sys.println("SR5 packet: Y=" + length + "; " + parts.length + " components; " + beams.length + " stock members");
+      println("SR5 packet: Y=" + length + "; " + parts.length + " components; " + beams.length + " stock members");
     }
   }
 }

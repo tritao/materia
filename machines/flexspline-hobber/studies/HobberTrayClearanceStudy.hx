@@ -7,7 +7,7 @@ import machinekit.assembly.PosedParts;
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
 class HobberTrayClearanceStudy {
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {
       var parent = ({var _p = std.fs.Path.of(root).parent();
@@ -86,6 +86,6 @@ class HobberTrayClearanceStudy {
       }),
       "  ")).unwrap();
     if (conflicts.length > 0) throw "Rectangular tray clashes: " + materia.project.CanonicalJson.write(conflicts);
-    Sys.println('Rectangular tray clears machine in $samples sampled states, $exact unique exact pairs.');
+    println('Rectangular tray clears machine in $samples sampled states, $exact unique exact pairs.');
   }
 }

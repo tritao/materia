@@ -40,7 +40,8 @@ class CameraCompatibilityTests {
     var source =
       'Place "gesture" { entity "Parent" #c101 { type = "entity" Transform { position = [10, 0, 0] rotationDegrees = [0, 0, 90] scale = [2, 3, 4] } entity "Child" #c102 { type = "entity" Transform { position = [1, 2, 3] } } } }';
     var host = new BtSceneHost(source,
-      new BtTransformBinding(std.fs.Files.readText(Sys.programPath() + ".descriptors.json").unwrap()));
+      new BtTransformBinding(std.fs.Files.readText(std.process.Environment.programPath().toString()
+      + ".descriptors.json").unwrap()));
     host.select("c102", 0);
     var initial = host.entities()[1];
     camera.frame(initial.x, initial.y, initial.z, 6, 6, 6, 800.0 / 600.0);
@@ -77,7 +78,8 @@ class CameraCompatibilityTests {
     check(host.source == source, "Consumer gesture undo lost exact source");
     host.dispose();
     var localHost = new BtSceneHost(source,
-      new BtTransformBinding(std.fs.Files.readText(Sys.programPath() + ".descriptors.json").unwrap()));
+      new BtTransformBinding(std.fs.Files.readText(std.process.Environment.programPath().toString()
+      + ".descriptors.json").unwrap()));
     localHost.select("c102", 0);
     var localInitial = localHost.entities()[1];
     var basis = GizmoBasis.fromQuaternion(localInitial.qx, localInitial.qy, localInitial.qz, localInitial.qw);
@@ -115,7 +117,7 @@ class CameraCompatibilityTests {
     localHost.cancelPositionPreview(cancelled);
     check(localHost.source == source && localHost.revision == 2, "Local cancellation changed canonical state");
     localHost.dispose();
-    Sys.println("SceneKit translation solver to Documents parent-aware preview/commit/undo compatibility passed");
-    Sys.println("Pinned SceneKit PerspectiveCamera and frozen gizmo ray/projection compatibility passed");
+    println("SceneKit translation solver to Documents parent-aware preview/commit/undo compatibility passed");
+    println("Pinned SceneKit PerspectiveCamera and frozen gizmo ray/projection compatibility passed");
   }
 }

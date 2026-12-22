@@ -195,7 +195,7 @@ class WalkRun {
       }
       if (scenario.report > 0.0 && t >= nextReport) {
         nextReport += scenario.report;
-        Sys.println('t=${round(t, 2)}: x=${round(pose.position[0], 3)} y=${round(pose.position[1], 3)} z=${round(pose.position[2], 3)} '
+        println('t=${round(t, 2)}: x=${round(pose.position[0], 3)} y=${round(pose.position[1], 3)} z=${round(pose.position[2], 3)} '
           + 'tilt=${round(tilt, 3)} v=(${round(local[0], 2)}, ${round(local[1], 2)}) wz=${round(result.samples[result.samples.length - 1].wz, 2)}');
       }
       if (pose.position[2] < 0.35 || tilt > 1.0) {

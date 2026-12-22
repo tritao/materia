@@ -121,6 +121,6 @@ class ScrewEntryTests {
       0.01,
       0.01)) catch (_:Dynamic) rejected = true;
     check(rejected, "The admittance may regulate only the axial contact force");
-    Sys.println('Screw entry control: $checks assertions passed');
+    println('Screw entry control: $checks assertions passed');
   }
 }

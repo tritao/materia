@@ -102,15 +102,17 @@ class HB4ConvergenceProbe {
         1.1,
         0,
         4);
-    var sweep = new HobbingSweep(hob, -28, 28, 0.00005), passes = motion.schedule(grid), began = Sys.time();
-    var output = Sys.getEnv("HB4_PROBE_EVIDENCE");
+    var sweep = new HobbingSweep(hob, -28, 28, 0.00005),
+      passes = motion.schedule(grid),
+      began = std.time.Clock.unixTime();
+    var output = std.process.Environment.variable("HB4_PROBE_EVIDENCE");
     if (output == null) throw "HB4_PROBE_EVIDENCE required";
     var events:Array<JsonValue> = [], previous:Array<Array<RingInterval>> = [];
     function save(event:JsonValue):Void {
       events.push(event);
       std.fs.Files.writeText(output + "/progress.json", Json.print(List(events))).unwrap();
-      Sys.println("HB4_PROBE " + Json.print(event));
-      Sys.stdout().flush();
+      println("HB4_PROBE " + Json.print(event));
+      _ = std.io.Stdio.stdout().flush();
     }
     save(Object(JsonObject.of([
       new JsonField("phase", Text("settings")),
@@ -120,7 +122,7 @@ class HB4ConvergenceProbe {
             Object(JsonObject.of([new JsonField("r", Number(c.r)), new JsonField("z", Number(c.z))]))
         ])),
       new JsonField("threads", Integer(Int64.ofInt(4))),
-      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("pairedDomains", Bool(std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
       new JsonField("sweepToleranceMm", Number(0.00005)),
       new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
       new JsonField("windows", Integer(Int64.ofInt(passes.length))),
@@ -175,14 +177,14 @@ class HB4ConvergenceProbe {
         new JsonField("converged", Bool(true)),
         new JsonField("refinement", Integer(Int64.ofInt(report.refinement))),
         new JsonField("maxArcChangeMm", Number(report.maxArcChange)),
-        new JsonField("seconds", Number(Sys.time() - began))
+        new JsonField("seconds", Number(std.time.Clock.unixTime() - began))
       ])));
     } catch (error:Dynamic) {
       save(Object(JsonObject.of([
         new JsonField("phase", Text("result")),
         new JsonField("converged", Bool(false)),
         new JsonField("error", Text(Std.string(error))),
-        new JsonField("seconds", Number(Sys.time() - began))
+        new JsonField("seconds", Number(std.time.Clock.unixTime() - began))
       ])));
       dispose(stocks, sweep);
       throw error;

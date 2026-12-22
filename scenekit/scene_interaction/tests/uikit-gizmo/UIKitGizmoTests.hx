@@ -68,6 +68,6 @@ class UIKitGizmoTests {
     capture.clear();
     overlay.dispose();
     fonts.dispose();
-    Sys.println("Independent UIKit adapter generation, immutable geometry, hover, resize and capture contract passed");
+    println("Independent UIKit adapter generation, immutable geometry, hover, resize and capture contract passed");
   }
 }

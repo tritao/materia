@@ -162,7 +162,7 @@ class WelderProcessTests {
     runRestartPoint();
     runPrepareTimeout();
     runChannelOutputs();
-    Sys.println('ProcessKit welder tests passed ($assertions assertions)');
+    println('ProcessKit welder tests passed ($assertions assertions)');
     return assertions;
   }
 

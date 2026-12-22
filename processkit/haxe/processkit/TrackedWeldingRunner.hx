@@ -150,7 +150,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     }
     for (segment in plan.segments) if (segment.joint == null)
       throw "Tracked welding requires the CAD joint's two faces and root line";
-    var began = Sys.time(), before = group.numericSolveCount();
+    var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
     var parts = checked.checkedRuns(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration,
       portion -> WeldContactPath.interiorEnds(portion, wireDiameterMeters));
     pendingRuns = [for (part in parts) WeldContactPath.interiorEnds(plan.portion(part.from, part.to),
@@ -162,7 +162,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     planningSeconds = 0.0;
     planningIkSolves = 0;
     beginRun();
-    planningSeconds = Sys.time() - began;
+    planningSeconds = std.time.Clock.unixTime() - began;
     planningIkSolves = group.numericSolveCount() - before;
   }
 
@@ -171,7 +171,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
   function beginRun():Void {
     var plan:WeldPlan = cast pendingRuns.shift();
     runIndex++;
-    var began = Sys.time(), before = group.numericSolveCount();
+    var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
     var selection = checked.checked(plan, positions(), ORIENTATION_POLICY, viewRolls, configuration);
     original = selection.problem;
     problem = selection.problem;
@@ -195,7 +195,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     phase = Preparing;
     waiting = 0.0;
     pendingApproach = program;
-    planningSeconds += Sys.time() - began;
+    planningSeconds += std.time.Clock.unixTime() - began;
     planningIkSolves += group.numericSolveCount() - before;
   }
 
@@ -313,7 +313,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
             var baseProblem = original;
             if (baseProblem == null) throw "Tracked welding lost its original problem";
             var resumed = baseProblem.recovery(process.preparedStart());
-            var began = Sys.time(), before = group.numericSolveCount();
+            var began = std.time.Clock.unixTime(), before = group.numericSolveCount();
             var choice = WeldingPlanRunner.selectProblem(checked.compiler, clearance, resumed, positions(),
               configuration);
             problem = resumed;
@@ -321,7 +321,7 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
             overlapEnd = process.interruptedAt;
             replaceSchedule(resumed, choice.curves);
             pendingApproach = new WeldPathProgram(resumed, choice.curves, channels, process.interruptedAt);
-            planningSeconds += Sys.time() - began;
+            planningSeconds += std.time.Clock.unixTime() - began;
             planningIkSolves += group.numericSolveCount() - before;
             launchApproach();
           } else if (waiting > WeldingPlanRunner.CLEAR_TIMEOUT)

@@ -25,7 +25,7 @@ class PendantCompilerTests {
   }
   /** The shared vector file is read by the Rust tests too; walk up from the working directory to find it. */
   static function vectorPath(name:String = "profiles"):String {
-    var dir = Sys.getCwd();
+    var dir = std.fs.Files.workingDirectory().toString();
     for (_ in 0...8) {
       var path = dir + "/machinekit/operator_link/vectors/" + name + ".txt";
       if (std.fs.Files.metadata(dir + "/machinekit/operator_link").isOk()) return path;
@@ -40,7 +40,7 @@ class PendantCompilerTests {
 
   static function check(name:String, content:String):Void {
     var path = vectorPath(name);
-    if (Sys.getEnv("PENDANT_VECTORS") == "write") std.fs.Files.writeText(path, content).unwrap();
+    if (std.process.Environment.variable("PENDANT_VECTORS") == "write") std.fs.Files.writeText(path, content).unwrap();
     else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
       != content)
       throw 'Compiled output differs from operator_link/vectors/$name.txt; run with PENDANT_VECTORS=write after reviewing:\n'

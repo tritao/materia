@@ -45,9 +45,9 @@ class HB4BoundaryProbe {
   ]));
 
   public static function run():Void {
-    var output = Sys.getEnv("HB4_BOUNDARY_EVIDENCE");
+    var output = std.process.Environment.variable("HB4_BOUNDARY_EVIDENCE");
     if (output == null) throw "HB4_BOUNDARY_EVIDENCE required";
-    var inputPath = Sys.getEnv("HB4_BOUNDARY_INPUT");
+    var inputPath = std.process.Environment.variable("HB4_BOUNDARY_INPUT");
     if (inputPath == null) inputPath = output + "/input.json";
     var raw = Json.parse(std.fs.Files.readText(inputPath).unwrap()).unwrap().asObject();
     if (raw == null) throw "boundary probe input must be a JSON object";
@@ -92,11 +92,11 @@ class HB4BoundaryProbe {
     if (passes.length != input.passes.length) throw "boundary probe pass ids unavailable";
     var stock = RingStock.annulus(grid), sweep = new HobbingSweep(hob, -28, 28, 0.00005), initial = stock.snapshot();
     stock.setThreads(4);
-    var results:Array<JsonValue> = [], previous:Null<RingInterval> = null, began = Sys.time();
+    var results:Array<JsonValue> = [], previous:Null<RingInterval> = null, began = std.time.Clock.unixTime();
     try {
       for (level in 0...6) {
         stock.restore(initial);
-        var poses = 0, step = 0.00005 / (4 * Math.pow(4, level)), started = Sys.time();
+        var poses = 0, step = 0.00005 / (4 * Math.pow(4, level)), started = std.time.Clock.unixTime();
         for (pass in passes) poses += sweep.cutPass(stock, motion.axesAt, pass, step, 0.001);
         var interval:Null<RingInterval> = null;
         for (candidate in stock.circle(0,
@@ -117,7 +117,7 @@ class HB4BoundaryProbe {
           new JsonField("passes", Integer(Int64.ofInt(passes.length))),
           new JsonField("poses", Integer(Int64.ofInt(poses))),
           new JsonField("pathToleranceMm", Number(step)),
-          new JsonField("seconds", Number(Sys.time() - started)),
+          new JsonField("seconds", Number(std.time.Clock.unixTime() - started)),
           new JsonField("interval", intervalJson(interval)),
           new JsonField("maximumEndpointShiftMm",
             previous == null ? Null : Number(Math.max(Math.abs(interval.lo - previous.lo),
@@ -129,14 +129,14 @@ class HB4BoundaryProbe {
         ]));
         results.push(row);
         std.fs.Files.writeText(output + "/levels.json", Json.print(List(results))).unwrap();
-        Sys.println("HB4_BOUNDARY " + Json.print(row));
-        Sys.stdout().flush();
+        println("HB4_BOUNDARY " + Json.print(row));
+        _ = std.io.Stdio.stdout().flush();
         previous = interval;
       }
       std.fs.Files.writeText(output + "/result.json",
         Json.print(Object(JsonObject.of([
           new JsonField("levels", List(results)),
-          new JsonField("seconds", Number(Sys.time() - began)),
+          new JsonField("seconds", Number(std.time.Clock.unixTime() - began)),
           new JsonField("radius", Number(input.radius)),
           new JsonField("z", Number(input.z)),
           new JsonField("threads", Integer(Int64.ofInt(4))),

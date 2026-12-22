@@ -51,8 +51,8 @@ class ScenarioSweepTests {
       runs++;
     }
     if (failures.length > 0) throw "Scenario sweep failures:\n" + failures.join("\n");
-    Sys.println('scenario sweep naturalness (worst of $runs): slide ${r(skate)} m, support margin ${r(margin)} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} m/s3');
-    Sys.println('scenario sweep: $runs layouts, worst belly clearance ${r(worstClearance)} m, plane turn ${r(worstTurn)} rad/s, hand ${r(worstSpeed)} m/s ${r(worstAccel)} m/s2');
+    println('scenario sweep naturalness (worst of $runs): slide ${r(skate)} m, support margin ${r(margin)} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} m/s3');
+    println('scenario sweep: $runs layouts, worst belly clearance ${r(worstClearance)} m, plane turn ${r(worstTurn)} rad/s, hand ${r(worstSpeed)} m/s ${r(worstAccel)} m/s2');
   }
 
   static function r(v:Float):Float return Math.round(v * 100) / 100;

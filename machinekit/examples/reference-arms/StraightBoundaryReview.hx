@@ -17,7 +17,7 @@ class StraightBoundaryReview {
     var configPath = directory + "/clearance-review-config.json";
     var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
     var label = "revised";
-    for (arg in Sys.args()) if (arg.startsWith("--review-label=")) label = arg.substr(15);
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--review-label=")) label = arg.substr(15);
     if (["baseline", "revised"].indexOf(label) < 0) throw "Unknown boundary review label";
     var stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";
@@ -89,8 +89,8 @@ class StraightBoundaryReview {
           samples: samples,
           boundaries: boundaries
         });
-        Sys.println('Hull slice ${scan.id}: ${boundaries.length} clearance transitions');
-        Sys.stdout().flush();
+        println('Hull slice ${scan.id}: ${boundaries.length} clearance transitions');
+        _ = std.io.Stdio.stdout().flush();
       }
     } catch (error:Dynamic) {
       clearance.world.dispose();

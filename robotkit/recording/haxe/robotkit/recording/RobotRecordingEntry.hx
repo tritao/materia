@@ -31,7 +31,7 @@ class RobotRecordingEntry {
     this.sourceTimestampNs = sourceTimestampNs == null ? Int64.ofInt(0) : sourceTimestampNs;
     this.sourceClockId = sourceClockId;
     this.recordingTimestampNs = recordingTimestampNs
-      == null ? Int64.fromFloat(Sys.time() * 1000000000.0) : recordingTimestampNs;
+      == null ? Int64.fromFloat(std.time.Clock.unixTime() * 1000000000.0) : recordingTimestampNs;
     this.schemaVersion = schemaVersion;
   }
 }

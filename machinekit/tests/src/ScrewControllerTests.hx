@@ -381,14 +381,14 @@ class ScrewControllerTests {
     var script = new ScriptedTighteningController(), stream = new OpenProtocolStream();
     var failure:Dynamic = null;
     try {
-      var deadline = Sys.time() + 3;
-      while (accepted.length == 0 && Sys.time() < deadline) {
+      var deadline = std.time.Clock.unixTime() + 3;
+      while (accepted.length == 0 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
         runtime.events.wait(0.001);
       }
       check(accepted.length == 1, "TCP scripted controller accepted");
       var stage = 0;
-      while (stage < 4 && Sys.time() < deadline) {
+      while (stage < 4 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
         var bytes = TransportInterop.receive(accepted[0], 2048);
         if (bytes.length > 0) stream.feed(bytes);
@@ -402,7 +402,7 @@ class ScrewControllerTests {
           TransportInterop.send(accepted[0], Bytes.view(reply, 0, 5));
           TransportInterop.send(accepted[0], Bytes.view(reply, 5, reply.length - 5));
         }
-        client.poll(Sys.time());
+        client.poll(std.time.Clock.unixTime());
         if (client.fault != null) throw client.fault;
         if (stage == 0 && client.initialized) {
           client.selectProgram(7);
@@ -424,7 +424,7 @@ class ScrewControllerTests {
       }
       check(stage == 4, "TCP handshake, selection, enable and result finish before deadline");
       client.safe();
-      while (!client.safeAcknowledged() && Sys.time() < deadline) {
+      while (!client.safeAcknowledged() && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
         var bytes = TransportInterop.receive(accepted[0], 2048);
         if (bytes.length > 0) stream.feed(bytes);
@@ -434,7 +434,7 @@ class ScrewControllerTests {
           script.send(frame.bytes);
         }
         while (script.replies.length > 0) TransportInterop.send(accepted[0], script.receive());
-        client.poll(Sys.time());
+        client.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       check(client.safeAcknowledged(), "TCP disable acknowledged after result");

@@ -226,6 +226,6 @@ class LaserSeamTests {
     rejected = false;
     try tracker.receive(future, 1.16) catch (_:Dynamic) rejected = true;
     check(rejected, "Undelivered future observations cannot guide the arm");
-    Sys.println('Laser seam estimation and capture clocks: $checks checks passed');
+    println('Laser seam estimation and capture clocks: $checks checks passed');
   }
 }

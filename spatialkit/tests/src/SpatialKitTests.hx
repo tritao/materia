@@ -37,7 +37,7 @@ class SpatialKitTests {
     testTransform3();
     testLengthUnit();
     testScalarUnits();
-    Sys.println('SpatialKit tests passed ($assertions assertions)');
+    println('SpatialKit tests passed ($assertions assertions)');
   }
 
   static function testVec2():Void {

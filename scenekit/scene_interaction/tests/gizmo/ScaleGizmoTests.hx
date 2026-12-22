@@ -78,6 +78,6 @@ class ScaleGizmoTests {
     }
     check(new ScaleGizmo(camera, new Vec3(1000, 1000, 1000), GizmoBasis.world()).shapes().length == 0,
       "Clipped scale was pickable");
-    Sys.println("Scale draw/pick, oriented factors, snapping, zoom, invalid proposals and frozen lifecycle passed");
+    println("Scale draw/pick, oriented factors, snapping, zoom, invalid proposals and frozen lifecycle passed");
   }
 }

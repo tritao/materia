@@ -38,8 +38,8 @@ class SheetRouterChecks {
         var volume = common.volume();
         common.close();
         placed.close();
-        Sys.println("SR3 tooth sweep " + step + ": " + volume + " mm3");
-        Sys.stdout().flush();
+        println("SR3 tooth sweep " + step + ": " + volume + " mm3");
+        _ = std.io.Stdio.stdout().flush();
         check(volume < 0.05, "helical tooth clearance over one pitch: " + volume);
       }
       pinion.close();
@@ -61,8 +61,8 @@ class SheetRouterChecks {
     short.close();
     segmented.close();
     for (length in [2600.0, 3150.0]) {
-      Sys.println('SR3 building ' + length);
-      Sys.stdout().flush();
+      println('SR3 building ' + length);
+      _ = std.io.Stdio.stdout().flush();
       var machine = new SheetRouter(new SheetRouterSpec(length));
       machine.check().throwIfErrors();
       check(machine.component('blockYLeftRear') != null && machine.component('blockYRightRear') != null,
@@ -125,9 +125,9 @@ class SheetRouterChecks {
           part.close();
         }
       }
-      Sys.println('SR3 layout verified ' + length);
-      Sys.stdout().flush();
-      if (Sys.args().indexOf("--layout-only") >= 0) continue;
+      println('SR3 layout verified ' + length);
+      _ = std.io.Stdio.stdout().flush();
+      if (std.process.Environment.arguments().indexOf("--layout-only") >= 0) continue;
       var scene = AssemblyPreview.scene(machine, 'sheet-router-$length', 256);
       var compiled = scene.assemblyDefinition;
       if (compiled == null) throw "Sheet router has no compiled assembly";
@@ -135,17 +135,17 @@ class SheetRouterChecks {
         cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),
         scene.assemblyState).model;
       check(model.validate().length == 0, "full physical model validates");
-      Sys.println('SR3 scene compiled ' + length);
-      Sys.stdout().flush();
-      if (Sys.args().indexOf("--skip-clearance") < 0) {
+      println('SR3 scene compiled ' + length);
+      _ = std.io.Stdio.stdout().flush();
+      if (std.process.Environment.arguments().indexOf("--skip-clearance") < 0) {
         var clearance = new GantryClearanceChecks(machine,
           compiled,
           [{a: "shoeLiftCylinder", b: "shoeLiftRod"}, {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"}]);
         try {
           for (q in samples) {
-            if (Sys.getEnv("MACHINEKIT_PREVIEW_TRACE") == "1") {
-              Sys.println("SR3 clearance " + length + " " + q.join(","));
-              Sys.stdout().flush();
+            if (std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") == "1") {
+              println("SR3 clearance " + length + " " + q.join(","));
+              _ = std.io.Stdio.stdout().flush();
             }
             state.setJoint('x', q[0]);
             state.setJoint('y', q[1]);
@@ -163,13 +163,13 @@ class SheetRouterChecks {
       var mass = machine.massProperties(state);
       check(mass.mass > 0 && Math.isFinite(mass.mass), 'finite assembly mass');
       check(machine.billOfMaterials().lines().length > 50, 'complete assembly BOM');
-      Sys.println('SR3 '
+      println('SR3 '
         + length + ' mass ' + mass.mass + ' kg, BOM ' + machine.billOfMaterials().lines().length + ' lines');
     }
-    Sys.println('Sheet router SR3: ' + assertions + ' assertions passed');
+    println('Sheet router SR3: ' + assertions + ' assertions passed');
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--mesh-only") >= 0) mesh();
+    if (std.process.Environment.arguments().indexOf("--mesh-only") >= 0) mesh();
     else run();
   }
 }

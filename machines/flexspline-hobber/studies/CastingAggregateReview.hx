@@ -41,7 +41,7 @@ class CastingAggregateReview {
     }
     var summary:Array<Dynamic> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
     for (entry in entries) if (only == null || entry.id == only) {
-      Sys.println("START aggregate source " + entry.id);
+      println("START aggregate source " + entry.id);
       var plan = CastingMoldCad.plan(entry.document, entry.options),
         spec = CastingShopRecipe.process(plan.document.recipe,
           "aggregate-source-review");
@@ -73,7 +73,7 @@ class CastingAggregateReview {
         validation: report.validation
       });
       if (entry.id == "base") aft(plan, frame, dir);
-      Sys.println("DONE aggregate source " + entry.id + ": " + report.failures.length + " failing locations");
+      println("DONE aggregate source " + entry.id + ": " + report.failures.length + " failing locations");
     }
     std.fs.Files.writeText(out + "/summary.json", ToolingCodec.canonical(summary) + "\n").unwrap();
     std.fs.Files.writeText(out + "/aggregate-groups.csv",

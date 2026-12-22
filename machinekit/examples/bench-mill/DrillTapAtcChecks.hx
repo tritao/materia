@@ -178,9 +178,9 @@ class DrillTapAtcChecks {
       check(state.joint("turret/swing") == 0 && state.joint("zAxis/z") == exchange,
         "The change ends parked at the exchange height");
       timings.push({tool: next, seconds: total, toolToToolSeconds: toolToTool});
-      Sys.println('Tool change to $next: ${Math.round(total * 100) / 100} s with spindle stop, ${Math.round(toolToTool * 100) / 100} s tool to tool');
+      println('Tool change to $next: ${Math.round(total * 100) / 100} s with spindle stop, ${Math.round(toolToTool * 100) / 100} s tool to tool');
     }
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/atc.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT5 turret envelope and sequence; swing cam, actuators and sensors not qualified",
@@ -193,6 +193,6 @@ class DrillTapAtcChecks {
       interlocksRejected: rejected,
       assertions: assertions
     }), "  ")).unwrap();
-    Sys.println('Drill-tap turret: $assertions assertions, $rejected interlock rejections');
+    println('Drill-tap turret: $assertions assertions, $rejected interlock rejections');
   }
 }

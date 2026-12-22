@@ -192,7 +192,7 @@ class OutboundScheduler {
         countDrop(slot.family);
         if (!oversizeLogged.exists(key)) {
           oversizeLogged.set(key, true);
-          Sys.println('robotd: oversized outbound ${slot.family} frame $key ($frameBytes bytes) dropped');
+          println('robotd: oversized outbound ${slot.family} frame $key ($frameBytes bytes) dropped');
         }
         slots.remove(key);
         keys.splice(nextKey, 1);
@@ -242,7 +242,7 @@ class OutboundScheduler {
       parts.push('sequence_resets=${sequenceResets - loggedSequenceResets}');
       loggedSequenceResets = sequenceResets;
     }
-    if (parts.length > 0) Sys.println('robotd: session $sessionId outbound ' + parts.join(' '));
+    if (parts.length > 0) println('robotd: session $sessionId outbound ' + parts.join(' '));
   }
 
   function countDrop(family:OutboundFamily):Void {

@@ -22,7 +22,8 @@ class MillMachiningChecks {
     check(rejected, message);
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/mill";
+    var root = std.process.Environment.variable("MATERIA_ROOT"),
+      dir = root + "/machinekit/examples/bench-mill/build/mill";
     std.fs.Files.createDirectory(dir).unwrap();
     for (id in ["small", "large"]) {
       var bytes = id == "small" ? MillProject.small() : MillProject.large();
@@ -90,7 +91,7 @@ class MillMachiningChecks {
       var tipMin = noseMin - toolLength * 1000, tipMax = noseMax - toolLength * 1000;
       check(tipMin <= 176 + 1e-6, id + " tool reaches workpiece seat");
       check(tipMax >= 196 + 5, id + " tool retracts at least 5 mm above blank");
-      Sys.println(id + " height audit (mm): table datum=" + body.z + ", stock seat=" + (blank.z - body.z)
+      println(id + " height audit (mm): table datum=" + body.z + ", stock seat=" + (blank.z - body.z)
         + ", stock top=" + (stock.z + 20 - body.z) + ", gauge/table=" + noseMin + ".." + noseMax + ", tool length="
         + (toolLength * 1000) + ", tip/table=" + tipMin + ".." + tipMax + ", top clearance=" + (tipMax - 196));
       var machineLow = Math.POSITIVE_INFINITY, machineHigh = Math.NEGATIVE_INFINITY;
@@ -110,9 +111,9 @@ class MillMachiningChecks {
         machineHigh = Math.max(machineHigh, high);
       }
       for (partId in ["workholding/body",
-        "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) Sys.println(id
+        "workholding/plate", "workholding/vise", "workholding/positive-hard-jaw"]) println(id
         + " " + partId + " mesh Z/table: " + [for (v in partBounds.get(partId)) v - body.z]);
-      Sys.println(id
+      println(id
         + " machine mesh Z=" + machineLow + ".." + machineHigh + ", default-pose height=" + (machineHigh - machineLow));
       var adapterBounds = partBounds.get("workholding/body"), plateBounds = partBounds.get("workholding/plate");
       check(Math.abs(adapterBounds[0] - body.z) < 0.01 && Math.abs(adapterBounds[1] - body.z - 20) < 0.01,
@@ -164,8 +165,8 @@ class MillMachiningChecks {
       }
       check(moves > 10, id + " has actual cutting motion");
       std.fs.Files.write(dir + "/" + id + ".mtrg", bytes).unwrap();
-      Sys.println(id + " bearing-block mission: " + moves + " moves, correct datums and travel");
+      println(id + " bearing-block mission: " + moves + " moves, correct datums and travel");
     }
-    Sys.println("Mill machining missions: " + checks + " checks passed");
+    println("Mill machining missions: " + checks + " checks passed");
   }
 }

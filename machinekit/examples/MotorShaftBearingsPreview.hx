@@ -139,5 +139,5 @@ function main():Void {
       && occurrence.definition == "bearingA-shields") shared = true;
     if (!attached || !shared) throw 'Bearing shield "$shieldId" does not share its geometry';
   }
-  Sys.println('Generated ${scene.parts.length} preview regions');
+  println('Generated ${scene.parts.length} preview regions');
 }

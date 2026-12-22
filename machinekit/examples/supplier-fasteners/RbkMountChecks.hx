@@ -31,12 +31,12 @@ class RbkMountChecks {
     return placed;
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
-    if (root == null) root = Sys.getCwd();
+    var root = std.process.Environment.variable("MATERIA_ROOT");
+    if (root == null) root = std.fs.Files.workingDirectory().toString();
     var dir = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var registry = MachineKitComponents.defaultRegistry();
-    var persistenceOnly = Sys.args().indexOf("--persistence-only") >= 0;
+    var persistenceOnly = std.process.Environment.arguments().indexOf("--persistence-only") >= 0;
     check(registry.has(MotorMount.recipeType().id), "Motor-mount recipe is registered");
     var report:Array<Dynamic> = [], assembly = new MachineAssembly(), failures = 0, index = 0;
     for (model in MotorMount.rbkModels()) {

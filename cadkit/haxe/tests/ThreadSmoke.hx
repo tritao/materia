@@ -162,6 +162,6 @@ class ThreadSmoke {
       spec,
       5) catch (_:Dynamic) rejected = true;
     check(rejected, "counterbored tapped hole rejected");
-    Sys.println("Named thread tests passed");
+    println("Named thread tests passed");
   }
 }

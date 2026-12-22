@@ -20,7 +20,7 @@ class ExportLocalMotors {
     }
   }
   public static function main():Void {
-    var path = Sys.getEnv("LOCAL_MOTOR_CATALOG_OUTPUT");
+    var path = std.process.Environment.variable("LOCAL_MOTOR_CATALOG_OUTPUT");
     if (path == null) throw "Set LOCAL_MOTOR_CATALOG_OUTPUT to the snapshot JSON path";
     var baseline = new Bt30SpindleMotor();
     var rows:Array<Dynamic> = [];
@@ -50,13 +50,13 @@ class ExportLocalMotors {
       motors: rows
     }),
       "  ") + "\n";
-    if (Sys.getEnv("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
+    if (std.process.Environment.variable("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
       // Compare values rather than object-field serialization order.
       if (!std.fs.Files.metadata(path).isOk() || materia.project.CanonicalJson
         .write(cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap()))
         != materia.project.CanonicalJson.write(cadkit.parametric.DocumentCodec.parseJson(text)))
         throw "Local motor snapshot is stale; regenerate it from MachineKit";
     } else std.fs.Files.writeText(path, text).unwrap();
-    Sys.println('Exported ${rows.length} local motor models and BT30 reference');
+    println('Exported ${rows.length} local motor models and BT30 reference');
   }
 }

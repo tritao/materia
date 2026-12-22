@@ -381,6 +381,6 @@ class FasteningTests {
     var motorFastenings = nema.fastenings().require();
     check(motorFastenings.length == 4, "NEMA has four M3 fastenings");
     for (fastening in motorFastenings) near(fastening.engagementLength, 4);
-    Sys.println('Fastenings: $assertions assertions passed');
+    println('Fastenings: $assertions assertions passed');
   }
 }

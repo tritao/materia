@@ -43,6 +43,6 @@ class TwoHandSweepTests {
       runs++;
     }
     if (failures.length > 0) throw "Two-hand sweep failures:\n" + failures.join("\n") + "\n" + report.join("\n");
-    Sys.println('two-hand sweep: $runs layouts within the gates');
+    println('two-hand sweep: $runs layouts within the gates');
   }
 }

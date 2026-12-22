@@ -35,10 +35,10 @@ class HobberMoldPreview {
   }
 
   public static function main():Void {
-    var casting:HobberMoldCasting = Sys.args().indexOf("--column")
+    var casting:HobberMoldCasting = std.process.Environment.arguments().indexOf("--column")
       >= 0 ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
     var foundation = foundation(casting);
-    var document = HobberMoldSetup.document(foundation, casting), cwd = Sys.getCwd();
+    var document = HobberMoldSetup.document(foundation, casting), cwd = std.fs.Files.workingDirectory().toString();
     var root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machines/flexspline-hobber" : cwd;
     CastingShopExport.write(document,
       HobberMoldSetup.options(document.input),

@@ -31,7 +31,7 @@ class RingMetrologyTests {
     check(report.thickness.length == 100 && report.profiles.length == 200 && report.helices.length == 200,
       "shared report has all traces");
     stock.dispose();
-    Sys.println('RingMetrologyTests: $assertions assertions passed');
+    println('RingMetrologyTests: $assertions assertions passed');
   }
   /** Actual full-profile/reference-face rake sweep; expensive acceptance mode.
       Source spacing resolves 150 profile samples and 5*b/cutoff axial samples.
@@ -42,9 +42,9 @@ class RingMetrologyTests {
     var grid = new RingGrid(lo, hi, -0.02, 8.02, (hi - lo) / 185, 0.04);
     var stock = RingStock.annulus(grid);
     stock.setThreads(8);
-    Sys.println("RING_METROLOGY_SETTINGS " + Json.print(Object(JsonObject.of([
+    println("RING_METROLOGY_SETTINGS " + Json.print(Object(JsonObject.of([
       new JsonField("threads", Integer(Int64.ofInt(8))),
-      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("pairedDomains", Bool(std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
       new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
       new JsonField("sweepToleranceMm", Number(0.00005)),
       new JsonField("radialStepMm", Number((hi - lo) / 185)),
@@ -53,7 +53,7 @@ class RingMetrologyTests {
     ]))));
     var hob = new HobDesign(ConjugateRack.of(p), 1, 32, 12);
     var job = new IdealHobbingJob(spec, hob, 3000, 1.1, 0, 4);
-    var sweep = new HobbingSweep(hob, -28, 28, 0.00005), began = Sys.time();
+    var sweep = new HobbingSweep(hob, -28, 28, 0.00005), began = std.time.Clock.unixTime();
     var cfg = new GearInspection(spec, lo + 0.015 * (hi - lo), null, 4, 4, hi - 0.015 * (hi - lo));
     var cross = InspectionRingStock.create(grid, cfg);
     if (cross == null) {
@@ -64,14 +64,14 @@ class RingMetrologyTests {
     stock.dispose();
     var ends = new FaceEndpointStock(cross, cross.stocks, grid, spec.faceWidth);
     for (part in ends.stocks) part.setThreads(8);
-    var output = Sys.getEnv("HB4_EVIDENCE");
+    var output = std.process.Environment.variable("HB4_EVIDENCE");
     if (output == null) output = "build/flexspline-hb4-accelerated";
     var comparisons:Array<JsonValue> = [];
     var convergence = sweep.cutMany(ends.stocks,
       job.axesAt, job.schedule(grid), 5, 0.001, function(event:Dynamic):Void {
         var encoded = @:privateAccess HB4ConvergenceProbe.sweepEventJson(event);
-        Sys.println("RING_SWEEP_PROGRESS " + Json.print(encoded));
-        Sys.stdout().flush();
+        println("RING_SWEEP_PROGRESS " + Json.print(encoded));
+        _ = std.io.Stdio.stdout().flush();
         if (event.phase == "comparison") {
           comparisons.push(encoded);
           std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
@@ -83,13 +83,13 @@ class RingMetrologyTests {
       "reference physically samples both face ends");
     std.fs.Files.writeText(output + "/result.json",
       Json.print(Object(JsonObject.of([new JsonField("threads", Integer(Int64.ofInt(8))),
-      new JsonField("pairedDomains", Bool(Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
+      new JsonField("pairedDomains", Bool(std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS") == "1")),
       new JsonField("maxRefinements", Integer(Int64.ofInt(5))),
       new JsonField("sweepToleranceMm", Number(0.00005)),
       new JsonField("pathToleranceMm", Number(0.00005 / (4 * Math.pow(4, convergence.refinement)))),
       new JsonField("convergenceMm", Number(convergence.maxArcChange)),
       new JsonField("refinement", Integer(Int64.ofInt(convergence.refinement))),
-      new JsonField("wallSeconds", Number(Sys.time() - began)),
+      new JsonField("wallSeconds", Number(std.time.Clock.unixTime() - began)),
       new JsonField("grades",
       List([for (k in Iso1328.parameters) {
         var g = report.grades.get(k);
@@ -107,19 +107,22 @@ class RingMetrologyTests {
         .unwrap();
     for (k in Iso1328.parameters) {
       var grade = report.grades.get(k);
-      Sys.println('$k: ${report.value(k)} um, extrapolated grade $grade');
+      println('$k: ${report.value(k)} um, extrapolated grade $grade');
       check(grade != null && grade <= 3, 'reference $k must reach extrapolated grade <=3');
     }
     check(report.overallGrade != null && report.overallGrade <= 3, "reference overall extrapolated grade <=3");
     check(report.isoClass == null && report.extrapolation.length > 0, "module 0.3 cannot be ISO-certified");
-    Sys.println('reference threads=8 sweep_tolerance_mm=0.00005 path_tolerance_mm=${0.00005/(4*Math.pow(4,convergence.refinement))} convergence_mm=${convergence.maxArcChange} time_s=${Sys.time()-began} warnings=${report.warnings}');
+    println('reference threads=8 sweep_tolerance_mm=0.00005 path_tolerance_mm=${0.00005/(4*Math.pow(4,convergence.refinement))} convergence_mm=${convergence.maxArcChange} time_s=${std.time.Clock.unixTime()-began} warnings=${report.warnings}');
     sweep.dispose();
     for (part in ends.stocks) part.dispose();
   }
   public static function main():Void {
-    if (Sys.args().length > 0 && Sys.args()[0] == "boundary-probe") HB4BoundaryProbe.run();
-    else if (Sys.args().length > 0 && Sys.args()[0] == "convergence-probe") HB4ConvergenceProbe.run();
-    else if (Sys.args().length > 0 && Sys.args()[0] == "reference") reference();
+    if (std.process.Environment.arguments().length > 0
+      && std.process.Environment.arguments()[0] == "boundary-probe") HB4BoundaryProbe.run();
+    else if (std.process.Environment.arguments().length > 0
+      && std.process.Environment.arguments()[0] == "convergence-probe") HB4ConvergenceProbe.run();
+    else if (std.process.Environment.arguments().length > 0
+      && std.process.Environment.arguments()[0] == "reference") reference();
     else run();
   }
 }

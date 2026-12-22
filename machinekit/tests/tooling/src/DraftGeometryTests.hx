@@ -142,6 +142,6 @@ class DraftGeometryTests {
         "empty subtraction operands do not invent material in a region union");
       return remainder;
     }).close();
-    Sys.println("DraftGeometryTests: " + assertions + " assertions passed");
+    println("DraftGeometryTests: " + assertions + " assertions passed");
   }
 }

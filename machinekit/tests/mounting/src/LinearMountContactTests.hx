@@ -54,7 +54,7 @@ class LinearMountContactTests {
       parts.push(p);
       return p;
     }
-    var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
+    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var bolts:Array<Dynamic> = [], contacts:Array<Dynamic> = [];
     var minimumClearance = 1e30;
@@ -248,6 +248,6 @@ class LinearMountContactTests {
       throw error;
     }
     for (p in parts) p.close();
-    Sys.println('LinearMountContactTests: $count assertions passed; minimum pinion/receiver clearance $minimumClearance mm');
+    println('LinearMountContactTests: $count assertions passed; minimum pinion/receiver clearance $minimumClearance mm');
   }
 }

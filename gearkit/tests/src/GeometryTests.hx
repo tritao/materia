@@ -224,6 +224,6 @@ class GeometryTests {
       new GearSpec(0.3,
         200, 8, new Involute(alpha), false, 0, null, null, new GearEvaluationRange(29.9, 30.1, 0, 9)).evaluationRange();
     }, "evaluation window");
-    Sys.println('GeometryTests: $assertions assertions passed; rack error $rackError mm; re-envelope error $envelopeError mm');
+    println('GeometryTests: $assertions assertions passed; rack error $rackError mm; re-envelope error $envelopeError mm');
   }
 }

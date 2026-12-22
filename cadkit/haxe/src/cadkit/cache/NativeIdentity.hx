@@ -50,7 +50,7 @@ class NativeIdentity {
   }
 
   static function off(reason:String):Null<String> {
-    Sys.stderr().writeString("kernel cache off: no native identity (" + reason + ")\n");
+    _ = std.io.Stdio.stderr().writeText("kernel cache off: no native identity (" + reason + ")\n");
     return null;
   }
 }

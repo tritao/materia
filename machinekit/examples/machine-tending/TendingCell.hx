@@ -351,6 +351,6 @@ class TendingMissionChecks {
       if (ready <= complete || door <= ready || unclamp <= door || unclamped <= unclamp || pick <= unclamped)
         throw 'Tending cycle $cycle must wait for CNC completion, standstill and open door, then unclamp before picking';
     }
-    Sys.println('Tending cell mission: ${mission.steps.length} steps, four unattended cycles');
+    println('Tending cell mission: ${mission.steps.length} steps, four unattended cycles');
   }
 }

@@ -29,7 +29,7 @@ class HzMotionChecks {
     check(HzMotionCatalog.coverage().length == 135, "Full six-family coverage index retained");
     for (model in HzMotionCatalog.models()) {
       var kind = HzMotionCatalog.get(model).kind, component = HzMotionParts.of(model);
-      Sys.println('Checking $model ($kind)');
+      println('Checking $model ($kind)');
       var p = component.geometry();
       check(p.valid(), 'Valid drawing solid: $model');
       check(p.solidCount() == 1, 'One connected purchased component: $model');
@@ -149,6 +149,6 @@ class HzMotionChecks {
       status: "Housing and bearing from the STEP; the DIN 471 ring is its own part, installed in the groove"
     });
     HzMotionAxis.checkAndWrite(rows);
-    Sys.println("HZMotion catalog geometry, compatibility and drive-stack checks passed");
+    println("HZMotion catalog geometry, compatibility and drive-stack checks passed");
   }
 }

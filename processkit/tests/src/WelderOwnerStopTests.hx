@@ -65,8 +65,8 @@ class WelderOwnerStopTests {
       time += 0.005;
       return time;
     }, 0.002);
-    var deadline = Sys.time() + 2.0;
-    while (device.closeCalls == 0 && Sys.time() < deadline) Sys.sleep(0.005);
+    var deadline = std.time.Clock.unixTime() + 2.0;
+    while (device.closeCalls == 0 && std.time.Clock.unixTime() < deadline) std.time.Clock.sleep(0.005);
     owner.close();
     var detail = owner.faultDetail();
     if (detail == null) throw "WelderOwnerStopTests: faultDetail must be populated when poll/safe/close fail";
@@ -82,8 +82,8 @@ class WelderOwnerStopTests {
       closeTime += 0.005;
       return closeTime;
     }, 0.002);
-    var readyDeadline = Sys.time() + 2.0;
-    while (!closeOwner.ready() && Sys.time() < readyDeadline) Sys.sleep(0.005);
+    var readyDeadline = std.time.Clock.unixTime() + 2.0;
+    while (!closeOwner.ready() && std.time.Clock.unixTime() < readyDeadline) std.time.Clock.sleep(0.005);
     closeOwner.close();
     var closeDetail = closeOwner.faultDetail();
     if (closeDetail == null || closeDetail.indexOf("close failed: close handle failed") < 0) {

@@ -196,7 +196,7 @@ class FeatureRegistrySmoke {
     var unknown = text.replace('"type":"test-corner-drill"', '"type":"test-unknown"');
     throws(() -> DocumentCodec.decode(unknown), "unsupported feature type: test-unknown", "decoding an unknown type");
 
-    Sys.println("FeatureRegistrySmoke: registered type saves, restores, recomputes and labels its row");
+    println("FeatureRegistrySmoke: registered type saves, restores, recomputes and labels its row");
   }
 
   public static function main():Void run();

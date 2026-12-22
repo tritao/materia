@@ -56,7 +56,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
     if (commandContactPair != null
       && (!working || work.station != "vise-load" || work.stockFixed() || commandContactPair
       != "mill/mill/vise/endStop")) throw "Only the active stock/end-stop search pair can have a command envelope";
-    var started = Sys.time(), description = new CollisionDescription(AIR);
+    var started = std.time.Clock.unixTime(), description = new CollisionDescription(AIR);
     var reference = arm.stateOf([for (_ in 0...arm.dofCount()) 0.0]), model = arm.model;
     var root = new Transform3(placement.x / 1000,
       placement.y / 1000,
@@ -309,14 +309,16 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
       arm,
       [for (_ in 0...arm.dofCount()) 0.0],
       reference.q));
-    buildSeconds = Sys.time() - started;
+    buildSeconds = std.time.Clock.unixTime() - started;
   }
 
   public function plan(start:Array<Float>,
       goal:Array<Float>,
       other:TendingElectricPlanner,
       ?proposals:Array<Array<Array<Float>>>):Dynamic {
-    var combined = new ElectricJawStates(space, other.space), started = Sys.time(), rejected:Array<String> = [];
+    var combined = new ElectricJawStates(space, other.space),
+      started = std.time.Clock.unixTime(),
+      rejected:Array<String> = [];
     if (proposals != null) for (path in proposals) {
       var failure = motionkit.planner.SavedPathValidation.failure(combined, path, start, goal);
       if (failure == null) return {
@@ -326,8 +328,8 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
         iterations: 0,
         nodes: 0,
         edgeChecks: path.length - 1,
-        checkSeconds: Sys.time() - started,
-        totalSeconds: Sys.time() - started,
+        checkSeconds: std.time.Clock.unixTime() - started,
+        totalSeconds: std.time.Clock.unixTime() - started,
         buildSeconds: buildSeconds,
         reused: true,
         qualifiedRigidPairs: rigidQualifications.length,

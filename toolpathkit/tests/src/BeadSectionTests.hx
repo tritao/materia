@@ -39,7 +39,7 @@ class BeadSectionTests {
       near(BeadSection.width(area, height), height, 2e-15, "Small flows do not reduce to circular beads");
       near(BeadSection.area(height, height), area, 2e-15, "Reduced bead height loses supplied area");
     }
-    Sys.println('Bead section checks passed ($assertions assertions)');
+    println('Bead section checks passed ($assertions assertions)');
     return assertions;
   }
 }

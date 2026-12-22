@@ -77,9 +77,9 @@ class OpCache {
     for (input in inputs) size += faces(input);
     if (key == null) {
       var gap = ShapeKey.gapOf(op, inputs);
-      var began = Sys.time();
+      var began = std.time.Clock.unixTime();
       var result = compute();
-      counts.unkeyed(gap, Sys.time() - began, size);
+      counts.unkeyed(gap, std.time.Clock.unixTime() - began, size);
       result.key = null;
       result.gap = gap;
       return result;
@@ -90,9 +90,9 @@ class OpCache {
       stored = store.read(diskKey);
       if (stored != null && isMarker(stored)) {
         // This result has no canonical form (see below): it is built every time, as the history-keeping operation would.
-        var began = Sys.time();
+        var began = std.time.Clock.unixTime();
         var result = compute();
-        counts.unkeyed(noCanonicalForm, Sys.time() - began, size);
+        counts.unkeyed(noCanonicalForm, std.time.Clock.unixTime() - began, size);
         result.key = null;
         result.gap = noCanonicalForm;
         return result;
@@ -109,7 +109,7 @@ class OpCache {
         }
       }
     }
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var built = compute();
     var bytesOutcome = simulateNoCanonicalForm
       ? std.Result.Err(ShapeBytesError.NoCanonicalForm(noCanonicalForm))
@@ -122,7 +122,7 @@ class OpCache {
         // Some results (an imported supplier solid cut by a slab, say) never settle into a byte-stable form. They cannot be
         // kept or restored exactly, so they are not cached: the built shape is returned unkeyed, which is what the
         // history-keeping boolean gave. A marker spares later runs the 32 write-and-read passes that found it out.
-        counts.unkeyed(noCanonicalForm, Sys.time() - began, size);
+        counts.unkeyed(noCanonicalForm, std.time.Clock.unixTime() - began, size);
         if (diskKey != null && store != null && stored == null) store.write(diskKey, Bytes.ofString(markerText));
         built.key = null;
         built.gap = noCanonicalForm;
@@ -139,7 +139,7 @@ class OpCache {
         throw new Exception(Shape.formatBytesError(other));
     };
     built.close();
-    counts.miss(Sys.time() - began, size);
+    counts.miss(std.time.Clock.unixTime() - began, size);
     if (diskKey != null && store != null) {
       if (stored != null) {
         if (!same(stored, bytes)) {
@@ -201,9 +201,9 @@ class OpCache {
       }
       stored = null;
     }
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var value = compute();
-    var seconds = Sys.time() - began;
+    var seconds = std.time.Clock.unixTime() - began;
     var bytes = encode(value);
     if (stored != null) {
       if (!same(stored,
@@ -217,9 +217,9 @@ class OpCache {
 
   /** Runs a history-keeping boolean (its result is built, uncached) and counts its time; `unkeyed` says whether an input had no key. */
   public static function historyOperation(op:String, gap:Null<String>, run:() -> Operation):Operation {
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var result = run();
-    stats().history(op, gap, Sys.time() - began);
+    stats().history(op, gap, std.time.Clock.unixTime() - began);
     return result;
   }
 

@@ -37,7 +37,7 @@ class MoonrakerTests {
     status();
     readback();
     conversation();
-    Sys.println('Moonraker tests passed ($assertions assertions)');
+    println('Moonraker tests passed ($assertions assertions)');
   }
 
   static function framing():Void {
@@ -263,15 +263,15 @@ class MoonrakerTests {
     function turn():Void {
       while (runtime.events.poll()) {}
       fake.poll();
-      client.poll(Sys.time());
-      socket.poll(Sys.time());
+      client.poll(std.time.Clock.unixTime());
+      socket.poll(std.time.Clock.unixTime());
       var current = installer;
-      if (current != null) current.poll(Sys.time());
+      if (current != null) current.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     function run(until:Void->Bool, what:String):Void {
-      var limit = Sys.time() + 3.0;
-      while (!until() && Sys.time() < limit && client.fault == null && socket.fault == null) turn();
+      var limit = std.time.Clock.unixTime() + 3.0;
+      while (!until() && std.time.Clock.unixTime() < limit && client.fault == null && socket.fault == null) turn();
       check(client.fault == null, '$what: ${client.fault}');
       check(socket.fault == null, '$what: ${socket.fault}');
       check(until(), '$what timed out');
@@ -286,10 +286,10 @@ class MoonrakerTests {
     var mainReply = false, otherReply = false;
     client.serverInfo(_ -> mainReply = true);
     parallel.status(_ -> otherReply = true);
-    var parallelLimit = Sys.time() + 3;
-    while ((!mainReply || !otherReply) && Sys.time() < parallelLimit) {
+    var parallelLimit = std.time.Clock.unixTime() + 3;
+    while ((!mainReply || !otherReply) && std.time.Clock.unixTime() < parallelLimit) {
       turn();
-      parallel.poll(Sys.time());
+      parallel.poll(std.time.Clock.unixTime());
     }
     check(mainReply && otherReply && parallel.fault == null,
       "HTTP completions route by globally unique request id across owners");
@@ -425,7 +425,7 @@ class MoonrakerTests {
     function install(what:String):ConfigInstaller {
       var made = new ConfigInstaller(client, "printer.cfg", text, expected, 0.01, 3.0);
       installer = made;
-      made.start(Sys.time());
+      made.start(std.time.Clock.unixTime());
       run(() -> made.done, what);
       return made;
     }
@@ -453,7 +453,7 @@ class MoonrakerTests {
     fake.configFiles.remove("printer.cfg");
     var failed = new ConfigInstaller(client, "other.cfg", "[x]\n", new Map<String, Map<String, String>>(), 0.01, 3.0);
     installer = failed;
-    failed.start(Sys.time());
+    failed.start(std.time.Clock.unixTime());
     run(() -> failed.done, "install without printer.cfg");
     check(failed.mismatches.length == 1
       && failed.mismatches[0].indexOf("Klippy did not start") >= 0 && failed.mismatches[0].indexOf("printer.cfg") >= 0,
@@ -465,11 +465,11 @@ class MoonrakerTests {
     fake.klippyState = "ready";
     var answered = false;
     missing.start("nothing.gcode", () -> answered = true);
-    var limit = Sys.time() + 3.0;
-    while (missing.fault == null && Sys.time() < limit) {
+    var limit = std.time.Clock.unixTime() + 3.0;
+    while (missing.fault == null && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
       fake.poll();
-      missing.poll(Sys.time());
+      missing.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(missing.fault != null && missing.fault.indexOf("404") >= 0 && !answered,
@@ -478,12 +478,12 @@ class MoonrakerTests {
     var nowhere = new MoonrakerClient("127.0.0.1", 1, runtime.events, 0.3);
     var unsent = new ConfigInstaller(nowhere,
       "printer.cfg", "[x]\n", new Map<String, Map<String, String>>(), 0.01, 3.0);
-    unsent.start(Sys.time());
-    limit = Sys.time() + 3.0;
-    while (!unsent.done && Sys.time() < limit) {
+    unsent.start(std.time.Clock.unixTime());
+    limit = std.time.Clock.unixTime() + 3.0;
+    while (!unsent.done && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
-      nowhere.poll(Sys.time());
-      unsent.poll(Sys.time());
+      nowhere.poll(std.time.Clock.unixTime());
+      unsent.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(unsent.done && unsent.mismatches.length == 1
@@ -492,26 +492,26 @@ class MoonrakerTests {
     nowhere.close();
     var quiet = false;
     client.status(_ -> quiet = true);
-    limit = Sys.time() + 3.0;
-    while (client.fault == null && Sys.time() < limit) {
+    limit = std.time.Clock.unixTime() + 3.0;
+    while (client.fault == null && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
-      client.poll(Sys.time());
+      client.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(client.fault != null && client.fault.indexOf("timed out") >= 0 && !quiet, "a silent server times out");
     fake.drop();
-    limit = Sys.time() + 3.0;
-    while (socket.fault == null && Sys.time() < limit) turn();
+    limit = std.time.Clock.unixTime() + 3.0;
+    while (socket.fault == null && std.time.Clock.unixTime() < limit) turn();
     check(socket.fault != null, "a closed connection ends the socket");
     // New owners reconnect after a drop; stale terminal events must not poison them.
     var reconnected = new MoonrakerSocket("127.0.0.1", 36291, runtime.events, 0.5);
     reconnected.onUpdate = _ -> reconnected.close();
     reconnected.subscribe();
-    limit = Sys.time() + 3;
-    while (reconnected.status == null && reconnected.fault == null && Sys.time() < limit) {
+    limit = std.time.Clock.unixTime() + 3;
+    while (reconnected.status == null && reconnected.fault == null && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
       fake.poll();
-      reconnected.poll(Sys.time());
+      reconnected.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(reconnected.fault == null && reconnected.status != null,
@@ -521,20 +521,20 @@ class MoonrakerTests {
     var abandoned = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
     var calledAfterClose = false;
     abandoned.status(_ -> calledAfterClose = true);
-    abandoned.poll(Sys.time());
+    abandoned.poll(std.time.Clock.unixTime());
     abandoned.close();
     for (_ in 0...10) {
       while (runtime.events.poll()) {}
       fake.poll();
-      abandoned.poll(Sys.time());
+      abandoned.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(!calledAfterClose, "closed HTTP owners do not receive late callbacks");
     var late = new MoonrakerSocket("127.0.0.1", 1, runtime.events, 0.3);
-    limit = Sys.time() + 3.0;
-    while (late.fault == null && Sys.time() < limit) {
+    limit = std.time.Clock.unixTime() + 3.0;
+    while (late.fault == null && std.time.Clock.unixTime() < limit) {
       while (runtime.events.poll()) {}
-      late.poll(Sys.time());
+      late.poll(std.time.Clock.unixTime());
       runtime.events.wait(0.001);
     }
     check(late.fault != null, "a socket to nothing faults");

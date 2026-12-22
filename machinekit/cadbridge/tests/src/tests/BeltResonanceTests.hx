@@ -139,6 +139,6 @@ class BeltResonanceTests {
     check(cleared.couplings.filter(c -> c.calibration != null).length == 0
       && Math.abs(restored.stiffness / before.stiffness - 1) < 1e-10,
       "clearing calibration restores authored properties without stale measured metadata");
-    Sys.println('CoreXY measured calibration passed: ${proposal.beforeFrequency} -> ${proposal.afterFrequency} Hz, EA x${proposal.rigidityFactor}');
+    println('CoreXY measured calibration passed: ${proposal.beforeFrequency} -> ${proposal.afterFrequency} Hz, EA x${proposal.rigidityFactor}');
   }
 }

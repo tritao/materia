@@ -84,7 +84,7 @@ class RingStockTests {
       new RingGrid(0, 1, 0, 1, 0.1, 0.1);
     }, "zero inner radius rejected");
     gearChecks();
-    Sys.println('RingStockTests: $assertions assertions passed');
+    println('RingStockTests: $assertions assertions passed');
   }
   static function gearChecks():Void {
     var alpha = 20 * Math.PI / 180;

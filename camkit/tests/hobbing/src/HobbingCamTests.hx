@@ -245,6 +245,6 @@ class HobbingCamTests {
         Move(Cut, Line(new Vec3(0, 0, 0), new Vec3(0, 0, 0.01)), 0.001, 0, Provenance.cam(0))
       ]);
     }, "active spindle");
-    Sys.println('Hobbing CAM: $assertions assertions passed; overrun ${pass.engagement.overrun} mm per end, ${pass.revolutions} work turns, ${pass.seconds} s nominal, $plannedSeconds s S-curve');
+    println('Hobbing CAM: $assertions assertions passed; overrun ${pass.engagement.overrun} mm per end, ${pass.revolutions} work turns, ${pass.seconds} s nominal, $plannedSeconds s S-curve');
   }
 }

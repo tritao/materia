@@ -216,12 +216,13 @@ class SheetRouterRackMountExport {
     };
     std.fs.Files.writeText(folder + "/mount-input.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
-    Sys.println('Built rack mount inputs ' + machine.routerSpec.workY
+    println('Built rack mount inputs ' + machine.routerSpec.workY
       + ': ' + bodies.totalMassKg + ' kg carried-body ledger; ' + floorMass + ' kg independent floor equipment');
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
   }
   public static function main():Void {
-    var bed = Sys.args().length > 0 ? Std.parseFloat(Sys.args()[0]) : 2600.0;
+    var bed = std.process.Environment.arguments().length > 0
+      ? Std.parseFloat(std.process.Environment.arguments()[0]) : 2600.0;
     if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
     var machine = new SheetRouter(new SheetRouterSpec(bed));
     machine.check().throwIfErrors();

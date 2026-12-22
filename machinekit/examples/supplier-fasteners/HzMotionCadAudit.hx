@@ -8,7 +8,7 @@ class HzMotionCadAudit {
       new cadkit.modeling.Vector(r[2], r[5], r[8]))));
   }
   public static function main() {
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
     var records:Array<Dynamic> =
       cadkit.parametric.DocumentCodec
@@ -163,6 +163,6 @@ class HzMotionCadAudit {
     }
     std.fs.Files.writeText(root + "/build/suppliers/hzmotion/cad/import-audit.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
-    Sys.println("Imported " + out.length + " HZMotion STEP files");
+    println("Imported " + out.length + " HZMotion STEP files");
   }
 }

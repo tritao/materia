@@ -9,7 +9,8 @@ import humankit.HumanTargetBox;
  */
 class BodyClearanceProbe {
   public static function run():Void {
-    var character = Sys.getEnv("HUMANKIT_CHARACTER") != null ? Sys.getEnv("HUMANKIT_CHARACTER")
+    var character = std.process.Environment.variable("HUMANKIT_CHARACTER") != null
+      ? std.process.Environment.variable("HUMANKIT_CHARACTER")
       : "quaternius/worker-ual.glb";
     for (hand in ["right", "left"]) for (surface in [1.06, 0.7, 0.4, 0.35]) for (half in [0.2, 0.4]) {
       var layout:RackLayout = {hand: hand, surface: surface, yaw: 0.0, surfaceHalf: half, character: character};
@@ -43,7 +44,7 @@ class BodyClearanceProbe {
       for (name => entry in worst)
         lines.push('$name ${Math.round(entry.depth * 1000)} mm at ${entry.tick} (${entry.phase})');
       lines.sort((a, b) -> std.Comparison.compare(a, b));
-      Sys.println('CLEAR hand=$hand surface=$surface half=$half: ' + (lines.length
+      println('CLEAR hand=$hand surface=$surface half=$half: ' + (lines.length
         == 0 ? "no capsule inside a box" : lines.join("; ")));
     }
   }

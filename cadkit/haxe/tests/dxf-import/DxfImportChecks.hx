@@ -172,7 +172,7 @@ class DxfImportChecks {
       "explicit diagnostic mode reports unsupported geometry");
     rejects(() -> Dxf.read(document('0\nLINE\n10\n0\n20\n0\n11\n1\n21\n1\n31\n2\n')),
       "nonplanar sheet geometry refused");
-    Sys.println('DXF import checks passed ($assertions assertions)');
+    println('DXF import checks passed ($assertions assertions)');
   }
   static function main():Void run();
 }

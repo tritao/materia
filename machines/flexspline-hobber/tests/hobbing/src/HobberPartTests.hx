@@ -439,7 +439,7 @@ class HobberPartTests {
     check(physical.dampingLossFactor == 0.02 && physical.thermalConductivityWPerMK == 2,
       "damping and conductivity explicit");
     zBellows();
-    Sys.println('HobberPartTests: $assertions assertions passed');
+    println('HobberPartTests: $assertions assertions passed');
   }
   static function geometry():Void {
     for (p in members()) {
@@ -453,7 +453,7 @@ class HobberPartTests {
           shape.volume() * 1e-9 * 2400,
           1e-9,
           "mineral cast uses declared reference density");
-        Sys.println('${p.designation}: volume_mm3=${shape.volume()}');
+        println('${p.designation}: volume_mm3=${shape.volume()}');
       } catch (e:Dynamic) {
         shape.close();
         throw e;
@@ -482,7 +482,7 @@ class HobberPartTests {
       }
       cache.close();
     }
-    Sys.println('Hobber geometry: $assertions assertions passed');
+    println('Hobber geometry: $assertions assertions passed');
   }
   static function zBellows():Void {
     var p = HobberSkeleton.reference().zBellowsPlan();
@@ -512,24 +512,25 @@ class HobberPartTests {
         "Z bellows bracket is one connected made part: " + mount.designation + " solids=" + shape.solidCount());
       shape.close();
     }
-    Sys.println('Hobber Z bellows: $assertions assertions passed');
+    println('Hobber Z bellows: $assertions assertions passed');
   }
   public static function main():Void {
     HobberComponents.install();
-    if (Sys.args().length > 0 && Sys.args()[0] == "z-bellows") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "z-bellows") {
       zBellows();
       return;
     }
 
-    if (Sys.args().length > 0 && Sys.args()[0] == "hob-mesh") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "hob-mesh") {
       HobMeshTests.run();
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "hob-detail") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "hob-detail") {
       HobGeometryTests.run();
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "geometry") geometry();
+    if (std.process.Environment.arguments().length > 0
+      && std.process.Environment.arguments()[0] == "geometry") geometry();
     else run();
   }
 }

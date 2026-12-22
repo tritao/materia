@@ -662,7 +662,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     }
     var cutting = activeStock;
     if (cutting == null) return;
-    var clock = Sys.time();
+    var clock = std.time.Clock.unixTime();
     // Restart approaches are authored MoveL feeds, with no original G-code
     // provenance. Preserve that cutting mode while feeding back into the cut.
     var kind = continuation != null
@@ -681,7 +681,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     commandedKind = now;
     commandedOp = at.op;
     commandedProvenance = nowProvenance;
-    cuttingSeconds += Sys.time() - clock;
+    cuttingSeconds += std.time.Clock.unixTime() - clock;
     if (interfaceManaged && passFinished) finishActiveStock();
   }
 
@@ -1130,13 +1130,13 @@ class CncProgramPlayer extends ToolpathPlayer {
     }
     var cut = stock, id = stockObject;
     if (cut == null || id == null) return;
-    var clock = Sys.time();
+    var clock = std.time.Clock.unixTime();
     var chunks = cut.takePreview();
     if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
     var now = session.simulationTime();
     if (cut.hasChanged()
       && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && cut.refreshPreview()) stockShownAt = now;
-    meshingSeconds += Sys.time() - clock;
+    meshingSeconds += std.time.Clock.unixTime() - clock;
   }
 
   /** Stops cutting and gives the stock and tool parts their own geometry back. */

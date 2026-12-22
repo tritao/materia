@@ -424,7 +424,7 @@ class DrillTapHousingProgram {
     binding.gearJointIds = ["xyStage/x", "xyStage/y", "zAxis/z", A_JOINT];
     binding.auxiliaryJoints = [A_JOINT];
     binding.setTravel(travel(l));
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     var summary:Array<Dynamic> = [];
     for (p in programs) {
@@ -467,7 +467,7 @@ class DrillTapHousingProgram {
         cuttingMetres: length,
         lines: p.source.split("\n").length
       });
-      Sys.println('${p.setup}: G${p.code} at [${[for (v in p.workOffset) Math.round(v * 10) / 10].join(", ")}] mm, ${planned.length} operations, '
+      println('${p.setup}: G${p.code} at [${[for (v in p.workOffset) Math.round(v * 10) / 10].join(", ")}] mm, ${planned.length} operations, '
         + '$indexes index moves, $cuts cutting moves over ${Math.round(length * 10) / 10} m, ${p.source.split("\n").length} lines');
     }
     checkOnMachine(l, programs, tips);
@@ -478,7 +478,7 @@ class DrillTapHousingProgram {
         programs: summary,
         holeTips: tips.length
       }), "  ")).unwrap();
-    Sys.println('Drill-tap housing programs: $assertions assertions, ${tips.length} hole tips checked on the machine model');
+    println('Drill-tap housing programs: $assertions assertions, ${tips.length} hole tips checked on the machine model');
   }
 
   static function motions(ops:Array<ToolpathOp>):Array<ToolpathOp> {

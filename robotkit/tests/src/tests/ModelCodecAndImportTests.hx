@@ -755,8 +755,9 @@ class ModelCodecAndImportTests {
    * current).
    */
   static function testMjcfWalkerImport():Void {
-    var path = Sys.getCwd() + "/robotkit/tests/fixtures/mjcf/walker.robot.json";
-    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/mjcf/walker.robot.json";
+    var path = std.fs.Files.workingDirectory().toString() + "/robotkit/tests/fixtures/mjcf/walker.robot.json";
+    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
+      + "/fixtures/mjcf/walker.robot.json";
     var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
     equal(model.floatingBase, true, "an MJCF free joint imports as a floating base");
     equal(model.links.length, 4, "every MJCF body imports as a link");
@@ -816,8 +817,9 @@ class ModelCodecAndImportTests {
 
   /** UrdfLoader on fixtures/urdf/walker.urdf, checked against the values authored there. */
   static function testUrdfWalkerImport():Void {
-    var path = Sys.getCwd() + "/robotkit/tests/fixtures/urdf/walker.urdf";
-    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/urdf/walker.urdf";
+    var path = std.fs.Files.workingDirectory().toString() + "/robotkit/tests/fixtures/urdf/walker.urdf";
+    if (!std.fs.Files.metadata(path).isOk()) path = std.fs.Files.workingDirectory().toString()
+      + "/fixtures/urdf/walker.urdf";
     var loaded = robotkit.model.urdf.UrdfLoader.load(std.fs.Files.readText(path).unwrap());
     var model = loaded.model;
     equal(model.name, "walker-urdf", "URDF robot name");

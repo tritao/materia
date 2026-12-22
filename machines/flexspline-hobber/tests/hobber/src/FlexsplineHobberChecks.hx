@@ -64,7 +64,7 @@ class FlexsplineHobberChecks {
     var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(inventory)).toHex();
     check(digest == "2deebefaa7a0cc26cf29e52f8a36965e9a53b0794219daf101de82c49e3b8417",
       "refactor preserves members, groups, part numbers, BOM lines and hardware: " + digest);
-    Sys.println("Refactor inventory: " + digest + "; " + members.length + " members, "
+    println("Refactor inventory: " + digest + "; " + members.length + " members, "
       + lines.length + " BOM lines, " + hardware.count() + " screws, " + hardware.dowelCount() + " pins");
   }
 
@@ -127,11 +127,11 @@ class FlexsplineHobberChecks {
     var covers = selections.filter(s -> s.id == "kind:Covers and wipers")[0].members;
     check(covers.indexOf("Xskirt") >= 0 && covers.indexOf("ZbellowsLeftLower-fixed") >= 0,
       "covers set derives from component metadata");
-    Sys.println("Hobber groups: " + count + " members, no ungrouped members; " + selections.length + " derived sets");
+    println("Hobber groups: " + count + " members, no ungrouped members; " + selections.length + " derived sets");
     assertions += HobberXAssembly.check(machine);
     assertions += HobberAssemblyTooling.check(machine);
     for (line in HobberFrameChecks.zBellowsTools(machine)) {
-      Sys.println(line);
+      println(line);
       assertions++;
     }
     assertions += HobberDesignChecks.run(machine);
@@ -332,7 +332,7 @@ class FlexsplineHobberChecks {
       check(depth >= other.travel[0].lower && depth <= other.travel[0].upper,
         "small/comparison blank reaches full depth with matching fixture");
     }
-    Sys.println('FlexsplineHobberChecks: $assertions assertions passed');
+    println('FlexsplineHobberChecks: $assertions assertions passed');
   }
   /** Small physical integration fixture, separate from reference-budget acceptance. */
   static function wallCuts():Void {
@@ -386,7 +386,7 @@ class FlexsplineHobberChecks {
     check(rows[0].thicknessChangeUm > rows[1].thicknessChangeUm
       && rows[1].thicknessChangeUm > rows[2].thicknessChangeUm,
       "physical support sensitivity decreases thickness error");
-    Sys.println("WALL_CUT_SENSITIVITY " + materia.project.CanonicalJson.write({
+    println("WALL_CUT_SENSITIVITY " + materia.project.CanonicalJson.write({
       rows: rows,
       forceN: force,
       scope: "m1 z20 face2 coarse integration fixture using reference support estimates; constant conservative force; not reference inspection or complete budget"
@@ -461,7 +461,7 @@ class FlexsplineHobberChecks {
       Math.max(rangeForceBound * 2000 / profileBudget,
       rangeForceBound * 1000 * 2 * Math.tan(s.form.pressureAngle()) / pitchBudget));
     var required = Math.max(0, requiredTotal - bare.ringStiffness);
-    Sys.println("MANDREL_SENSITIVITY " + materia.project.CanonicalJson.write({
+    println("MANDREL_SENSITIVITY " + materia.project.CanonicalJson.write({
       basis: estimate.basis,
       forceBasis: basis,
       forceSettings: forceSettings,
@@ -550,7 +550,7 @@ class FlexsplineHobberChecks {
       forceStudyValidated: validated,
       acceptanceBasis: Reflect.field(report, "acceptanceBasis")
     };
-    Sys.println("REFERENCE_FORCE_INPUTS " + materia.project.CanonicalJson.write({
+    println("REFERENCE_FORCE_INPUTS " + materia.project.CanonicalJson.write({
       peakTangentialN: number("forceN"),
       peakRadialN: number("radialN"),
       meanRadialN: meanKnown ? mean : null,
@@ -589,7 +589,7 @@ class FlexsplineHobberChecks {
     var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == "Xnut")[0].component;
     var xForce = motor.rating.ratedTorque * 2 * Math.PI / (screw.thread.lead * 0.001) * nut.efficiency() * reserve;
     check(number("radialN") <= xForce, "measured reference radial load retains X continuous thrust reserve");
-    Sys.println("REFERENCE_RATINGS " + materia.project.CanonicalJson.write({
+    println("REFERENCE_RATINGS " + materia.project.CanonicalJson.write({
       spindleTorqueLimitNm: bTorque,
       spindlePowerLimitW: bPower,
       tableTorqueLimitNm: cTorque,
@@ -598,82 +598,85 @@ class FlexsplineHobberChecks {
       forceSettings: settings,
       scope: "installed assumed continuous ratings; static process loads only, inertia/gravity and tooth peaks excluded"
     }));
-    Sys.println('Reference load ratings: $assertions checks passed');
+    println('Reference load ratings: $assertions checks passed');
   }
   public static function main():Void {
-    if (Sys.args().indexOf("casting-mass") >= 0) {
-      Sys.println('casting mass: ${HobberCastingMassChecks.run(new FlexsplineHobber())} assertions passed');
+    if (std.process.Environment.arguments().indexOf("casting-mass") >= 0) {
+      println('casting mass: ${HobberCastingMassChecks.run(new FlexsplineHobber())} assertions passed');
       return;
     }
-    if (Sys.args().indexOf("z-drive-checks") >= 0) {
+    if (std.process.Environment.arguments().indexOf("z-drive-checks") >= 0) {
       HobberZDriveChecks.run();
       return;
     }
-    if (Sys.args().indexOf("casting-support") >= 0) {
+    if (std.process.Environment.arguments().indexOf("casting-support") >= 0) {
       HobberDriveSupportChecks.run();
       return;
     }
-    if (Sys.args().indexOf("foot-checks") >= 0) {
+    if (std.process.Environment.arguments().indexOf("foot-checks") >= 0) {
       HobberFootChecks.run();
       return;
     }
-    if (Sys.args().indexOf("purchased-table") >= 0) {
+    if (std.process.Environment.arguments().indexOf("purchased-table") >= 0) {
       HobberPurchasedTableChecks.run();
       return;
     }
-    if (Sys.args().indexOf("loading-sizing") >= 0) {
+    if (std.process.Environment.arguments().indexOf("loading-sizing") >= 0) {
       HobberLoadingSizing.run();
       return;
     }
-    if (Sys.args().indexOf("table-tilt-checks") >= 0) {
+    if (std.process.Environment.arguments().indexOf("table-tilt-checks") >= 0) {
       HobberTableTiltChecks.run();
       return;
     }
-    if (Sys.args().indexOf("base-report") >= 0) {
-      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberBaseReport.measure(new FlexsplineHobber())));
+    if (std.process.Environment.arguments().indexOf("base-report") >= 0) {
+      println(materia.project.CanonicalJson.write(FlexsplineHobberBaseReport.measure(new FlexsplineHobber())));
       return;
     }
-    if (Sys.args().indexOf("loading-checks") >= 0) {
+    if (std.process.Environment.arguments().indexOf("loading-checks") >= 0) {
       HobberLoadingChecks.run();
       return;
     }
-    if (Sys.args().length > 1 && Sys.args()[0] == "layout-section") {
-      FlexsplineHobberLayoutReport.writeSection(new FlexsplineHobber(), Sys.args()[1]);
+    if (std.process.Environment.arguments().length > 1 && std.process.Environment.arguments()[0] == "layout-section") {
+      FlexsplineHobberLayoutReport.writeSection(new FlexsplineHobber(), std.process.Environment.arguments()[1]);
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "ge-range") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "ge-range") {
       HobberGERangeChecks.run();
       return;
     }
-    if (Sys.args().length > 1 && Sys.args()[0] == "scene-bounds") {
-      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberLayoutReport.sceneBounds(Sys.args()[1])));
+    if (std.process.Environment.arguments().length > 1 && std.process.Environment.arguments()[0] == "scene-bounds") {
+      println(materia.project.CanonicalJson
+        .write(FlexsplineHobberLayoutReport.sceneBounds(std.process.Environment.arguments()[1])));
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "ge-frame") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "ge-frame") {
       HobberGEFrameChecks.run();
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "layout-metrics") {
-      Sys.println(materia.project.CanonicalJson.write(FlexsplineHobberLayoutReport.measure(new FlexsplineHobber())));
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "layout-metrics") {
+      println(materia.project.CanonicalJson.write(FlexsplineHobberLayoutReport.measure(new FlexsplineHobber())));
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "installation") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "installation") {
       HobberInstallationChecks.run();
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "interferences") {
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "interferences") {
       HobberInterferenceChecks.run();
       return;
     }
-    if (Sys.args().length > 0 && Sys.args()[0] == "reference-budget") {
-      FlexsplineHobberBudget.run(Sys.args().slice(1));
+    if (std.process.Environment.arguments().length > 0
+      && std.process.Environment.arguments()[0] == "reference-budget") {
+      FlexsplineHobberBudget.run(std.process.Environment.arguments().slice(1));
       return;
     }
-    if (Sys.args().length == 1 && Sys.args()[0] == "wall-cuts") {
+    if (std.process.Environment.arguments().length == 1 && std.process.Environment.arguments()[0] == "wall-cuts") {
       wallCuts();
       return;
     }
-    if (Sys.args().length == 1 && Sys.args()[0] == "support-sensitivity") {
+    if (std.process.Environment.arguments().length == 1
+      && std.process.Environment.arguments()[0] == "support-sensitivity") {
       supportSensitivity(100 * Math.tan(20 * Math.PI / 180),
         100 * Math.tan(20 * Math.PI / 180),
         100 * Math.tan(20 * Math.PI / 180),
@@ -683,12 +686,14 @@ class FlexsplineHobberChecks {
         false);
       return;
     }
-    if (Sys.args().length == 2 && Sys.args()[0] == "reference-loads") {
-      referenceLoads(Sys.args()[1]);
+    if (std.process.Environment.arguments().length == 2
+      && std.process.Environment.arguments()[0] == "reference-loads") {
+      referenceLoads(std.process.Environment.arguments()[1]);
       return;
     }
-    if (Sys.args().length > 0 && (Sys.args()[0] == "scene" || Sys.args()[0] == "cutting")) {
-      var cutting = Sys.args()[0] == "cutting";
+    if (std.process.Environment.arguments().length > 0
+      && (std.process.Environment.arguments()[0] == "scene" || std.process.Environment.arguments()[0] == "cutting")) {
+      var cutting = std.process.Environment.arguments()[0] == "cutting";
       var data = materia.project.SceneArtifact.decode(HobberEnclosurePreview.scene());
       if (cutting) {
         var moving = data.machineMotion;
@@ -702,7 +707,7 @@ class FlexsplineHobberChecks {
       if (actuators == null) throw "missing preview drives";
       check(actuators.length == 7 && data.parts.length > 30,
         "project preview exports complete mechanical scene and drives");
-      Sys.println('FlexsplineHobber scene: $assertions assertions passed, ${data.parts.length} definitions');
+      println('FlexsplineHobber scene: $assertions assertions passed, ${data.parts.length} definitions');
     } else run();
   }
 }

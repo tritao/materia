@@ -46,7 +46,7 @@ class HeaterDeviceTests {
     testWatchdogFaults();
     testStopsAndPauses();
     testColdExtrusion();
-    Sys.println('RobotKit heater device tests passed ($assertions assertions)');
+    println('RobotKit heater device tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -191,7 +191,7 @@ class HeaterDeviceTests {
       if (bedAt < 0 && r.heaters.reading("bed").atTarget) bedAt = seconds;
       peak = Math.max(peak, r.heaters.reading("hotend").celsius);
     }
-    Sys.println('heaters: hotend at 210 C after ${Math.round(hotendAt * 10) / 10} s (peak ${Math.round(peak * 10) / 10} C), bed at 60 C after ${Math.round(bedAt * 10) / 10} s');
+    println('heaters: hotend at 210 C after ${Math.round(hotendAt * 10) / 10} s (peak ${Math.round(peak * 10) / 10} C), bed at 60 C after ${Math.round(bedAt * 10) / 10} s');
     check(hotendAt > 40 && hotendAt < 100, 'the hotend reaches 210 C in about a minute, took $hotendAt s');
     check(bedAt > 50 && bedAt < 160, 'the bed reaches 60 C in a minute or two, took $bedAt s');
     var hotend = r.heaters.reading("hotend");

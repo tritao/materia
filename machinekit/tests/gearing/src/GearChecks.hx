@@ -159,6 +159,6 @@ class GearChecks {
         throw "missing term";
     }
     check(m.couplings.length == 0, "runtime gearing leaves mechanical model unchanged");
-    Sys.println('GearChecks: $assertions assertions passed');
+    println('GearChecks: $assertions assertions passed');
   }
 }

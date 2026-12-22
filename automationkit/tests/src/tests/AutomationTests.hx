@@ -418,7 +418,7 @@ class AutomationTests {
       world.close();
       worldClosed = true;
       nativeRuntime.dispose();
-      Sys.println('Materia automation tests passed ($assertions assertions)');
+      println('Materia automation tests passed ($assertions assertions)');
     } catch (error:Dynamic) {
       if (!worldClosed) world.close();
       nativeRuntime.dispose();
@@ -476,7 +476,7 @@ class AutomationTests {
     var simulation = simulationHarness.simulation;
     var world = new RobotWorld();
     var replayWorld:Null<RobotWorld> = null;
-    var recordingPath = '/tmp/materia-automation-${Sys.getPid()}-mission.mcap';
+    var recordingPath = '/tmp/materia-automation-${std.process.Environment.id()}-mission.mcap';
     var writer:Null<McapRobotRecording> = null;
     var closed = false;
     try {

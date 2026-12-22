@@ -722,8 +722,8 @@ class ProgramCompiler {
       acceleration,
       jerk,
       [for (joint in 0...from.length) from[joint] != to[joint]]);
-    if (Sys.getEnv("MOTIONKIT_MEASURE_DERIVATIVES")
-      == "1") Sys.println("PUBLICATION_RAPID_RESERVE "
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MOTIONKIT_MEASURE_DERIVATIVES") #end)
+      == "1") println("PUBLICATION_RAPID_RESERVE "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("scale", std.json.JsonValue.Number(scale)),
         new std.json.JsonField("motorRows",
@@ -1217,14 +1217,15 @@ class ProgramCompiler {
 
   function finish(pending:PendingMotion, id:Int64, ?sourceCheck:PlanCheck):ExecutionPlan {
     pending.events.sort((a, b) -> Int64.compare(a.timeNs, b.timeNs));
-    var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var profileBegan = Sys.time();
-    var profileCpu = profiling ? Sys.cpuTime() : 0.0;
+    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    var profileBegan = std.time.Clock.unixTime();
+    var profileCpu = profiling ? std.time.Clock.processCpuTime() : 0.0;
     var profileRows:Array<std.json.JsonValue> = [];
     var mark = (stage:String) -> {
-      var now = Sys.time();
+      var now = std.time.Clock.unixTime();
       if (profiling) {
-        var cpu = Sys.cpuTime();
+        var cpu = std.time.Clock.processCpuTime();
         profileRows.push(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
           new std.json.JsonField("seconds", std.json.JsonValue.Number(now - profileBegan)),
@@ -1283,7 +1284,7 @@ class ProgramCompiler {
       });
       var completedPlan = certification.certify(pending, transforms, id, mark, profiling);
       plan = completedPlan;
-      if (profiling) Sys.println("PROCESS_PATH_COMPILE_CHECKS "
+      if (profiling) println("PROCESS_PATH_COMPILE_CHECKS "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
           new std.json.JsonField("stages", std.json.JsonValue.List(profileRows))
@@ -1498,9 +1499,10 @@ class ProgramCompiler {
 
   function preparePath(path:PosePath,
       startQ:Array<Float>, feed:Float, index:Int, ?preplannedCurve:JointPathSamples):PreparedProgramPath {
-    var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var samplingBegan = profile ? Sys.time() : 0.0;
-    var samplingCpuBegan = profile ? Sys.cpuTime() : 0.0;
+    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    var samplingBegan = profile ? std.time.Clock.unixTime() : 0.0;
+    var samplingCpuBegan = profile ? std.time.Clock.processCpuTime() : 0.0;
     if (path.length() <= 0.0) throw 'Motion program op $index has zero path length';
     var samples = pathSamples(path);
     var distanceColumns = DistanceDriveColumns.forPath(path, startQ, solver, projection);
@@ -1626,11 +1628,12 @@ class ProgramCompiler {
       timing.boundsJerk() ? jerkProvenance : null,
       [for (joint in 0...startQ.length) limits.admittedBounds(joint, startQ[joint], startTolerances.position[joint])],
       clockAdmission);
-    if (profile) Sys.println("PROCESS_PATH_STAGE "
+    if (profile) println("PROCESS_PATH_STAGE "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_ik_sampling")),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - samplingBegan)),
-        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - samplingCpuBegan))
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - samplingBegan)),
+        new std.json.JsonField("cpuSeconds",
+          std.json.JsonValue.Number(std.time.Clock.processCpuTime() - samplingCpuBegan))
       ]))));
     return {
       jointPath: jointPath,
@@ -1652,22 +1655,24 @@ class ProgramCompiler {
       ?preplannedCurve:JointPathSamples,
       eventOffset:Float = 0.0,
       eventLast:Bool = true):PendingMotion {
-    var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
+    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
     var prepared = preparePath(path, startQ, feed, index, preplannedCurve);
     var jointPath = prepared.jointPath, timingLimits = prepared.limits;
     var distances = prepared.distances, positions = prepared.positions, count = positions.length - 1;
     var motors = motorSpace;
-    var timingBegan = Sys.time();
+    var timingBegan = std.time.Clock.unixTime();
     var backend:PathTimingBackend = publicationClock == null ? timing : new PublishedPathTiming(cast timing,
       limits,
       publicationClock);
     var timed = motors == null ? backend.time(jointPath, timingLimits) : motors.time(backend, jointPath, timingLimits);
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_TIME_LAW "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - timingBegan))
-      ]))));
-    var contractBegan = profile ? Sys.time() : 0.0;
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end) == "1")
+      println("PROCESS_PATH_TIME_LAW "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - timingBegan))
+        ]))));
+    var contractBegan = profile ? std.time.Clock.unixTime() : 0.0;
     var retainedTiming:Null<motionkit.planner.PathTimingSnapshot> = null;
     var released = false;
     var releaseSource = () -> {
@@ -1797,10 +1802,10 @@ class ProgramCompiler {
         made.accept = plan -> releaseSource();
         made.abandon = releaseSource;
       }
-      if (profile) Sys.println("PROCESS_PATH_STAGE "
+      if (profile) println("PROCESS_PATH_STAGE "
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_path_contract")),
-          new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - contractBegan))
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - contractBegan))
         ]))));
       return made;
     } catch (error:Dynamic) {

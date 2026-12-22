@@ -169,6 +169,6 @@ class LevelingFootTests {
     check(!registry.has("machinekit.structural.leveling-seat"), "old seat recipe removed");
     check(!registry.has("machinekit.milling.leveling-foot"), "old mill recipe removed");
     installedMillFeet();
-    Sys.println('LevelingFootTests: $assertions assertions passed');
+    println('LevelingFootTests: $assertions assertions passed');
   }
 }

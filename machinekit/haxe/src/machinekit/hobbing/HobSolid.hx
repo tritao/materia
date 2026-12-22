@@ -75,14 +75,14 @@ class HobSolid {
     var core = root - hob.parameterNumber("fluteExtraDepth");
     var inner = core - Math.min(0.5, (core - radius * Math.abs(Math.sin(d.rake))) / 2);
     function trace(message:String):Void {
-      if (Sys.getEnv("HOB_DETAIL_TRACE") != "1") return;
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("HOB_DETAIL_TRACE") #end) != "1") return;
       // Resident memory with each stage, where the platform reports it.
       var resident = "";
       try {
         for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n"))
           if (line.startsWith("VmRSS:")) resident = " rss=" + line.substr(6).trim();
       } catch (_:Dynamic) {}
-      Sys.stderr().writeString("HOB_SOLID " + Sys.time() + " " + message + resident + "\n");
+      _ = std.io.Stdio.stderr().writeText("HOB_SOLID " + std.time.Clock.unixTime() + " " + message + resident + "\n");
     }
     trace("profile points=" + indices.length + " sections=" + (steps + 1) + " teeth=" + (last - first + 1));
     var sections:Array<Curve> = [];

@@ -23,7 +23,7 @@ class PerceptionTests {
     testRansacIgnoresOutliers();
     testOversizeCorrectionRejected();
     testDeviationMapReflectsBow();
-    Sys.println('RobotKit perception tests passed ($assertions assertions)');
+    println('RobotKit perception tests passed ($assertions assertions)');
     return assertions;
   }
 

@@ -20,7 +20,7 @@ class SensorkitCameraSpikeTests {
     check(failed, "invalid sensorkit camera frame was accepted");
   }
   public static function run():Int {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     var prefix = root + "/robotkit";
     if (!std.fs.Files.metadata(prefix + "/tests/fixtures/sensorkit-camera.hmpk").isOk()) prefix = root + "/../..";
     var wire = std.fs.Files.read(prefix + "/tests/fixtures/sensorkit-camera.hmpk").unwrap();
@@ -71,7 +71,7 @@ class SensorkitCameraSpikeTests {
         found = true;
         break;
       }
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     var sourcePixels = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap()).data;
     var widePixels = Bytes.alloc(640 * 480 * 4);
@@ -87,10 +87,10 @@ class SensorkitCameraSpikeTests {
     packed.sequence = Int64.ofInt(2);
     packed.data = widePixels;
     var wideWire = MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed));
-    var begin = Sys.time();
+    var begin = std.time.Clock.unixTime();
     var largeFrame = SensorkitCameraAdapter.decode(wideWire, model, ids);
     for (_ in 0...9) SensorkitCameraAdapter.decode(wideWire, model, ids);
-    Sys.println('sensorkit_camera_haxe_decode_640x480_mean_ms=' + (Sys.time() - begin) * 100.0);
+    println('sensorkit_camera_haxe_decode_640x480_mean_ms=' + (std.time.Clock.unixTime() - begin) * 100.0);
     check(largeFrame.image != null && largeFrame.image.width == 640 && largeFrame.image.height == 480,
       "wide frame conversion failed");
     host.submit(largeFrame);
@@ -101,12 +101,12 @@ class SensorkitCameraSpikeTests {
         wideFound = true;
         break;
       }
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     host.dispose();
     check(found, "detector did not finish on rendered camera frame");
     check(wideFound, "detector did not finish on 640x480 camera frame");
-    Sys.println("Sensorkit camera spike passed");
+    println("Sensorkit camera spike passed");
     return 1;
   }
 }

@@ -376,7 +376,7 @@ class PressBrakeInterfaceTests {
       }
     }
     check(alarmSafe && codeSafe, "native safe outputs report a stopped press controller");
-    Sys.println('Press brake interface tests passed ($assertions assertions)');
+    println('Press brake interface tests passed ($assertions assertions)');
   }
 }
 

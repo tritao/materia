@@ -190,16 +190,16 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     var proof = new JointCurveClearance(clearance,
       path, tolerance, contact, contactPose, contactGuard),
-      began = Sys.time();
+      began = std.time.Clock.unixTime();
     if (!proof.check()) {
       var failure:ClearanceViolation = cast proof.failure;
       throw 'refined curve clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required} at span ${proof.failedSpan}';
     }
     path.clearanceProof = proof;
-    if (Sys.getEnv("PROCESS_PATH_PROFILE")
-      == "1") Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1") println("PROCESS_PATH_GEOMETRY_CLEARANCE "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - began)),
         new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
         new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
         new std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
@@ -371,8 +371,9 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       var original = settings == null ? new CandidateSamplingOptions() : settings;
       settings = original.withPinStart(pinStart);
     }
-    var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var buildStarted = profile ? Sys.time() : 0.0;
+    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    var buildStarted = profile ? std.time.Clock.unixTime() : 0.0;
     var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
     var orientationAtTarget:Null<spatialkit.Transform3->Null<spatialkit.Transform3>> = null;
     if (preferences != null) {
@@ -386,7 +387,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       weights,
       orientationAtTarget);
     problem.pruneUnreachableBounds();
-    var buildSeconds = profile ? Sys.time() - buildStarted : 0.0;
+    var buildSeconds = profile ? std.time.Clock.unixTime() - buildStarted : 0.0;
     var refinementSeconds = 0.0, refinementAttempts = 0;
     fallbackDiagnostic = problem.diagnostic;
     var refined:Null<Array<JointPathSamples>> = null;
@@ -424,7 +425,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       return false;
     }
     var continuousClearance = contactPose == null || contactGuard != null;
-    var searchStarted = profile ? Sys.time() : 0.0;
+    var searchStarted = profile ? std.time.Clock.unixTime() : 0.0;
     var selected:motionkit.robot.StructuredLadder.LadderSelection;
     if (world == null) {
       selected = StructuredLadder.search(problem, weights, rollWeight, cost, coarse);
@@ -448,16 +449,16 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       final activeExitCheck = exitCheck;
       selected = LazyCollisionLadder.selectWithChecks(problem, candidateCheck, collisionRounds, candidateSweep, coarse,
         route -> {
-          var refinementStarted = profile ? Sys.time() : 0.0;
+          var refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
           var curves = refine(route);
           if (profile) {
-            refinementSeconds += Sys.time() - refinementStarted;
+            refinementSeconds += std.time.Clock.unixTime() - refinementStarted;
             refinementAttempts++;
           }
           for (section in 0...curves.length) {
             var curve = curves[section], base = sections[section].first;
             if (continuousClearance) {
-              var proofBegan = Sys.time(),
+              var proofBegan = std.time.Clock.unixTime(),
                 proof = new JointCurveClearance(activeWorld,
                   curve,
                   [for (_ in 0...curve.jointCount) 1e-6],
@@ -469,10 +470,10 @@ class StructuredJointPathPlanner implements JointPathPlanner {
                   true,
                   cast proof.failure);
               curve.clearanceProof = proof;
-              if (profile) Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+              if (profile) println("PROCESS_PATH_GEOMETRY_CLEARANCE "
                 + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
                   new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
-                  new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - proofBegan)),
+                  new std.json.JsonField("seconds", std.json.JsonValue.Number(std.time.Clock.unixTime() - proofBegan)),
                   new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
                   new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
                   new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
@@ -510,20 +511,20 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     if (selected.diagnostic != null)
       throw 'Joint path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';
-    var searchAndChecksSeconds = profile ? Sys.time() - searchStarted - refinementSeconds : 0.0;
+    var searchAndChecksSeconds = profile ? std.time.Clock.unixTime() - searchStarted - refinementSeconds : 0.0;
     var finalCurves = refined;
     if (finalCurves == null) {
-      var refinementStarted = profile ? Sys.time() : 0.0;
+      var refinementStarted = profile ? std.time.Clock.unixTime() : 0.0;
       finalCurves = refine(selected);
       if (profile) {
-        refinementSeconds += Sys.time() - refinementStarted;
+        refinementSeconds += std.time.Clock.unixTime() - refinementStarted;
         refinementAttempts++;
       }
     }
     if (profile) {
       var candidates = 0;
       for (layer in problem.samples) candidates += layer.candidates.length;
-      Sys.println("PROCESS_PATH_PROFILE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      println("PROCESS_PATH_PROFILE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("family", std.json.JsonValue.Text(problem.family)),
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(problem.samples.length))),
         new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(candidates))),

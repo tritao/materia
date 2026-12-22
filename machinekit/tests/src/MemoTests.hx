@@ -168,6 +168,6 @@ class MemoTests {
     bounded();
     nativeCopies();
     threaded();
-    Sys.println("memo tests: " + passed + " checks passed (" + Parallel.threads() + " threads)");
+    println("memo tests: " + passed + " checks passed (" + Parallel.threads() + " threads)");
   }
 }

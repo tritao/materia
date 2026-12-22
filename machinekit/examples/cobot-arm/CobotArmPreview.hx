@@ -50,7 +50,7 @@ class CobotArmPreview {
   public static function export():Void {
     var directory = "machinekit/examples/cobot-arm/build";
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
-      var selected = [for (arg in Sys.args()) if (arg.startsWith("--class=")) arg];
+      var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
       if (selected.length > 0 && selected.indexOf("--class=" + Std.string(cls)) < 0) continue;
       var data:materia.project.SceneArtifact.SceneArtifactData = CobotArmPreview.scene(cls);
       var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition;
@@ -82,8 +82,8 @@ class CobotArmPreview {
         }
       }
       std.fs.Files.writeText(stem + ".mesh.json", materia.project.CanonicalJson.write(meshes)).unwrap();
-      Sys.println('Exported $stem.scene and $stem.mesh.json');
-      Sys.stdout().flush();
+      println('Exported $stem.scene and $stem.mesh.json');
+      _ = std.io.Stdio.stdout().flush();
     }
   }
 }
@@ -95,7 +95,7 @@ class CobotArmChecks {
       tolerance:Float = 0.01):Void if (!(Math.abs(a - b) <= tolerance)) throw '$label: expected $b, got $a';
 
   public static function run():Void {
-    var selected = [for (arg in Sys.args()) if (arg.startsWith("--class=")) arg];
+    var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
     var matched = false;
     for (cls in [Reach500,
       Reach850, Reach900, Reach1300]) if (selected.length == 0 || selected.indexOf("--class=" + Std.string(cls)) >= 0) {
@@ -108,8 +108,8 @@ class CobotArmChecks {
   /** One class's DH, overlap, limit, torque and mass checks; its link geometry is built once in `parts` for all poses. */
   static function checkClass(cls:CobotClass, parts:PosedParts):Void {
     var arm = new CobotArm(cls);
-    Sys.println('${arm.reference.designation}: checking housing construction');
-    Sys.stdout().flush();
+    println('${arm.reference.designation}: checking housing construction');
+    _ = std.io.Stdio.stdout().flush();
     var model = new AssemblyModel("mm");
     arm.addTo(model, "");
     var definition = model.definition("cobot-arm");
@@ -134,8 +134,8 @@ class CobotArmChecks {
     var excursion = [0.12, 0.08, -0.1, 0.08, 0.1, -0.12];
     for (fraction in [-1.0, -0.5, 0.5, 1.0]) poses.push([for (i in 0...6) readyPose[i] + fraction * excursion[i]]);
     for (q in poses) {
-      Sys.println('${arm.reference.designation}: checking pose $q');
-      Sys.stdout().flush();
+      println('${arm.reference.designation}: checking pose $q');
+      _ = std.io.Stdio.stdout().flush();
       for (i in 0...6) state.setJoint('j${i + 1}', q[i]);
       var expected = dh(arm, q), actual = state.worldPose("toolFlange");
       near(actual.x, expected.x, "DH flange X");
@@ -184,7 +184,7 @@ class CobotArmChecks {
       > 0.02)
       throw '${arm.reference.designation} assembled mass $mass kg differs from its checked assumed assembly mass $checkedMass kg';
     if (definition.encoders == null || definition.encoders.length != 6) throw "Cobot needs six output encoders";
-    Sys.println('${arm.reference.designation}: $mass kg assembled (published reference ${arm.reference.mass} kg), DH-zero shoulder distance $reach mm, holding N m $torques, DH FK and CAD overlap at ${poses.length} poses, exported limits passed');
+    println('${arm.reference.designation}: $mass kg assembled (published reference ${arm.reference.mass} kg), DH-zero shoulder distance $reach mm, holding N m $torques, DH FK and CAD overlap at ${poses.length} poses, exported limits passed');
   }
 
   /** Contacts and actual CAD section properties complement the overlap test:
@@ -230,7 +230,7 @@ class CobotArmChecks {
       if (rebuilt.wristRotor != elbow.input.wristRotor
         || rebuilt.wristStator != elbow.input.wristStator || rebuilt.geometryKey()
         != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";
-      Sys.println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
+      println('${arm.reference.designation} elbow ${i + 1}: minimum sampled section $minimum mm^4 (old neck $oldInertia mm^4)');
     }
     if (!Std.isOfType(arm.links[5], CobotToolLink)) throw "Cobot tool flange needs an enclosed output housing";
     var terminal:CobotToolLink = cast arm.links[5];
@@ -325,8 +325,8 @@ class CobotArmChecks {
       checkContact(arm, state, parts, 'linkGasket${i + 1}', 'linkCover${i + 1}');
       checkContact(arm, state, parts, 'armRotor${i + 1}', 'link${i + 1}');
       checkContact(arm, state, parts, 'link${i + 1}', 'joint${i + 2}');
-      Sys.println('${arm.reference.designation} link ${i + 1}: continuous 8.4 mm duct gauge, two cable ports and removable service cover passed');
-      Sys.stdout().flush();
+      println('${arm.reference.designation} link ${i + 1}: continuous 8.4 mm duct gauge, two cable ports and removable service cover passed');
+      _ = std.io.Stdio.stdout().flush();
     }
   }
 
@@ -406,6 +406,6 @@ class CobotArmChecks {
 }
 
 function main():Void {
-  if (Sys.args().indexOf("--export") >= 0) CobotArmPreview.export();
+  if (std.process.Environment.arguments().indexOf("--export") >= 0) CobotArmPreview.export();
   else CobotArmChecks.run();
 }

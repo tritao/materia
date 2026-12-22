@@ -13,9 +13,9 @@ import std.Int64;
 /** Minimal headless composition runner for the existing RobotKit boundaries. */
 class Main {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.indexOf("--help") >= 0) {
-      Sys.println("Usage: worldd [--robots=N] [--ticks=N] [--remote=HOST:PORT --deployment=FILE] [--help]");
+      println("Usage: worldd [--robots=N] [--ticks=N] [--remote=HOST:PORT --deployment=FILE] [--help]");
       return;
     }
     var robotCount = option(args, "--robots=", 2);
@@ -37,8 +37,8 @@ class Main {
         var port = Std.parseInt(remoteAddress.substr(separator + 1));
         if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
         runtime = Runtime.start();
-        var identity = Sys.getEnv("ROBOTKIT_IDENTITY");
-        var token = Sys.getEnv("ROBOTKIT_TOKEN");
+        var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
+        var token = std.process.Environment.variable("ROBOTKIT_TOKEN");
         if (identity == null || token == null)
           throw "Robot credentials require an identity and a token of at least 16 characters";
         var remote = host.addRemoteRobot("remote",
@@ -53,7 +53,7 @@ class Main {
         snapshot = host.step(Int64.ofInt((tick + 1) * 10_000_000));
       }
       if (snapshot == null) snapshot = host.world.snapshot();
-      Sys.println('worldd: robots=${snapshot.robotIds().length} ' + 'sequence=${snapshot.sequence} ticks=$tickCount');
+      println('worldd: robots=${snapshot.robotIds().length} ' + 'sequence=${snapshot.sequence} ticks=$tickCount');
     } catch (error:Dynamic) {
       host.close();
       if (runtime != null) runtime.dispose();

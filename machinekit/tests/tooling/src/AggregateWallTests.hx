@@ -275,6 +275,6 @@ class AggregateWallTests {
       scope.close();
       throw error;
     }
-    Sys.println("AggregateWallTests: " + assertions + " assertions passed");
+    println("AggregateWallTests: " + assertions + " assertions passed");
   }
 }

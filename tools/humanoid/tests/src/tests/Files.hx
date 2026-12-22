@@ -5,7 +5,7 @@ package tests;
 class Files {
   /** Path of a file relative to robotkit/, e.g. "policy/tests/fixtures/affine_state.onnx". */
   public static function robotkit(relative:String):String {
-    var cwd = Sys.getCwd();
+    var cwd = std.fs.Files.workingDirectory().toString();
     for (prefix in ["/", "/../", "/../../", "/../../../"]) {
       var candidate = cwd + prefix + "robotkit/" + relative;
       if (std.fs.Files.metadata(candidate).isOk()) return candidate;

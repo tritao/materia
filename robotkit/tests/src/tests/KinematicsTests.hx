@@ -39,7 +39,7 @@ class KinematicsTests {
     testCoupledArm();
     testSummedFollower();
     testSolveWithMovingBase();
-    Sys.println('RobotKit kinematics tests passed ($assertions assertions)');
+    println('RobotKit kinematics tests passed ($assertions assertions)');
     return assertions;
   }
 

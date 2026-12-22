@@ -88,7 +88,7 @@ class StockComponentsChecks {
   }
   public static function main():Void {
     synthetic();
-    if (Sys.args().indexOf("--synthetic-only") < 0) native();
-    Sys.println('Stock components: $assertions assertions passed');
+    if (std.process.Environment.arguments().indexOf("--synthetic-only") < 0) native();
+    println('Stock components: $assertions assertions passed');
   }
 }

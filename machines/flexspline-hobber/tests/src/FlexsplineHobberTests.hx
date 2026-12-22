@@ -29,7 +29,7 @@ class FlexsplineHobberTests {
   ];
 
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
       if (PART_SUBCOMMANDS.indexOf(args[0]) >= 0) {
         HobberPartTests.main();
@@ -49,6 +49,6 @@ class FlexsplineHobberTests {
       {name: "HobberFrameChecks", run: HobberFrameChecks.main, weight: 2.0},
       {name: "HobberEnclosureChecks", run: HobberEnclosureChecks.main, weight: 2.0}
     ]);
-    if (everything) Sys.println("Flexspline hobber tests passed");
+    if (everything) println("Flexspline hobber tests passed");
   }
 }

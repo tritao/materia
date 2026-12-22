@@ -82,7 +82,7 @@ class BendSequenceChecks {
         planner = new BendSequencer(derived, new AirBending(), timing, grips, prisms);
       }
       trace("Planning " + label + " with " + grips.candidates(sheet).length + " grip candidates");
-      Sys.stdout().flush();
+      _ = std.io.Stdio.stdout().flush();
       switch planner.plan(sheet, grips.candidates(sheet), 20, null, 100000) {
         case Planned(program):
           checkProgram(sheet, program);

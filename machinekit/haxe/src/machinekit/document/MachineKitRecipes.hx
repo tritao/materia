@@ -169,7 +169,8 @@ class MachineKitRecipes {
       savedText:String,
       diagnostics:Array<String>):Bool {
     register();
-    var tracePath = Sys.getEnv("MATERIA_RECONCILE_TRACE");
+    var tracePath =
+      (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
     if (tracePath != null && tracePath.length > 0) {
       var previous = std.fs.Files.metadata(tracePath).isOk() ? std.fs.Files.readText(tracePath).unwrap() : "";
       std.fs.Files.writeText(tracePath, previous + "reconcile\n").unwrap();

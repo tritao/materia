@@ -79,7 +79,7 @@ class SheetHolesSmoke {
       try bad.finish().close() catch (_:Dynamic) failures++;
     }
     check(failures == 2, "a blind hole and a hole off the sheet are errors");
-    Sys.println('SheetHolesSmoke: $checks checks');
+    println('SheetHolesSmoke: $checks checks');
     return checks;
   }
 

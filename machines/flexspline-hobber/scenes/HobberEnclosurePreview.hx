@@ -18,7 +18,7 @@ class HobberEnclosurePreview {
    * rebuilds the whole machine from a skeleton with that input.
    */
   public static function scene(?savedDocument:String):std.bytes.Bytes {
-    var t0 = Sys.time();
+    var t0 = std.time.Clock.unixTime();
     hobber.HobberComponents.install();
     machinekit.document.MachineKitRecipes.register();
     var recipe = new cadkit.parametric.Document();
@@ -38,11 +38,11 @@ class HobberEnclosurePreview {
         instance.resolved(input.name));
       var source = machine(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4, true,
         hobber.HobberSkeleton.withInputs(inputs));
-      t1 = Sys.time();
+      t1 = std.time.Clock.unixTime();
       var installed = cell(source);
-      t2 = Sys.time();
+      t2 = std.time.Clock.unixTime();
       data = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
-      t3 = Sys.time();
+      t3 = std.time.Clock.unixTime();
       data.recipeDocument = cadkit.parametric.DocumentCodec.encode(recipe);
       data.recipeDiagnostics = diagnostics;
       machinekit.document.MachineKitRecipes.forget(recipe);
@@ -52,18 +52,18 @@ class HobberEnclosurePreview {
       recipe.close();
       throw error;
     }
-    if (Sys.getEnv("HOBBER_PHASES") == "1") {
-      Sys.println("PHASES build=" + Math.round(t1 - t0) + "s fit=" + Math.round(t2 - t1) + "s export="
+    if (std.process.Environment.variable("HOBBER_PHASES") == "1") {
+      println("PHASES build=" + Math.round(t1 - t0) + "s fit=" + Math.round(t2 - t1) + "s export="
         + Math.round(t3 - t2) + "s");
-      for (line in machinekit.cache.Memos.report()) Sys.println("MEMO " + line);
-      for (line in cadkit.cache.OpCache.report()) Sys.println("OPS " + line);
+      for (line in machinekit.cache.Memos.report()) println("MEMO " + line);
+      for (line in cadkit.cache.OpCache.report()) println("OPS " + line);
     }
     return SceneArtifact.encode(data);
   }
 
   public static function main():Void {
     var bytes = scene();
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -77,6 +77,6 @@ class HobberEnclosurePreview {
     })).unwrap();
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.write(output + "/hobber.mtrg", bytes).unwrap();
-    Sys.println("Unified hobber scene written");
+    println("Unified hobber scene written");
   }
 }

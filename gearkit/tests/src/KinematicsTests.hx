@@ -45,7 +45,7 @@ class KinematicsTests {
     rejects(() -> new CosineCam(0), "amplitude");
     rejects(() -> new EllipseCam(0.2, 0.3), "neutral radius");
     rejects(() -> new FourRollerCam(RN, W0, RN), "lobe radius");
-    Sys.println('KinematicsTests: $assertions assertions passed; closed form ${worstClosedForm}; inextensibility ${worstInextensible}; closure ${worstClosure}');
+    println('KinematicsTests: $assertions assertions passed; closed form ${worstClosedForm}; inextensibility ${worstInextensible}; closure ${worstClosure}');
   }
 
   static function cams():Array<Cam> return [

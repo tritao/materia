@@ -65,6 +65,6 @@ class RbkAxisConnectionChecks {
         "Standard M4x12 has 4.5 mm engagement and 0.5 mm bottom clearance");
     }
     check(blockBolts == 8, "Eight corrected block screws");
-    Sys.println('Axis connection checks passed: $checks');
+    println('Axis connection checks passed: $checks');
   }
 }

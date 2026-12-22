@@ -228,6 +228,6 @@ class ExtrusionTests {
     supplierSections();
     documentOperations();
     frameAssembly();
-    Sys.println('Extrusion library: $checks checks passed');
+    println('Extrusion library: $checks checks passed');
   }
 }

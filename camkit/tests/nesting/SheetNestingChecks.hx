@@ -291,7 +291,7 @@ class SheetNestingChecks {
         new std.json.JsonField("plans", plansJson == null ? std.json.JsonValue.Null : plansJson),
         new std.json.JsonField("requirements", reqsJson == null ? std.json.JsonValue.Null : reqsJson)
       ])));
-      Sys.println('SR12 bed=$length parts=${count+6}, sheets=${a.plans.length}, utilisation=${a.utilisation}, seconds=${a.elapsedSeconds}');
+      println('SR12 bed=$length parts=${count+6}, sheets=${a.plans.length}, utilisation=${a.utilisation}, seconds=${a.elapsedSeconds}');
     }
     return results;
   }
@@ -310,10 +310,10 @@ class SheetNestingChecks {
         new std.json.JsonField("assertions", std.json.JsonValue.Integer(std.Int64.ofInt(assertions))),
         new std.json.JsonField("cabinet", std.json.JsonValue.List(results))
       ])), "  ") + "\n").unwrap();
-    Sys.println('Sheet nesting checks passed ($assertions assertions)');
+    println('Sheet nesting checks passed ($assertions assertions)');
   }
   static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     run(args.length > 0 ? args[0] : null);
   }
 }

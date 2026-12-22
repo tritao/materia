@@ -65,6 +65,6 @@ class PanelCatalogueChecks {
     rejected(() -> {
       PanelCatalogue.require("missing");
     }, "Unknown panel");
-    Sys.println('Panel catalogue: $checks checks passed');
+    println('Panel catalogue: $checks checks passed');
   }
 }

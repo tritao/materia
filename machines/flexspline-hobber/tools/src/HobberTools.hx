@@ -5,7 +5,7 @@ class HobberTools {
   static final EXPORTERS = ["fem", "supplier-package", "casting-package", "machined-package", "spindle-package"];
 
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0 && EXPORTERS.indexOf(args[0]) >= 0) {
       var rest = args.slice(1);
       switch args[0] {

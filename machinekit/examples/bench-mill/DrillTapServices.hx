@@ -139,7 +139,7 @@ class DrillTapServices {
         // Steel covers on the Y base pass under the table's overhang.
         if (gap.id.startsWith("y-")) check(steel.stackHeight() < overBase,
           '${gap.id} nests under the table: $overBase mm');
-        Sys.println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
+        println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
           + '${round(steel.sectionLength)} mm (${round(steel.compressed())}-${round(steel.extended())}), ${round(steel.width)} wide, '
           + 'nest ${round(steel.stackHeight())} high');
         rows.push({
@@ -158,7 +158,7 @@ class DrillTapServices {
       if (found == null) throw '${gap.id}: no steel cover or bellows spans ${gap.range[0]}-${gap.range[1]} mm';
       var bellows:BellowsCover = found;
       var steelNeeds = TelescopicCover.shortestFor(gap.range[1]);
-      Sys.println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, bellows (${round(bellows.compressed())} compressed); '
+      println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, bellows (${round(bellows.compressed())} compressed); '
         + 'steel would need the gap to open to ${round(steelNeeds)} mm, ${round(steelNeeds - gap.range[0])} more');
       rows.push({
         id: gap.id,
@@ -171,7 +171,7 @@ class DrillTapServices {
       });
     }
     var plate = Math.ceil((xExposed + 20) / 10) * 10;
-    Sys.println('X: the table leaves up to ${round(xExposed)} mm of saddle top open at an end; ${plate} mm plates under its ends, '
+    println('X: the table leaves up to ${round(xExposed)} mm of saddle top open at an end; ${plate} mm plates under its ends, '
       + '${round(tableUnder)} mm under the deck for them');
     check(tableUnder > 10, 'room under the table for its plates: ${tableUnder} mm');
 
@@ -183,7 +183,7 @@ class DrillTapServices {
     }
     var points = blocks + nuts, perHour = points * LUBE_SHOT * LUBE_CYCLES_PER_HOUR, perWeek = perHour * 16 * 5;
     check(blocks >= 12 && nuts == 3, 'lubrication finds the X, Y and Z blocks and nuts: $blocks blocks, $nuts nuts');
-    Sys.println('Lubrication: $points points ($blocks blocks, $nuts nuts), ${round(perHour, 2)} cm³/h, ${round(perWeek / 1000, 2)} L a two-shift week');
+    println('Lubrication: $points points ($blocks blocks, $nuts nuts), ${round(perHour, 2)} cm³/h, ${round(perWeek / 1000, 2)} L a two-shift week');
 
     // Chips: every housing's removal, loose.
     var plan = DrillTapProcessPlan.plan(l);
@@ -193,7 +193,7 @@ class DrillTapServices {
     var skip = Math.POSITIVE_INFINITY;
     for (size in SKIPS) if (size >= perShift && size < skip) skip = size;
     check(Math.isFinite(skip), 'a catalogue skip holds a shift of chips: ${perShift} L');
-    Sys.println('Chips: ${round(perPart, 2)} L loose per housing, ${round(perShift)} L in a shift of $partsPerShift; '
+    println('Chips: ${round(perPart, 2)} L loose per housing, ${round(perShift)} L in a shift of $partsPerShift; '
       + 'the auger carries ${round(peak, 1)} L/min at the roughing peak into a ${skip} L skip, emptied each shift');
 
     // Cabinet: the model's drives and switches, the devices DT8 adds and the MT-D2 robot signals.
@@ -257,11 +257,11 @@ class DrillTapServices {
     // The cabinet checks its DIN rows hold what it carries when it is built.
     check(cabinet != null, "the cabinet holds the sized I/O");
     check(drives >= 4, 'the cabinet drives every axis and the spindle: $drives drives');
-    Sys.println('Cabinet: $drives drives, $inputs inputs ($switches machine switches, ${addedInputs.length} services, ${robotIn.length} robot) '
+    println('Cabinet: $drives drives, $inputs inputs ($switches machine switches, ${addedInputs.length} services, ${robotIn.length} robot) '
       + 'and $outputs outputs (${valves} valves, ${addedOutputs.length} services, ${robotOut.length} robot), '
       + 'sized $sizedInputs in / $sizedOutputs out with ${Math.round(SPARE * 100)} % spare; safety relay on the door and E-stop');
 
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText('$dir/services.json', std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT8 services sized from the model",
@@ -287,6 +287,6 @@ class DrillTapServices {
         robotOutputs: robotOut
       }
     }), "  ")).unwrap();
-    Sys.println('Drill-tap services: $assertions assertions');
+    println('Drill-tap services: $assertions assertions');
   }
 }

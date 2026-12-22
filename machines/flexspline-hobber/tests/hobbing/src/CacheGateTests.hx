@@ -50,9 +50,10 @@ class CacheGateTests {
   }
 
   static function freshStore():DiskStore {
-    var root = Sys.getEnv("TMPDIR");
+    var root = std.process.Environment.variable("TMPDIR");
     if (root == null || root == "") root = "/tmp";
-    var store = new DiskStore(root + "/materia-cache-gate-" + Sys.getPid() + "-" + Std.random(1000000000), 1e9);
+    var store =
+      new DiskStore(root + "/materia-cache-gate-" + std.process.Environment.id() + "-" + Std.random(1000000000), 1e9);
     store.clear();
     return store;
   }
@@ -84,10 +85,10 @@ class CacheGateTests {
     DiskStore.useProcess(store);
     try {
       OpCache.resetStats();
-      var began = Sys.time();
+      var began = std.time.Clock.unixTime();
       var cold = model(), reference = hex(cold.toBytes());
       var c = OpCache.snapshot();
-      Sys.println('cache gate cold: ${c.misses} misses, ${c.hits} hits, ${c.unkeyedCount} unkeyed, ${c.historyKeyed}+${c.historyUnkeyed} history (${Math.round((Sys.time() - began) * 1000)} ms)');
+      println('cache gate cold: ${c.misses} misses, ${c.hits} hits, ${c.unkeyedCount} unkeyed, ${c.historyKeyed}+${c.historyUnkeyed} history (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(c.misses > 0, "the cold run computes keyed booleans");
       check(c.historyUnkeyed == 0, 'every history-keeping boolean of the model is keyed (unkeyed: ${c.historyUnkeyed}; '
         + OpCache.report().join("; ") + ")");
@@ -95,10 +96,10 @@ class CacheGateTests {
         'every boolean of the model is keyed (unkeyed: ${c.unkeyedCount}; ' + OpCache.report().join("; ") + ")");
 
       OpCache.resetStats();
-      began = Sys.time();
+      began = std.time.Clock.unixTime();
       var warm = model();
       var w = OpCache.snapshot();
-      Sys.println('cache gate warm: ${w.misses} misses, ${w.hits} hits (${Math.round((Sys.time() - began) * 1000)} ms)');
+      println('cache gate warm: ${w.misses} misses, ${w.hits} hits (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(w.misses == 0, 'a warm run finds every operation in the store (${w.misses} misses)');
       check(w.hits >= c.misses, 'the warm run hits what the cold run stored (${w.hits} vs ${c.misses})');
       check(w.hits >= BASELINE_HITS, 'warm hits ${w.hits} are not below the baseline $BASELINE_HITS');
@@ -106,11 +107,11 @@ class CacheGateTests {
 
       DiskStore.forceVerify(true);
       OpCache.resetStats();
-      began = Sys.time();
+      began = std.time.Clock.unixTime();
       var verified = model();
       var v = OpCache.snapshot();
       DiskStore.forceVerify(null);
-      Sys.println('cache gate verify: ${v.verified} verified (${Math.round((Sys.time() - began) * 1000)} ms)');
+      println('cache gate verify: ${v.verified} verified (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(v.verified >= w.hits, 'verify recomputed every hit (${v.verified} of ${w.hits})');
       check(hex(verified.toBytes()) == reference, "the verified result is the cold result");
 
@@ -124,6 +125,6 @@ class CacheGateTests {
     }
     DiskStore.useProcess(null);
     store.clear();
-    Sys.println('Cache gate: $checks checks passed');
+    println('Cache gate: $checks checks passed');
   }
 }

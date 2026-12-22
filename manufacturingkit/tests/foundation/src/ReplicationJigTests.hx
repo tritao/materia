@@ -374,6 +374,6 @@ class ReplicationJigTests {
     placement();
     selectedFrame();
     contactBoundary();
-    Sys.println('ReplicationJigTests: $assertions assertions passed');
+    println('ReplicationJigTests: $assertions assertions passed');
   }
 }

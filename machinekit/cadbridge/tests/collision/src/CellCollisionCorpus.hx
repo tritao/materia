@@ -115,7 +115,7 @@ class CellCollisionCorpus {
     compoundWorkMember();
     initialCompoundPayload();
     TrackWelderCollisionFixture.run(check);
-    Sys.println('Cell collision corpus passed ($assertions assertions)');
+    println('Cell collision corpus passed ($assertions assertions)');
     return assertions;
   }
 

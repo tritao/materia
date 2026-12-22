@@ -236,6 +236,6 @@ class FillGeometryNativeTests {
     fullCover.close();
     cover.close();
     slope.close();
-    Sys.println('FillGeometryNativeTests: $assertions assertions passed');
+    println('FillGeometryNativeTests: $assertions assertions passed');
   }
 }

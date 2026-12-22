@@ -87,7 +87,7 @@ class CadBridgeTests {
       {name: "CellCollisionTests", run: CellCollisionTests.main},
       {name: "BeltResonanceTests", run: BeltResonanceTests.run}
     ]);
-    if (everything) Sys.println('CadBridge tests passed ($assertions assertions)');
+    if (everything) println('CadBridge tests passed ($assertions assertions)');
   }
 
   static function runCore():Void {

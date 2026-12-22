@@ -24,7 +24,7 @@ class ProductionAnchorTests {
     for (hardware in machinekit.tooling.CastingMoldCad.anchorComponents(plan))
       check(review.assemblyGroups.filter(group -> group.members.indexOf(hardware.id) >= 0).length == 1,
         "real anchor hardware belongs to exactly one checked insertion group: " + hardware.id);
-    Sys.println("Production anchored mold: "
+    println("Production anchored mold: "
       + interference.length + " source anchors, exact reconstruction and complete swept graphs passed");
   }
   static function neighbours(foundation:machinekit.structural.MineralFoundation,
@@ -67,7 +67,7 @@ class ProductionAnchorTests {
       }
       check(overlap < 1e-6,
         "enlarged source insert " + row.id + " intersects neighbouring feature " + conflict + ": " + overlap + " mm3");
-      Sys.println("INSERT-NEIGHBOUR " + row.id + " minimum " + minimum + " mm to " + nearest);
+      println("INSERT-NEIGHBOUR " + row.id + " minimum " + minimum + " mm to " + nearest);
     } catch (error:Dynamic) {
       for (part in parts) part.close();
       throw error;
@@ -204,13 +204,14 @@ class ProductionAnchorTests {
       check(width == 70 ? error.indexOf("Insert compact-lifting:") >= 0 : error == "" && count == 4,
         "the compact source blank retains full service-hole walls and admits demand at 71 mm, rejecting 70 mm");
     }
-    if (Sys.args().indexOf("--patterns-only") >= 0) {
-      Sys.println('ProductionAnchorTests: $assertions footprint assertions passed');
+    if (std.process.Environment.arguments().indexOf("--patterns-only") >= 0) {
+      println('ProductionAnchorTests: $assertions footprint assertions passed');
       return;
     }
-    var sourceStart = Sys.time();
+    var sourceStart = std.time.Clock.unixTime();
     var frame = MillProject.smallFrame();
-    Sys.println("ANCHOR-SOURCE-WALL-TIME " + (Sys.time() - sourceStart) + " seconds (complete frame construction)");
+    println("ANCHOR-SOURCE-WALL-TIME " + (std.time.Clock.unixTime() - sourceStart)
+      + " seconds (complete frame construction)");
     var foundations = [frame.base, frame.column];
     for (foundation in foundations) {
       var steel = machinekit.design.AssemblyDesignChecks.check(foundation);
@@ -227,12 +228,12 @@ class ProductionAnchorTests {
         };
         var stock = materia.casting.InsertFinishing.box(raw);
         if (stock == null) throw "Production source insert must have rectangular stock: " + row.id;
-        Sys.println("INSERT-STOCK " + (foundation
+        println("INSERT-STOCK " + (foundation
           == frame.base ? "base/" : "column/") + row.id + " " + stock.width + "x" + stock.depth + "x" + stock.height);
         var sourceHoles = switch spec.anchorage {
           case Bolted(_, anchors):
             var ids = [for (anchor in anchors) anchor.holeId];
-            Sys.println("ANCHORS " + (foundation == frame.base
+            println("ANCHORS " + (foundation == frame.base
               ? "base/" : "column/") + row.id + " " + anchors.length + "x" + anchors[0].screw.thread.designation);
             spec.holes.filter(h -> ids.indexOf(h.id) < 0);
           default:
@@ -266,21 +267,21 @@ class ProductionAnchorTests {
             false;
         }, "every production insert has its derived anchors: " + row.id);
       }
-      Sys.println("Production anchor count: " + count);
+      println("Production anchor count: " + count);
       var datums:materia.casting.FoundationDatumScheme = cast foundation.body.foundationDatumScheme();
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
       for (finding in machinekit.tooling.InsertAnchorGeometry.review(input)) {
-        Sys.println(finding.rule + " " + finding.status + " " + finding.message);
+        println(finding.rule + " " + finding.status + " " + finding.message);
         check(finding.rule.indexOf(".capacity.")
           >= 0 ? finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending
           : finding.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
           "production anchor geometry/material input: " + finding.rule);
       }
     }
-    if (Sys.args().indexOf("--check-mold") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--check-mold") >= 0) {
       checkMold(frame, foundations[0]);
     }
-    Sys.println('ProductionAnchorTests: $assertions assertions passed');
+    println('ProductionAnchorTests: $assertions assertions passed');
   }
 }

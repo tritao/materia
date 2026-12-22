@@ -65,7 +65,7 @@ class DepthCaptureTests {
       minimum = Math.min(minimum, d);
       maximum = Math.max(maximum, d);
     }
-    Sys.println('Rendered profile diagnostic: ${profile.points.length} points, raw $minimum/$maximum, center ${raw.getFloat((32 * 64 + 32) * 4)}');
+    println('Rendered profile diagnostic: ${profile.points.length} points, raw $minimum/$maximum, center ${raw.getFloat((32 * 64 + 32) * 4)}');
     check(profile.points.length == 64, "Rendered laser sheet must cross the plane in every column");
     for (point in profile.points) check(Math.abs(point.x - 0.2) < 1e-6 && Math.abs(point.z) < 1e-10,
       "Rendered metric profile must follow camera +X and calibrated +Z sheet normal");
@@ -114,7 +114,7 @@ class DepthCaptureTests {
     snapshot.dispose();
     renderer.dispose();
     scene.dispose();
-    Sys.println('Rendered laser profile: $scale scene units/m, 64 points at 0.2 m and translated camera at 0.21 m; passed');
+    println('Rendered laser profile: $scale scene units/m, 64 points at 0.2 m and translated camera at 0.21 m; passed');
   }
 
   static function renderedCorner(gpu:Renderer):Void {
@@ -176,7 +176,7 @@ class DepthCaptureTests {
     try tracker.measure(0.101, new Vec3(0.2, 0, 0), new Vec3(0, 0, 1), new Vec3(1, -1, 0), new Vec3(1, 1, 0))
     catch (_:Dynamic) staleRejected = true;
     check(staleRejected, "Rendered source cannot keep an old measurement fresh by polling it");
-    Sys.println('Rendered seam: ${profile.points.length} profile points, measured correction ${measured.correction.toArray()}, residual ${measured.maxResidualMeters} m; passed');
+    println('Rendered seam: ${profile.points.length} profile points, measured correction ${measured.correction.toArray()}, residual ${measured.maxResidualMeters} m; passed');
     snapshot.dispose();
     renderer.dispose();
     scene.dispose();
@@ -191,8 +191,8 @@ class DepthCaptureTests {
     var surface = window.createSurface(SurfaceOptions.forGpu(64, 64));
     var ready = false;
     var subscription = surface.onReady(() -> ready = true);
-    var deadline = Sys.time() + 5;
-    while (!ready && Sys.time() < deadline) runtime.events.poll();
+    var deadline = std.time.Clock.unixTime() + 5;
+    while (!ready && std.time.Clock.unixTime() < deadline) runtime.events.poll();
     check(ready, "GPU surface did not become ready");
     var gpu = Renderer.create(surface).unwrap();
     var renderer = SceneRenderer.create(gpu.nativeHandle());
@@ -238,7 +238,7 @@ class DepthCaptureTests {
     gpu.dispose();
     surface.dispose();
     runtime.dispose();
-    Sys.println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");
+    println("Rendered depth: triangle 0.5, moved triangle 0.7, background 1; passed");
     return 0;
   }
 }

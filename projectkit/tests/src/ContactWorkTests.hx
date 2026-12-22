@@ -129,6 +129,6 @@ class ContactWorkTests {
     rejects(() -> SceneContactRegistration.decode(std.json.JsonValue.Object(std.json.JsonObject.of(malformedFields))),
       "Numeric strings are rejected by the saved contact decoder");
     data.missions = null;
-    Sys.println('Contact work saved format: $checks assertions passed');
+    println('Contact work saved format: $checks assertions passed');
   }
 }

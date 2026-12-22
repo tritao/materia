@@ -38,7 +38,7 @@ class ToolTests {
     testWorkpieceMassRollup();
     testPayloadChartAcrossJointMotion();
     testSuctionCapacityAcrossMotion();
-    Sys.println('RobotKit tool tests passed ($assertions assertions)');
+    println('RobotKit tool tests passed ($assertions assertions)');
     return assertions;
   }
 

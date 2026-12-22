@@ -54,6 +54,6 @@ class DriveLoadTests {
         10.0 * 2.0 / (20.0 * gear) + (0.002 + shaft.armature) * 20.0 * 2.0 / gear,
         "Separate shaft and slide loads each contribute once");
     }
-    Sys.println('Drive inertia coordinates: $checks checks passed');
+    println('Drive inertia coordinates: $checks checks passed');
   }
 }

@@ -26,8 +26,9 @@ class PerceptionInferenceTests {
     check(message.indexOf(fragment) >= 0, 'Expected "$fragment", got "$message"');
   }
   static function fixture(name:String):String {
-    var root = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/";
-    if (!std.fs.Files.metadata(root + name).isOk()) root = Sys.getCwd() + "/fixtures/device-deployment/";
+    var root = std.fs.Files.workingDirectory().toString() + "/robotkit/tests/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(root + name).isOk()) root = std.fs.Files.workingDirectory().toString()
+      + "/fixtures/device-deployment/";
     return root + name;
   }
   static function frame(sequence:Int):SensorFrame {
@@ -51,7 +52,7 @@ class PerceptionInferenceTests {
     for (i in 0...500) {
       var found = host.poll();
       if (found.length > 0) return found[0];
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     throw "Detector did not finish";
   }
@@ -130,7 +131,7 @@ class PerceptionInferenceTests {
     for (_ in 0...500) {
       nhwcResult = nhwc.poll();
       if (nhwcResult != null) break;
-      Sys.sleep(0.005);
+      std.time.Clock.sleep(0.005);
     }
     check(nhwcResult != null && nhwcResult.status == 0 && nhwcResult.sourceWidth == 8 && nhwcResult.sourceHeight == 4
       && Math.abs(nhwcResult.imageScale - 0.5) < 1e-6 && Math.abs(nhwcResult.padY - 1) < 1e-6,
@@ -220,7 +221,7 @@ class PerceptionInferenceTests {
     directReplay.dispose();
     replayHost.dispose();
     replay.close();
-    Sys.println('RobotKit perception inference tests passed ($assertions assertions)');
+    println('RobotKit perception inference tests passed ($assertions assertions)');
     return assertions;
   }
 }

@@ -85,7 +85,7 @@ class SheetRouterPartsTests {
       var assumed:AssumedCatalogComponent = cast p;
       check(assumed.ratingsBasis == Assumed, 'assumed ' + type.id);
       check(p.connectors().length > 0, 'frames ' + type.id);
-      Sys.println('SR1 geometry: ' + type.id);
+      println('SR1 geometry: ' + type.id);
       var g = p.geometry();
       check(g.valid(), 'valid geometry ' + type.id);
       check(g.volume() > 0, 'nonempty ' + type.id);
@@ -207,6 +207,6 @@ class SheetRouterPartsTests {
     reject(() -> new ToolHolder(new ComponentValues().setNumber('colletBore', 50)), 'holder collet bore consumes wall');
     reject(() -> ControlCabinet.forParts([{id: 'same', part: spindle}, {id: 'same', part: setter}]),
       'duplicate cabinet ids');
-    Sys.println('Sheet router SR1 parts: ' + assertions + ' assertions passed');
+    println('Sheet router SR1 parts: ' + assertions + ' assertions passed');
   }
 }

@@ -47,10 +47,10 @@ import pickingstation.PickingStationRecipes;
 
 class MachineAssemblyDescriptionTests {
   public static function main():Void {
-    if (Sys.getEnv("MACHINEKIT_BELT_ONLY") == "1") {
+    if (std.process.Environment.variable("MACHINEKIT_BELT_ONLY") == "1") {
       beltReductions();
       BeltElasticityTests.run();
-      Sys.println("Belt reduction and shared-span checks passed");
+      println("Belt reduction and shared-span checks passed");
       return;
     }
     run();

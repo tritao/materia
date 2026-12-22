@@ -136,7 +136,7 @@ class AssemblyIntegrityTests {
     screwAxes();
     strictChecks();
     journals();
-    Sys.println("assembly integrity: support, interference, sweep and drive checks pass");
+    println("assembly integrity: support, interference, sweep and drive checks pass");
   }
 
   /** The new checks are off unless asked for; `strict` turns on the running gap, contact area and flange cut-out. */

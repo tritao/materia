@@ -38,7 +38,7 @@ class PlacementTests {
     testFirstPointDoesNotCheckSeedApproach();
     testFiveMillimetreObstacleBetweenPoints();
     testWorkPatchPlannerUsesToolObstacles();
-    Sys.println('RobotKit placement tests passed ($assertions assertions)');
+    println('RobotKit placement tests passed ($assertions assertions)');
     return assertions;
   }
 

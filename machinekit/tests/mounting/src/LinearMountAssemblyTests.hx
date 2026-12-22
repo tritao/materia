@@ -131,7 +131,7 @@ class LinearMountAssemblyTests {
       var common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
     }
-    var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
+    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var selected:Array<Dynamic> = [];
     try {
@@ -277,6 +277,6 @@ class LinearMountAssemblyTests {
       throw e;
     }
     for (p in parts) p.close();
-    Sys.println('LinearMountAssemblyTests: $checks assertions passed');
+    println('LinearMountAssemblyTests: $checks assertions passed');
   }
 }

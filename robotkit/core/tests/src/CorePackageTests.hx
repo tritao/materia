@@ -60,7 +60,7 @@ class CorePackageTests {
     zeroJerkRuntime.dispose();
     testPublishedClock();
     testSkillRunnerCancelDiagnostic();
-    Sys.println("RobotKit core-only package test passed");
+    println("RobotKit core-only package test passed");
   }
 
   static function testSkillRunnerCancelDiagnostic():Void {
@@ -110,10 +110,11 @@ class CorePackageTests {
       runtime.submitHold(2);
       runtime.submitFeedOverride(3, 0.5); // a queued override cannot release HOLD
       runtime.start();
-      var deadline = Sys.time() + 1;
+      var deadline = std.time.Clock.unixTime() + 1;
       var snapshot = runtime.snapshot();
-      while (snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD && Sys.time() < deadline) {
-        Sys.sleep(0.002);
+      while (snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD
+        && std.time.Clock.unixTime() < deadline) {
+        std.time.Clock.sleep(0.002);
         snapshot = runtime.snapshot();
       }
       if (snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_HELD || Int64.compare(snapshot.trajectoryTimeNs,
@@ -125,7 +126,7 @@ class CorePackageTests {
       throw error;
     }
     runtime.dispose();
-    Sys.println("Published clock Haxe/native owner test passed");
+    println("Published clock Haxe/native owner test passed");
   }
 }
 

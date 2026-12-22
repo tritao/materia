@@ -35,7 +35,7 @@ class CommercialManufacturerChecks {
       }
       output.push({id: model.id, observations: rows});
     }
-    var bytes = std.fs.Files.read(Sys.programPath()).unwrap(),
+    var bytes = std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap(),
       hash = std.crypto.Sha256.digest(bytes),
       hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
@@ -48,6 +48,6 @@ class CommercialManufacturerChecks {
           + "/../CommercialManufacturerChecks.hx").unwrap())).toHex(),
         moduleSha256: hex.toString()
       })).unwrap();
-    Sys.println("Observed 282 native commercial-arm configurations for independent manufacturer validation");
+    println("Observed 282 native commercial-arm configurations for independent manufacturer validation");
   }
 }

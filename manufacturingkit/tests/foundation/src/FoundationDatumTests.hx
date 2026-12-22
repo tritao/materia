@@ -161,6 +161,6 @@ class FoundationDatumTests {
     s.secondary.reference = FeatureFace("absent-feature", "face");
     rejects(() -> FoundationDatums.validateSource(s, envelope, [feature], inserts, [requirement]),
       "Unknown foundation datum reference: x-secondary");
-    Sys.println('FoundationDatumTests: $assertions assertions passed');
+    println('FoundationDatumTests: $assertions assertions passed');
   }
 }

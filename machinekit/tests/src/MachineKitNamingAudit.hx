@@ -23,14 +23,14 @@ class MachineKitNamingAudit {
 
   public static function run():Void {
     var failures:Array<String> = [];
-    var report = Sys.getEnv("MACHINEKIT_NAMING_AUDIT") == "print";
+    var report = std.process.Environment.variable("MACHINEKIT_NAMING_AUDIT") == "print";
     var registry = PickingStationRecipes.registry();
     for (type in registry.all()) {
       if (NEEDS_SOURCE.indexOf(type.id) >= 0) continue;
       var bad = weakFaces(registry, type.id);
       if (bad == null) continue;
       if (report && bad.length
-        > 0) Sys.println('naming audit ${type.id}: ${bad.length} weak or repeated:\n    ' + bad.join("\n    "));
+        > 0) println('naming audit ${type.id}: ${bad.length} weak or repeated:\n    ' + bad.join("\n    "));
       if (bad.length > 0) failures.push('${type.id}: ${bad.slice(0, 6).join(", ")}');
     }
     if (!report && failures.length > 0) throw "MachineKitNamingAudit:\n  " + failures.join("\n  ");

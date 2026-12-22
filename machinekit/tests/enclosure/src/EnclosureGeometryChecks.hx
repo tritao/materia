@@ -78,6 +78,6 @@ class EnclosureGeometryChecks {
     var scene = SceneArtifact.decode(EnclosureKitPreview.preview());
     if (scene.assemblyDefinition == null || scene.parts.length == 0) throw "Scene lost enclosure geometry";
     EnclosureKitPreview.main();
-    Sys.println("Enclosure panel, recipe, BOM, frame, door sweep and scene checks passed");
+    println("Enclosure panel, recipe, BOM, frame, door sweep and scene checks passed");
   }
 }

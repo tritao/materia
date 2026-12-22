@@ -23,7 +23,7 @@ class DhGripperPreview {
   public static final RETURN_MM = 40.0;
   public static final DIAMETER_MM = 6.4;
   public static function directory():String {
-    var current = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    var current = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
       var candidate = current + "/" + DIRECTORY;
       if (std.fs.Files.metadata(candidate + "/build/vendor/PGC-140-50.step").isOk()) return candidate;
@@ -70,7 +70,7 @@ class DhGripperPreview {
         empty++;
       }
     }
-    Sys.println('Connector: ${faces.length} supplier faces, $empty without renderable triangles');
+    println('Connector: ${faces.length} supplier faces, $empty without renderable triangles');
     var nv = 0, ni = 0;
     for (mesh in meshes) {
       nv += mesh.vertexCount;
@@ -133,7 +133,7 @@ class DhGripperPreview {
       result.close();
       throw "Cable sweep volume disagrees with analytic centreline length";
     }
-    Sys.println('Cable: diameter $DIAMETER_MM mm; straight $STRAIGHT_MM mm; bend R$BEND_RADIUS_MM mm; length $length mm');
+    println('Cable: diameter $DIAMETER_MM mm; straight $STRAIGHT_MM mm; bend R$BEND_RADIUS_MM mm; length $length mm');
     return result;
   }
   public static function preview():Bytes return build(false);
@@ -187,7 +187,7 @@ class DhGripperPreview {
         check.close();
         if (!valid) throw 'Invalid supplier jaw solid $i';
       }
-      Sys.println("Compounding rigid supplier faces");
+      println("Compounding rigid supplier faces");
       var body = Shape.compound(rigid);
       owned.push(body);
       if (custom) {
@@ -230,7 +230,7 @@ class DhGripperPreview {
         // for every jaw coordinate, even though supplier housing is surface-only.
         for (finger in [fingerLeft, fingerRight]) if (finger.bounds().get_min().get_y()
           - body.bounds().get_max().get_y() < 1) throw "Custom finger has less than 1 mm housing clearance";
-        Sys.println("Custom fingers clear the fixed housing by at least 1 mm throughout X travel");
+        println("Custom fingers clear the fixed housing by at least 1 mm throughout X travel");
         var l = Shape.compound([left, fingerLeft]), r = Shape.compound([right, fingerRight]);
         owned.push(l);
         owned.push(r);
@@ -405,7 +405,7 @@ class DhGripperPreview {
       }
       var result = SceneArtifact.encode(artifact);
       for (shape in owned) shape.close();
-      Sys.println(custom ? 'Retained six supplier carriage/screw solids and both connectors; fitted two custom fingers'
+      println(custom ? 'Retained six supplier carriage/screw solids and both connectors; fitted two custom fingers'
         : 'Retained ten supplier jaw solids and both connectors');
       return result;
     } catch (error:Dynamic) {
@@ -414,8 +414,8 @@ class DhGripperPreview {
     }
   }
   public static function main():Void {
-    var custom = Sys.args().indexOf("--supplier") < 0;
-    var sls = Sys.args().indexOf("--sls") >= 0;
+    var custom = std.process.Environment.arguments().indexOf("--supplier") < 0;
+    var sls = std.process.Environment.arguments().indexOf("--sls") >= 0;
     var prefix = custom ? (sls ? "pgc-sls-fingers" : "pgc-custom-fingers") : "pgc-140-50";
     var output = directory() + '/build/$prefix.mtrg';
     if (custom) {
@@ -443,7 +443,7 @@ class DhGripperPreview {
     }
     var bytes = custom ? (sls ? previewSls() : previewCustom()) : preview();
     std.fs.Files.write(output, bytes).unwrap();
-    Sys.println('Exported $output');
+    println('Exported $output');
     for (opening in (custom ? [26, 60, 76] : [0, 25, 50])) {
       var scene = SceneArtifact.decode(bytes);
       var definition = scene.assemblyDefinition;

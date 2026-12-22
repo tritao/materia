@@ -35,7 +35,7 @@ class ErobActuatorTests {
     hostFaceAndDrive();
     recipeRoundTrip();
     cadFallback();
-    Sys.println("eRob: ratio rows, dimensions, bolt patterns, cut-outs, joint, encoder, 48 V bus and recipes passed");
+    println("eRob: ratio rows, dimensions, bolt patterns, cut-outs, joint, encoder, 48 V bus and recipes passed");
   }
 
   static function ratioRows():Void {

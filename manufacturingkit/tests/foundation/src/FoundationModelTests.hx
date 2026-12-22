@@ -154,7 +154,7 @@ class FoundationModelTests {
     sections[2].width = 40 - sections[2].x;
     check(Math.abs(BoxAlgebra.minimumIy(sections, 0, 40) - 10 * 10 * 10 * 10 / 12) < 1e-6,
       "a resolved narrow gap still controls the minimum section stiffness");
-    Sys.println("FoundationModelTests: " + assertions + " assertions passed");
+    println("FoundationModelTests: " + assertions + " assertions passed");
   }
 
   static function insertBodies():Void {

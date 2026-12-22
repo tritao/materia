@@ -56,7 +56,7 @@ class HobbingStreamTests {
         throw e;
       }
       worker.dispose();
-      Sys.println('Hobbing stream: HB3 difference ${worst*1000} um; ${stream.passes} exact windows; peak ${stream.peakFrames} samples; ${actual.bytes()} bytes');
+      println('Hobbing stream: HB3 difference ${worst*1000} um; ${stream.passes} exact windows; peak ${stream.peakFrames} samples; ${actual.bytes()} bytes');
     } catch (e:Dynamic) {
       forces.dispose();
       sweep.dispose();

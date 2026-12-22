@@ -122,6 +122,6 @@ class EdgeStepSmoke {
     check(stripSizes.filter(h -> near(h, 50.0)).length >= 2, "the strip's long outline keeps its own length");
     // Sizes keep every step's height.
     check(sizes(raised).filter(h -> near(h, 0.05)).length >= 8, 'step sizes are the step heights');
-    Sys.println('edge steps: $passed checks passed');
+    println('edge steps: $passed checks passed');
   }
 }

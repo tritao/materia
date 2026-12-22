@@ -146,7 +146,7 @@ class DrillTapErrorBudget {
         verdict: verdict,
         terms: b.terms
       });
-      Sys.println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
+      println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
     }
     function row(prefix:String):Dynamic {
       for (r in rows) if (r.target.startsWith(prefix)) return r;
@@ -161,13 +161,13 @@ class DrillTapErrorBudget {
     var stockTop = ReferenceHousing.BAR_CENTRE.z + ReferenceHousing.BAR / 2;
     check(Math.abs(stack + stockTop - front.entry.z - 62.5) < 1e-9,
       "Bore stack depth agrees with the setup sheet: " + stack);
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/error-budget.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT10 analytical budget; FEM compliance, modes and measured thermal map pending",
       screw: SCREW,
       budgets: rows
     }), "  ")).unwrap();
-    Sys.println('Drill-tap error budget: $assertions assertions');
+    println('Drill-tap error budget: $assertions assertions');
   }
 }

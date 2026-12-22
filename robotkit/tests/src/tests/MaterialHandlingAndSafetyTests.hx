@@ -790,7 +790,7 @@ class MaterialHandlingAndSafetyTests {
     var simulationHarness = new SimulationHarness(0.01);
 
     var simulation = simulationHarness.simulation;
-    var recordingPath = '/tmp/robotkit-${Sys.getPid()}-forklift-skills.mcap';
+    var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-forklift-skills.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
     var sourceRobot = new SimulatedRobot("forklift",
       simulation.addRobot(blueprint),
@@ -1410,14 +1410,14 @@ class MaterialHandlingAndSafetyTests {
     if (firstMismatch < 0 && generated.length != recording.commands.length) firstMismatch = generated.length
       < recording.commands.length ? generated.length : recording.commands.length;
     if (!forkliftCommandsMatch) {
-      Sys.println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
+      println('forklift command batches: live=${recording.commands.length}, replay=${generated.length}, first mismatch=$firstMismatch');
       var start = firstMismatch > 2 ? firstMismatch - 2 : 0;
       var end = Std.int(Math.min(firstMismatch + 3, Math.max(recording.commands.length, generated.length)));
       for (commandIndex in start...end) {
         var liveCommand = commandIndex
           < recording.commands.length ? commandSummary(recording.commands[commandIndex]) : "<missing>";
         var replayCommand = commandIndex < generated.length ? commandSummary(generated[commandIndex]) : "<missing>";
-        Sys.println('command $commandIndex live=[$liveCommand] replay=[$replayCommand]');
+        println('command $commandIndex live=[$liveCommand] replay=[$replayCommand]');
       }
     }
     check(forkliftCommandsMatch, "forklift MCAP replay reproduces every recorded joint target batch");

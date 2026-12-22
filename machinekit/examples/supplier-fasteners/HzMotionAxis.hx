@@ -131,7 +131,7 @@ class HzMotionAxis extends MachineAssembly {
       assert(station < couplingStart + axis.coupling.length / 2 ? station < motorEnd : station > tip,
         "Each clamp acts on a shaft, not the end gap");
     }
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
     var dir = root + "/build/suppliers/hzmotion";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();

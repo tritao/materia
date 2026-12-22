@@ -98,7 +98,8 @@ class MillProject {
   }
 
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/mill";
+    var root = std.process.Environment.variable("MATERIA_ROOT"),
+      dir = root + "/machinekit/examples/bench-mill/build/mill";
     std.fs.Files.createDirectory(dir).unwrap();
     var assembly = smallAssembly(), reference = new BenchMill(false, false), f = MillFramePreview.layout(reference);
     var z = MillFramePreview.zLayout(reference, f, LinearRailBlock.metric(BenchMill.RAIL, LinearRailBlock.SUPPLIER));
@@ -126,9 +127,9 @@ class MillProject {
     if (owned == 0) throw "Unified small scene ownership check needs authored subassemblies";
     std.fs.Files.write(dir + "/small.mtrg", bytes).unwrap();
     std.fs.Files.writeText(dir + "/small.assembly.json", assembly.encode()).unwrap();
-    Sys.println("Unified small mill payload, motor removal and scene completeness passed");
+    println("Unified small mill payload, motor removal and scene completeness passed");
     MillCapacityStudy.main();
     std.fs.Files.write(dir + "/large.mtrg", large()).unwrap();
-    Sys.println("Unified mill project: small and large scenes generated");
+    println("Unified mill project: small and large scenes generated");
   }
 }

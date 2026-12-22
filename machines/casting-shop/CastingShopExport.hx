@@ -33,7 +33,7 @@ class CastingShopExport {
 
   static function processSpec(recipe:materia.tooling.ToolingRecipe,
       id:String):materia.tooling.process.CastingProcessSpec {
-    var args = Sys.args(), index = args.indexOf("--process-spec");
+    var args = std.process.Environment.arguments(), index = args.indexOf("--process-spec");
     if (index < 0) {
       var result = CastingShopRecipe.process(recipe, id);
       result.id = id;
@@ -58,7 +58,7 @@ class CastingShopExport {
       ?extraChecks:materia.tooling.casting.CastingMoldPlan->machinekit.tooling.CastingMoldCad
     .CastingMoldReview->Void,
       ?sourceReview:materia.tooling.casting.CastingMoldPlan->Array<ToolingValidation>):Void {
-    var recordsOnly = Sys.args().indexOf("--records-only") >= 0;
+    var recordsOnly = std.process.Environment.arguments().indexOf("--records-only") >= 0;
     var name = stem + "-fabrication" + (recordsOnly ? "-records" : "");
     var destination = root + "/build/tooling/" + name, dir = destination + "-stage";
     removeGenerated(dir);
@@ -82,7 +82,7 @@ class CastingShopExport {
       geometricReview = review;
       checks = checks.concat(review.validation.filter(record -> record.rule.startsWith("tooling.cad.core-panel-fit.")));
       if (review.fingerprint != f.sourceFingerprint) throw "Stale geometric review";
-      if (Sys.args().indexOf("--checks") >= 0 && extraChecks != null) extraChecks(p, review);
+      if (std.process.Environment.arguments().indexOf("--checks") >= 0 && extraChecks != null) extraChecks(p, review);
       CastingMoldExport.write(p, dir, review);
       machinekit.tooling.MoldPlayback.write(p, review, dir);
       checks.push(ToolingLoads.check("fabrication.geometry-and-sequence",
@@ -186,7 +186,7 @@ class CastingShopExport {
     for (panel in panels) {
       try {
         var setups = CamToolingPanels.build(panel, settings);
-        if (Sys.args().indexOf("--checks") >= 0) {
+        if (std.process.Environment.arguments().indexOf("--checks") >= 0) {
           var actual = [for (setup in setups) for (id in setup.operationIds) id];
           var expected = [for (operation in panel.operations) operation.id];
           var ordered = actual.copy();
@@ -206,7 +206,7 @@ class CastingShopExport {
             code = CncWriter.write(setup.program,
               new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
               settings.travelSpace == MachineCoordinates ? settings.travel : null);
-          if (Sys.args().indexOf("--checks") >= 0 && settings.singleToolPrograms) {
+          if (std.process.Environment.arguments().indexOf("--checks") >= 0 && settings.singleToolPrograms) {
             if (code.indexOf("touch off Z with this tool; no length offset") < 0 || code.indexOf("G43")
               >= 0) throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
@@ -271,12 +271,12 @@ class CastingShopExport {
     if (sourceReview != null) checks = checks.concat(sourceReview(p));
     ToolingPackageManifest.write(dir, f, checks, p, process);
     ToolingPackageManifest.verify(dir);
-    Sys.println("Fabrication package integrity check passed");
+    println("Fabrication package integrity check passed");
     removeGenerated(destination);
     std.fs.Files.rename(dir, destination).unwrap();
     var formerProgramCount = 0;
     for (former in formerShop.formers) for (board in former.boards) formerProgramCount += board.programs.length;
-    Sys.println("Fabrication review package: "
+    println("Fabrication review package: "
       + destination + "; " + (programs.length + formerProgramCount) + " review programs (" + programs.length
       + " panel, " + formerProgramCount + " former); readiness remains separately reported in manifest.json");
   }

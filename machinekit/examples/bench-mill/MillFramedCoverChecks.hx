@@ -71,7 +71,7 @@ class MillFramedCoverChecks {
       checked++;
     }
     check(checked == 6, "both walls and all four outriggers survive persistence");
-    Sys.println("Framed cover persistence: six drilled mounts round-trip within 0.01 mm3");
+    println("Framed cover persistence: six drilled mounts round-trip within 0.01 mm3");
   }
 
   public static function main():Void {
@@ -107,12 +107,12 @@ class MillFramedCoverChecks {
     check(coverCount == 2, "two complete covers are purchased");
     check(wipers.length == 1 && wipers[0].quantity * wipers[0].item.quantity == 24,
       "two end wipers on each of twelve guide blocks");
-    Sys.println('FRAMED HARDWARE ${d.joints.length} joints, ${d.count()} screws, ${d.dowelCount()} dowels');
+    println('FRAMED HARDWARE ${d.joints.length} joints, ${d.count()} screws, ${d.dowelCount()} dowels');
     for (j in d.joints)
-      Sys.println('JOINT ${j.id}: ${j.count} ${j.size}x${j.length}, grip ${j.grip}, engagement ${j.engagement}');
+      println('JOINT ${j.id}: ${j.count} ${j.size}x${j.length}, grip ${j.grip}, engagement ${j.engagement}');
     var fit = AssemblyIntegrity.fasteners(mill);
-    for (e in fit.errors()) Sys.println('FIT ${e.code}: ${e.message}');
-    Sys.println('FRAMED FASTENER FINDINGS ${fit.errors().length}');
+    for (e in fit.errors()) println('FIT ${e.code}: ${e.message}');
+    println('FRAMED FASTENER FINDINGS ${fit.errors().length}');
     mountMaterial(mill);
     var entries = mill.components(),
       added = entries.filter(m -> m.id.startsWith("xyStage/cover")),
@@ -137,12 +137,12 @@ class MillFramedCoverChecks {
         check(Math.abs(span - at.length) < 0.01, id + " reaches its end stop: " + span + " versus " + at.length);
       }
       state.setJoint(axis, 0);
-      Sys.println(id + ": folded " + plan.compressed + " in " + plan.space + ", extends " + plan.extended + " mm");
+      println(id + ": folded " + plan.compressed + " in " + plan.space + ", extends " + plan.extended + " mm");
     }
     var findings:Array<{a:String,
       b:String, volume:Float, x:Float, y:Float, z:Float}> = [],
       pairs = 0,
-      start = Sys.time();
+      start = std.time.Clock.unixTime();
     for (x in [-125.0, 0, 125]) for (y in [-80.0, 0, 80]) for (z in [-250.0, -125, 0]) {
       state.setJoint("xyStage/x", x);
       state.setJoint("xyStage/y", y);
@@ -159,8 +159,8 @@ class MillFramedCoverChecks {
       }
     }
     cache.close();
-    Sys.println("FRAMEDCOVERFIT " + materia.project.CanonicalJson.write({
-      seconds: Sys.time() - start,
+    println("FRAMEDCOVERFIT " + materia.project.CanonicalJson.write({
+      seconds: std.time.Clock.unixTime() - start,
       states: 27,
       pairs: pairs,
       findings: findings

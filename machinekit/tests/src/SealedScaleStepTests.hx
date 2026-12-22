@@ -21,7 +21,7 @@ class SealedScaleStepTests {
     var compared = 0;
     for (ml in YuhengScaleCad.lengths()) {
       if (!YuhengScaleCad.available(ml)) {
-        Sys.println('Sealed scale STEP: ML $ml skipped, ${YuhengScaleCad.path(ml)} is not in the supplier library (machinekit/scripts/prepare-yuheng-cad)');
+        println('Sealed scale STEP: ML $ml skipped, ${YuhengScaleCad.path(ml)} is not in the supplier library (machinekit/scripts/prepare-yuheng-cad)');
         continue;
       }
       compare(ml);
@@ -111,7 +111,7 @@ class SealedScaleStepTests {
       'ML $ml head has a counterbore arc at each end of both slots, found ${boreWidth.length}');
     var thinnest = Math.POSITIVE_INFINITY;
     for (top in boreTop) thinnest = Math.min(thinnest, hb.get_max().get_y() - top);
-    Sys.println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100
+    println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100
       + ' mm');
     std.Comparison.sort(slotsAt);
     check(slotsAt.length == 4, 'ML $ml head has two slots of two arcs, found ${slotsAt.length} arcs');
@@ -160,7 +160,7 @@ class SealedScaleStepTests {
     for (s in solids) s.close();
     part.close();
     cad.close();
-    Sys.println('Sealed scale STEP: ML $ml compared (length ${housing.overallLength()}, holes, counterbores, head, slots, boot, cable, air ports)');
+    println('Sealed scale STEP: ML $ml compared (length ${housing.overallLength()}, holes, counterbores, head, slots, boot, cable, air ports)');
   }
 
   /** An M5 plug: a 6 mm round solid, 5.5 mm long, flush with a housing end. */

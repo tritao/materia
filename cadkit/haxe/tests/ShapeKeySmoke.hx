@@ -47,9 +47,9 @@ class ShapeKeySmoke {
 
   static function freshStore():DiskStore {
     serial++;
-    var root = Sys.getEnv("TMPDIR");
+    var root = std.process.Environment.variable("TMPDIR");
     if (root == null || root == "") root = "/tmp";
-    var store = new DiskStore(root + "/materia-shapekey-test-" + Sys.getPid() + "-" + serial, 1e9);
+    var store = new DiskStore(root + "/materia-shapekey-test-" + std.process.Environment.id() + "-" + serial, 1e9);
     store.clear();
     return store;
   }
@@ -867,6 +867,6 @@ class ShapeKeySmoke {
     tessellation();
     cutMany();
     commonApart();
-    Sys.println("shape key smoke: " + passed + " checks passed");
+    println("shape key smoke: " + passed + " checks passed");
   }
 }

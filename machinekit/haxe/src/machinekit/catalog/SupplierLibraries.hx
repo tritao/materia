@@ -49,7 +49,7 @@ class SupplierLibraries {
     sha256) -> asset(root(name), sha256));
 
   static function configured(variable:String, relative:String):String {
-    var value = Sys.getEnv(variable);
+    var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable(variable) #end);
     if (value != null && value.length > 0) return value;
     return RepositoryRoot.path(relative);
   }

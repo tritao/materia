@@ -2,7 +2,7 @@ import std.test.Shards;
 
 class StockKitCoreTests {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0 && args[0] == "boundary-probe") {
       HB4BoundaryProbe.run();
       return;
@@ -20,6 +20,6 @@ class StockKitCoreTests {
       {name: "StockComponentsChecks", run: StockComponentsChecks.main},
       {name: "SheetPreviewChecks", run: SheetPreviewChecks.run}
     ]);
-    if (everything) Sys.println("StockKit core tests passed");
+    if (everything) println("StockKit core tests passed");
   }
 }

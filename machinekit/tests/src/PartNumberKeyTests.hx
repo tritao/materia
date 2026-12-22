@@ -62,7 +62,7 @@ class PartNumberKeyTests {
     }
     if (defaultFailures.length > 0) throw defaultFailures.join("; ");
     if (defaultCount == 0) throw "Default recipe naming gate checked no components";
-    Sys.println('Recipe naming gate: $defaultCount defaults passed');
+    println('Recipe naming gate: $defaultCount defaults passed');
 
     var atCap = "A".padStart(PartNumberLint.MAX_LENGTH, "A");
     var capPart = new machinekit.gantry.GantryParts.GantryPlate(atCap, "cap boundary", 10, 10, 2);

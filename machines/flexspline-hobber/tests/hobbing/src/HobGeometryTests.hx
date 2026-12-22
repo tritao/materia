@@ -23,23 +23,26 @@ class HobGeometryTests {
     }
   }
   public static function run():Void {
-    var reference = Sys.args().indexOf("reference") >= 0, short = Sys.args().indexOf("short") >= 0;
+    var reference = std.process.Environment.arguments().indexOf("reference") >= 0,
+      short = std.process.Environment.arguments().indexOf("short") >= 0;
     var spec = reference ? new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180)) : new GearSpec(1, 40, 4,
       new Involute(20 * Math.PI / 180));
-    var starts = Sys.args().indexOf("two-start") >= 0 ? 2 : 1, rake = Sys.args().indexOf("rake") >= 0 ? 0.12 : 0.0;
+    var starts = std.process.Environment.arguments().indexOf("two-start") >= 0 ? 2 : 1,
+      rake = std.process.Environment.arguments().indexOf("rake") >= 0 ? 0.12 : 0.0;
     var design = new HobDesign(ConjugateRack.of(spec.profile()), starts, 32, reference ? 12 : 4, rake);
     var hob = Hob.fromDesign(design, spec, short ? 8 : 40, 16, true);
-    if (Sys.args().indexOf("keyed") >= 0) hob = new Hob(hob.values().copy().setNumber("keywayWidth", 5));
+    if (std.process.Environment.arguments().indexOf("keyed") >= 0) hob =
+      new Hob(hob.values().copy().setNumber("keywayWidth", 5));
     for (g in 0...design.gashes) for (thread in 0...design.starts) for (turn in [-1, 0, 1]) {
       var edge = design.rakeFaceRegion(g, thread, turn), section = design.relievedFaceRegion(g, thread, turn, 0, 0);
       for (i in 0...edge.length) check(edge[i].x == section[i].x && edge[i].y == section[i].y
         && edge[i].z == section[i].z,
         "CAD front section differs from cutting edge");
     }
-    var started = Sys.time();
-    Sys.println("HOB_DETAIL_BUILD_START reference=" + reference + " short=" + short);
-    Sys.stdout().flush();
-    var input = Sys.getEnv("HOB_DETAIL_INPUT_STEP");
+    var started = std.time.Clock.unixTime();
+    println("HOB_DETAIL_BUILD_START reference=" + reference + " short=" + short);
+    _ = std.io.Stdio.stdout().flush();
+    var input = std.process.Environment.variable("HOB_DETAIL_INPUT_STEP");
     var shape = input == null ? hob.geometry(Preview) : new cadkit.modeling.Part(cadkit.Shape.importStep(input)),
       edgeError = 0.0;
     try {
@@ -106,21 +109,21 @@ class HobGeometryTests {
       var report = {
         reference: reference,
         short: short,
-        seconds: Sys.time() - started,
+        seconds: std.time.Clock.unixTime() - started,
         volumeMm3: volume,
         maxSampledCadEdgeErrorMm: edgeError,
         assertions: checks,
         importedStep: input
       };
-      Sys.println("HOB_DETAIL_PASS " + materia.project.CanonicalJson.write(report));
-      Sys.stdout().flush();
-      var out = Sys.getEnv("HOB_DETAIL_EVIDENCE");
+      println("HOB_DETAIL_PASS " + materia.project.CanonicalJson.write(report));
+      _ = std.io.Stdio.stdout().flush();
+      var out = std.process.Environment.variable("HOB_DETAIL_EVIDENCE");
       if (out != null) {
         std.fs.Files.writeText(out + "/result.json", materia.project.CanonicalJson.write(report)).unwrap();
         if (input == null) shape.shape.exportStep(out + "/hob.step");
-        if (Sys.getEnv("HOB_DETAIL_EXPORT_MESH") == "1") {
-          Sys.println("HOB_DETAIL_MESH_START");
-          Sys.stdout().flush();
+        if (std.process.Environment.variable("HOB_DETAIL_EXPORT_MESH") == "1") {
+          println("HOB_DETAIL_MESH_START");
+          _ = std.io.Stdio.stdout().flush();
           var rendered = machinekit.assembly.AssemblyPreview.part("hob",
             "Detailed conjugate-rack hob",
             shape,
@@ -131,7 +134,7 @@ class HobGeometryTests {
             materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();
         }
       }
-      Sys.println("HOB_DETAIL_COMPLETE seconds=" + (Sys.time() - started));
+      println("HOB_DETAIL_COMPLETE seconds=" + (std.time.Clock.unixTime() - started));
     } catch (e:Dynamic) {
       if (shape != null) shape.close();
       throw e;

@@ -32,7 +32,7 @@ class RailReferenceChecks {
     };
   }
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/linear-rail-reference").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -44,8 +44,8 @@ class RailReferenceChecks {
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var cache = machinekit.catalog.SupplierLibraries.hg();
     // Recipes and part identities need no supplier files; only a supplier drawing reads them.
-    var configured = Sys.getEnv("MATERIA_HG_REFERENCE");
-    Sys.putEnv("MATERIA_HG_REFERENCE", output + "deliberately-unavailable");
+    var configured = std.process.Environment.variable("MATERIA_HG_REFERENCE");
+    std.process.Environment.setVariable("MATERIA_HG_REFERENCE", output + "deliberately-unavailable");
     var registry = machinekit.component.MachineKitComponents.standard();
     var unprepared =
       registry.byId("machinekit.motion.linear-rail-block").create(new ComponentValues().setToken("profile",
@@ -66,7 +66,7 @@ class RailReferenceChecks {
     })]) if (!std.fs.Files.metadata(dir).isOk())
       std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(file, "ISO-10303-21; unreviewed replacement").unwrap();
-    Sys.putEnv("MATERIA_HG_REFERENCE", tampered);
+    std.process.Environment.setVariable("MATERIA_HG_REFERENCE", tampered);
     var rejected = false;
     try {
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER).geometry();
@@ -76,7 +76,8 @@ class RailReferenceChecks {
     _p == null ? "" : _p.toString();
     }), tampered + "/cad", tampered]) std.fs.Files.delete(dir).unwrap();
     check(rejected, "Reject unreviewed supplier bytes");
-    Sys.putEnv("MATERIA_HG_REFERENCE", configured == null || configured == "" ? cache : configured);
+    std.process.Environment.setVariable("MATERIA_HG_REFERENCE",
+      configured == null || configured == "" ? cache : configured);
     var report:Array<Dynamic> = [];
     for (size in [{profile: "HGH15CA", rail: "HGR15R", tap: 1.4}, {profile: "HGH25CA", rail: "HGR25R", tap: 2.5}]) {
       var block = LinearRailBlock.metric(size.profile,

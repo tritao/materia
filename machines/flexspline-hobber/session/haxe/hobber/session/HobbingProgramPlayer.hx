@@ -83,7 +83,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
   final spindleAtSpeedChannel:String;
   var startTime = 0.0;
   var disposed = false;
-  final trace:Bool = Sys.getEnv("HOBBER_TRACE") == "1";
+  final trace:Bool = (#if wasm (null:Null<String>) #else std.process.Environment.variable("HOBBER_TRACE") #end) == "1";
   var traceTime = -1.0;
   public function new(config:SceneArtifactHobbing,
       robot:AssemblyRobot,
@@ -426,7 +426,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             distanceM: contact.distance
           });
         } catch (ignored:Dynamic) {}
-        Sys.println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
+        println("HOBBER_TRACE " + materia.project.CanonicalJson.write({
           t: traceTime,
           x: axes.x,
           z: axes.z,
@@ -445,7 +445,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         var error = Math.abs(axes.c - axes.b * config.starts / config.teeth - phase);
         if (trace && error > Math.max(1e-8, syncError * 1.2)) {
           var force = stock.forces.last;
-          Sys.println("HOBBER_SYNC " + materia.project.CanonicalJson.write({
+          println("HOBBER_SYNC " + materia.project.CanonicalJson.write({
             t: session.simulationTime(), errorArcsec: error * 648000 / Math.PI,
             x: axes.x, z: axes.z, b: axes.b, c: axes.c,
             bVelocity: snapshot.velocities.get(indices[4]), cVelocity: snapshot.velocities.get(indices[5]),

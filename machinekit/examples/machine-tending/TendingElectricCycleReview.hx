@@ -127,7 +127,7 @@ class TendingElectricCycleReview {
   public static function main():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
     var root = DhGripperPreview.directory() + "/../machine-tending/build/";
-    var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
+    var clearanceFirst = std.process.Environment.arguments().indexOf("--clearance-first") >= 0;
     var files = [
       root + "electric-expert-vise-setback-50" + (clearanceFirst ? "-clearance-first" : "") + "/planner-report.json",
       root + "electric-expert-access-setback-50-trays/planner-report.json"
@@ -324,6 +324,6 @@ class TendingElectricCycleReview {
     std.fs.Files.writeText(root
       + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
+    println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
   }
 }

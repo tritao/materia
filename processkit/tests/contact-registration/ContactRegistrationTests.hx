@@ -93,6 +93,6 @@ class ContactRegistrationTests {
     var invalidPlane = false;
     try new PlaneContact(new Vec3(), 0, new Vec3()) catch (_:Dynamic) invalidPlane = true;
     check(invalidPlane, "A zero normal cannot describe a contact plane");
-    Sys.println('Contact registration: $checks assertions passed');
+    println('Contact registration: $checks assertions passed');
   }
 }

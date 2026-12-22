@@ -76,6 +76,6 @@ class FacilitySweepTests {
     if (!(described.clearance > plain.clearance
       + 0.005))
       throw 'Describing the facility kept the belly no further from its surfaces: ${described.clearance} against ${plain.clearance}';
-    Sys.println('facility sweep: $runs jobs within the gates');
+    println('facility sweep: $runs jobs within the gates');
   }
 }

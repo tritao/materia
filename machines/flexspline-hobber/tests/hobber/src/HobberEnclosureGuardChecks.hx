@@ -119,7 +119,7 @@ class HobberEnclosureGuardChecks {
     require([for (s in reopened.definition("reopened").sensors) if (s.id == "enclosure/door/closed"
       || s.id == "enclosure/door/open") s].length == 2,
       "Door switches survive assembly save/reopen");
-    Sys.println('Hobber door guard: $checks joint travel and interlock checks passed');
+    println('Hobber door guard: $checks joint travel and interlock checks passed');
     return {
       checks: checks,
       strokeMm: stroke,
@@ -134,7 +134,7 @@ class HobberEnclosureGuardChecks {
   }
   public static function main():Void {
     var fitted = HobberEnclosurePreview.cell(), report = run(fitted.assembly, fitted.shell.layout.stroke);
-    var output = Sys.getCwd() + "/machines/flexspline-hobber/build/enclosure";
+    var output = std.fs.Files.workingDirectory().toString() + "/machines/flexspline-hobber/build/enclosure";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/guard-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();

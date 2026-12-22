@@ -21,8 +21,8 @@ class SupplierFasteners {
     SourcingChecks.run();
     TSlotFamilyChecks.run();
     ProfileRecipeChecks.run();
-    var root = Sys.getEnv("MATERIA_ROOT");
-    if (root == null) root = Sys.getCwd();
+    var root = std.process.Environment.variable("MATERIA_ROOT");
+    if (root == null) root = std.fs.Files.workingDirectory().toString();
     var output = root + "/build/suppliers/vallder";
     var input:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(output + "/fasteners.json").unwrap());
@@ -32,7 +32,7 @@ class SupplierFasteners {
     var assembly = new MachineAssembly(), plan = new SourcingPlan();
     assembly.group("Hardware samples");
     var geometry:Array<Dynamic> = [];
-    var exportStep = Sys.args().indexOf("--export-step") >= 0;
+    var exportStep = std.process.Environment.arguments().indexOf("--export-step") >= 0;
     var directory = output + "/step";
     if (exportStep && !std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (i in 0...mappings.length) {
@@ -249,7 +249,7 @@ class SupplierFasteners {
         mountingFrameStatus: "unverified"});
       break;
     }
-    Sys.println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
+    println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
   }
 
   static function save(path:String, value:Dynamic):Void std.fs.Files.writeText(path,

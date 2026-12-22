@@ -38,34 +38,34 @@ class RobotWorldTests {
   }
 
   public static function main():Void {
-    if (Sys.getEnv("ROBOTKIT_REGENERATE_FIXTURES") == "1") {
-      var root = Sys.getCwd();
+    if (std.process.Environment.variable("ROBOTKIT_REGENERATE_FIXTURES") == "1") {
+      var root = std.fs.Files.workingDirectory().toString();
       if (!std.fs.Files.metadata(root + "/robotkit/tests/fixtures").isOk()) root += "/../..";
       regenerateFixtures(root + "/robotkit/tests/fixtures");
       regenerateFixtures(root + "/robotkit/deployment/bench-nucleo-g474re");
-      Sys.println("Current RobotKit fixtures regenerated");
+      println("Current RobotKit fixtures regenerated");
       return;
     }
-    if (Sys.getEnv("ROBOTKIT_ONLY") == "peripherals") {
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "peripherals") {
       var count = HeaterDeviceTests.run() + WeldChannelTests.run();
-      Sys.println('Device peripherals passed ($count assertions)');
+      println('Device peripherals passed ($count assertions)');
       return;
     }
-    if (Sys.getEnv("ROBOTKIT_ONLY") == "device-binding") {
-      Sys.println('Device binding passed (${DeviceBindingTests.run()} assertions)');
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "device-binding") {
+      println('Device binding passed (${DeviceBindingTests.run()} assertions)');
       return;
     }
-    if (Sys.getEnv("ROBOTKIT_ONLY") == "clearance") {
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "clearance") {
       ClearanceTests.run();
       return;
     }
-    if (Sys.getEnv("ROBOTKIT_ONLY") == "wall-finishing") {
-      Sys.println('Wall finishing passed (${WallFinishingScenarioTests.run()} assertions)');
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "wall-finishing") {
+      println('Wall finishing passed (${WallFinishingScenarioTests.run()} assertions)');
       return;
     }
     // ROBOTKIT_ONLY=construction runs just the construction skills (they plan arm motions through MotionKit).
-    if (Sys.getEnv("ROBOTKIT_ONLY") == "construction") {
-      Sys.println('RobotKit construction skills passed (${ConstructionSkillTests.run()} assertions)');
+    if (std.process.Environment.variable("ROBOTKIT_ONLY") == "construction") {
+      println('RobotKit construction skills passed (${ConstructionSkillTests.run()} assertions)');
       return;
     }
     var everything = Shards.run([
@@ -77,7 +77,7 @@ class RobotWorldTests {
       {name: "DriveLoadTests", run: DriveLoadTests.main, weight: 0.2},
       {name: "ToolCapabilityMain", run: ToolCapabilityMain.main, weight: 1.0}
     ]);
-    if (everything) Sys.println('RobotKit world tests passed ($assertions assertions)');
+    if (everything) println('RobotKit world tests passed ($assertions assertions)');
   }
 
   static function runCore():Void {

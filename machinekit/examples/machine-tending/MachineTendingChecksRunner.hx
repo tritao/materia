@@ -3,7 +3,7 @@ import std.test.Shards;
 /** Sharded machine-tending check and preview runner (`--shard I/N`, `--only A,B*`, `--list`, `--keep-going`). */
 class MachineTendingChecksRunner {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length > 0 && !args[0].startsWith("--")) {
       switch args[0] {
         case "electric-runtime-checks":
@@ -22,7 +22,10 @@ class MachineTendingChecksRunner {
       {name: "TendingElectricCycleReview", run: TendingElectricCycleReview.main},
       {name: "TendingElectricGripperPhysicsChecks", run: TendingElectricGripperPhysicsChecks.main},
       {name: "TendingPhysicalMassChecks", run: TendingPhysicalMassChecks.main},
-      {name: "TendingElectricRuntimeChecksMain", run: () -> TendingElectricRuntimeChecksMain.run(Sys.args())},
+      {
+        name: "TendingElectricRuntimeChecksMain",
+        run: () -> TendingElectricRuntimeChecksMain.run(std.process.Environment.arguments())
+      },
       {name: "TendingElectricServoPhysicsChecks", run: TendingElectricServoPhysicsChecks.main},
       {name: "TendingElectricPhysicsPlayback", run: TendingElectricPhysicsPlayback.main},
       {name: "TendingPresentationChecks", run: TendingPresentationChecks.main},

@@ -205,7 +205,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       return trace;
     }
     var finalSnapshot = robot.snapshot(), finalProgress = motion.progress();
-    Sys.println("CNC_PUBLISHED_FIXTURE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+    println("CNC_PUBLISHED_FIXTURE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("virtualDevice", std.json.JsonValue.Bool(virtualDevice)),
       new std.json.JsonField("elapsedSeconds", std.json.JsonValue.Number(elapsedTicks * 0.01)),
       new std.json.JsonField("completed", std.json.JsonValue.Bool(motion.completed)),

@@ -65,6 +65,6 @@ class WeldWeaveTests {
     check(bead.gaps() == 0 && bead.stray == 0.0,
       "woven positions deposit into the seam stations without gaps or stray metal");
     check(Math.abs(bead.deposited - area * 0.18) < 1e-12, "lateral motion does not increase metal per seam metre");
-    Sys.println('ProcessKit weld weave tests passed ($assertions assertions)');
+    println('ProcessKit weld weave tests passed ($assertions assertions)');
   }
 }

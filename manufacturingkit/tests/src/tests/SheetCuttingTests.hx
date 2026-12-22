@@ -23,7 +23,7 @@ class SheetCuttingTests {
     invalidPlansAndStaleness();
     requirementRevisionOwnership();
     inventoryAtomicityAndRemnantReuse();
-    Sys.println('Sheet cutting tests passed ($assertions assertions)');
+    println('Sheet cutting tests passed ($assertions assertions)');
   }
 
   static function main():Int {
@@ -31,7 +31,7 @@ class SheetCuttingTests {
       run();
       return 0;
     } catch (error:Dynamic) {
-      Sys.stderr().writeString("Sheet cutting tests failed: " + Std.string(error) + "\n");
+      _ = std.io.Stdio.stderr().writeText("Sheet cutting tests failed: " + Std.string(error) + "\n");
       return 1;
     }
   }
@@ -236,7 +236,7 @@ class SheetCuttingTests {
   }
 
   static function inventoryAtomicityAndRemnantReuse():Void {
-    var path = "/tmp/materia-sheet-cut-" + Sys.getPid() + ".json";
+    var path = "/tmp/materia-sheet-cut-" + std.process.Environment.id() + ".json";
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
     try {
       var inventory = new SheetInventory(fixture(), path);

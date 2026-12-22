@@ -95,6 +95,6 @@ class FixtureConstraintTests {
     var invalid = contact("invalid", 0, 0, 1, 0, 0);
     invalid.role = cast "unknown";
     rejects(() -> analyze([invalid]), "Unknown fixture constraint role");
-    Sys.println('FixtureConstraintTests: $assertions assertions passed');
+    println('FixtureConstraintTests: $assertions assertions passed');
   }
 }

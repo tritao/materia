@@ -88,7 +88,7 @@ class ProcessRateScheduleTests {
       8);
     check(roundedEnd.length == 2 && roundedEnd[1].distance == 0.03,
       "whole-path endpoint roundoff still replaces the authored final rate");
-    Sys.println('ProcessKit rate schedule tests passed ($assertions assertions)');
+    println('ProcessKit rate schedule tests passed ($assertions assertions)');
   }
 
   static function rejects(distances:Array<Float>, times:Array<Float>):Void {

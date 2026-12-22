@@ -1002,7 +1002,7 @@ class SessionTests extends MotionKitTestSupport {
     }
     check(holdOnsetTicks > 0 && holdOnsetTicks <= 10,
       "focused published HOLD changes the observed source clock within 10 owner ticks");
-    Sys.println("PUBLISHED_CLOCK_STREAM " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+    println("PUBLISHED_CLOCK_STREAM " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("ownerPeriodSeconds", std.json.JsonValue.Number(0.001)),
       new std.json.JsonField("widthPeriods", std.json.JsonValue.Integer(Int64.ofInt(60))),
       new std.json.JsonField("overrideEffectBoundSeconds", std.json.JsonValue.Number(overrideEffectTicks * 0.001)),
@@ -1122,7 +1122,7 @@ class SessionTests extends MotionKitTestSupport {
     simulationHarness.start();
     machine.jog("x", 0.03, 1.0, 0.2);
     for (index in 0...12) {
-      Sys.sleep(0.004);
+      std.time.Clock.sleep(0.004);
       machine.update();
       var result = machine.jog("x", index % 2 == 0 ? 0.02 : 0.035, 0.5, 0.2);
       check(result != null || machine.isMoving(), "free-running jog applies a replacement or defers behind a stop");

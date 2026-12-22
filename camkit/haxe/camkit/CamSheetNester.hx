@@ -274,7 +274,7 @@ class CamSheetNester {
   public static function nest(requirements:Array<SheetPartRequirement>,
       stock:Array<CamNestStock>,
       options:CamNestOptions):CamNestResult {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     if (requirements == null || requirements.length == 0 || stock == null || stock.length == 0 || options == null
       || !Math.isFinite(options.toolDiameter) || options.toolDiameter <= 0 || !Math.isFinite(options.gap) || options.gap
       < 0 || !Math.isFinite(options.edgeMargin) || options.edgeMargin < 0) throw "Invalid sheet nesting inputs";
@@ -375,7 +375,7 @@ class CamSheetNester {
       plans: plans,
       requirements: captured,
       utilisation: total / sourceArea(sheets),
-      elapsedSeconds: Sys.time() - started,
+      elapsedSeconds: std.time.Clock.unixTime() - started,
       engine: engine,
       guillotineSheets: baselineCount,
       stats: stats,

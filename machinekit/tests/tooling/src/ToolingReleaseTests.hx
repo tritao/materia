@@ -111,6 +111,6 @@ class ToolingReleaseTests {
         "A real carrier bond face is not taped or released");
     check(ReleasePlans.validate(release).filter(row -> row.status == "fail").length == 0,
       "Actual panel/fixture/hardware geometry yields a complete release plan");
-    Sys.println('ToolingReleaseTests: $assertions assertions passed');
+    println('ToolingReleaseTests: $assertions assertions passed');
   }
 }

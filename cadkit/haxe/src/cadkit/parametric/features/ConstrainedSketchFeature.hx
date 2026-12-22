@@ -651,11 +651,11 @@ class ConstrainedSketchFeature extends Feature {
     }
     refreshExternals(context, plane, candidate);
     var solved:SolvedSketch;
-    var solveStarted = Sys.time();
+    var solveStarted = std.time.Clock.unixTime();
     try {
       solved = candidate.solve(committedSolution, () -> context.isCancelled());
     } catch (error:Dynamic) {
-      lastSolveSeconds = Sys.time() - solveStarted;
+      lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);
       if (Std.isOfType(error, SketchSolveError)) {
         var solveError:SketchSolveError = cast error;
@@ -663,10 +663,10 @@ class ConstrainedSketchFeature extends Feature {
       }
       throw error;
     }
-    lastSolveSeconds = Sys.time() - solveStarted;
+    lastSolveSeconds = std.time.Clock.unixTime() - solveStarted;
     context.recordSketchSolve(lastSolveSeconds);
     context.checkCancelled();
-    var profileStarted = Sys.time();
+    var profileStarted = std.time.Clock.unixTime();
     var profile:cadkit.modeling.Sketch;
     var geometry:Null<ProfileGeometry> = null;
     try {
@@ -688,11 +688,11 @@ class ConstrainedSketchFeature extends Feature {
         }
       }
     } catch (error:Dynamic) {
-      lastProfileBuildSeconds = Sys.time() - profileStarted;
+      lastProfileBuildSeconds = std.time.Clock.unixTime() - profileStarted;
       context.recordSketchProfile(lastProfileBuildSeconds);
       throw error;
     }
-    lastProfileBuildSeconds = Sys.time() - profileStarted;
+    lastProfileBuildSeconds = std.time.Clock.unixTime() - profileStarted;
     context.recordSketchProfile(lastProfileBuildSeconds);
     try {
       context.checkCancelled();

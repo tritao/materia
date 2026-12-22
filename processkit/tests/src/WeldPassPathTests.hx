@@ -100,6 +100,6 @@ class WeldPassPathTests {
     check(Math.abs(interpreted.start().translation().sub(savedPrior.start).norm()
       - Math.sqrt(0.002 * 0.002 + 0.003 * 0.003)) < 1e-12,
       "interpreted torch path carries the face offset separately from the measured root prior");
-    Sys.println('Weld pass path tests passed: $checks assertions');
+    println('Weld pass path tests passed: $checks assertions');
   }
 }

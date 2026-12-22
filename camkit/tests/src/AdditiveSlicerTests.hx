@@ -118,8 +118,8 @@ class AdditiveSlicerTests {
       try withPrime(bad) catch (_:Dynamic) rejected = true;
       check(rejected, "invalid profile prime rejected before slicing");
     }
-    Sys.println('slicing: SmallTab ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000)} ms, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9 * 10) / 10} mm^3');
-    if (Sys.getEnv("SLICER_DEBUG") == "1") Sys.println(gcode(program));
+    println('slicing: SmallTab ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000)} ms, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9 * 10) / 10} mm^3');
+    if (std.process.Environment.variable("SLICER_DEBUG") == "1") println(gcode(program));
     check(result.report.layers == 6, "SmallTab is six layers");
     var heights = layerHeights(program);
     check(heights.length == 6, "a Layer marker each");
@@ -183,7 +183,7 @@ class AdditiveSlicerTests {
     var result = Slicer.slice(part, settings);
     var program = result.program;
     var cad = part.volume() * 1e-9;
-    Sys.println('slicing: CalibrationCube ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000) / 1000} s, ${program.ops.length} operations, ${result.report.retractions} retractions, ${Math.round(program.depositedVolume() * 1e9)} of ${Math.round(cad * 1e9)} mm^3');
+    println('slicing: CalibrationCube ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000) / 1000} s, ${program.ops.length} operations, ${result.report.retractions} retractions, ${Math.round(program.depositedVolume() * 1e9)} of ${Math.round(cad * 1e9)} mm^3');
     check(result.report.layers == 100, "a 20 mm cube is 100 layers");
     relative(program.objectVolumes()[0].volume, cad, "a solid cube deposits its CAD volume (within 3 %)", 0.03);
     // The 6 mm hole stays open in every layer: no bead centre nearer its axis than its wall plus half a bead.
@@ -223,7 +223,7 @@ class AdditiveSlicerTests {
     var sparse = new SlicerSettings();
     var sparseResult = Slicer.slice(part, sparse);
     var sparseVolume = sparseResult.program.objectVolumes()[0].volume;
-    Sys.println('slicing: CalibrationCube at 15 % infill in ${Math.round(sparseResult.report.seconds * 1000) / 1000} s, ${Math.round(sparseVolume * 1e9)} mm^3 deposited');
+    println('slicing: CalibrationCube at 15 % infill in ${Math.round(sparseResult.report.seconds * 1000) / 1000} s, ${Math.round(sparseVolume * 1e9)} mm^3 deposited');
     check(sparseVolume < 0.5 * cad && sparseVolume > 0.15 * cad,
       "sparse infill saves material but keeps walls and skins");
     part.close();
@@ -236,7 +236,7 @@ class AdditiveSlicerTests {
     var result = Slicer.slice(part, settings);
     var program = result.program;
     var cad = part.volume() * 1e-9;
-    Sys.println('slicing: TestTower ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000) / 1000} s, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9)} of ${Math.round(cad * 1e9)} mm^3');
+    println('slicing: TestTower ${result.report.layers} layers in ${Math.round(result.report.seconds * 1000) / 1000} s, ${program.ops.length} operations, ${Math.round(program.depositedVolume() * 1e9)} of ${Math.round(cad * 1e9)} mm^3');
     check(result.report.layers == 60, "a 12 mm tower is 60 layers");
     relative(program.objectVolumes()[0].volume, cad, "a solid tower deposits its CAD volume (within 3 %)", 0.03);
     var features = new Map<String, Int>();
@@ -265,7 +265,7 @@ class AdditiveSlicerTests {
     var errors = [for (item in back.diagnostics) if (item.severity == Error) item];
     check(errors.length == 0, "the tower's G-code reads back: " + errors);
     relative(back.program.depositedVolume(), sparse.program.depositedVolume(), "tower G-code round trip", 0.001);
-    Sys.println('slicing: TestTower at 15 % infill in ${Math.round(sparse.report.seconds * 1000) / 1000} s, ${sparse.report.retractions} retractions, ${text.split("\n").length} lines of G-code');
+    println('slicing: TestTower at 15 % infill in ${Math.round(sparse.report.seconds * 1000) / 1000} s, ${sparse.report.retractions} retractions, ${text.split("\n").length} lines of G-code');
     part.close();
   }
 }

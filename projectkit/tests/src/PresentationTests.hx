@@ -343,7 +343,7 @@ class PresentationTests {
     motion.evidence = Checked("checker", Passed, "", "report");
     rejects(() -> PresentationCodec.validate(definition, value));
     jointFold();
-    Sys.println('Presentation tests passed ($assertions assertions)');
+    println('Presentation tests passed ($assertions assertions)');
   }
   static function nestedComposition(value:AssemblyPresentation):Void {
     var a = AssemblyFrames.translation(1, 0, 0), b = AssemblyFrames.translation(0, 0, 1);

@@ -81,6 +81,6 @@ class PendantAttachTests {
     var linearIds = [for (j in linearDefinition.joints) j.id => true];
     for (id in [LinearStage.JOINT, "pendant/jog/wheel/encoder"]) check(linearIds.exists(id),
       "the linear stage scene has the joint " + id);
-    Sys.println("pendant attach tests passed");
+    println("pendant attach tests passed");
   }
 }

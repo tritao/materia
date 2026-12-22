@@ -238,8 +238,8 @@ class RackMountTravelChecks {
             rotary: rotary.length == 0 ? null : rotary[0].id
           });
         }
-        Sys.println('Mount continuous sweep prepared ' + parts.length + ' parts, bed ' + bed);
-        Sys.stdout().flush();
+        println('Mount continuous sweep prepared ' + parts.length + ' parts, bed ' + bed);
+        _ = std.io.Stdio.stdout().flush();
         var maximumAngle = machinekit.transmission.RadialPinionAssembly.upperAngle();
         var sweptBoxes = [for (p in parts) swept(p, lo, hi, 0)];
         for (i in 0...parts.length) for (j in i + 1...parts.length) {
@@ -311,9 +311,9 @@ class RackMountTravelChecks {
             moved.close();
             nativeCalls++;
             if (nativeCalls % 1000 == 0) {
-              Sys.println('Mount sweep progress ' + bed
+              println('Mount sweep progress ' + bed
                 + ': ' + nativeCalls + ' distances, ' + proofs + ' certified pairs; checking ' + a.id + ' / ' + b.id);
-              Sys.stdout().flush();
+              _ = std.io.Stdio.stdout().flush();
             }
             minDistance = Math.min(minDistance, distance);
             if (!Math.isFinite(distance) || distance < 0) throw "Native distance failed";
@@ -364,13 +364,14 @@ class RackMountTravelChecks {
     };
     std.fs.Files.writeText('build/router-mount-implementation/travel-' + Std.int(bed) + '.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
-    Sys.println('Mount continuous sweep '
+    println('Mount continuous sweep '
       + bed + ': ' + proofs + ' certified pairs, ' + nativeCalls + ' distances, ' + failures.length + ' failures');
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
     if (failures.length > 0) throw "Mount travel clearance failed; see report";
   }
   public static function main():Void {
-    var bed = Sys.args().length > 0 ? Std.parseFloat(Sys.args()[0]) : 2600.0;
+    var bed = std.process.Environment.arguments().length > 0
+      ? Std.parseFloat(std.process.Environment.arguments()[0]) : 2600.0;
     if (bed != 2600 && bed != 3150) throw "Choose a supported bed";
     var machine = new SheetRouter(new SheetRouterSpec(bed));
     machine.check().throwIfErrors();

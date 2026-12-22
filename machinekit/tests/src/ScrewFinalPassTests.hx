@@ -129,6 +129,6 @@ class ScrewFinalPassTests {
     check(lost.failure() != null
       && result != null && result.outcome == ScrewdriverContract.SCREW_LOST && result.angle == 12.7,
       "Stopped final contact preserves the retained angle and measured loss");
-    Sys.println('Screw final-pass runner: $count checks passed');
+    println('Screw final-pass runner: $count checks passed');
   }
 }

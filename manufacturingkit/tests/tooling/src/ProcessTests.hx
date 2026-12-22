@@ -374,6 +374,6 @@ class ProcessTests {
     JunctionTests.run();
     CastabilityTests.run(p, spec());
     SectionTests.run(p, spec());
-    Sys.println('ProcessTests: $assertions assertions passed');
+    println('ProcessTests: $assertions assertions passed');
   }
 }

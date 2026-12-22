@@ -50,7 +50,7 @@ class NativeCollisionTests {
     testAvoidsAnotherRobot();
     testRecoversFromInsideTheMargin();
     testRelaxesRowsThatCannotHold();
-    Sys.println('CollisionKit native tests passed ($assertions assertions)');
+    println('CollisionKit native tests passed ($assertions assertions)');
   }
 
   static function testGeometryBounds():Void {

@@ -215,7 +215,7 @@ class MobileBaseChecks {
     checkCell();
     var mass = robot.massProperties().mass;
     var bom = robot.billOfMaterials().lines();
-    Sys.println('mobile base: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
+    println('mobile base: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg, track ${robot.trackWidth()} mm');
   }
 
@@ -278,7 +278,7 @@ class MobileBaseChecks {
       near(seat.z, MobileBaseCell.TABLE_TOP, '$table seat height', 1e-9);
     }
     checkArm(cell.robot);
-    Sys.println('mobile base cell: ${scene.parts.length} definitions, ${MobileBaseCell.GOALS.length} goals');
+    println('mobile base cell: ${scene.parts.length} definitions, ${MobileBaseCell.GOALS.length} goals');
   }
 
   /**
@@ -315,7 +315,7 @@ class MobileBaseChecks {
     }
     PosedParts.closeAll(armSolids);
     PosedParts.closeAll(baseSolids);
-    Sys.println('mobile manipulator: cup ahead at ${Math.round(cup.x)}, ${Math.round(cup.y)}, ${Math.round(cup.z)} mm');
+    println('mobile manipulator: cup ahead at ${Math.round(cup.x)}, ${Math.round(cup.y)}, ${Math.round(cup.z)} mm');
   }
 
   static function posed(robot:MachineAssembly, state:AssemblyState, id:String):Part {

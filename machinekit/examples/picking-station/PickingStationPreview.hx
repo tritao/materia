@@ -101,5 +101,5 @@ function main():Void {
     || station.assemblyDefinition == null) throw "Picking-station preview is missing rack, bins, or bench assembly";
   var layout = SceneArtifact.decode(PickingStationPreview.layout());
   if (layout.parts.length < 5) throw "Picking-station cut layout is missing sheet parts";
-  Sys.println('Generated ${station.parts.length} station definitions and ${layout.parts.length} manufacturing preview parts');
+  println('Generated ${station.parts.length} station definitions and ${layout.parts.length} manufacturing preview parts');
 }

@@ -15,6 +15,6 @@ class CoaxialRecordTests {
     }
     if (DesignRequirements.id(original) != "rail-seat"
       || DesignRequirements.id(nested) != "machine/rail-seat") throw "Coaxial requirement identity changed";
-    Sys.println("CoaxialRecordTests: 2 assertions passed");
+    println("CoaxialRecordTests: 2 assertions passed");
   }
 }

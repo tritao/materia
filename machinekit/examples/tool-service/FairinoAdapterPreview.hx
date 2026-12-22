@@ -9,7 +9,7 @@ class FairinoAdapterPreview {
     if (!ok) throw label;
   }
   public static function main():Void {
-    var root = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    var root = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/tool-service/haxeon.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -85,7 +85,7 @@ class FairinoAdapterPreview {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(bom.lines()), "  ")).unwrap();
     std.fs.Files.writeText(dir + "/products.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(records), "  ")).unwrap();
-    Sys.println("Both adapter CAD exports, recipe round trips, power endpoints and assembly BOM aggregation passed: "
+    println("Both adapter CAD exports, recipe round trips, power endpoints and assembly BOM aggregation passed: "
       + dir);
   }
 }

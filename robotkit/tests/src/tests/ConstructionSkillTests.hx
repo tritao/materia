@@ -74,7 +74,7 @@ class ConstructionSkillTests {
   public static function run():Int {
     assertions = 0;
     testConstructionSkillsOnSimulationAndReplay();
-    Sys.println('RobotKit construction skill tests passed ($assertions assertions)');
+    println('RobotKit construction skill tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -91,7 +91,7 @@ class ConstructionSkillTests {
 
 
     var simulation = simulationHarness.simulation;
-    var recordingPath = '/tmp/robotkit-${Sys.getPid()}-construction-skills.mcap';
+    var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-construction-skills.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
     var runtime = simulation.addRobot(blueprint);
     var sourceRobot = new SimulatedRobot("construction-robot", runtime, model.name, linkNames, jointNames);

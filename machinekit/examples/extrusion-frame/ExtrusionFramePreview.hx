@@ -46,6 +46,6 @@ class ExtrusionFramePreview {
     var scene = SceneArtifact.decode(preview());
     if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length != 15)
       throw "Extrusion frame has missing parts";
-    Sys.println("Extrusion frame: 15 parts with editable recipes");
+    println("Extrusion frame: 15 parts with editable recipes");
   }
 }

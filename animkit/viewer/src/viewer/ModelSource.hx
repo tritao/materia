@@ -19,7 +19,7 @@ class ModelSource implements SceneViewportSource {
 
   public function new(path:String) {
     asset = AnimationAsset.load(path);
-    for (warning in asset.warnings) Sys.println('$path: $warning');
+    for (warning in asset.warnings) println('$path: $warning');
     names = asset.clipNames;
     durations = asset.clipDurations;
     if (names.length == 0) throw '$path has no animation clips to view';

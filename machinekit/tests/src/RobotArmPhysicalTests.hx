@@ -162,10 +162,10 @@ class RobotArmPhysicalTests {
       'Industrial j${index+1} cannot hold sampled static gravity continuously');
     check(violations.length == 0,
       'Industrial ${authored.reference.designation} limit interference: ${violations.join("; ")}');
-    Sys.println('physical ${authored.reference.designation}: samples=${poses.length}, mass=${mass.mass}, BOM=${bom.lines().length}, continuous=$continuous, gravity=$worst, collisions=$violations');
+    println('physical ${authored.reference.designation}: samples=${poses.length}, mass=${mass.mass}, BOM=${bom.lines().length}, continuous=$continuous, gravity=$worst, collisions=$violations');
   }
   public static function main():Void {
     for (cls in [Reach700, Reach900, Reach1300]) run(cls);
-    Sys.println("Industrial RobotArm all-size physical acceptance passed");
+    println("Industrial RobotArm all-size physical acceptance passed");
   }
 }

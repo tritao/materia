@@ -298,14 +298,14 @@ class SheetRouterSizing {
       for (axis in ["z", "x", "y"]) {
         var row = report(machine, axis);
         axes.push(row);
-        Sys.println("SR4 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " kg peak="
+        println("SR4 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " kg peak="
           + row.demand.peakNm + " Nm RMS=" + row.demand.rmsNm + " Nm failures="
           + materia.project.CanonicalJson.write(row.failures));
-        Sys.stdout().flush();
+        _ = std.io.Stdio.stdout().flush();
       }
       reports.push({workY: length, axes: axes});
     }
-    var output = Sys.getEnv("SHEET_ROUTER_SIZING_OUTPUT");
+    var output = std.process.Environment.variable("SHEET_ROUTER_SIZING_OUTPUT");
     if (output == null) output = "build/sheet-router-sr4";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.writeText(output + "/sizing.json",

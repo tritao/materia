@@ -51,7 +51,7 @@ class CellCollisionTests {
     testDecomposedPartEnclosesItsTessellation();
     testClearanceBodies();
     assertions += CellCollisionCorpus.run();
-    Sys.println('Cell collision tests passed ($assertions assertions)');
+    println('Cell collision tests passed ($assertions assertions)');
   }
 
   /** Base -> shoulder (z) -> upper -> elbow (z, x = 1) -> fore; a flange frame at the forearm's tip (x = 1). */
@@ -258,7 +258,7 @@ class CellCollisionTests {
     check(inflation > 0 && inflation < 0.005, 'the inflation is small against the part ($inflation)');
     var recorded = description.assumptions.filter(t -> t.indexOf("bracket") >= 0 && t.indexOf("inflated") >= 0);
     check(recorded.length == 1, "the inflation is recorded");
-    if (recorded.length == 1) Sys.println(recorded[0]);
+    if (recorded.length == 1) println(recorded[0]);
     // Again: the cached pieces are reused.
     CadCollision.describePart(description,
       "bracket",

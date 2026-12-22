@@ -14,7 +14,7 @@ class StraightCurveReview {
     return result.toString();
   }
   public static function run():Void {
-    var original = Sys.args().indexOf("--original-reference") >= 0;
+    var original = std.process.Environment.arguments().indexOf("--original-reference") >= 0;
     var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm/build" + (original ? "" : "/straight");
     var artifactPath = directory + (original ? "/zeroerr5.mtrg" : "/zeroerr5-straight80.mtrg");
     var bytes = std.fs.Files.read(artifactPath).unwrap();
@@ -75,7 +75,7 @@ class StraightCurveReview {
     };
     std.fs.Files.writeText(directory + "/continuous-clearance.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println(materia.project.CanonicalJson.write(report));
+    println(materia.project.CanonicalJson.write(report));
     if (error != null) throw error;
   }
 }

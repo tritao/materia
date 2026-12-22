@@ -20,7 +20,7 @@ import robotkit.simulation.SimulationHarness;
 class PressFingerContactTests {
   public static function main():Void {
     var assertions = run();
-    Sys.println('Press finger contact tests passed ($assertions assertions)');
+    println('Press finger contact tests passed ($assertions assertions)');
   }
 
   /** MuJoCo resolves contact for both authored primitives and CAD-style convex hulls. */
@@ -98,7 +98,7 @@ class PressFingerContactTests {
         null,
         true);
       var substeps:Int = @:privateAccess harness.space.requiredSubsteps;
-      Sys.println('Finger integration hull=$useHull tick=$timestep substeps=$substeps');
+      println('Finger integration hull=$useHull tick=$timestep substeps=$substeps');
       for (_ in 0...restTicks) {
         harness.step(Int64.ofInt(++tick * periodNs));
         requireHealthy(runtime.snapshot(), 'gravity, tick=$timestep step=$tick');
@@ -116,7 +116,7 @@ class PressFingerContactTests {
         }
       }
       var loaded = runtime.snapshot();
-      Sys.println('Finger contact hull=$useHull tick=$timestep: resting=${resting.q.get(0)} loaded=${loaded.q.get(0)} switch=${signal(loaded)}');
+      println('Finger contact hull=$useHull tick=$timestep: resting=${resting.q.get(0)} loaded=${loaded.q.get(0)} switch=${signal(loaded)}');
       check(loaded.q.get(0) > -0.001 && signal(loaded) == 1, "sheet contact raises the finger and closes its switch");
       harness.removeObject(sheet);
       for (_ in 0...restTicks) {

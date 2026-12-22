@@ -221,6 +221,6 @@ class TranslationGizmoTests {
     rejects(() -> new GizmoCamera(pivot, pivot, new Vec3(0, 0, 1), 800, 600));
     rejects(() -> new GizmoCamera(new Vec3(0, 0, 10), pivot, new Vec3(0, 0, 1), 800, 600));
     rejects(() -> new TranslationGizmo(view, pivot, Math.NaN));
-    Sys.println("Translation gizmo draw/pick, frozen axis/plane constraints, screen sizing, snapping, invalid updates and lifecycle tests passed");
+    println("Translation gizmo draw/pick, frozen axis/plane constraints, screen sizing, snapping, invalid updates and lifecycle tests passed");
   }
 }

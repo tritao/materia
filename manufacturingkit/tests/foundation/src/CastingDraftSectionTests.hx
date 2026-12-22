@@ -98,6 +98,6 @@ class CastingDraftSectionTests {
     check(unavailableReason != null && unavailableReason.indexOf("declared planar withdrawal opening") >= 0,
       "an unavailable withdrawal plane stays explicitly unsupported");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "Casting feature side-former");
-    Sys.println("CastingDraftSectionTests: " + assertions + " assertions passed");
+    println("CastingDraftSectionTests: " + assertions + " assertions passed");
   }
 }

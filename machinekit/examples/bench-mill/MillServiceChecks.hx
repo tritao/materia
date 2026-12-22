@@ -39,7 +39,7 @@ class MillServiceChecks {
         check(steps.length == 1 && steps[0].direction[2] == 1, "the complete drive lifts vertically");
         check(screwBounds.minZ + steps[0].distance >= columnBounds.maxZ + 2.99,
           "the shaft tip clears the physical column by 3 mm");
-        Sys.println('Z drive withdrawal: ${steps[0].distance} mm up, 17 moving members; head supported and four lower-support parts off');
+        println('Z drive withdrawal: ${steps[0].distance} mm up, 17 moving members; head supported and four lower-support parts off');
       case _:
     }
     check(found, "the assembly declares complete Z-drive removal");
@@ -127,19 +127,19 @@ class MillServiceChecks {
       .concat(ids(blocked, "spindle/motorBolt")).concat(ids(blocked, "spindle/guardBolt")).concat(ids(blocked,
       "spindle/carrierBolt")));
 
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var clear = AssemblyIntegrity.service(mill);
-    Sys.println('declared removals: ${clear.errors().length} findings in ${Math.round(Sys.time() - started)} s');
-    for (item in clear.errors()) Sys.println("  " + item.code + ": " + item.message);
+    println('declared removals: ${clear.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
+    for (item in clear.errors()) println("  " + item.code + ": " + item.message);
     check(clear.errors().length == 0,
       "the declared removals are clear: " + [for (item in clear.errors()) item.message].join("; "));
 
-    started = Sys.time();
+    started = std.time.Clock.unixTime();
     // The complete declared audit above already checked every clear route, including the upper drive.
     var found = AssemblyIntegrity.service(blocked, {serviceProcedures: ["yScrewRear", "zScrewUp", "spindleUp"]});
     check(found.errors().length == 5, "the three rejected routes retain exactly five findings");
-    Sys.println('blocked procedures: ${found.errors().length} findings in ${Math.round(Sys.time() - started)} s');
-    for (item in found.errors()) Sys.println("  " + item.code + ": " + item.message);
+    println('blocked procedures: ${found.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
+    for (item in found.errors()) println("  " + item.code + ": " + item.message);
     function blockedBy(code:String, member:String):Bool {
       for (item in found.errors()) if (item.code == "integrity.service." + code
         && item.message.indexOf("blocked by " + member) >= 0) return true;
@@ -150,6 +150,6 @@ class MillServiceChecks {
     check(blockedBy("zScrewUp", "zAxis/fixedMount"),
       "the modeled Z nut flange meets the Z adapter plate on the way up");
     check(blockedBy("spindleUp", "zAxis/head"), "the spindle cartridge cannot leave upwards: the head is over it");
-    Sys.println("mill service: declared removals clear; the Y screw by the rear, the Z screw upwards and the cartridge upwards are blocked, as stated");
+    println("mill service: declared removals clear; the Y screw by the rear, the Z screw upwards and the cartridge upwards are blocked, as stated");
   }
 }

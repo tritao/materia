@@ -52,7 +52,8 @@ class ArmDesignReview {
     var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(),
       input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(inputText);
     var rows:Array<Dynamic> = input.models, targets:Array<Dynamic> = input.targets, tasks:Array<Dynamic> = input.paths;
-    var moduleHash = std.crypto.Sha256.digest(std.fs.Files.read(Sys.programPath()).unwrap()),
+    var moduleHash =
+      std.crypto.Sha256.digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap()),
       moduleHex = new StringBuilder();
     for (i in 0...moduleHash.length) moduleHex.append(std.text.Format.hex(moduleHash.get(i), 2));
     var dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
@@ -235,10 +236,10 @@ class ArmDesignReview {
       };
       std.fs.Files.writeText(ROOT + "/" + id + "-native.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
-      Sys.println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear
+      println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear
         == true) q].length + "/" + queries.length + " target solutions; " + [for (p in paths) if (p.continuous.clear
         == true) p].length + "/" + paths.length + " continuous basic paths");
-      Sys.stdout().flush();
+      _ = std.io.Stdio.stdout().flush();
     }
   }
 }

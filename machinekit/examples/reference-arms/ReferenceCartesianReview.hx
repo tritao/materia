@@ -116,6 +116,6 @@ class ReferenceCartesianReview {
       }]
     };
     std.fs.Files.write(directory + "/" + id + "-cartesian.mtrg", SceneArtifact.encode(scene)).unwrap();
-    Sys.println('$id Cartesian review: ${samples.length} samples, position error=$positionError m, orientation error=$angleError rad, ${violations.length} sampled hull violations');
+    println('$id Cartesian review: ${samples.length} samples, position error=$positionError m, orientation error=$angleError rad, ${violations.length} sampled hull violations');
   }
 }

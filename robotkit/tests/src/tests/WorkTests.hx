@@ -21,7 +21,7 @@ class WorkTests {
     testRasterCoversWallWithDoorExclusion();
     testRasterOffsetsRotatedAndConcaveExclusions();
     testCoverageFromSimulatedExecutionMatchesPlanned();
-    Sys.println('RobotKit work tests passed ($assertions assertions)');
+    println('RobotKit work tests passed ($assertions assertions)');
     return assertions;
   }
 

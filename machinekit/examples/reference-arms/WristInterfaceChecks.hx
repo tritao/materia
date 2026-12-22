@@ -242,6 +242,6 @@ class WristInterfaceChecks {
         qualifiedSocketMatingFrames: 0
       }),
       "  ")).unwrap();
-    Sys.println("UR5e/FR5 wrist interfaces: pinouts, source-specific power limits, multiplexing, provenance, save/load and unchanged source FK passed");
+    println("UR5e/FR5 wrist interfaces: pinouts, source-specific power limits, multiplexing, provenance, save/load and unchanged source FK passed");
   }
 }

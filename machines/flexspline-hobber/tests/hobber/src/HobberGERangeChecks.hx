@@ -49,6 +49,6 @@ class HobberGERangeChecks {
         throw error;
       }
     }
-    Sys.println('GE_RANGE_PASS checks=$count; OD25/140, face20, front X retract110, 35 mm seating stroke; guide margins >=5 mm');
+    println('GE_RANGE_PASS checks=$count; OD25/140, face20, front X retract110, 35 mm seating stroke; guide margins >=5 mm');
   }
 }

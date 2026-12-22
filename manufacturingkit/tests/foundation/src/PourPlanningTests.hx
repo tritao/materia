@@ -193,6 +193,6 @@ class PourPlanningTests {
     var raw:Dynamic = materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(mixer()));
     Reflect.setField(raw, "capacityLitres", 1);
     rejects(() -> PourPlanning.copyMixer(raw), "Unexpected casting record fields");
-    Sys.println('PourPlanningTests: $assertions assertions passed');
+    println('PourPlanningTests: $assertions assertions passed');
   }
 }

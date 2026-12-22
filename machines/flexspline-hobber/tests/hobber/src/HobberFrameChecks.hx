@@ -120,7 +120,7 @@ class HobberFrameChecks {
   public static function integrity(machine:FlexsplineHobber, sweep:Bool, gap:Float = 2.0):Array<String> {
     var report = AssemblyIntegrity.check(machine, integrityOptions(machine, sweep, gap));
     for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support")
-      Sys.println(item.code + " " + item.message);
+      println(item.code + " " + item.message);
     return [for (item in report.errors()) item.code + " " + item.message].concat([for (item in report.diagnostics.items)
       if (item.code == "fasteners.edge-support" && (item.message.indexOf("Ymodule/") >= 0
       || item.message.indexOf("ZdriveFloatingBar") >= 0)) item.code + " " + item.message]);
@@ -1050,7 +1050,7 @@ class HobberFrameChecks {
       .concat(zOffsetMoments(machine)).concat(spindleSeat(machine)).concat(spindleDrive(machine).lines)
       .concat(zSaddleModes(machine)).concat(spindleRelief(machine)),
       errors = newErrors(machine, sweep);
-    for (line in lines) Sys.println(line);
+    for (line in lines) println(line);
     if (errors.length > 0) throw 'hobber strict integrity: ${errors.length} findings\n  ' + errors.join("\n  ");
     return presentation.procedures.length + lines.length + moduleChecks + 2;
   }
@@ -1100,7 +1100,7 @@ class HobberFrameChecks {
   }
 
   public static function main():Void {
-    var args = Sys.args(), began = Sys.time();
+    var args = std.process.Environment.arguments(), began = std.time.Clock.unixTime();
     if (args.indexOf("spindlepose") >= 0) {
       var names = [], spindles:Array<HobSpindle> = [];
       for (k in 0...4) {
@@ -1112,55 +1112,55 @@ class HobberFrameChecks {
       for (i in 0...names.length) {
         var poses = spindles[i].solvedPoses();
         var m:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get("motor");
-        Sys.println(names[i] + " motor " + [m.x, m.y,
+        println(names[i] + " motor " + [m.x, m.y,
           m.z] + " rot " + F.toRotationMatrix(m).map(v -> Math.round(v * 1000) / 1000));
       }
       var spin = HobberSpindleRelief.motorZeroPose(HobberSkeleton.reference(), HobSpindle.MOTOR_CLOCKING);
-      Sys.println("zero pose " + [spin.x, spin.y,
+      println("zero pose " + [spin.x, spin.y,
         spin.z] + " rot " + F.toRotationMatrix(spin).map(v -> Math.round(v * 1000) / 1000));
       if (args.length == 1) return;
     }
     if (args.indexOf("clocking") >= 0) {
       for (k in 0...4) {
         var r = HobberSpindleRelief.reliefFor(HobberSkeleton.reference(), k);
-        Sys.println(r == null ? 'clocking $k: no relief'
+        println(r == null ? 'clocking $k: no relief'
           : 'clocking $k: x ${r.x0}..${r.x1} y ${r.y0}..${r.y1} floor ${r.z0} (box ${Math.round(r.volume / 1000)} cm3) faces ${r.faces.join(",")} governed by ${r.governing}');
       }
       if (args.length == 1) return;
     }
     var machine = new FlexsplineHobber();
-    Sys.println('machine built: ${machine.components().length} members in ${Math.round(Sys.time() - began)} s (${Math.round(Sys.cpuTime())} s CPU)');
+    println('machine built: ${machine.components().length} members in ${Math.round(std.time.Clock.unixTime() - began)} s (${Math.round(std.time.Clock.processCpuTime())} s CPU)');
     if (args.indexOf("ymodule") >= 0) {
-      Sys.println("Y full-length walls: " + yModuleSeats(machine) + " checks passed");
+      println("Y full-length walls: " + yModuleSeats(machine) + " checks passed");
       for (entry in machine.components()) if (entry.id.startsWith("Ymodule/"))
-        Sys.println(entry.id + " " + entry.component.massProperties().mass + " kg");
+        println(entry.id + " " + entry.component.massProperties().mass + " kg");
     }
-    if (args.indexOf("memos") >= 0) for (line in machinekit.cache.Memos.report()) Sys.println(line);
+    if (args.indexOf("memos") >= 0) for (line in machinekit.cache.Memos.report()) println(line);
     if (args.indexOf("procedures") >= 0) {
       var presentation = materia.presentation.Presentations.assembled(machine.definition(), -1.1, 0.35, "hobber");
       presentation.procedures = HobberAssemblyProcedures.build(machine);
       materia.presentation.PresentationCodec.validate(machine.definition(), presentation);
-      Sys.println('procedures valid: ${[for (p in presentation.procedures) p.id].join(", ")}');
+      println('procedures valid: ${[for (p in presentation.procedures) p.id].join(", ")}');
     }
-    if (args.indexOf("sizing") >= 0) for (line in sizing(machine)) Sys.println(line);
-    if (args.indexOf("scales") >= 0) for (line in scales(machine)) Sys.println(line);
-    if (args.indexOf("swivel") >= 0) for (line in swivelLoad(machine)) Sys.println(line);
-    if (args.indexOf("v2") >= 0) for (line in v2GeometryGates(machine)) Sys.println(line);
-    if (args.indexOf("v2inventory") >= 0) for (line in v2Inventory(machine)) Sys.println(line);
-    if (args.indexOf("zoffset") >= 0) for (line in zOffsetMoments(machine)) Sys.println(line);
-    if (args.indexOf("servicedesign") >= 0) for (line in HobberServiceDesignChecks.run(machine)) Sys.println(line);
-    if (args.indexOf("chipguards") >= 0) for (line in HobberChipGuardChecks.run(machine)) Sys.println(line);
-    if (args.indexOf("motorstudy") >= 0) for (line in HobberMotorStudy.run(machine)) Sys.println(line);
-    if (args.indexOf("outboard") >= 0) for (line in outboard(machine)) Sys.println(line);
-    if (args.indexOf("bt30") >= 0) for (line in bt30(machine)) Sys.println(line);
-    if (args.indexOf("spindleseat") >= 0) for (line in spindleSeat(machine)) Sys.println(line);
+    if (args.indexOf("sizing") >= 0) for (line in sizing(machine)) println(line);
+    if (args.indexOf("scales") >= 0) for (line in scales(machine)) println(line);
+    if (args.indexOf("swivel") >= 0) for (line in swivelLoad(machine)) println(line);
+    if (args.indexOf("v2") >= 0) for (line in v2GeometryGates(machine)) println(line);
+    if (args.indexOf("v2inventory") >= 0) for (line in v2Inventory(machine)) println(line);
+    if (args.indexOf("zoffset") >= 0) for (line in zOffsetMoments(machine)) println(line);
+    if (args.indexOf("servicedesign") >= 0) for (line in HobberServiceDesignChecks.run(machine)) println(line);
+    if (args.indexOf("chipguards") >= 0) for (line in HobberChipGuardChecks.run(machine)) println(line);
+    if (args.indexOf("motorstudy") >= 0) for (line in HobberMotorStudy.run(machine)) println(line);
+    if (args.indexOf("outboard") >= 0) for (line in outboard(machine)) println(line);
+    if (args.indexOf("bt30") >= 0) for (line in bt30(machine)) println(line);
+    if (args.indexOf("spindleseat") >= 0) for (line in spindleSeat(machine)) println(line);
     if (args.indexOf("roundtrip") >= 0) {
       roundTrip(machine);
-      Sys.println("round trip ok");
+      println("round trip ok");
     }
-    if (args.indexOf("spindledrive") >= 0) for (line in spindleDrive(machine).lines) Sys.println(line);
-    if (args.indexOf("zsaddle") >= 0) for (line in zSaddleModes(machine)) Sys.println(line);
-    if (args.indexOf("spindlerelief") >= 0) for (line in spindleRelief(machine)) Sys.println(line);
+    if (args.indexOf("spindledrive") >= 0) for (line in spindleDrive(machine).lines) println(line);
+    if (args.indexOf("zsaddle") >= 0) for (line in zSaddleModes(machine)) println(line);
+    if (args.indexOf("spindlerelief") >= 0) for (line in spindleRelief(machine)) println(line);
     if (args.indexOf("nutblocks") >= 0)
       for (d in hobber.HobberDrives.all(HobberSkeleton.reference()).filter(axis -> axis.id != "Y")) {
         var nut = new machinekit.motion.BallNut(),
@@ -1170,9 +1170,9 @@ class HobberFrameChecks {
           var p = F.transformPoint(pose, x, y, z);
           return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10];
         }
-        Sys.println('${d.id}: block ${b.width} x ${b.thickness} x ${b.length}, centre height ${b.centreHeight}, base xs ${b.baseHoleXs()}, base depth ${b.baseDepth}');
-        Sys.println('  flange holes ${[for (h in nut.mountingHoles()) [Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]]}, tap drill ${nut.mountingTapDrill()}, flange dia ${nut.flangeDiameter}, bolt circle ${nut.boltCircleDiameter}');
-        Sys.println('  world: origin ${w(0, 0, 0)} x ${w(1, 0, 0)} y ${w(0, 1, 0)} z ${w(0, 0, 1)} base centre ${w(0, -b.centreHeight, b.thickness / 2)}');
+        println('${d.id}: block ${b.width} x ${b.thickness} x ${b.length}, centre height ${b.centreHeight}, base xs ${b.baseHoleXs()}, base depth ${b.baseDepth}');
+        println('  flange holes ${[for (h in nut.mountingHoles()) [Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]]}, tap drill ${nut.mountingTapDrill()}, flange dia ${nut.flangeDiameter}, bolt circle ${nut.boltCircleDiameter}');
+        println('  world: origin ${w(0, 0, 0)} x ${w(1, 0, 0)} y ${w(0, 1, 0)} z ${w(0, 0, 1)} base centre ${w(0, -b.centreHeight, b.thickness / 2)}');
       }
     if (args.indexOf("tooling") >= 0) HobberAssemblyTooling.check(machine);
     if (args.indexOf("bellows-travel") >= 0) {
@@ -1203,29 +1203,29 @@ class HobberFrameChecks {
         fasteners: false
       });
       var own = [for (e in report.errors()) if (e.message.indexOf("Zbellows") >= 0) e];
-      for (e in report.errors()) Sys.println(e.code + " " + e.message);
-      Sys.println('ZB travel: ${states.length} specified poses including Z overtravel; ${own.length} Z-bellows errors; ${report.errors().length} whole-machine findings (Y fit remains an LM5 gate).');
+      for (e in report.errors()) println(e.code + " " + e.message);
+      println('ZB travel: ${states.length} specified poses including Z overtravel; ${own.length} Z-bellows errors; ${report.errors().length} whole-machine findings (Y fit remains an LM5 gate).');
       if (own.length > 0) throw "Z bellows travel interference";
     }
     if (args.indexOf("bellows") >= 0) {
       var contacts = machine.processContacts();
-      for (line in zBellowsTools(machine)) Sys.println(line);
-      Sys.println('Z bellows: ${machine.zBellows.length} covers; actual-solid internal overlap gate PASS at travel/overtravel limits and zero. ${contacts.length} declared process/internal pairs.');
+      for (line in zBellowsTools(machine)) println(line);
+      println('Z bellows: ${machine.zBellows.length} covers; actual-solid internal overlap gate PASS at travel/overtravel limits and zero. ${contacts.length} declared process/internal pairs.');
       for (c in machine.zBellows)
-        Sys.println('${c.id}: stroke ${c.plan.stroke}, compressed ${c.plan.compressed}, space ${c.plan.space}, levels ${c.plan.levels}, end height ${c.plan.shape.hostMax}; all product values ASSUMED custom RFQ.');
+        println('${c.id}: stroke ${c.plan.stroke}, compressed ${c.plan.compressed}, space ${c.plan.space}, levels ${c.plan.levels}, end height ${c.plan.shape.hostMax}; all product values ASSUMED custom RFQ.');
     }
-    if (args.indexOf("crash") >= 0) for (line in HobberCrashProtection.report(machine)) Sys.println(line);
+    if (args.indexOf("crash") >= 0) for (line in HobberCrashProtection.report(machine)) println(line);
     if (args.indexOf("fasteners") >= 0) {
-      Sys.println(hobber.HobberCarriageStockCheck.report(hobber.HobberSkeleton.reference()));
-      for (line in HobberFastenerChecks.report(machine)) Sys.println(line);
+      println(hobber.HobberCarriageStockCheck.report(hobber.HobberSkeleton.reference()));
+      for (line in HobberFastenerChecks.report(machine)) println(line);
     }
     var checkedIntegrity:Null<Array<String>> = null;
     if (args.indexOf("fastenerfit") >= 0) {
       var report = AssemblyIntegrity.fasteners(machine, integrityOptions(machine, false));
       for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support")
-        Sys.println(item.code + " " + item.message);
-      for (e in report.errors()) Sys.println(e.code + " " + e.message);
-      Sys.println('fastener fit: ${report.errors().length} errors');
+        println(item.code + " " + item.message);
+      for (e in report.errors()) println(e.code + " " + e.message);
+      println('fastener fit: ${report.errors().length} errors');
       for (item in report.diagnostics.items) if (item.code == "fasteners.edge-support"
         && (item.message.indexOf("Ymodule/") >= 0 || item.message.indexOf("ZdriveFloatingBar") >= 0))
         throw "Made Y module edge support: " + item.message;
@@ -1239,13 +1239,13 @@ class HobberFrameChecks {
         var code = error.split(" ")[0];
         counts.set(code, (counts.exists(code) ? counts.get(code) : 0) + 1);
       }
-      for (code => count in counts) Sys.println('$code: $count');
-      for (error in errors) Sys.println("  " + error);
-      Sys.println('integrity: ${errors.length} errors in ${Math.round(Sys.time() - began)} s');
-      if (errors.length > 0) Sys.exit(1);
+      for (code => count in counts) println('$code: $count');
+      for (error in errors) println("  " + error);
+      println('integrity: ${errors.length} errors in ${Math.round(std.time.Clock.unixTime() - began)} s');
+      if (errors.length > 0) std.process.Environment.exit(1);
     }
     // Service reports the declared paths without changing the machine.
-    if (args.indexOf("coverfit") >= 0) for (line in coverFit(machine)) Sys.println(line);
-    if (args.indexOf("service") >= 0) for (line in service(machine, checkedIntegrity)) Sys.println(line);
+    if (args.indexOf("coverfit") >= 0) for (line in coverFit(machine)) println(line);
+    if (args.indexOf("service") >= 0) for (line in service(machine, checkedIntegrity)) println(line);
   }
 }

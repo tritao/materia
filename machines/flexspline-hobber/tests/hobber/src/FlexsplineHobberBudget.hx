@@ -82,13 +82,13 @@ class FlexsplineHobberBudget {
       inspection = new GearInspection(s,
         profile.rootJoinRadius() + 0.01 * (profile.tipJoinRadius() - profile.rootJoinRadius()));
     var radialStep = 0.0015, axialStep = 0.04, tolerance = 0.000025, threads = 8;
-    var configuredThreads = Sys.getEnv("HOBBER_BUDGET_THREADS");
+    var configuredThreads = std.process.Environment.variable("HOBBER_BUDGET_THREADS");
     if (configuredThreads != null) {
       var parsed = Std.parseInt(configuredThreads);
       if (parsed == null || parsed < 1 || parsed > 20) throw "threads must be 1..20";
       threads = parsed;
     }
-    var faceEndpoints = Sys.getEnv("HOBBER_BUDGET_LEGACY_ENDS") != "1";
+    var faceEndpoints = std.process.Environment.variable("HOBBER_BUDGET_LEGACY_ENDS") != "1";
     var grid = RingStock.fromGearBlank(s, wall.wall, radialStep, axialStep), passes = motion.schedule(grid.grid);
     grid.dispose();
     var knots = [for (row in sync) row[0]].concat([for (row in force) row[0]]);
@@ -114,8 +114,8 @@ class FlexsplineHobberBudget {
     };
     std.fs.Files.writeText(output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
       materia.project.CanonicalJson.write(metadata)).unwrap();
-    Sys.println("REFERENCE_BUDGET_SETTINGS " + materia.project.CanonicalJson.write(metadata));
-    Sys.stdout().flush();
+    println("REFERENCE_BUDGET_SETTINGS " + materia.project.CanonicalJson.write(metadata));
+    _ = std.io.Stdio.stdout().flush();
     if (mode == "geometry-speed") {
       var reference = InspectionRingStock.create(new RingGrid(s.rootRadius() - wall.wall, s.tipRadius(), 0, s.faceWidth,
         radialStep, axialStep),
@@ -131,14 +131,14 @@ class FlexsplineHobberBudget {
           candidate.grid,
           s.faceWidth);
       for (part in a.stocks.concat(b.stocks)) part.setThreads(threads);
-      var previous = Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS");
-      Sys.putEnv("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
+      var previous = std.process.Environment.variable("STOCKKIT_RAKE_BATCH_DOMAINS");
+      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
       var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
       var seed = new HobbingSweep(machine.hob.design,
         -span, span, 0.002),
         first = 30000,
         count = 100,
-        started = Sys.time();
+        started = std.time.Clock.unixTime();
       for (pass in passes.slice(first - 2400, first)) seed.cutPassMany(a.stocks, motion.axesAt, pass, 0.002 / 16);
       seed.dispose();
       for (i in 0...a.stocks.length) {
@@ -146,13 +146,13 @@ class FlexsplineHobberBudget {
         b.stocks[i].restore(saved);
         saved.dispose();
       }
-      Sys.println("GEOMETRY_SEED_SECONDS " + (Sys.time() - started));
-      Sys.stdout().flush();
-      Sys.putEnv("STOCKKIT_RAKE_BATCH_DOMAINS", "0");
+      println("GEOMETRY_SEED_SECONDS " + (std.time.Clock.unixTime() - started));
+      _ = std.io.Stdio.stdout().flush();
+      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", "0");
       var baselineSweep = new HobbingSweep(machine.hob.design, -span, span, tolerance);
-      Sys.putEnv("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
+      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", "1");
       var candidateSweep = new HobbingSweep(machine.hob.design, -span, span, tolerance);
-      Sys.putEnv("STOCKKIT_RAKE_BATCH_DOMAINS", previous == null ? "" : previous);
+      std.process.Environment.setVariable("STOCKKIT_RAKE_BATCH_DOMAINS", previous == null ? "" : previous);
       var sorted:Array<Float> = [], i = 0, j = 0;
       while (i < sync.length || j < force.length) {
         var t = j >= force.length || (i < sync.length && sync[i][0] < force[j][0]) ? sync[i++][0] : force[j++][0];
@@ -169,14 +169,14 @@ class FlexsplineHobberBudget {
         var local:Array<Float> = [];
         while (lo < sorted.length && sorted[lo] < pass.end) local.push(sorted[lo++]);
         function baseline():Void {
-          var begin = Sys.time();
+          var begin = std.time.Clock.unixTime();
           baselinePoses += baselineSweep.cutPassMany(a.stocks, motion.axesAt, pass, tolerance / 16, 0.001, local);
-          baselineSeconds += Sys.time() - begin;
+          baselineSeconds += std.time.Clock.unixTime() - begin;
         }
         function trial():Void {
-          var begin = Sys.time();
+          var begin = std.time.Clock.unixTime();
           candidatePoses += candidateSweep.cutPassMany(b.stocks, motion.axesAt, pass, tolerance / 16, 0.001, local);
-          candidateSeconds += Sys.time() - begin;
+          candidateSeconds += std.time.Clock.unixTime() - begin;
         }
         if (index++ % 2 == 0) {
           baseline();
@@ -225,7 +225,7 @@ class FlexsplineHobberBudget {
         scope: "paired interleaved engaged reference-geometry fixture with common coarse-precut seed; all inspected domains and physical ends; not full-stroke acceptance"
       };
       std.fs.Files.writeText(output + "/" + mode + ".json", materia.project.CanonicalJson.write(report)).unwrap();
-      Sys.println("GEOMETRY_SPEED " + materia.project.CanonicalJson.write(report));
+      println("GEOMETRY_SPEED " + materia.project.CanonicalJson.write(report));
       baselineSweep.dispose();
       candidateSweep.dispose();
       for (part in a.stocks.concat(b.stocks)) part.dispose();
@@ -294,7 +294,7 @@ class FlexsplineHobberBudget {
             s.faceWidth],
           scope: "complete HB8 stroke; lead-only baseline and combined physical inspections with exact face-end samples; profile budget and per-source end superposition are separate"
         })).unwrap();
-      Sys.println("FACE_END_ACCEPTANCE " + materia.project.CanonicalJson.write({
+      println("FACE_END_ACCEPTANCE " + materia.project.CanonicalJson.write({
         failedClass6LeadParameters: failed,
         baselineFbetaUm: base.value("Fbeta"),
         combinedFbetaUm: combined.value("Fbeta"),
@@ -313,7 +313,7 @@ class FlexsplineHobberBudget {
       if (mode == "engaged-cross" && cross == null) throw "reference grid has no exact inspection cross";
       var domains = cross == null ? [stock] : [stock].concat(cross.stocks);
       if (cross != null) for (part in cross.stocks) part.setThreads(threads);
-      var first = 8400, count = 100, started = Sys.time();
+      var first = 8400, count = 100, started = std.time.Clock.unixTime();
       try {
         for (pass in passes.slice(first - 2400, first)) seed.cutPassMany(domains, motion.axesAt, pass, 0.002 / 16);
       } catch (e:Dynamic) {
@@ -323,15 +323,15 @@ class FlexsplineHobberBudget {
         throw e;
       }
       seed.dispose();
-      Sys.println("ENGAGED_SEED_SECONDS " + (Sys.time() - started));
-      Sys.stdout().flush();
+      println("ENGAGED_SEED_SECONDS " + (std.time.Clock.unixTime() - started));
+      _ = std.io.Stdio.stdout().flush();
       var sorted:Array<Float> = [], i = 0, j = 0;
       while (i < sync.length || j < force.length) {
         var t = j >= force.length || (i < sync.length && sync[i][0] < force[j][0]) ? sync[i++][0] : force[j++][0];
         if (sorted.length == 0 || t > sorted[sorted.length - 1]) sorted.push(t);
       }
       var sweep = new HobbingSweep(machine.hob.design, -span, span, tolerance);
-      started = Sys.time();
+      started = std.time.Clock.unixTime();
       var denseSeconds = 0.0, crossSeconds = 0.0;
       try {
         for (pass in passes.slice(first, first + count)) {
@@ -346,13 +346,13 @@ class FlexsplineHobberBudget {
             local.push(sorted[lo]);
             lo++;
           }
-          var began = Sys.time();
+          var began = std.time.Clock.unixTime();
           sweep.cutPass(stock, motion.axesAt, pass, tolerance / 16, 0.001, local);
-          denseSeconds += Sys.time() - began;
+          denseSeconds += std.time.Clock.unixTime() - began;
           if (cross != null) {
-            began = Sys.time();
+            began = std.time.Clock.unixTime();
             sweep.cutPassMany(cross.stocks, motion.axesAt, pass, tolerance / 16, 0.001, local);
-            crossSeconds += Sys.time() - began;
+            crossSeconds += std.time.Clock.unixTime() - began;
           }
         }
       } catch (e:Dynamic) {
@@ -361,7 +361,7 @@ class FlexsplineHobberBudget {
         if (cross != null) cross.dispose();
         throw e;
       }
-      var elapsed = Sys.time() - started, hashes = new StringBuilder();
+      var elapsed = std.time.Clock.unixTime() - started, hashes = new StringBuilder();
       for (r in 0...stock.grid.radialCount) {
         var row = new StringBuilder();
         for (z in 0...stock.grid.axialCount) {
@@ -399,7 +399,7 @@ class FlexsplineHobberBudget {
         scope: "common-precut entry band on full fine grid; all endpoints/provenance hashed; performance/equality fixture, not complete-stroke acceptance"
       };
       std.fs.Files.writeText(output + "/engaged.json", materia.project.CanonicalJson.write(report)).unwrap();
-      Sys.println("ENGAGED_RESULT " + materia.project.CanonicalJson.write(report));
+      println("ENGAGED_RESULT " + materia.project.CanonicalJson.write(report));
       if (cross != null) {
         cross.assertOverlap();
         cross.dispose();
@@ -413,14 +413,14 @@ class FlexsplineHobberBudget {
       // or source acceptance inferred from incomplete tooth coverage.
       var stock = RingStock.fromGearBlank(s, wall.wall, radialStep, axialStep);
       stock.setThreads(threads);
-      var sweep = new HobbingSweep(machine.hob.design, -24, 24, tolerance), started = Sys.time();
+      var sweep = new HobbingSweep(machine.hob.design, -24, 24, tolerance), started = std.time.Clock.unixTime();
       var pilotKnots = [for (t in knots) if (t >= 0 && t <= passes[99].end) t];
       try {
         for (pass in passes.slice(0, 100)) sweep.cutPass(stock, motion.axesAt, pass, tolerance / 16, 0.001, pilotKnots);
-        Sys.println("REFERENCE_BUDGET_PILOT " + materia.project.CanonicalJson.write({
+        println("REFERENCE_BUDGET_PILOT " + materia.project.CanonicalJson.write({
           windows: 100,
           totalWindows: passes.length,
-          wallSeconds: Sys.time() - started,
+          wallSeconds: std.time.Clock.unixTime() - started,
           scope: "timing only; entry windows; no acceptance or full-run extrapolation"
         }));
       } catch (e:Dynamic) {
@@ -433,7 +433,7 @@ class FlexsplineHobberBudget {
       return;
     }
     var span = Std.int(Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch))) + 2;
-    var useCross = Sys.getEnv("HOBBER_BUDGET_DENSE") != "1";
+    var useCross = std.process.Environment.variable("HOBBER_BUDGET_DENSE") != "1";
     var job = new HobbingErrorJob(s,
       machine.hob.design,
       motion.axesAt,
@@ -454,7 +454,7 @@ class FlexsplineHobberBudget {
       var label = ids.length == 0 ? "baseline" : ids.length == 1 ? ids[0] : "combined", measured = job.run(ids);
       std.fs.Files.writeText(output + "/" + label + ".json",
         materia.project.CanonicalJson.write(measurement(measured))).unwrap();
-      Sys.stdout().flush();
+      _ = std.io.Stdio.stdout().flush();
       return measured;
     }
     if (mode != "all") {
@@ -482,6 +482,6 @@ class FlexsplineHobberBudget {
           == 0 ? "extrapolated class-6 parameter limits fit; qualification warnings and assumptions remain"
           : "open: combined parameters exceed class-6 limits"
       })).unwrap();
-    Sys.println(budget.report());
+    println(budget.report());
   }
 }

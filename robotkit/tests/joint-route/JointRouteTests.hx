@@ -36,6 +36,6 @@ class JointRouteTests {
     for (i in 1...directed.length) check(directed[i][0] >= directed[i - 1][0] && clear(directed[i - 1], directed[i]),
       "Goal-tree edges respect execution direction");
     check(from[0] == -0.8 && to[0] == 0.8, "Input configurations are not mutated");
-    Sys.println('Joint route: $assertions assertions passed');
+    println('Joint route: $assertions assertions passed');
   }
 }

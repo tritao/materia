@@ -87,7 +87,7 @@ class ToolServicePreview {
     });
   }
   static function outputDirectory():String {
-    var current = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    var current = std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString();
     while (true) {
       var candidate = current + "/machinekit/examples/tool-service";
       if (std.fs.Files.metadata(candidate + "/haxeon.json").isOk()) return candidate + "/build";
@@ -159,12 +159,12 @@ class ToolServicePreview {
     boundary.exposePort("powerIn", "junction", "powerIn");
     boundary.exposePort("signalIn", "junction", "signalIn");
     reject(() -> junction.checkWiredLoads(boundary, "junction", loads), "unrated external power boundary");
-    Sys.println("Tool service electrical contracts, wired-source rejection, graph tracing and recipe checks passed");
+    println("Tool service electrical contracts, wired-source rejection, graph tracing and recipe checks passed");
   }
   public static function main():Void {
     var directory = outputDirectory();
     std.fs.Files.createDirectory(directory).unwrap();
-    Sys.println("Service output: " + directory);
+    println("Service output: " + directory);
     electricalChecks();
     var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
     var restored:ToolServiceModule = cast ToolServiceModule.recipeType().create(junction.values());
@@ -177,8 +177,8 @@ class ToolServicePreview {
     std.fs.Files.write(directory + "/junction.mtrg", moduleScene(junction)).unwrap();
     var checks:Array<{cls:String, minHousingGapMm:Float, serviceMassKg:Float}> = [];
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
-      Sys.println('Checking wrist service: $cls');
-      Sys.stdout().flush();
+      println('Checking wrist service: $cls');
+      _ = std.io.Stdio.stdout().flush();
       var arm = new CobotArm(cls), socket = arm.installToolService(spec);
       reject(() -> arm.installToolService(spec), "duplicate installation");
       assert(arm.hasPort("toolPower") && arm.hasPort("toolServicePowerIn"), "Missing arm electrical boundaries");
@@ -272,7 +272,7 @@ class ToolServicePreview {
         ]
       }),
       "  ")).unwrap();
-    Sys.println("Tool service: circuit/rejection checks, saved module and four-class local CAD mounting checks passed");
+    println("Tool service: circuit/rejection checks, saved module and four-class local CAD mounting checks passed");
   }
 }
 

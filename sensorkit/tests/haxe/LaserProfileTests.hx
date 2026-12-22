@@ -124,7 +124,7 @@ class LaserProfileTests {
     rejected = false;
     try queue.enqueue(new LaserProfile("camera", 5, 1.1, 1.2, "host", []), pose1) catch (_:Dynamic) rejected = true;
     check(rejected, "Queue cannot mix capture clocks");
-    Sys.println('Laser profiles and delivery: $checks checks passed');
+    println('Laser profiles and delivery: $checks checks passed');
     return 0;
   }
 }

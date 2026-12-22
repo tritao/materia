@@ -208,6 +208,6 @@ class FabricationTests {
       "blank lies in stock");
     check(ToolingFabrication.csv([["a,b", "quoted\"field", "line\nbreak"]]) == '"a,b","quoted""field","line\nbreak"\n',
       "CSV escapes commas quotes and newlines");
-    Sys.println('FabricationTests: $assertions assertions passed');
+    println('FabricationTests: $assertions assertions passed');
   }
 }

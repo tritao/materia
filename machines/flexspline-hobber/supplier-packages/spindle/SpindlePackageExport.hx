@@ -10,7 +10,7 @@ class SpindlePackageExport {
   // Members we have made; everything else in the cartridge is bought.
   static final MADE = ["arbor"];
 
-  static function main() run(Sys.args());
+  static function main() run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
@@ -118,6 +118,6 @@ class SpindlePackageExport {
     };
     std.fs.Files.writeText(dir + "/spindle-package.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
-    Sys.println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
+    println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
   }
 }

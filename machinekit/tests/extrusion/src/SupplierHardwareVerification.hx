@@ -163,6 +163,6 @@ class SupplierHardwareVerification {
     raw.close();
     Files.writeText("build/extrusion-supplier-research/hardware-verification.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println("Supplier hardware: four pinned solids, screw references, slot stations, cap ends and nominal interference verified");
+    println("Supplier hardware: four pinned solids, screw references, slot stations, cap ends and nominal interference verified");
   }
 }

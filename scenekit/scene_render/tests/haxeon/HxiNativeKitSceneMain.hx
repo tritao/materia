@@ -4,17 +4,17 @@ import compiler.runtime.CompilerIntrinsics;
 
 class HxiNativeKitSceneMain {
   static function main():Void {
-    var output = Sys.args()[0],
-      sceneHxi = std.fs.Files.readText(Sys.args()[1]).unwrap(),
-      renderHxi = std.fs.Files.readText(Sys.args()[2]).unwrap(),
-      interactionHxi = std.fs.Files.readText(Sys.args()[3]).unwrap(),
-      haxeonRoot = Sys.args()[4],
-      scenekitRoot = Sys.args()[5],
-      nativekitHxi = std.fs.Files.readText(Sys.args()[6]).unwrap(),
-      gpuHxi = std.fs.Files.readText(Sys.args()[7]).unwrap(),
+    var output = std.process.Environment.arguments()[0],
+      sceneHxi = std.fs.Files.readText(std.process.Environment.arguments()[1]).unwrap(),
+      renderHxi = std.fs.Files.readText(std.process.Environment.arguments()[2]).unwrap(),
+      interactionHxi = std.fs.Files.readText(std.process.Environment.arguments()[3]).unwrap(),
+      haxeonRoot = std.process.Environment.arguments()[4],
+      scenekitRoot = std.process.Environment.arguments()[5],
+      nativekitHxi = std.fs.Files.readText(std.process.Environment.arguments()[6]).unwrap(),
+      gpuHxi = std.fs.Files.readText(std.process.Environment.arguments()[7]).unwrap(),
       compiler = new Compiler();
     CompilerIntrinsics.register(compiler);
-    compiler.addSourceRoot(Sys.getCwd() + "/stdlib");
+    compiler.addSourceRoot(std.fs.Files.workingDirectory().toString() + "/stdlib");
     compiler.addSourceRoot(haxeonRoot + "/packages/platform/src");
     compiler.addSourceRoot(haxeonRoot + "/packages/gpu/src");
     compiler.addSourceRoot(scenekitRoot + "/scene/bindings/haxe");
@@ -233,12 +233,12 @@ class Main {
 		queryTransaction.commit();
 		var querySnapshot = queryScene.snapshot(),
 			queryRevision = querySnapshot.revision(),
-			queryStart = Sys.time(),
+			queryStart = std.time.Clock.unixTime(),
 			queryInfos = querySnapshot.nodes(),
-			queryElapsed = Sys.time() - queryStart,
+			queryElapsed = std.time.Clock.unixTime() - queryStart,
 			queryLast = querySnapshot.findNode(queryLeaves[queryLeaves.length - 1]),
 			queryChildren = querySnapshot.childrenOf(queryGroup);
-		Sys.println("NativeKit scene query 50k: " + queryElapsed + "s");
+		println("NativeKit scene query 50k: " + queryElapsed + "s");
 		if (queryInfos.length != 50000
 			|| queryLast == null
 			|| queryChildren.length != 49999
@@ -463,8 +463,8 @@ class Main {
 					ready = true;
 				case _:
 			});
-		var deadline = Sys.time() + 5.0;
-		while (!ready && Sys.time() < deadline)
+		var deadline = std.time.Clock.unixTime() + 5.0;
+		while (!ready && std.time.Clock.unixTime() < deadline)
 			realRuntime.events.poll();
 		if (!ready) return 18;
 		var renderer:Renderer = surface.createRenderer(),
@@ -501,7 +501,7 @@ class Main {
 		for (attempt in 0...100) {
 			switch (asyncPickRequest.poll(movedSnapshot)) {
 				case Pending:
-					Sys.sleep(0.001);
+					std.time.Clock.sleep(0.001);
 				case Ready(value):
 					asyncPick = value;
 					break;
@@ -536,7 +536,7 @@ class Main {
 		for (attempt in 0...100) {
 			if (hoverReady)
 				break;
-			Sys.sleep(0.001);
+			std.time.Clock.sleep(0.001);
 			presentationExecution = presentation.render(realSceneRenderer, presentationSnapshot,
 				presentationFrameChanges);
 			hoverReady = presentation.interaction.hovered() != null;

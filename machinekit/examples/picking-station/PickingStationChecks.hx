@@ -136,6 +136,6 @@ class PickingStationChecks {
     check(Reflect.field(resetRows[0],
       "text") == "Status: Idle" && Reflect.field(resetRows[4], "text") == "Progress: 0/3 lines · 0 units",
       "Project UI extension reset should restore the fixture");
-    Sys.println("Picking-station checks passed");
+    println("Picking-station checks passed");
   }
 }

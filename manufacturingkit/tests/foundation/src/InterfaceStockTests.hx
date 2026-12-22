@@ -161,6 +161,6 @@ class InterfaceStockTests {
     check(holes[0].frame.z == 20 && holes[0].depth == 20, "raw drilling derivation preserves the source service hole");
     var service = materia.casting.InsertStages.holes(spec, materia.casting.InsertStages.InsertStage.Service);
     check(service[0].frame.z == 20 && service[0].depth == 20, "service drilling remains on the finished steel face");
-    Sys.println('InterfaceStockTests: $assertions assertions passed');
+    println('InterfaceStockTests: $assertions assertions passed');
   }
 }

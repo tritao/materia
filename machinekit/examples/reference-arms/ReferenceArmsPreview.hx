@@ -12,59 +12,59 @@ class ReferenceArmsPreview {
     if (!value) throw message;
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--slow-preview") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--slow-preview") >= 0) {
       BrakedReferencePreview.slowMove();
       return;
     }
-    if (Sys.args().indexOf("--braked-preview") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--braked-preview") >= 0) {
       BrakedReferencePreview.run();
       return;
     }
-    if (Sys.args().indexOf("--passive-dynamics") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--passive-dynamics") >= 0) {
       PassiveDynamicsReview.run();
       return;
     }
-    if (Sys.args().indexOf("--manufacturer-checks") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--manufacturer-checks") >= 0) {
       CommercialManufacturerChecks.run();
       return;
     }
-    if (Sys.args().indexOf("--frozen-control") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--frozen-control") >= 0) {
       FrozenReferenceControl.run();
       return;
     }
-    if (Sys.args().indexOf("--arm-design") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--arm-design") >= 0) {
       ArmDesignReview.run();
       return;
     }
-    if (Sys.args().indexOf("--original-review") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--original-review") >= 0) {
       OriginalArmReview.run();
       return;
     }
-    if (Sys.args().indexOf("--registration-previews") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--registration-previews") >= 0) {
       CellRegistration.previews();
       return;
     }
-    if (Sys.args().indexOf("--registration-properties") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--registration-properties") >= 0) {
       CellRegistration.properties();
       return;
     }
-    if (Sys.args().indexOf("--registration") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--registration") >= 0) {
       CellRegistration.run();
       return;
     }
-    if (Sys.args().indexOf("--comparison") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--comparison") >= 0) {
       ComparisonReview.run();
       return;
     }
-    if (Sys.args().indexOf("--straight-clearance") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--straight-clearance") >= 0) {
       StraightCurveReview.run();
       return;
     }
-    if (Sys.args().indexOf("--straight-boundaries") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--straight-boundaries") >= 0) {
       StraightBoundaryReview.run();
       return;
     }
-    var models = [for (arg in Sys.args()) if (!arg.startsWith("--")) arg];
+    var models = [for (arg in std.process.Environment.arguments()) if (!arg.startsWith("--")) arg];
     if (models.length == 0) models = ["ur5e", "fairino5_v6"];
     for (id in models) {
       check(std.regex.Regex.compile("^[a-zA-Z0-9_]+$").unwrap().isMatch(id), "Invalid model ID");
@@ -181,8 +181,8 @@ class ReferenceArmsPreview {
       };
       std.fs.Files.writeText(ROOT + id + "/validation.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-      Sys.println(materia.project.CanonicalJson.write(report));
-      if (Sys.args().indexOf("--cartesian") >= 0) ReferenceCartesianReview.run(id);
+      println(materia.project.CanonicalJson.write(report));
+      if (std.process.Environment.arguments().indexOf("--cartesian") >= 0) ReferenceCartesianReview.run(id);
       var review = ReferenceArmsProject.artifact(id);
       std.fs.Files.write(ROOT + id + "/" + id + "-review.mtrg", review).unwrap();
     }

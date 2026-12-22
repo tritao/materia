@@ -8,7 +8,7 @@ class PersistentId {
 
   public static function create(prefix:String):String {
     sequence++;
-    var time = Std.int((Sys.time() * 1000) % 0x3fffffff);
+    var time = Std.int((std.time.Clock.unixTime() * 1000) % 0x3fffffff);
     return prefix + "-" + std.text.Format.hex(time, 8) + std.text.Format.hex(Std.random(0x3fffffff),
       8) + std.text.Format.hex(sequence, 8);
   }

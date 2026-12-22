@@ -35,8 +35,9 @@ class TendingEndEffectorPreview {
   }
 
   public static function main():Void {
-    var path = Sys.args().length > 0 ? Sys.args()[0] : "end-effector.mtrg";
+    var path = std.process.Environment.arguments().length > 0
+      ? std.process.Environment.arguments()[0] : "end-effector.mtrg";
     std.fs.Files.write(path, preview()).unwrap();
-    Sys.println('Exported $path');
+    println('Exported $path');
   }
 }

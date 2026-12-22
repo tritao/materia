@@ -179,6 +179,6 @@ class FoundationRequirementTests {
       sources, ["Y"]), "references unrelated relationship");
     FixtureConstraintTests.run();
     FoundationDatumTests.run();
-    Sys.println('FoundationRequirementTests: $assertions assertions passed');
+    println('FoundationRequirementTests: $assertions assertions passed');
   }
 }

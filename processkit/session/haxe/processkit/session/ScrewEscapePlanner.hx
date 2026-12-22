@@ -38,8 +38,8 @@ class ScrewEscapePlanner implements MotionPlanner {
   }
 
   public function plan(start:Array<Float>, goal:Array<Float>):MotionPlan {
-    var began = Sys.time(), problem = normal.invalid(goal);
-    var checkSeconds = Sys.time() - began;
+    var began = std.time.Clock.unixTime(), problem = normal.invalid(goal);
+    var checkSeconds = std.time.Clock.unixTime() - began;
     if (problem != null) return failed('retreat has no normal clearance: $problem', began);
     var startProblem = escapeInvalid(start);
     if (startProblem != null) return failed('retreat starts without identified escape clearance: $startProblem', began);
@@ -55,21 +55,21 @@ class ScrewEscapePlanner implements MotionPlanner {
         from.qw);
       var next = solver.solvePose(target, previous, tolerance);
       if (next == null) return failed('withdrawal is unreachable at sample $i of $count', began);
-      var checkBegan = Sys.time(), invalid = escapeInvalid(next);
-      checkSeconds += Sys.time() - checkBegan;
+      var checkBegan = std.time.Clock.unixTime(), invalid = escapeInvalid(next);
+      checkSeconds += std.time.Clock.unixTime() - checkBegan;
       if (invalid != null) return failed('withdrawal sample $i of $count: $invalid', began);
       for (value in previous) edges.push(value);
       for (value in next) edges.push(value);
       path.push(next);
       previous = next;
     }
-    var edgesBegan = Sys.time(), checked = escapeEdgesClear(edges, count);
-    checkSeconds += Sys.time() - edgesBegan;
+    var edgesBegan = std.time.Clock.unixTime(), checked = escapeEdgesClear(edges, count);
+    checkSeconds += std.time.Clock.unixTime() - edgesBegan;
     for (i in 0...checked.length) if (!checked[i])
       return failed('withdrawal edge ${i+1} of $count could not be certified',
       began);
-    var endBegan = Sys.time(), clear = normal.invalid(previous);
-    checkSeconds += Sys.time() - endBegan;
+    var endBegan = std.time.Clock.unixTime(), clear = normal.invalid(previous);
+    checkSeconds += std.time.Clock.unixTime() - endBegan;
     if (clear != null) return failed('withdrawal does not restore normal clearance: $clear', began);
     var finalTravel = new RrtConnect(normal, 17).plan(previous, goal);
     var tail = finalTravel.waypoints;
@@ -81,7 +81,7 @@ class ScrewEscapePlanner implements MotionPlanner {
       path.length,
       count + finalTravel.edgeChecks,
       checkSeconds + finalTravel.checkSeconds,
-      Sys.time() - began);
+      std.time.Clock.unixTime() - began);
   }
 
   function escapeInvalid(q:Array<Float>):Null<String> {
@@ -123,5 +123,5 @@ class ScrewEscapePlanner implements MotionPlanner {
     0,
     0,
     0,
-    Sys.time() - began);
+    std.time.Clock.unixTime() - began);
 }

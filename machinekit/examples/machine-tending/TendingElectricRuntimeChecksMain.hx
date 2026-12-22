@@ -34,7 +34,7 @@ class TendingElectricRuntimeChecksMain {
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 
-  public static function main():Void run(Sys.args());
+  public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var file = args[0],
@@ -119,6 +119,6 @@ class TendingElectricRuntimeChecksMain {
         physicsPlayback: false
       }),
       "  ")).unwrap();
-    Sys.println(Json.print(toJsonValue(checks)));
+    println(Json.print(toJsonValue(checks)));
   }
 }

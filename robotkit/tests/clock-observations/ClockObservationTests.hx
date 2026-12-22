@@ -146,12 +146,12 @@ class ClockObservationTests {
     exercise(false);
     exercise(true);
     exerciseTripSwitch();
-    Sys.println('Clock observations: $checks assertions passed');
+    println('Clock observations: $checks assertions passed');
   }
 
   public static function main():Void {
-    if (Sys.args().length > 0 && Sys.args()[0] == "--identity") {
-      Sys.println(new SourceClock("device").id());
+    if (std.process.Environment.arguments().length > 0 && std.process.Environment.arguments()[0] == "--identity") {
+      println(new SourceClock("device").id());
       return;
     }
     run();

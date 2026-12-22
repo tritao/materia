@@ -176,6 +176,6 @@ class ToolpathKitTests {
         throw 'an S-curve becomes two arcs, got ${curve.length} operations';
     }
     var coverage = ToolpathCoreCoverage.run() + PrinterOpCoverage.run() + BeadSectionTests.run();
-    Sys.println('ToolpathKit tests passed (${24 + coverage} assertions)');
+    println('ToolpathKit tests passed (${24 + coverage} assertions)');
   }
 }

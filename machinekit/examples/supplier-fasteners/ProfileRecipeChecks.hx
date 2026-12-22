@@ -20,7 +20,7 @@ class ProfileRecipeChecks {
   }
   public static function main():Void {
     run();
-    Sys.println("Portable profile assembly/document checks passed");
+    println("Portable profile assembly/document checks passed");
   }
 
   public static function run():Void {

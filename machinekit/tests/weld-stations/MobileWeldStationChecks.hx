@@ -22,6 +22,6 @@ class MobileWeldStationChecks {
     var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
     var mission:materia.project.SceneArtifact.SceneArtifactMission = cast decoded.missions[0];
     if (mission.steps.length != steps.length) throw "Mobile mission failed current-schema round trip";
-    Sys.println('Mobile station CAD checks pass: $stations stations, ${expected.length} seams, ${steps.length} steps');
+    println('Mobile station CAD checks pass: $stations stations, ${expected.length} seams, ${steps.length} steps');
   }
 }

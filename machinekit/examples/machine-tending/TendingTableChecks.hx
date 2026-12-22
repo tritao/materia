@@ -289,7 +289,7 @@ class TendingTableChecks {
           "Only low base members extend into the front overhang");
       }
     }
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/machine-tending").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -315,6 +315,6 @@ class TendingTableChecks {
         footMountMachining: table.machining(), footAdjustment: table.footAdjustment(),
         bom: table.billOfMaterials().lines()
       }]), "  ")).unwrap();
-    Sys.println('TendingTableChecks: $assertions assertions passed; seven size/footprint/hardware variants');
+    println('TendingTableChecks: $assertions assertions passed; seven size/footprint/hardware variants');
   }
 }

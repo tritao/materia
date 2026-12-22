@@ -19,7 +19,7 @@ class DesignInterfaceTests {
   }
   public static function main():Void {
     run();
-    Sys.println('Generic design interfaces: $assertions assertions passed');
+    println('Generic design interfaces: $assertions assertions passed');
   }
   public static function run():Int {
     assertions = 0;

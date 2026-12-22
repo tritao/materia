@@ -76,7 +76,7 @@ class HobberGEFrameChecks {
       if (removed == 0 || maxArc > 1e-8) throw "GE reference chip fixture empty or changed";
       var forceDelta = Math.max(Math.abs(fa.maxTangential - fb.maxTangential), Math.abs(fa.maxRadial - fb.maxRadial));
       if (forceDelta > 1e-6) throw "GE frame changes HB10 loads";
-      Sys.println("GE_FRAME_PASS " + materia.project.CanonicalJson.write({
+      println("GE_FRAME_PASS " + materia.project.CanonicalJson.write({
         threads: 1,
         sweepToleranceMm: 0.00002,
         cutPassToleranceMm: 0.000005,

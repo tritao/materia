@@ -111,6 +111,6 @@ class CastingProfileTests {
     cut.geometry.solid = Prism(profile, 20);
     cut.kind = InsertRecess;
     rejects(() -> CastingFeatureCodec.encode([cut]), "Insert recess requires source insert geometry");
-    Sys.println('CastingProfileTests: $assertions assertions passed');
+    println('CastingProfileTests: $assertions assertions passed');
   }
 }

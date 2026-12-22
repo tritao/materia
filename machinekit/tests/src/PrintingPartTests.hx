@@ -151,6 +151,6 @@ class PrintingPartTests {
       0.235 * 0.235 * 0.004 * 2700 + 0.235 * 0.235 * 0.0015 * 2700,
       "the bed weighs its plate and pad (aluminium density)",
       0.05);
-    Sys.println("Printing part tests passed");
+    println("Printing part tests passed");
   }
 }

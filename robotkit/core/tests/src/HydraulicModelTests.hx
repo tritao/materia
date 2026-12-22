@@ -51,7 +51,7 @@ class HydraulicModelTests {
     savedDrive();
     invalidBindings();
     passiveOwnership();
-    Sys.println('Hydraulic model tests passed ($assertions assertions)');
+    println('Hydraulic model tests passed ($assertions assertions)');
   }
   static function forceAndBlueprint():Void {
     var hydraulic = drive();

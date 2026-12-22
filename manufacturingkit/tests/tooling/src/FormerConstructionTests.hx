@@ -34,6 +34,6 @@ class FormerConstructionTests {
     for (joint in shell.joints) check(joint.closure
       == materia.tooling.panel.PanelJoints.PanelClosure.InternalPocketScrews,
       "former closure uses the shared removable bolt-joint record");
-    Sys.println('FormerConstructionTests: $assertions assertions passed');
+    println('FormerConstructionTests: $assertions assertions passed');
   }
 }

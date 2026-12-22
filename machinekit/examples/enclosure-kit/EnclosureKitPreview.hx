@@ -40,7 +40,7 @@ class EnclosureKitPreview {
     "enclosure-kit"));
   public static function main():Void {
     var bytes = preview();
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/enclosure-kit/EnclosureKitPreview.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
@@ -51,6 +51,6 @@ class EnclosureKitPreview {
     var output = root + "/machinekit/examples/enclosure-kit/build";
     std.fs.Files.createDirectory(output).unwrap();
     std.fs.Files.write(output + "/enclosure.scene", bytes).unwrap();
-    Sys.println("Enclosure kit scene written");
+    println("Enclosure kit scene written");
   }
 }

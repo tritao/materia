@@ -12,7 +12,7 @@ class AssemblyDragSmoke {
     AssemblyCouplingSmoke.run();
     AssemblyLoopSmoke.run();
     run();
-    Sys.println("Assembly drag, coupling and closure checks passed");
+    println("Assembly drag, coupling and closure checks passed");
   }
 
   public static function run():Void {

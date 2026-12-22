@@ -34,7 +34,7 @@ class DhCustomFingers {
             Vector.X(),
             left ? -1 : 1);
           if (Math.abs(area - expectedPatch) > 0.1) throw 'Reoriented stock contact $area != $expectedPatch mm2';
-          Sys.println('Reoriented stock contact: $area mm2; no penetration');
+          println('Reoriented stock contact: $area mm2; no penetration');
         }
         finger.close();
       }
@@ -76,7 +76,7 @@ class DhCustomFingers {
       if (finger.distance(carriages[i]) > 0.001) throw "Custom finger is disconnected from its supplier carriage";
       if (volumeOverlap(finger, carriages[i]) > 0.001) throw "Custom finger penetrates supplier carriage";
       var mountArea = bearingArea(finger, carriages[i], new Vector(0, MOUNT_Y, 0), Vector.Y(), 1);
-      Sys.println('Finger $i carriage bearing area $mountArea mm2');
+      println('Finger $i carriage bearing area $mountArea mm2');
       if (mountArea < 50) throw "Finger mounting contact is only an edge or too small";
       for (j in 0...2) {
         var screw = fasteners[i * 2 + j];
@@ -90,7 +90,7 @@ class DhCustomFingers {
             || seat.distance(carriages[i]) > 0.001) throw "Compression sleeve load path is disconnected";
         }
         var area = bearingArea(seat, screw, new Vector(0, MOUNT_Y + 4.5, 0), Vector.Y(), -1);
-        Sys.println('Finger $i screw $j bearing contact area $area mm2');
+        println('Finger $i screw $j bearing contact area $area mm2');
         if (area < 20) throw "Insufficient screw-head bearing contact";
         var bounds = screw.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
         var x = (lo.get_x() + hi.get_x()) / 2, z = (lo.get_z() + hi.get_z()) / 2;
@@ -129,7 +129,7 @@ class DhCustomFingers {
                 new Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
                 Vector.X(),
                 leftSide ? -1 : 1);
-              Sys.println('Blank contact patch $area mm2 (zero penetration)');
+              println('Blank contact patch $area mm2 (zero penetration)');
               if (Math.abs(area - 400) > 0.1) throw "Wrong blank contact patch";
             }
             if (Math.abs(finger.distance(stock.shape) - (gap - 60) / 2)
@@ -150,9 +150,9 @@ class DhCustomFingers {
       var lever = 40 - MOUNT_Y;
       if (commanded * lever / 1000 > 7 || commanded * 13.2 / 1000 > 7
         || requiredPerJaw > commanded) throw "Finger load assumptions exceed the preliminary design budget";
-      Sys.println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
-      Sys.println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
-      Sys.println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
+      println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
+      println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
+      println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
     } catch (error:Dynamic) {
       stock.close();
       throw error;

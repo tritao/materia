@@ -90,7 +90,7 @@ class HgFamilyChecks {
       rows.push({model: model, referenceDifferenceMm3: difference});
       part.close();
     }
-    var output = Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
+    var output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";
     std.fs.Files.writeText(output + "family-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({checks: checks, models: rows}), "  ")).unwrap();
     std.fs.Files.write(output + "family.mtrg",

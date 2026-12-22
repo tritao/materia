@@ -2,44 +2,44 @@ import std.test.Shards;
 
 class MotionKitBootstrapTests {
   public static function main():Void {
-    if (Sys.getEnv("MOTIONKIT_SERVO_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SERVO_ONLY") == "1") {
       var kinematicsTests = new KinematicsTests();
       kinematicsTests.testServoPlans();
       kinematicsTests.testServoSession();
-      Sys.println('Servo stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Servo stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_SERIAL_RAPID_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SERIAL_RAPID_ONLY") == "1") {
       new SerialPublishedProgramTests().testRapidDerivativeReserve();
       new SerialPublishedProgramTests().testRapidHoldResume();
-      Sys.println('Serial published rapid tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Serial published rapid tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_SERIAL_PUBLISHED_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SERIAL_PUBLISHED_ONLY") == "1") {
       new SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart();
       new SerialPublishedProgramTests().testOverrideDuringSerialRestart();
-      Sys.println('Serial published program tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Serial published program tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_REACH_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_REACH_ONLY") == "1") {
       RevoluteReachBoundTests.main();
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_SEEDS_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SEEDS_ONLY") == "1") {
       CandidateSeedTests.main();
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_ENDPOINT_HOLD_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_ENDPOINT_HOLD_ONLY") == "1") {
       new ProgramTests().testProgramEndpointHoldResume();
-      Sys.println('Program endpoint hold/resume tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Program endpoint hold/resume tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PATH_CONTROL_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_ONLY") == "1") {
       new ProgramTests().testProgramPathControl();
-      Sys.println('Program path-control tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Program path-control tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_TIME_LAW_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_TIME_LAW_ONLY") == "1") {
       new PlannerTests().testClockStepCoordinateAdmission();
       new PlannerTests().testNativePathLowering();
       new PlannerTests().testRetainedCurvedPathLowering();
@@ -51,23 +51,23 @@ class MotionKitBootstrapTests {
       new PlanCheckTests().testCheckHistory();
       new PathTimingStreamTests().testFilterBuffer();
       new PlannerTests().testPolynomialRestrictions();
-      Sys.println('Polynomial time-law tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Polynomial time-law tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PUBLISHED_CLOCK_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PUBLISHED_CLOCK_ONLY") == "1") {
       new SessionTests().testPublishedClockStream();
       new SessionTests().testPublishedClockSuccessorHold();
       new SessionTests().testPublishedClockCompletedHold();
       new SessionTests().testPublishedClockIdleHold();
       new PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix();
-      Sys.println('Published clock stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Published clock stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_REPLACEMENT_ONLY") == "1") {
-      Sys.println('Certified replacement tests passed (${MotionKitTestSupport.assertions} assertions)');
+    if (std.process.Environment.variable("MOTIONKIT_REPLACEMENT_ONLY") == "1") {
+      println('Certified replacement tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_HOMING_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_HOMING_ONLY") == "1") {
       HomingTests.run();
       return;
     }
@@ -78,8 +78,8 @@ class MotionKitBootstrapTests {
     visibilityTests.testTimedRefinement();
     visibilityTests.testJointPathTiming();
     visibilityTests.testPoseSampling();
-    if (Sys.getEnv("MOTIONKIT_VISIBILITY_ONLY") == "1") {
-      Sys.println('Joint path visibility and timing tests passed (${MotionKitTestSupport.assertions} assertions)');
+    if (std.process.Environment.variable("MOTIONKIT_VISIBILITY_ONLY") == "1") {
+      println('Joint path visibility and timing tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     var streamTests:StreamTests = new StreamTests();
@@ -88,30 +88,30 @@ class MotionKitBootstrapTests {
     var kinematicsTests:KinematicsTests = new KinematicsTests();
     var processTests:ProcessTests = new ProcessTests();
 
-    if (Sys.getEnv("MOTIONKIT_SHAPING_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SHAPING_ONLY") == "1") {
       plannerTests.testShapingUsesOnlyMovingAxes();
       plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays();
-      Sys.println('Input shaping tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Input shaping tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
 
-    if (Sys.getEnv("MOTIONKIT_PAINT_TIMING_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PAINT_TIMING_ONLY") == "1") {
       programTests.testProcessRunVirtualArmRecovery();
-      Sys.println('Paint recovery timing tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Paint recovery timing tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
 
-    if (Sys.getEnv("MOTIONKIT_POSTURE_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_POSTURE_ONLY") == "1") {
       programTests.testExternalPathPosture();
-      Sys.println('External path posture tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('External path posture tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_COORDINATED_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_COORDINATED_ONLY") == "1") {
       programTests.testCoordinatedExternalAxes();
-      Sys.println('Coordinated external axes tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Coordinated external axes tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_FREEDOM_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_FREEDOM_ONLY") == "1") {
       var tests = new ToolFreedomTests();
       tests.testFreeSpinPath();
       tests.testNumericalZeroMove();
@@ -119,42 +119,42 @@ class MotionKitBootstrapTests {
       tests.testConeAndRedundancy();
       tests.testFullOrientationIdentity();
       tests.testCaNearCableLimit();
-      Sys.println('Tool freedom tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Tool freedom tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_ARM_SESSION_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_ARM_SESSION_ONLY") == "1") {
       programTests.testManipulatorSessionTransitions();
-      Sys.println('Arm session tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Arm session tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_SETTLE_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SETTLE_ONLY") == "1") {
       programTests.testSettleTimeout();
-      Sys.println('Settle timeout tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Settle timeout tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PROCESS_RECOVERY_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PROCESS_RECOVERY_ONLY") == "1") {
       programTests.testProcessRunVirtualArmRecovery();
-      Sys.println('Process recovery tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Process recovery tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
 
-    if (Sys.getEnv("MOTIONKIT_CIRCULAR_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_CIRCULAR_ONLY") == "1") {
       plannerTests.testPathStartAdmission();
       plannerTests.testCircularSegments();
-      Sys.println('Circular focused tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Circular focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PLANNER_LIMITS_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PLANNER_LIMITS_ONLY") == "1") {
       plannerTests.testMoveLinearUsesPlannerLimits();
-      Sys.println('Planner limits tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Planner limits tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_CONTINUOUS_JOG_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_CONTINUOUS_JOG_ONLY") == "1") {
       sessionTests.testContinuousJog();
-      Sys.println('Continuous jog tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Continuous jog tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_SESSION_END_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_SESSION_END_ONLY") == "1") {
       sessionTests.testImmediateMotionReplacesNativeQueue();
       sessionTests.testSmoothReplacementRetriesLateSubmission();
       sessionTests.testFreeRunningSmoothReplacement();
@@ -162,15 +162,15 @@ class MotionKitBootstrapTests {
       sessionTests.testLateJogReplacementRejectsLateArrival();
       sessionTests.testPathHoldsStayOnPathWithinLimits();
       sessionTests.testDualMotorAxisChangesStayWithinJointLimits();
-      Sys.println('Session end tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Session end tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_BLEND_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_BLEND_ONLY") == "1") {
       plannerTests.testToleranceBlend();
-      Sys.println('Blend focused tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Blend focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PLANCHECK_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PLANCHECK_ONLY") == "1") {
       new PlanCheckTests().testPlanningLimits();
       new PlanCheckTests().testHandlingUsesCoupledLimits();
       new PlanCheckTests().testPlanCheck();
@@ -181,49 +181,49 @@ class MotionKitBootstrapTests {
       new PlanCheckTests().testCompilerRunsPlanCheck();
       new PlanCheckTests().testDirectMotionRunsPlanCheck();
       new PlanCheckTests().testServoStreamRunsPlanCheck();
-      Sys.println('Plan check tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Plan check tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_MACHINEKIT_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_MACHINEKIT_ONLY") == "1") {
       processTests.testLinearAxisCompilesToRobotModel();
       processTests.testCompiledXYZGantryRunsThroughSimulation();
       processTests.testMachineKitLeadScrewThroughVirtualDevice();
-      Sys.println('MachineKit compiler tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('MachineKit compiler tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_PATH_STREAM_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_PATH_STREAM_ONLY") == "1") {
       PathTimingStreamTests.run();
-      Sys.println('Path timing stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Path timing stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_COREXY_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_COREXY_ONLY") == "1") {
       new CoreXyTests().testTwoBeltCompliance();
       new CoreXyTests().testMotorSpaceTiming();
       new CoreXyTests().testBeltDisplay();
       new CoreXyTests().testPlotterDrawsASquare();
       new CoreXyTests().testDerivedPulleysFollowBothAxes();
       new CoreXyTests().testPlanCheckAddsTheAxesOnASharedMotor();
-      Sys.println('CoreXY tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('CoreXY tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_REDUNDANCY_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_REDUNDANCY_ONLY") == "1") {
       kinematicsTests.testKinematicsContract();
       programTests.testProgramCompiler();
       programTests.testRedundantArmPaths();
       programTests.testExternalPathPosture();
       programTests.testCoordinatedExternalAxes();
-      Sys.println('Redundancy focused tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Redundancy focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_COMPILED_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_COMPILED_ONLY") == "1") {
       programTests.testCompiledManipulatorMotion();
       programTests.testProgramPlanner();
       programTests.testManipulatorMotion();
       motionkit.robot.ProgramPlanner.shutdown();
-      Sys.println('Compiled motion focused tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Compiled motion focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
-    if (Sys.getEnv("MOTIONKIT_C4_ONLY") == "1") {
+    if (std.process.Environment.variable("MOTIONKIT_C4_ONLY") == "1") {
       kinematicsTests.testAxisKinematics();
       kinematicsTests.testEaikKinematics();
       kinematicsTests.testCartesianAnalyticIk();
@@ -234,7 +234,7 @@ class MotionKitBootstrapTests {
       kinematicsTests.testCandidateProblem();
       kinematicsTests.testRedundancySpline();
       kinematicsTests.testOrientationDifferential();
-      Sys.println('C4 focused tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('C4 focused tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     var freedomTests = new ToolFreedomTests();
@@ -621,7 +621,7 @@ class MotionKitBootstrapTests {
       {name: "FreeSpacePlannerTests", run: FreeSpacePlannerTests.main, weight: 2.0},
       {name: "WeaveTests", run: WeaveTests.main, weight: 0.2}
     ]);
-    if (everything) Sys.println('MotionKit bootstrap tests passed (${MotionKitTestSupport.assertions} assertions)');
+    if (everything) println('MotionKit bootstrap tests passed (${MotionKitTestSupport.assertions} assertions)');
   }
 
 }

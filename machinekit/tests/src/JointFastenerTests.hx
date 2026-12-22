@@ -190,7 +190,7 @@ class JointFastenerTests {
     dowels();
     slip();
     mill();
-    Sys.println("joint fasteners: derivation, validation and the bench mill's rail and motor screws pass");
+    println("joint fasteners: derivation, validation and the bench mill's rail and motor screws pass");
   }
 
   /** A host (z -10..10) and a cover (z 10..18) located by dowels; each pin face lists its own holes. */
@@ -699,20 +699,20 @@ class JointFastenerTests {
       'block joint ${joint.id}: x${joint.length}, grip ${joint.grip}, engagement ${joint.engagement}');
     check(rails.length == 6, "six rails are bolted to cast pads, got " + rails.length);
     // The derived fasteners fit the mill's solids: holes cut, heads and drivers clear.
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var fit = machinekit.assembly.AssemblyIntegrity.fasteners(machine, {
       fasteners: true,
       removable: machine.workholdingMembers(),
       fittedBefore: machine.coverInstallationOrder()
     });
-    Sys.println('bench mill fastener fit: ${fit.errors().length} findings in ${Math.round(Sys.time() - started)} s');
-    for (item in fit.errors()) Sys.println("  " + item.code + ": " + item.message);
+    println('bench mill fastener fit: ${fit.errors().length} findings in ${Math.round(std.time.Clock.unixTime() - started)} s');
+    for (item in fit.errors()) println("  " + item.code + ": " + item.message);
     // Lead ruling 2026-11-07: run the new made-part edge rule on every machine,
     // but report other examples without changing their hardware in this session.
     // Preserve the pre-existing holes/head/driver regression gate independently.
     var otherFitErrors = fit.errors().filter(item -> item.code != "fasteners.edge-support");
     var edgeFindings = fit.diagnostics.items.filter(item -> item.code == "fasteners.edge-support");
-    Sys.println('unmodified bench-mill made-part edge findings (reported separately): ${edgeFindings.length}');
+    println('unmodified bench-mill made-part edge findings (reported separately): ${edgeFindings.length}');
     check(otherFitErrors.length == 0,
       'the mill holes, heads and driver corridors fit: ${[for (item in otherFitErrors) item.message].join("; ")}');
     // The steel bosses cast into the column fill the pockets cut for them: no volume shared with the casting, and the support's foot on the boss.
@@ -727,7 +727,7 @@ class JointFastenerTests {
         "each Z support has one boss with one tapped foot face");
     }
     posed.close();
-    Sys.println('bench mill: ${derivation.joints.length} joints, ${derivation.count()} screws (${railHoles} rail, ${4 * blocks} block, ${footScrews} support, 12 motor, 18 nut flange, $flangeScrews cover flange, $mountScrews cover mount), ${derivation.dowelCount()} dowels, '
+    println('bench mill: ${derivation.joints.length} joints, ${derivation.count()} screws (${railHoles} rail, ${4 * blocks} block, ${footScrews} support, 12 motor, 18 nut flange, $flangeScrews cover flange, $mountScrews cover mount), ${derivation.dowelCount()} dowels, '
       + [for (k in count.keys()) k + " x" + count.get(k)].join(", "));
     // The drilled seats are in the castings' solids: one tap-drill hole per rail screw, none anywhere else.
     var cut = 0;

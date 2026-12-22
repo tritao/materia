@@ -128,7 +128,7 @@ class RobotArmAnalyticTests {
         }
       }
     }
-    Sys.println('6R $label: 1000 round trips, slots=${seen}, max=$maximum, eight-branch targets=$complete');
+    println('6R $label: 1000 round trips, slots=${seen}, max=$maximum, eight-branch targets=$complete');
     check([for (slot in seen) if (slot) slot].length == 8,
       "All eight industrial branches must be reachable within authored limits");
     check(complete > 0, "An authored target must expose all eight labelled solutions within real limits");
@@ -142,6 +142,6 @@ class RobotArmAnalyticTests {
       machinekit.robotics.CobotClass.Reach1300
     ]) runAssembly(new machinekit.robotics.CobotArm(cls),
       Std.string(cls));
-    Sys.println("Production EAIK all-size RobotArm/Cobot acceptance passed");
+    println("Production EAIK all-size RobotArm/Cobot acceptance passed");
   }
 }

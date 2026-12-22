@@ -182,10 +182,10 @@ class CastingTests {
     rejects(() -> new CastInsert(new ComponentValues().setToken("role", "generic-mount").setToken("holes",
       machinekit.structural.InsertHoles.through(40, 20))),
       "reject insert bore consuming seat");
-    Sys.println('CastingTests: $assertions assertions passed');
-    if (Sys.args().indexOf("--recipes") >= 0) {
+    println('CastingTests: $assertions assertions passed');
+    if (std.process.Environment.arguments().indexOf("--recipes") >= 0) {
       RecipeContractTests.run();
-      Sys.println("CastingTests: registered recipe contracts passed");
+      println("CastingTests: registered recipe contracts passed");
     }
   }
 }

@@ -149,6 +149,6 @@ class MillScrewDrivePlacementChecks {
       && Math.abs(hole.position.z - (y.yScrewZ - yDrive.floating.spec.shaftHeight)) > 1e-6)
       throw "Y seat hole off the seat plane: " + hole.position.z;
     seats(yDrive);
-    Sys.println("screw drive placement matches the mill's Y and Z drives");
+    println("screw drive placement matches the mill's Y and Z drives");
   }
 }

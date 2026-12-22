@@ -82,7 +82,7 @@ class PerceptionTcpIntegration {
         }
       }
       replay.close();
-      Sys.println("robotd perception reached RemoteRobot, behavior, recording and replay");
+      println("robotd perception reached RemoteRobot, behavior, recording and replay");
     } catch (error:Dynamic) failure = error;
     worldHost.close();
     runtime.dispose();

@@ -23,7 +23,7 @@ class ConfigurableAxisChecks {
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
@@ -31,7 +31,7 @@ class ConfigurableAxisChecks {
       RbkSfuAxis.registry());
     var baseline = new RbkSfuAxis();
     baseline.validate();
-    Sys.println("Baseline assembled and validated");
+    println("Baseline assembled and validated");
     check(bom(original) == bom(baseline), "Extraction preserves the original engineering BOM");
     var oldState = new AssemblyState(original.definition()), newState = new AssemblyState(baseline.definition());
     for (travel in [0.0, 100, 200]) {
@@ -45,7 +45,7 @@ class ConfigurableAxisChecks {
           "Extraction preserves pose " + entry.id);
       }
     }
-    Sys.println("Baseline BOM and poses match saved artifact");
+    println("Baseline BOM and poses match saved artifact");
     for (kind in ScrewAxisPart.kinds()) {
       var old = new RbkAxisPart(kind).geometry(), fresh = new ScrewAxisPart(kind).geometry();
       check(fresh.valid() && Math.abs(old.volume() - fresh.volume()) < 1e-5,
@@ -53,7 +53,7 @@ class ConfigurableAxisChecks {
       old.close();
       fresh.close();
     }
-    Sys.println("Fabrication volumes match baseline");
+    println("Fabrication volumes match baseline");
     var defaults = new ScrewAxisLayout();
     rejects(() -> new ScrewAxisLayout(400), "Reject travel beyond guides");
     rejects(() -> new ScrewAxisLayout(200, 300, 300), "Reject unsupported rail/support overlap");
@@ -74,7 +74,7 @@ class ConfigurableAxisChecks {
     var axis = new TwinRailScrewAxis(layout, selected);
     check(SourcingDocuments.procurement(axis).length > 0, "Axis exports a version-one procurement view");
     axis.validate();
-    Sys.println("Second configuration assembled and validated");
+    println("Second configuration assembled and validated");
     var saved = axis.encode(), loaded = MachineAssembly.decode(saved, MachineKitComponents.standard());
     check(bom(axis) == bom(loaded), "Second supplier configuration preserves saved BOM");
     check(bom(axis) != bom(baseline), "Second motor and lengths produce distinct engineering requirements");
@@ -100,7 +100,7 @@ class ConfigurableAxisChecks {
     for (h in candidate.hardware) if (h.interfacePair == "motor/rbk") check(h.grip == 5 && h.engagement == 7
       && h.engagement <= h.availableDepth,
       "Bare M4x12 has 7 mm receiving-thread engagement");
-    Sys.println("Second supplier axis passed all travel states");
+    println("Second supplier axis passed all travel states");
     var state = new AssemblyState(loaded.definition());
     for (h in axis.hardware) {
       var clamp = h.interfacePair.startsWith("coupling/");
@@ -117,7 +117,7 @@ class ConfigurableAxisChecks {
       if (bracket == null) throw "Missing bracket pose";
       check(Math.abs(bracket.z - 140 - travel) < 1e-6, "Configured carriage travel");
       check(Math.abs(state.joint("screwTurn") + travel * 2 * Math.PI / 5) < 1e-6, "Configured screw lead");
-      Sys.println("Configured axis checked at " + travel + " mm");
+      println("Configured axis checked at " + travel + " mm");
     }
     rejects(() -> axis.setTravel(state, 301), "Configured travel bounds enforced");
     // Supplier offers are optional and cannot change the engineering BOM.
@@ -189,6 +189,6 @@ class ConfigurableAxisChecks {
         basis: "Nominal interface and CAD checks; mixed-supplier configuration, not load qualification"
       }),
       "  ")).unwrap();
-    Sys.println("Configurable axis checks passed: " + checks);
+    println("Configurable axis checks passed: " + checks);
   }
 }

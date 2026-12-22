@@ -36,7 +36,7 @@ class LinearMountAccessTests {
     }
     function placed(p:Part, pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(PosedParts.moved(p,
       pose));
-    var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
+    var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var evidence:Array<Dynamic> = [];
     function clear(a:Part, b:Part, text:String):Void {
@@ -189,6 +189,6 @@ class LinearMountAccessTests {
       throw error;
     }
     for (p in parts) p.close();
-    Sys.println('LinearMountAccessTests: $checks assertions passed');
+    println('LinearMountAccessTests: $checks assertions passed');
   }
 }

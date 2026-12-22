@@ -141,6 +141,6 @@ class MillWorkholdingChecks {
     airStock.close();
     stock.close();
     cache.close();
-    Sys.println("Workholding: " + checks + " seating, geometry, jaw travel and persistence checks passed");
+    println("Workholding: " + checks + " seating, geometry, jaw travel and persistence checks passed");
   }
 }

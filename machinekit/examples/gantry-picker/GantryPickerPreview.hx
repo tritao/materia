@@ -78,7 +78,7 @@ class GantryPickerChecks {
       rejected = true;
     }
     if (!rejected) throw "A pick must reject a non-finite heading";
-    Sys.println("gantry picker: 1500 x 1000 x 500 mm, six cartons, dual Y, belt drives");
+    println("gantry picker: 1500 x 1000 x 500 mm, six cartons, dual Y, belt drives");
   }
 }
 

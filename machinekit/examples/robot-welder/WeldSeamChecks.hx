@@ -34,7 +34,7 @@ class WeldSeamChecks {
     checkEdits(cell, seams);
     checkGap();
     checkJoints();
-    Sys.println('robot welder: ${seams.length} seams from the weldment, '
+    println('robot welder: ${seams.length} seams from the weldment, '
       + [for (seam in seams) '${Math.round(seam.length())}'].join("/") + " mm");
     return seams;
   }

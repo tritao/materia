@@ -745,7 +745,7 @@ class CastingMoldCad {
       var cured = Solids.union(castingPieces);
       parts.push(cured);
       members.push({id: "cured-casting", part: cured, direction: new Vector(0, 0, 1)});
-      Sys.println("Checking full demolding sweeps for " + members.length + " members");
+      println("Checking full demolding sweeps for " + members.length + " members");
       var demoldingMotions = [for (m in members) {
         id: m.id, x: m.direction.x, y: m.direction.y, z: m.direction.z
       }];
@@ -909,7 +909,7 @@ class CastingMoldCad {
       var assemblyMotions = [for (m in members) {
         id: m.id, x: m.direction.x, y: m.direction.y, z: m.direction.z
       }];
-      Sys.println("Checking full assembly sweeps for " + members.length + " members");
+      println("Checking full assembly sweeps for " + members.length + " members");
       var assembly = SweptRemoval.analyze(members, 1e-4);
       var assemblyPlan = materia.tooling.casting.MoldAssemblyPlanner.build(p,
         assembly,

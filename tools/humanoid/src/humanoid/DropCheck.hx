@@ -25,8 +25,8 @@ class DropCheck {
 
   public static function run(args:Array<String>):Void {
     if (args.length < 1) {
-      Sys.println("usage: drop <robot.json> [drop-height]");
-      Sys.exit(2);
+      println("usage: drop <robot.json> [drop-height]");
+      std.process.Environment.exit(2);
     }
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     if (!model.floatingBase) throw "DropCheck needs a floating-base robot";
@@ -72,16 +72,16 @@ class DropCheck {
       }
     }
     var finalHeight = simulation.robotPose(0).position[2];
-    Sys.println('${model.name}: ${model.links.length} links, first floor contact at '
+    println('${model.name}: ${model.links.length} links, first floor contact at '
       + '${firstStep * TIMESTEP} s by ${first.join(", ")}');
-    Sys.println('base height: dropped from $height, lowest $lowest, final $finalHeight');
-    if (fault != null) Sys.println('stopped at $fault');
+    println('base height: dropped from $height, lowest $lowest, final $finalHeight');
+    if (fault != null) println('stopped at $fault');
     harness.dispose();
     var feet = [for (name in first) if (name.indexOf("ankle") >= 0 || name.indexOf("foot") >= 0) name];
     if (lowest <= 0.0 || firstStep < 0 || feet.length == 0) {
-      Sys.println("FAIL: the robot did not land on its feet above the floor");
-      Sys.exit(1);
+      println("FAIL: the robot did not land on its feet above the floor");
+      std.process.Environment.exit(1);
     }
-    Sys.println("PASS: landed on its feet");
+    println("PASS: landed on its feet");
   }
 }

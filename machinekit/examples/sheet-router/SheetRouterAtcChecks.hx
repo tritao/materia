@@ -113,14 +113,15 @@ class SheetRouterAtcChecks {
         assertions: assertions
       }),
       "  ") + "\n").unwrap();
-    Sys.println('SR7 policy: $assertions assertions pass');
-    Sys.stdout().flush();
+    println('SR7 policy: $assertions assertions pass');
+    _ = std.io.Stdio.stdout().flush();
   }
   static function sequence():Void {
-    var sampler = Sys.getEnv("SHEET_ROUTER_PLANNER_SAMPLE");
+    var sampler = std.process.Environment.variable("SHEET_ROUTER_PLANNER_SAMPLE");
     if (sampler == null) sampler = "build/sheet-router-work/sr7/planner-sample";
     var reports:Array<Dynamic> = [];
-    var selectedBed = Sys.args().indexOf("--bed2600") >= 0 ? 2600 : Sys.args().indexOf("--bed3150") >= 0 ? 3150 : 0;
+    var selectedBed = std.process.Environment.arguments().indexOf("--bed2600") >= 0
+      ? 2600 : std.process.Environment.arguments().indexOf("--bed3150") >= 0 ? 3150 : 0;
     var evidencePath = selectedBed
       == 0 ? "build/sheet-router-work/sr7/sequence.json" : 'build/sheet-router-work/sr7/sequence-y$selectedBed.json';
     var expectedChanges = selectedBed == 0 ? 4 : 2;
@@ -155,9 +156,9 @@ class SheetRouterAtcChecks {
             [x, y, 200],
             "full-Z cutting with closed cover",
             600);
-          Sys.println('SR7 Y=$bed: ' + poses.length + ' closed-cover cutting poses pass');
-          Sys.stdout().flush();
-          if (Sys.args().indexOf("--cutting-only") >= 0) {
+          println('SR7 Y=$bed: ' + poses.length + ' closed-cover cutting poses pass');
+          _ = std.io.Stdio.stdout().flush();
+          if (std.process.Environment.arguments().indexOf("--cutting-only") >= 0) {
             clearance.close();
             physical.close();
             continue;
@@ -166,9 +167,9 @@ class SheetRouterAtcChecks {
         var fixedY = 0.0;
         for (binding in machine.cableChainBindings) if (binding.axis == "y") fixedY = binding.pose.y;
         for (offset in [-120.0, -60.0, 0.0, 60.0, 120.0]) pose(atc, [0, fixedY + offset, 0], "Y-chain bracket transit");
-        if (Sys.args().indexOf("--transit-only") >= 0) {
-          Sys.println('SR7 Y=$bed: ' + poses.length + ' cutting/bracket poses pass');
-          Sys.stdout().flush();
+        if (std.process.Environment.arguments().indexOf("--transit-only") >= 0) {
+          println('SR7 Y=$bed: ' + poses.length + ' cutting/bracket poses pass');
+          _ = std.io.Stdio.stdout().flush();
           clearance.close();
           physical.close();
           continue;
@@ -194,8 +195,8 @@ class SheetRouterAtcChecks {
         std.fs.Files.writeText('build/sheet-router-work/sr7/pocket-poses-y${Std.int(bed)}.json',
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({status: "PASS", poses: poses}),
           "  ") + "\n").unwrap();
-        Sys.println('SR7 Y=$bed: ' + poses.length + ' filled-rack/pocket poses pass');
-        Sys.stdout().flush();
+        println('SR7 Y=$bed: ' + poses.length + ' filled-rack/pocket poses pass');
+        _ = std.io.Stdio.stdout().flush();
         // First exchange starts at full Z after a representative cut.
         state.setJoint("x", 800);
         state.setJoint("y", bed / 2);
@@ -239,8 +240,8 @@ class SheetRouterAtcChecks {
               assertions: assertions
             }),
             "  ") + "\n").unwrap();
-          Sys.println('SR7 Y=$bed T$number: ' + materia.project.CanonicalJson.write(result));
-          Sys.stdout().flush();
+          println('SR7 Y=$bed T$number: ' + materia.project.CanonicalJson.write(result));
+          _ = std.io.Stdio.stdout().flush();
         }
         clearance.close();
         physical.close();
@@ -250,8 +251,8 @@ class SheetRouterAtcChecks {
         throw error;
       }
     }
-    if (Sys.args().indexOf("--transit-only") < 0
-      && Sys.args().indexOf("--cutting-only") < 0) std.fs.Files.writeText(evidencePath,
+    if (std.process.Environment.arguments().indexOf("--transit-only") < 0
+      && std.process.Environment.arguments().indexOf("--cutting-only") < 0) std.fs.Files.writeText(evidencePath,
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: reports.length == expectedChanges ? "PASS" : "IN_PROGRESS",
         reports: reports,
@@ -297,25 +298,25 @@ class SheetRouterAtcChecks {
           clearance.check(state);
           assertions++;
         }
-        Sys.println('SR7 cover/setter Y=$bed: 34 native poses pass');
-        Sys.stdout().flush();
+        println('SR7 cover/setter Y=$bed: 34 native poses pass');
+        _ = std.io.Stdio.stdout().flush();
         clearance.close();
       } catch (error:Dynamic) {
         clearance.close();
         throw error;
       }
     }
-    Sys.println('SR7 cover/setter: $assertions assertions pass');
+    println('SR7 cover/setter: $assertions assertions pass');
   }
   public static function main():Void {
     if (!std.fs.Files.metadata("build/sheet-router-work/sr7").isOk())
       std.fs.Files.createDirectory("build/sheet-router-work/sr7").unwrap();
-    if (Sys.args().indexOf("--cover-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--cover-only") >= 0) {
       coverAndSetter();
       return;
     }
-    if (Sys.args().indexOf("--sequence-only") < 0) policy();
-    if (Sys.args().indexOf("--policy-only") >= 0) return;
+    if (std.process.Environment.arguments().indexOf("--sequence-only") < 0) policy();
+    if (std.process.Environment.arguments().indexOf("--policy-only") >= 0) return;
     sequence();
   }
 }

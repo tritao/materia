@@ -65,10 +65,10 @@ class HobberFemExport {
     };
     std.fs.Files.writeText(dir + "/y-module.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(data), "  ")).unwrap();
-    Sys.println("exported Y plate-path geometry and joint-derived boundary patches");
+    println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
-  static function main() run(Sys.args());
+  static function main() run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     if (args.length < 1 || args.length > 2) throw "usage: hl main.hl <output dir>";
@@ -124,7 +124,7 @@ class HobberFemExport {
         holes: holes
       });
       geo.close();
-      Sys.println("exported " + design);
+      println("exported " + design);
     }
     // XC: export the actual separate members, including inherited drilling.
     // The solid FE must use these shapes rather than reconstructing an obsolete
@@ -158,7 +158,7 @@ class HobberFemExport {
         holes: component.derivedRouteHoles()
       });
       shape.close();
-      Sys.println("exported " + entry.id);
+      println("exported " + entry.id);
     }
     // Component poses: where each part's authored frame lies in the work frame (to see the offset to the authored frame).
     // Servo group on the cradle: exactly the members and weights HobberFrameChecks.spindleDrive uses.
@@ -270,6 +270,6 @@ class HobberFemExport {
     };
     std.fs.Files.writeText('$dir/hobber-fem-export.json',
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(out), "  ")).unwrap();
-    Sys.println("wrote " + dir + "/hobber-fem-export.json");
+    println("wrote " + dir + "/hobber-fem-export.json");
   }
 }

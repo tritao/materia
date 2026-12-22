@@ -82,9 +82,10 @@ class AssemblyPreview {
     var steps:Array<materia.project.SceneSourceMap.SceneSourceFeature> = [];
     var historyOf = new Map<String, machinekit.component.PartRecordings.RecordedHistory>();
     for (entry in assembly.components()) {
-      if (Sys.getEnv("MACHINEKIT_PREVIEW_TRACE") == "1") {
-        Sys.println("Assembly preview mass: " + entry.id);
-        Sys.stdout().flush();
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") #end) == "1")
+        {
+        println("Assembly preview mass: " + entry.id);
+        _ = std.io.Stdio.stdout().flush();
       }
       var collision = machinekit.component.CollisionHullFacet.of(entry.component);
       var mass = massOf == null ? entry.component.massProperties() : massOf(entry.component);
@@ -138,9 +139,10 @@ class AssemblyPreview {
           definitionByDesignation.set(designationKey, candidates);
         }
         candidates.push(definitionId);
-        if (Sys.getEnv("MACHINEKIT_PREVIEW_TRACE") == "1") {
-          Sys.println("Assembly preview mesh: " + entry.id);
-          Sys.stdout().flush();
+        if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") #end)
+          == "1") {
+          println("Assembly preview mesh: " + entry.id);
+          _ = std.io.Stdio.stdout().flush();
         }
         var rendered = componentPart(definitionId,
           entry.component.designation,

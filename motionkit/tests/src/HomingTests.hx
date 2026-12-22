@@ -201,7 +201,7 @@ class HomingTests {
       && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
       "Fault cleanup stop failure in update() must be preserved in fault and thrown error");
 
-    Sys.println("homing: side hold order, compensated capture, stale edge and cancellation cleanup");
+    println("homing: side hold order, compensated capture, stale edge and cancellation cleanup");
   }
 }
 

@@ -399,7 +399,7 @@ class FoundationToolingTests {
     var neutral = materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 25),
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
-    var cwd = Sys.getCwd();
+    var cwd = std.fs.Files.workingDirectory().toString();
     var folder = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
     var reference:Dynamic =
@@ -598,9 +598,9 @@ class FoundationToolingTests {
     FoundationJointDesignTests.run();
     InsertAnchorTests.run();
     ProposalReplanTests.run();
-    if (Sys.args().indexOf("socket-carrier") >= 0) {
+    if (std.process.Environment.arguments().indexOf("socket-carrier") >= 0) {
       sourcedSocket();
-      Sys.println('SocketCarrierChecks: $assertions assertions passed');
+      println('SocketCarrierChecks: $assertions assertions passed');
       return;
     }
     curvedCastingCavities();
@@ -739,7 +739,7 @@ class FoundationToolingTests {
     check(FoundationToolingAdapter.snapshot(finishFoundation,
       "finish-contract", 1).inserts[0].finish == materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting,
       "typed source finishing route survives adapter");
-    Sys.println('FoundationToolingTests: $assertions assertions passed');
+    println('FoundationToolingTests: $assertions assertions passed');
     PanelNativeTests.run();
     BoxMoldTests.run();
     ProcessNativeTests.run();

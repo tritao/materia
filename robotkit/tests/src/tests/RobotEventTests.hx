@@ -123,7 +123,7 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
           false;
       }, "MCAP channel keeps logical robot and event ordinal");
     }
-    var path = '/tmp/robotkit-perception-${Sys.getPid()}.mcap';
+    var path = '/tmp/robotkit-perception-${std.process.Environment.id()}.mcap';
     var writer = new McapRobotRecording(path);
     writer.recordSnapshot(remote.snapshot());
     writer.recordRobotEvent(remote.id(), RobotEvent.Observation(Int64.ofInt(1), observation(7)));
@@ -182,7 +182,7 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
     localRunner.offerEvent(RobotEvent.Observation(Int64.ofInt(1), observation(1)));
     localRunner.update(runtimeSnapshot, Int64.ofInt(21));
     check(localBehavior.observations == 1, "local robotd behavior receives observation without a new snapshot");
-    Sys.println('RobotKit robot event tests passed ($assertions assertions)');
+    println('RobotKit robot event tests passed ($assertions assertions)');
     return assertions;
   }
 }

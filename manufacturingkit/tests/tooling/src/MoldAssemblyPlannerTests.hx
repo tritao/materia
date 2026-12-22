@@ -47,6 +47,6 @@ class MoldAssemblyPlannerTests {
     check(rejects([step("a", Panel, ["b"]), step("b", Steel, ["a"])]), "Reject cycles");
     check(rejects([step("a", Panel, ["missing"])]), "Reject unknown dependencies");
     check(rejects([step("a", Panel, []), step("a", Steel, [])]), "Reject duplicate steps");
-    Sys.println('Mould assembly planner: $checks checks passed');
+    println('Mould assembly planner: $checks checks passed');
   }
 }

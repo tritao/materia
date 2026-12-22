@@ -37,6 +37,6 @@ class FastenerThreadTests {
     var shaft = lead.geometry();
     near(Threads.of(shaft)[0].length, 100);
     shaft.close();
-    Sys.println("Fastener face threads passed");
+    println("Fastener face threads passed");
   }
 }

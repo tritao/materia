@@ -37,7 +37,7 @@ class MillZAxisChecks {
     rejects(() -> machinekit.structural.CastInsert.recipeType().create(),
       "Metadata instance does not default a required cast-insert role");
     AxisBuilderChecks.run();
-    Sys.println("Shared axis builder regressions passed");
+    println("Shared axis builder regressions passed");
     var reference = new BenchMill(false, false), f = MillFramePreview.layout(reference);
     var l = MillFramePreview.zLayout(reference, f),
       frame = BenchMillFrame.create(f,
@@ -276,6 +276,6 @@ class MillZAxisChecks {
     check(turret.frame.zRailLength >= compact.frame.zRailLength + 120, "Z rails extend over the tool-change height");
     var turretAxis = new MillZAxis(turretZ);
     check(turretAxis.components().length > 0, "Z axis builds with the tool-change reserve");
-    Sys.println('Central Z axis: $assertions assertions passed');
+    println('Central Z axis: $assertions assertions passed');
   }
 }

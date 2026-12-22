@@ -15,7 +15,7 @@ class WelderOwnerTests {
   static function clock():Float return std.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
   static function await(test:Void->Bool, message:String):Void {
     var deadline = clock() + 3.0;
-    while (!test() && clock() < deadline) Sys.sleep(0.002);
+    while (!test() && clock() < deadline) std.time.Clock.sleep(0.002);
     if (!test()) throw message;
   }
   public static function run():Void {
@@ -68,7 +68,7 @@ class WelderOwnerTests {
       owner.setArc(true);
       await(() -> owner.reading().arc, "Owner did not establish arc");
       // The planning caller does no work for longer than both response timeout and lease.
-      Sys.sleep(1.5);
+      std.time.Clock.sleep(1.5);
       if (!hardware.arc() || hardware.wire() != 8
         || owner.faultDetail() != null) throw "Planner stall starved device polling or watchdog renewal";
       var snapshot = owner.reading();
@@ -82,7 +82,7 @@ class WelderOwnerTests {
       await(() -> !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
         "Stop did not turn the device off");
       owner.reset();
-      Sys.sleep(0.2);
+      std.time.Clock.sleep(0.2);
       if (hardware.arc()) throw "Reset replayed an old ignition";
       owner.setVoltage(24);
       owner.setWireSpeed(8);
@@ -91,7 +91,7 @@ class WelderOwnerTests {
       hardware.supplyFault(true);
       await(() -> owner.faultDetail() != null && !hardware.arc(), "Supply fault did not inhibit owner");
       hardware.supplyFault(false);
-      Sys.sleep(0.2);
+      std.time.Clock.sleep(0.2);
       if (hardware.arc()) throw "Supply fault clearance replayed ignition";
       if (owner.reading().fault == 0) throw "Fault clearance removed the owner latch without reset";
       await(() -> {

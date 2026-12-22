@@ -36,7 +36,7 @@ class MillYServoChecks {
   }
   public static function main():Void {
     checkDetailedBlockSection();
-    if (Sys.args().indexOf("--preview-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--preview-only") >= 0) {
       var bytes = preview(), decoded = SceneArtifact.decode(bytes), found = false;
       for (part in decoded.parts) if (part.id == "xyStage/screwY") {
         if (part.threads == null || part.threads.length != 1) throw "Y screw lost cosmetic thread metadata";
@@ -50,9 +50,9 @@ class MillYServoChecks {
       for (part in decoded.parts) for (axis in ["X",
         "Y"]) for (i in 0...4) if (part.id == 'xyStage/block$axis$i') detailed++;
       if (detailed != 8) throw "Mill preview lost detailed carriage blocks";
-      var root = Sys.getEnv("MATERIA_ROOT");
+      var root = std.process.Environment.variable("MATERIA_ROOT");
       std.fs.Files.write(root + "/machinekit/examples/bench-mill/build/y-servo/mill-y-servo.mtrg", bytes).unwrap();
-      Sys.println("Selected mill preview and cosmetic screw thread passed");
+      println("Selected mill preview and cosmetic screw thread passed");
       return;
     }
 
@@ -110,7 +110,7 @@ class MillYServoChecks {
       stage.component(pair[1]),
       poses.get(pair[1]),
       pair[0] + "/" + pair[1]);
-    Sys.println("Selected Y drive/frame and installed interfaces passed");
+    println("Selected Y drive/frame and installed interfaces passed");
     // Straight key approaches, with the rear hatch removed for motor access.
     // Nominal receiving threads are intentional engagement, not clearance failures.
     var access:Array<{id:String, part:Part}> = [];
@@ -157,7 +157,7 @@ class MillYServoChecks {
       }
       tool.part.close();
     }
-    Sys.println("Thirty mm fastener key approaches passed");
+    println("Thirty mm fastener key approaches passed");
     var model = new AssemblyModel("mm");
     stage.addTo(model, "");
     var state = new AssemblyState(model.definition("mill-y-servo"));
@@ -175,17 +175,18 @@ class MillYServoChecks {
       check(Math.abs(state.worldPose("saddle").y - (l.centreY - travel)) < 1e-6, "Configured Y travel preserved");
     }
     cache.close();
-    Sys.println("Sampled drive motion passed; running full-stroke audit");
+    println("Sampled drive motion passed; running full-stroke audit");
     MillXYStageIntegrity.check(stage, frame).throwIfErrors();
     var service = machinekit.assembly.AssemblyIntegrity.service(MillFramePreview.concept(reference, frame));
-    for (item in service.errors()) Sys.println("service: " + item.code + " " + item.message);
+    for (item in service.errors()) println("service: " + item.code + " " + item.message);
     service.require();
-    Sys.println("Full-stroke XY/XYZ and motor extraction passed");
+    println("Full-stroke XY/XYZ and motor extraction passed");
     var restored = MachineAssembly.decode(stage.encode(), MachineKitComponents.standard());
     restored.validate();
     check(restored.components().filter(m -> m.id == "motorY")[0].component.designation == l.yMotor.designation,
       "Selected motor survives save");
-    var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/y-servo";
+    var root = std.process.Environment.variable("MATERIA_ROOT"),
+      dir = root + "/machinekit/examples/bench-mill/build/y-servo";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -215,6 +216,6 @@ class MillYServoChecks {
       "  ")).unwrap();
     std.fs.Files.writeText(dir + "/xy-stage.assembly.json", stage.encode()).unwrap();
     std.fs.Files.write(dir + "/mill-y-servo.mtrg", preview()).unwrap();
-    Sys.println("Selected mill Y servo geometry, travel and persistence checks passed");
+    println("Selected mill Y servo geometry, travel and persistence checks passed");
   }
 }

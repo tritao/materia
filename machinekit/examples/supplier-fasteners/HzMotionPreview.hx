@@ -94,7 +94,7 @@ class HzMotionPreview {
     return SceneArtifact.encode(result);
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
     var dir = root + "/build/suppliers/hzmotion";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
@@ -128,6 +128,6 @@ class HzMotionPreview {
     if (!retained) throw "Saved preview lost selected model or bearing grade";
     std.fs.Files.write(dir + "/catalog.mtrg", gallery).unwrap();
     std.fs.Files.write(dir + "/y-drive.mtrg", axisPreview()).unwrap();
-    Sys.println("HZMotion gallery, saved preview and Y-drive artifacts passed");
+    println("HZMotion gallery, saved preview and Y-drive artifacts passed");
   }
 }

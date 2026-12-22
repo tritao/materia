@@ -73,7 +73,7 @@ class BoardEnvelopeTests {
     var text = BoardEnvelope.write(ReferencePendant.assembly(),
       pendantCase.boardEnvelope("ReferencePendant, reference layout"));
     var path = repoRoot() + "/machinekit/examples/pendant/electronics/pendant/pendant.envelope.json";
-    if (Sys.getEnv("PENDANT_ENVELOPE") == "write") std.fs.Files.writeText(path, text).unwrap();
+    if (std.process.Environment.variable("PENDANT_ENVELOPE") == "write") std.fs.Files.writeText(path, text).unwrap();
     else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
       != text)
       throw "The pendant board's envelope differs from the case model; review and run with PENDANT_ENVELOPE=write:\n"
@@ -81,7 +81,7 @@ class BoardEnvelopeTests {
   }
 
   static function repoRoot():String {
-    var dir = Sys.getCwd();
+    var dir = std.fs.Files.workingDirectory().toString();
     for (_ in 0...8) {
       if (std.fs.Files.metadata(dir + "/machinekit/examples/pendant").isOk()) return dir;
       dir = dir + "/..";

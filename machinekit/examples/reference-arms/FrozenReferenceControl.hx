@@ -30,7 +30,7 @@ class FrozenReferenceControl {
       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) catch (_:Dynamic) rejected = true;
     check(rejected, "Stub accepted stale command");
     stub.close();
-    if (Sys.args().indexOf("--replay-approved") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--replay-approved") >= 0) {
       var approved = read(build + "/approved-commands.json");
       check(approved.simulationOnly == true && approved.passed == true, "Missing approved simulation trajectory");
       check(approved.profileSha256
@@ -58,7 +58,7 @@ class FrozenReferenceControl {
       std.fs.Files.writeText(build + "/replay.json",
         materia.project.CanonicalJson.write({commands: total, runs: feedbacks, hardwareConnected: false,
         stubOnly: true})).unwrap();
-      Sys.println('Replayed $total approved timed SI commands through eRob stub in four independent runs');
+      println('Replayed $total approved timed SI commands through eRob stub in four independent runs');
       return;
     }
     var scene = ComparisonProject.source("zeroerr-original");
@@ -120,6 +120,6 @@ class FrozenReferenceControl {
         paths: output,
         hardwareConnected: false
       })).unwrap();
-    Sys.println("Timed four original-arm paths using JointPathTiming; hardware remains unavailable");
+    println("Timed four original-arm paths using JointPathTiming; hardware remains unavailable");
   }
 }

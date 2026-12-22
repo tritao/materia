@@ -76,7 +76,8 @@ class RegionCorePlannerTests {
   static function packageEvidence(plan:CastingMoldPlan,
       process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):Void {
     var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, FabricationTests.spec(), process);
-    var directory = Sys.getCwd() + "/build/tooling/nonbox-core-" + fabrication.fingerprint.substr(0, 12);
+    var directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/nonbox-core-"
+      + fabrication.fingerprint.substr(0, 12);
     machinekit.tooling.ToolingFiles.directory(directory);
     var checks = machinekit.tooling.ToolingFabricationExport.write(plan, fabrication, directory);
     checks = checks.concat(machinekit.tooling.ToolingProcessExport.write(plan,
@@ -225,6 +226,6 @@ class RegionCorePlannerTests {
       "lining shrinks the outside and grows retained-material openings by their true normal thickness");
     variants(document, options, plan);
     packageEvidence(plan, process);
-    Sys.println("RegionCorePlannerTests: " + assertions + " assertions passed");
+    println("RegionCorePlannerTests: " + assertions + " assertions passed");
   }
 }

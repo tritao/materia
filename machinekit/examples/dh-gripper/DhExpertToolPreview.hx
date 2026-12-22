@@ -76,7 +76,7 @@ class DhExpertToolPreview {
     var cached = DhGripperPreview.directory() + "/build/dual/dual-electric-tool.mtrg";
     routeMetrics = [];
     fastenerTrials = [];
-    var original = SceneArtifact.decode(Sys.args().indexOf("--cached-dual")
+    var original = SceneArtifact.decode(std.process.Environment.arguments().indexOf("--cached-dual")
       >= 0 ? std.fs.Files.read(cached).unwrap() : DhDualToolPreview.preview());
     var source = original.assemblyDefinition;
     if (source == null) throw "Missing dual definition";
@@ -284,7 +284,7 @@ class DhExpertToolPreview {
       "  ")).unwrap();
     for (s in solids) s.shape.close();
     if (unexpected > 0) throw 'Unexpected Expert layout interferences: $unexpected; see layout-report.json';
-    Sys.println("Expert layout: all new solids valid and connected; no unexpected static service overlap");
+    println("Expert layout: all new solids valid and connected; no unexpected static service overlap");
     return bytes;
   }
   public static function main():Void {

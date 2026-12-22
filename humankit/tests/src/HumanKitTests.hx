@@ -126,7 +126,7 @@ class HumanKitTests {
     jobs(scene, worker, rig);
     jobSpecs(scene, worker, rig);
     scene.dispose();
-    Sys.println("humankit tests: ok");
+    println("humankit tests: ok");
   }
 
   /**
@@ -197,9 +197,9 @@ class HumanKitTests {
     var shelf:HumanTargetBox = {center: [0.6, 0.0, 1.15], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0};
     var low = new ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench);
     var lowJob = new HumanJob(body).add(low);
-    var planStart = Sys.time();
+    var planStart = std.time.Clock.unixTime();
     lowJob.advance(1.0 / 60.0);
-    Sys.println('PLAN bench approach took ${Math.round((Sys.time() - planStart) * 1000)} ms');
+    println('PLAN bench approach took ${Math.round((std.time.Clock.unixTime() - planStart) * 1000)} ms');
     if (lowJob.failure() != null) throw 'A bench was not reachable crouched: ${lowJob.failure()}';
     var high = new ApproachFor([0.6, 0.0, 1.22], ArmR, 1.0, false, null, shelf);
     var highJob = new HumanJob(body).add(high);
@@ -878,7 +878,7 @@ class HumanKitTests {
       }
       human.dispose();
     }
-    Sys.println('ELBOW everywhere: worst step ${Math.round(worst * 1000) / 1000} m ($worstWhere)');
+    println('ELBOW everywhere: worst step ${Math.round(worst * 1000) / 1000} m ($worstWhere)');
     if (worst > 0.06) throw 'The elbow moved $worst m for a two-degree step of the wrist ($worstWhere)';
   }
 
@@ -974,7 +974,7 @@ class HumanKitTests {
       body.advance(step);
       if (index >= 70) stopping.sample(body, step);
     }
-    Sys.println('STOP ${label}: ${stopping.summary()}');
+    println('STOP ${label}: ${stopping.summary()}');
     if (stopping.maxSlide
       > stopLimit)
       throw 'Braking to a stop slid a planted foot ${stopping.maxSlide} m ($label), over $stopLimit: ${stopping.summary()}';
@@ -1000,7 +1000,7 @@ class HumanKitTests {
       body.advance(step);
       rising.sample(body, step);
     }
-    Sys.println('RISE ${label}: ${rising.summary()}');
+    println('RISE ${label}: ${rising.summary()}');
     if (rising.maxSlide
       > 0.03) throw 'Rising from a crouch slid a planted foot ${rising.maxSlide} m ($label): ${rising.summary()}';
     var leaving = new Naturalness();
@@ -1010,7 +1010,7 @@ class HumanKitTests {
       body.advance(step);
       leaving.sample(body, step);
     }
-    Sys.println('LEAVE ${label}: ${leaving.summary()}');
+    println('LEAVE ${label}: ${leaving.summary()}');
     if (leaving.maxSlide
       > 0.04)
       throw 'Walking off after rising from a crouch slid a planted foot ${leaving.maxSlide} m ($label): ${leaving.summary()}';
@@ -1078,7 +1078,7 @@ class HumanKitTests {
         high = Math.max(high, z);
         hips = [Math.min(hips[0], pelvis), Math.max(hips[1], pelvis)];
       }
-      Sys.println('FOOTARC $label: standing ankle ${Math.round(stand * 1000) / 1000}, walking ${Math.round(low * 1000) / 1000} to ${Math.round(high * 1000) / 1000}, pelvis ${Math.round(hips[0] * 1000) / 1000} to ${Math.round(hips[1] * 1000) / 1000}');
+      println('FOOTARC $label: standing ankle ${Math.round(stand * 1000) / 1000}, walking ${Math.round(low * 1000) / 1000} to ${Math.round(high * 1000) / 1000}, pelvis ${Math.round(hips[0] * 1000) / 1000} to ${Math.round(hips[1] * 1000) / 1000}');
       human.dispose();
     };
     var reskinned = AnimationAsset.load(assetDir() + "/quaternius/worker-ual.glb");
@@ -1091,8 +1091,8 @@ class HumanKitTests {
     var skinnedRig = HumanoidRig.detect(skinned);
     var skinned90 = turnOf(skinned, skinnedRig, Math.PI / 2.0);
     var skinned180 = turnOf(skinned, skinnedRig, Math.PI);
-    Sys.println('TURN re-skinned worker 90: ${skinned90.seconds} s slide ${skinned90.slide}; 180: ${skinned180.seconds} s slide ${skinned180.slide}');
-    Sys.println('TURN bundled 90: ${plain.seconds} s slide ${plain.slide}; library 90: ${quarter.seconds} s slide ${quarter.slide} clips ${quarter.clips}; 180: ${half.seconds} s slide ${half.slide}; -2 rad: ${odd.seconds} s slide ${odd.slide}');
+    println('TURN re-skinned worker 90: ${skinned90.seconds} s slide ${skinned90.slide}; 180: ${skinned180.seconds} s slide ${skinned180.slide}');
+    println('TURN bundled 90: ${plain.seconds} s slide ${plain.slide}; library 90: ${quarter.seconds} s slide ${quarter.slide} clips ${quarter.clips}; 180: ${half.seconds} s slide ${half.slide}; -2 rad: ${odd.seconds} s slide ${odd.slide}');
     if (Math.abs(quarter.heading - Math.PI / 2.0) > 0.02 || Math.abs(half.heading - Math.PI) > 0.02
       && Math.abs(half.heading + Math.PI) > 0.02 || Math.abs(odd.heading + 2.0)
       > 0.02)
@@ -1124,7 +1124,7 @@ class HumanKitTests {
     if (Math.abs(Math.sqrt(Math.pow(end[12] - start[12],
       2) + Math.pow(end[13] - start[13], 2)) - 2.0) > 0.01 || Math.abs(end[0] - start[0])
       > 1e-6) throw "A backward retreat did not end two metres back, facing the same way";
-    Sys.println('RETREAT planted ${natural.plantedSeconds} s, slide ${natural.maxSlide}');
+    println('RETREAT planted ${natural.plantedSeconds} s, slide ${natural.maxSlide}');
     if (natural.plantedSeconds < 0.5
       || natural.maxSlide > 0.2) throw 'A backward retreat slid its feet: ${natural.summary()}';
     human.dispose();
@@ -1626,7 +1626,7 @@ class HumanKitTests {
       if (RouteAround.outside(x, y, slab) < padding - 0.01 || RouteAround.outside(x, y, twin) < padding - 0.01)
         throw 'A route between two platforms entered one at ($x, $y)';
     }
-    Sys.println('routing: a ${Math.round(length(through) * 100) / 100} m detour round one platform for a ${Math.round(length([[0.0, 0.0], [2.0, 0.0]]) * 100) / 100} m walk');
+    println('routing: a ${Math.round(length(through) * 100) / 100} m detour round one platform for a ${Math.round(length([[0.0, 0.0], [2.0, 0.0]]) * 100) / 100} m walk');
   }
 
   static function bonePos(pose:HumanPose, bone:HumanBone):Array<Float> {
@@ -1650,7 +1650,7 @@ class HumanKitTests {
   }
 
   static function assetDir():String {
-    var configured = Sys.getEnv("ANIMKIT_ASSET_DIR");
+    var configured = std.process.Environment.variable("ANIMKIT_ASSET_DIR");
     for (root in configured != null ? [configured] : ["animkit/assets",
       "../../animkit/assets", "../animkit/assets"]) if (std.fs.Files.metadata(root + "/quaternius/worker.glb").isOk())
       return root;

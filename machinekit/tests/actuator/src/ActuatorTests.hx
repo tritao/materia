@@ -541,7 +541,7 @@ class ActuatorTests {
     yes("pwm frequency failure deduplicated", countOf(resMultiFail.failures, "pwm frequency") == 1);
     yes("thermal overrun detected", countOf(resMultiFail.failures, "duty thermal overrun") == 1);
 
-    Sys.println('eRob80 rated=${res.ratedTorqueNm.value} peak=${res.peakTorqueNm.value} opSpeed=${res.speedAtRatedRpm.value} vCeil=${res.voltageLimitedSpeedAtRatedRpm.value} mass=${res.massKg.value} stack=${res.stackedLengthMm.value}');
-    Sys.println('ActuatorTests: $checks assertions passed');
+    println('eRob80 rated=${res.ratedTorqueNm.value} peak=${res.peakTorqueNm.value} opSpeed=${res.speedAtRatedRpm.value} vCeil=${res.voltageLimitedSpeedAtRatedRpm.value} mass=${res.massKg.value} stack=${res.stackedLengthMm.value}');
+    println('ActuatorTests: $checks assertions passed');
   }
 }

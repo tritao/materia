@@ -30,7 +30,7 @@ class BoxMoldPreview {
 
   public static function main():Void {
     var thickness = 18.0, turn = false, bedCore = false;
-    for (arg in Sys.args()) {
+    for (arg in std.process.Environment.arguments()) {
       if (arg.startsWith("--thickness=")) thickness = Std.parseFloat(arg.substr(12));
       if (arg == "--quarter-turn") turn = true;
       if (arg == "--bed-core") bedCore = true;
@@ -38,7 +38,7 @@ class BoxMoldPreview {
     var p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document(thickness,
       turn, bedCore)),
       report = BoxMoldCad.review(p),
-      cwd = Sys.getCwd();
+      cwd = std.fs.Files.workingDirectory().toString();
     var dir = std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/examples/box-mold/build/review" : cwd + "/build/review";
     if (bedCore) dir += "-bed";
@@ -142,6 +142,6 @@ class BoxMoldPreview {
       + "6. Geometric demolding order: " + report.demolding.removalOrder.join(" -> ")
       + ". The bed can translate downward, or the released casting can lift upward. Actual lifting points and equipment require handling qualification.\n")
       .unwrap();
-    Sys.println("Box mold review: " + dir);
+    println("Box mold review: " + dir);
   }
 }

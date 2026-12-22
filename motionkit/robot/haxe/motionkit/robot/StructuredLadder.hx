@@ -149,7 +149,9 @@ class StructuredLadder {
       }
       throw "Connected ladder exceeds the FFI packet limit; native streaming candidate search is required";
     }
-    var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1", packingStarted = profiling ? Sys.time() : 0.0;
+    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1",
+      packingStarted = profiling ? std.time.Clock.unixTime() : 0.0;
     var path = problem.request, n = path.startQ.length;
     if (weights != null && weights.length != n) throw "Ladder weight count must match joints";
     var request = new mk_ladder_request();
@@ -224,23 +226,23 @@ class StructuredLadder {
       record.set_to_candidate(to);
       exclusions.push(record);
     }
-    var packingSeconds = profiling ? Sys.time() - packingStarted : 0.0;
-    var costStarted = profiling ? Sys.time() : 0.0;
+    var packingSeconds = profiling ? std.time.Clock.unixTime() - packingStarted : 0.0;
+    var costStarted = profiling ? std.time.Clock.unixTime() : 0.0;
     for (i in 0...samples.length) {
       var sample = samples[i];
       for (index in sample.get_first_candidate()...sample.get_first_candidate()
         + sample.get_candidate_count()) costs.push(stateCost == null ? 0.0 : stateCost(i,
         originals[index]));
     }
-    var costSeconds = profiling ? Sys.time() - costStarted : 0.0;
-    var nativeStarted = profiling ? Sys.time() : 0.0;
+    var costSeconds = profiling ? std.time.Clock.unixTime() - costStarted : 0.0;
+    var nativeStarted = profiling ? std.time.Clock.unixTime() : 0.0;
     var result = MotionKitNative.mk_search_ladder_compact_filtered(request,
       samples,
       joints,
       coordinates,
       costs,
       exclusions);
-    if (profiling) Sys.println("PROCESS_PATH_LADDER_PROFILE "
+    if (profiling) println("PROCESS_PATH_LADDER_PROFILE "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples.length))),
         new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(originals.length))),
@@ -248,7 +250,8 @@ class StructuredLadder {
           std.json.JsonValue.Integer(std.Int64.ofInt(originals.length * packetCandidateBytes(problem)))),
         new std.json.JsonField("packingSeconds", std.json.JsonValue.Number(packingSeconds)),
         new std.json.JsonField("stateCostSeconds", std.json.JsonValue.Number(costSeconds)),
-        new std.json.JsonField("nativeCallSeconds", std.json.JsonValue.Number(Sys.time() - nativeStarted))
+        new std.json.JsonField("nativeCallSeconds",
+          std.json.JsonValue.Number(std.time.Clock.unixTime() - nativeStarted))
       ]))));
     if (result.status == TrajectoryCoreConstants.MK_ERROR_GENERATION) {
       var report = result.out_result;

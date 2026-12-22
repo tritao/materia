@@ -110,6 +110,6 @@ class LiftingSourceTests {
     }
     source.close();
     rebuilt.close();
-    Sys.println('LiftingSourceTests: $assertions assertions passed');
+    println('LiftingSourceTests: $assertions assertions passed');
   }
 }

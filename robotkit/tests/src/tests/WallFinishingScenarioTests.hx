@@ -92,7 +92,7 @@ class WallFinishingScenarioTests {
   public static function run():Int {
     assertions = 0;
     testSimulatedWallFinishingScenario();
-    Sys.println('RobotKit wall-finishing scenario tests passed ($assertions assertions)');
+    println('RobotKit wall-finishing scenario tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -108,7 +108,7 @@ class WallFinishingScenarioTests {
   public static function runMuJoCo():Int {
     assertions = 0;
     testSimulatedWallFinishingScenarioMuJoCo();
-    Sys.println('RobotKit wall-finishing MuJoCo scenario tests passed ($assertions assertions)');
+    println('RobotKit wall-finishing MuJoCo scenario tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -139,7 +139,7 @@ class WallFinishingScenarioTests {
 
 
     var simulation = simulationHarness.simulation;
-    var recordingPath = '/tmp/robotkit-${Sys.getPid()}-wall-finishing-backend$backend.mcap';
+    var recordingPath = '/tmp/robotkit-${std.process.Environment.id()}-wall-finishing-backend$backend.mcap';
     var writer = new McapRobotRecording(recordingPath, 4 * 1024 * 1024);
     var runtime = simulation.addRobot(blueprint);
     var sourceRobot = new SimulatedRobot("wall-finishing-robot", runtime, model.name, linkNames, jointNames);
@@ -352,10 +352,10 @@ class WallFinishingScenarioTests {
 
       // Execute the complete patch as validated plans. Process records, not
       // host step indices, drive the simulated sprayer.
-      if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
+      if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1") {
         // runPatch starts a lookahead worker; its return time only measures startup.
         // Measure a complete synchronous compilation of the identical patch instead.
-        var planningStarted = Sys.time();
+        var planningStarted = std.time.Clock.unixTime();
         var solvesBefore = planRunner.manipulator.numericSolveCount();
         var benchmarkProgram = planRunner.programForPatch(patch, baseTWork, seed);
         var benchmarkInitial =
@@ -363,10 +363,11 @@ class WallFinishingScenarioTests {
         var compiled = planRunner.motion.compiler.compile(benchmarkProgram, benchmarkInitial, Int64.ofInt(300000));
         var cycle = 0.0;
         for (block in compiled.blocks) for (planned in block.plans) cycle += planned.durationSeconds;
-        Sys.println("PROCESS_PATH_RUN " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        println("PROCESS_PATH_RUN " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
           new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
-          new std.json.JsonField("planningSeconds", std.json.JsonValue.Number(Sys.time() - planningStarted)),
+          new std.json.JsonField("planningSeconds",
+            std.json.JsonValue.Number(std.time.Clock.unixTime() - planningStarted)),
           new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number(cycle)),
           new std.json.JsonField("numericIkSolves",
             std.json.JsonValue.Integer(Int64.ofInt(planRunner.manipulator.numericSolveCount() - solvesBefore)))
@@ -466,8 +467,8 @@ class WallFinishingScenarioTests {
       + 'trackingMax=$maxPositionTrackingError trackingRms=$rms '
       + 'registrationTranslation=${registration.translationCorrection} '
       + 'registrationRotation=${registration.rotationCorrectionRadians}';
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK")
-      == "1") Sys.println("PROCESS_PATH_QUALITY "
+    if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK")
+      == "1") println("PROCESS_PATH_QUALITY "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
         new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
@@ -478,10 +479,10 @@ class WallFinishingScenarioTests {
       ]))));
     if (backend == 0) {
       lastDefaultBackendReport = report;
-      Sys.println('M9 default-backend scenario: $report');
+      println('M9 default-backend scenario: $report');
     } else {
       lastMuJoCoReport = report;
-      Sys.println('M9 MuJoCo scenario: $report');
+      println('M9 MuJoCo scenario: $report');
     }
 
     check(robot.recordingError == null, "recording adapter preserves an error-free wall-finishing run");

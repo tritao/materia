@@ -32,9 +32,9 @@ class RobotClientSmoke {
       }
       if (!targetStateReceived) throw "robotd TCP smoke exchange timed out";
       if (stateCount < 3) throw "robotd TCP smoke exchange did not receive periodic snapshots";
-      Sys.println('robotd client: received state q0=0.5 over TCP ($stateCount snapshots)');
+      println('robotd client: received state q0=0.5 over TCP ($stateCount snapshots)');
     } catch (error:Dynamic) {
-      Sys.println('robotd client error: ${Std.string(error)}');
+      println('robotd client error: ${Std.string(error)}');
       client.close();
       throw error;
     }

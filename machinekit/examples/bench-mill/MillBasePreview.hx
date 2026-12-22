@@ -15,11 +15,11 @@ class MillBasePreview {
     return materia.project.SceneArtifact.encode(AssemblyPreview.scene(base, "mill-base"));
   }
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     var relative = "machinekit/examples/bench-mill/build/mill-base.mtrg";
     var path = std.fs.Files.metadata(root + "/machinekit").isOk()
       ? root + "/" + relative : root + "/build/mill-base.mtrg";
     std.fs.Files.write(path, base()).unwrap();
-    Sys.println('Mill base preview: $path');
+    println('Mill base preview: $path');
   }
 }

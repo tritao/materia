@@ -119,7 +119,7 @@ class DrillTapBom {
       70) + " | type " + line.typeId
       + " | family " + line.familyId + " | process " + line.manufacturingProcess + " | " + line.description);
     if (unknown.length > 0) {
-      for (u in unknown) Sys.println("UNCLASSIFIED " + u);
+      for (u in unknown) println("UNCLASSIFIED " + u);
       throw '${unknown.length} unclassified parts-list lines';
     }
     for (line in lines) {
@@ -131,7 +131,7 @@ class DrillTapBom {
       var rows = groups.get(group) ?? [];
       var count = 0;
       for (r in rows) count += r.quantity;
-      Sys.println('$group: ${rows.length} lines, $count parts');
+      println('$group: ${rows.length} lines, $count parts');
     }
     check(lines.length > 0, "The drill-tap model has a parts list");
     // The DT3 screens agree with the drives the model places (DT3b).
@@ -148,7 +148,7 @@ class DrillTapBom {
     var placed = [l.xDrive.motor.designation, l.yDrive.motor.designation, l.capacity.zLayout().motor.designation];
     for (i in 0...3) check(drives[i].chosen.motor.motor == placed[i],
       'The placed ${drives[i].axis} servo is the screened one');
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/parts-list.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT11 parts list from the model; quotes and the build-or-buy decision are open",
@@ -168,6 +168,6 @@ class DrillTapBom {
         "EtherCAT drives and control cabinet"
       ]
     }), "  ")).unwrap();
-    Sys.println('Drill-tap parts list: ${lines.length} lines, $assertions assertions');
+    println('Drill-tap parts list: ${lines.length} lines, $assertions assertions');
   }
 }

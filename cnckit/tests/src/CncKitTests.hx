@@ -632,7 +632,7 @@ class CncKitTests {
     rejects(travelMachine, "G21 F600 G3 X10 Y0 I5 J0", "Y travel");
     writerRoundTrip();
     assertions += PrinterGcodeTests.run();
-    Sys.println('CncKit tests passed ($assertions assertions)');
+    println('CncKit tests passed ($assertions assertions)');
   }
 
   static function writerRoundTrip():Void {

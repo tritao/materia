@@ -328,14 +328,14 @@ class PendantTests {
         "One required NC contact port per block");
     }
 
-    var stepDir = Sys.getEnv("PENDANT_CASE_STEP_DIR");
+    var stepDir = std.process.Environment.variable("PENDANT_CASE_STEP_DIR");
     if (stepDir != null && stepDir != "") {
       shell.shape.exportStep(stepDir + "/pendant-shell.step");
       plate.shape.exportStep(stepDir + "/pendant-plate.step");
     }
     shell.close();
     plate.close();
-    var drawing = Sys.getEnv("PENDANT_SVG");
+    var drawing = std.process.Environment.variable("PENDANT_SVG");
     if (drawing != null && drawing != "") std.fs.Files.writeText(drawing,
       PanelLayoutSvg.render(layout, 4.0, pendantCase.marks())).unwrap();
 

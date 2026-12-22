@@ -123,7 +123,7 @@ class MetrologyTests {
     rejects(() -> {
       GearTrace.gaussian([0.0, 0.0], [0.0, 0.0], 0.1);
     }, "invalid filter axis rejected");
-    Sys.println('MetrologyTests: $assertions assertions passed');
+    println('MetrologyTests: $assertions assertions passed');
   }
 }
 

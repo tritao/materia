@@ -372,7 +372,7 @@ class ScrewRecoveryTests {
     runReplacementSkill(true);
     runOrchestrationFaults();
 
-    Sys.println('Screw recovery: $count checks passed');
+    println('Screw recovery: $count checks passed');
     runRemainingBudget();
   }
   static function runEntrySearchFailure():Void {
@@ -461,7 +461,7 @@ class ScrewRecoveryTests {
       && execution.report.attempts[0].disposition == Rejected,
       "A one-attempt final run retains its exact rejected body and measured failure");
     check(execution.report.installed() == null, "Exhausted final recovery does not fabricate an installed body");
-    Sys.println('Screw remaining supply budget: $count checks passed');
+    println('Screw remaining supply budget: $count checks passed');
     runSkippedFinal();
   }
   static function runSkippedFinal():Void {
@@ -505,7 +505,7 @@ class ScrewRecoveryTests {
     refuses(() -> {
       var invalid = new processkit.skill.SkippedFinalFastening(single);
     });
-    Sys.println('Screw skipped final: $count checks passed');
+    println('Screw skipped final: $count checks passed');
   }
   static function runTransportLoss(pickup:Bool):Void {
     var motion = new RecoveryMotion(), outputs = new RecoveryOutputs();

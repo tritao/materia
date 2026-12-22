@@ -102,7 +102,7 @@ class ComparisonReview {
     };
     std.fs.Files.writeText(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
-    Sys.println(id
+    println(id
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
@@ -230,7 +230,7 @@ class ComparisonReview {
       var meshDirectory = directory + "/" + mounting;
       std.fs.Files.createDirectory(meshDirectory).unwrap();
       meshExport(scene, meshDirectory);
-      Sys.println(mounting + ": saved and checked " + scene.parts.length
+      println(mounting + ": saved and checked " + scene.parts.length
         + " geometries, " + (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length + " occurrences");
     }
     std.fs.Files.writeText(directory + "/validation.json",

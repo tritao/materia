@@ -73,7 +73,7 @@ class ReferenceHousingChecks {
     check(cbores.length == 11 && csks.length == 3, "ZeroErr link pattern: 11 counterbored + 3 countersunk M3");
 
     var volume = part.volume();
-    Sys.println('Housing: ${fmt(volume / 1000)} cm³, ${fmt(volume * ReferenceHousing.DENSITY)} g in 6061');
+    println('Housing: ${fmt(volume / 1000)} cm³, ${fmt(volume * ReferenceHousing.DENSITY)} g in 6061');
 
     // Every feature is reachable by indexing its setup's rotary axis, with nothing of the part above it.
     var angles:Array<Float> = [];
@@ -140,25 +140,25 @@ class ReferenceHousingChecks {
         thinnestId = pair.join(" / ");
       }
     }
-    Sys.println('Thinnest checked wall: ${fmt(thinnest)} mm at $thinnestId');
+    println('Thinnest checked wall: ${fmt(thinnest)} mm at $thinnestId');
 
     // Stock, removal and tool reach from the setup's outer stock surface.
     var stock = ReferenceHousing.stock(), tabs = ReferenceHousing.tabs();
     var stockVolume = stock.volume(), tabVolume = tabs.volume();
-    Sys.println('Stock: ${ReferenceHousing.BAR} mm square bar × ${ReferenceHousing.BAR_LENGTH} mm, ${fmt(stockVolume / 1000)} cm³; '
+    println('Stock: ${ReferenceHousing.BAR} mm square bar × ${ReferenceHousing.BAR_LENGTH} mm, ${fmt(stockVolume / 1000)} cm³; '
       + 'removed ${fmt((stockVolume - volume) / 1000)} cm³ (${fmt(100 * (1 - volume / stockVolume))} %), tabs ${fmt(tabVolume / 1000)} cm³');
     stock.close();
     tabs.close();
     var indexCounts:Array<Int> = [];
     for (setup in housing.setups) {
-      Sys.println('\n${setup.label}');
+      println('\n${setup.label}');
       var keys:Array<Float> = [];
       for (i in 0...housing.features.length) if (housing.features[i].setup == setup.id
         && keys.indexOf(angles[i]) < 0) keys.push(angles[i]);
       keys.sort((a, b) -> std.Comparison.compare(a, b));
       indexCounts.push(keys.length);
       for (key in keys) {
-        Sys.println('  A ${fmt(key)}°:');
+        println('  A ${fmt(key)}°:');
         for (i in 0...housing.features.length) {
           var feature = housing.features[i], id = feature.id;
           if (feature.setup != setup.id || angles[i] != key) continue;
@@ -166,14 +166,14 @@ class ReferenceHousingChecks {
             == "op1" ? ReferenceHousing.BAR / 2 + setup.centre.dot(feature.approach) : ReferenceHousing.RADIUS;
           var reach = outer - feature.entry.dot(feature.approach) + feature.depth();
           var size = feature.section.length > 0 ? 'Ø${fmt(feature.diameter())} × ${fmt(feature.depth())}, ' : "";
-          Sys.println('    ${id}: ${feature.kind}, ${size}reach ${fmt(reach)} mm, ${feature.tolerance} [${feature.source}]');
+          println('    ${id}: ${feature.kind}, ${size}reach ${fmt(reach)} mm, ${feature.tolerance} [${feature.source}]');
         }
       }
-      Sys.println('  ${keys.length} index positions');
+      println('  ${keys.length} index positions');
     }
     check(indexCounts[0] == 3 && indexCounts[1] == 14, "Op 1 cuts front, socket and rear at 3 indices; Op 2 needs 14");
     part.close();
     envelope.close();
-    Sys.println('\nReferenceHousingChecks: $assertions assertions passed');
+    println('\nReferenceHousingChecks: $assertions assertions passed');
   }
 }

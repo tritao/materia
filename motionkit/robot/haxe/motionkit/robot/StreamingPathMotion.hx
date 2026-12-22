@@ -94,12 +94,13 @@ class StreamingPathMotion {
   /** Null means this bounded step has not produced publishable execution yet. */
   public function step():Null<PendingMotion> {
     if (disposed || chunk != null) throw "Streaming motion cannot advance with an outstanding chunk";
-    var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var began = profiling ? Sys.cpuTime() : 0.0;
+    var profiling = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1";
+    var began = profiling ? std.time.Clock.processCpuTime() : 0.0;
     var mark = (stage:String) -> {
       if (profiling) {
-        var now = Sys.cpuTime();
-        Sys.println("PROCESS_PATH_STAGE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        var now = std.time.Clock.processCpuTime();
+        println("PROCESS_PATH_STAGE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
           new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(now - began))
         ]))));

@@ -143,7 +143,7 @@ class DoubleArcTests {
       var rack = ConjugateRack.of(spec.profile());
       check(!rack.hasRootFold, '$label rack root does not fold');
       new HobDesign(rack, 1, 32, 12).rakeFaceRegion(0);
-      Sys.println('  $label: delta ${f.delta * 180 / Math.PI} deg, alpha ${f.alpha * 180 / Math.PI}, beta ${f.beta * 180 / Math.PI}, h1 ${f.h1}, A half-thickness ${f.ax}, D x ${f.dx}, pitch thickness ${spec.pitchToothThickness()} of ${Math.PI * m}, hob: ${hob == null ? "ok" : hob}');
+      println('  $label: delta ${f.delta * 180 / Math.PI} deg, alpha ${f.alpha * 180 / Math.PI}, beta ${f.beta * 180 / Math.PI}, h1 ${f.h1}, A half-thickness ${f.ax}, D x ${f.dx}, pitch thickness ${spec.pitchToothThickness()} of ${Math.PI * m}, hob: ${hob == null ? "ok" : hob}');
     }
     // Scaling by module is exact: the shape in units of module is the paper's.
     var a = liuSet(0.5), b = liuSet(0.3);
@@ -163,6 +163,6 @@ class DoubleArcTests {
     rejects(() -> new GearSpec(0.5, 100, 8, liuSet(0.5), true), "internal");
     rejects(() -> new GearSpec(0.5, 100, 8, liuSet(0.5), false, 0.1), "profile shift");
     rejects(() -> new GearSpec(0.5, 100, 8, liuSet(0.5), false, 0, 0.95 * 0.5).profile(), "cutterTipRadius");
-    Sys.println('DoubleArcTests: $assertions assertions passed');
+    println('DoubleArcTests: $assertions assertions passed');
   }
 }

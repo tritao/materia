@@ -10,9 +10,9 @@ import humanoid.WalkRun.WalkScenario;
 class WalkCommand {
   public static function run(args:Array<String>):Void {
     if (args.length < 6) {
-      Sys.println("usage: walk <robot.json> <policy.json> <seconds> <vx> <vy> <wz> [--push <at-s> <fx> <fy> <duration-s>] "
+      println("usage: walk <robot.json> <policy.json> <seconds> <vx> <vy> <wz> [--push <at-s> <fx> <fy> <duration-s>] "
         + "[--record <file.mcap>] [--warmup <s>] [--truth]");
-      Sys.exit(2);
+      std.process.Environment.exit(2);
     }
     var scenario:WalkScenario = {
       model: args[0],
@@ -45,18 +45,18 @@ class WalkCommand {
           scenario.truthObservations = true;
           i++;
         case other:
-          Sys.println('unknown option $other');
-          Sys.exit(2);
+          println('unknown option $other');
+          std.process.Environment.exit(2);
       }
     }
     var result = WalkRun.run(scenario);
     var last = result.samples[result.samples.length - 1];
-    Sys.println('ran ${last.t} s: ended at (${last.x}, ${last.y}, ${last.z}), yaw ${last.yaw}, worst tilt ${result.worstTilt} rad, '
+    println('ran ${last.t} s: ended at (${last.x}, ${last.y}, ${last.z}), yaw ${last.yaw}, worst tilt ${result.worstTilt} rad, '
       + 'worst gravity-estimate error ${result.worstEstimateError} rad (mean bias ${result.meanEstimateError}), ${result.clampedTargets} targets clamped into joint travel, fell: ${result.fell}');
     if (result.fell) {
-      Sys.println('FAIL: fell at t=${result.fallTime}');
-      Sys.exit(1);
+      println('FAIL: fell at t=${result.fallTime}');
+      std.process.Environment.exit(1);
     }
-    Sys.println("PASS: stayed up");
+    println("PASS: stayed up");
   }
 }

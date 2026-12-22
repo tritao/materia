@@ -386,7 +386,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
           }
           previous = current;
           if (motion.completed || motion.failure != null || (stopped && !motion.running)) break;
-          if (mode == 3 || mode == 4) Sys.sleep(0.001);
+          if (mode == 3 || mode == 4) std.time.Clock.sleep(0.001);
         }
         if (mode == 4) {
           check(stopped && !motion.running && !motion.completed && motion.failure == null,
@@ -887,6 +887,6 @@ class PathTimingStreamTests extends MotionKitTestSupport {
   }
   public static function main():Void {
     run();
-    Sys.println("Path timing stream tests passed");
+    println("Path timing stream tests passed");
   }
 }

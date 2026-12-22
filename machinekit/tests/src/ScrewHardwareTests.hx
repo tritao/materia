@@ -150,8 +150,8 @@ class ScrewHardwareTests {
     Int64.ofInt(0),
     0);
   static function await(test:Void->Bool, message:String):Void {
-    var deadline = Sys.time() + 2;
-    while (!test() && Sys.time() < deadline) Sys.sleep(0.002);
+    var deadline = std.time.Clock.unixTime() + 2;
+    while (!test() && std.time.Clock.unixTime() < deadline) std.time.Clock.sleep(0.002);
     check(test(), message);
   }
   public static function run():Void {
@@ -236,7 +236,7 @@ class ScrewHardwareTests {
     check(lost.faultDetail() != null && quiet.closed && !quietIo.pins[2] && !quietIo.pins[3],
       "Missing network acknowledgement faults despite fresh measured I/O");
     lost.close();
-    var owner = new ScrewdriverDeviceOwner(new OwnerScrewDevice(), Sys.time, 0.002);
+    var owner = new ScrewdriverDeviceOwner(new OwnerScrewDevice(), std.time.Clock.unixTime, 0.002);
     var ownedProcess = new ScrewdriverProcessDevice(owner,
       owner,
       {start: "start", direction: "reverse", program: "program", vacuum: "vacuum"},
@@ -251,7 +251,7 @@ class ScrewHardwareTests {
       owner.start(true);
       await(() -> owner.reading().angle > 0, "Owner did not start drive");
       var before = owner.reading().angle;
-      Sys.sleep(0.1);
+      std.time.Clock.sleep(0.1);
       check(owner.reading().angle > before && owner.faultDetail() == null,
         "Planner stall does not starve controller polling");
       var copy = owner.reading();
@@ -329,7 +329,7 @@ class ScrewHardwareTests {
         "Native sensor publication retains actual acquisition time and source clock");
       check(acquired.values.get(0) == 0.2 && acquired.values.get(3) == 5,
         "Native mission consumes the measured seven-value frame");
-      Sys.sleep(0.02);
+      std.time.Clock.sleep(0.02);
       var repeated = frame(runtime);
       check(Int64.compare(repeated.receivedTimestampNs, acquired.receivedTimestampNs) == 0,
         "Repeated owner polls cannot refresh an old native acquisition");

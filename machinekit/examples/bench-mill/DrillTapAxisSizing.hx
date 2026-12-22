@@ -165,16 +165,16 @@ class DrillTapAxisSizing {
     for (axis in axes) {
       check(axis.chosen != null, '${axis.axis}: some SFS screw and Leadshine servo meet 30 m/min at 5 m/s²');
       var chosen = axis.chosen;
-      Sys.println('${axis.axis.toUpperCase()}: ${Math.round(axis.movingMassKg)} kg moving; ${chosen.screw} (lead ${chosen.lead}) at '
+      println('${axis.axis.toUpperCase()}: ${Math.round(axis.movingMassKg)} kg moving; ${chosen.screw} (lead ${chosen.lead}) at '
         + '${Math.round(chosen.screwRpm)} rpm, critical ${Math.round(chosen.criticalRpm)}, L10 ${Math.round(chosen.l10Hours)} h, '
         + '${Math.round(chosen.deflectionMm * 1000)} um under the cut; '
         + '${chosen.motor.motor} RMS ${Math.round(chosen.motor.rmsNm * 100) / 100} N m, inertia ratio ${Math.round(chosen.motor.inertiaRatio * 10) / 10}');
     }
-    if (unbalanced.chosen != null) Sys.println('Z without a counterbalance: ${unbalanced.chosen.motor.motor}, RMS '
+    if (unbalanced.chosen != null) println('Z without a counterbalance: ${unbalanced.chosen.motor.motor}, RMS '
       + '${Math.round(unbalanced.chosen.motor.rmsNm * 100) / 100} N m');
     check(unbalanced.chosen == null || unbalanced.chosen.motor.watts > axes[2].chosen.motor.watts,
       "The counterbalance lets Z use a smaller servo");
-    var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
+    var dir = std.process.Environment.variable("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/axis-sizing.json", std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       status: "DT3 screen; screw supports, nut brackets and motor mounts not yet placed",
@@ -191,6 +191,6 @@ class DrillTapAxisSizing {
       axes: axes,
       zWithoutCounterbalance: unbalanced
     }), "  ")).unwrap();
-    Sys.println('Drill-tap axis sizing: $assertions assertions');
+    println('Drill-tap axis sizing: $assertions assertions');
   }
 }

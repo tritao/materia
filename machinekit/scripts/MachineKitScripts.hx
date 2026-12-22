@@ -1,7 +1,7 @@
 /** CLI dispatcher for MachineKit BOM scripts (`bom-export`, `bom-lint`, `bom-examples-test`). */
 class MachineKitScripts {
   public static function main():Void {
-    var args = Sys.args();
+    var args = std.process.Environment.arguments();
     if (args.length == 0) throw "Expected subcommand: bom-export | bom-lint | bom-examples-test";
     var command = args[0], rest = args.slice(1);
     switch command {

@@ -171,7 +171,7 @@ class CellRegistration {
         scope: "Component declared/CAD masses and inertias; external air supply excluded; unmeasured hardware"
       }),
       "  ")).unwrap();
-    Sys.println("Exported carried dual-tool component mass/inertia in all four jaw states");
+    println("Exported carried dual-tool component mass/inertia in all four jaw states");
   }
   public static function previews():Void {
     var fixtureText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
@@ -179,8 +179,9 @@ class CellRegistration {
     var configText =
       std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap(),
       config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(configText);
-    var prefix = Sys.args().indexOf("--original-reference")
-      >= 0 ? "original-" : Sys.args().indexOf("--unrestricted-modified-reference") >= 0 ? "unrestricted-" : "";
+    var prefix = std.process.Environment.arguments().indexOf("--original-reference")
+      >= 0 ? "original-" : std.process.Environment.arguments().indexOf("--unrestricted-modified-reference") >= 0
+      ? "unrestricted-" : "";
     var report:Dynamic =
       cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(ROOT + "/" + prefix + "registration-planned.json").unwrap());
@@ -266,13 +267,13 @@ class CellRegistration {
     return {clear: true, queries: queries, failedWorld: -1, failedSpan: -1, violation: null, error: null};
   }
   public static function run():Void {
-    var original = Sys.args().indexOf("--original-reference") >= 0;
-    var refining = Sys.args().indexOf("--refine-routes") >= 0;
+    var original = std.process.Environment.arguments().indexOf("--original-reference") >= 0;
+    var refining = std.process.Environment.arguments().indexOf("--refine-routes") >= 0;
     if (refining && !original) throw "Route refinement is isolated to the original reference";
-    var unrestricted = Sys.args().indexOf("--unrestricted-modified-reference") >= 0;
-    var numericOnly = Sys.args().indexOf("--numeric-only") >= 0;
+    var unrestricted = std.process.Environment.arguments().indexOf("--unrestricted-modified-reference") >= 0;
+    var numericOnly = std.process.Environment.arguments().indexOf("--numeric-only") >= 0;
     var candidateIndex:Null<Int> = null;
-    for (arg in Sys.args()) if (arg.startsWith("--plan-candidate-index=")) {
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-index=")) {
       candidateIndex = Std.parseInt(arg.substr(23));
       if (candidateIndex == null
         || candidateIndex < 0 || candidateIndex > 8 || !original) throw "Original candidate index must be 0..8";
@@ -289,18 +290,19 @@ class CellRegistration {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Changed candidate registration inputs; rerun fixture export";
     var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(configText);
-    var planning = Sys.args().indexOf("--plan-transfers") >= 0 || refining;
+    var planning = std.process.Environment.arguments().indexOf("--plan-transfers") >= 0 || refining;
     if (refining && (numericOnly || candidateIndex != null)) throw "Refine the selected original base only";
     if (candidateIndex != null
       && (!planning || numericOnly)) throw "Candidate workers require ordinary original transfer planning";
     var candidateCount = 1;
-    for (arg in Sys.args()) if (arg.startsWith("--plan-candidate-count=")) {
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-count=")) {
       var parsed = Std.parseInt(arg.substr(23));
       if (parsed == null || parsed < 1 || parsed > 9) throw "Planning candidate count must be 1..9";
       candidateCount = parsed;
     }
     var selected:Null<String> = null, reused:Dynamic = null;
-    for (arg in Sys.args()) if (arg.startsWith("--registration-model=")) selected = arg.substr(21);
+    for (arg in std.process.Environment.arguments()) if (arg.startsWith("--registration-model=")) selected =
+      arg.substr(21);
     if (selected != null) {
       if (original || unrestricted) throw "Reference studies use isolated reports; omit --registration-model";
       if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
@@ -681,9 +683,9 @@ class CellRegistration {
               originalApproach: oldLower,
               selection: selection
             });
-            Sys.println("Original outfeed branch selection " + spec.station + ": " + (selection.clearance
+            println("Original outfeed branch selection " + spec.station + ": " + (selection.clearance
               != null ? "both segments clear" : "unproven"));
-            Sys.stdout().flush();
+            _ = std.io.Stdio.stdout().flush();
           }
           for (p in solved) if (p.q != null
             && (p.name.endsWith("-approach") || p.name.endsWith("-clearance") || p.name == "outside staging"))
@@ -696,8 +698,8 @@ class CellRegistration {
             [for (holding in ["empty", "A", "B", "AB"]) world("Open", holding)]);
           var portalPoints:Array<Array<Float>> = portal.points;
           for (q in portalPoints) waypointPool.push(q);
-          Sys.println("Original front-entry waypoint IK: " + portalPoints.length + " clear configurations");
-          Sys.stdout().flush();
+          println("Original front-entry waypoint IK: " + portalPoints.length + " clear configurations");
+          _ = std.io.Stdio.stdout().flush();
           var oldRoutes:Array<Dynamic> = baseline.routes;
           for (r in oldRoutes) if (r.continuous != null && r.continuous.clear == true) {
             var path:Array<Array<Float>> = r.path;
@@ -754,9 +756,9 @@ class CellRegistration {
                 if (proof == null) proof = old.continuous;
               }
             }
-            Sys.println("Original route " + routes.length + ": " + (proof != null && proof.clear
+            println("Original route " + routes.length + ": " + (proof != null && proof.clear
               == true ? "continuously clear" : "unproven") + "; " + roadmap.edgeChecks + " distinct roadmap edges");
-            Sys.stdout().flush();
+            _ = std.io.Stdio.stdout().flush();
           }
           if (planning && !refining && start != null && end != null) {
             var checks = [for (holding in ["empty", "A", "B", "AB"]) world(Std.string(request.door), holding)];
@@ -826,9 +828,9 @@ class CellRegistration {
             candidates: modelReports
           }),
           "  ")).unwrap();
-        Sys.println(id + " registration base " + candidate + ": " + report.clearPoses + "/"
+        println(id + " registration base " + candidate + ": " + report.clearPoses + "/"
           + report.totalPoses + " target poses; " + report.reviewedRoutes + "/" + routes.length + " sampled routes");
-        Sys.stdout().flush();
+        _ = std.io.Stdio.stdout().flush();
       }
       var examined:Array<Dynamic> = [];
       if (planning) {

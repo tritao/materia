@@ -88,12 +88,12 @@ class TendingElectricCollisionAudit {
     world.dispose();
     return out;
   }
-  public static function main():Void run(Sys.args());
+  public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-access";
     var calibrated = calibration();
-    Sys.println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
+    println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
     var reportFile = args.length > 0 ? args[0] : directory + "/report.json";
     var reportText = std.fs.Files.readText(reportFile).unwrap();
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(reportText);
@@ -218,6 +218,6 @@ class TendingElectricCollisionAudit {
         conclusion: conclusion
       }),
       "  ")).unwrap();
-    Sys.println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
+    println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
   }
 }

@@ -63,15 +63,15 @@ class DhExpertRouteAudit {
   }
   public static function main():Void {
     var directory = DhGripperPreview.directory() + "/build/expert";
-    var viseAccess = Sys.args().indexOf("--vise-access") >= 0;
-    var currentAccess = viseAccess || Sys.args().indexOf("--current-access") >= 0;
+    var viseAccess = std.process.Environment.arguments().indexOf("--vise-access") >= 0;
+    var currentAccess = viseAccess || std.process.Environment.arguments().indexOf("--current-access") >= 0;
     var sourceReport = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseAccess
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
     var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
     var text = std.fs.Files.readText(sourceReport).unwrap();
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
       rows:Array<Dynamic> = cast Reflect.field(report, "results");
-    if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
+    if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
       var provenance:Dynamic = Reflect.field(report, "provenance");
       if (Std.string(Reflect.field(provenance, "toolSha256")) != hashFile(directory
         + "/dual-expert-tool.mtrg"))
@@ -88,7 +88,7 @@ class DhExpertRouteAudit {
     }
     var checks:Array<{pose:String,
       service:String, arm:String, distanceMm:Float, distanceKind:String, overlapMm3:Float}> = [];
-    if (Sys.args().indexOf("--poses-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--poses-only") >= 0) {
       var prior:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
       if (Std.string(Reflect.field(prior, "sourceSceneSha256")) != hashFile(directory
@@ -108,8 +108,8 @@ class DhExpertRouteAudit {
         overlapMm3:Float
       }> = [];
       for (opening in [0.0, 17.0, 25.0]) {
-        Sys.println("Checking retained tool at opening " + opening);
-        Sys.stdout().flush();
+        println("Checking retained tool at opening " + opening);
+        _ = std.io.Stdio.stdout().flush();
         ts.setJoint("a-" + DhGripperJaws.MASTER, opening);
         ts.setJoint("b-" + DhGripperJaws.MASTER, opening);
         for (o in toolDefinition.occurrences) {
@@ -158,9 +158,9 @@ class DhExpertRouteAudit {
         }),
         "  ")).unwrap();
     }
-    if (Sys.args().indexOf("--tool-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--tool-only") >= 0) {
       for (s in services) s.shape.close();
-      Sys.println("Retained tool CAD audit complete");
+      println("Retained tool CAD audit complete");
       return;
     }
     var armParts:Array<{id:String, shape:Shape}> = [];
@@ -180,11 +180,11 @@ class DhExpertRouteAudit {
     var used = new Map<String, Bool>(), count = 0;
     var configurations:Array<{pose:String, q:Array<Float>, wrist:AssemblyFrame}> = [];
     for (row in rows) {
-      if (Sys.args().indexOf("--all-profiles") < 0 && Std.string(Reflect.field(row,
+      if (std.process.Environment.arguments().indexOf("--all-profiles") < 0 && Std.string(Reflect.field(row,
         "profile")) != "tending-top-entry") continue;
       var q:Array<Dynamic> = cast Reflect.field(row, "q");
       if (q.length != 6) continue;
-      if (Sys.args().indexOf("--approved-only") >= 0 && (Std.string(Reflect.field(row,
+      if (std.process.Environment.arguments().indexOf("--approved-only") >= 0 && (Std.string(Reflect.field(row,
         "geometricClear")) != "true" || Std.string(Reflect.field(row,
         "ikStatus")) != "sampled route solved and clear")) continue;
       var key = materia.project.CanonicalJson.write(q);
@@ -193,7 +193,7 @@ class DhExpertRouteAudit {
       count++;
       for (i in 0...6) state.setJoint('j${i+1}', n(q[i]));
       var wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
-      if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
+      if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
         var wanted = f(Reflect.field(row,
           "wrist")),
           dx = wrist.x - wanted.x,
@@ -207,8 +207,8 @@ class DhExpertRouteAudit {
         "profile")) + "/" + Std.string(Reflect.field(row, "station")) + "/" + Std.string(Reflect.field(row,
         "side"));
       configurations.push({pose: name, q: [for (v in q) n(v)], wrist: wrist});
-      Sys.println("Expert service CAD check: " + name);
-      Sys.stdout().flush();
+      println("Expert service CAD check: " + name);
+      _ = std.io.Stdio.stdout().flush();
       for (s in services) {
         var tool = place(s.shape, wrist);
         for (a in armParts) {
@@ -241,7 +241,7 @@ class DhExpertRouteAudit {
       : currentAccess ? "/current-tending-pose-audit.json" : "/tending-pose-audit.json"),
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
-        approvedOnly: Sys.args().indexOf("--approved-only") >= 0,
+        approvedOnly: std.process.Environment.arguments().indexOf("--approved-only") >= 0,
         sourceReportPath: sourceReport,
         armSourceDirectory: armDirectory,
         configurations: configurations,
@@ -249,11 +249,12 @@ class DhExpertRouteAudit {
         sources: sourceHashes,
         sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
-        profileSelection: Sys.args().indexOf("--all-profiles") < 0 ? "tending-top-entry" : "all",
+        profileSelection: std.process.Environment.arguments().indexOf("--all-profiles") < 0
+          ? "tending-top-entry" : "all",
         uniquePoses: count,
         checks: checks
       }),
       "  ")).unwrap();
-    Sys.println('Audited $count poses, ${checks.length} CAD pairs');
+    println('Audited $count poses, ${checks.length} CAD pairs');
   }
 }

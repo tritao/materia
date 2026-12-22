@@ -22,17 +22,17 @@ class RepositoryRootTests {
   }
 
   public static function main():Void {
-    var tmp = Sys.getEnv("TMPDIR");
+    var tmp = std.process.Environment.variable("TMPDIR");
     if (tmp == null || tmp == "") tmp = "/tmp";
-    var base = tmp + "/materia-root-test-" + Sys.getPid();
+    var base = tmp + "/materia-root-test-" + std.process.Environment.id();
     var fake = base + "/fake";
     var deep = fake + "/machinekit/examples/hobber/build/run";
     var outside = base + "/outside/a/b";
     directories(fake + "/" + RepositoryRoot.marker);
     directories(deep);
     directories(outside);
-    var home = Sys.getCwd();
-    var savedRoot = Sys.getEnv("MATERIA_ROOT");
+    var home = std.fs.Files.workingDirectory().toString();
+    var savedRoot = std.process.Environment.variable("MATERIA_ROOT");
     try {
       // search: nearest directory at or above the start that holds the marker.
       same(RepositoryRoot.search(deep), fake, "found from deep inside the repository");
@@ -46,48 +46,48 @@ class RepositoryRootTests {
       same(RepositoryRoot.search(deep + "/inner"), deep + "/inner", "the nearest marker wins");
 
       // find: MATERIA_ROOT wins, else the checkout that holds the program, else the working directory's.
-      Sys.putEnv("MATERIA_ROOT", "/somewhere/explicit");
+      std.process.Environment.setVariable("MATERIA_ROOT", "/somewhere/explicit");
       RepositoryRoot.reset();
       same(RepositoryRoot.find(), "/somewhere/explicit", "MATERIA_ROOT wins");
       same(RepositoryRoot.path("build/suppliers/x"), "/somewhere/explicit/build/suppliers/x", "path joins it");
-      Sys.putEnv("MATERIA_ROOT", "");
-      Sys.setCwd(deep);
+      std.process.Environment.setVariable("MATERIA_ROOT", "");
+      std.fs.Files.setWorkingDirectory(deep).unwrap();
       RepositoryRoot.reset();
       var fromProgram = RepositoryRoot.find();
       check(fromProgram != null && fromProgram != fake
         && std.fs.Files.metadata(fromProgram + "/" + RepositoryRoot.marker).isOk(),
         "the checkout holding the program wins over the working directory's");
       // the result is cached: moving away does not change it until reset
-      Sys.setCwd(outside);
+      std.fs.Files.setWorkingDirectory(outside).unwrap();
       same(RepositoryRoot.find(), fromProgram, "the search result is kept");
 
       // The supplier libraries follow it, and their own overrides still win.
-      Sys.putEnv("MATERIA_ROOT", fake);
+      std.process.Environment.setVariable("MATERIA_ROOT", fake);
       RepositoryRoot.reset();
       same(SupplierLibraries.hzmotion(),
         fake + "/build/suppliers/hzmotion",
         "hzmotion library inside the root");
       same(SupplierLibraries.yuheng(), fake + "/build/suppliers/yuheng", "yuheng library too");
-      Sys.putEnv("MATERIA_HZMOTION_ROOT", "/data/hz");
+      std.process.Environment.setVariable("MATERIA_HZMOTION_ROOT", "/data/hz");
       same(SupplierLibraries.hzmotion(), "/data/hz", "the library's own variable wins");
-      Sys.putEnv("MATERIA_HZMOTION_ROOT", "");
-      Sys.putEnv("MATERIA_ZPP_ROOT", "");
+      std.process.Environment.setVariable("MATERIA_HZMOTION_ROOT", "");
+      std.process.Environment.setVariable("MATERIA_ZPP_ROOT", "");
       same(machinekit.milling.ZppComponent.directory().indexOf("/build/suppliers/zppcnc") > 0
         && machinekit.milling.ZppComponent.directory().startsWith(fake)
         ? "ok" : machinekit.milling.ZppComponent.directory(),
         "ok",
         "zpp library inside the found root");
-      Sys.putEnv("MATERIA_HG_REFERENCE", "");
+      std.process.Environment.setVariable("MATERIA_HG_REFERENCE", "");
       same(machinekit.catalog.SupplierLibraries.hg(),
         fake + "/build/suppliers/vallder/hg-reference",
         "HG reference inside the found root");
     } catch (error:Dynamic) {
-      Sys.setCwd(home);
-      Sys.putEnv("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
+      std.fs.Files.setWorkingDirectory(home).unwrap();
+      std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
       throw error;
     }
-    Sys.setCwd(home);
-    Sys.putEnv("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
-    Sys.println("repository root tests: " + passed + " checks passed");
+    std.fs.Files.setWorkingDirectory(home).unwrap();
+    std.process.Environment.setVariable("MATERIA_ROOT", savedRoot == null ? "" : savedRoot);
+    println("repository root tests: " + passed + " checks passed");
   }
 }

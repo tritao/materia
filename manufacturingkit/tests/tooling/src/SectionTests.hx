@@ -56,6 +56,6 @@ class SectionTests {
     check(effort.panels == p.panels.members.length + p.supportPanels.length,
       "effort counts the production mold panels");
     check(effort.epsCores == p.cores.length, "effort counts source EPS cores");
-    Sys.println('SectionTests: $assertions assertions passed');
+    println('SectionTests: $assertions assertions passed');
   }
 }

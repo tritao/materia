@@ -10,14 +10,14 @@ class MillMoldPreview {
 
   public static function main():Void {
     var frame = MillProject.smallFrame();
-    var casting:MillMoldSetup.MillMoldCasting = Sys.args().indexOf("--column")
+    var casting:MillMoldSetup.MillMoldCasting = std.process.Environment.arguments().indexOf("--column")
       >= 0 ? MillMoldSetup.MillMoldCasting.Column : MillMoldSetup.MillMoldCasting.Base;
     var input = MillMoldSetup.input(frame,
       casting),
       stem = casting == MillMoldSetup.MillMoldCasting.Column ? "column" : "base";
     var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
     var options = MillMoldSetup.options(frame, casting);
-    if (Sys.args().indexOf("--fabrication") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--fabrication") >= 0) {
       MillFabricationPreview.write(document,
         options,
         casting == MillMoldSetup.MillMoldCasting.Column ? frame.column : frame.base,
@@ -25,7 +25,7 @@ class MillMoldPreview {
         "mill-" + stem + "-process-review");
       return;
     }
-    var cwd = Sys.getCwd(),
+    var cwd = std.fs.Files.workingDirectory().toString(),
       root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machinekit/examples/bench-mill" : cwd;
     var dir = root + "/build/tooling/" + stem;
     std.fs.Files.createDirectory(root + "/build/tooling").unwrap();
@@ -39,7 +39,7 @@ class MillMoldPreview {
         materia.tooling.ToolingCodec.encode(document)).unwrap();
       std.fs.Files.writeText(reportDir + "/source-assessment.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(sourceReview), "\t") + "\n").unwrap();
-      Sys.println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
+      println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
     var plan:materia.tooling.casting.CastingMoldPlan = cast sourceReview.plan;
@@ -54,17 +54,18 @@ class MillMoldPreview {
           fabrication: plan.fabrication
         }),
         "\t")).unwrap();
-      Sys.println("Unsupported tooling strategy: " + reportDir + "; no current mold geometry was generated.");
+      println("Unsupported tooling strategy: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
     std.fs.Files.writeText(dir + "/source-input.json", materia.tooling.ToolingCodec.canonical(input) + "\n").unwrap();
     std.fs.Files.writeText(dir + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(review), "\t") + "\n").unwrap();
-    if (casting == MillMoldSetup.MillMoldCasting.Base && Sys.args().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
+    if (casting == MillMoldSetup.MillMoldCasting.Base
+      && std.process.Environment.arguments().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
       plan,
       review);
     machinekit.tooling.CastingMoldExport.write(plan, dir, review);
-    Sys.println(stem + " mold plan: "
+    println(stem + " mold plan: "
       + plan.cores.length + " cores, " + plan.formers.length + " formers, " + plan.fixtures.length + " datum fixtures");
   }
 }

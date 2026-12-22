@@ -90,7 +90,7 @@ class ReleaseSystemTests {
     raw = ReleaseSystems.record(source);
     raw.unplanned = "extra";
     rejects(() -> ReleaseSystems.snapshot(raw), "Unexpected casting record fields");
-    Sys.println('ReleaseSystemTests: $assertions assertions passed');
+    println('ReleaseSystemTests: $assertions assertions passed');
   }
   public static function main():Void run();
 }

@@ -63,7 +63,7 @@ class PositionStiffnessTests {
     if (!refused) throw "Editing joint travel must invalidate an unsafe cached planning envelope";
     coupling.setStiffnessLaw(shaftLaw, model.joints);
     coupling.validateStiffnessLaw(model.joints);
-    Sys.println("Position stiffness checks passed: analytic extrema, convex certificate, SI origins and screw series compliance");
+    println("Position stiffness checks passed: analytic extrema, convex certificate, SI origins and screw series compliance");
   }
   public static function main():Void run();
 }

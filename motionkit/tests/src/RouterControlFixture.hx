@@ -33,7 +33,7 @@ class RouterControlFixture {
     var raw = Json.parse(contents).unwrap().asObject();
     if (raw == null) throw "Curved runner configuration must be a JSON object";
     configSha256 = Sha256.digest(Bytes.ofString(contents)).toHex();
-    placement = new RouterControlPlacement(Sys.getEnv("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
+    placement = new RouterControlPlacement(std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
     var control = raw.field("control");
     if (raw.string("backend") != "affine" || raw.string("entry") != "rapid-x" || (control != null
       && control != std.json.JsonValue.Null)) throw "Curved runner requires a nominal affine rapid-entry configuration";

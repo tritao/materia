@@ -232,6 +232,6 @@ class SheetOperationsChecks {
     planChecks();
     stockChecks();
     drillingAndOrder();
-    Sys.println('Sheet operation checks passed ($assertions assertions)');
+    println('Sheet operation checks passed ($assertions assertions)');
   }
 }

@@ -55,6 +55,6 @@ class BeltPoseTests {
     check(JsonWire.encode(actual.definition) == JsonWire.encode(expected.definition),
       "another context's changes do not reach this one");
     check(JsonWire.encode(mechanical) == before, "changes to a context's joints do not reach the source");
-    Sys.println("belt pose tests: " + passed + " checks passed");
+    println("belt pose tests: " + passed + " checks passed");
   }
 }

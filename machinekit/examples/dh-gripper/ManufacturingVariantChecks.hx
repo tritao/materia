@@ -84,6 +84,6 @@ class ManufacturingVariantChecks {
       rejected = true;
     }
     check(rejected, "Unknown variant accepted");
-    Sys.println("Manufacturing family checks passed: shared interfaces, distinct geometry/material/hardware/BOM, material lock, registry and saved-assembly roundtrip");
+    println("Manufacturing family checks passed: shared interfaces, distinct geometry/material/hardware/BOM, material lock, registry and saved-assembly roundtrip");
   }
 }

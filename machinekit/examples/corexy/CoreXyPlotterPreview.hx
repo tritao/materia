@@ -280,7 +280,7 @@ class CoreXyPlotterChecks {
         other) > 1e-3) throw 'belt $letter runs through $other';
     }
     var mass = plotter.massProperties().mass;
-    Sys.println('corexy plotter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
+    println('corexy plotter: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${plotter.billOfMaterials().lines().length} BOM lines, ${Math.round(mass * 100) / 100} kg, pulley radius ${Math.round(radius * 1000) / 1000} mm');
   }
 

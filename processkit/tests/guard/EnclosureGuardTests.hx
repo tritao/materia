@@ -256,6 +256,6 @@ class EnclosureGuardTests {
     i.axesStandstill = false;
     o = g.update(i, 0.11);
     require(o.fault == Timeout && o.stop && o.door == Hold, "Missing initial-open standstill confirmation times out");
-    Sys.println('Enclosure guard: $checks checks passed');
+    println('Enclosure guard: $checks checks passed');
   }
 }

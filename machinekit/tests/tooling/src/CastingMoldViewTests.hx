@@ -131,6 +131,6 @@ class CastingMoldViewTests {
     var rejected = false;
     try materia.presentation.PresentationCodec.validate(definition, presentation) catch (_:Dynamic) rejected = true;
     check(rejected, "Invalid display rotations are rejected");
-    Sys.println('CastingMoldViewTests: $assertions assertions passed');
+    println('CastingMoldViewTests: $assertions assertions passed');
   }
 }

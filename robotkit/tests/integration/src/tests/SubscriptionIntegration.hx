@@ -21,8 +21,8 @@ class SubscriptionIntegration {
     try {
       numeric.connectWithEvents(host, port, runtime.events);
       images.connectWithEvents(host, port, runtime.events);
-      var deadline = Sys.time() + 5.0;
-      while (Sys.time() < deadline && (numericFrames == 0 || imageCameras == 0)) {
+      var deadline = std.time.Clock.unixTime() + 5.0;
+      while (std.time.Clock.unixTime() < deadline && (numericFrames == 0 || imageCameras == 0)) {
         numeric.poll();
         images.poll();
         numeric.wait(0.01);
@@ -30,8 +30,8 @@ class SubscriptionIntegration {
       }
       // Continue polling so an incorrectly delivered camera frame cannot hide
       // behind the first numeric frame.
-      var settle = Sys.time() + 0.2;
-      while (Sys.time() < settle) {
+      var settle = std.time.Clock.unixTime() + 0.2;
+      while (std.time.Clock.unixTime() < settle) {
         numeric.poll();
         images.poll();
         numeric.wait(0.01);
@@ -42,7 +42,7 @@ class SubscriptionIntegration {
       var welcome = numeric.welcome;
       if (welcome == null || welcome.capabilities.indexOf("essential") < 0 || welcome.capabilities.indexOf("sensor") < 0
         || welcome.capabilities.indexOf("camera") < 0) throw "RKF1 Welcome stream capabilities are incomplete";
-      Sys.println("robotd subscriptions filtered camera per observer and reported capabilities");
+      println("robotd subscriptions filtered camera per observer and reported capabilities");
     } catch (error:Dynamic) failure = error;
     images.close();
     numeric.close();

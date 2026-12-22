@@ -20,7 +20,7 @@ class EnvelopeTests {
     rigid();
     pair(ToothDesigns.d1());
     pair(ToothDesigns.d3());
-    Sys.println('EnvelopeTests: $assertions assertions passed; rigid-limit envelope error ${rigidError} mm');
+    println('EnvelopeTests: $assertions assertions passed; rigid-limit envelope error ${rigidError} mm');
   }
 
   /** Rigid limit: a pinion rolling inside a ring without deformation sweeps the standard involute
@@ -72,7 +72,7 @@ class EnvelopeTests {
       worst = Math.min(worst, minimum);
       if (minimum < 2 * space.deviationBound + 1e-6) contacts++;
     }
-    Sys.println('  ${input.name}: sweep bound ${space.deviationBound * 1000} um, worst re-sweep penetration ${-worst * 1000} um, ${contacts} of 601 off-grid times in contact');
+    println('  ${input.name}: sweep bound ${space.deviationBound * 1000} um, worst re-sweep penetration ${-worst * 1000} um, ${contacts} of 601 off-grid times in contact');
     check(worst > -space.deviationBound, '${input.name} penetration $worst exceeds fit bound ${space.deviationBound}');
     check(contacts >= 1, '${input.name} has no contact');
   }

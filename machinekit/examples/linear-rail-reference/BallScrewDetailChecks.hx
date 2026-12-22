@@ -78,7 +78,7 @@ class BallScrewDetailChecks {
       }
       cache.close();
       for (part in owned) part.close();
-      Sys.println('Ball screw details: $pairs pairs clear at 27 XYZ stop/midpoint combinations');
+      println('Ball screw details: $pairs pairs clear at 27 XYZ stop/midpoint combinations');
     } catch (error:Dynamic) {
       cache.close();
       for (part in owned) part.close();

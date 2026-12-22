@@ -74,6 +74,6 @@ class StepNamesSmoke {
       b.output(b.unionAll([a, c, d]));
     });
     document.close();
-    Sys.println("StepNamesSmoke: named steps tag their faces, keep them across inserted steps and saves, and stay unique");
+    println("StepNamesSmoke: named steps tag their faces, keep them across inserted steps and saves, and stay unique");
   }
 }

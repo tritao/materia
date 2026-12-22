@@ -106,6 +106,6 @@ class ToolingFastenerFitTests {
     pose.qw = 0;
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "finite position and unit rotation");
     fixtureCounterbore();
-    Sys.println('ToolingFastenerFitTests: $assertions assertions passed');
+    println('ToolingFastenerFitTests: $assertions assertions passed');
   }
 }

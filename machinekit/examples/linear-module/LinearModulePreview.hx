@@ -42,6 +42,6 @@ class LinearModulePreview {
   public static function main():Void {
     standard();
     hobberY();
-    Sys.println("Linear module scenes built");
+    println("Linear module scenes built");
   }
 }

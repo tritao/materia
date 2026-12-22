@@ -124,6 +124,6 @@ class PowerComponentTests {
         new PowerSupply(new machinekit.power.DcVoltage(24), new machinekit.power.DcCurrent(10)));
     }, "Replacing an unknown member fails");
     PowerSupplyTests.run();
-    Sys.println('Power components: $checks checks passed, existing voltage-resolution checks passed');
+    println('Power components: $checks checks passed, existing voltage-resolution checks passed');
   }
 }

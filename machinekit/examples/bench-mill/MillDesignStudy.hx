@@ -359,6 +359,6 @@ class MillDesignStudy {
       .unwrap();
     std.fs.Files.writeText(folder + "/review.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println("Mill concept design review: " + folder + "/review.json");
+    println("Mill concept design review: " + folder + "/review.json");
   }
 }

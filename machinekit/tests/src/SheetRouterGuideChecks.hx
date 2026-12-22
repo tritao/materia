@@ -59,7 +59,7 @@ class SheetRouterGuideChecks {
         check(volume < 0.05, "full-width 40 mm sheet front-loading clearance: " + id + " / " + volume + " mm3");
       }
       loading.close();
-      Sys.println("SR6 Y=" + length
+      println("SR6 Y=" + length
         + " ram clearance=" + gap + " mm; beam-to-tip=" + (beam.z - tip.z) + " mm; front-loading sweep passed");
       for (x in [0.0, 800.0, 1600.0]) for (q in [0.0, machine.routerSpec.travelZ / 2, machine.routerSpec.travelZ]) {
         state.setJoint("x", x);
@@ -80,9 +80,9 @@ class SheetRouterGuideChecks {
         var row = SheetRouterSizing.report(machine, axis);
         var errors:Array<String> = row.failures;
         check(errors.length == 0, axis + " selected drive passes: " + errors.join(","));
-        Sys.println("SR6 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " RMS=" + row.demand.rmsNm);
+        println("SR6 Y=" + length + " " + axis + " mass=" + row.movingMassKg + " RMS=" + row.demand.rmsNm);
       }
     }
-    Sys.println("SR6 guide layout, moving-rail travel and selected drive checks passed");
+    println("SR6 guide layout, moving-rail travel and selected drive checks passed");
   }
 }

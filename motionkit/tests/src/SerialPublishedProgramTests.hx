@@ -226,7 +226,7 @@ import std.Int64;
         }
       }
       check(restores == 1 && terminal == 1, "serial restart restores once and consumes the terminal event once");
-      Sys.println((overrideDuringRestart
+      println((overrideDuringRestart
         ? "SERIAL_PENDING_OVERRIDE " : "SERIAL_PUBLISHED_PROGRAM ")
         + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
           new std.json.JsonField("shaped", std.json.JsonValue.Bool(shaped)),
@@ -414,7 +414,7 @@ import std.Int64;
         "rapid normal-planner restart retains the executor override");
       near(robot.snapshot().setpointPositions.get(0), 0.04, "rapid restart reaches X", 2e-6);
       near(robot.snapshot().setpointPositions.get(1), 0.01, "rapid restart reaches Y", 2e-6);
-      Sys.println("SERIAL_PUBLISHED_RAPID " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      println("SERIAL_PUBLISHED_RAPID " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
         new std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
         new std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),

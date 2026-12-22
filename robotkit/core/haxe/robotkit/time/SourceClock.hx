@@ -20,7 +20,8 @@ class SourceClock {
     instanceMutex.acquire();
     var ordinal = ++nextInstance;
     instanceMutex.release();
-    var owner = Sys.time() + "|" + Sys.getPid() + "|" + Int64.toStr(NativeKit.nk_time_now_ns()) + "|" + ordinal;
+    var owner = std.time.Clock.unixTime() + "|" + (#if wasm 0 #else std.process.Environment.id() #end) + "|"
+      + Int64.toStr(NativeKit.nk_time_now_ns()) + "|" + ordinal;
     name = domain + "." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(owner)).toHex();
   }
 

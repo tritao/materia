@@ -211,9 +211,12 @@ class CandidateProblem {
       CartesianAnalyticIk) ? new CartesianCandidateSampler(group) : null;
     var serial:Null<SerialCandidateSampler> = cart == null
       && fallback == null ? new SerialCandidateSampler(group) : null;
-    var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1", began = profile ? Sys.time() : 0.0, lastReport = began;
+    var profile = (#if wasm (null:Null<String>) #else std.process.Environment.variable("PROCESS_PATH_PROFILE") #end)
+      == "1",
+      began = profile ? std.time.Clock.unixTime() : 0.0,
+      lastReport = began;
     var queriesBefore = profile ? group.numericSolveCount() : 0, totalCandidates = 0;
-    if (profile) Sys.println("PROCESS_PATH_BUILD_START "
+    if (profile) println("PROCESS_PATH_BUILD_START "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("family", std.json.JsonValue.Text(family)),
         new std.json.JsonField("diagnostic",
@@ -399,9 +402,9 @@ class CandidateProblem {
       samples.push(new CandidateLayer(request.distances[index], target, freedom, candidates, gridTarget));
       if (profile) {
         totalCandidates += candidates.length;
-        var now = Sys.time();
+        var now = std.time.Clock.unixTime();
         if (now - lastReport >= 1.0 || index == request.poses.length - 1) {
-          Sys.println("PROCESS_PATH_BUILD_PROGRESS "
+          println("PROCESS_PATH_BUILD_PROGRESS "
             + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
               new std.json.JsonField("family", std.json.JsonValue.Text(family)),
               new std.json.JsonField("completedSamples", std.json.JsonValue.Integer(std.Int64.ofInt(index + 1))),

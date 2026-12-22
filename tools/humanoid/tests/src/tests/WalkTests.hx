@@ -24,7 +24,7 @@ class WalkTests {
     turns();
     survivesPushes();
     recordsToMcapAndReplays();
-    Sys.println("Walk tests passed");
+    println("Walk tests passed");
   }
 
   static function scenario(seconds:Float, vx:Float, vy:Float, wz:Float, ?record:String):WalkScenario return {
@@ -65,7 +65,7 @@ class WalkTests {
     require(result.worstTilt < 0.25 && Math.sqrt(last.x * last.x + last.y * last.y) < 1.0,
       'stand drifted: ${summary(result)}');
     estimateIsClose(result, "stand");
-    Sys.println('stand: ${summary(result)}');
+    println('stand: ${summary(result)}');
   }
 
   static function walksOneMetrePerSecondForThirtySeconds():Void {
@@ -78,7 +78,7 @@ class WalkTests {
     var last = result.samples[result.samples.length - 1];
     require(last.x > 20.0, 'walk: covered only ${round(last.x)} m in 30 s');
     estimateIsClose(result, "walk");
-    Sys.println('walk 1 m/s, 30 s: mean vx ${round(mean.vx)} m/s, ${summary(result)}');
+    println('walk 1 m/s, 30 s: mean vx ${round(mean.vx)} m/s, ${summary(result)}');
   }
 
   static function turns():Void {
@@ -95,7 +95,7 @@ class WalkTests {
       var inPlaceYaw = inPlace.samples[inPlace.samples.length - 1].yaw;
       require(inPlaceYaw * turn.sign > 0.8 && inPlaceYaw * turn.sign < 2.6,
         'in-place turn ${turn.wz}: heading changed by ${round(inPlaceYaw)} rad');
-      Sys.println('turn ${turn.wz}: walking ${round(yaw)} rad, in place ${round(inPlaceYaw)} rad in 10 s');
+      println('turn ${turn.wz}: walking ${round(yaw)} rad, in place ${round(inPlaceYaw)} rad in 10 s');
     }
   }
 
@@ -111,7 +111,7 @@ class WalkTests {
         s.pushes.push({at: 4.0, force: [push[0], push[1], 0.0], duration: 0.2});
         var result = WalkRun.run(s);
         uprightAtEnd(result, 'push ${push} ${walking ? "walking" : "standing"}');
-        Sys.println('push $push ${walking ? "walking" : "standing"}: ${summary(result)}');
+        println('push $push ${walking ? "walking" : "standing"}: ${summary(result)}');
       }
     }
     // The push really lands: an unpushed robot ends elsewhere than a pushed one.
@@ -125,7 +125,7 @@ class WalkTests {
   }
 
   static function recordsToMcapAndReplays():Void {
-    var path = '/tmp/robotkit-${Sys.getPid()}-g1-walk.mcap';
+    var path = '/tmp/robotkit-${std.process.Environment.id()}-g1-walk.mcap';
     var walk = scenario(6.0, 0.5, 0.0, 0.0, path);
     var result = WalkRun.run(walk);
     uprightAtEnd(result, "recorded walk");
@@ -154,7 +154,7 @@ class WalkTests {
     require(replayed.steps == 3000, 'replayed ${replayed.steps} steps');
     require(replayed.worstJoint < 1e-9 && replayed.worstTime == 0.0,
       'replay differs from the recording by ${replayed.worstJoint} rad');
-    Sys.println('recorded ${recording.snapshots.length} snapshots and ${recording.commands.length} servo batches; replay differs by ${replayed.worstJoint} rad');
+    println('recorded ${recording.snapshots.length} snapshots and ${recording.commands.length} servo batches; replay differs by ${replayed.worstJoint} rad');
     for (leftover in [path,
       path + ".incomplete.status"]) if (std.fs.Files.metadata(leftover).isOk()) std.fs.Files.delete(leftover).unwrap();
   }

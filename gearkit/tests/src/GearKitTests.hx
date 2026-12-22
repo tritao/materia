@@ -42,6 +42,6 @@ class GearKitTests {
     MeshingTests.run();
     CircularSplineTests.run();
     FixedMeshTests.run();
-    Sys.println('GearKitTests: $assertions assertions passed');
+    println('GearKitTests: $assertions assertions passed');
   }
 }

@@ -47,6 +47,6 @@ class AssemblyLargePartsTests {
     rejected = false;
     try AssemblyDefinitionCodec.validate(connected) catch (_:Dynamic) rejected = true;
     check(rejected, "connector payload remains bounded after admitting real long hosts");
-    Sys.println("AssemblyLargePartsTests: physical hardware round trip and decode bounds pass");
+    println("AssemblyLargePartsTests: physical hardware round trip and decode bounds pass");
   }
 }

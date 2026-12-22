@@ -172,6 +172,6 @@ class ProcessNativeTests {
     verify(false);
     verify(true);
     verifyJunction();
-    Sys.println('ProcessNativeTests: $assertions assertions passed');
+    println('ProcessNativeTests: $assertions assertions passed');
   }
 }

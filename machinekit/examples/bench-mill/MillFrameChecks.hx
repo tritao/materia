@@ -79,7 +79,7 @@ class MillFrameChecks {
         check(groups.get(insert.id) == machinekit.structural.MineralFoundation.purposeGroup(insert.purpose),
           "mill post-cure member uses its installation purpose " + insert.id);
     }
-    Sys.println("Foundation grouping: bench-mill post-cure members " + frame.column.postCureLocations().length
+    println("Foundation grouping: bench-mill post-cure members " + frame.column.postCureLocations().length
       + " passed");
     check(frame.checkGroups().items.length == 0, "cast frame fully grouped");
     var sourceDesign = machinekit.design.AssemblyDesignChecks.check(frame);
@@ -102,7 +102,7 @@ class MillFrameChecks {
       var lifting = foundation.insertLocations().filter(row -> row.part.parameterToken("role")
         == materia.casting.InsertSpec.InsertRole.LiftingMount);
       check(lifting.length == 4, "four declared source lifting connections");
-      for (row in lifting) Sys.println("LIFT-SOURCE " + (foundation
+      for (row in lifting) println("LIFT-SOURCE " + (foundation
         == frame.base ? "base/" : "column/") + row.id + " XYZ=" + row.pose.x + "," + row.pose.y + "," + row.pose.z);
       var designs = [for (row in lifting) materia.tooling.ToolingCodec
         .canonical(materia.casting.InsertSpec.InsertSpecCodec.record(row.part.insertSpec()))];
@@ -303,7 +303,7 @@ class MillFrameChecks {
       "mill moves-with X follows the table, not fixed guides");
     check(selections.filter(s -> s.id == "kind:Fasteners")[0].members.length > 0,
       "mill fastener set derives from metadata");
-    Sys.println("Bench mill groups: " + grouped + " concept members, no ungrouped members; " + selections.length
+    println("Bench mill groups: " + grouped + " concept members, no ungrouped members; " + selections.length
       + " derived sets");
     var studyPoses:Map<String, AssemblyFrame> = study.solvedPoses();
     var referencePoses:Map<String, AssemblyFrame> = reference.solvedPoses();
@@ -341,6 +341,6 @@ class MillFrameChecks {
     rejects(() -> new MillFrameLayout(interfaces, {wall: Math.NaN}), "reject nonfinite geometry");
     rejects(() -> new MillFrameLayout(interfaces, {roof: 220}), "reject absent underside cavities");
     rejects(() -> new MillFrameLayout(interfaces, {columnDepth: 120}), "reject overlapping column sole pads");
-    Sys.println('Mill frame: $assertions assertions passed');
+    println('Mill frame: $assertions assertions passed');
   }
 }

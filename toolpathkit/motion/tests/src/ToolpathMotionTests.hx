@@ -155,13 +155,13 @@ class ToolpathMotionTests {
   static function main():Void {
     PressureAdvanceLimitsTests.main();
     MergeBudgetTests.main();
-    if (Sys.getEnv("TOOLPATH_MERGE_BUDGET_ONLY") == "1") {
+    if (std.process.Environment.variable("TOOLPATH_MERGE_BUDGET_ONLY") == "1") {
       PathMergeBudgetChecks.run(PathMergeBudgetChecks.fixture());
       return;
     }
-    if (Sys.getEnv("TOOLPATH_VIRTUAL_CNC_ONLY") == "1") {
+    if (std.process.Environment.variable("TOOLPATH_VIRTUAL_CNC_ONLY") == "1") {
       new ToolpathProcessTests().testVirtualCncProgram();
-      Sys.println('Virtual CNC tests passed (${MotionKitTestSupport.assertions} assertions)');
+      println('Virtual CNC tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     RapidClearanceTests.main();
@@ -357,8 +357,8 @@ class ToolpathMotionTests {
     }
     printerLowering(origin);
     extruderLowering(origin);
-    Sys.println("ToolpathKit Motion tests passed (22 assertions)");
-    Sys.println('Toolpath accuracy tests passed (${ToolpathAccuracyTests.run()} assertions)');
+    println("ToolpathKit Motion tests passed (22 assertions)");
+    println('Toolpath accuracy tests passed (${ToolpathAccuracyTests.run()} assertions)');
     MachiningRunTests.run();
     ToolpathScenarioTests.main();
   }

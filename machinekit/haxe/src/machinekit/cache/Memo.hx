@@ -68,9 +68,9 @@ class Memo<V> implements MemoTable {
     if (key == null) return compute();
     var found = lookup(key);
     if (found != null) return found.value;
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var value = compute();
-    var seconds = Sys.time() - began;
+    var seconds = std.time.Clock.unixTime() - began;
     return keep(key, value, seconds);
   }
 

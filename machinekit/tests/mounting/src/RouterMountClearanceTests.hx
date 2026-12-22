@@ -13,7 +13,8 @@ class RouterMountClearanceTests {
     return result;
   }
   public static function main():Void {
-    var input = Sys.getEnv("ROUTER_MOUNT_SCREEN"), output = Sys.getEnv("ROUTER_MOUNT_NATIVE");
+    var input = std.process.Environment.variable("ROUTER_MOUNT_SCREEN"),
+      output = std.process.Environment.variable("ROUTER_MOUNT_NATIVE");
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
     var plan:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(input).unwrap()),
       rows:Array<Dynamic> = [];
@@ -68,8 +69,8 @@ class RouterMountClearanceTests {
               : "CLEAR: native solid separates from continuous profile")
           };
           rows.push(result);
-          Sys.println(materia.project.CanonicalJson.write(result));
-          Sys.stdout().flush();
+          println(materia.project.CanonicalJson.write(result));
+          _ = std.io.Stdio.stdout().flush();
         }
       } catch (e:Dynamic) {
         for (p in candidates) p.close();

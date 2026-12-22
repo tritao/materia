@@ -379,6 +379,6 @@ class CastabilityTests {
     s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation),
       "Stale castability recipe");
-    Sys.println('CastabilityTests: $assertions assertions passed');
+    println('CastabilityTests: $assertions assertions passed');
   }
 }

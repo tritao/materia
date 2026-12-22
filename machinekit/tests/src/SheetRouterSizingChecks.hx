@@ -284,11 +284,11 @@ class SheetRouterSizingChecks {
           "rack allowance owners survive namespace copying");
       }
     }
-    Sys.println("Sheet router SR4: " + assertions + " assertions passed");
+    println("Sheet router SR4: " + assertions + " assertions passed");
   }
   public static function main():Void {
     run();
-    if (Sys.args().indexOf("--checks-only") < 0) SheetRouterSizing.main();
+    if (std.process.Environment.arguments().indexOf("--checks-only") < 0) SheetRouterSizing.main();
   }
 }
 

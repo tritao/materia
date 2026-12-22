@@ -31,7 +31,7 @@ class MeshingTests {
   public static function run():Void {
     var d1 = new StrainWavePair(ToothDesigns.d1());
     var r1 = MeshingAnalysis.run(d1, THRESHOLD);
-    Sys.println('  ' + row(r1, HobCheck.problem(d1.flex)));
+    println('  ' + row(r1, HobCheck.problem(d1.flex)));
     check(r1.interference.length == 0, 'D1 has no interference: ${r1.interference}');
     check(r1.penetration <= r1.fitBound, "D1 penetration within the fit bound");
     check(r1.flankEngagedFraction > 0 && r1.flankEngagedFraction < 1, "D1 flank engaged fraction in (0, 1)");
@@ -43,7 +43,7 @@ class MeshingTests {
       var pair = new StrainWavePair(input);
       var r = MeshingAnalysis.run(pair, THRESHOLD);
       var hob = HobCheck.problem(pair.flex);
-      Sys.println('  ' + row(r, hob));
+      println('  ' + row(r, hob));
       check(r.interference.length == 0, '${input.name} has no interference: ${r.interference}');
       check(r.penetration <= r.fitBound, '${input.name} penetration within the fit bound');
       check(r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1, '${input.name} flank engaged fraction in (0, 1)');
@@ -58,8 +58,8 @@ class MeshingTests {
     // D4: a deliberately bad design is refused, naming kappa, with tooth index and wave-generator angle.
     var d4 = new StrainWavePair(ToothDesigns.d4());
     var r4 = MeshingAnalysis.run(d4, THRESHOLD);
-    Sys.println('  ' + row(r4, HobCheck.problem(d4.flex)));
-    Sys.println('    D4 reasons: ${r4.interference.join(" | ")}');
+    println('  ' + row(r4, HobCheck.problem(d4.flex)));
+    println('    D4 reasons: ${r4.interference.join(" | ")}');
     check(r4.interference.length > 0, "D4 is rejected");
     check(r4.interference[0].indexOf("kappa too large") >= 0, "D4 names kappa");
     check(r4.penetrationTooth >= 0 && r4.penetration > 0, "D4 reports where it interferes");
@@ -69,10 +69,10 @@ class MeshingTests {
     for (k in [1.0, 1.1, 1.2]) {
       var input = new StrainWaveInput("D1k", "involute", 0.3, 200, 202, k, "cosine", 20 * ToothDesigns.DEG);
       var r = MeshingAnalysis.run(new StrainWavePair(input), THRESHOLD, 16);
-      Sys.println('    D1 kappa $k: flank engaged ${f(r.flankEngagedFraction * 100, 1)}%, tip edge ${f(r.tipContactFraction * 100, 1)}%, rootClr ${f(r.rootClearance * 1000, 1)} um, derivedTip ${f(r.derivedTipRadius, 4)}');
+      println('    D1 kappa $k: flank engaged ${f(r.flankEngagedFraction * 100, 1)}%, tip edge ${f(r.tipContactFraction * 100, 1)}%, rootClr ${f(r.rootClearance * 1000, 1)} um, derivedTip ${f(r.derivedTipRadius, 4)}');
       check(r.interference.length == 0 && r.flankEngagedFraction > 0 && r.flankEngagedFraction < 1,
         'D1 at kappa $k meshes');
     }
-    Sys.println('MeshingTests: $assertions assertions passed');
+    println('MeshingTests: $assertions assertions passed');
   }
 }

@@ -23,8 +23,8 @@ class ModbusTcpTests {
       }
     });
     var client = new ModbusTcpClient("127.0.0.1", 36277, 1, 0.3);
-    var deadline = Sys.time() + 2.0;
-    while (accepted.length == 0 && Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 2.0;
+    while (accepted.length == 0 && std.time.Clock.unixTime() < deadline) {
       runtime.events.poll();
       runtime.events.wait(0.001);
     }
@@ -52,11 +52,11 @@ class ModbusTcpTests {
       client.write(map.wire.address, map.wire.encode(8), () -> done.push(2));
       client.write(map.voltage.address, map.voltage.encode(24), () -> done.push(3));
       client.write(map.arcAddress, map.arcMask, () -> done.push(4));
-      deadline = Sys.time() + 2.0;
-      while (done.length < 4 && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 2.0;
+      while (done.length < 4 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        client.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        client.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (done.length != 4
@@ -66,11 +66,11 @@ class ModbusTcpTests {
       fake.setRegister(map.statusAddress, map.establishedMask | map.faultMask);
       var feedback:Array<Int> = [];
       client.read(map.statusAddress, 1, (values:Array<Int>) -> feedback.push(values[0]));
-      deadline = Sys.time() + 2.0;
-      while (feedback.length == 0 && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 2.0;
+      while (feedback.length == 0 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        client.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        client.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (feedback.length != 1
@@ -79,84 +79,84 @@ class ModbusTcpTests {
       stage = "welder adapter";
       fake.modelEnabled = true;
       var welder = new ModbusWelder(client, map);
-      deadline = Sys.time() + 3.0;
-      while (!welder.initialized && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (!welder.initialized && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (!welder.initialized || welder.reading().arc) throw "Modbus welder did not initialize safely";
       welder.setVoltage(24);
       welder.setWireSpeed(8);
       welder.setArc(true);
-      deadline = Sys.time() + 3.0;
-      while (!welder.reading().arc && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (!welder.reading().arc && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (!fake.arc || welder.reading().currentA != 240
         || welder.reading().voltageV != 24) throw 'Modbus welder feedback failed: ${welder.faultMessage}';
       welder.safe();
-      deadline = Sys.time() + 3.0;
-      while ((fake.arc || !client.idle()) && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while ((fake.arc || !client.idle()) && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (fake.arc || fake.wire != 0) throw "Modbus welder safe did not stop the source";
       welder.setArc(true);
       welder.setWireSpeed(8);
-      deadline = Sys.time() + 3.0;
-      while (!fake.arc && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (!fake.arc && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (!fake.arc) throw "Modbus restart after safe failed";
       stage = "adapter supply fault";
       fake.supplyFault = true;
-      deadline = Sys.time() + 3.0;
-      while (welder.reading().fault == 0 && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (welder.reading().fault == 0 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (welder.reading().fault != processkit.tool.WeldFault.ArcLost
         || fake.arc) throw "Modbus supply fault did not safe the process interface";
       fake.supplyFault = false;
-      deadline = Sys.time() + 3.0;
-      while (welder.reading().fault != 0 && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (welder.reading().fault != 0 && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (fake.arc) throw "Clearing a supply fault reignited the arc";
       welder.setWireSpeed(8);
       welder.setArc(true);
-      deadline = Sys.time() + 3.0;
-      while (!fake.arc && Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 3.0;
+      while (!fake.arc && std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (!fake.arc) throw "Explicit restart after supply fault failed";
       stage = "adapter connection drop";
       client.read(map.current.address, 1, (_:Array<Int>) -> {});
-      client.poll(Sys.time());
+      client.poll(std.time.Clock.unixTime());
       fake.drop();
-      deadline = Sys.time() + 1.1;
-      while (Sys.time() < deadline) {
+      deadline = std.time.Clock.unixTime() + 1.1;
+      while (std.time.Clock.unixTime() < deadline) {
         runtime.events.poll();
-        fake.poll(Sys.time());
-        welder.poll(Sys.time());
+        fake.poll(std.time.Clock.unixTime());
+        welder.poll(std.time.Clock.unixTime());
         runtime.events.wait(0.001);
       }
       if (client.fault == null) throw "Modbus connection drop did not fault the client";

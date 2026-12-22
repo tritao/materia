@@ -171,7 +171,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
           mutex.release();
           throw error;
         }
-        Sys.sleep(period);
+        std.time.Clock.sleep(period);
       }
     } catch (error:Dynamic) {
       mutex.acquire();

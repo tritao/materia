@@ -318,13 +318,13 @@ class ShapeBytesSmoke {
 
   static function imported():Void {
     // A STEP round trip of a built part (no names, as an imported part has none), and a real supplier part if one is given.
-    var root = Sys.getEnv("TMPDIR");
+    var root = std.process.Environment.variable("TMPDIR");
     if (root == null || root == "") root = "/tmp";
-    var path = root + "/cadkit-shape-bytes-" + Sys.getPid() + ".step";
+    var path = root + "/cadkit-shape-bytes-" + std.process.Environment.id() + ".step";
     var built = Shape.box(30, 20, 10).cut(Shape.cylinder(3, 30).translate(Geometry.vec3(8, 6, -5)));
     built.exportStep(path);
     var paths = [path];
-    var supplied = Sys.getEnv("CADKIT_SHAPE_BYTES_STEP");
+    var supplied = std.process.Environment.variable("CADKIT_SHAPE_BYTES_STEP");
     if (supplied != null && supplied != "" && std.fs.Files.metadata(supplied).isOk()) paths.push(supplied);
     for (file in paths) {
       var part = Shape.importStep(file);
@@ -395,7 +395,7 @@ class ShapeBytesSmoke {
       total += negativeZeros(mesh.vertices) + negativeZeros(mesh.normals) + negativeZeros(mesh.edgeSegments);
       shape.close();
     }
-    Sys.println("negative zeros in built primitive meshes: " + total);
+    println("negative zeros in built primitive meshes: " + total);
     check(total > 0, "built shapes mesh with signed zeros intact (" + total + ")");
   }
 
@@ -410,6 +410,6 @@ class ShapeBytesSmoke {
     imported();
     hostile();
     tessellationKeepsSignedZeros();
-    Sys.println("shape bytes smoke: " + passed + " checks passed");
+    println("shape bytes smoke: " + passed + " checks passed");
   }
 }

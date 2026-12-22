@@ -177,7 +177,7 @@ class MillAxisSizing {
       >= 0) distance += p.speedMmPerSecond * p.seconds * (p.acceleration > 0 ? 0.5 : 1);
     near(distance, 1, "short triangular return covers commanded distance");
     if (d.rmsNm > d.peakNm) throw "RMS cannot exceed peak";
-    Sys.println("Axis sizing analytical checks passed");
+    println("Axis sizing analytical checks passed");
   }
   static function axisReport(a:MachineAssembly, data:AxisData):Dynamic {
     var parents = a.mateParents(), mass = 0.0, masses:Array<Dynamic> = [];
@@ -292,7 +292,7 @@ class MillAxisSizing {
   }
   public static function main():Void {
     checks();
-    if (Sys.args().indexOf("--checks-only") >= 0) return;
+    if (std.process.Environment.arguments().indexOf("--checks-only") >= 0) return;
     var c = MillMotorStudy.context(), z:MillZAxisLayout = c.frame.zAxis, xy:MillXYStageLayout = c.frame.xyAxis;
     var axes:Array<AxisData> = [
       {
@@ -430,12 +430,12 @@ class MillAxisSizing {
         "Servo tuning, stiffness, backlash and following error are not established by torque sizing"
       ]
     };
-    var dir = Sys.getEnv("MILL_AXIS_SIZING_OUTPUT");
-    if (dir == null) dir = Sys.getCwd() + "/build/axis-sizing";
+    var dir = std.process.Environment.variable("MILL_AXIS_SIZING_OUTPUT");
+    if (dir == null) dir = std.fs.Files.workingDirectory().toString() + "/build/axis-sizing";
     if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     std.fs.Files.writeText(dir + "/axis-sizing.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println("Axis sizing model checks passed: XYZ loads, nesting, spindle mass alternatives and drive speed");
-    Sys.println("Axis sizing report: " + dir + "/axis-sizing.json");
+    println("Axis sizing model checks passed: XYZ loads, nesting, spindle mass alternatives and drive speed");
+    println("Axis sizing report: " + dir + "/axis-sizing.json");
   }
 }

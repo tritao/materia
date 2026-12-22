@@ -192,6 +192,6 @@ class FoundationContextTests {
       [{id: "left", member: "axisWitness"}, {id: "right", member: "base/right"}]);
     rejects(() -> FoundationToolingAdapter.snapshot(foundation, "context-fixture", 1, wrong),
       "Interface context omits source requirements");
-    Sys.println('FoundationContextTests: $assertions assertions passed');
+    println('FoundationContextTests: $assertions assertions passed');
   }
 }

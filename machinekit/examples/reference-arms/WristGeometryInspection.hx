@@ -17,8 +17,8 @@ class WristGeometryInspection {
     var source = Shape.importStep(file), model = new AssemblyModel("mm");
     var parts:Array<SceneArtifactPart> = [], records:Array<Dynamic> = [];
     var count = source.subshapeCount(CadKit.ShapeKind.Solid);
-    Sys.println('Inspecting $count FR5 STEP solids');
-    Sys.stdout().flush();
+    println('Inspecting $count FR5 STEP solids');
+    _ = std.io.Stdio.stdout().flush();
     for (i in 0...count) {
       var solid = source.subshape(CadKit.ShapeKind.Solid, i), bounds = solid.bounds();
       var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [], edges:Array<Dynamic> = [];
@@ -143,6 +143,6 @@ class WristGeometryInspection {
         solids: records
       }),
       "  ")).unwrap();
-    Sys.println("Exported STEP geometry and exact cylindrical face observations");
+    println("Exported STEP geometry and exact cylindrical face observations");
   }
 }

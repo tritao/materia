@@ -35,7 +35,7 @@ class HobberTrayProposalPreview {
     return result;
   }
   public static function main():Void {
-    var root = Sys.getCwd();
+    var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {
       var parent = ({var _p = std.fs.Path.of(root).parent();
@@ -162,6 +162,6 @@ class HobberTrayProposalPreview {
         assemblyState: detailModel.initialState("cast-in-socket-detail").record(),
         recipeDiagnostics: ["PFEIFER M6 x 40 reference: a=25 / e=6. OD8 and tail shape are nominal study assumptions, not manufacturer CAD."]
       })).unwrap();
-    Sys.println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
+    println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
   }
 }

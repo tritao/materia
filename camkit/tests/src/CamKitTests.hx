@@ -33,30 +33,33 @@ class CamKitTests {
     '$message: expected $expected, got $actual');
 
   public static function main():Void {
-    if (Sys.getEnv("CAM_ONLY") == "island-pocket") {
+    if (std.process.Environment.variable("CAM_ONLY") == "island-pocket") {
       CamIslandPocketFixture.run(check);
-      Sys.println('Island pocket tests passed ($assertions assertions)');
+      println('Island pocket tests passed ($assertions assertions)');
       return;
     }
-    if (Sys.getEnv("CAM_ONLY") == "casting-contours") {
-      Sys.println('Casting contour tests passed (${CamCastingContourTests.run()} assertions)');
+    if (std.process.Environment.variable("CAM_ONLY") == "casting-contours") {
+      println('Casting contour tests passed (${CamCastingContourTests.run()} assertions)');
       return;
     }
-    if (Sys.getEnv("CAM_ONLY") == "additive") {
-      Sys.println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
+    if (std.process.Environment.variable("CAM_ONLY") == "additive") {
+      println('Additive slicer tests passed (${AdditiveSlicerTests.run()} assertions)');
       return;
     }
     var everything = Shards.run([
       {name: "CamKitCore", run: runCore},
       {name: "HobbingCamTests", run: HobbingCamTests.main},
-      {name: "SheetNestingChecks", run: () -> SheetNestingChecks.run(Sys.getEnv("SHEET_NESTING_OUTPUT"))},
+      {
+        name: "SheetNestingChecks",
+        run: () -> SheetNestingChecks.run(std.process.Environment.variable("SHEET_NESTING_OUTPUT"))
+      },
       {name: "SheetOperationsChecks", run: SheetOperationsChecks.main},
       {
         name: "SheetLegacyChecks",
-        run: () -> Sys.println('Legacy panel CAM checks passed (${CamToolingPanelTests.run()} assertions)')
+        run: () -> println('Legacy panel CAM checks passed (${CamToolingPanelTests.run()} assertions)')
       }
     ]);
-    if (everything) Sys.println('CamKit tests passed ($assertions assertions)');
+    if (everything) println('CamKit tests passed ($assertions assertions)');
   }
 
   static function runCore():Void {

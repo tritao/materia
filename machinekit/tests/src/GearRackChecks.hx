@@ -57,6 +57,6 @@ class GearRackChecks {
     var refused = false;
     try GearRack.catalogue("29-15-105").publishedFeedForceN(19) catch (_:Dynamic) refused = true;
     check(refused, "unreviewed rating row refused");
-    Sys.println('PASS: $count catalogue rack recipes, connectors, declared mass, ratings, geometry and reload');
+    println('PASS: $count catalogue rack recipes, connectors, declared mass, ratings, geometry and reload');
   }
 }

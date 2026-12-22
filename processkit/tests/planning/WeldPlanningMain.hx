@@ -1,10 +1,10 @@
 @:access(WeldPlanningTests) class WeldPlanningMain {
   public static function main():Void {
-    if (Sys.getEnv("PROCESSKIT_ORIENTATION_ONLY") == "1") {
+    if (std.process.Environment.variable("PROCESSKIT_ORIENTATION_ONLY") == "1") {
       WeldPlanningTests.testOfflineOrientation();
       return;
     }
-    if (Sys.getEnv("PROCESSKIT_PASS_PATH_ONLY") == "1") {
+    if (std.process.Environment.variable("PROCESSKIT_PASS_PATH_ONLY") == "1") {
       WeldPassPathTests.run();
       return;
     }
@@ -19,6 +19,6 @@
     if (Math.sqrt(Math.pow(end.x - planned.retreat.x, 2) + Math.pow(end.y - planned.retreat.y,
       2) + Math.pow(end.z - planned.retreat.z,
       2)) > 0.0005) throw "Verified final joints do not reach the retreat pose";
-    Sys.println("Shared welding motion factory: complete compiled motion passes");
+    println("Shared welding motion factory: complete compiled motion passes");
   }
 }

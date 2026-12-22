@@ -31,7 +31,7 @@ class HobberFootChecks {
         MineralCastBed.FOOT_PLATE_THICKNESS,
         26)),
       cache = new PosedParts();
-    var plateShape = plate.geometry(), began = Sys.time();
+    var plateShape = plate.geometry(), began = std.time.Clock.unixTime();
     var poses = machine.solvedPoses(), toCasting = F.inverse(poses.get("bed/casting"));
     function volumeInBody(shape:Part):Float {
       var common = shape.intersect(body);
@@ -135,7 +135,7 @@ class HobberFootChecks {
     var contactArea = MineralCastBed.FOOT_PLATE_WIDTH * MineralCastBed.FOOT_PLATE_WIDTH - 26 * 26 * Math.PI / 4;
     var result = {
       assertions: n,
-      seconds: Sys.time() - began,
+      seconds: std.time.Clock.unixTime() - began,
       footCount: 3,
       pocketRoofMm: MineralCastBed.FOOT_ROOF,
       pocketFloorMm: MineralCastBed.FOOT_FLOOR,
@@ -149,8 +149,8 @@ class HobberFootChecks {
       replacement: "Unload and lift base before withdrawing foot stem, lowering plate and extracting through side opening; never remove a loaded support.",
       base: base
     };
-    var output = Sys.getEnv("HOBBER_FOOT_EVIDENCE");
+    var output = std.process.Environment.variable("HOBBER_FOOT_EVIDENCE");
     if (output != null) std.fs.Files.writeText(output, materia.project.CanonicalJson.write(result)).unwrap();
-    Sys.println("HOBBER_FOOT_PASS " + materia.project.CanonicalJson.write(result));
+    println("HOBBER_FOOT_PASS " + materia.project.CanonicalJson.write(result));
   }
 }

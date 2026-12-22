@@ -177,7 +177,7 @@ class FixtureExport {
         doorStroke: mill.doorStroke,
         toolMountBasis: "Existing tending dual gripper with generic 50-4-M6 plate; ZeroErr adapter fit is unverified",
         stockDimensionsMm: [BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT],
-        exportBytecodeSha256: digest(std.fs.Files.read(Sys.programPath()).unwrap()),
+        exportBytecodeSha256: digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap()),
         configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(configPath).unwrap()))
           .toHex(),
         toolStates: toolStates,
@@ -197,6 +197,6 @@ class FixtureExport {
         scope: "Current CAD mill loading state and tool; proposed native tray layout; open and held jaw states; source production transfers. No arm mission or reach certificate reused."
       }),
       "  ")).unwrap();
-    Sys.println("Exported current tending mill and physical dual-tool template to " + directory);
+    println("Exported current tending mill and physical dual-tool template to " + directory);
   }
 }

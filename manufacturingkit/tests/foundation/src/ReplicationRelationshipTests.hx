@@ -165,6 +165,6 @@ class ReplicationRelationshipTests {
     j.masters[1].pose = F.turnY(Math.PI / 2);
     check(evaluate().status == ToolingCheckStatus.Pass,
       "a vertical rail plane can be parallel to an axis lying along that plane");
-    Sys.println('ReplicationRelationshipTests: $assertions assertions passed');
+    println('ReplicationRelationshipTests: $assertions assertions passed');
   }
 }

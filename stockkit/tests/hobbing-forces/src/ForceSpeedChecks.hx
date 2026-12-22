@@ -71,13 +71,14 @@ class ForceSpeedChecks {
         spec.pitchRadius(),
         spec.form.pressureAngle(),
         1);
-    var history = new HobbingForceHistory(), started = Sys.time();
+    var history = new HobbingForceHistory(), started = std.time.Clock.unixTime();
     try {
       for (p in passes) {
         sweep.cutPass(stock, motion.axesAt, p, tol / 16);
         history.add(loads.afterPass(p, motion.axesAt(p.start), motion.axesAt(p.end), 16));
       }
-      var elapsed = Sys.time() - started, stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
+      var elapsed = std.time.Clock.unixTime() - started,
+        stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
       var text = new StringBuilder(), loadValues:Array<Float> = [];
       for (s in history.samples) {
         text.append('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
@@ -161,21 +162,21 @@ class ForceSpeedChecks {
     warm.setThreads(4);
     var schedule = motion.schedule(warm.grid), split = 0;
     var seedTolerance = 0.001, warmSweep = new HobbingSweep(hob, -10, 10, seedTolerance);
-    var seedSeconds = 200 * 60 / 3000.0, started = Sys.time();
+    var seedSeconds = 200 * 60 / 3000.0, started = std.time.Clock.unixTime();
     while (split < schedule.length && schedule[split].start < seedSeconds) {
       var p = schedule[split];
       warmSweep.cutPass(warm, motion.axesAt, p, seedTolerance / 16);
       split++;
       if (split % 400 == 0) {
-        Sys.println('FORCE_SEED $split windows');
-        Sys.stdout().flush();
+        println('FORCE_SEED $split windows');
+        _ = std.io.Stdio.stdout().flush();
       }
     }
     var seed = warm.snapshot();
     warmSweep.dispose();
     warm.dispose();
-    Sys.println('FORCE_SEED_SECONDS ${Sys.time()-started}');
-    Sys.stdout().flush();
+    println('FORCE_SEED_SECONDS ${std.time.Clock.unixTime()-started}');
+    _ = std.io.Stdio.stdout().flush();
     var virgin = new IdealHobbingJob(spec, hob, 3000, 0.05, 0.5, 4);
     var grid = RingStock.fromGearBlank(spec, 0.6, 0.05, 1), virginPasses = virgin.schedule(grid.grid);
     grid.dispose();
@@ -191,7 +192,7 @@ class ForceSpeedChecks {
           many.stockValues) || !sameInts(one.stockSources,
           many.stockSources) || !sameFloats(one.loadValues,
           many.loadValues)) throw 'thread count changes stock or per-pass loads: $fixture';
-        Sys.println('FORCE_THREADS ' + Json.print(Object(JsonObject.of([
+        println('FORCE_THREADS ' + Json.print(Object(JsonObject.of([
           new JsonField("fixture", Text(fixture)),
           new JsonField("one", summaryJson(one.summary)),
           new JsonField("many", summaryJson(many.summary)),
@@ -200,7 +201,7 @@ class ForceSpeedChecks {
           new JsonField("identical", Bool(true)),
           new JsonField("exactScalarComparison", Bool(true))
         ]))));
-        Sys.stdout().flush();
+        _ = std.io.Stdio.stdout().flush();
         if (threadsOnly) continue;
         for (i in 0...candidates.length) {
           var trial = cut(spec, hob, at, passes, candidates[i], 4, snapshot);
@@ -225,19 +226,19 @@ class ForceSpeedChecks {
             new JsonField("passesOnePercent", Bool(ok))
           ]));
           results.push(row);
-          Sys.println('FORCE_TOLERANCE ' + Json.print(row));
-          Sys.stdout().flush();
+          println('FORCE_TOLERANCE ' + Json.print(row));
+          _ = std.io.Stdio.stdout().flush();
         }
       }
       if (threadsOnly) {
         seed.dispose();
-        Sys.println("FORCE_THREAD_ACCEPTANCE exact endpoints, provenance and every load/energy scalar at 1 and 4 threads");
+        println("FORCE_THREAD_ACCEPTANCE exact endpoints, provenance and every load/energy scalar at 1 and 4 threads");
         return;
       }
       var selected = fine;
       for (i in 0...candidates.length) if (valid[i]) selected = candidates[i];
       if (selected == fine) throw "no coarser force tolerance passed the 1 percent peak/mean criterion";
-      Sys.println('FORCE_SPEED_ACCEPTANCE ' + Json.print(Object(JsonObject.of([
+      println('FORCE_SPEED_ACCEPTANCE ' + Json.print(Object(JsonObject.of([
         new JsonField("recommendedToleranceMm", Number(selected)),
         new JsonField("threads", Integer(Int64.ofInt(4))),
         new JsonField("fineToleranceMm", Number(fine)),

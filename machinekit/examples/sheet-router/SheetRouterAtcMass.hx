@@ -62,7 +62,7 @@ class SheetRouterAtcMass {
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({workY: bed, parts: rows, guideAllowanceKg: 3}),
         "  ") + "\n").unwrap();
       fixture.close();
-      Sys.println('SR7 mass Y=$bed: ' + rows.length + ' parts');
+      println('SR7 mass Y=$bed: ' + rows.length + ' parts');
     }
   }
 }

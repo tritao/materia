@@ -70,6 +70,6 @@ class MoldRegionMathTests {
     near(R.volume(R.tooling(volume), volume.id),
       4000,
       "profile and independent solid terms form a union without double counting");
-    Sys.println("MoldRegionMathTests: " + assertions + " assertions passed");
+    println("MoldRegionMathTests: " + assertions + " assertions passed");
   }
 }

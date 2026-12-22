@@ -10,7 +10,7 @@ import spatialkit.Vec3;
 @:access(MobileWeldStations)
 class StationViewTests {
   public static function main():Void {
-    run(Sys.args());
+    run(std.process.Environment.arguments());
   }
 
   public static function run(?args:Array<String>):Void {
@@ -19,7 +19,7 @@ class StationViewTests {
     var args = args != null ? args : [];
     if (args.length == 1 && args[0] == "list") {
       for (seam in stations.seams)
-        Sys.println('CAD seam ${seam.name()}: ${seam.start.x},${seam.start.y},${seam.start.z} to ${seam.stop.x},${seam.stop.y},${seam.stop.z}');
+        println('CAD seam ${seam.name()}: ${seam.start.x},${seam.start.y},${seam.start.z} to ${seam.stop.x},${seam.stop.y},${seam.stop.z}');
       return;
     }
     if (args.length != 0 && args.length != 2 && args.length != 3)
@@ -79,8 +79,8 @@ class StationViewTests {
         }
         if (reason == null) {
           accepted++;
-          Sys.println('CAD heading trial passed: $turn radians, navigation, registration, seam and stow');
-        } else Sys.println('CAD heading trial rejected: $turn radians: $reason');
+          println('CAD heading trial passed: $turn radians, navigation, registration, seam and stow');
+        } else println('CAD heading trial rejected: $turn radians: $reason');
       }
       if (accepted == 0) throw "No checked refined heading for the intended CAD seam";
       return;
@@ -111,10 +111,10 @@ class StationViewTests {
         var transverse = Math.abs(normal.dot(tangent));
         if (transverse < 0.7) throw "Checked diagnostic view is not a transverse section";
         found++;
-        Sys.println('CAD station view: $id $name roll=$roll transverse=$transverse, complete checked route passed');
+        println('CAD station view: $id $name roll=$roll transverse=$transverse, complete checked route passed');
       } catch (error:Dynamic) {
         if (!diagnostic) throw 'CAD production view rejected: roll=$roll ${Std.string(error)}';
-        Sys.println('CAD production view rejected: roll=$roll ${Std.string(error)}');
+        println('CAD production view rejected: roll=$roll ${Std.string(error)}');
       }
     }
     if (found == 0) throw "No checked production viewing pose for the CAD fillet";
@@ -126,13 +126,13 @@ class StationViewTests {
       for (item in stations.seams) {
         var reason = args[2] == "reachable-schedule" ? stations.verify(station, item.name()) : null;
         if (reason == null) names.push(item.name());
-        else Sys.println('CAD station cannot assign ${item.name()}: $reason');
+        else println('CAD station cannot assign ${item.name()}: $reason');
       }
       if (names.length == 0) throw "Station has no individually checked seams";
-      Sys.println('CAD station checks its reachable group: ${names.join(", ")}');
+      println('CAD station checks its reachable group: ${names.join(", ")}');
       var failure = stations.verifySchedule(new processkit.WeldStationPlanner.WeldStationPlan([station], [names], 0.0));
       if (failure != null) throw failure.reason;
-      Sys.println("Complete CAD station schedule passed");
+      println("Complete CAD station schedule passed");
     }
   }
 }

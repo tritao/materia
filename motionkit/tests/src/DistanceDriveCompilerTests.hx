@@ -239,6 +239,6 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
   }
   public static function main():Void {
     run();
-    Sys.println("Distance-drive compiler tests passed");
+    println("Distance-drive compiler tests passed");
   }
 }

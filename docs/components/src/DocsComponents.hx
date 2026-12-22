@@ -46,7 +46,7 @@ class DocsComponents {
   static function look():ViewportLook return ViewportLook.preset(ViewportLook.Studio);
 
   public static function main():Void {
-    var write = Sys.getEnv("DOCS_COMPONENTS_WRITE") == "1";
+    var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
     var entries:Array<Dynamic> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
     var types = registry.all();
@@ -95,20 +95,20 @@ class DocsComponents {
       for (name => bytes in models) std.fs.Files.write('$MODELS/$name', bytes).unwrap();
     } else {
       if (!std.fs.Files.metadata(DATA).isOk() || std.fs.Files.readText(DATA).unwrap() != text) {
-        Sys.println('$DATA is stale');
+        println('$DATA is stale');
         stale++;
       }
       for (name => bytes in models) if (!std.fs.Files.metadata('$MODELS/$name').isOk()
         || std.fs.Files.read('$MODELS/$name').unwrap().compare(bytes) != 0) {
-        Sys.println('$MODELS/$name is stale');
+        println('$MODELS/$name is stale');
         stale++;
       }
     }
-    for (failure in failures) Sys.println('no part from defaults: $failure');
-    Sys.println('${entries.length} components, $modelCount models' + (write ? " written" : ""));
+    for (failure in failures) println('no part from defaults: $failure');
+    println('${entries.length} components, $modelCount models' + (write ? " written" : ""));
     if (stale > 0) {
-      Sys.println("rerun with DOCS_COMPONENTS_WRITE=1 and review the change");
-      Sys.exit(1);
+      println("rerun with DOCS_COMPONENTS_WRITE=1 and review the change");
+      std.process.Environment.exit(1);
     }
   }
 

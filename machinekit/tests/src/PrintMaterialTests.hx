@@ -27,6 +27,6 @@ class PrintMaterialTests {
     var rejected = false;
     try new PrintMaterialSpec(" ", 0.00175, 170, 0.04) catch (_:Dynamic) rejected = true;
     check(rejected, "Unnamed feedstock accepted");
-    Sys.println("Print material specification checks passed");
+    println("Print material specification checks passed");
   }
 }

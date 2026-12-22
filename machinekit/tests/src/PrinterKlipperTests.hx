@@ -97,7 +97,7 @@ class PrinterKlipperTests {
     }
     check(peak <= 1.0 + 1e-9 && peak > 0.999,
       'at the inscribed acceleration the worst direction loads a motor to its limit: ${peak}');
-    Sys.println('Printer Klipper: max_velocity ${Math.round(cartesian * 1000)} mm/s and max_accel ${Math.round(inscribed * 1000)} mm/s^2 in the worst direction (the axes alone: ${Math.round(Math.min(limits[0].acceleration, limits[1].acceleration) * 1000)})');
+    println('Printer Klipper: max_velocity ${Math.round(cartesian * 1000)} mm/s and max_accel ${Math.round(inscribed * 1000)} mm/s^2 in the worst direction (the axes alone: ${Math.round(Math.min(limits[0].acceleration, limits[1].acceleration) * 1000)})');
     var klipper = CoreXyPrinterKlipper.printer(printer, job, limits[0], limits[1], limits[2], cartesian, inscribed);
     check(klipper.maxAccel <= Math.min(limits[0].acceleration,
       limits[1].acceleration) * 1000.0 + 1e-9 && klipper.maxAccel <= inscribed * 1000.0 + 1e-9,
@@ -192,7 +192,7 @@ class PrinterKlipperTests {
     near(value("printer", "max_z_velocity"), limits[2].speed * 1000.0, "max_z_velocity is the bed's", 1e-5);
     near(value("printer", "max_z_accel"), limits[2].acceleration * 1000.0, "max_z_accel is the bed's", 1e-5);
     check(section("printer").get("kinematics") == "corexy", "a CoreXY machine");
-    Sys.println('klipper: belts 40 mm, screws 8 mm, extruder ${Math.round(value("extruder", "rotation_distance") * 100) / 100} mm at 54:18; '
+    println('klipper: belts 40 mm, screws 8 mm, extruder ${Math.round(value("extruder", "rotation_distance") * 100) / 100} mm at 54:18; '
       + 'max_velocity ${Math.round(speed * 10) / 10} mm/s, max_accel ${Math.round(accel)} mm/s^2, z ${Math.round(limits[2].speed * 10000) / 10} mm/s ${Math.round(limits[2].acceleration * 1000)} mm/s^2');
 
     // The heaters' gains are the controller's, times 255; the extruder takes the job's pressure advance and minimum temperature.
@@ -261,7 +261,7 @@ class PrinterKlipperTests {
       "the bracket is Klipper G-code: relative extrusion, excluded objects, a wait for the hotend");
     check(std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.CONFIG).unwrap() == text,
       "the written config is the rendered one");
-    Sys.println('klipper export: ${written.length} files in $directory, bracket ${gcode.split("\n").length} lines');
-    Sys.println('Printer Klipper tests passed ($assertions assertions)');
+    println('klipper export: ${written.length} files in $directory, bracket ${gcode.split("\n").length} lines');
+    println('Printer Klipper tests passed ($assertions assertions)');
   }
 }

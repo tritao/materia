@@ -31,7 +31,7 @@ class TendingArmCollisionAudit {
   static function adapterAudit(source:CobotArm):Void {
     var directory = DhGripperPreview.directory()
       + "/../machine-tending/build/electric-expert-access-setback-50-trays-case-infeedTray-1-2-b";
-    var current = Sys.args().indexOf("--current-adapter") >= 0;
+    var current = std.process.Environment.arguments().indexOf("--current-adapter") >= 0;
     var sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
       ? directory + "/report-before-extended-seeds.json" : directory + "/report.json";
     var bytes = std.fs.Files.read(sourceFile).unwrap(),
@@ -68,8 +68,8 @@ class TendingArmCollisionAudit {
       if (current && (gap < 5 || overlap > 0)) throw "Solved adapter posture violates exact CAD clearance";
       checks.push({arm: entry.id, exactGapMm: gap, overlapMm3: overlap});
       shape.close();
-      Sys.println('adapter/${entry.id}: exact $gap mm; overlap $overlap mm3');
-      Sys.stdout().flush();
+      println('adapter/${entry.id}: exact $gap mm; overlap $overlap mm3');
+      _ = std.io.Stdio.stdout().flush();
     }
     adapter.close();
     std.fs.Files.writeText(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
@@ -127,8 +127,8 @@ class TendingArmCollisionAudit {
         armPose: armPose,
         tablePose: tablePose
       });
-      Sys.println('${row.station}: exact link2/table gap $gap mm; overlap $overlap mm3');
-      Sys.stdout().flush();
+      println('${row.station}: exact link2/table gap $gap mm; overlap $overlap mm3');
+      _ = std.io.Stdio.stdout().flush();
       a.close();
       b.close();
     }
@@ -153,7 +153,7 @@ class TendingArmCollisionAudit {
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("refined-arm-audit"), placement = frame(report.armPlacement);
-    if (Sys.args().indexOf("--adapter-only") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--adapter-only") >= 0) {
       adapterAudit(source);
       return;
     }
@@ -232,8 +232,8 @@ class TendingArmCollisionAudit {
         coveredTriangles: common,
         deflectionMm: 0.01
       });
-      Sys.println('${entry.id}: ${pieces.length} pieces cover $common fine CAD triangles');
-      Sys.stdout().flush();
+      println('${entry.id}: ${pieces.length} pieces cover $common fine CAD triangles');
+      _ = std.io.Stdio.stdout().flush();
     }
     var rows:Array<Dynamic> = cast prior.results, checks:Array<Dynamic> = [];
     for (row in rows) if (row.side == "b") {
@@ -280,8 +280,8 @@ class TendingArmCollisionAudit {
         exactGapMm: exact,
         overlapMm3: overlap
       });
-      Sys.println('${row.station}: refined $gap mm, exact $exact mm, overlap $overlap mm3');
-      Sys.stdout().flush();
+      println('${row.station}: refined $gap mm, exact $exact mm, overlap $overlap mm3');
+      _ = std.io.Stdio.stdout().flush();
     }
     tableAudit(source);
     for (shape in locals) shape.close();

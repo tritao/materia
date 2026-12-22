@@ -389,7 +389,7 @@ class DhDualToolPreview {
       }
       for (i in 0...metalCount) extend(owned[i]);
       var cached:Array<Array<Array<Shape>>> = [[], []];
-      Sys.println("Checking 121 dual-tool jaw combinations");
+      println("Checking 121 dual-tool jaw combinations");
       var minimum = 1e30;
       for (a in 0...11) for (b in 0...11) {
         state.setJoint("a-" + DhGripperJaws.MASTER, a * 2.5);
@@ -535,7 +535,7 @@ class DhDualToolPreview {
         assemblyState: state.record()
       });
       std.fs.Files.write(directory + "/dual-electric-tool.mtrg", bytes).unwrap();
-      Sys.println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
+      println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
       for (shape in owned) shape.close();
       envelopes = new Map();
       return bytes;

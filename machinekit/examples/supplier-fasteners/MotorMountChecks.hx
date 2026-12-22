@@ -112,12 +112,13 @@ class MotorMountChecks {
     MachineKitRecipes.forget(restored);
     document.close();
     restored.close();
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root != null) {
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved).unwrap();
       std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.bom.json",
         std.json.Json.print(DocumentCodec.toJsonValue(assembly.billOfMaterials().lines()), "  ")).unwrap();
-      if (Sys.args().indexOf("--supplier-cad") >= 0) supplierCad(root + "/build/suppliers/vallder/");
+      if (std.process.Environment.arguments().indexOf("--supplier-cad") >= 0)
+        supplierCad(root + "/build/suppliers/vallder/");
     }
     trace("Motor mount geometry, assembly and editable document checks passed");
   }

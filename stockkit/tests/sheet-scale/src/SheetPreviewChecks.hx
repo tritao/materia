@@ -60,6 +60,6 @@ class SheetPreviewChecks {
     worker.dispose();
     saved.dispose();
     stock.dispose();
-    Sys.println('Sheet preview checks passed ($assertions assertions)');
+    println('Sheet preview checks passed ($assertions assertions)');
   }
 }

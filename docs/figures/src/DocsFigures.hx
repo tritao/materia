@@ -14,7 +14,7 @@ class DocsFigures {
   static inline var DATA = "data";
 
   public static function main():Void {
-    var write = Sys.getEnv("DOCS_FIGURES_WRITE") == "1";
+    var write = std.process.Environment.variable("DOCS_FIGURES_WRITE") == "1";
     var stale = 0;
     for (figure in [{name: "paths-vs-trajectories", data: PathsVsTrajectories.compute()}]) {
       var path = '$DATA/${figure.name}.json';
@@ -22,14 +22,14 @@ class DocsFigures {
       if (write) {
         if (!std.fs.Files.metadata(DATA).isOk()) std.fs.Files.createDirectory(DATA).unwrap();
         std.fs.Files.writeText(path, text).unwrap();
-        Sys.println('wrote $path');
+        println('wrote $path');
       } else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap() != text) {
-        Sys.println('$path is stale: rerun with DOCS_FIGURES_WRITE=1 and review the change');
+        println('$path is stale: rerun with DOCS_FIGURES_WRITE=1 and review the change');
         stale++;
       }
     }
-    if (stale > 0) Sys.exit(1);
-    Sys.println(write ? "figures written" : "figures up to date");
+    if (stale > 0) std.process.Environment.exit(1);
+    println(write ? "figures written" : "figures up to date");
   }
 
   /** Rounded for stable, compact output: micrometres and microseconds are below anything a figure shows. */

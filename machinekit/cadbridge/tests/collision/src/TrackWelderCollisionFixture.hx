@@ -96,7 +96,7 @@ class TrackWelderCollisionFixture {
           "the real track welder retains its 9 mm mechanical interface geometry");
         for (a in first) for (b in second) check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
           "the real installed interface retains the welding policy's 3 mm margin");
-        Sys.println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
+        println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
       }
       var clearance = scene.clearance(() -> new NativeCollisionWorld());
       var hit = clearance.violation(reference);

@@ -31,7 +31,7 @@ class NativeKinematicsTests {
       {name: "NativeKinematicsTests", run: runCore},
       {name: "NativeStepLimitTests", run: NativeStepLimitTests.main}
     ]);
-    if (everything) Sys.println('KinematicsKit native tests passed ($assertions assertions)');
+    if (everything) println('KinematicsKit native tests passed ($assertions assertions)');
   }
 
   static function runCore():Void {
@@ -429,9 +429,9 @@ class NativeKinematicsTests {
    * ProxQP). Needs `KK_MINK_PYTHON`: a Python with `mink` and `mujoco` (see mink_oracle.py); skipped otherwise.
    */
   static function testMinkOracle():Void {
-    var python = Sys.getEnv("KK_MINK_PYTHON");
+    var python = std.process.Environment.variable("KK_MINK_PYTHON");
     if (python == null || python == "" || !std.fs.Files.metadata(python).isOk()) {
-      Sys.println("mink oracle skipped: set KK_MINK_PYTHON to a Python with mink and mujoco");
+      println("mink oracle skipped: set KK_MINK_PYTHON to a Python with mink and mujoco");
       return;
     }
     // The script lives next to this suite; the working directory is wherever `haxeon run` started.
@@ -539,8 +539,8 @@ class NativeKinematicsTests {
       ]));
       std.fs.Files.createDirectory(dir).unwrap();
       std.fs.Files.writeText('$dir/request.json', std.json.Json.print(request)).unwrap();
-      var exit = Sys.command(python, [script, '$dir/request.json', '$dir/answer.json']);
-      check(exit == 0, 'the mink oracle ran for the ${c.name}');
+      var exit = new std.process.Command(python).args([script, '$dir/request.json', '$dir/answer.json']).status();
+      check(exit.isOk() && exit.unwrap().succeeded(), 'the mink oracle ran for the ${c.name}');
       var answer = std.json.Json.parse(std.fs.Files.readText('$dir/answer.json').unwrap()).unwrap().asObject();
       if (answer == null) throw "mink oracle answer must be a JSON object";
       var rawVelocity = answer.array("velocity");
@@ -555,7 +555,7 @@ class NativeKinematicsTests {
         worst = Math.max(worst, Math.abs(ours[i] - theirs[i]));
         size = Math.max(size, Math.abs(theirs[i]));
       }
-      Sys.println('mink oracle, ${c.name}: worst difference $worst rad/s (largest velocity $size)');
+      println('mink oracle, ${c.name}: worst difference $worst rad/s (largest velocity $size)');
       check(worst <= c.tolerance * Math.max(1.0, size), 'our step agrees with mink for the ${c.name}');
       if (c.orientation) poseDifferences.push(worst / size);
     }

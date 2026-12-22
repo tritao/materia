@@ -4,7 +4,7 @@ class SheetRouterCuttingChecks {
   static function check(v:Bool, s:String) {
     if (!v) throw s;
   }
-  static function main():Void run(Sys.args());
+  static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var c = SheetRouterCutting.cut("plywood-birch", 6, 6);
@@ -56,6 +56,6 @@ class SheetRouterCuttingChecks {
       acrylic: acrylic
     });
     if (args.length > 0) std.fs.Files.writeText(args[0], output + "\n").unwrap();
-    Sys.println(output);
+    println(output);
   }
 }

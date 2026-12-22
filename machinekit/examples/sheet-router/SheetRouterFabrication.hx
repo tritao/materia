@@ -2,7 +2,7 @@
 class SheetRouterFabrication {
   static function point(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   public static function main():Void {
-    var root = Sys.getEnv("SHEET_ROUTER_FABRICATION_OUTPUT");
+    var root = std.process.Environment.variable("SHEET_ROUTER_FABRICATION_OUTPUT");
     if (root == null) root = "build/sheet-router-work/sr6/native";
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
@@ -60,11 +60,11 @@ class SheetRouterFabrication {
       };
       std.fs.Files.writeText(report,
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
-      Sys.println('SR6 Y=$length: ' + members.length + ' prepared pieces, '
+      println('SR6 Y=$length: ' + members.length + ' prepared pieces, '
         + prep.joints.length + ' joints, ' + prep.seams.length + ' seams, ' + prep.failures.length + ' findings');
-      for (failure in prep.failures) Sys.println("SR6: " + failure);
-      Sys.println('SR6 service: ' + service.status);
-      for (failure in (cast service.errors:Array<String>)) Sys.println('SR6 service: ' + failure);
+      for (failure in prep.failures) println("SR6: " + failure);
+      println('SR6 service: ' + service.status);
+      for (failure in (cast service.errors:Array<String>)) println('SR6 service: ' + failure);
       prep.close();
     }
   }

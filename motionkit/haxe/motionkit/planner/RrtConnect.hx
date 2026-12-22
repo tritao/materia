@@ -38,7 +38,7 @@ class RrtConnect implements MotionPlanner {
   }
 
   public function plan(start:Array<Float>, goal:Array<Float>):MotionPlan {
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     checkSeconds = 0.0;
     edgeChecks = 0;
     var n = space.dimension();
@@ -86,9 +86,9 @@ class RrtConnect implements MotionPlanner {
         second.push(j);
       }
       edgeChecks += first.length;
-      var checking = Sys.time();
+      var checking = std.time.Clock.unixTime();
       var checked = space.edgesClear(edges, first.length);
-      checkSeconds += Sys.time() - checking;
+      checkSeconds += std.time.Clock.unixTime() - checking;
       var neighbours = [for (_ in vertices) new Array<Int>()];
       for (i in 0...checked.length) if (checked[i]) {
         neighbours[first[i]].push(second[i]);
@@ -192,16 +192,16 @@ class RrtConnect implements MotionPlanner {
       for (value in points[i]) edges.push(value);
     }
     edgeChecks += points.length - 1;
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var flags = space.edgesClear(edges, points.length - 1);
-    checkSeconds += Sys.time() - began;
+    checkSeconds += std.time.Clock.unixTime() - began;
     return flags;
   }
 
   function timed(check:Void->Null<String>):Null<String> {
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var result = check();
-    checkSeconds += Sys.time() - began;
+    checkSeconds += std.time.Clock.unixTime() - began;
     return result;
   }
 
@@ -230,9 +230,9 @@ class RrtConnect implements MotionPlanner {
         for (value in path[t[1]]) edges.push(value);
       }
       edgeChecks += tries.length;
-      var began = Sys.time();
+      var began = std.time.Clock.unixTime();
       var flags = space.edgesClear(edges, tries.length);
-      checkSeconds += Sys.time() - began;
+      checkSeconds += std.time.Clock.unixTime() - began;
       // Apply the first clear one (later ones may index a changed path).
       for (k in 0...tries.length) if (flags[k]) {
         var i = tries[k][0], j = tries[k][1];
@@ -256,9 +256,9 @@ class RrtConnect implements MotionPlanner {
         }
         edgeChecks += indices.length;
         remaining -= indices.length;
-        var began = Sys.time();
+        var began = std.time.Clock.unixTime();
         var flags = space.edgesClear(edges, indices.length);
-        checkSeconds += Sys.time() - began;
+        checkSeconds += std.time.Clock.unixTime() - began;
         var found = false;
         for (index in 0...indices.length) if (flags[index]) {
           next = indices[index];
@@ -279,7 +279,7 @@ class RrtConnect implements MotionPlanner {
     nodes,
     edgeChecks,
     checkSeconds,
-    Sys.time() - began);
+    std.time.Clock.unixTime() - began);
 
   function failed(why:String, iterations:Int, nodes:Int, began:Float):MotionPlan return new MotionPlan(null,
     why,
@@ -287,7 +287,7 @@ class RrtConnect implements MotionPlanner {
     nodes,
     edgeChecks,
     checkSeconds,
-    Sys.time() - began);
+    std.time.Clock.unixTime() - began);
 }
 
 /** A seeded generator (xorshift32), so plans repeat exactly. */

@@ -144,7 +144,7 @@ class ClockMappingTests {
     throws(() -> new ClockMapping("a", "b", Int64.ofInt(0), -1000000000.0, Int64.ofInt(0), Int64.ofInt(0), "test"),
       "positive rate");
 
-    Sys.println('RobotKit clock mapping tests passed ($assertions assertions)');
+    println('RobotKit clock mapping tests passed ($assertions assertions)');
     return assertions;
   }
 }

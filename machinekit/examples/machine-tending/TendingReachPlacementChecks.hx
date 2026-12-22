@@ -34,6 +34,6 @@ import materia.assembly.AssemblyFrames;
     require(nearby.length == original.length && nearby[0] == original[3],
       "nearest hint only moves an existing candidate");
     for (i in 0...3) require(nearby[i + 1] == original[i], "nearest hint preserves the other fallback candidates");
-    Sys.println("Tending placement hint checks passed (31 assertions)");
+    println("Tending placement hint checks passed (31 assertions)");
   }
 }

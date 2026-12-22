@@ -183,7 +183,7 @@ class RemoteRobot implements Robot {
       lastWireObservationOrdinal = value.ordinal;
       publishObservation(observation);
     } catch (error:Dynamic) {
-      Sys.println('RemoteRobot ${logicalId}: discarded malformed image detection: $error');
+      println('RemoteRobot ${logicalId}: discarded malformed image detection: $error');
     }
   }
 

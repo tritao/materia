@@ -80,7 +80,7 @@ class HobbingTests {
       new HobbingKeyframe(0.03, new HobbingAxes(40, 0, 0, 0, 2 * Math.PI, 0.2))
     ]);
     near(accelerating.timeAtMaster(1.5 * Math.PI), 0.02, 1e-15, "event timing follows varying master speed");
-    Sys.println('hobbing schedule: ${events.length} exact events, $between between ticks');
+    println('hobbing schedule: ${events.length} exact events, $between between ticks');
   }
 
   static function profileCase(gashes:Int, starts:Int = 1):ProfileResult {
@@ -93,7 +93,7 @@ class HobbingTests {
         starts == 1 ? -4 : -6,
         starts == 1 ? 4 : 6,
         0.00002);
-    var began = Sys.time(), passes = job.schedule(stock.grid);
+    var began = std.time.Clock.unixTime(), passes = job.schedule(stock.grid);
     for (pass in passes) sweep.cutPass(stock, job.axesAt, pass, 0.000005);
     var min = 1e100, max = -1e100, groups:Array<Array<FacetSample>> = [], previous = -1;
     var period = Std.int(gashes * spec.teeth / starts);
@@ -140,7 +140,7 @@ class HobbingTests {
     check(groups.length >= Math.floor(expectedSpan) && groups.length <= Math.ceil(expectedSpan) + 2,
       "facet count follows generating roll span, not gashes times starts");
     check(max > 0 && max - min > 0, "finite-gash scallops emerge from geometry");
-    Sys.println('profile: starts=$starts gashes=$gashes facets=${groups.length} normal_depth_mm=${max-min} curvature_ratio=$ratio time_s=${Sys.time()-began}');
+    println('profile: starts=$starts gashes=$gashes facets=${groups.length} normal_depth_mm=${max-min} curvature_ratio=$ratio time_s=${std.time.Clock.unixTime()-began}');
     sweep.dispose();
     stock.dispose();
     return {depth: max - min, facets: groups.length, oracleRatio: ratio};
@@ -162,7 +162,7 @@ class HobbingTests {
     var job = new IdealHobbingJob(spec,
       hob, 3000, 1.1),
       sweep = new HobbingSweep(hob, -8, 8, 0.00005),
-      began = Sys.time();
+      began = std.time.Clock.unixTime();
     var report = sweep.cut(stock, job.axesAt, job.schedule(stock.grid));
     near(stock.grid.radius(1), 30, 1e-12, "reference measuring circle");
     var maxError = 0.0, sum = 0.0;
@@ -174,7 +174,7 @@ class HobbingTests {
       near(width, spec.pitchToothThickness(), 0.0002, "reference tooth thickness within 0.2 micrometres");
     }
     check(report.refinement >= 1 && report.maxArcChange <= 0.00005, "sweep converges on all reference slice circles");
-    Sys.println('reference: teeth=${spec.teeth} mean_mm=${sum/spec.teeth} max_thickness_error_mm=$maxError convergence_mm=${report.maxArcChange} refinements=${report.refinement} poses=${report.poses} time_s=${Sys.time()-began}');
+    println('reference: teeth=${spec.teeth} mean_mm=${sum/spec.teeth} max_thickness_error_mm=$maxError convergence_mm=${report.maxArcChange} refinements=${report.refinement} poses=${report.poses} time_s=${std.time.Clock.unixTime()-began}');
     // Failure after an actual cutting pass must restore the incoming stock.
     var saved = stock.snapshot(), peer = RingStock.annulus(stock.grid);
     peer.restore(saved);
@@ -196,7 +196,7 @@ class HobbingTests {
     var job = new IdealHobbingJob(spec,
       hob, 3000, 3, 2, -2),
       sweep = new HobbingSweep(hob, -4, 4, 0.00005),
-      began = Sys.time();
+      began = std.time.Clock.unixTime();
     for (pass in job.schedule(stock.grid)) sweep.cutPass(stock, job.axesAt, pass, 0.0000125);
     var minimum = 1e100, maximum = -1e100;
     for (z in 0...stock.grid.axialCount) {
@@ -222,7 +222,7 @@ class HobbingTests {
     var oracle = job.feed * job.feed * Math.sin(spec.form.pressureAngle()) / (4 * hob.outsideDiameter);
     check((maximum - minimum) / oracle > 0.8 && (maximum - minimum) / oracle < 1.2,
       "feed marks agree with outside-diameter oracle");
-    Sys.println('feed: measured_depth_mm=${maximum-minimum} approximate_depth_mm=$oracle ratio=${(maximum-minimum)/oracle} time_s=${Sys.time()-began}');
+    println('feed: measured_depth_mm=${maximum-minimum} approximate_depth_mm=$oracle ratio=${(maximum-minimum)/oracle} time_s=${std.time.Clock.unixTime()-began}');
     sweep.dispose();
     stock.dispose();
   }
@@ -233,22 +233,22 @@ class HobbingTests {
       "doubling gashes reduces profile scallops about fourfold");
     check(fine.facets > coarse.facets && twoStart.facets < coarse.facets,
       "generating-cut density responds to gashes and starts");
-    Sys.println('HobbingTests: $assertions assertions passed');
+    println('HobbingTests: $assertions assertions passed');
   }
 
   /** The slow acceptance cases: the HB4 reference cut and the feed-marks comparison. */
   public static function reference():Void {
     referenceCase();
     feedCase();
-    Sys.println('HobbingTests reference: $assertions assertions passed');
+    println('HobbingTests reference: $assertions assertions passed');
   }
   public static function main():Void {
-    if (Sys.args().length == 0) {
+    if (std.process.Environment.arguments().length == 0) {
       run();
       reference();
       return;
     }
-    switch (Sys.args()[0]) {
+    switch (std.process.Environment.arguments()[0]) {
       case "schedule":
         scheduleChecks();
       case "profile":
@@ -262,6 +262,6 @@ class HobbingTests {
       case _:
         throw "unknown hobbing test case";
     }
-    Sys.println('HobbingTests: $assertions assertions passed');
+    println('HobbingTests: $assertions assertions passed');
   }
 }

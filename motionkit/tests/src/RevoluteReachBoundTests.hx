@@ -95,7 +95,7 @@ class RevoluteReachBoundTests {
     check(RevoluteReachBound.of(new KinematicGroup(simple, base.id, tool.id, tool.id)) == null,
       "moving work frame keeps unrestricted solver behavior");
     projectedPrefixes();
-    Sys.println('Revolute reach bound tests passed ($assertions assertions)');
+    println('Revolute reach bound tests passed ($assertions assertions)');
   }
 
   static function projectedPrefixes():Void {

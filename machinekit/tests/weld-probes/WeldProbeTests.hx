@@ -377,6 +377,6 @@ class WeldProbeTests {
       check(moved.faces[i].centre.subtract(work.faces[i].centre).length() < 1e-7,
         "Registration geometry remains in the nominal weldment reference frame");
     }
-    Sys.println('Weld probe CAD geometry: $checks assertions passed, $exposed exposed samples');
+    println('Weld probe CAD geometry: $checks assertions passed, $exposed exposed samples');
   }
 }

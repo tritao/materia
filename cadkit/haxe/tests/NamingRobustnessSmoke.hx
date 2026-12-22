@@ -233,7 +233,7 @@ class NamingRobustnessSmoke {
   // 6. A part built with the modeling layer: a plate with two radius-4 bores; a connector on the second bore.
   static function connectorCase(edit:String):Void {
     var row = 'part connector on bore B | $edit';
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var original = boredPlate(60, 0.75);
     var bore = find(original,
       CadKit.ShapeKind.Face,
@@ -254,7 +254,7 @@ class NamingRobustnessSmoke {
       detail = error.code;
     }
     edited.close();
-    record(row, outcome, detail, Sys.time() - started);
+    record(row, outcome, detail, std.time.Clock.unixTime() - started);
   }
 
   static function boredPlate(width:Float, fraction:Float):Shape {
@@ -321,10 +321,10 @@ class NamingRobustnessSmoke {
   /** Recompute after the edit and class what `reference` resolved to. */
   static function judgeReference(row:String,
       document:Document, reference:TopologyReference, oracle:Shape->Bool):Void {
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var failure = "";
     try document.recompute() catch (error:Dynamic) failure = Std.string(error);
-    var seconds = Sys.time() - started;
+    var seconds = std.time.Clock.unixTime() - started;
     if (reference.isResolved()) {
       var current = reference.currentShape();
       if (failure != "") record(row, WRONG, "resolved but recompute failed: " + failure, seconds);
@@ -366,7 +366,7 @@ class NamingRobustnessSmoke {
     var failures:Array<String> = [];
     var total = 0.0;
     for (outcome in outcomes) {
-      Sys.println('naming  ${pad(outcome.outcome, 9)} ${pad(Std.string(Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
+      println('naming  ${pad(outcome.outcome, 9)} ${pad(Std.string(Math.round(outcome.seconds * 1000)), 5)} ms  ${outcome.row}  (${outcome.detail})');
       var seen:Null<Int> = counts.get(outcome.outcome);
       var previous:Int = seen == null ? 0 : seen;
       counts.set(outcome.outcome, previous + 1);
@@ -375,7 +375,7 @@ class NamingRobustnessSmoke {
       if (expected == null) failures.push('${outcome.row}: no expected outcome (got ${outcome.outcome})');
       else if (expected != outcome.outcome) failures.push('${outcome.row}: expected $expected, got ${outcome.outcome}');
     }
-    Sys.println('naming  ${counts.get(CORRECT)} correct, ${counts.get(REPORTED)} reported, ${counts.get(WRONG)} wrong; '
+    println('naming  ${counts.get(CORRECT)} correct, ${counts.get(REPORTED)} reported, ${counts.get(WRONG)} wrong; '
       + '${Math.round(total * 1000)} ms in edited recomputes');
     if (failures.length > 0) throw "NamingRobustnessSmoke:\n  " + failures.join("\n  ");
   }

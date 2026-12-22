@@ -64,7 +64,7 @@ class PackedTimingBeltMeshTests {
           "repeated updates retain their backing buffers");
       }
     }
-    Sys.println("Packed timing belt mesh tests passed");
+    println("Packed timing belt mesh tests passed");
     return 0;
   }
 }

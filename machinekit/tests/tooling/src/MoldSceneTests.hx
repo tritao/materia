@@ -12,7 +12,7 @@ class MoldSceneTests {
     if (!value) throw message;
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--compact") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--compact") >= 0) {
       var capacity = new machinekit.milling.MillCapacityLayout();
       var frame = BenchMillFrame.create(capacity.frame, capacity.zLayout());
       CastingMoldPlanner.setGeometry(new machinekit.tooling.NativeCastingMoldKernel());
@@ -59,6 +59,6 @@ class MoldSceneTests {
           "Source map survives a second round trip");
       }
     }
-    Sys.println("MoldSceneTests: " + assertions + " assertions passed");
+    println("MoldSceneTests: " + assertions + " assertions passed");
   }
 }

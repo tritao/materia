@@ -56,6 +56,6 @@ class ToothDesignInputTests {
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine"), "pressure angle");
     rejects(() -> new StrainWaveInput("x", "involute", 0.3, 200, 202, 1, "cosine", Math.PI / 2), "pressure angle");
     rejects(() -> new StrainWaveInput("x", "double-circular-arc", 0.5, 100, 102, 1, "cosine", 0.35), "own flank");
-    Sys.println('ToothDesignInputTests: $assertions assertions passed');
+    println('ToothDesignInputTests: $assertions assertions passed');
   }
 }

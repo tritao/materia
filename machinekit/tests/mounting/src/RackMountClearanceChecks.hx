@@ -61,8 +61,8 @@ class RackMountClearanceChecks {
         }
         return total;
       }
-      Sys.println("Rack mount bounds prepared: " + members.length);
-      Sys.stdout().flush();
+      println("Rack mount bounds prepared: " + members.length);
+      _ = std.io.Stdio.stdout().flush();
       for (i in 0...members.length) for (j in i + 1...members.length) {
         var a = members[i], b = members[j];
         if (!chosen.exists(a.id) && !chosen.exists(b.id)) continue;
@@ -119,9 +119,9 @@ class RackMountClearanceChecks {
         intersections: rows
       }),
       "  ")).unwrap();
-    Sys.println('Rack mount zero-pose diagnostic '
+    println('Rack mount zero-pose diagnostic '
       + bed + ': ' + tested + ' native pairs, ' + rows.length + ' intersections');
-    Sys.stdout().flush();
+    _ = std.io.Stdio.stdout().flush();
     if (rows.length > 0 || gaps.length > 0) throw "Fixed mount solid/tolerance clearance failed; see zero-pose report";
   }
 }

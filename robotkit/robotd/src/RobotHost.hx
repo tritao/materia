@@ -35,11 +35,11 @@ class RobotHost {
       return null;
     }
     if (args.indexOf("--help") >= 0) {
-      Sys.println("Usage: robotd [--server [--once]] [--port=N] [--listen=IPv4] "
+      println("Usage: robotd [--server [--once]] [--port=N] [--listen=IPv4] "
         + "[--robot-id=N] [--multi-joint] [--behavior=oscillate] [--in-memory] "
         + "[--deployment=FILE] [--auth=FILE] [--camera-fixture] [--camera-fixture-stream] "
         + "[--bulk-budget-bytes=N] [--help]");
-      Sys.println("       robotd identify DEVICE_PATH BAUD   print the connected board's controller id");
+      println("       robotd identify DEVICE_PATH BAUD   print the connected board's controller id");
       return null;
     }
     var authorization:Null<robotkit.auth.RobotAuthorization> = null;
@@ -266,14 +266,14 @@ class RobotHost {
     runtime.submitPositions([0.5], 1);
     if (simulation == null) {
       runtime.start();
-      Sys.sleep(0.02);
+      std.time.Clock.sleep(0.02);
       runtime.stop();
     } else {
       simulation.step(std.Int64.ofInt(1));
     }
     var snapshot = runtime.snapshot();
     var endpoint = deployment != null ? "serial" : inMemory ? "in-memory" : "simkit";
-    Sys.println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
+    println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
       + 'native position=${snapshot.q.get(0)}');
     runtime.dispose();
     if (simulation != null) simulation.dispose();
@@ -286,7 +286,7 @@ class RobotHost {
     var baud = Std.parseInt(args[2]);
     if (baud == null || [115200, 230400,
       460800, 921600].indexOf(baud) < 0) throw "robotd: identify baud must be one of 115200, 230400, 460800, 921600";
-    Sys.println(robotkit.serial.SerialRuntimeEndpoint.identify(args[1], baud));
+    println(robotkit.serial.SerialRuntimeEndpoint.identify(args[1], baud));
   }
 
   function parsePort():Int {

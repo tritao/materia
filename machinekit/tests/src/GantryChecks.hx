@@ -231,7 +231,7 @@ class GantryChecks {
       "BOM includes the ISO-style tool flange");
     check(gantry.billOfMaterials().quantity(gantry.component("motorYLeft").bom.partNumber) == 4,
       "BOM includes all four motor occurrences");
-    Sys.println('gantry $drive: ${definition.definitions.length} definitions, ${definition.occurrences.length} occurrences; '
+    println('gantry $drive: ${definition.definitions.length} definitions, ${definition.occurrences.length} occurrences; '
       + summaries.join("; "));
   }
 }

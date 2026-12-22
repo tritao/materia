@@ -788,6 +788,6 @@ import materia.tooling.casting.MoldRegions;
     sideMaskAssembly(4);
     clampedSideReceiver();
     overlappingBridgeRows();
-    Sys.println('EpsAccessTests: $assertions assertions passed');
+    println('EpsAccessTests: $assertions assertions passed');
   }
 }

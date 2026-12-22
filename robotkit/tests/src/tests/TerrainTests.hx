@@ -17,7 +17,7 @@ class TerrainTests {
     testBucketSweepRemovesExpectedVolume();
     testBucketSweepClampsToDesignAndFootprint();
     testCellsAtGradeReported();
-    Sys.println('RobotKit terrain tests passed ($assertions assertions)');
+    println('RobotKit terrain tests passed ($assertions assertions)');
     return assertions;
   }
 

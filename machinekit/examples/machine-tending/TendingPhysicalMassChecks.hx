@@ -57,6 +57,6 @@ class TendingPhysicalMassChecks {
     };
     std.fs.Files.writeText("build/electric-mass-properties-checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    Sys.println(materia.project.CanonicalJson.write(report));
+    println(materia.project.CanonicalJson.write(report));
   }
 }

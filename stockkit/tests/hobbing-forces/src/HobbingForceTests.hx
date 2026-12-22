@@ -17,12 +17,13 @@ class HobbingForceTests {
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)),
     label);
   static function forceThreads():Int {
-    var raw = Sys.getEnv("HOBBER_FORCE_THREADS"), value = raw == null ? 4 : Std.parseInt(raw);
+    var raw = std.process.Environment.variable("HOBBER_FORCE_THREADS"), value = raw == null ? 4 : Std.parseInt(raw);
     if (value == null || value < 1 || value > 128) throw "HOBBER_FORCE_THREADS must be 1..128";
     return value;
   }
   static function forceTolerance():Float {
-    var raw = Sys.getEnv("HOBBER_FORCE_TOLERANCE_MM"), value = raw == null ? 0.00005 : Std.parseFloat(raw);
+    var raw = std.process.Environment.variable("HOBBER_FORCE_TOLERANCE_MM"),
+      value = raw == null ? 0.00005 : Std.parseFloat(raw);
     if (!Math.isFinite(value) || value <= 0) throw "invalid force sweep tolerance";
     return value;
   }
@@ -36,15 +37,17 @@ class HobbingForceTests {
     stock.setThreads(threads);
     var sweep = new HobbingSweep(hob, -10, 10, tolerance);
     var load = new HobbingForces(stock, spec.pitchRadius(), spec.form.pressureAngle(), 1);
-    var initial = RingStock.annulus(stock.grid), history = new HobbingForceHistory(), started = Sys.time();
+    var initial = RingStock.annulus(stock.grid),
+      history = new HobbingForceHistory(),
+      started = std.time.Clock.unixTime();
     try {
       var passes = job.schedule(stock.grid);
       for (pass in passes) {
         sweep.cutPass(stock, job.axesAt, pass, sweep.tolerance / 16);
         history.add(load.afterPass(pass, job.axesAt(pass.start), job.axesAt(pass.end), 16));
         if (full && load.passes % 100 == 0) {
-          Sys.println('REFERENCE_PROGRESS ${load.passes}/${passes.length} windows; Fc_peak=${load.maxTangential} N; Fr_peak=${load.maxRadial} N');
-          Sys.stdout().flush();
+          println('REFERENCE_PROGRESS ${load.passes}/${passes.length} windows; Fc_peak=${load.maxTangential} N; Fr_peak=${load.maxRadial} N');
+          _ = std.io.Stdio.stdout().flush();
         }
       }
       near(load.volume,
@@ -54,7 +57,7 @@ class HobbingForceTests {
       near(stats.radialMeanN,
         load.energy / (cam.rpm * 2 * Math.PI / 60 * 0.016 * job.duration) * Math.tan(spec.form.pressureAngle()),
         "radial time integral agrees with chip energy at constant cutting speed");
-      var historyPath = full ? Sys.getEnv("HOBBER_FORCE_HISTORY") : null;
+      var historyPath = full ? std.process.Environment.variable("HOBBER_FORCE_HISTORY") : null;
       if (full
         && historyPath == null) historyPath = "stockkit/tests/hobbing-forces/build/host/reference-force-passes.csv";
       var statsJson = Object(JsonObject.of([
@@ -77,7 +80,7 @@ class HobbingForceTests {
       ]));
       var report = Object(JsonObject.of([
         new JsonField("seconds", Number(job.duration)),
-        new JsonField("wallSeconds", Number(Sys.time() - started)),
+        new JsonField("wallSeconds", Number(std.time.Clock.unixTime() - started)),
         new JsonField("volumeMm3", Number(load.volume)),
         new JsonField("forceN", Number(load.maxTangential)),
         new JsonField("radialN", Number(load.maxRadial)),
@@ -117,8 +120,8 @@ class HobbingForceTests {
         history.writeCsv(historyPath);
         std.fs.Files.writeText(historyPath + ".json", reportJson).unwrap();
       }
-      Sys.println('REFERENCE_FORCE ' + reportJson);
-      Sys.stdout().flush();
+      println('REFERENCE_FORCE ' + reportJson);
+      _ = std.io.Stdio.stdout().flush();
       if (full) {
         check(load.maxTangential >= 10 && load.maxTangential < 100,
           "full reference overlapping-window loads in tens of N");
@@ -159,7 +162,7 @@ class HobbingForceTests {
         sweep.cutPass(stock, motion.axesAt, pass, sweep.tolerance / 16);
         loads.afterPass(pass, motion.axesAt(pass.start), motion.axesAt(pass.end), 16);
       }
-      Sys.println("QUICK_FORCE " + Json.print(Object(JsonObject.of([
+      println("QUICK_FORCE " + Json.print(Object(JsonObject.of([
         new JsonField("cycleSeconds", Number(motion.duration)),
         new JsonField("windows", Integer(Int64.ofInt(loads.passes))),
         new JsonField("threads", Integer(Int64.ofInt(threads))),
@@ -187,22 +190,22 @@ class HobbingForceTests {
     sweep.dispose();
     initial.dispose();
     stock.dispose();
-    Sys.println('Quick hobbing force cut: $checks checks passed');
+    println('Quick hobbing force cut: $checks checks passed');
   }
   public static function main():Void {
-    if (Sys.args().indexOf("threads") >= 0) {
+    if (std.process.Environment.arguments().indexOf("threads") >= 0) {
       ForceSpeedChecks.run(true);
       return;
     }
-    if (Sys.args().indexOf("speed") >= 0) {
+    if (std.process.Environment.arguments().indexOf("speed") >= 0) {
       ForceSpeedChecks.run();
       return;
     }
-    if (Sys.args().indexOf("quick") >= 0) {
+    if (std.process.Environment.arguments().indexOf("quick") >= 0) {
       quickCut();
       return;
     }
-    if (Sys.args().indexOf("reference") >= 0) {
+    if (std.process.Environment.arguments().indexOf("reference") >= 0) {
       referenceSweep(true);
       return;
     }
@@ -266,6 +269,6 @@ class HobbingForceTests {
     observer.dispose();
     stock.dispose();
     referenceSweep();
-    Sys.println('Hobbing forces: $checks assertions passed');
+    println('Hobbing forces: $checks assertions passed');
   }
 }

@@ -382,10 +382,12 @@ class CastingWallReview {
       for (axis in 0...3) if (Math.abs(Math.abs(normal[axis]) - 1) < 1e-9) planeByIndex.set(index,
         {face: face, box: faceBoxes[index], axis: axis, coordinate: coordinate[axis], normal: normal[axis]});
     }
-    if (Sys.getEnv("MATERIA_AGGREGATE_PROGRESS") == "1") Sys.println("Aggregate faces: " + faces.length);
+    if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_AGGREGATE_PROGRESS") #end) == "1")
+      println("Aggregate faces: " + faces.length);
     for (left in 0...faces.length) {
-      if (Sys.getEnv("MATERIA_AGGREGATE_PROGRESS") == "1" && left % 100
-        == 0) Sys.println("Aggregate face " + left + "/" + faces.length + "; gaps " + [for (_ in rows) 1].length);
+      if ((#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_AGGREGATE_PROGRESS") #end)
+        == "1" && left % 100
+        == 0) println("Aggregate face " + left + "/" + faces.length + "; gaps " + [for (_ in rows) 1].length);
       for (right in left + 1...faces.length) {
         if (separation(faceBoxes[left], faceBoxes[right]) >= maximum - EPS) continue;
         // Coincident endpoints prove zero face distance. Such pairs never enter

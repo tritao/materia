@@ -121,7 +121,7 @@ class JointCurveClearance implements JointPathClearanceProof {
         world.auditDisplacement(q, actual, [for (value in tolerance) 1.01 * value], envelope));
       samples++;
     }
-    Sys.println("PROCESS_PATH_CLEARANCE_AUDIT "
+    println("PROCESS_PATH_CLEARANCE_AUDIT "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples))),
         new std.json.JsonField("maximumJointError", std.json.JsonValue.Number(worstError)),

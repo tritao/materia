@@ -53,7 +53,7 @@ class ZppComponent extends MachineComponent {
 
   }
   public static function directory():String {
-    var overridePath = Sys.getEnv("MATERIA_ZPP_ROOT");
+    var overridePath = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_ZPP_ROOT") #end);
     if (overridePath != null && overridePath != "") return overridePath;
     return machinekit.catalog.RepositoryRoot.path("build/suppliers/zppcnc");
   }

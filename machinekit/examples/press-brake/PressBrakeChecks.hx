@@ -29,11 +29,11 @@ class PressBrakeChecks {
       if (materia.assembly.AssemblyDefinitionCodec.encode(definition)
         != before) throw "Setup review changed the engineering press";
     }
-    Sys.println("Press setup presentation: both axis configurations validated without engineering edits");
+    println("Press setup presentation: both axis configurations validated without engineering edits");
   }
   public static function run():Void {
     presentationChecks();
-    if (Sys.args().indexOf("--presentation-only") >= 0) return;
+    if (std.process.Environment.arguments().indexOf("--presentation-only") >= 0) return;
     BendSetupChecks.run();
     BendRegistrationChecks.run();
     SingleBendSetupChecks.run();

@@ -32,7 +32,7 @@ class KinematicsKitTests {
       {name: "KinematicsKitTests", run: runCore},
       {name: "StepLimitTests", run: StepLimitTests.main}
     ]);
-    if (everything) Sys.println('KinematicsKit tests passed ($assertions assertions)');
+    if (everything) println('KinematicsKit tests passed ($assertions assertions)');
   }
 
   static function runCore():Void {

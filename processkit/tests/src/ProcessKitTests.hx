@@ -22,20 +22,20 @@ class ProcessKitTests {
   static var assertions = 0;
 
   public static function main():Void {
-    if (Sys.getEnv("PROCESSKIT_ONLY") == "planning") {
+    if (std.process.Environment.variable("PROCESSKIT_ONLY") == "planning") {
       WelderProcessTests.run();
       WeldPlanningTests.run();
       ProcessRateScheduleTests.run();
       return;
     }
-    if (Sys.getEnv("PROCESSKIT_ONLY") == "process") {
+    if (std.process.Environment.variable("PROCESSKIT_ONLY") == "process") {
       observedOwnerRecovery();
       paintFaultRecovery();
       dispenseAdapt();
       rejectOverride();
       pauseOverride();
       WelderProcessTests.run();
-      Sys.println('Process lifecycle tests passed ($assertions assertions)');
+      println('Process lifecycle tests passed ($assertions assertions)');
       return;
     }
     var everything = Shards.run([{name: "ProcessKitCore",
@@ -89,7 +89,7 @@ class ProcessKitTests {
       {name: "WeldPlanningMain", run: WeldPlanningMain.main},
       {name: "WeldRunTests", run: WeldRunTests.main},
       {name: "WeldStationTests", run: WeldStationTests.main}]);
-    if (everything) Sys.println('ProcessKit tests passed ($assertions assertions)');
+    if (everything) println('ProcessKit tests passed ($assertions assertions)');
   }
 
   static function observedOwnerRecovery():Void {

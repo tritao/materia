@@ -34,6 +34,6 @@ class MillVisualDetailChecks {
     removed.close();
     probe.close();
     holder.close();
-    Sys.println('Mill visual details: $checks checks passed');
+    println('Mill visual details: $checks checks passed');
   }
 }

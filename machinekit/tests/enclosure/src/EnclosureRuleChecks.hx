@@ -86,6 +86,6 @@ class EnclosureRuleChecks {
     if (EnclosureRules.check([], needs)[0].rule != "chamber-control") throw "Chamber control omitted";
     needs.process = Press;
     if (EnclosureRules.check([], needs)[0].rule != "boundary-guard") throw "Press boundary guard omitted";
-    Sys.println("Enclosure zone/process rules passed");
+    println("Enclosure zone/process rules passed");
   }
 }

@@ -85,8 +85,8 @@ class AggregateSourceChecks {
         }
       }
     }
-    Sys.println("Aggregate service interfaces: " + assertions + " assertions passed");
-    if (Sys.args().indexOf("--interfaces-only") >= 0) return;
+    println("Aggregate service interfaces: " + assertions + " assertions passed");
+    if (std.process.Environment.arguments().indexOf("--interfaces-only") >= 0) return;
     for (kind in [MillMoldSetup.MillMoldCasting.Base, MillMoldSetup.MillMoldCasting.Column]) {
       var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, kind);
       var plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, kind));
@@ -96,10 +96,10 @@ class AggregateSourceChecks {
       machinekit.tooling.ToolingFiles.directory(dir);
       machinekit.tooling.ToolingProcessExport.writeAggregate(plan, report, dir);
       for (group in report.groups) if (group.status
-        == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) Sys.println("AGGREGATE FAIL "
+        == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail) println("AGGREGATE FAIL "
         + group.kind + " " + group.featurePair.join(" / ") + ": " + group.minimumMeasuredMm + " < " + group.requiredMm);
       check(report.failures.length == 0, "Aggregate source gate: " + document.input.id + "; see " + dir);
     }
-    Sys.println("AggregateSourceChecks: " + assertions + " assertions passed");
+    println("AggregateSourceChecks: " + assertions + " assertions passed");
   }
 }

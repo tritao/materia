@@ -14,7 +14,7 @@ import std.Int64;
 class PassiveJointRuntimeTests {
   public static function main():Void {
     var total = run(0);
-    Sys.println('Passive joint runtime tests passed ($total assertions)');
+    println('Passive joint runtime tests passed ($total assertions)');
   }
   public static function run(backend:Int):Int {
     var assertions = 0;

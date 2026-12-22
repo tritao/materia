@@ -16,11 +16,11 @@ class UniversalSweepTests {
    * Another character with shorter arms may refuse a low shelf, saying the part is beyond its hold: that is listed, not failed.
    */
   public static function run(?named:String):Void {
-    var envCharacter = Sys.getEnv("HUMANKIT_CHARACTER");
+    var envCharacter = std.process.Environment.variable("HUMANKIT_CHARACTER");
     var character = named != null ? named : envCharacter != null ? envCharacter : library;
     var mayRefuse = character != library;
     var refused:Array<String> = [];
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var failures:Array<String> = [], report:Array<String> = [], runs = 0;
     var tilt = 0.0,
       footJerk = 0.0,
@@ -93,17 +93,17 @@ class UniversalSweepTests {
       floor = Math.max(floor, gate.naturalness.floorPenetration);
       footJerk = Math.max(footJerk, gate.naturalness.maxFootJerk);
       tilt = Math.max(tilt, gate.naturalness.maxFootTilt);
-      if (gate.naturalness.maxSlide > 0.055) Sys.println('SLIDE $label: ${gate.slideReport()}');
+      if (gate.naturalness.maxSlide > 0.055) println('SLIDE $label: ${gate.slideReport()}');
       var worst = gate.worst();
       report.push('$label clearance ${Math.round(gate.clearance * 100) / 100} lean ${Math.round(gate.lean * 100) / 100} crouch ${Math.round(deepest * 100) / 100} kneel ${Math.round(kneeled * 100) / 100} hinge ${Math.round(hinged * 100) / 100} turn ${Math.round(worst.turn * 100) / 100} speed ${Math.round(worst.speed * 100) / 100}');
       runs++;
     }
-    Sys.println(report.join("\n"));
+    println(report.join("\n"));
     if (failures.length > 0) throw "Universal sweep failures:\n" + failures.join("\n");
-    Sys.println('universal sweep took ${Math.round((Sys.time() - began) * 10) / 10} s for $runs jobs');
-    Sys.println('universal sweep naturalness (worst of $runs): slide ${Math.round(skate * 100) / 100} m, support margin ${Math.round(margin * 100) / 100} m, floor ${Math.round(floor * 100) / 100} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} foot ${Math.round(footJerk)} m/s3, foot tilt ${Math.round(tilt)} deg');
-    for (line in refused) Sys.println('REFUSED $line');
-    Sys.println('universal sweep ($character): $runs layouts within the gates' + (refused.length
+    println('universal sweep took ${Math.round((std.time.Clock.unixTime() - began) * 10) / 10} s for $runs jobs');
+    println('universal sweep naturalness (worst of $runs): slide ${Math.round(skate * 100) / 100} m, support margin ${Math.round(margin * 100) / 100} m, floor ${Math.round(floor * 100) / 100} m, jerk pelvis ${Math.round(pelvisJerk)} wrist ${Math.round(wristJerk)} foot ${Math.round(footJerk)} m/s3, foot tilt ${Math.round(tilt)} deg');
+    for (line in refused) println('REFUSED $line');
+    println('universal sweep ($character): $runs layouts within the gates' + (refused.length
       > 0 ? ', ${refused.length} out of reach' : ""));
   }
 }

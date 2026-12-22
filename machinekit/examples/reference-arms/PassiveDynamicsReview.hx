@@ -88,9 +88,9 @@ class PassiveDynamicsReview {
         failure: failure,
         samples: samples
       });
-      Sys.println(test.id
+      println(test.id
         + ": early max=" + earlyMaximum + " rad/s; late max=" + lateMaximum + " rad/s; failure=" + failure);
-      Sys.stdout().flush();
+      _ = std.io.Stdio.stdout().flush();
     }
     var directory = root + "/passive-dynamics";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
@@ -100,7 +100,7 @@ class PassiveDynamicsReview {
         sourceSha256: digest(path),
         producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes
           .ofString(std.fs.Files.readText(root + "/../PassiveDynamicsReview.hx").unwrap())).toHex(),
-        nativeModuleSha256: digest(Sys.programPath()),
+        nativeModuleSha256: digest(std.process.Environment.programPath().toString()),
         cases: reports
       }),
       "  ")).unwrap();

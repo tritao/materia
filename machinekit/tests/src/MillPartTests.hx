@@ -87,7 +87,7 @@ class MillPartTests {
       near(casting.connector("top").frame.z, casting.height, "Casting top frame");
       var rebuiltCasting = casting.componentType().create(casting.values());
       near(rebuiltCasting.massProperties().mass, mass.mass, "Rebuilt casting mass");
-      Sys.println('mill casting ${kind}: ${mass.mass} kg');
+      println('mill casting ${kind}: ${mass.mass} kg');
     }
     for (watts in [400, 750]) {
       var motor = ServoMotor.model('GENERIC-SERVO-${watts}W');

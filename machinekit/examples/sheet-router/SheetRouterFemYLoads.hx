@@ -10,7 +10,7 @@ import machinekit.motion.ServoMotor;
 /** Feed eccentric FE branch reactions back through the same SR4 drive/tooth screen. */
 class SheetRouterFemYLoads {
   public static function main():Void {
-    var folder = Sys.getEnv("SHEET_ROUTER_FEM_OUTPUT");
+    var folder = std.process.Environment.variable("SHEET_ROUTER_FEM_OUTPUT");
     if (folder == null) folder = "build/sheet-router-sr6";
     var loads:Array<Dynamic> =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/y-loads.json").unwrap());
@@ -65,7 +65,7 @@ class SheetRouterFemYLoads {
         preloadN: preload.preload(),
         failures: failures
       });
-      Sys.println("SR5 eccentric Y=" + length + " reserved force=" + demand.peakForcePerMotorN
+      println("SR5 eccentric Y=" + length + " reserved force=" + demand.peakForcePerMotorN
         * input.reserve + " N; contact=" + tooth.contactMPa + " MPa; failures="
         + materia.project.CanonicalJson.write(failures));
     }

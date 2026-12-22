@@ -57,6 +57,6 @@ class MillFemChecks {
       near(edge.joint("xyStage/y"), 80, "direction sampling restores Y");
       near(edge.joint("zAxis/z"), height, "direction sampling restores Z");
     }
-    Sys.println('Mill FEM datum checks: $assertions assertions');
+    println('Mill FEM datum checks: $assertions assertions');
   }
 }

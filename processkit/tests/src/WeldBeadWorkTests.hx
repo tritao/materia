@@ -54,6 +54,6 @@ class WeldBeadWorkTests {
     bead.reset();
     check(work.distance(0.0095, -0.0145, 0.0325) == Math.POSITIVE_INFINITY, "reset clears cached geometry");
     check(work.vertices(5).length == 0, "reset clears clearance vertices too");
-    Sys.println('Weld bead work tests passed: $checks assertions');
+    println('Weld bead work tests passed: $checks assertions');
   }
 }

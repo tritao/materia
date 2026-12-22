@@ -267,7 +267,7 @@ class CncRouterChecks {
     var motors = [for (entry in router.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
     if (motors.length != 4) throw 'CNC router should have four stepper motors, got $motors';
     var mass = router.massProperties().mass;
-    Sys.println('cnc router: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
+    println('cnc router: ${scene.parts.length} definitions, ${definition.occurrences.length} occurrences, '
       + '${bom.length} BOM lines, ${Math.round(mass * 10) / 10} kg');
     checkXHomeClearance(router);
     runBelts();
@@ -453,7 +453,7 @@ class CncRouterChecks {
       ["xPlate", "beltBracketX", "blockXUpper", "blockXLower"],
       ["pulleyX", "idlerX", "motorX", "motorPlateX", "idlerPlateX"]);
     checkXHomeClearance(router);
-    Sys.println('cnc router belts: ${report.join("; ")}');
+    println('cnc router belts: ${report.join("; ")}');
   }
 
   static function beltDrive(router:CncRouter,

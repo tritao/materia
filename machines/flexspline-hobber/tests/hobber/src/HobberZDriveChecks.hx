@@ -126,8 +126,8 @@ class HobberZDriveChecks {
         m.column.body.castingFeatures())) materia.casting.BoxAlgebra.limits(b)],
       scope: "Geometry, mechanical travel and thread sign only; structural stiffness and brake performance unqualified."
     };
-    var output = Sys.getEnv("HOBBER_Z_DRIVE_EVIDENCE");
+    var output = std.process.Environment.variable("HOBBER_Z_DRIVE_EVIDENCE");
     if (output != null) std.fs.Files.writeText(output, materia.project.CanonicalJson.write(report)).unwrap();
-    Sys.println("HOBBER_Z_DRIVE_PASS " + materia.project.CanonicalJson.write(report));
+    println("HOBBER_Z_DRIVE_PASS " + materia.project.CanonicalJson.write(report));
   }
 }

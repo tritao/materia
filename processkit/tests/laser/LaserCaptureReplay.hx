@@ -48,9 +48,9 @@ class LaserCaptureReplay {
     }];
 
   static function main():Int {
-    if (Sys.args().length != 1 && Sys.args().length != 2)
+    if (std.process.Environment.arguments().length != 1 && std.process.Environment.arguments().length != 2)
       throw "Supply a recorded CAD laser capture and optional requested leg in metres";
-    var data = reqObject(Json.parse(Files.readText(Sys.args()[0]).unwrap()).unwrap(), "root");
+    var data = reqObject(Json.parse(Files.readText(std.process.Environment.arguments()[0]).unwrap()).unwrap(), "root");
     if (reqString(data, "format") != "materia.laser-diagnostic" || reqNumber(data, "version") != 1)
       throw "Unsupported laser diagnostic format";
     var values = [for (entry in reqList(data.field("points"), "points"))[for (coord in reqList(entry, "point")) {
@@ -80,7 +80,7 @@ class LaserCaptureReplay {
         > 1e-12)
         throw "Recorded depth does not reproduce the rejected profile";
     }
-    Sys.println('Raw depth reproduces ${reconstructed.length} measured stripe points');
+    println('Raw depth reproduces ${reconstructed.length} measured stripe points');
     var profile = new LaserProfile("replay", sequence, captureTime, deliveryTime, clock,
       [for (value in values) point(value)]);
     var segments = reqList(data.field("segments"), "segments");
@@ -88,11 +88,12 @@ class LaserCaptureReplay {
     var start = reqFloats(segment, "start"), stop = reqFloats(segment, "stop");
     var a = reqFloats(segment, "faceA"), b = reqFloats(segment, "faceB");
     var nominal = vector(start), tangent = vector(stop).sub(nominal).normalized();
-    var limits = Sys.args().length == 2
-      ? processkit.perception.LaserSeamEstimator.LaserSeamLimits.forFillet(Std.parseFloat(Sys.args()[1])) : null;
+    var limits = std.process.Environment.arguments().length == 2
+      ? processkit.perception.LaserSeamEstimator.LaserSeamLimits
+      .forFillet(Std.parseFloat(std.process.Environment.arguments()[1])) : null;
     var result = new LaserSeamEstimator(limits).estimate(profile, calibration, camera, nominal, tangent, vector(a),
       vector(b));
-    Sys.println('Recorded CAD capture: correction ${result.correction.norm() * 1000} mm, residual ${result.maxResidualMeters * 1000} mm');
+    println('Recorded CAD capture: correction ${result.correction.norm() * 1000} mm, residual ${result.maxResidualMeters * 1000} mm');
     return 0;
   }
 }

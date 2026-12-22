@@ -49,7 +49,7 @@ class ExcavatorTests {
     testDigTrenchScenario();
     testGradeRegionScenario();
     testDumpAtMovesToTarget();
-    Sys.println('RobotKit excavator tests passed ($assertions assertions)');
+    println('RobotKit excavator tests passed ($assertions assertions)');
     return assertions;
   }
 
@@ -292,7 +292,7 @@ class ExcavatorTests {
       status = runner.update(snapshot, 0.02);
       if (dig.cyclesCompleted != lastCyclesReported) {
         lastCyclesReported = dig.cyclesCompleted;
-        Sys.println('M12 trench dig cycle $lastCyclesReported: remainingDepthError=${dig.remainingDepthError()} totalRemovedVolume=${dig.totalRemovedVolume}');
+        println('M12 trench dig cycle $lastCyclesReported: remainingDepthError=${dig.remainingDepthError()} totalRemovedVolume=${dig.totalRemovedVolume}');
       }
       steps++;
     }
@@ -324,7 +324,7 @@ class ExcavatorTests {
     }
     check(!belowDesign, "DigTrench does not cut below the design surface beyond grade tolerance");
     check(!outsideFootprint, "DigTrench does not lower vertices outside the footprint plus half a cell");
-    Sys.println('M12 trench scenario: cycles=${dig.cyclesCompleted} finalDepthError=${dig.remainingDepthError()} removedVolume=${dig.totalRemovedVolume}');
+    println('M12 trench scenario: cycles=${dig.cyclesCompleted} finalDepthError=${dig.remainingDepthError()} removedVolume=${dig.totalRemovedVolume}');
     simulationHarness.dispose();
   }
 

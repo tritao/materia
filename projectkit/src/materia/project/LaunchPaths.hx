@@ -13,8 +13,8 @@ class LaunchPaths {
 
   /** The directory the user started the program from. */
   public static function invokedFrom():String {
-    var value = Sys.getEnv(variable);
-    return value != null && value != "" ? value : Sys.getCwd();
+    var value = (#if wasm (null:Null<String>) #else std.process.Environment.variable(variable) #end);
+    return value != null && value != "" ? value : std.fs.Files.workingDirectory().toString();
   }
 
   /** Lexically normalizes `path`, collapsing `.` and `..` segments without touching the filesystem. */

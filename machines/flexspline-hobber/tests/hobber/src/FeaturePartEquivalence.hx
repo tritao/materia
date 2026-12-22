@@ -229,27 +229,27 @@ class FeaturePartEquivalence {
   }
 
   public static function main():Void {
-    var args = Sys.args(), write = args.indexOf("--write");
-    var started = Sys.time();
+    var args = std.process.Environment.arguments(), write = args.indexOf("--write");
+    var started = std.time.Clock.unixTime();
     var machine = new FlexsplineHobber();
-    var built = Sys.time();
+    var built = std.time.Clock.unixTime();
     var actual = snapshot(machine);
     checkRecorded(machine);
-    var done = Sys.time();
+    var done = std.time.Clock.unixTime();
     var parts = actual.filter(l -> l.startsWith("part\t")).length;
-    Sys.println('Snapshot: ${actual.length} records, $parts designed parts; build ${Math.round((built - started) * 10) / 10} s, '
+    println('Snapshot: ${actual.length} records, $parts designed parts; build ${Math.round((built - started) * 10) / 10} s, '
       + 'snapshot ${Math.round((done - built) * 10) / 10} s');
     if (write >= 0) {
       var path = write + 1 < args.length ? args[write + 1] : fixture();
       std.fs.Files.writeText(path, actual.join("\n") + "\n").unwrap();
-      Sys.println('Wrote $path');
+      println('Wrote $path');
       return;
     }
     var expected = [for (l in std.fs.Files.readText(fixture()).unwrap().split("\n")) if (l != "") l];
     var result = compare(expected, actual);
-    for (note in result.notes) Sys.println('note: $note');
-    for (failure in result.failures) Sys.println('FAIL: $failure');
+    for (note in result.notes) println('note: $note');
+    for (failure in result.failures) println('FAIL: $failure');
     if (result.failures.length > 0) throw '${result.failures.length} feature-part equivalence differences';
-    Sys.println('Feature-part equivalence: ${expected.length} records match (${result.notes.length} topology notes)');
+    println('Feature-part equivalence: ${expected.length} records match (${result.notes.length} topology notes)');
   }
 }

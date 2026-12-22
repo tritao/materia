@@ -4,6 +4,6 @@ class ToolpathScenarioTests {
     tests.testCncProgramBinding();
     tests.testPhysicalAssemblyCncBinding();
     tests.testVirtualCncProgram();
-    Sys.println('Toolpath scenarios passed (${MotionKitTestSupport.assertions} assertions)');
+    println('Toolpath scenarios passed (${MotionKitTestSupport.assertions} assertions)');
   }
 }

@@ -117,6 +117,6 @@ class ProposalReplanTests {
       "removing an accepted lifting connection restores the design request");
     check(ToolingCodec.canonical(initial) == before,
       "review and explicit acceptance leave the original revision intact");
-    Sys.println("ProposalReplanTests: " + assertions + " assertions passed");
+    println("ProposalReplanTests: " + assertions + " assertions passed");
   }
 }

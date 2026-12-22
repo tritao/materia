@@ -130,7 +130,7 @@ class HobberAssemblyTooling {
         count++;
       }
     }
-    Sys.println('Assembly tooling: ${rows().length} separate BOM rows; $count checked step references; all prices ASSUMED EUR.');
+    println('Assembly tooling: ${rows().length} separate BOM rows; $count checked step references; all prices ASSUMED EUR.');
     return count;
   }
   static function csv(value:String):String return '"' + value.split('"').join('""') + '"';

@@ -32,7 +32,7 @@ class GripperIntegrityTests {
     original.close();
     restored.close();
     if (difference > 1e-6) throw "Saved wide-opening carriage loses its supporting guide tongue";
-    Sys.println("Gripper integrity: supported single, dual, tending and mixed-size tools clear sampled jaw travel");
+    println("Gripper integrity: supported single, dual, tending and mixed-size tools clear sampled jaw travel");
   }
 
   static function checkTool(tool:ArmTool, label:String):Void {
@@ -75,7 +75,7 @@ class GripperIntegrityTests {
       if (maxX - minX > dual.envelopeWidthMm + 1e-5 || maxY - minY
         > dual.envelopeDepthMm + 1e-5) throw '$label: installed geometry exceeds the advertised tool envelope';
     }
-    Sys.println('$label: ${report.statesChecked} integrity states passed');
+    println('$label: ${report.statesChecked} integrity states passed');
   }
 
   static function checkPorts(effector:EndEffector, label:String):Void {

@@ -36,20 +36,20 @@ class SheetRouterAxesTests {
           id: member.id, designation: member.component.designation, key: member.component.geometryKey(Preview)
         }]
       });
-      Sys.println('SR2 baseline ' + entry.name + ' ' + digest);
+      println('SR2 baseline ' + entry.name + ' ' + digest);
       check(digest == expected[index++], entry.name + ' baseline geometry and definition changed');
     }
   }
   public static function main():Void {
-    if (Sys.args().indexOf("--legacy") >= 0) {
+    if (std.process.Environment.arguments().indexOf("--legacy") >= 0) {
       GantryChecks.run();
       CncRouterPreview.CncRouterChecks.run();
-      Sys.println("SR2 existing gantry and router checks passed");
+      println("SR2 existing gantry and router checks passed");
       return;
     }
     baseline();
     newAxes();
-    Sys.println('Sheet router SR2 axes: ' + assertions + ' assertions passed');
+    println('Sheet router SR2 axes: ' + assertions + ' assertions passed');
   }
   static function newAxes():Void {
     assertions += SheetRouterNewAxesChecks.run();

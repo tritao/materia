@@ -33,8 +33,8 @@ class OutboundSchedulerIntegration {
     var client = TransportInterop.connect("127.0.0.1", port + 1);
     var failure:Dynamic = null;
     try {
-      var deadline = Sys.time() + 5.0;
-      while (accepted == null && Sys.time() < deadline) {
+      var deadline = std.time.Clock.unixTime() + 5.0;
+      while (accepted == null && std.time.Clock.unixTime() < deadline) {
         if (!runtime.events.poll()) runtime.events.wait(0.01);
       }
       var server = accepted;
@@ -85,8 +85,8 @@ class OutboundSchedulerIntegration {
         "paced", Int64.ofInt(2), Int64.ofInt(1000000000))) throw "next paced frame was rejected";
       scheduler.offer(OutboundFamily.Camera, "paced", Int64.ofInt(2), frame("paced2"));
       if (!scheduler.flush(1)) throw "rate-limited flush failed";
-      var quietUntil = Sys.time() + 0.1;
-      while (Sys.time() < quietUntil) {
+      var quietUntil = std.time.Clock.unixTime() + 0.1;
+      while (std.time.Clock.unixTime() < quietUntil) {
         if (TransportInterop.receive(client.borrow()).length
           > 0) throw "per-key rate limit delivered frames too quickly";
         runtime.events.wait(0.01);
@@ -138,7 +138,7 @@ class OutboundSchedulerIntegration {
       TransportInterop.send(server, new RobotFrame(RobotMessageType.RobotState, Bytes.ofString("essential")).encode());
       if (receiveOne(client.borrow(),
         stream, runtime) != "essential") throw "essential frame was blocked by over-budget bulk traffic";
-      Sys.println("robotd outbound scheduler latest-wins and fairness passed");
+      println("robotd outbound scheduler latest-wins and fairness passed");
     } catch (error:Dynamic) failure = error;
     subscription.dispose();
     client.close();
@@ -154,8 +154,8 @@ class OutboundSchedulerIntegration {
   }
 
   static function receiveOne(client:TransportHandle, stream:RobotFrameStream, runtime:Runtime):String {
-    var deadline = Sys.time() + 5.0;
-    while (Sys.time() < deadline) {
+    var deadline = std.time.Clock.unixTime() + 5.0;
+    while (std.time.Clock.unixTime() < deadline) {
       var bytes = TransportInterop.receive(client);
       if (bytes.length > 0) {
         var frames = stream.push(bytes);

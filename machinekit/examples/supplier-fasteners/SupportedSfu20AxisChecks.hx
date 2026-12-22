@@ -27,7 +27,7 @@ class SupportedSfu20AxisChecks {
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT"), output = root + "/build/suppliers/sfu20-axis/";
+    var root = std.process.Environment.variable("MATERIA_ROOT"), output = root + "/build/suppliers/sfu20-axis/";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     rejects(() -> new Sfu20AxisLayout(500), "Reject carriage beyond rail");
     rejects(() -> new Sfu20AxisLayout(300, 400), "Reject rail/support overlap");
@@ -85,7 +85,7 @@ class SupportedSfu20AxisChecks {
       check(p.valid() && p.volume() > 0, "Valid component " + entry.id);
     }
     cache.close();
-    Sys.println("SFU20 seats, hardware and saved assembly checked; sweeping all component pairs");
+    println("SFU20 seats, hardware and saved assembly checked; sweeping all component pairs");
     var clearances = axis.installationClearances();
     var conflicts = [for (row in clearances) if (row.intersectionMm3 > 0.001) row];
     std.fs.Files.writeText(output + "clearances.json",

@@ -1588,7 +1588,7 @@ class Document implements Observable {
 
   public function recompute():Void {
     ensureOpen();
-    var started = Sys.time();
+    var started = std.time.Clock.unixTime();
     var context = new EvaluationContext(this);
     var order:Array<Feature>;
     try {
@@ -1706,7 +1706,7 @@ class Document implements Observable {
 
   private function recordRecomputeMetrics(started:Float, evaluated:Int, context:EvaluationContext):Void {
     recomputeAttemptCount++;
-    lastRecomputeSeconds = Math.max(0, Sys.time() - started);
+    lastRecomputeSeconds = Math.max(0, std.time.Clock.unixTime() - started);
     lastRecomputeFeatureCount = evaluated;
     lastSketchSolveSeconds = context.sketchSolveSeconds;
     lastSketchSolveCount = context.sketchSolveCount;

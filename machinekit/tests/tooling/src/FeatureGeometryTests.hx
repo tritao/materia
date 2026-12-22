@@ -159,6 +159,6 @@ class FeatureGeometryTests {
     panel.close();
     fillGeometry();
     FillGeometryNativeTests.run();
-    Sys.println('FeatureGeometryTests: $assertions assertions passed');
+    println('FeatureGeometryTests: $assertions assertions passed');
   }
 }

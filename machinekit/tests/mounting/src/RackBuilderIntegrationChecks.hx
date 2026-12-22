@@ -49,7 +49,7 @@ class RackBuilderIntegrationChecks {
       state.forwardKinematics();
       near(state.worldPose("flange").x - flange.x, 50, "tool follows X travel");
       near(state.worldPose("rackX").x, rackX.x, "X rack stays on its supporting beam");
-      Sys.println("Required-mount gantry X/Y/Z integration passes; dual Y=" + dual);
+      println("Required-mount gantry X/Y/Z integration passes; dual Y=" + dual);
     }
     var track = new LinearTrack(3000, 300);
     track.check().throwIfErrors();
@@ -64,6 +64,6 @@ class RackBuilderIntegrationChecks {
       near(state.worldPose("carriage").x, q, "track carriage follows its axis");
       near(state.joint("pinion-turn"), q * 0.05, "track shaft rolls on its supported rack");
     }
-    Sys.println("RackBuilderIntegrationChecks: " + assertions + " assertions pass");
+    println("RackBuilderIntegrationChecks: " + assertions + " assertions pass");
   }
 }

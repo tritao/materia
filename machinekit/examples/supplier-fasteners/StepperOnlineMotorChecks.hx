@@ -21,7 +21,7 @@ class StepperOnlineMotorChecks {
     return v;
   }
   public static function main():Void {
-    var root = Sys.getEnv("MATERIA_ROOT");
+    var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";
     var bytes = std.fs.Files.read(path).unwrap(), sha = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
@@ -140,6 +140,6 @@ class StepperOnlineMotorChecks {
       "  ")).unwrap();
     generated.close();
     reference.close();
-    Sys.println("StepperOnline motor checks passed: " + checks);
+    println("StepperOnline motor checks passed: " + checks);
   }
 }

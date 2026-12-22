@@ -48,6 +48,6 @@ import materia.tooling.panel.PanelContours;
       scope.close();
       throw error;
     }
-    Sys.println('Casting mold surfaces: $assertions assertions passed');
+    println('Casting mold surfaces: $assertions assertions passed');
   }
 }

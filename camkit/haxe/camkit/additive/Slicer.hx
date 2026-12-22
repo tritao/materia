@@ -54,12 +54,12 @@ class Slicer {
       settings:SlicerSettings, ?profile:PrinterProfile, ?objectName:String = "part"):SliceResult {
     if (part == null || settings == null) throw "slicing needs a part and settings";
     settings.validate();
-    var began = Sys.time();
+    var began = std.time.Clock.unixTime();
     var machine = profile == null ? PrinterProfile.bed220() : profile;
     var run = new SliceRun(part, settings, machine, objectName);
     try {
       var program = run.run();
-      run.report.seconds = Sys.time() - began;
+      run.report.seconds = std.time.Clock.unixTime() - began;
       run.close();
       return new SliceResult(program, run.report);
     } catch (error:Dynamic) {

@@ -41,6 +41,6 @@ class WristRightAngleCandidate {
       });
     normalized.close();
     shape.close();
-    Sys.println("Imported supplier right-angle STEP for reference-frame inspection");
+    println("Imported supplier right-angle STEP for reference-frame inspection");
   }
 }

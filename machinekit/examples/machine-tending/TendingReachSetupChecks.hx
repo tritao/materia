@@ -58,6 +58,6 @@ class TendingReachSetupChecks {
     std.fs.Files.delete(code).unwrap();
     std.fs.Files.delete(root + "/nested").unwrap();
     std.fs.Files.delete(root).unwrap();
-    Sys.println('Tending setup checks passed ($assertions assertions)');
+    println('Tending setup checks passed ($assertions assertions)');
   }
 }

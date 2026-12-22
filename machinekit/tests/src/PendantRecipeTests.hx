@@ -78,6 +78,6 @@ class PendantRecipeTests {
     var refused = false;
     try PendantScene.build(editedRecipe(scene, "width", 60)) catch (error:Dynamic) refused = true;
     check(refused, "A case too narrow for its controls is rejected");
-    Sys.println("Pendant recipe: ok");
+    println("Pendant recipe: ok");
   }
 }

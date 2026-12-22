@@ -213,7 +213,7 @@ class HobberFoundationSizing {
     for (index in 0...missing) {
       var point = proposed[index];
       point.y = (point.y < 0 ? -1 : 1) * MineralCastBed.LIFT_CENTRE_Y;
-      Sys.println("Hobber source lifting proposal bed: " + point.x + ", " + point.y + ", " + point.z);
+      println("Hobber source lifting proposal bed: " + point.x + ", " + point.y + ", " + point.z);
       sites.push({
         id: "liftAdditional" + (index + 1),
         purpose: InsertRole.LiftingMount,

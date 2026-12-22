@@ -70,22 +70,23 @@ class HobMeshTests {
     check(next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,
       "bored hob must have genus-one topology");
     check(volume > 0, "mesh must be outward oriented");
-    Sys.println('Hob mesh topology: vertices=$next triangles=${Std.int(mesh.indices.length/3)} signedVolumeMm3=$volume');
+    println('Hob mesh topology: vertices=$next triangles=${Std.int(mesh.indices.length/3)} signedVolumeMm3=$volume');
     return volume;
   }
   public static function run():Void {
-    var scene = Sys.args().indexOf("scene");
+    var scene = std.process.Environment.arguments().indexOf("scene");
     if (scene >= 0) {
-      var data = materia.project.SceneArtifact.decode(std.fs.Files.read(Sys.args()[scene + 1]).unwrap());
+      var data = materia.project.SceneArtifact
+        .decode(std.fs.Files.read(std.process.Environment.arguments()[scene + 1]).unwrap());
       for (part in data.parts) validate({
         positions: [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)],
         normals: [for (i in 0...part.vertexCount * 3) part.normals.getDouble(i * 8)],
         indices: [for (i in 0...part.indexCount) part.indices.getInt32(i * 4)]
       });
-      Sys.println('Hob scene mesh: $checks checks passed');
+      println('Hob scene mesh: $checks checks passed');
       return;
     }
-    var reference = Sys.args().indexOf("reference") >= 0;
+    var reference = std.process.Environment.arguments().indexOf("reference") >= 0;
     var cases = reference ? [{gashes: 12, rake: 0.0, starts: 1}] : [
       {gashes: 4, rake: 0.0, starts: 2},
       {gashes: 4, rake: 0.12, starts: 2},
@@ -96,8 +97,8 @@ class HobMeshTests {
       var design = new HobDesign(ConjugateRack.of(spec.profile()), item.starts, 32, item.gashes, item.rake);
       var tool = Hob.fromDesign(design, spec, 4, 16, false, true);
       var hob = new Hob(tool.values().copy().setNumber("keywayWidth", 5));
-      Sys.println('Hob mesh build: gashes=${item.gashes} rake=${item.rake}');
-      Sys.stdout().flush();
+      println('Hob mesh build: gashes=${item.gashes} rake=${item.rake}');
+      _ = std.io.Stdio.stdout().flush();
       var shape = HobSolid.build(hob);
       try {
         check(shape.solidCount() == 1, "mesh source must be a single fused solid");
@@ -119,8 +120,8 @@ class HobMeshTests {
       var fine = new GearSpec(0.3, 200, 8, new Involute(20 * Math.PI / 180));
       var fineTool = Hob.fromDesign(new HobDesign(ConjugateRack.of(fine.profile()), 1, 32, 12), fine, 2, 16, false,
         false);
-      Sys.println("Hob naming: fine hob, 12 gashes");
-      Sys.stdout().flush();
+      println("Hob naming: fine hob, 12 gashes");
+      _ = std.io.Stdio.stdout().flush();
       var fineSolid = HobSolid.build(new Hob(fineTool.values()));
       var longest = 0;
       for (name in fineSolid.shape.elementNames(CadKit.ShapeKind.Face)) if (name.length > longest) longest =
@@ -128,6 +129,6 @@ class HobMeshTests {
       fineSolid.close();
       check(longest < 4000, 'fine hob face names grew to $longest characters');
     }
-    Sys.println('Hob mesh: $checks checks passed');
+    println('Hob mesh: $checks checks passed');
   }
 }

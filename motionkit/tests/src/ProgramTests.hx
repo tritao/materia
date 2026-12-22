@@ -334,17 +334,17 @@ class ProgramTests extends MotionKitTestSupport {
   }
 
   public function testProgramPathControl(?endpoint:Bool = false):Void {
-    var exportDirectory = Sys.getEnv("MOTIONKIT_PATH_CONTROL_EXPORT");
-    var curveConfig = Sys.getEnv("MOTIONKIT_PATH_CONTROL_CURVED_CONFIG");
+    var exportDirectory = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_EXPORT");
+    var curveConfig = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_CURVED_CONFIG");
     var curve = curveConfig == null ? null : new RouterControlFixture(curveConfig);
-    var requestOnArc = Sys.getEnv("MOTIONKIT_PATH_CONTROL_ARC_REQUEST") == "1";
+    var requestOnArc = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_ARC_REQUEST") == "1";
     if (requestOnArc && curve == null) throw "Arc request needs the curved router fixture";
-    var nativeShaper = Sys.getEnv("MOTIONKIT_PATH_CONTROL_NATIVE_SHAPER");
+    var nativeShaper = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_NATIVE_SHAPER");
     if (curve != null) nativeShaper = curve.shapeKind == "none" ? null : curve.shapeKind;
     if (nativeShaper != null
       && nativeShaper != "zv" && nativeShaper != "zvd") throw "Native path-control shaper must be zv or zvd";
     var requestOffsetMs = curve == null ? 0 : 1500;
-    var requestOffset = Sys.getEnv("MOTIONKIT_PATH_CONTROL_START_MS");
+    var requestOffset = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_START_MS");
     if (requestOffset != null) {
       var parsed = Std.parseInt(requestOffset);
       if (curve == null
@@ -352,36 +352,36 @@ class ProgramTests extends MotionKitTestSupport {
       requestOffsetMs = parsed;
     }
     var resumeFeed = 0.75;
-    var resumeFeedText = Sys.getEnv("MOTIONKIT_PATH_CONTROL_RESUME_FEED");
+    var resumeFeedText = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_RESUME_FEED");
     if (resumeFeedText != null) {
       var parsed = Std.parseFloat(resumeFeedText);
       if (!Math.isFinite(parsed) || parsed <= 0 || parsed > 1) throw "Path-control resume feed must be in (0,1]";
       resumeFeed = parsed;
     }
     var postOverrideTicks = 20;
-    var postOverride = Sys.getEnv("MOTIONKIT_PATH_CONTROL_POST_OVERRIDE_MS");
+    var postOverride = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_POST_OVERRIDE_MS");
     if (postOverride != null) {
       var parsed = Std.parseInt(postOverride);
       if (parsed == null || parsed < 0 || parsed > 100) throw "Post-override hold delay must be 0–100 owner ticks";
       postOverrideTicks = parsed;
     }
-    var starvation = Sys.getEnv("MOTIONKIT_PATH_CONTROL_STARVATION") == "1";
+    var starvation = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_STARVATION") == "1";
     if (curve != null && starvation) throw "Curved history fixture does not select withheld-window starvation";
     var hostTicks = starvation ? 20 : 1;
     var phases = starvation ? [0] : [200];
-    var frame = Sys.getEnv("MOTIONKIT_PATH_CONTROL_FRAME_MS");
+    var frame = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_FRAME_MS");
     if (frame != null) {
       var parsed = Std.parseInt(frame);
       if (parsed == null || parsed < 1 || parsed > 50) throw "Path-control host update must be 1–50 owner ticks";
       hostTicks = parsed;
     }
-    var stride = Sys.getEnv("MOTIONKIT_PATH_CONTROL_PHASE_STRIDE");
+    var stride = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PHASE_STRIDE");
     if (stride != null) {
       var parsed = Std.parseInt(stride);
       if (parsed == null || parsed < 1 || parsed > 1000) throw "Path-control phase stride must be 1–1000 owner ticks";
       phases = [for (tick in 0...1001) if (tick % parsed == 0 || tick >= 995) tick];
     }
-    var selectedPhase = Sys.getEnv("MOTIONKIT_PATH_CONTROL_PHASE");
+    var selectedPhase = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PHASE");
     if (selectedPhase != null) {
       var parsed = Std.parseInt(selectedPhase);
       if (parsed == null || parsed < 0 || parsed > 1000) throw "Path-control phase must be an owner tick in [0,1000]";
@@ -675,7 +675,7 @@ class ProgramTests extends MotionKitTestSupport {
           var destination = exportDirectory + "/source-" + (shaped ? "shaped" : "unshaped") + ".json";
           var payload = Json.print(report, "  ") + "\n";
           Files.writeText(destination, payload).unwrap();
-          Sys.println("PUBLISHED_SOURCE_EXPORT " + Json.print(PublishedSourceExport.obj([
+          println("PUBLISHED_SOURCE_EXPORT " + Json.print(PublishedSourceExport.obj([
             new JsonField("path", JsonValue.Text(destination)),
             new JsonField("sha256", JsonValue.Text(Sha256.digest(Bytes.ofString(payload)).toHex())),
             new JsonField("plans", JsonValue.Integer(Int64.ofInt(exported.length))),
@@ -719,9 +719,9 @@ class ProgramTests extends MotionKitTestSupport {
         var requestAnchorPosition = robot.snapshot().setpointPositions.toArray();
         var overrideRequestWallSeconds = 0.0;
         if (movingOverride) {
-          var overrideBegan = Sys.time();
+          var overrideBegan = std.time.Clock.unixTime();
           motion.setSpeedOverride(0.5);
-          overrideRequestWallSeconds = Sys.time() - overrideBegan;
+          overrideRequestWallSeconds = std.time.Clock.unixTime() - overrideBegan;
           motion.update(0.001);
           harness.step(Int64.ofInt(tick++));
           for (_ in 0...postOverrideTicks) {
@@ -748,9 +748,9 @@ class ProgramTests extends MotionKitTestSupport {
             }
           }
         }
-        var requestTick = tick, began = Sys.time();
+        var requestTick = tick, began = std.time.Clock.unixTime();
         if (!starvation) motion.hold();
-        var holdRequestWallSeconds = Sys.time() - began;
+        var holdRequestWallSeconds = std.time.Clock.unixTime() - began;
         for (_ in 0...2000) {
           stepOwner();
           check(motion.failure == null, 'certified program hold stays healthy: ${motion.failure}');
@@ -780,7 +780,7 @@ class ProgramTests extends MotionKitTestSupport {
           if (heldSource == null) throw "Endpoint fixture lost its physical Held source";
           emptyEndpointSuffix = heldSource.plan.endsAtRest && Int64.compare(heldSource.timeNs,
             Trajectory.nanoseconds(heldSource.plan.durationSeconds)) == 0;
-          Sys.println("PROGRAM_ENDPOINT_HELD " + Json.print(PublishedSourceExport.obj([
+          println("PROGRAM_ENDPOINT_HELD " + Json.print(PublishedSourceExport.obj([
             new JsonField("shaped", JsonValue.Bool(shaped)),
             new JsonField("emptySuffix", JsonValue.Bool(emptyEndpointSuffix)),
             new JsonField("distance", JsonValue.Number(motion.progress().pathDistance)),
@@ -847,7 +847,7 @@ class ProgramTests extends MotionKitTestSupport {
         // endpoint hold. It must not restore the earlier active-path latch.
         check(terminalEvents == 1 && restores == (emptyEndpointSuffix ? 0 : 1),
           'resumed program retains terminal/process ownership: endpoint=$endpoint scheduled=$terminalEvents restores=$restores');
-        Sys.println("PROGRAM_PATH_CONTROL " + Json.print(PublishedSourceExport.obj([
+        println("PROGRAM_PATH_CONTROL " + Json.print(PublishedSourceExport.obj([
           new JsonField("shaped", JsonValue.Bool(shaped)),
           new JsonField("endpoint", JsonValue.Bool(endpoint)),
           new JsonField("rapidRequests", JsonValue.Bool(rapidRequests)),
@@ -1753,7 +1753,7 @@ class ProgramTests extends MotionKitTestSupport {
     // With almost no lookahead, the worker delivers one plan beyond those started, then waits.
     var paced = new ProgramPlanner(compiler, program, start, Int64.ofInt(400), 0, 1e-6);
     paced.waitForMore();
-    Sys.sleep(0.2);
+    std.time.Clock.sleep(0.2);
     paced.poll();
     check(paced.blocks.blocks[0].plans.length == 1 && !paced.isStopped(),
       "the planner waits once its lookahead is planned");
@@ -1763,7 +1763,7 @@ class ProgramTests extends MotionKitTestSupport {
     var delivered = paced.blocks.blocks[0].plans.copy();
     paced.dispose();
     var waited = 0;
-    while (!paced.isStopped() && waited++ < 200) Sys.sleep(0.01);
+    while (!paced.isStopped() && waited++ < 200) std.time.Clock.sleep(0.01);
     check(paced.isStopped() && delivered[0].isClosed() && delivered[1].isClosed(),
       "disposing a waiting planner stops its worker and disposes its plans");
 
