@@ -458,7 +458,7 @@
      "name": "BimHxdUnits",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimHxdUnits.hx",
-     "doc": "Dimensional unit context for CAD and BIM HXD documents (canonical mm and rad).",
+     "doc": "Dimensional unit context for CAD and BIM HXD documents (canonical mm and rad), backed by `MateriaUnits`.",
      "fields": [
       {
        "name": "LENGTH_DIMENSION",

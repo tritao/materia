@@ -4578,7 +4578,7 @@
      "name": "DeviceLayoutHxdUnits",
      "kind": "class",
      "file": "robotkit/serial/haxe/robotkit/device/DeviceLayoutHxdUnits.hx",
-     "doc": "Dimensional SI unit context for RobotKit device layout HXD documents.",
+     "doc": "Dimensional SI unit context for RobotKit device layout HXD documents, backed by `MateriaUnits`.",
      "fields": [
       {
        "name": "LENGTH_DIMENSION",
@@ -15020,7 +15020,7 @@
      "name": "PolicyHxdUnits",
      "kind": "class",
      "file": "robotkit/policy/haxe/robotkit/policy/PolicyHxdUnits.hx",
-     "doc": "Dimensional SI unit context for RobotKit policy HXD documents.",
+     "doc": "Dimensional SI unit context for RobotKit policy HXD documents, backed by `MateriaUnits`.",
      "fields": [
       {
        "name": "TIME_DIMENSION",
