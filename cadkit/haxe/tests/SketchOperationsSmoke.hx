@@ -181,6 +181,7 @@ class SketchOperationsSmoke {
     var s = solved.viewPoint(cast made.second), e = solved.viewPoint(cast made.third);
     check((near(s[0], 2) && near(s[1], 0) && near(e[0], 0) && near(e[1], 2))
       || (near(e[0], 2) && near(e[1], 0) && near(s[0], 0) && near(s[1], 2)), "arc joins the cuts");
+    check(made.clockwise == (s[0] > e[0]), "fillet follows the short quarter arc");
     check(editor.sketch().points().length == 5, "the old corner is gone");
     var kinds = [for (constraint in editor.sketch().constraints()) constraint.kind];
     check(kinds.indexOf("radius") >= 0 && kinds.filter(k -> k == "tangent").length == 2, "tangent and radius held");

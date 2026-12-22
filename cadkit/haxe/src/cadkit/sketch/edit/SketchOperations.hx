@@ -300,7 +300,8 @@ class SketchOperations {
         var bx = u1[0] + u2[0], by = u1[1] + u2[1], bl = Math.sqrt(bx * bx + by * by);
         var reachCentre = radius / Math.sin(angle / 2);
         var centre = w.point(p[0] + bx / bl * reachCentre, p[1] + by / bl * reachCentre);
-        var arcId = w.arc(centre, p1, p2, turn < 0);
+        // Both rays point away from the corner. The short arc turns opposite their cross product.
+        var arcId = w.arc(centre, p1, p2, turn > 0);
         w.tangent(arcId, first.id);
         w.tangent(arcId, second.id);
         w.radius(arcId, radius);
