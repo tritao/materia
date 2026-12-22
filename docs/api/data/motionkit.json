@@ -6026,6 +6026,49 @@
      ]
     },
     {
+     "name": "ConjunctionPlannerSpace",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ConjunctionPlannerSpace.hx",
+     "implements": [
+      "PlannerSpace"
+     ],
+     "doc": "A `PlannerSpace` conjunction: a configuration or edge is clear iff it is clear in every member space.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spaces:Array<PlannerSpace>)"
+      },
+      {
+       "name": "dimension",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "lower",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "upper",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "invalid",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Null<String>",
+       "doc": "Why `q` is not valid (what collides, named), or null when it is."
+      },
+      {
+       "name": "edgesClear",
+       "kind": "method",
+       "signature": "(edges:Array<Float>, count:Int):Array<Bool>",
+       "doc": "Whether each straight edge is clear, conservatively (an edge it cannot\nprove clear counts as blocked). `edges` holds `count` edges, each its\nstart then its end (`dimension()` values each). Ends are known valid."
+      }
+     ]
+    },
+    {
      "name": "ConstrainedRefinement",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ConstrainedRefinement.hx",
@@ -7566,6 +7609,35 @@
        "name": "enumerate",
        "kind": "method",
        "signature": "(q:Array<Float>):Array<JointLift>"
+      }
+     ]
+    },
+    {
+     "name": "JointMargins",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/JointMargins.hx",
+     "doc": "Revolute joint limit margin and full-turn winding helpers shared across reach studies.",
+     "fields": [
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "(arm:Manipulator, q:Array<Float>, ?count:Int):Float",
+       "static": true,
+       "doc": "Minimum normalized distance of `q` from each joint's lower/upper limit over the first `count` joints."
+      },
+      {
+       "name": "equivalentTurns",
+       "kind": "method",
+       "signature": "(arm:Manipulator, q:Array<Float>, minMargin:Float):Array<Array<Float>>",
+       "static": true,
+       "doc": "Returns `q.copy()` followed by each legal single-joint ±2π winding inside `minMargin`."
+      },
+      {
+       "name": "preferNearbyTurns",
+       "kind": "method",
+       "signature": "(arm:Manipulator, q:Array<Float>, reference:Array<Float>, minMargin:Float):Void",
+       "static": true,
+       "doc": "Shifts each revolute joint in `q` by an integer multiple of 2π to sit nearest `reference` within `minMargin`."
       }
      ]
     },

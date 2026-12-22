@@ -972,6 +972,20 @@
        "static": true
       },
       {
+       "name": "translated",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, dx:Float, dy:Float, dz:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Return a copy of `frame` translated by `(dx, dy, dz)` in the same parent frame."
+      },
+      {
+       "name": "withTranslation",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Return a copy of `frame` with its translation replaced by `(x, y, z)`."
+      },
+      {
        "name": "inverse",
        "kind": "method",
        "signature": "(frame:AssemblyFrame):AssemblyFrame",
@@ -982,7 +996,7 @@
        "kind": "method",
        "signature": "(frame:AssemblyFrame, target:AssemblyFrame):Void",
        "static": true,
-       "doc": "Writes the rigid inverse into caller-owned storage."
+       "doc": "Writes the rigid inverse into caller-owned storage (retained for app callers)."
       },
       {
        "name": "transformPoint",
