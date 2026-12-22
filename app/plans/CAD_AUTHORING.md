@@ -38,7 +38,7 @@ must still refer to the intended geometry.
 - [ ] Recover files that fail on open and repair several broken picks together.
 - [x] Extend named picks to edge treatments and projections, retaining
   geometric queries for intentional sets of edges.
-- [ ] Extend edge operations to explicit sets with a preview of every resolved edge.
+- [x] Edit and preview explicit fillet and chamfer sets with individual named picks.
 - [ ] Expose revolve and boolean operations with visible source and tool selection.
 - [ ] Add feature patterns and mirror, then shell, draft, sweep and loft.
 

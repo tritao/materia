@@ -230,12 +230,31 @@ are read-only here. Invalid cuts keep the last valid preview visible.
 
 ### Finishing an edge
 
-At **End**, click a straight or circular edge. Choose **Fillet** or **Chamfer**
-in the hierarchy, then enter a radius or distance. The preview starts at 1 mm.
-Choose **Apply** for one undoable edit or **Cancel** to discard it. HXD stores
-the edge’s topology name in `edge_name`, its curve type in `edge_geometry`
-and an expected count of one. The features creating the edge need persistent
-IDs. Older geometric queries still work. Keep using them to describe sets.
+At **End**, click a straight or circular edge. **Ctrl+click** adds or removes
+edges on the same solid. The highlighted edges share one **Fillet** radius or
+**Chamfer** distance. The preview starts at 1 mm. Choose **Edit edges** to
+see the input solid, click edges to toggle them, then choose **Preview edges**.
+You can also reopen the feature from the timeline to change its selection.
+**Apply** records one undoable edit. **Cancel** restores the committed part.
+
+HXD stores each member of a multi-edge selection in an `edge` block with its
+own ID, topology name and curve type. For example, on a block named `#b1`,
+
+```hxd
+fillet "Front corners" #b2 {
+  source = "b1"
+  radius = 2mm
+  expected_count = 2
+  edge #e0 { edge_geometry = "line" edge_name = "E(hxd-b1:box.-x|hxd-b1:box.-y)" }
+  edge #e1 { edge_geometry = "line" edge_name = "E(hxd-b1:box.+x|hxd-b1:box.-y)" }
+}
+```
+
+The features creating the edges need persistent IDs. Use **Replace edge**
+on a specific member to repair it while keeping the other members. Missing,
+ambiguous and duplicate picks stop regeneration. Single picks may still use
+`edge_name` directly on the feature. Geometric queries remain available in
+HXD for selections that should follow a rule as the part changes.
 
 ### Drawing on a constrained sketch
 

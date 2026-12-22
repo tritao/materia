@@ -12,12 +12,13 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
   public var text(default, null):String;
   public final label:String;
   public final kind:String;
+  public final picks:Null<cadkit.parametric.HxdEdgePicks>;
   final field:String;
   final create:Null<Float->Result<String, String>>;
   public var reversed(default, null):Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>) {
+  public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>, ?edges:cadkit.parametric.HxdEdgePicks) {
     this.kind = kind;
     this.id = id;
     this.create = create;
@@ -31,6 +32,8 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
     var amount = 0.0;
     var reverse = false;
     var reversible = false;
+    final model = session.partDocument;
+    picks = create == null && model != null ? cadkit.parametric.HxdEdgePicks.existing(model, id) : edges;
     if (create == null) {
       final doc = session.partDocument ?? throw new Exception("Missing part");
       final block = doc.blockById(id) ?? throw new Exception("Assign a persistent feature ID first");
@@ -69,6 +72,6 @@ class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.
     var next = doc.hxd;
     if (input.canonical != originalAmount) next = try next.editField(id, field, Units.lengthMm(input.canonical));
     if (reverse != originalDirection) next = try next.setField(id, "reversed", reverse ? "true" : "false");
-    return Ok(next.source);
+    return picks == null ? Ok(next.source) : picks.update(next, id);
   }
 }

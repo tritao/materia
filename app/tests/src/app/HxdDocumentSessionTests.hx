@@ -862,6 +862,60 @@ part "Mini Block" #c001 {
     trace("HXD hole creation and editing passed");
   }
 
+  @:access(app.EditorScene)
+  static function edgeSets():Void {
+    final path = std.process.Environment.temporaryDirectory().join("sets-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = 'part "Block" #aa { output = "b1"
+  block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+}';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    for (kind in ["fillet", "chamfer"]) {
+      Files.writeText(path, source).unwrap();
+      session.open(path);
+      final part = session.scene.part ?? throw new Exception("Missing part");
+      check(!part.beginEdgeSet(kind, []) && !part.beginEdgeSet(kind, [0, 0]), "reject empty and duplicate selections");
+      check(part.beginEdgeSet(kind, [0, 4]) && part.previewLength("2mm", false) && part.applyFeature().unwrap(),
+        "finish two edges " + part.sketchMessage);
+      final saved = part.current.source;
+      final doc = part.current.partDocument ?? throw new Exception("Missing CAD");
+      final loss = kind == "fillet" ? 10 * (4 - Math.PI) : 20.0;
+      near(doc.result().volume(), 8000 - 2 * loss, "both edges finished");
+      check(saved.contains("expected_count = 2") && saved.split("edge #").length == 3 && part.timeline.length == 2, "one set feature");
+      final nativeCopy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
+      defer nativeCopy.close();
+      near(nativeCopy.result().volume(), doc.result().volume(), "native set round trip");
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace("expected_count = 2", "expected_count = 3")).isErr()
+        && cadkit.parametric.DocumentHxd.parse(saved.replace("box.+x", "box.-x")).isErr(), "reject changed cardinality and duplicate names");
+      check(session.document.undo() && part.current.source == source && session.document.redo(), "one undo for both edges");
+      session.save();
+      session.open(path);
+      final reopened = session.scene.part ?? throw new Exception("Missing reopened set");
+      check(reopened.focusStep(1) && reopened.referenceTargets().length == 2 && reopened.beginReferenceRepair("e1"), "individual picks");
+      final input = reopened.featureDraft?.replacement ?? throw new Exception("Missing repair");
+      input.index = 0;
+      check(!reopened.previewFeature() && reopened.applyFeature().isErr(), "cannot repair onto the other member");
+      input.index = 2;
+      check(reopened.previewFeature() && reopened.applyFeature().unwrap() && reopened.current.source.contains("box.+y")
+        && reopened.current.source.contains("box.-y") && session.document.undo() && reopened.current.source == saved, "replace only second member");
+      check(reopened.beginFeature(1) && reopened.editEdges() && session.scene.partEdgeIndices.length == 2
+        && reopened.applyFeature().isErr(), "edit edges on input solid");
+      session.scene.showPartEdges(reopened.objectId, []);
+      check(!reopened.previewEdges() && reopened.pickingEdges, "empty picks cannot apply");
+      session.scene.showPartEdges(reopened.objectId, [4]);
+      check(reopened.previewEdges() && reopened.applyFeature().unwrap(), "remove an edge " + reopened.sketchMessage);
+      check(reopened.current.source.contains("edge #e1") && !reopened.current.source.contains("edge #e0"), "survivor keeps ID");
+      near((reopened.current.partDocument ?? throw new Exception("Missing result")).result().volume(), 8000 - loss, "one remaining edge");
+      check(reopened.beginFeature(1) && reopened.editEdges(), "add another edge");
+      session.scene.showPartEdges(reopened.objectId, [4, 2]);
+      check(reopened.previewEdges() && reopened.previewLength("1", false) && reopened.applyFeature().unwrap(),
+        "change selection and size together " + reopened.sketchMessage);
+      check(reopened.current.source.contains("expected_count = 2") && reopened.current.source.contains("edge #e1"), "keep first edge on addition");
+    }
+  }
+
   static function edgeFeatures():Void {
     final path = std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Block" #aa { output = "b1"
@@ -2320,6 +2374,7 @@ part "Mini Block" #c001 {
     historicalEdits(root);
     timelineFaces(root);
     edgeFeatures();
+    edgeSets();
     holeFeatures();
     faceExtrusions(root);
     faceSketch(root);

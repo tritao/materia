@@ -79,9 +79,10 @@ import haxeon.ui.widgets.text.TextField;
       if (!part.editingFeature && !part.rolledBack && app.scene.selectedId == part.objectId && app.scene.selectedCadEdgeIndex >= 0) {
         final project:app.HxdPartProject = part;
         function dress(kind:String):Void {
-          project.beginEdgeFeature(kind, app.scene.selectedCadEdgeIndex);
+          project.beginEdgeSet(kind, app.scene.partEdgeIndices);
           app.invalidateView();
         }
+        rows.push(new Keyed("edge-count", new Text(app.scene.partEdgeIndices.length + " selected • Ctrl+click to toggle")));
         rows.push(new Keyed("edge-actions", new Row([
           new Keyed("fillet", new Button("Fillet", null, () -> dress("fillet"), enabled)),
           new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
@@ -120,7 +121,20 @@ import haxeon.ui.widgets.text.TextField;
           }, enabled)));
         }
         final size = state.length;
-        if (size != null) {
+        final picks = size?.picks;
+        if (picks != null) {
+          if (part.pickingEdges) {
+            rows.push(new Keyed("pick-help", new Text("Click edges to add or remove")));
+            rows.push(new Keyed("preview-edges", new Button("Preview edges (" + app.scene.partEdgeIndices.length + ")", null, () -> {
+              project.previewEdges();
+              app.invalidateView();
+            }, enabled && app.scene.partEdgeIndices.length > 0)));
+          } else rows.push(new Keyed("edit-edges", new Button("Edit edges (" + picks.indices.length + ")", null, () -> {
+            project.editEdges();
+            app.invalidateView();
+          }, enabled)));
+        }
+        if (size != null && !part.pickingEdges) {
           final draft:app.PartLengthDraft = size;
           final label = draft.label + " (" + unit + ")";
           rows.push(new Keyed("trial-label", new Text(label)));

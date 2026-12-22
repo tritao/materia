@@ -280,6 +280,7 @@ class HxdPartProject implements std.Observable {
   }
 
   function releaseDraft():Void {
+    pickingEdges = false;
     final previous = featureDraft?.replacement;
     if (previous != null) previous.repair.close();
     featureDraft = null;
@@ -354,7 +355,7 @@ class HxdPartProject implements std.Observable {
   public function previewFeature():Bool {
     final draft = featureDraft;
     final doc = current.partDocument;
-    if (draft == null || doc == null) return false;
+    if (draft == null || doc == null || pickingEdges) return false;
     clearFailure();
     final source = switch draft.candidate(doc) {
       case Ok(value): value;
@@ -590,19 +591,44 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  public function beginEdgeFeature(kind:String, index:Int):Bool {
+  public var pickingEdges(default, null):Bool = false;
+
+  public function editEdges():Bool {
+    final draft = featureDraft;
+    final picks = draft?.length?.picks;
+    if (draft == null || picks == null || pickingEdges) return false;
+    if (draft.pending) previewFeature();
+    showFeature(current, picks.producer);
+    scene.showPartEdges(objectId, picks.indices);
+    draft.validSource = null;
+    pickingEdges = true;
+    clearFailure();
+    return true;
+  }
+
+  public function previewEdges():Bool {
+    final picks = featureDraft?.length?.picks;
+    if (!pickingEdges || picks == null) return false;
+    try picks.select(scene.partEdgeIndices) catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
+    pickingEdges = false;
+    return previewFeature();
+  }
+
+  public function beginEdgeFeature(kind:String, index:Int):Bool return beginEdgeSet(kind, [index]);
+
+  public function beginEdgeSet(kind:String, indices:Array<Int>):Bool {
     final doc = current.partDocument;
-    if (doc == null || editingFeature || rolledBack || index < 0 || (kind != "fillet" && kind != "chamfer")) return false;
+    if (doc == null || editingFeature || rolledBack || indices.length == 0 || (kind != "fillet" && kind != "chamfer")) return false;
     try {
-      final shape = doc.result();
-      if (index >= shape.subshapeCount(CadKit.ShapeKind.Edge)) throw new Exception("Select an edge again");
       final output = doc.document.outputFeature();
       final nodes = current.sceneTree();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
-      final edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-      defer edge.close();
-      final selector = cadkit.parametric.HxdEdgeSelector.fields(shape, edge);
+      final picks = new cadkit.parametric.HxdEdgePicks(doc, node.id, []);
+      picks.select(indices);
       final label = kind == "fillet" ? "Fillet" : "Chamfer";
       final field = kind == "fillet" ? "radius" : "distance";
       var number = 1;
@@ -611,9 +637,9 @@ class HxdPartProject implements std.Observable {
       final sourceId = node.id;
       final original:cadkit.parametric.DocumentHxd = doc;
       final draft = new PartLengthDraft(current, id, kind, amount -> {
-        final block = '$kind "$label $number" #$id { source = "$sourceId" $field = ${amount}mm $selector expected_count = 1 }';
+        final block = '$kind "$label $number" #$id { source = "$sourceId" $field = ${amount}mm ${picks.source()} }';
         return appendOutput(original, id, block);
-      });
+      }, picks);
       focusStep(-1);
       featureDraft = new PartFeatureDraft(draft);
       previewFeature();

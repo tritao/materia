@@ -1661,13 +1661,13 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   /** Only completed clicks on the same displayed face can open a feature draft. */
-  function clickAt(x:Float, y:Float):Void {
+  function clickAt(x:Float, y:Float, toggle:Bool = false):Void {
     final prior = lastPartClick;
     lastPartClick = null;
     final part = scene.part;
     final before = part?.focusedStep;
     final face = scene.pickedFace?.index;
-    final id = selectAt(x, y);
+    final id = selectAt(x, y, toggle);
     if (part == null || !editingEnabled() || id != part.objectId) return;
     final step = part.focusedStep;
     final pick = scene.pickedFace;
@@ -1682,7 +1682,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     } else lastPartClick = {step:step, face:pick.index, x:x, y:y, time:now};
   }
 
-  function selectAt(localX:Float, localY:Float):String {
+  function selectAt(localX:Float, localY:Float, toggle:Bool = false):String {
     var id:String;
     if (!editingEnabled()) {
       fitCameraClipRange();
@@ -1714,7 +1714,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         ray.directionX,
         ray.directionY,
         ray.directionZ,
-        edgeAngularTolerance(localX, localY));
+        edgeAngularTolerance(localX, localY), toggle);
     }
     // A tree-only assembly selection already has scene.selectedId == "scene".
     // Clear it explicitly when an empty-space click leaves that object id unchanged.
@@ -2960,7 +2960,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         assemblyDrag = null;
         assemblyDragRevision++;
       } else if (event.kind == UiEventKind.PointerUp
-        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY);
+        && navigationMode == 7 && !pointerMoved && pressButton == 0) clickAt(event.localX, event.localY, event.modifiers.contains(UiModifier.Control));
       else lastPartClick = null;
       navigationPointer = null;
       navigationMode = 0;

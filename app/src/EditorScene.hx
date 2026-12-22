@@ -291,6 +291,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   function get_selectedId():String return selection.selectedId;
   public var selectedCadFaceIndex(get, never):Int;
   function get_selectedCadFaceIndex():Int return selection.selectedCadFaceIndex;
+  public var partEdgeIndices(default, null):Array<Int> = [];
   public var partEdgeSegments(default, null):Null<Array<Array<Float>>>;
   public var selectedCadEdgeIndex(get, never):Int;
   function get_selectedCadEdgeIndex():Int return selection.selectedCadEdgeIndex;
@@ -2026,6 +2027,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function clearSelectedCadFace():Void {
+    partEdgeIndices = [];
     partEdgeSegments = null;
     selection.selectedCadEdgeIndex = -1;
     var session = cadSessions.get(selectedId);
@@ -2323,7 +2325,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       directionX:Float,
       directionY:Float,
       directionZ:Float,
-      edgeAngularTolerance:Float = 0.0):String {
+      edgeAngularTolerance:Float = 0.0, toggle:Bool = false):String {
     refreshPresentationIfStale();
     return selectHit(edgeAngularTolerance > 0.0 ? spatial.pickRayWithViewEdges(view,
       originX,
@@ -2338,7 +2340,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       originZ,
       directionX,
       directionY,
-      directionZ));
+      directionZ), toggle);
   }
 
   /** `pickRayWithView` that also selects what it hit and records the picked face (the read-only viewport's click). */
@@ -2739,10 +2741,30 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return selectHit(spatial.pickRay(originX, originY, originZ, directionX, directionY, directionZ));
   }
 
-  function selectHit(hit:PickResult):String {
+  @:allow(app.HxdPartProject)
+  function showPartEdges(id:String, indices:Array<Int>):Void {
+    select(id);
+    clearSelectedCadFace();
+    final snapshot = object(id)?.meshSnapshot;
+    final mesh = snapshot == null ? null : generatedGeometry.get(snapshot);
+    if (mesh is CadGeometryData) setPartEdges(cast mesh, indices);
+    selection.changed(this);
+  }
+
+  function setPartEdges(cad:CadGeometryData, indices:Array<Int>):Void {
+    partEdgeIndices = indices.copy();
+    selection.selectedCadEdgeIndex = indices.length == 0 ? -1 : indices[indices.length - 1];
+    partEdgeSegments = indices.length == 0 ? null : [for (index in indices) for (segment in cad.edgeSegments(index)) segment];
+  }
+
+  function selectHit(hit:PickResult, toggle:Bool = false):String {
+    final prior = partEdgeIndices;
     var previousFace = selectedCadFaceIndex;
     var previousEdge = selectedCadEdgeIndex;
     var id = idForHit(hit);
+    // A missed toggle must leave the current edge set intact.
+    if ((part?.pickingEdges == true || (toggle && prior.length > 0))
+        && (id != selectedId || hit.subelement() < 0 || (hit.subelement() & 0x40000000) == 0)) return selectedId;
     // Keep a selected feature-tree row while picking a replacement face on the same part.
     if (id != selectedId || (activeSketchEdit != null && selectedFeatureKey != null)) select(id);
     clearSelectedCadFace();
@@ -2758,11 +2780,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
       final snapshot = item.meshSnapshot;
       final project = part;
-      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference) && !project.rolledBack && snapshot != null) {
+      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference || project.pickingEdges) && !project.rolledBack && snapshot != null) {
         final mesh = generatedGeometry.get(snapshot);
         if (mesh is CadGeometryData) {
           final cad:CadGeometryData = cast mesh;
-          partEdgeSegments = cad.edgeSegments(selectedCadEdgeIndex);
+          final index = selectedCadEdgeIndex;
+          final next = (toggle || project.pickingEdges) && !project.pickingReference ? prior.copy() : [];
+          if (!next.remove(index)) next.push(index);
+          setPartEdges(cad, next);
         }
       }
     } else if (item != null && isCadKind(item.kind) && subelement >= 0) {
@@ -2785,7 +2810,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var previousPicked = selection.pickedFace;
     selection.pickedFace = pickedFaceOf(id, item, hit, subelement);
     final focused = syncPartPick(id);
-    if (focused || previousFace != selectedCadFaceIndex || previousEdge != selectedCadEdgeIndex
+    if (focused || prior.length != partEdgeIndices.length || previousFace != selectedCadFaceIndex || previousEdge != selectedCadEdgeIndex
       || !samePickedFace(previousPicked, selection.pickedFace)) selection.changed(this);
     return id;
   }

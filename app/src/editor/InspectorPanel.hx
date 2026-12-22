@@ -52,6 +52,7 @@ import spatialkit.Radians;
     final part = scene.part;
     if (part != null) {
       final draft = part.featureDraft;
+      if (part.pickingEdges) return new Text("Choose edges on the input solid", style);
       final replacement = draft?.replacement;
       if (replacement != null) return new Text(replacement.picking ?
         (replacement.repair.edge ? "Select an edge on the source solid" : "Select a flat face on the source solid") : "Previewing rebuilt part", style);
