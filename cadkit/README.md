@@ -45,6 +45,11 @@ match is that edge. The draft keeps the generated geometry for snapping and
 solving. `HxdSketchPatch` writes the query for each surviving selection and
 checks that the reloaded sketch agrees with the draft.
 
+For a face pick, `ExternalProjection.withOutline` lends all boundary edges
+that project to curves, including inner loops. Resolve each new selector before
+appending the batch to the sketch. The same `projectEdge` blocks represent
+single and batch picks, so each linked curve keeps its own persistent ID.
+
 Parts containing projections rebuild on parameter edits so that opening the
 saved file resolves the same selector. Missing or ambiguous matches, cyclic
 dependencies and unsupported projections fail the build.

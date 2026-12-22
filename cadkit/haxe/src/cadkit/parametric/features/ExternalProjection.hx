@@ -77,6 +77,22 @@ class ExternalProjection {
     throw new ParametricError("only lines, circles and arcs can be projected so far");
   }
 
+  /** All boundary loops, including holes. The callback borrows the edges only for its duration. */
+  public static function withOutline<T>(face:Shape, plane:Plane, factor:Float, use:Array<Shape>->T):T {
+    final owned:Array<Shape> = [];
+    defer {
+      for (edge in owned) edge.close();
+    }
+    final visible:Array<Shape> = [];
+    for (index in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
+      final edge = face.subshape(CadKit.ShapeKind.Edge, index);
+      owned.push(edge);
+      if (!perpendicular(edge, plane, factor)) visible.push(edge);
+    }
+    if (visible.length == 0) throw new ParametricError("The face has no edge that shows in the sketch plane");
+    return use(visible);
+  }
+
   /** True for a straight edge square to the plane, which projects to a point. */
   public static function perpendicular(edge:Shape, plane:Plane, factor:Float):Bool {
     if (edge.curveKind() != CadKit.CurveKind.Line)

@@ -736,18 +736,12 @@ class ConstrainedSketchFeature extends Feature {
     if (factor == null)
       throw "unsupported sketch length unit: " + authored.units;
     var plane = workplane();
-    var requests:Array<ExternalRequest> = [];
-    for (index in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
-      var edge = face.subshape(CadKit.ShapeKind.Edge, index);
-      if (ExternalProjection.perpendicular(edge, plane, factor))
-        continue;
-      requests.push(new ExternalRequest("edge", source, edge, 0));
-    }
-    if (requests.length == 0)
-      throw new ParametricError("the face has no edge that shows in the sketch plane");
-    var group = freshExternalId(externalList, authored, "g");
-    addExternals(requests, mode, group);
-    return group;
+    return ExternalProjection.withOutline(face, plane, factor, edges -> {
+      final requests = [for (edge in edges) new ExternalRequest("edge", source, edge, 0)];
+      final group = freshExternalId(externalList, authored, "g");
+      addExternals(requests, mode, group);
+      return group;
+    });
   }
 
   private function addExternals(requests:Array<ExternalRequest>, mode:String, group:String):Array<String> {

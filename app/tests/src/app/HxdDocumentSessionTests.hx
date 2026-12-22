@@ -716,6 +716,52 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function pickProjectedFace(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final source = part.current.source;
+    check(part.beginSketch() && !scene.sketchSupportsTool("project-face"), "outline has no solid to project");
+    part.cancelSketch();
+    check(part.selectSketch("a2"), "select drill sketch");
+    function pick(x:Float, action:String = "project-face"):Void {
+      pickTool(part, action);
+      final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
+      tool.pick(x, 0, v -> new app.PerspectiveCamera.PerspectiveScreenPoint(
+        (v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+      sketchClick(part, x / 10, 0, 0.1);
+    }
+    pick(30);
+    check(scene.sketchProjectionTool()?.hovered == -1 && !scene.sketchUndo(), "see through the pin hole");
+    pick(-570);
+    check(scene.sketchToolName() == "project-face" && !scene.sketchUndo(), "edge-on face leaves draft unchanged");
+    pick(-300);
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    check(editor.selection.entities().length == 5 && part.current.source == source, "select outer profile and inner loop");
+    check(scene.sketchUndo() && editor.peek().entities().length == 1 && !scene.sketchUndo(), "undo whole boundary");
+    check(scene.sketchRedo() && editor.peek().entities().length == 6, "redo whole boundary");
+    pick(-300);
+    check(scene.sketchToolName() == "project-face" && scene.sketchUndo(), "duplicate outline adds no history");
+    pick(-540, "project-edge");
+    pick(-300);
+    check(editor.selection.entities().length == 4 && editor.peek().entities().length == 6, "reuse the existing top edge");
+    publishSketch(part);
+    final after = part.current.source;
+    check(after.split("projectEdge #").length == 6 && after.split('edge_geometry = "circle"').length == 3
+      && !after.contains("ext."), "five persistent selectors including the arc and the hole");
+    check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+      "publish as one document edit");
+    check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize upstream solid");
+    check(part.selectSketch("a2") && part.beginSketch(), "reopen projected outline");
+    final pose = scene.sketchDraftSolution() ?? throw new Exception("Missing outline solution");
+    final sketch = scene.sketchDraftSnapshot() ?? throw new Exception("Missing projected outline");
+    check(sketch.points().filter(p -> p.id.startsWith("e") && Math.abs(pose.x(p.id) + 70) < 0.01).length == 4,
+      "both adjoining edges follow the extended end");
+    part.cancelSketch();
+  }
+
   static function projectedEdges(root:String):Void {
     final path = root + "/cadkit/examples/projected-edge-lug.part.hxd";
     final source = Files.readText(path).unwrap();
@@ -1709,6 +1755,7 @@ part "Mini Block" #c001 {
     defineAndFillet(root);
     chamferMirrorOffset(root);
     pickProjectedEdge(root);
+    pickProjectedFace(root);
     projectedEdges(root);
     patternsAndSplit(root);
     dimensionsAndClipboard(root);

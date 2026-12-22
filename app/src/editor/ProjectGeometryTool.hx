@@ -9,21 +9,30 @@ import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.edit.SketchTool;
 
 /** Pick on the solid in screen space, before projecting onto the sketch plane. */
-class ProjectEdgeTool implements SketchTool {
-  public final edges:Array<Array<Vector>>;
+class ProjectGeometryTool implements SketchTool {
+  public var edges(default, null):Array<Array<Vector>>;
+  final faces:Null<ProjectionFaces>;
   public var hovered(default, null):Int = -1;
   public var message(default, null):String;
   final accept:Int->SketchActionResult;
   final hint:String;
 
-  public function new(label:String, edges:Array<Array<Vector>>, accept:Int->SketchActionResult) {
+  public function new(label:String, edges:Array<Array<Vector>>, accept:Int->SketchActionResult, ?faces:ProjectionFaces) {
+    this.faces = faces;
     this.edges = edges;
     this.accept = accept;
-    hint = 'Pick an edge of $label';
+    hint = faces == null ? 'Pick an edge of $label' : 'Pick a face of $label';
     message = hint;
   }
 
   public function pick(x:Float, y:Float, project:Vector->Null<PerspectiveScreenPoint>):Bool {
+    if (faces != null) {
+      final hit = faces.pick(x, y, project);
+      if (hovered == hit) return false;
+      edges = hit < 0 ? [] : faces.outline(hit);
+      hovered = hit;
+      return true;
+    }
     var best = 8.0 * 8.0;
     var hit = -1;
     var depth = 1e30;
@@ -54,7 +63,8 @@ class ProjectEdgeTool implements SketchTool {
     return true;
   }
 
-  public function name():String return "project-edge";
+  public function highlighted(i:Int):Bool return faces != null || i == hovered;
+  public function name():String return faces == null ? "project-edge" : "project-face";
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
     if (hovered < 0) {
       message = hint;

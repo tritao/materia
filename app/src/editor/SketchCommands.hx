@@ -18,6 +18,7 @@ import haxeon.ui.core.UiKey;
       ["circle", "Circle", "create"],
       ["guide", "Guide", "create"],
       ["project-edge", "Project edge", "create"],
+      ["project-face", "Project face", "create"],
       ["move", "Move", "modify"],
       ["contour", "Remove contour", "modify"],
       ["arc", "Arc", "create"],

@@ -203,13 +203,13 @@ class SketchEditController implements Observable {
     return current == null ? null : current.tool().name();
   }
 
-  public function projectionTool():Null<ProjectEdgeTool> {
+  public function projectionTool():Null<ProjectGeometryTool> {
     final tool = editor()?.tool();
-    return tool is ProjectEdgeTool ? cast tool : null;
+    return tool is ProjectGeometryTool ? cast tool : null;
   }
 
   public function supportsTool(name:String):Bool {
-    if (name == "project-edge") return draft?.projectEdges != null;
+    if (name == "project-edge" || name == "project-face") return draft?.projectGeometry != null;
     if (draft?.profilesOnly != true) return true;
     return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour",
       "trim", "extend", "fillet", "chamfer", "mirror", "offset", "split", "linear-pattern", "circular-pattern"].contains(name);
@@ -223,7 +223,7 @@ class SketchEditController implements Observable {
 
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
-    if (tool is ProjectEdgeTool) message = cast(tool, ProjectEdgeTool).message;
+    if (tool is ProjectGeometryTool) message = cast(tool, ProjectGeometryTool).message;
     if (tool is ContourTool) message = cast(tool, ContourTool).message;
     if (tool is SketchOperationTool) message = cast(tool, SketchOperationTool).lastResult?.message ?? "";
     if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
@@ -235,10 +235,11 @@ class SketchEditController implements Observable {
     var current = editor();
     if (current == null) return false;
     if (!action.startsWith("tool:") || !supportsTool(action.substr(5))) return false;
-    final project = draft?.projectEdges;
+    final project = draft?.projectGeometry;
     var tool:Null<cadkit.sketch.edit.SketchTool>;
     try {
-      tool = action == "tool:project-edge" && project != null ? project() : SketchKeymap.toolFor(action, draft?.profilesOnly == true);
+      tool = (action == "tool:project-edge" || action == "tool:project-face") && project != null
+        ? project(action == "tool:project-face") : SketchKeymap.toolFor(action, draft?.profilesOnly == true);
     } catch (problem:Exception) {
       message = problem.message;
       changed();

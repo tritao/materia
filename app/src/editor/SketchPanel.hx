@@ -38,6 +38,7 @@ import haxeon.ui.widgets.text.TextField;
     var label = "Sketch · " + (tool == null ? "" : tool)
       + (diagnostic == null ? "" : " · " + diagnostic.status + " (" + diagnostic.degreesOfFreedom + ")");
     if (scene.part?.editingSketch == true) label = "Sketch · " + tool;
+    if (tool == "project-face") label = scene.sketchMessage() == "" ? "Pick a solid face" : scene.sketchMessage();
     if (tool == "project-edge") label = scene.sketchMessage() == "" ? "Pick a solid edge" : scene.sketchMessage();
     var apply = new CommandButton("scene.apply-sketch", app.commands, variant: ButtonVariant.Primary,
       displayLabel: scene.part == null ? "Finish" : "Apply", leadingIcon: IconName.Save);

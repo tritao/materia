@@ -297,6 +297,16 @@ appears as construction geometry on the sketch plane. You can now dimension
 to its endpoints. Undo removes the pick from the draft. **Apply** writes the
 selector together with the other sketch edits.
 
+Choose **Project face** to bring in a whole boundary. In the same example,
+hover over the flat top of the body to highlight the outer profile and the
+pin hole. Click to create five linked construction curves. The mounting hole
+is a later cut, so it is absent from the source face. The picker skips edges
+already linked from that face. One undo removes only the curves just added.
+
+Each edge follows its own saved selector. A new hole added to the source face
+later needs another pick. If any new boundary edge cannot be projected or
+identified uniquely, the whole pick is rejected.
+
 The picker shows the most recent active solid with an explicit ID before the
 sketch. It supports lines and circular edges that project to lines, arcs or
 circles. If the editor cannot identify the edge uniquely, it leaves the draft

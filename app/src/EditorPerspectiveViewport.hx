@@ -2230,7 +2230,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       final outlines = new PathBuilder();
       var drawn = false;
       for (i in 0...picker.edges.length) {
-        final active = i == picker.hovered;
+        final active = picker.highlighted(i);
         final path = active ? hovered : outlines;
         var started = false;
         for (v in picker.edges[i]) {

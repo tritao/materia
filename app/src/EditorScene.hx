@@ -811,7 +811,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
   public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(enabled, metres);
 
-  public function sketchProjectionTool():Null<app.editor.ProjectEdgeTool> return sketchController.projectionTool();
+  public function sketchProjectionTool():Null<app.editor.ProjectGeometryTool> return sketchController.projectionTool();
   public function sketchToolName():Null<String> return sketchController.toolName();
 
   /** The revision the viewport watches to repaint the sketch overlay. */
