@@ -13,6 +13,12 @@ haxeon-expression = { path = "../haxeon/packages/expression" }
 haxeon-schema = { path = "../haxeon/packages/schema" }
 spatialkit = { path = "../spatialkit" }
 
+[[generate]]
+kind = "hxd-schema"
+input = "schemas/assembly.schema.hxd"
+package = "materia.hxd"
+name = "AssemblyHxdSchema"
+
 [format]
 indent = "spaces"
 indentWidth = 2

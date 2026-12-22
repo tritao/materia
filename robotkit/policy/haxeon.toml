@@ -11,8 +11,13 @@ name = "robotkit-policy"
 haxeon-document = { path = "../../haxeon/packages/document" }
 haxeon-expression = { path = "../../haxeon/packages/expression" }
 haxeon-schema = { path = "../../haxeon/packages/schema" }
-projectkit = { path = "../../projectkit" }
 robotkit-core = { path = "../core" }
+
+[[generate]]
+kind = "hxd-schema"
+input = "schemas/policy.schema.hxd"
+package = "robotkit.policy"
+name = "PolicySpecHxdSchema"
 
 [ffi]
 interfaces = ["bindings/robotkit-policy.hxi"]

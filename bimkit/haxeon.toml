@@ -12,7 +12,13 @@ cadkit = { path = "../cadkit" }
 haxeon-document = { path = "../haxeon/packages/document" }
 haxeon-expression = { path = "../haxeon/packages/expression" }
 haxeon-schema = { path = "../haxeon/packages/schema" }
-projectkit = { path = "../projectkit" }
+
+[[generate]]
+kind = "hxd-schema"
+input = "schemas/facility.schema.hxd"
+package = "bimkit"
+name = "BimHxdSchema"
+prefix = "Hxd"
 
 [format]
 indent = "spaces"

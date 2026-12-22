@@ -28,18 +28,22 @@ import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.SketchFeature;
-import materia.hxd.MateriaUnits;
 import spatialkit.LengthUnit;
 import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
 import std.expression.Evaluator;
+import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.HxdDocument;
+import std.schema.HxdPath;
 import std.schema.Quantity;
 import std.schema.Schema;
 
@@ -75,37 +79,31 @@ private typedef ProjectionResult = {
  * update only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.
  */
 class DocumentHxd {
-  public final binding:Binding<HxdPart>;
+  public final hxd:HxdDocument<HxdPart>;
   public final document:Document;
   public final lastEvaluatedKeys:Array<String>;
   public final lastReusedKeys:Array<String>;
   public final lastDirtyFeatureBlockIds:Array<String>;
   public final lastRecomputedFeatureCount:Int;
   public final lastEditWasIncremental:Bool;
-  final schema:Schema;
-  final context:Context;
   final mmPerUnit:Float;
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
 
-  function new(binding:Binding<HxdPart>,
+  function new(hxd:HxdDocument<HxdPart>,
       compiled:CompileOutput,
-      schema:Schema,
-      context:Context,
       lastEvaluatedKeys:Array<String>,
       lastReusedKeys:Array<String>,
       lastDirtyFeatureBlockIds:Array<String>,
       lastRecomputedFeatureCount:Int,
       lastEditWasIncremental:Bool) {
-    this.binding = binding;
+    this.hxd = hxd;
     this.document = compiled.document;
     this.mmPerUnit = compiled.mmPerUnit;
     this.entriesByPath = compiled.entriesByPath;
     this.entriesByBlockId = compiled.entriesByBlockId;
     this.elementsByBodyId = compiled.elementsByBodyId;
-    this.schema = schema;
-    this.context = context;
     this.lastEvaluatedKeys = lastEvaluatedKeys;
     this.lastReusedKeys = lastReusedKeys;
     this.lastDirtyFeatureBlockIds = lastDirtyFeatureBlockIds;
@@ -113,23 +111,33 @@ class DocumentHxd {
     this.lastEditWasIncremental = lastEditWasIncremental;
   }
 
+  public var binding(get, never):Binding<HxdPart>;
+
+  function get_binding():Binding<HxdPart> return hxd.binding;
+
   public var source(get, never):String;
 
-  function get_source():String return binding.document.source;
+  function get_source():String return hxd.source;
 
   public var part(get, never):HxdPart;
 
-  function get_part():HxdPart return binding.value;
+  function get_part():HxdPart return hxd.value;
 
   /** Primary evaluated OCCT solid/shape output of the parametric document. */
   public function result():Shape return document.result();
 
   /** Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String> {
-    final resolvedSchema = schema == null ? try DocumentHxdSchema.load() : schema;
-    final resolvedContext = context ?? MateriaUnits.cadContext();
-    final bound = try Hxd.bind<HxdPart>(source, resolvedSchema, resolvedContext, DocumentHxdSchema.blockPath);
-    return buildFresh(bound, resolvedSchema, resolvedContext);
+    final resolvedContext = context ?? Units.metricMm();
+    final doc = schema == null
+      ? try DocumentHxdSchema.open(source, resolvedContext)
+      : try HxdDocument.open<HxdPart>(source, schema, resolvedContext);
+    return fromHxdDocument(doc);
+  }
+
+  /** Compile an already-bound `HxdDocument<HxdPart>` into a fresh live `cadkit.parametric.Document`. */
+  public static function fromHxdDocument(hxd:HxdDocument<HxdPart>):Result<DocumentHxd, String> {
+    return buildFresh(hxd);
   }
 
   /** Load a `.part.hxd` file from disk and compile it to a live `cadkit.parametric.Document`. */
@@ -141,25 +149,21 @@ class DocumentHxd {
     return parse(source, schema, context);
   }
 
-  static function buildFresh(binding:Binding<HxdPart>,
-      schema:Schema,
-      context:Context):Result<DocumentHxd, String> {
-    final compiled = try compile(binding);
+  static function buildFresh(hxd:HxdDocument<HxdPart>):Result<DocumentHxd, String> {
+    final compiled = try compile(hxd.binding);
     final dirtyIds:Array<String> = [];
     for (id in compiled.entriesByBlockId.keys()) dirtyIds.push(id);
-    return Ok(new DocumentHxd(binding,
+    return Ok(new DocumentHxd(hxd,
       compiled,
-      schema,
-      context,
-      binding.model.evaluatedKeys(),
-      binding.model.reusedKeys(),
+      hxd.model.evaluatedKeys(),
+      hxd.model.reusedKeys(),
       dirtyIds,
       compiled.document.lastRecomputeFeatureCount,
       false));
   }
 
   /** Look up an authored HXD block by its `#id`. */
-  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+  public function blockById(id:String):Null<Block> return hxd.blockById(id);
 
   /** Look up the compiled CadKit output `Feature` for an HXD feature block `#id`. */
   public function featureByBlockId(id:String):Null<Feature> {
@@ -177,7 +181,7 @@ class DocumentHxd {
   public function bodyElementByBlockId(id:String):Null<Element> return elementsByBodyId.get(id);
 
   /**
-   * Apply lossless literal field edits via `Binding.editProjected` and `Evaluator.evaluatedKeys()`.
+   * Apply lossless literal field edits via `HxdDocument.editProjected` and `Evaluator.evaluatedKeys()`.
    *
    * When every dirty feature field maps to an editable CadKit feature parameter, only those dirty
    * features are updated inside a transactional recompute so clean OCCT features stay cached.
@@ -185,7 +189,7 @@ class DocumentHxd {
    */
   public function edit(changes:Array<{field:Field, value:Value}>):Result<DocumentHxd, String> {
     var projection:Null<ProjectionResult> = null;
-    final nextBinding = try binding.editProjected(changes, evaluator -> {
+    final nextHxd = try hxd.editProjected(changes, evaluator -> {
       final result = projectIncremental(evaluator);
       projection = result;
       return result.projected;
@@ -193,59 +197,56 @@ class DocumentHxd {
 
     final proj = projection;
     if (proj != null && proj.canApplyInPlace) {
-      final applyResult = applyIncrementalRecompute(nextBinding, proj);
-      return switch applyResult {
-        case Ok(updated): Ok(updated);
-        case Err(error): Err(error);
-      };
+      return applyIncrementalRecompute(nextHxd, proj);
     }
-    return buildFresh(nextBinding, schema, context);
+    return buildFresh(nextHxd);
   }
 
-  /** Losslessly edit a single literal field by block `#id` and field name. */
+  /** Losslessly edit a single literal field by block `#id` (or block path) and field name. */
   public function editField(blockId:String, fieldName:String, value:Value):Result<DocumentHxd, String> {
-    final block = binding.document.byId(blockId);
+    final block = hxd.findBlock(blockId);
     if (block == null) return Err('Unknown block ID #$blockId');
     final field = block.field(fieldName);
     if (field == null) return Err('Missing field $fieldName on block #$blockId');
     return edit([{field: field, value: value}]);
   }
 
-  /** Losslessly insert or replace a field expression via `Document.setField` and recompile. */
+  /** Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile. */
   public function setField(blockId:String,
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<DocumentHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
-      case Ok(doc): doc;
-      case Err(problem): return Err(problem.describe(binding.document.source));
-    };
-    final nextBinding = try Hxd.bind<HxdPart>(nextDoc.source, schema, context, DocumentHxdSchema.blockPath);
-    return buildFresh(nextBinding, schema, context);
+    return buildFresh(try hxd.setField(blockId, fieldName, expressionText, replace));
+  }
+
+  /** Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile. */
+  public function removeField(blockId:String, fieldName:String):Result<DocumentHxd, String> {
+    return buildFresh(try hxd.removeField(blockId, fieldName));
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the part document. */
   public function restructure(changes:Array<StructureEdit>):Result<DocumentHxd, String> {
-    final nextBinding = try binding.restructure(changes);
-    return buildFresh(nextBinding, schema, context);
+    return buildFresh(try hxd.restructure(changes));
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<DocumentHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+    return buildFresh(try hxd.renameBlock(blockId, newLabel));
   }
 
   /** Move a feature block to a different `body` or back to root `part` losslessly. */
   public function moveBlock(blockId:String, targetParentId:String):Result<DocumentHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final targetParent = binding.document.byId(targetParentId);
-    if (targetParent == null) return Err('Unknown target parent block ID #$targetParentId');
-    return restructure([StructureEdit.Move(block, targetParent)]);
+    return buildFresh(try hxd.moveBlock(blockId, targetParentId));
+  }
+
+  /** Insert a new child block fragment into `parentBlockId` losslessly and recompile. */
+  public function insertBlock(parentBlockId:String, blockSource:String):Result<DocumentHxd, String> {
+    return buildFresh(try hxd.insertBlock(parentBlockId, blockSource));
+  }
+
+  /** Delete an unreferenced block losslessly and recompile. */
+  public function deleteBlock(blockId:String):Result<DocumentHxd, String> {
+    return buildFresh(try hxd.deleteBlock(blockId));
   }
 
   /** Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent). */
@@ -253,9 +254,9 @@ class DocumentHxd {
     if (!document.isClosed()) document.close();
   }
 
-  function applyIncrementalRecompute(nextBinding:Binding<HxdPart>,
+  function applyIncrementalRecompute(nextHxd:HxdDocument<HxdPart>,
       proj:ProjectionResult):Result<DocumentHxd, String> {
-    final evaluator = nextBinding.model;
+    final evaluator = nextHxd.model;
     final transaction = document.beginTransaction();
     try {
       for (path in proj.dirtyPaths) {
@@ -265,15 +266,13 @@ class DocumentHxd {
       }
       document.recompute();
       transaction.commit();
-      return Ok(new DocumentHxd(nextBinding, {
+      return Ok(new DocumentHxd(nextHxd, {
         document: document,
         mmPerUnit: mmPerUnit,
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
         elementsByBodyId: elementsByBodyId
       },
-        schema,
-        context,
         evaluator.evaluatedKeys(),
         evaluator.reusedKeys(),
         proj.dirtyBlockIds,
@@ -454,7 +453,7 @@ class DocumentHxd {
     final prefix = headerPath(prev.header);
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartParam(prev.header,
-      prev.value == null ? null : readQuantity(evaluator, prefix + ".value"),
+      prev.value == null ? null : readJsonValue(evaluator, prefix + ".value"),
       prev.number == null ? null : readFloat(evaluator, prefix + ".number"),
       prev.description);
   }
@@ -671,12 +670,12 @@ class DocumentHxd {
     final bodyNodes:Array<{block:Block, body:HxdPartBody, featurePaths:Array<String>}> = [];
 
     function registerNode(node:Block, bodyName:Null<String>):Void {
-      final path = DocumentHxdSchema.blockPath(node);
+      final path = HxdPath.blockPath(node);
       final rec = {node: node, path: path, bodyName: bodyName};
       nodesInOrder.push(rec);
       final label = node.labels.length > 0 ? node.labels[0] : (node.id ?? node.kind);
       nodeLookup.set(label, rec);
-      nodeLookup.set(DocumentHxdSchema.slug(label), rec);
+      nodeLookup.set(HxdPath.slug(label), rec);
       nodeLookup.set(path, rec);
       final id = node.id;
       if (id != null) nodeLookup.set(id, rec);
@@ -686,14 +685,14 @@ class DocumentHxd {
     for (child in rootBlock.children) {
       if (child.kind == "param") continue;
       if (child.kind == "body") {
-        final bodyPath = DocumentHxdSchema.blockPath(child);
+        final bodyPath = HxdPath.blockPath(child);
         final bodyData = bodies.get(bodyPath);
         if (bodyData == null) return Err('Missing bound body at $bodyPath');
         final bodyLabel = labelOf(bodyData.header);
         final featurePaths:Array<String> = [];
         for (featNode in child.children) {
           registerNode(featNode, bodyLabel);
-          featurePaths.push(DocumentHxdSchema.blockPath(featNode));
+          featurePaths.push(HxdPath.blockPath(featNode));
         }
         bodyNodes.push({block: child, body: bodyData, featurePaths: featurePaths});
         continue;
@@ -707,9 +706,9 @@ class DocumentHxd {
     try {
       var compileRecord:({node: Block, path: String, bodyName: Null<String>}) -> Void = _ -> {};
       function compileByRef(key:String, owner:String):Feature {
-        final existing = featureLookup.get(key) ?? featureLookup.get(DocumentHxdSchema.slug(key));
+        final existing = featureLookup.get(key) ?? featureLookup.get(HxdPath.slug(key));
         if (existing != null) return existing;
-        final targetRec = nodeLookup.get(key) ?? nodeLookup.get(DocumentHxdSchema.slug(key));
+        final targetRec = nodeLookup.get(key) ?? nodeLookup.get(HxdPath.slug(key));
         if (targetRec == null) throw new ParametricError('Unknown feature reference "$key" in $owner');
         compileRecord(targetRec);
         return resolveFeature(featureLookup, key, owner);
@@ -755,7 +754,7 @@ class DocumentHxd {
               final nxt = data.vertex[(i + 1) % data.vertex.length];
               final from = new Vector(cur.u.amount / mmPerUnit, cur.v.amount / mmPerUnit, 0);
               final to = new Vector(nxt.u.amount / mmPerUnit, nxt.v.amount / mmPerUnit, 0);
-              edges.push(ProfileEdge.Named(DocumentHxdSchema.slug(labelOf(cur.header)),
+              edges.push(ProfileEdge.Named(HxdPath.slug(labelOf(cur.header)),
                 ProfileEdge.Straight(from, to)));
             }
             final feat = cadDoc.add(new ProfileFeature(edges, plane));
@@ -1017,7 +1016,7 @@ class DocumentHxd {
       feature:Feature):Void {
     final label = labelOf(header);
     map.set(label, feature);
-    map.set(DocumentHxdSchema.slug(label), feature);
+    map.set(HxdPath.slug(label), feature);
     map.set(path, feature);
     final id = header.id;
     if (id != null) map.set(id, feature);
@@ -1026,9 +1025,26 @@ class DocumentHxd {
   static function resolveFeature(map:Map<String, Feature>, key:String, owner:String):Feature {
     final exact = map.get(key);
     if (exact != null) return exact;
-    final bySlug = map.get(DocumentHxdSchema.slug(key));
+    final bySlug = map.get(HxdPath.slug(key));
     if (bySlug != null) return bySlug;
     throw new ParametricError('Unknown feature reference "$key" in $owner');
+  }
+
+  static function readJsonValue(evaluator:Evaluator, key:String):JsonValue {
+    return switch evaluator.resolve(key) {
+      case Ok(Nil): JsonValue.Null;
+      case Ok(Boolean(b)): JsonValue.Bool(b);
+      case Ok(Text(s)): JsonValue.Text(s);
+      case Ok(Number(amount, dim)) if (dim != ""):
+        JsonValue.Object(JsonObject.of([
+          new JsonField("amount", JsonValue.Number(amount)),
+          new JsonField("dimension", JsonValue.Text(dim))
+        ]));
+      case Ok(Number(amount, _)):
+        JsonValue.Number(amount);
+      case Ok(_): throw new ParametricError('Unsupported param value for $key');
+      case Err(message): throw new ParametricError(message);
+    };
   }
 
   static function readQuantity(evaluator:Evaluator, key:String):Quantity {
@@ -1049,21 +1065,21 @@ class DocumentHxd {
 
   static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {
     final q = readQuantity(evaluator, key);
-    if (q.dimension != MateriaUnits.LENGTH_DIMENSION)
+    if (q.dimension != Units.LENGTH)
       throw new ParametricError('Expected length quantity for $key, got ${q.dimension}');
     return q.amount / mmPerUnit;
   }
 
   static function requireAngle(evaluator:Evaluator, key:String):Float {
     final q = readQuantity(evaluator, key);
-    if (q.dimension != MateriaUnits.ANGLE_DIMENSION)
+    if (q.dimension != Units.ANGLE)
       throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');
     return q.amount;
   }
 
   static function headerPath(header:BlockHeader):String {
     final label = header.labels.length > 0 ? header.labels[0] : (header.id ?? header.kind);
-    return header.kind + "." + DocumentHxdSchema.slug(label);
+    return header.kind + "." + HxdPath.slug(label);
   }
 
   static function labelOf(header:BlockHeader):String {

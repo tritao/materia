@@ -1,11 +1,11 @@
 import bimkit.BimCodec;
 import bimkit.BimHxdDocument;
-import bimkit.BimHxdSchema;
-import bimkit.BimHxdUnits;
 import bimkit.BimSchema;
 import cadkit.parametric.Element;
 import cadkit.parametric.InstanceElement;
 import std.document.StructureEdit;
+import std.expression.Units;
+import std.schema.HxdPath;
 
 class BimHxdTests {
   static function check(condition:Bool, message:String):Void {
@@ -184,7 +184,7 @@ class BimHxdTests {
     try {
       // 1. Lossless edit via Binding.edit / editField on a dimensional value with inline comment
       //    North Exterior Wall (#0501): `length = 6m // primary building span` -> `length = 7m // primary building span`
-      resized = doc.editField("0501", "length", BimHxdUnits.length(7000)).unwrap();
+      resized = doc.editField("0501", "length", Units.lengthMm(7000)).unwrap();
 
       // Comments, formatting, and untouched formulas must be preserved byte-for-byte
       final expectedSource = originalSource.replace("length = 6m // primary building span",
@@ -209,7 +209,7 @@ class BimHxdTests {
       }
 
       // Editing a formula field directly must be rejected, leaving the original snapshot intact
-      final formulaError = doc.editField("0502", "length", BimHxdUnits.length(5000));
+      final formulaError = doc.editField("0502", "length", Units.lengthMm(5000));
       check(formulaError.isErr(), "Binding.edit rejects editing a formula field directly");
       check(doc.source == originalSource, "failed edit preserves original source snapshot");
 
@@ -227,7 +227,7 @@ class BimHxdTests {
       }
 
       // 3. Invalid geometric edit (shrinking window wall too small for hosted windows) fails cleanly
-      final invalidShrink = doc.editField("0501", "length", BimHxdUnits.length(1000));
+      final invalidShrink = doc.editField("0501", "length", Units.lengthMm(1000));
       check(invalidShrink.isErr(), "wall resize violating hosted opening bounds fails compilation cleanly");
     } catch (error:Dynamic) {
       if (withOptional != null) withOptional.close();
@@ -432,7 +432,7 @@ facility "Workshop Annex" #a001 {
         "annex with roof and fixtures exports cleanly to IFC4");
 
       // Verify fixed 2-segment slug helper on edge-case names
-      check(BimHxdSchema.slug("2nd Floor - North!") == "_2nd_floor_north",
+      check(HxdPath.slug("2nd Floor - North!") == "_2nd_floor_north",
         "slug normalizes leading digits and punctuation into valid identifiers");
     } catch (error:Dynamic) {
       doc.close();

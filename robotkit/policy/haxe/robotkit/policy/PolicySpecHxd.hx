@@ -11,41 +11,49 @@ import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
+import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.HxdDocument;
 import std.schema.Schema;
 
 /** Bound HXD policy document compiled to a validated PolicySpec with lossless editing support. */
 class PolicySpecHxd {
-  public final binding:Binding<HxdPolicy>;
+  public final document:HxdDocument<HxdPolicy>;
   public final spec:PolicySpec;
-  final schema:Schema;
-  final context:Context;
 
-  function new(binding:Binding<HxdPolicy>, spec:PolicySpec, schema:Schema, context:Context) {
-    this.binding = binding;
+  function new(document:HxdDocument<HxdPolicy>, spec:PolicySpec) {
+    this.document = document;
     this.spec = spec;
-    this.schema = schema;
-    this.context = context;
   }
+
+  public var binding(get, never):Binding<HxdPolicy>;
+
+  function get_binding():Binding<HxdPolicy> return document.binding;
 
   public var source(get, never):String;
 
-  function get_source():String return binding.document.source;
+  function get_source():String return document.source;
 
   public var policy(get, never):HxdPolicy;
 
-  function get_policy():HxdPolicy return binding.value;
+  function get_policy():HxdPolicy return document.value;
 
   /** Parse an HXD policy source string and compile it to a validated PolicySpec. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<PolicySpecHxd, String> {
-    final resolvedSchema = schema == null ? try PolicySpecHxdSchema.load() : schema;
-    final resolvedContext = context ?? PolicyHxdUnits.siContext();
-    final bound = try Hxd.bind<HxdPolicy>(source, resolvedSchema, resolvedContext, PolicySpecHxdSchema.blockPath);
-    return build(bound, resolvedSchema, resolvedContext);
+    final resolvedContext = context ?? Units.si();
+    final doc = schema == null
+      ? try PolicySpecHxdSchema.open(source, resolvedContext)
+      : try HxdDocument.open<HxdPolicy>(source, schema, resolvedContext);
+    return fromDocument(doc);
+  }
+
+  /** Compile an already-bound `HxdDocument<HxdPolicy>` into a validated PolicySpec. */
+  public static function fromDocument(document:HxdDocument<HxdPolicy>):Result<PolicySpecHxd, String> {
+    final compiled = try compile(document.value);
+    return Ok(new PolicySpecHxd(document, compiled));
   }
 
   /** Load an HXD policy file from disk and compile it to a validated PolicySpec. */
@@ -57,55 +65,55 @@ class PolicySpecHxd {
     return parse(source, schema, context);
   }
 
-  static function build(binding:Binding<HxdPolicy>, schema:Schema, context:Context):Result<PolicySpecHxd, String> {
-    final compiled = try compile(binding.value);
-    return Ok(new PolicySpecHxd(binding, compiled, schema, context));
-  }
-
   /** Look up an authored HXD block by its `#id`. */
-  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+  public function blockById(id:String):Null<Block> return document.blockById(id);
 
-  /** Apply lossless literal field edits via `Binding.edit` and recompile the PolicySpec. */
+  /** Apply lossless literal field edits via `HxdDocument.edit` and recompile the PolicySpec. */
   public function edit(changes:Array<{field:Field, value:Value}>):Result<PolicySpecHxd, String> {
-    final nextBinding = try binding.edit(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.edit(changes));
   }
 
   /** Losslessly edit a single literal field by block `#id` and field name. */
   public function editField(blockId:String, fieldName:String, value:Value):Result<PolicySpecHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final field = block.field(fieldName);
-    if (field == null) return Err('Missing field $fieldName on block #$blockId');
-    return edit([{field: field, value: value}]);
+    return fromDocument(try document.editField(blockId, fieldName, value));
   }
 
-  /** Losslessly insert or replace a field expression via `Document.setField` and rebind. */
+  /** Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile. */
   public function setField(blockId:String,
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<PolicySpecHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
-      case Ok(doc): doc;
-      case Err(problem): return Err(problem.describe(binding.document.source));
-    };
-    final nextBinding = try Hxd.bind<HxdPolicy>(nextDoc.source, schema, context, PolicySpecHxdSchema.blockPath);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.setField(blockId, fieldName, expressionText, replace));
+  }
+
+  /** Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile. */
+  public function removeField(blockId:String, fieldName:String):Result<PolicySpecHxd, String> {
+    return fromDocument(try document.removeField(blockId, fieldName));
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the PolicySpec. */
   public function restructure(changes:Array<StructureEdit>):Result<PolicySpecHxd, String> {
-    final nextBinding = try binding.restructure(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.restructure(changes));
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<PolicySpecHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+    return fromDocument(try document.renameBlock(blockId, newLabel));
+  }
+
+  /** Move a block to a new parent block losslessly and recompile. */
+  public function moveBlock(blockId:String, targetParentId:String):Result<PolicySpecHxd, String> {
+    return fromDocument(try document.moveBlock(blockId, targetParentId));
+  }
+
+  /** Insert a child block fragment into `parentBlockId` losslessly and recompile. */
+  public function insertBlock(parentBlockId:String, blockSource:String):Result<PolicySpecHxd, String> {
+    return fromDocument(try document.insertBlock(parentBlockId, blockSource));
+  }
+
+  /** Delete an unreferenced block losslessly and recompile. */
+  public function deleteBlock(blockId:String):Result<PolicySpecHxd, String> {
+    return fromDocument(try document.deleteBlock(blockId));
   }
 
   static function compile(data:HxdPolicy):Result<PolicySpec, String> {

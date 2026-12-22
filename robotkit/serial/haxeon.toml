@@ -11,5 +11,10 @@ name = "robotkit-serial"
 haxeon-document = { path = "../../haxeon/packages/document" }
 haxeon-expression = { path = "../../haxeon/packages/expression" }
 haxeon-schema = { path = "../../haxeon/packages/schema" }
-projectkit = { path = "../../projectkit" }
 robotkit-core = { path = "../core" }
+
+[[generate]]
+kind = "hxd-schema"
+input = "schemas/device_layout.schema.hxd"
+package = "robotkit.device"
+name = "DeviceLayoutHxdSchema"

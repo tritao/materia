@@ -31,7 +31,7 @@
     "humankit-sim": ["animkit", "automationkit", "collisionkit", "humankit", "processkit-session", "robotkit", "scenekit", "simkit", "spatialkit"],
     "manufacturingkit": ["projectkit", "spatialkit"],
     "cadkit": ["kinematicskit", "manufacturingkit", "projectkit", "spatialkit"],
-    "bimkit": ["cadkit", "projectkit"],
+    "bimkit": ["cadkit"],
     "stockkit": ["gearkit", "spatialkit", "toolpathkit"],
     "stockkit-cad": ["cadkit", "stockkit"],
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "spatialkit", "toolpathkit"],

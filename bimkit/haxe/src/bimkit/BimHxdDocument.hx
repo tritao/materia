@@ -23,11 +23,13 @@ import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
+import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.HxdDocument;
+import std.schema.HxdPath;
 import std.schema.Schema;
 
 private typedef CompileOutput = {
@@ -38,41 +40,46 @@ private typedef CompileOutput = {
 
 /** Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support. */
 class BimHxdDocument {
-  public final binding:Binding<HxdFacility>;
+  public final hxd:HxdDocument<HxdFacility>;
   public final model:BimDocument;
-  final schema:Schema;
-  final context:Context;
   final elementsById:Map<String, Element>;
   final definitionsById:Map<String, Definition>;
 
-  function new(binding:Binding<HxdFacility>,
+  function new(hxd:HxdDocument<HxdFacility>,
       model:BimDocument,
-      schema:Schema,
-      context:Context,
       elementsById:Map<String, Element>,
       definitionsById:Map<String, Definition>) {
-    this.binding = binding;
+    this.hxd = hxd;
     this.model = model;
-    this.schema = schema;
-    this.context = context;
     this.elementsById = elementsById;
     this.definitionsById = definitionsById;
   }
 
+  public var binding(get, never):Binding<HxdFacility>;
+
+  function get_binding():Binding<HxdFacility> return hxd.binding;
+
   public var source(get, never):String;
 
-  function get_source():String return binding.document.source;
+  function get_source():String return hxd.source;
 
   public var facility(get, never):HxdFacility;
 
-  function get_facility():HxdFacility return binding.value;
+  function get_facility():HxdFacility return hxd.value;
 
   /** Parse an HXD facility source string and compile it to a live BimDocument. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String> {
-    final resolvedSchema = schema == null ? try BimHxdSchema.load() : schema;
-    final resolvedContext = context ?? BimHxdUnits.cadContext();
-    final bound = try Hxd.bind<HxdFacility>(source, resolvedSchema, resolvedContext, BimHxdSchema.blockPath);
-    return build(bound, resolvedSchema, resolvedContext);
+    final resolvedContext = context ?? Units.metricMm();
+    final doc = schema == null
+      ? try BimHxdSchema.open(source, resolvedContext)
+      : try HxdDocument.open<HxdFacility>(source, schema, resolvedContext);
+    return fromHxdDocument(doc);
+  }
+
+  /** Compile an already-bound `HxdDocument<HxdFacility>` into a live BimDocument. */
+  public static function fromHxdDocument(hxd:HxdDocument<HxdFacility>):Result<BimHxdDocument, String> {
+    final compiled = try compile(hxd.value);
+    return Ok(new BimHxdDocument(hxd, compiled.model, compiled.elementsById, compiled.definitionsById));
   }
 
   /** Load an HXD facility file from disk and compile it to a live BimDocument. */
@@ -84,19 +91,8 @@ class BimHxdDocument {
     return parse(source, schema, context);
   }
 
-  static function build(binding:Binding<HxdFacility>,
-      schema:Schema, context:Context):Result<BimHxdDocument, String> {
-    final compiled = try compile(binding.value);
-    return Ok(new BimHxdDocument(binding,
-      compiled.model,
-      schema,
-      context,
-      compiled.elementsById,
-      compiled.definitionsById));
-  }
-
   /** Look up an authored HXD block by its `#id`. */
-  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+  public function blockById(id:String):Null<Block> return hxd.blockById(id);
 
   /** Look up the compiled CadKit/BIM element corresponding to an HXD block `#id`. */
   public function elementByBlockId(id:String):Null<Element> return elementsById.get(id);
@@ -104,56 +100,52 @@ class BimHxdDocument {
   /** Look up the compiled opening definition corresponding to an HXD type block `#id`. */
   public function definitionByBlockId(id:String):Null<Definition> return definitionsById.get(id);
 
-  /** Apply lossless literal field edits via `Binding.edit` and recompile the BIM model. */
+  /** Apply lossless literal field edits via `HxdDocument.edit` and recompile the BIM model. */
   public function edit(changes:Array<{field:Field, value:Value}>):Result<BimHxdDocument, String> {
-    final nextBinding = try binding.edit(changes);
-    return build(nextBinding, schema, context);
+    return fromHxdDocument(try hxd.edit(changes));
   }
 
   /** Losslessly edit a single literal field by block `#id` and field name. */
   public function editField(blockId:String, fieldName:String, value:Value):Result<BimHxdDocument, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final field = block.field(fieldName);
-    if (field == null) return Err('Missing field $fieldName on block #$blockId');
-    return edit([{field: field, value: value}]);
+    return fromHxdDocument(try hxd.editField(blockId, fieldName, value));
   }
 
-  /** Losslessly insert or replace a field expression via `Document.setField` and rebind. */
+  /** Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile. */
   public function setField(blockId:String,
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<BimHxdDocument, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
-      case Ok(doc): doc;
-      case Err(problem): return Err(problem.describe(binding.document.source));
-    };
-    final nextBinding = try Hxd.bind<HxdFacility>(nextDoc.source, schema, context, BimHxdSchema.blockPath);
-    return build(nextBinding, schema, context);
+    return fromHxdDocument(try hxd.setField(blockId, fieldName, expressionText, replace));
+  }
+
+  /** Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile. */
+  public function removeField(blockId:String, fieldName:String):Result<BimHxdDocument, String> {
+    return fromHxdDocument(try hxd.removeField(blockId, fieldName));
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the BIM model. */
   public function restructure(changes:Array<StructureEdit>):Result<BimHxdDocument, String> {
-    final nextBinding = try binding.restructure(changes);
-    return build(nextBinding, schema, context);
+    return fromHxdDocument(try hxd.restructure(changes));
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<BimHxdDocument, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+    return fromHxdDocument(try hxd.renameBlock(blockId, newLabel));
   }
 
   /** Move a block to a new parent block losslessly, preserving its `#id`, comments, and formatting. */
   public function moveBlock(blockId:String, targetParentId:String):Result<BimHxdDocument, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final targetParent = binding.document.byId(targetParentId);
-    if (targetParent == null) return Err('Unknown target parent block ID #$targetParentId');
-    return restructure([StructureEdit.Move(block, targetParent)]);
+    return fromHxdDocument(try hxd.moveBlock(blockId, targetParentId));
+  }
+
+  /** Insert a child block fragment into `parentBlockId` losslessly and recompile. */
+  public function insertBlock(parentBlockId:String, blockSource:String):Result<BimHxdDocument, String> {
+    return fromHxdDocument(try hxd.insertBlock(parentBlockId, blockSource));
+  }
+
+  /** Delete an unreferenced block losslessly and recompile. */
+  public function deleteBlock(blockId:String):Result<BimHxdDocument, String> {
+    return fromHxdDocument(try hxd.deleteBlock(blockId));
   }
 
   /** Export the compiled BIM document as an IFC4 STEP file. */
@@ -454,7 +446,7 @@ class BimHxdDocument {
   static function indexLookup<T>(map:Map<String, T>, header:BlockHeader, value:T):Void {
     final label = labelOf(header);
     map.set(label, value);
-    map.set(BimHxdSchema.slug(label), value);
+    map.set(HxdPath.slug(label), value);
     final id = header.id;
     if (id != null) map.set(id, value);
   }
@@ -462,7 +454,7 @@ class BimHxdDocument {
   static function resolveLookup<T>(map:Map<String, T>, key:String, kind:String):T {
     final exact = map.get(key);
     if (exact != null) return exact;
-    final bySlug = map.get(BimHxdSchema.slug(key));
+    final bySlug = map.get(HxdPath.slug(key));
     if (bySlug != null) return bySlug;
     throw new BimError('Unknown $kind reference "$key"');
   }

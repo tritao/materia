@@ -2,7 +2,6 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentHxd;
-import cadkit.parametric.DocumentHxdSchema;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
@@ -12,8 +11,9 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.SketchFeature;
-import materia.hxd.MateriaUnits;
 import std.document.StructureEdit;
+import std.expression.Units;
+import std.schema.HxdPath;
 
 class DocumentHxdTests {
   static function check(condition:Bool, message:String):Void {
@@ -68,7 +68,7 @@ class DocumentHxdTests {
       //    Edit `param "Boss Radius"` (#0106) from 16mm -> 22mm.
       //    ONLY `Aux Boss` -> `Boss Top Fillet` -> `Combined Plate` (3 features) should recompute!
       //    All 5 features of `Plate Body` (sketch, extrude, hole tool, hole cut, chamfer) stay CACHED!
-      final edited = docHxd.editField("0106", "value", MateriaUnits.lengthMm(22.0)).unwrap();
+      final edited = docHxd.editField("0106", "value", Units.lengthMm(22.0)).unwrap();
       check(edited.lastEditWasIncremental, "editField uses incremental Binding.editProjected path");
       check(edited.lastEvaluatedKeys.contains("param.boss_radius.value")
         && edited.lastEvaluatedKeys.contains("cylinder.aux_boss.radius"),
@@ -101,13 +101,13 @@ class DocumentHxdTests {
       // 3. Invalid geometric edit (fillet radius too large: 50mm on 22mm boss) fails cleanly
       //    and rolls back the CadKit transaction, leaving committed OCCT geometry intact!
       final volumeBeforeFailure = edited.result().volume();
-      final badFillet = edited.editField("0402", "radius", MateriaUnits.lengthMm(50.0));
+      final badFillet = edited.editField("0402", "radius", Units.lengthMm(50.0));
       check(badFillet.isErr(), "impossible fillet radius fails cleanly");
       near(edited.result().volume(), volumeBeforeFailure,
         "failed incremental edit rolls back CadKit transaction and preserves committed solid");
 
       // 4. Direct edit of a formula field is rejected cleanly
-      final formulaReject = edited.editField("0401", "radius", MateriaUnits.lengthMm(18.0));
+      final formulaReject = edited.editField("0401", "radius", Units.lengthMm(18.0));
       check(formulaReject.isErr(), "Binding.editProjected rejects editing a formula field directly");
       check(edited.source == expectedSource, "rejected edit preserves source snapshot");
     } catch (error:Exception) {
@@ -244,14 +244,14 @@ part "Turned Bushing" #b001 {
       // Keyway slot sits inside the bore (y in [0, 4] < inner radius 10mm) so cut leaves full bushing,
       // then extend slot y via incremental edit into the wall (y = 14mm -> cuts 4x4x15 into inner bore wall)
       final fullVol = doc.result().volume();
-      final deeperSlot = doc.editField("b302", "y", MateriaUnits.lengthMm(14.0)).unwrap();
+      final deeperSlot = doc.editField("b302", "y", Units.lengthMm(14.0)).unwrap();
       check(deeperSlot.lastEditWasIncremental, "block edit is incremental");
       check(deeperSlot.lastRecomputedFeatureCount == 2,
         'editing Keyway Slot recomputes ONLY Keyway Slot + Slotted Bushing (2 features), keeping Profile + Revolve cached! got ${deeperSlot.lastRecomputedFeatureCount}');
       check(deeperSlot.result().volume() < fullVol - 100.0,
         "extending keyway slot cuts into bushing wall");
-      check(DocumentHxdSchema.slug("1st Flange (Top)") == "_1st_flange_top",
-        "DocumentHxdSchema.slug delegates to MateriaUnits.slug");
+      check(HxdPath.slug("1st Flange (Top)") == "_1st_flange_top",
+        "HxdPath.slug normalizes leading digits and punctuation");
     } catch (error:Exception) {
       doc.close();
       throw error;

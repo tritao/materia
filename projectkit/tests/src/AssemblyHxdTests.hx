@@ -3,11 +3,11 @@ import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.hxd.AssemblyHxd;
-import materia.hxd.AssemblyHxdSchema;
-import materia.hxd.MateriaUnits;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 import std.document.StructureEdit;
+import std.expression.Units;
+import std.schema.HxdPath;
 
 class AssemblyHxdTests {
   static function check(condition:Bool, message:String):Void {
@@ -22,15 +22,15 @@ class AssemblyHxdTests {
   static function bracketSource():String return Embed.text("../../examples/bracket-assembly.assembly.hxd");
 
   static function sharedUnitContexts():Void {
-    // Verify MateriaUnits cadContext (mm base) and siContext (m base) cover all canonical suffixes
-    final cad = MateriaUnits.cadContext();
-    final si = MateriaUnits.siContext();
+    // Verify std.expression.Units metricMm (mm base) and si (m base) cover all canonical suffixes
+    final cad = Units.metricMm();
+    final si = Units.si();
     for (suffix in [
       "mm", "m", "cm", "in", "ft", "deg", "rad", "ms", "s", "Hz", "m_s", "rad_s", "m_s2", "Nm_rad", "Nms_rad", "Pa",
       "bar", "N", "Nm", "kg"
     ]) {
-      check(cad.units.exists(suffix), 'cadContext registers $suffix');
-      check(si.units.exists(suffix), 'siContext registers $suffix');
+      check(cad.units.exists(suffix), 'metricMm registers $suffix');
+      check(si.units.exists(suffix), 'si registers $suffix');
     }
     final cadM = cad.units.get("m");
     final cadIn = cad.units.get("in");
@@ -38,13 +38,13 @@ class AssemblyHxdTests {
     final siBar = si.units.get("bar");
     check(cadM != null && cadIn != null && siMm != null && siBar != null, "unit descriptors present");
     if (cadM != null && cadIn != null && siMm != null && siBar != null) {
-      near(cadM.factor, 1000.0, "cadContext m -> 1000mm");
-      near(cadIn.factor, 25.4, "cadContext in -> 25.4mm");
-      near(siMm.factor, 0.001, "siContext mm -> 0.001m");
-      near(siBar.factor, 1e5, "siContext bar -> 1e5 Pa");
+      near(cadM.factor, 1000.0, "metricMm m -> 1000mm");
+      near(cadIn.factor, 25.4, "metricMm in -> 25.4mm");
+      near(siMm.factor, 0.001, "si mm -> 0.001m");
+      near(siBar.factor, 1e5, "si bar -> 1e5 Pa");
     }
-    check(AssemblyHxdSchema.slug("2nd Axis - Primary!") == "_2nd_axis_primary",
-      "MateriaUnits slug normalizes leading digits and punctuation");
+    check(HxdPath.slug("2nd Axis - Primary!") == "_2nd_axis_primary",
+      "HxdPath.slug normalizes leading digits and punctuation");
   }
 
   static function compileAndRoundTrip():Void {
@@ -175,7 +175,7 @@ class AssemblyHxdTests {
     final doc = AssemblyHxd.parse(original).unwrap();
 
     // 1. Lossless edit via Binding.edit / editField on Rail Span (#0101): 120mm -> 200mm
-    final stretched = doc.editField("0101", "value", MateriaUnits.lengthMm(200.0)).unwrap();
+    final stretched = doc.editField("0101", "value", Units.lengthMm(200.0)).unwrap();
     final expectedSource = original.replace("value = 120mm // primary carriage travel",
       "value = 200mm // primary carriage travel");
     check(stretched.source == expectedSource,
@@ -191,7 +191,7 @@ class AssemblyHxdTests {
       "state slide_x coordinate recomputes to 200mm / 4 = 50mm");
 
     // 2. Direct edit of a formula field is rejected cleanly, preserving snapshot
-    final rejected = doc.editField("0701", "default_value", MateriaUnits.lengthMm(50.0));
+    final rejected = doc.editField("0701", "default_value", Units.lengthMm(50.0));
     check(rejected.isErr(), "Binding.edit rejects editing a formula field directly");
     check(doc.source == original, "failed edit leaves original source untouched");
 

@@ -23,6 +23,12 @@ cmake = { target = "cadkit-core", inputs = ["native/CMakeLists.txt", "CMakeLists
 interfaces = ["haxe/abi/CadKit.hxi"]
 projections = ["haxe/abi/CadKit.hxmap"]
 
+[[generate]]
+kind = "hxd-schema"
+input = "schemas/parametric.schema.hxd"
+package = "cadkit.parametric"
+name = "DocumentHxdSchema"
+
 [format]
 indent = "spaces"
 indentWidth = 2

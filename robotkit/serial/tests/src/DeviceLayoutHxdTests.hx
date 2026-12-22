@@ -2,8 +2,8 @@ import robotkit.device.DeviceChannel;
 import robotkit.device.DeviceInput;
 import robotkit.device.DeviceLayout;
 import robotkit.device.DeviceLayoutHxd;
-import robotkit.device.DeviceLayoutHxdSchema;
-import robotkit.device.DeviceLayoutHxdUnits;
+import std.expression.Units;
+import std.schema.HxdPath;
 
 /** HXD device layout tests: dimensional units, programmatic parity, lossless edit, and structural edits. */
 class DeviceLayoutHxdTests {
@@ -156,7 +156,7 @@ device_layout "gantry-rkd6" #0001 {
     final doc = DeviceLayoutHxd.parse(originalSource).unwrap();
 
     // 1. Lossless edit on linear skew_bound (2mm -> 3.5mm): preserves comments and updates y_right via formula
-    final wider = doc.editField("0102", "skew_bound", DeviceLayoutHxdUnits.length(0.0035)).unwrap();
+    final wider = doc.editField("0102", "skew_bound", Units.lengthM(0.0035)).unwrap();
     final expectedSource = originalSource.replace("skew_bound = 2mm // dual-drive linear racking guard",
       "skew_bound = 3.5mm // dual-drive linear racking guard");
     check(wider.source == expectedSource,
@@ -165,13 +165,13 @@ device_layout "gantry-rkd6" #0001 {
     near(wider.layout.channels[2].skewBound, 0.0035, "y_right follows y_left formula to 3.5mm");
 
     // 2. Lossless edit on rotary skew_bound (0.5deg -> 1.5deg)
-    final rotary = wider.editField("0104", "skew_bound", DeviceLayoutHxdUnits.angle(1.5 * Math.PI / 180.0)).unwrap();
+    final rotary = wider.editField("0104", "skew_bound", Units.angle(1.5 * Math.PI / 180.0)).unwrap();
     check(rotary.source.contains("skew_bound = 1.5deg // rotary table angular skew guard"),
       "Binding.edit preserves unit suffix (deg) and inline comment");
     near(rotary.layout.channels[3].skewBound, 1.5 * Math.PI / 180.0, "c_table skew_bound updated to 1.5deg");
 
     // 3. Reject direct edit of a formula field without mutating original snapshot
-    check(doc.editField("0103", "skew_bound", DeviceLayoutHxdUnits.length(0.004)).isErr(),
+    check(doc.editField("0103", "skew_bound", Units.lengthM(0.004)).isErr(),
       "Binding.edit rejects editing a formula field directly");
     check(doc.source == originalSource, "failed edit keeps original snapshot intact");
 
@@ -198,7 +198,7 @@ device_layout "gantry-rkd6" #0001 {
       "moved axis re-indexes sequentially in new board order");
 
     // Verify 2-segment slug helper edge cases
-    check(DeviceLayoutHxdSchema.slug("4th Axis - Rotary!") == "_4th_axis_rotary",
+    check(HxdPath.slug("4th Axis - Rotary!") == "_4th_axis_rotary",
       "slug normalizes leading digits and punctuation");
   }
 

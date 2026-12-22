@@ -1,11 +1,11 @@
 package tests;
 
 import robotkit.policy.ObservationBuilder;
-import robotkit.policy.PolicyHxdUnits;
 import robotkit.policy.PolicySpec;
 import robotkit.policy.PolicySpec.ObservationTerm;
 import robotkit.policy.PolicySpecHxd;
-import robotkit.policy.PolicySpecHxdSchema;
+import std.expression.Units;
+import std.schema.HxdPath;
 
 /** HXD policy specification tests: JSON parity, dimensional units, lossless edits, and structural rename. */
 class PolicyHxdTests {
@@ -242,7 +242,7 @@ policy "unit-test-biped" #a001 {
     final doc = PolicySpecHxd.parse(originalSource).unwrap();
 
     // 1. Lossless literal edit on left_knee (#0104) kp: 150Nm_rad -> 180Nm_rad
-    final stiffened = doc.editField("0104", "kp", PolicyHxdUnits.stiffness(180.0)).unwrap();
+    final stiffened = doc.editField("0104", "kp", Units.stiffness(180.0)).unwrap();
     final expectedKpSource = originalSource.replace("kp = 150Nm_rad // primary weight-bearing knee stiffness",
       "kp = 180Nm_rad // primary weight-bearing knee stiffness");
     check(stiffened.source == expectedKpSource,
@@ -251,20 +251,20 @@ policy "unit-test-biped" #a001 {
     near(stiffened.spec.kp[9], 180.0, "right_knee kp follows left_knee formula to 180");
 
     // 2. Lossless edit on negative angle literal: left_hip_pitch (#0101) -0.1rad -> -0.15rad
-    final crouched = stiffened.editField("0101", "default_pose", PolicyHxdUnits.angle(-0.15)).unwrap();
+    final crouched = stiffened.editField("0101", "default_pose", Units.angle(-0.15)).unwrap();
     check(crouched.source.contains("default_pose = -0.15rad // standing knee-bend crouch"),
       "Binding.edit updates negative angle literal while preserving comment");
     near(crouched.spec.defaultPose[0], -0.15, "left_hip_pitch default_pose updated");
     near(crouched.spec.defaultPose[6], -0.15, "right_hip_pitch follows left_hip_pitch default_pose");
 
     // 3. Lossless edit on frequency literal: control_rate 50Hz -> 100Hz
-    final faster = crouched.editField("0001", "control_rate", PolicyHxdUnits.frequency(100.0)).unwrap();
+    final faster = crouched.editField("0001", "control_rate", Units.frequency(100.0)).unwrap();
     check(faster.source.contains("control_rate = 100Hz // 20ms control tick"),
       "Binding.edit updates frequency literal preserving comment");
     near(faster.spec.controlPeriod, 0.01, "100Hz -> 0.01s controlPeriod");
 
     // 4. Editing a formula field directly must be rejected without mutating the snapshot
-    final formulaRejection = doc.editField("010a", "kp", PolicyHxdUnits.stiffness(200.0));
+    final formulaRejection = doc.editField("010a", "kp", Units.stiffness(200.0));
     check(formulaRejection.isErr(), "Binding.edit rejects editing a formula field directly");
     check(doc.source == originalSource, "failed edit preserves original source snapshot");
 
@@ -291,7 +291,7 @@ policy "unit-test-biped" #a001 {
     near(renamed.spec.kp[9], 150.0, "right knee still resolves renamed left knee kp");
 
     // Verify 2-segment slug helper edge cases
-    check(PolicySpecHxdSchema.slug("2nd Joint - Left!") == "_2nd_joint_left",
+    check(HxdPath.slug("2nd Joint - Left!") == "_2nd_joint_left",
       "slug normalizes leading digits and punctuation");
   }
 

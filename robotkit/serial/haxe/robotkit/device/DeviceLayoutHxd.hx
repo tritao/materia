@@ -5,11 +5,14 @@ import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
+import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
+import std.json.JsonValue;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.HxdDocument;
+import std.schema.Quantity;
 import std.schema.Schema;
 
 /** Board-level controller metadata compiled from a device layout HXD document. */
@@ -44,46 +47,47 @@ private typedef CompileOutput = {
 
 /** Bound HXD device layout compiled to a validated DeviceLayout with lossless editing support. */
 class DeviceLayoutHxd {
-  public final binding:Binding<HxdDeviceLayout>;
+  public final document:HxdDocument<HxdDeviceLayout>;
   public final name:String;
   public final stepTickHz:Null<Int>;
   public final layout:DeviceLayout;
   public final boards:Array<DeviceBoardSpec>;
   public final encoders:Array<DeviceEncoderSpec>;
-  final schema:Schema;
-  final context:Context;
 
-  function new(binding:Binding<HxdDeviceLayout>,
-      compiled:CompileOutput,
-      schema:Schema,
-      context:Context) {
-    this.binding = binding;
+  function new(document:HxdDocument<HxdDeviceLayout>, compiled:CompileOutput) {
+    this.document = document;
     this.name = compiled.name;
     this.stepTickHz = compiled.stepTickHz;
     this.layout = compiled.layout;
     this.boards = compiled.boards;
     this.encoders = compiled.encoders;
-    this.schema = schema;
-    this.context = context;
   }
+
+  public var binding(get, never):Binding<HxdDeviceLayout>;
+
+  function get_binding():Binding<HxdDeviceLayout> return document.binding;
 
   public var source(get, never):String;
 
-  function get_source():String return binding.document.source;
+  function get_source():String return document.source;
 
   public var data(get, never):HxdDeviceLayout;
 
-  function get_data():HxdDeviceLayout return binding.value;
+  function get_data():HxdDeviceLayout return document.value;
 
   /** Parse an HXD device layout source string and compile it to a validated DeviceLayout. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<DeviceLayoutHxd, String> {
-    final resolvedSchema = schema == null ? try DeviceLayoutHxdSchema.load() : schema;
-    final resolvedContext = context ?? DeviceLayoutHxdUnits.siContext();
-    final bound = try Hxd.bind<HxdDeviceLayout>(source,
-      resolvedSchema,
-      resolvedContext,
-      DeviceLayoutHxdSchema.blockPath);
-    return build(bound, resolvedSchema, resolvedContext);
+    final resolvedContext = context ?? Units.si();
+    final doc = schema == null
+      ? try DeviceLayoutHxdSchema.open(source, resolvedContext)
+      : try HxdDocument.open<HxdDeviceLayout>(source, schema, resolvedContext);
+    return fromDocument(doc);
+  }
+
+  /** Compile an already-bound `HxdDocument<HxdDeviceLayout>` into a validated DeviceLayout. */
+  public static function fromDocument(document:HxdDocument<HxdDeviceLayout>):Result<DeviceLayoutHxd, String> {
+    final compiled = try compile(document.value);
+    return Ok(new DeviceLayoutHxd(document, compiled));
   }
 
   /** Load an HXD device layout file from disk and compile it to a validated DeviceLayout. */
@@ -95,69 +99,55 @@ class DeviceLayoutHxd {
     return parse(source, schema, context);
   }
 
-  static function build(binding:Binding<HxdDeviceLayout>,
-      schema:Schema,
-      context:Context):Result<DeviceLayoutHxd, String> {
-    final compiled = try compile(binding.value);
-    return Ok(new DeviceLayoutHxd(binding, compiled, schema, context));
-  }
-
   /** Look up an authored HXD block by its `#id`. */
-  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+  public function blockById(id:String):Null<Block> return document.blockById(id);
 
-  /** Apply lossless literal field edits via `Binding.edit` and recompile the DeviceLayout. */
+  /** Apply lossless literal field edits via `HxdDocument.edit` and recompile the DeviceLayout. */
   public function edit(changes:Array<{field:Field, value:Value}>):Result<DeviceLayoutHxd, String> {
-    final nextBinding = try binding.edit(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.edit(changes));
   }
 
   /** Losslessly edit a single literal field by block `#id` and field name. */
   public function editField(blockId:String, fieldName:String, value:Value):Result<DeviceLayoutHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final field = block.field(fieldName);
-    if (field == null) return Err('Missing field $fieldName on block #$blockId');
-    return edit([{field: field, value: value}]);
+    return fromDocument(try document.editField(blockId, fieldName, value));
   }
 
-  /** Losslessly insert or replace a field expression via `Document.setField` and rebind. */
+  /** Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile. */
   public function setField(blockId:String,
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<DeviceLayoutHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
-      case Ok(doc): doc;
-      case Err(problem): return Err(problem.describe(binding.document.source));
-    };
-    final nextBinding = try Hxd.bind<HxdDeviceLayout>(nextDoc.source,
-      schema,
-      context,
-      DeviceLayoutHxdSchema.blockPath);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.setField(blockId, fieldName, expressionText, replace));
+  }
+
+  /** Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile. */
+  public function removeField(blockId:String, fieldName:String):Result<DeviceLayoutHxd, String> {
+    return fromDocument(try document.removeField(blockId, fieldName));
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the DeviceLayout. */
   public function restructure(changes:Array<StructureEdit>):Result<DeviceLayoutHxd, String> {
-    final nextBinding = try binding.restructure(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.restructure(changes));
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<DeviceLayoutHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+    return fromDocument(try document.renameBlock(blockId, newLabel));
   }
 
   /** Move a block (e.g. an axis or input) to a new parent board losslessly, preserving comments and formatting. */
   public function moveBlock(blockId:String, targetParentId:String):Result<DeviceLayoutHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final targetParent = binding.document.byId(targetParentId);
-    if (targetParent == null) return Err('Unknown target parent block ID #$targetParentId');
-    return restructure([StructureEdit.Move(block, targetParent)]);
+    return fromDocument(try document.moveBlock(blockId, targetParentId));
+  }
+
+  /** Insert a child block fragment into `parentBlockId` losslessly and recompile. */
+  public function insertBlock(parentBlockId:String, blockSource:String):Result<DeviceLayoutHxd, String> {
+    return fromDocument(try document.insertBlock(parentBlockId, blockSource));
+  }
+
+  /** Delete an unreferenced block losslessly and recompile. */
+  public function deleteBlock(blockId:String):Result<DeviceLayoutHxd, String> {
+    return fromDocument(try document.deleteBlock(blockId));
   }
 
   static function compile(doc:HxdDeviceLayout):Result<CompileOutput, String> {
@@ -310,10 +300,20 @@ class DeviceLayoutHxd {
     return Ok(0);
   }
 
-  static function resolveSkewBound(skew:Null<std.schema.Quantity>, axisName:String):Result<Float, String> {
-    if (skew == null) return Ok(0.0);
-    if (skew.dimension != DeviceLayoutHxdUnits.LENGTH_DIMENSION
-      && skew.dimension != DeviceLayoutHxdUnits.ANGLE_DIMENSION)
+  static function resolveSkewBound(raw:Null<JsonValue>, axisName:String):Result<Float, String> {
+    if (raw == null) return Ok(0.0);
+    final skew = switch raw {
+      case Null: return Ok(0.0);
+      case Object(_):
+        final amount = raw.field("amount")?.asNumber();
+        final dim = raw.field("dimension")?.asText();
+        if (amount == null || dim == null || dim == "")
+          return Err('device layout axis "$axisName" skew_bound must be a length or angle quantity');
+        new Quantity(amount, dim);
+      default:
+        return Err('device layout axis "$axisName" skew_bound must be a length or angle quantity');
+    };
+    if (skew.dimension != Units.LENGTH && skew.dimension != Units.ANGLE)
       return Err('device layout axis "$axisName" skew_bound must be a length or angle quantity, got ${skew.dimension}');
     if (!Math.isFinite(skew.amount) || skew.amount < 0.0)
       return Err('device layout axis "$axisName" skew_bound must be finite and non-negative');

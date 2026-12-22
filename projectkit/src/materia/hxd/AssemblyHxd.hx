@@ -28,11 +28,14 @@ import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Context;
+import std.expression.Units;
 import std.expression.Value;
 import std.fs.Files;
+import std.json.JsonValue;
 import std.schema.Binding;
 import std.schema.BlockHeader;
-import std.schema.Hxd;
+import std.schema.HxdDocument;
+import std.schema.HxdPath;
 import std.schema.Quantity;
 import std.schema.Schema;
 
@@ -58,39 +61,43 @@ private typedef CompileOutput = {
 
 /** Bound `.assembly.hxd` document compiled to validated `AssemblyDefinition` + `AssemblyStateRecord` with lossless editing. */
 class AssemblyHxd {
-  public final binding:Binding<HxdAssembly>;
+  public final document:HxdDocument<HxdAssembly>;
   public final definition:AssemblyDefinition;
   public final state:AssemblyStateRecord;
   public final metadata:AssemblyHxdMetadata;
-  final schema:Schema;
-  final context:Context;
 
-  function new(binding:Binding<HxdAssembly>,
-      compiled:CompileOutput,
-      schema:Schema,
-      context:Context) {
-    this.binding = binding;
+  function new(document:HxdDocument<HxdAssembly>, compiled:CompileOutput) {
+    this.document = document;
     this.definition = compiled.definition;
     this.state = compiled.state;
     this.metadata = compiled.metadata;
-    this.schema = schema;
-    this.context = context;
   }
+
+  public var binding(get, never):Binding<HxdAssembly>;
+
+  function get_binding():Binding<HxdAssembly> return document.binding;
 
   public var source(get, never):String;
 
-  function get_source():String return binding.document.source;
+  function get_source():String return document.source;
 
   public var data(get, never):HxdAssembly;
 
-  function get_data():HxdAssembly return binding.value;
+  function get_data():HxdAssembly return document.value;
 
   /** Parse an `.assembly.hxd` source string and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`. */
   public static function parse(source:String, ?schema:Schema, ?context:Context):Result<AssemblyHxd, String> {
-    final resolvedSchema = schema == null ? try AssemblyHxdSchema.load() : schema;
-    final resolvedContext = context ?? MateriaUnits.cadContext();
-    final bound = try Hxd.bind<HxdAssembly>(source, resolvedSchema, resolvedContext, AssemblyHxdSchema.blockPath);
-    return build(bound, resolvedSchema, resolvedContext);
+    final resolvedContext = context ?? Units.metricMm();
+    final doc = schema == null
+      ? try AssemblyHxdSchema.open(source, resolvedContext)
+      : try HxdDocument.open<HxdAssembly>(source, schema, resolvedContext);
+    return fromDocument(doc);
+  }
+
+  /** Compile an already-bound `HxdDocument<HxdAssembly>` into validated `AssemblyDefinition` + `AssemblyStateRecord`. */
+  public static function fromDocument(document:HxdDocument<HxdAssembly>):Result<AssemblyHxd, String> {
+    final compiled = try compile(document.value);
+    return Ok(new AssemblyHxd(document, compiled));
   }
 
   /** Load an `.assembly.hxd` file from disk and compile it to validated `AssemblyDefinition` + `AssemblyStateRecord`. */
@@ -102,66 +109,55 @@ class AssemblyHxd {
     return parse(source, schema, context);
   }
 
-  static function build(binding:Binding<HxdAssembly>,
-      schema:Schema,
-      context:Context):Result<AssemblyHxd, String> {
-    final compiled = try compile(binding.value);
-    return Ok(new AssemblyHxd(binding, compiled, schema, context));
-  }
-
   /** Look up an authored HXD block by its `#id`. */
-  public function blockById(id:String):Null<Block> return binding.document.byId(id);
+  public function blockById(id:String):Null<Block> return document.blockById(id);
 
-  /** Apply lossless literal field edits via `Binding.edit` and recompile the assembly. */
+  /** Apply lossless literal field edits via `HxdDocument.edit` and recompile the assembly. */
   public function edit(changes:Array<{field:Field, value:Value}>):Result<AssemblyHxd, String> {
-    final nextBinding = try binding.edit(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.edit(changes));
   }
 
   /** Losslessly edit a single literal field by block `#id` and field name. */
   public function editField(blockId:String, fieldName:String, value:Value):Result<AssemblyHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final field = block.field(fieldName);
-    if (field == null) return Err('Missing field $fieldName on block #$blockId');
-    return edit([{field: field, value: value}]);
+    return fromDocument(try document.editField(blockId, fieldName, value));
   }
 
-  /** Losslessly insert or replace a field expression via `Document.setField` and rebind. */
+  /** Losslessly insert or replace a field expression via `HxdDocument.setField` and recompile. */
   public function setField(blockId:String,
       fieldName:String,
       expressionText:String,
       ?replace:String):Result<AssemblyHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final nextDoc = switch binding.document.setField(block, fieldName, expressionText, replace) {
-      case Ok(doc): doc;
-      case Err(problem): return Err(problem.describe(binding.document.source));
-    };
-    final nextBinding = try Hxd.bind<HxdAssembly>(nextDoc.source, schema, context, AssemblyHxdSchema.blockPath);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.setField(blockId, fieldName, expressionText, replace));
+  }
+
+  /** Losslessly remove an optional field assignment via `HxdDocument.removeField` and recompile. */
+  public function removeField(blockId:String, fieldName:String):Result<AssemblyHxd, String> {
+    return fromDocument(try document.removeField(blockId, fieldName));
   }
 
   /** Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the assembly. */
   public function restructure(changes:Array<StructureEdit>):Result<AssemblyHxd, String> {
-    final nextBinding = try binding.restructure(changes);
-    return build(nextBinding, schema, context);
+    return fromDocument(try document.restructure(changes));
   }
 
   /** Rename a block's primary label losslessly and rewrite all references to its 2-segment path. */
   public function renameBlock(blockId:String, newLabel:String):Result<AssemblyHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    return restructure([StructureEdit.Rename(block, 0, newLabel)]);
+    return fromDocument(try document.renameBlock(blockId, newLabel));
   }
 
   /** Move a block (such as an occurrence between groups or a connector between components) losslessly. */
   public function moveBlock(blockId:String, targetParentId:String):Result<AssemblyHxd, String> {
-    final block = binding.document.byId(blockId);
-    if (block == null) return Err('Unknown block ID #$blockId');
-    final targetParent = binding.document.byId(targetParentId);
-    if (targetParent == null) return Err('Unknown target parent block ID #$targetParentId');
-    return restructure([StructureEdit.Move(block, targetParent)]);
+    return fromDocument(try document.moveBlock(blockId, targetParentId));
+  }
+
+  /** Insert a child block fragment into `parentBlockId` losslessly and recompile. */
+  public function insertBlock(parentBlockId:String, blockSource:String):Result<AssemblyHxd, String> {
+    return fromDocument(try document.insertBlock(parentBlockId, blockSource));
+  }
+
+  /** Delete an unreferenced block losslessly and recompile. */
+  public function deleteBlock(blockId:String):Result<AssemblyHxd, String> {
+    return fromDocument(try document.deleteBlock(blockId));
   }
 
   static function compile(doc:HxdAssembly):Result<CompileOutput, String> {
@@ -531,19 +527,34 @@ class AssemblyHxd {
     });
   }
 
-  static function resolveJointCoord(value:Null<Quantity>,
+  static function jsonToQuantity(raw:Null<JsonValue>, owner:String):Result<Null<Quantity>, String> {
+    if (raw == null) return Ok(null);
+    return switch raw {
+      case Null: Ok(null);
+      case Object(_):
+        final amount = raw.field("amount")?.asNumber();
+        final dim = raw.field("dimension")?.asText();
+        if (amount == null || dim == null || dim == "") Err('$owner expects a dimensional quantity');
+        else Ok(new Quantity(amount, dim));
+      default:
+        Err('$owner expects a dimensional quantity');
+    };
+  }
+
+  static function resolveJointCoord(raw:Null<JsonValue>,
       type:AssemblyJointType,
       mmPerUnit:Float,
       jointId:String,
       fieldName:String):Result<Null<Float>, String> {
+    final value = try jsonToQuantity(raw, 'joint "$jointId" $fieldName');
     if (value == null) return Ok(null);
     return switch type {
       case Prismatic:
-        if (value.dimension != MateriaUnits.LENGTH_DIMENSION)
+        if (value.dimension != Units.LENGTH)
           Err('prismatic joint "$jointId" $fieldName expects length quantity, got ${value.dimension}');
         else Ok(value.amount / mmPerUnit);
       case Revolute, Continuous:
-        if (value.dimension != MateriaUnits.ANGLE_DIMENSION)
+        if (value.dimension != Units.ANGLE)
           Err('rotary joint "$jointId" $fieldName expects angle quantity, got ${value.dimension}');
         else Ok(value.amount);
       default:
@@ -551,18 +562,19 @@ class AssemblyHxd {
     };
   }
 
-  static function resolveJointRate(value:Null<Quantity>,
+  static function resolveJointRate(raw:Null<JsonValue>,
       type:AssemblyJointType,
       mmPerUnit:Float,
       jointId:String):Result<Null<Float>, String> {
+    final value = try jsonToQuantity(raw, 'joint "$jointId" velocity');
     if (value == null) return Ok(null);
     return switch type {
       case Prismatic:
-        if (value.dimension != MateriaUnits.LINEAR_VELOCITY_DIMENSION)
+        if (value.dimension != Units.LINEAR_VELOCITY)
           Err('prismatic joint "$jointId" velocity expects linear_velocity quantity, got ${value.dimension}');
         else Ok((value.amount * 1000.0) / mmPerUnit);
       case Revolute, Continuous:
-        if (value.dimension != MateriaUnits.ANGULAR_VELOCITY_DIMENSION)
+        if (value.dimension != Units.ANGULAR_VELOCITY)
           Err('rotary joint "$jointId" velocity expects angular_velocity quantity, got ${value.dimension}');
         else Ok(value.amount);
       default:
@@ -570,18 +582,19 @@ class AssemblyHxd {
     };
   }
 
-  static function resolveJointEffort(value:Null<Quantity>,
+  static function resolveJointEffort(raw:Null<JsonValue>,
       type:AssemblyJointType,
       jointId:String,
       fieldName:String):Result<Null<Float>, String> {
+    final value = try jsonToQuantity(raw, 'joint "$jointId" $fieldName');
     if (value == null) return Ok(null);
     return switch type {
       case Prismatic:
-        if (value.dimension != MateriaUnits.FORCE_DIMENSION)
+        if (value.dimension != Units.FORCE)
           Err('prismatic joint "$jointId" $fieldName expects force quantity, got ${value.dimension}');
         else Ok(value.amount);
       case Revolute, Continuous:
-        if (value.dimension != MateriaUnits.TORQUE_DIMENSION)
+        if (value.dimension != Units.TORQUE)
           Err('rotary joint "$jointId" $fieldName expects torque quantity, got ${value.dimension}');
         else Ok(value.amount);
       default:
@@ -647,7 +660,7 @@ class AssemblyHxd {
     final label = labelOf(header);
     map.set(canonicalId, canonicalId);
     map.set(label, canonicalId);
-    map.set(AssemblyHxdSchema.slug(label), canonicalId);
+    map.set(HxdPath.slug(label), canonicalId);
     final id = header.id;
     if (id != null) map.set(id, canonicalId);
   }
@@ -655,7 +668,7 @@ class AssemblyHxd {
   static function resolveName(map:Map<String, String>, key:String):Null<String> {
     final exact = map.get(key);
     if (exact != null) return exact;
-    return map.get(AssemblyHxdSchema.slug(key));
+    return map.get(HxdPath.slug(key));
   }
 
   static function labelOf(header:BlockHeader):String {
