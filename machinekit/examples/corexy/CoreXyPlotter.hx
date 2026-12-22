@@ -206,7 +206,6 @@ class CoreXyPlotter extends AxisBuilder {
     var frameWraps = [[2, 3, 4], [2, 3, 4]];
     for (b in 0...2) {
       var letter = beltIds[b], belt = belts[b], level = levels[b], loop = wraps[b];
-      var zero = AssemblyFrames.translation(0, 0, level);
       // Frame pulleys: the driving one on its motor's shaft, the idlers on pins stood on the base.
       for (w in frameWraps[b]) {
         var wrap = loop[w];

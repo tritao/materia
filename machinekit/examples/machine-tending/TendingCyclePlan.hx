@@ -140,7 +140,7 @@ class TendingCyclePlanChecks {
   static function reject(make:Void->TendingCyclePlan):Void {
     var refused = false;
     try {
-      var rejected = make();
+      make();
     } catch (_:Exception) refused = true;
     if (!refused) throw "Invalid tending production was accepted";
   }

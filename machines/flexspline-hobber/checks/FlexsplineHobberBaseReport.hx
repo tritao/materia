@@ -32,13 +32,7 @@ class FlexsplineHobberBaseReport {
     if (raw.format != "machinekit.foundation-baseline"
       || raw.version != 3) throw "Unsupported foundation baseline format/version";
     function number(row:Dynamic, key:String):Float return materia.casting.CastingRecordCodec.number(row, key);
-    var oldRaw:Dynamic = raw.base,
-      old = {
-        massKg: number(oldRaw, "massKg"),
-        width: number(oldRaw, "width"),
-        depth: number(oldRaw, "depth"),
-        height: number(oldRaw, "height")
-      };
+    var oldRaw:Dynamic = raw.base;
     var oldMoving = number(raw,
       "movingXKg"),
       oldColumn = number(raw.column, "massKg"),

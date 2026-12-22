@@ -6,7 +6,6 @@ import machinekit.motion.GuideSupport;
 import machinekit.motion.GuideSupport.GuideSupportWrench;
 import machinekit.milling.*;
 import materia.assembly.AssemblyFrames as F;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Review packet from actual component datums. Reference calculations explicitly
  * exclude foundation/joint compliance, preload, fatigue and modal qualification.
@@ -158,7 +157,7 @@ class MillDesignStudy {
       "spindle/cylinder",
       "spindle/beltGuard"
     ];
-    var poses:Map<String, AssemblyFrame> = assembly.solvedPoses(), cache = new PosedParts();
+    var cache = new PosedParts();
     var bounds:Array<Dynamic> = [];
     {
       defer cache.close();

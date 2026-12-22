@@ -96,7 +96,7 @@ class AssemblyFemExport {
         var inertia = mass.inertia == null ? null : mass.inertia.rotated(pose.qx, pose.qy, pose.qz, pose.qw);
         var inertiaSource = mass.inertia == null ? "missing" : "component centroidal tensor rotated to world axes";
         var solid = exportSolid(id), file:Null<String> = null, digest:Null<String> = null;
-        var volume:Null<Float> = null, bounds:Dynamic = null;
+        var volume:Null<Float> = null, bounds:Null<machinekit.assembly.PosedParts.PartBox> = null;
         {
           var part = cache.posed(component, pose);
           {

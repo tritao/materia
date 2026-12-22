@@ -4,6 +4,7 @@ import cadkit.threads.ThreadSpec;
 import machinekit.standard.FastenerThreads;
 import std.json.Json;
 import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Nominal right-hand metric foot hardware. These dimensions do not qualify a load rating. */
 enum FootStemEnvelope {
@@ -44,43 +45,62 @@ class LevelingFootCodec {
   public static inline final VERSION = 1;
 
   public static function encode(spec:LevelingFootSpec):String {
-    var record:Dynamic = switch spec {
+    var record:JsonValue = switch spec {
       case Foot(d, h, thread, bottom, top, mount, envelope, collar):
         positive([d, h, top, mount]);
         if (!Math.isFinite(bottom) || bottom < 0
           || bottom > h || top <= h || mount > top) throw "Foot stem must meet the pad and contain the mounting datum";
         if (thread.majorDiameter >= d) throw "Foot stem must be smaller than its pad";
-        var c:Dynamic = switch collar {
+        var c:JsonValue = switch collar {
           case NoCollar:
-            {kind: "none"};
+            JsonValue.Object(JsonObject.of([new std.json.JsonField("kind", JsonValue.Text("none"))]));
           case RoundCollar(cd, ch, z):
             positive([cd, ch]);
             if (!Math.isFinite(z)
               || z < h || z + ch > top || cd <= thread.majorDiameter) throw "Foot collar must surround the stem";
-            {
-              kind:"round", diameter:cd, height:ch, bottom:z
-            };
+            JsonValue.Object(JsonObject.of([
+              new std.json.JsonField("kind", JsonValue.Text("round")),
+              new std.json.JsonField("diameter", JsonValue.Number(cd)),
+              new std.json.JsonField("height", JsonValue.Number(ch)),
+              new std.json.JsonField("bottom", JsonValue.Number(z))
+            ]));
         };
-        {
-          kind:"foot", diameter:d, height:h, thread:threadRecord(thread),
-            stemBottom:bottom, stemTop:top, mountHeight:mount, envelope:envelopeToken(envelope), collar:c
-        };
+        JsonValue.Object(JsonObject.of([
+          new std.json.JsonField("kind", JsonValue.Text("foot")),
+          new std.json.JsonField("diameter", JsonValue.Number(d)),
+          new std.json.JsonField("height", JsonValue.Number(h)),
+          new std.json.JsonField("thread", threadJson(thread)),
+          new std.json.JsonField("stemBottom", JsonValue.Number(bottom)),
+          new std.json.JsonField("stemTop", JsonValue.Number(top)),
+          new std.json.JsonField("mountHeight", JsonValue.Number(mount)),
+          new std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope))),
+          new std.json.JsonField("collar", c)
+        ]));
       case Pad(d, h):
         positive([d, h]);
-        {
-          kind:"pad", diameter:d, height:h
-        };
+        JsonValue.Object(JsonObject.of([
+          new std.json.JsonField("kind", JsonValue.Text("pad")),
+          new std.json.JsonField("diameter", JsonValue.Number(d)),
+          new std.json.JsonField("height", JsonValue.Number(h))
+        ]));
       case Screw(thread, length, envelope):
         positive([length]);
-        {
-          kind:"screw", thread:threadRecord(thread), length:length, envelope:envelopeToken(envelope)
-        };
+        JsonValue.Object(JsonObject.of([
+          new std.json.JsonField("kind", JsonValue.Text("screw")),
+          new std.json.JsonField("thread", threadJson(thread)),
+          new std.json.JsonField("length", JsonValue.Number(length)),
+          new std.json.JsonField("envelope", JsonValue.Text(envelopeToken(envelope)))
+        ]));
       case Plate(w, d, h, bore):
         positive([w, d, h, bore]);
         if (bore >= Math.min(w, d)) throw "Foot plate bore must leave a bearing land";
-        {
-          kind:"plate", width:w, depth:d, thickness:h, clearanceDiameter:bore
-        };
+        JsonValue.Object(JsonObject.of([
+          new std.json.JsonField("kind", JsonValue.Text("plate")),
+          new std.json.JsonField("width", JsonValue.Number(w)),
+          new std.json.JsonField("depth", JsonValue.Number(d)),
+          new std.json.JsonField("thickness", JsonValue.Number(h)),
+          new std.json.JsonField("clearanceDiameter", JsonValue.Number(bore))
+        ]));
       case Nut(profile, height, thread):
         positive([height]);
         var nutSize:Float;
@@ -96,11 +116,20 @@ class LevelingFootCodec {
             nutSize = af;
         }
         if (nutSize <= thread.majorDiameter) throw "Foot nut must leave material around its thread";
-        {
-          kind:"nut", profile:{kind:nutKind, size:nutSize}, height:height, thread:threadRecord(thread)
-        };
+        JsonValue.Object(JsonObject.of([
+          new std.json.JsonField("kind", JsonValue.Text("nut")),
+          new std.json.JsonField("profile", JsonValue.Object(JsonObject.of([
+            new std.json.JsonField("kind", JsonValue.Text(nutKind)),
+            new std.json.JsonField("size", JsonValue.Number(nutSize))
+          ]))),
+          new std.json.JsonField("height", JsonValue.Number(height)),
+          new std.json.JsonField("thread", threadJson(thread))
+        ]));
     };
-    return materia.project.CanonicalJson.write({version: VERSION, part: record});
+    return materia.project.CanonicalJson.write(JsonValue.Object(JsonObject.of([
+      new std.json.JsonField("version", JsonValue.Integer(std.Int64.ofInt(VERSION))),
+      new std.json.JsonField("part", record)
+    ])));
   }
 
   public static function decode(text:String):LevelingFootSpec {
@@ -161,11 +190,14 @@ class LevelingFootCodec {
     return spec;
   }
 
-  static function threadRecord(t:ThreadSpec):Dynamic {
+  static function threadJson(t:ThreadSpec):JsonValue {
     if (t == null || t.internal || t.profile != Metric || t.hand != RightHand || t.starts != 1
       || t.toleranceClass != "6g") throw "Foot hardware requires a single-start right-hand metric external thread";
     if (t.externalMinorDiameter() <= 0) throw "Foot thread must have a positive root diameter";
-    return {diameter: t.majorDiameter, pitch: t.pitch};
+    return JsonValue.Object(JsonObject.of([
+      new std.json.JsonField("diameter", JsonValue.Number(t.majorDiameter)),
+      new std.json.JsonField("pitch", JsonValue.Number(t.pitch))
+    ]));
   }
   static function readThread(p:JsonObject):ThreadSpec {
     fields(p, ["diameter", "pitch"]);

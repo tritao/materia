@@ -1164,7 +1164,7 @@ class PlannerTests extends MotionKitTestSupport {
     }
     check(rejects([0.0, 0.01], [0.5, -0.5]) && rejects([-0.01], [1.0]) && rejects([], [])
       && rejects([for (i in 0...9) i * 0.001],
-      [for (i in 0...9) 1.0]),
+      [for (_ in 0...9) 1.0]),
       "impulses with a non-positive amplitude, a negative delay, none or nine are refused");
     check(rejects([0.01, 0.0], [1.0, 1.0]) && rejects([0.0], [Math.POSITIVE_INFINITY]),
       "unordered delays and infinite amplitudes cannot invalidate the continuous residual bound");
@@ -1315,7 +1315,7 @@ class PlannerTests extends MotionKitTestSupport {
     for (joint in 0...3) check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
       "diagonal moveLinear chords stay within per-axis acceleration caps");
     throws(() -> {
-      var outside = machine.moveLinear(Pose.xyz(0.080000001, homeY, homeZ), Feed.metresPerSecond(0.2), options);
+      machine.moveLinear(Pose.xyz(0.080000001, homeY, homeZ), Feed.metresPerSecond(0.2), options);
     }, "path limits reject a 1 nm excursion while accepting homing roundoff");
     simulationHarness.dispose();
   }

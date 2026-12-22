@@ -54,7 +54,7 @@ class WebSocketFrames {
       out.addByte(payload.length & 0xFF);
     } else {
       out.addByte(masked | 127);
-      for (shift in [56, 48, 40, 32]) out.addByte(0);
+      for (_ in [56, 48, 40, 32]) out.addByte(0);
       for (shift in [24, 16, 8, 0]) out.addByte((payload.length >> shift) & 0xFF);
     }
     if (mask != null) {

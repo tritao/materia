@@ -75,7 +75,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var expected = [for (q in configurations) arm.tcpPose(q).translation()];
     var mismatches = [0, 0, 0, 0], done = new std.thread.Semaphore();
     for (t in 0...4) std.thread.Thread.spawn("KinematicsTests", () -> {
-      for (round in 0...200) for (k in 0...configurations.length) {
+      for (_ in 0...200) for (k in 0...configurations.length) {
         var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation();
         var wanted = expected[(k + t * 7) % configurations.length];
         if (Math.abs(reached.x - wanted.x) + Math.abs(reached.y - wanted.y) + Math.abs(reached.z - wanted.z)
@@ -4276,7 +4276,7 @@ class KinematicsTests extends MotionKitTestSupport {
     for (v in seen) moving = Math.max(moving, Math.abs(v));
     check(moving > 0.05, 'the arm is moving when the host stalls ($moving rad/s)');
     var stalledJump = 0.0, stoppedAfter = -1.0;
-    for (step in 0...200) {
+    for (_ in 0...200) {
       harness.step(Int64.ofInt(tick++));
       var now = [for (i in 0...6) robot.snapshot().velocities.get(i)];
       var fastestNow = 0.0;

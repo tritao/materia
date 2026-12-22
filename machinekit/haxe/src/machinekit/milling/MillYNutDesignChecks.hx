@@ -17,7 +17,7 @@ class MillYNutDesignChecks {
   }
   public static function declare(axis:MillXYStage):Void {
     var l = axis.layout, i = 0;
-    for (p in l.nut.boltPattern()) {
+    for (_ in l.nut.boltPattern()) {
       var feature = 'flange$i';
       axis.addDesignRequirement(FastenerJoint('nut-flange$i',
         'nutYBolt$i',

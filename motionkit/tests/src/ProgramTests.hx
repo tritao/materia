@@ -81,7 +81,7 @@ class ProgramTests extends MotionKitTestSupport {
     for (joint in 0...original.length) check(reserved[joint] == original[joint] * 0.5,
       "restart reserve is carved out of each original joint allowance");
     near(budget.nextTolerance(1e-10), 1e-12, "the tightest joint controls the common retiming accuracy", 1e-27);
-    for (repeat in 0...24) {
+    for (_ in 0...24) {
       var previous = budget.spent;
       budget = budget.spend(budget.nextTolerance(1e-10));
       check(budget.spent > previous, "error accumulation is outward and strictly increasing");
@@ -302,7 +302,7 @@ class ProgramTests extends MotionKitTestSupport {
         "flat progress survives every original execution-plan owner");
       if (mode == 0) {
         var previous = restarted.retain(), spent = afterBudget.spent;
-        for (repeat in 0...6) {
+        for (_ in 0...6) {
           var next = compiler.forWorker().restartPublished([previous],
             Trajectory.nanoseconds(previous.durationSeconds * 0.25),
             settings,
@@ -1248,7 +1248,6 @@ class ProgramTests extends MotionKitTestSupport {
     var tolerance = new IkTolerance();
     // Rail in front of the table, arm reaching forward with the tool pointing down.
     var start = [0.75, 1.57, -1.2, 1.6, -1.97, -1.57, 0.0, 0.0];
-    var here = solver.forward(start);
     var preferred = cell.solve(cell.tcpPose(start), start, new robotkit.manipulation.IkOptions().preferring(start));
     check(preferred.converged && preferred.q.length == 8, "posture preference retains the external coordinates");
 

@@ -159,7 +159,7 @@ class BendingRobotGripCheck implements GripCheck {
       if (!clampOnly) {
         var releasedState = new cadkit.sheetmetal.SheetState();
         for (bend in sheet.bends()) {
-          var copied = releasedState.set(bend.id,
+          releasedState.set(bend.id,
             bend.id == setup.bend ? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);
         }
         var releasedPose = stroke[stroke.length - 1].withStateAtRoot(sheet, releasedState);

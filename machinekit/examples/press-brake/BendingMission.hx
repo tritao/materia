@@ -177,7 +177,7 @@ class BendingMission {
           clampEntry == null ? null : clampEntry.approach,
           cell.baseFromPress.rotation().rotate(new Vec3(nextNormal.x, nextNormal.y, nextNormal.z)));
       }
-      var applied = released.set(step.setup.bend, step.setup.process.targetAngle);
+      released.set(step.setup.bend, step.setup.process.targetAngle);
       previous = grip;
       var lastPose = step.setup.stroke()[step.setup.stroke().length - 1];
       var last = PressBendFollowTarget.atPose(part.sheet, lastPose, grip, cell.baseFromPress,

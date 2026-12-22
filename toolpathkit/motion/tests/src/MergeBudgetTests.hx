@@ -30,7 +30,7 @@ class MergeBudgetTests {
       // Evaluate independently with de Casteljau rather than the power-basis evaluator used by the planner.
       var point = [for (row in work) {
         var values = row.copy();
-        for (level in 1...6) values = [for (i in 0...values.length - 1)(1 - u) * values[i] + u * values[i + 1]];
+        for (_ in 1...6) values = [for (i in 0...values.length - 1)(1 - u) * values[i] + u * values[i + 1]];
         values[0];
       }];
       var expected = primitive.waypointAt(from + (to - from) * u).pose;

@@ -37,10 +37,13 @@ typedef TrayHandlingProjection = {
 }
 
 /** One reversible route must be clear in each physical state in which it is used. */
-class ReachReuseFailure {
+class ReachReuseFailure extends Exception {
   public final reason:String;
-  public function new(reason:String) this.reason = reason;
-  public function toString():String return "Saved reach cannot be reused: " + reason;
+  public function new(reason:String) {
+    super("Saved reach cannot be reused: " + reason);
+    this.reason = reason;
+  }
+  override public function toString():String return "Saved reach cannot be reused: " + reason;
 }
 
 class ReachProfileComplete extends Exception {

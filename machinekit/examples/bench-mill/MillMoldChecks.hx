@@ -210,7 +210,7 @@ class MillMoldChecks {
       for (layer in c.layers) check(layer.block.width <= p.document.recipe.core.width
         && layer.block.depth <= p.document.recipe.core.depth && layer.block.height <= p.document.recipe.core.height,
         "EPS layers fit the declared stock dimensions");
-      var first = MoldCores.singleBox(MoldCores.layerRegion(c.layers[0]), c.id);
+      MoldCores.singleBox(MoldCores.layerRegion(c.layers[0]), c.id);
       var last = MoldCores.singleBox(MoldCores.layerRegion(c.layers[c.layers.length - 1]), c.id);
       var cavity = MoldCores.singleBox(c.cavity, c.id);
       check(Math.abs(last.z + last.height + c.support.adhesiveThickness - cavity.z - cavity.height) < 1e-7,

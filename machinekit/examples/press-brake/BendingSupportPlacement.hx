@@ -120,7 +120,7 @@ class BendingSupportPlacement {
             Transform3.from(pickup.translation().add(axis.scale(BendingMission.APPROACH_METRES)), pickup.rotation()),
             cell.baseFromPress, [], fixedStock, fixtures, true);
           handling.via([ready, nextAbove]);
-          var lifted = BendingHandlingReach.solve(arm, nextAbove,
+          BendingHandlingReach.solve(arm, nextAbove,
             Transform3.from(pickup.translation().add(vertical.scale(BendingMission.APPROACH_METRES)),
             pickup.rotation()),
             cell.baseFromPress, fixtures, sheet, nextLocal, evaluation);
@@ -169,7 +169,7 @@ class BendingSupportPlacement {
     if (cached != null) return cached;
     var material = sheet.flat();
     for (bend in sheet.bends()) {
-      var applied = material.set(bend.id, evaluation.bend(bend.id).angle);
+      material.set(bend.id, evaluation.bend(bend.id).angle);
     }
     var solid = new cadkit.modeling.Part(cadkit.sheetmetal.SheetSolid.build(sheet, material));
     var centre:Vector;

@@ -8,13 +8,23 @@ class SheetRouterFabrication {
     for (length in [2600.0, 3150.0]) {
       var report = root + '/y' + length.toInt() + '.json';
       if (std.fs.Files.metadata(report).isOk()) std.fs.Files.delete(report).unwrap();
-      var machine = new SheetRouter(new SheetRouterSpec(length)), base = machine.base;
+      var machine = new SheetRouter(new SheetRouterSpec(length));
       var prep = new SheetRouterFramePreparation(machine);
       prep.findSeams();
       var service = SheetRouterServiceChecks.check(machine, prep);
       var folder = root + '/y' + length.toInt();
       if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
-      var members:Array<Dynamic> = [];
+      var members:Array<{
+        id:String,
+        sourceStock:String,
+        profile:String,
+        startMm:Array<Float>,
+        endMm:Array<Float>,
+        centrelineLengthMm:Float,
+        stockLengthMm:Float,
+        volumeMm3:Float,
+        stepFile:String
+      }> = [];
       for (piece in prep.pieces) {
         var path = folder + '/' + piece.id + '.step';
         piece.part.shape.exportStep(path);
@@ -38,7 +48,7 @@ class SheetRouterFabrication {
           groups.set(m.profile, g);
         }
         g.quantity += 1;
-        g.totalLength += (cast m.stockLengthMm:Float);
+        g.totalLength += m.stockLengthMm;
       }
       var feet = [for (side in 0...2) for (station in 0...4) {
         id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,

@@ -356,7 +356,8 @@ class MillFemExport {
           && Math.abs(hole.diameter - details.columnAnchorThread.clearanceDiameter) < 1e-7);
         if (holes.length != 1) throw "Expected one source service clearance hole: " + pad.id;
         var body = exported.parts.filter(part -> part.id == pad.id)[0];
-        var pose:AssemblyFrame = cast body.poseMm;
+        var pose:Null<AssemblyFrame> = body.poseMm;
+        if (pose == null) throw "Missing FEM pad pose: " + pad.id;
         var hole = F.compose(pose, holes[0].frame);
         clamps.push({
           memberId: pad.id,
@@ -444,7 +445,7 @@ class MillFemExport {
       });
       for (entry in entries) {
         var target = folder + "/" + entry.id;
-        var record = write(mill.assembly,
+        write(mill.assembly,
           mill.frame,
           state(mill.assembly, entry.x, entry.y, entry.z),
           target,
@@ -483,7 +484,8 @@ class MillFemExport {
         "  ") + "\n").unwrap();
       println("Complete manifest and STEP hash repeat verification passed");
     }
-    var parts:Array<Dynamic> = result.parts;
+    var parts:Null<Array<Dynamic>> = result.parts;
+    if (parts == null) throw "FEM export manifest missing parts";
     println('FEM packet: $folder/manifest.json (${parts.length} components; no structural solution)');
   }
 }

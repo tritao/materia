@@ -57,7 +57,7 @@ class GantryPickerChecks {
       stocks: []
     };
     try {
-      var invalid = SceneArtifact.encode(scene);
+      SceneArtifact.encode(scene);
     } catch (error:Exception) rejected = '$error'
       == "Scene artifact CNC job and mission need distinct controller owners";
     if (!rejected) throw "A picker mission must reject simultaneous machining";
