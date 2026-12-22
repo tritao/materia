@@ -10513,7 +10513,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int, lookaheadSeconds:Float, ?compiled:CompiledProgram)",
+       "signature": "(compiler:Null<ProgramCompiler>, program:Null<MotionProgram>, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int, lookaheadSeconds:Float, ?compiled:CompiledProgram)",
        "doc": "Starts planning; an invalid program or start position throws here, on the caller's thread."
       },
       {
@@ -11630,13 +11630,13 @@
       {
        "name": "step",
        "kind": "var",
-       "signature": ":ServoStep",
+       "signature": ":Null<ServoStep>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(velocity:Array<Float>, braking:Bool, atRest:Bool, step:ServoStep)"
+       "signature": "(velocity:Array<Float>, braking:Bool, atRest:Bool, step:Null<ServoStep>)"
       }
      ]
     },

@@ -1130,7 +1130,7 @@
       {
        "name": "state",
        "kind": "var",
-       "signature": "(default, null):ProcessRunState"
+       "signature": "(default, null):Null<ProcessRunState>"
       },
       {
        "name": "currentFeed",
