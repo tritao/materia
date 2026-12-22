@@ -61,18 +61,17 @@ class SketchArrays {
   public static function fullTurn(count:Int):Float
     return 2 * Math.PI / count;
 
+  public static function respaced(angle:Float, oldCount:Int, count:Int):Float
+    return Math.abs(angle - fullTurn(oldCount)) < 1e-10 ? fullTurn(count) : angle;
+
   static function translation(vector:String, dx:Float, dy:Float):CopyRule {
-    return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> return [at[0] + dx * copy,
-      at[1] + dy * copy],
+    return new CopyRule(index -> new PatternPlacement(dx, dy, 0, index),
       function(w:SketchDraftWriter, id:String, from:String,
         to:String):Void w.add(SketchConstraint.translated(id, to, from, vector)));
   }
 
   static function rotation(pivot:String, cx:Float, cy:Float, step:Float):CopyRule {
-    return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> {
-      var c = Math.cos(step * copy), t = Math.sin(step * copy);
-      return [cx + (at[0] - cx) * c - (at[1] - cy) * t, cy + (at[0] - cx) * t + (at[1] - cy) * c];
-    }, function(w:SketchDraftWriter, id:String, from:String,
+    return new CopyRule(index -> new PatternPlacement(cx, cy, step, index), function(w:SketchDraftWriter, id:String, from:String,
         to:String):Void w.add(SketchConstraint.rotated(id, to, from, pivot, step)));
   }
 
@@ -94,7 +93,7 @@ class SketchArrays {
     var first = p.first(draft);
     var anchor = first.third ?? throw "missing pattern anchor";
     var step = first.value;
-    if (first.kind == "rotated" && Math.abs(step - fullTurn(p.count)) < 1e-10) step = fullTurn(count);
+    if (first.kind == "rotated") step = respaced(step, p.count, count);
     var members = p.members, links = p.links;
     var removed = members.splice(p.width() * count, members.length);
     var discarded = links.splice(p.stride() * (count - 1), links.length);
@@ -103,8 +102,8 @@ class SketchArrays {
       var c = rows.get(id) ?? throw "missing pattern link";
       if (c.kind != "equal") points.push(c.first);
     }
-    var issue = SketchPatternActions.dependency(draft, removed.concat(points), discarded);
-    if (issue != null) return SketchActionResult.failure(issue);
+    var issues = SketchPatternActions.blockers(draft, p, count);
+    if (issues.length > 0) return SketchActionResult.failure(issues[0].describe());
     return editor.apply("Resize pattern", function(d:ConstrainedSketch):Void {
       for (id in discarded) d.removeConstraint(id);
       for (id in removed) d.removeEntity(id);
@@ -168,9 +167,10 @@ class SketchArrays {
       source:Array<String>, previous:Array<String>, seed:Array<SketchEntity>, members:Array<String>,
       links:Array<String>, start:Int, count:Int):Void {
     for (copy in start...count) {
+      var transform = rule.place(copy);
       var names = new Map<String, String>();
       for (i in 0...source.length) {
-        var spot = rule.place(solution.viewPoint(source[i]), copy);
+        var spot = transform.point(solution.viewPoint(source[i]));
         var fresh = w.point(spot[0], spot[1]);
         names.set(source[i], fresh);
         var id = w.fresh("patternLink");
@@ -241,10 +241,10 @@ class SketchArrays {
 
 /** How copies are made: where copy number k of a point lies, and the constraint that ties a copy's point to the previous copy's. */
 private class CopyRule {
-  public final place:(Array<Float>, Int) -> Array<Float>;
+  public final place:Int -> PatternPlacement;
   public final tie:(SketchDraftWriter, String, String, String) -> Void;
 
-  public function new(place:(Array<Float>, Int) -> Array<Float>,
+  public function new(place:Int -> PatternPlacement,
       tie:(SketchDraftWriter, String, String, String) -> Void) {
     this.place = place;
     this.tie = tie;

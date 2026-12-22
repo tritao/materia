@@ -694,6 +694,10 @@ part "Mini Block" #c001 {
     pickTool(part, "linear-pattern");
     sketchClick(part, -48, 8, 0.05, true);
     check(scene.sketchKey("4"), "type linear total");
+    check(scene.sketchPointer(1, -38, 8, 0.05, false, true), "move linear preview");
+    final rowPreview = scene.sketchPreview()?.pattern ?? throw new Exception("Missing linear preview");
+    check(rowPreview.copies.length == 3 && editor.peek().patterns().length == 0, "preview before creating");
+    near(rowPreview.copies[2].x(-48, 8), -18, "last preview position");
     sketchClick(part, -38, 8, 0.05, true);
     check(editor.selection.entities().length == 3, "linear total includes original");
     check(scene.sketchUndo() && scene.sketchRedo(), "one linear undo step");
@@ -701,7 +705,10 @@ part "Mini Block" #c001 {
     editor.selection.selectEntity("circle4");
     pickTool(part, "circular-pattern");
     sketchClick(part, 0, 0, 0.05);
-    check(scene.sketchKey("3") && scene.sketchKey("Enter"), "confirm circular total");
+    check(scene.sketchKey("3"), "type circular total");
+    final polarPreview = scene.sketchPreview()?.pattern ?? throw new Exception("Missing circular preview");
+    near(polarPreview.copies[0].y(13, 0), 13 * Math.sin(2 * Math.PI / 3), "live circular preview");
+    check(scene.sketchKey("Enter") && scene.sketchPreview()?.pattern == null, "confirm circular total");
     check(editor.selection.entities().length == 2, "circular total includes original");
     publishSketch(part);
     final expected = initial - 7 * Math.PI * 4 * 12;
@@ -733,6 +740,18 @@ part "Mini Block" #c001 {
     final circular = sketch.patterns().find(p -> p.first(sketch).kind == "rotated") ?? throw new Exception("Missing circular pattern");
     check(loaded.beginSketch(), "resize reopened patterns");
     final current = session.scene;
+    final revision = current.sketchRevision();
+    current.previewPattern(linear.id, "dimension", pitch.id, "7");
+    final pitchGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing pitch preview");
+    near(pitchGhost.copies[0].x(-48, 8), -41, "preview step edit");
+    current.previewPattern(linear.id, "pattern-count", linear.id, "3");
+    check(current.sketchPreview()?.pattern?.removed.exists(linear.members[3]) == true, "mark removed copy");
+    current.previewPattern(circular.id, "pattern-angle", circular.id, "90");
+    final angleGhost = current.sketchPreview()?.pattern ?? throw new Exception("Missing angle preview");
+    near(angleGhost.copies[0].y(13, 0), 13, "preview angle");
+    current.previewPattern(circular.id, "pattern-angle", circular.id, null);
+    check(current.sketchRevision() == revision && current.sketchPreview()?.pattern == null
+      && current.sketchEditor()?.canUndo() == false, "blur drops preview without editing or history");
     check(current.sketchCommand("pattern-count", linear.id + "=3"), "remove one instance");
     check(current.sketchCommand("pattern-count", circular.id + "=4"), "grow circular pattern");
     check(current.sketchUndo() && current.sketchRedo(), "resize is one draft history entry");

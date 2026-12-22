@@ -133,6 +133,14 @@ as reopening the source does. CAD retains its previous-solution behavior.
 The final geometry comparison still guards publication. Regression cases cover
 a clockwise sweep edit and a tangent chain with an inferred horizontal edge.
 
+## Pattern editing
+
+CadKit computes the same placements for tool previews, field previews and
+committed copies. The viewport transforms cached seed curves. Preview state
+stays outside the draft and history. The inspector and removal commands use
+the same dependency query, with the retained count determining which copies
+are safe to keep.
+
 ## Completion standard
 
 A given sketch has one active editor, one gesture handler, one command path and one history destination at a time. Both owners pass the same interaction tests. Document-specific tests cover only ownership, compatibility, validation, recovery and publication. A new consumer supplies its sketch context and acceptance rules without adding viewport branches. Retire migration scaffolding once both owners pass.

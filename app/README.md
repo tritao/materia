@@ -223,7 +223,12 @@ Open the sketch and expand its pattern in the **Sketch** panel. Change **Total**
 and press **Enter**. Increasing the count adds copies at the end. Decreasing
 it keeps the first instances and their IDs. If another curve or constraint
 uses a copy that would be removed, the editor refuses the change. Review the
-message under **Solver** and resolve the dependency first.
+message under **Solver**. In **References blocking removal**, click a reference
+to select the dependent curve or constraint and check which instance it uses.
+
+Typing a valid count or step previews the copies in the viewport. Red curves
+show which copies would disappear. Press Enter to edit the sketch or leave
+the field to discard the preview. The solid updates when you apply the sketch.
 
 - For a linear pattern, edit the X or Y step in sketch units.
 - For a circular pattern, edit the angle between neighbors in degrees. A

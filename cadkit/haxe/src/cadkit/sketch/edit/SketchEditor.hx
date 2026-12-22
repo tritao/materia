@@ -462,7 +462,11 @@ class SketchEditor {
     return true;
   }
 
-  public function preview():SketchPreview return activeTool.preview();
+  public function preview():SketchPreview {
+    var result = activeTool.preview();
+    if (activeTool is PatternTool) result.pattern = cast(activeTool, PatternTool).placements(this);
+    return result;
+  }
 
   /**
 		Escape, one step at a time (it never leaves the sketch): first the gesture in progress, then the tool (back to

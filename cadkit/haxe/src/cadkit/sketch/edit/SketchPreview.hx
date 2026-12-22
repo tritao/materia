@@ -3,6 +3,7 @@ package cadkit.sketch.edit;
 /** What the active tool wants drawn over the sketch: ghost lines, a selection box, a hint. Sketch coordinates. */
 class SketchPreview {
   /** Line segments as x0, y0, x1, y1 groups. */
+  public var pattern:Null<PatternPreview> = null;
   public final lines:Array<Float> = [];
   /** A selection box as left, bottom, right, top, and whether it selects by crossing; null when none. */
   public var box:Null<Array<Float>> = null;

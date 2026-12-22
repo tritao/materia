@@ -84,6 +84,23 @@ class PatternTool implements SketchHudTool implements SketchOperationTool {
     return active;
   }
 
+  public function placements(editor:SketchEditor):Null<PatternPreview> {
+    var origin = start, at = cursor;
+    if (origin == null || at == null || editor.selection.isEmpty()) return null;
+    var typed = editor.hud.fields()[0].typed;
+    var total = count;
+    if (typed != "") {
+      var input = DimensionInput.parse(typed, ParameterKind.Count, editor.peek().units, editor.hud.resolve);
+      if (!input.ok) return null;
+      total = input.canonical;
+    }
+    if (total < 2 || total > 256 || !Math.isFinite(total)) return null;
+    if (!circular && origin.x == at.x && origin.y == at.y) return null;
+    return new PatternPreview(editor.selection.entities(), editor.selection.points(), total.toInt(),
+      circular ? origin.x : at.x - origin.x, circular ? origin.y : at.y - origin.y,
+      circular ? SketchArrays.fullTurn(total.toInt()) : 0);
+  }
+
   public function preview():SketchPreview {
     var result = new SketchPreview();
     result.snap = cursor;

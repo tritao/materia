@@ -51,32 +51,57 @@ class SketchPatternActions {
     return SketchActionResult.success();
   }
 
-  /** Shared by shrinking, removing all copies, and collecting unused construction geometry. */
-  public static function dependency(draft:ConstrainedSketch, geometry:Array<String>, rows:Array<String>):Null<String> {
-    var doomed = [for (id in geometry) id => true];
-    var dropping = [for (id in rows) id => true];
+  /** Source instances are numbered from one. A reduction keeps the first keep instances. */
+  public static function blockers(draft:ConstrainedSketch, p:SketchPattern, keep:Int = 1):Array<PatternDependency> {
+    if (keep >= p.count) return [];
+    var targets = new Map<String, Int>();
+    var members = p.members, links = p.links;
+    var width = p.width(), stride = p.stride();
+    var dropping = new Map<String, Bool>();
+    var rows = [for (row in draft.viewConstraints()) row.id => row];
+    for (instance in keep...p.count) {
+      for (j in 0...width) targets.set(members[instance * width + j], instance + 1);
+      for (j in 0...stride) {
+        var id = links[(instance - 1) * stride + j];
+        dropping.set(id, true);
+        var row = rows.get(id) ?? throw "missing pattern link";
+        if (row.kind != "equal") targets.set(row.first, instance + 1);
+      }
+    }
+    return dependencies(draft, targets, dropping);
+  }
+
+  static function dependencies(draft:ConstrainedSketch, targets:Map<String, Int>,
+      dropping:Map<String, Bool>):Array<PatternDependency> {
+    var result:Array<PatternDependency> = [];
+    function record(id:String, kind:String, constraint:Bool, ref:Null<String>):Void {
+      if (ref == null) return;
+      var instance = targets.get(ref);
+      if (instance != null) result.push(new PatternDependency(id, kind, constraint, instance, ref));
+    }
     for (c in draft.viewConstraints())
       if (!dropping.exists(c.id))
-        for (ref in [c.first, c.second, c.third])
-          if (ref != null && doomed.exists(ref)) return 'Constraint ${c.id} still uses $ref';
+        for (ref in [c.first, c.second, c.third]) record(c.id, c.kind, true, ref);
     for (e in draft.viewEntities())
-      if (!doomed.exists(e.id))
-        for (ref in e.pointIds())
-          if (doomed.exists(ref)) return 'Curve ${e.id} still uses $ref';
-    return null;
+      if (!targets.exists(e.id))
+        for (ref in e.pointIds()) record(e.id, e.kind, false, ref);
+    return result;
   }
+
+  static function inUse(draft:ConstrainedSketch, geometry:Array<String>, rows:Array<String>):Bool
+    return dependencies(draft, [for (id in geometry) id => 1], [for (id in rows) id => true]).length > 0;
 
   /** Keep a helper when it has acquired other users, including another pattern. */
   public static function releaseHelpers(draft:ConstrainedSketch, p:SketchPattern):Void {
     var helpers = p.helpers;
     if (helpers.length == 0) return;
     if (helpers.length == 1) {
-      if (dependency(draft, helpers, []) == null) draft.removePoint(helpers[0]);
+      if (!inUse(draft, helpers, [])) draft.removePoint(helpers[0]);
       return;
     }
     var vector = draft.viewEntities().find(e -> e.id == helpers[0]) ?? throw "missing step vector";
     var dimensions = helpers.slice(1);
-    if (dependency(draft, [vector.id].concat(vector.pointIds()), dimensions) != null) return;
+    if (inUse(draft, [vector.id].concat(vector.pointIds()), dimensions)) return;
     for (id in dimensions) draft.removeConstraint(id);
     draft.removeEntity(vector.id);
     for (id in vector.pointIds()) draft.removePoint(id);
@@ -97,8 +122,8 @@ class SketchPatternActions {
     var copies = p.members.slice(p.width());
     var points = [for (c in draft.viewConstraints()) if (links.exists(c.id) && c.kind != "equal") c.first];
     if (!keepCopies) {
-      var issue = dependency(draft, copies.concat(points), p.links);
-      if (issue != null) return SketchActionResult.failure(issue);
+      var issues = blockers(draft, p);
+      if (issues.length > 0) return SketchActionResult.failure(issues[0].describe());
     }
     var solution = editor.solution();
     if (keepCopies && (solution == null || editor.partialSolution() != null))

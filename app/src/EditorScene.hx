@@ -829,6 +829,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   /** A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it. */
   public function sketchKey(name:String):Bool return sketchController.key(name);
 
+  public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void
+    sketchController.previewPattern(group, command, key, text);
+
   public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
 
   public function sketchUndo():Bool return sketchController.undo();

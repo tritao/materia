@@ -2225,11 +2225,22 @@ class EditorPerspectiveViewport implements View implements Observable {
     var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
     // The grid of the sketch plane under the geometry.
     paintSketchGrid(canvas, space, project, width, height, pixel);
+    final preview = scene.sketchPreview();
+    final pattern = preview?.pattern;
+    final ghosts = new PathBuilder();
+    var hasGhosts = false;
     final removal = scene.sketchRemoval();
     final deletion = new PathBuilder();
     var marked = false;
     for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
-      if (removal != null && removal.edges.contains(curve.entityId)) {
+      if (pattern != null && pattern.seed.exists(curve.entityId)) {
+        for (transform in pattern.copies)
+          if (strokePolyline(ghosts, curve.points, (x, y) -> project(transform.x(x, y), transform.y(x, y))))
+            hasGhosts = true;
+      }
+      if (pattern != null && pattern.replaced.exists(curve.entityId)) continue;
+      if ((removal != null && removal.edges.contains(curve.entityId))
+          || (pattern != null && pattern.removed.exists(curve.entityId))) {
         if (strokePolyline(deletion, curve.points, project)) marked = true;
         continue;
       }
@@ -2250,6 +2261,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hasFree) canvas.strokeTransient(free.build(), FREE_SKETCH_COLOR, 2.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_SKETCH_COLOR, 3.0);
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_SKETCH_COLOR, 3.0);
+    if (hasGhosts) canvas.strokeTransient(ghosts.build(), PREVIEW_SKETCH_COLOR, 2.0);
     if (marked) canvas.strokeTransient(deletion.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
     var editor = scene.sketchEditor();
     for (point in sketch.points()) {
@@ -2260,6 +2272,11 @@ class EditorPerspectiveViewport implements View implements Observable {
       var projected = project(at[0], at[1]);
       if (projected == null) continue;
       var isFree = solution != null && solution.freePoints.indexOf(point.id) >= 0;
+      if (pattern != null && pattern.points.contains(point.id))
+        for (transform in pattern.copies) {
+          var ghost = project(transform.x(at[0], at[1]), transform.y(at[0], at[1]));
+          if (ghost != null) canvas.fillRect(new Rect(ghost.x - 3, ghost.y - 3, 6, 6), PREVIEW_SKETCH_COLOR);
+        }
       var isSelected = editor != null && editor.selection.hasPoint(point.id);
       var size = isSelected ? 8.0 : 6.0;
       canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
@@ -2275,7 +2292,6 @@ class EditorPerspectiveViewport implements View implements Observable {
     var hudFields = scene.sketchHudFields();
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
-    var preview = scene.sketchPreview();
     if (preview != null) paintSketchPreview(canvas, preview, project);
   }
 
@@ -3055,6 +3071,10 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
   function fitSketch(space:cadkit.sketch.edit.SketchSpace):Void {
     var minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
+    final preview = scene.sketchPreview();
+    final pattern = preview?.pattern;
+    final ghosts = new PathBuilder();
+    var hasGhosts = false;
     final removal = scene.sketchRemoval();
     final deletion = new PathBuilder();
     var marked = false;

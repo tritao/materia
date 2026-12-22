@@ -398,6 +398,11 @@ class SketchOperationsSmoke {
     var before = round.undoLabel();
     check(!SketchArrays.resize(round, patternId, 3).ok && round.undoLabel() == before
       && round.sketch().patterns()[0].count == 4, "refuse to discard referenced copies");
+    var blockers = SketchPatternActions.blockers(round.peek(), round.peek().patterns()[0], 3);
+    check(blockers.length == 1 && blockers[0].id == "later" && blockers[0].instance == 4
+      && blockers[0].target == last && blockers[0].constraint, "diagnose the exact copy and outside constraint");
+    check(SketchPatternActions.blockers(round.peek(), round.peek().patterns()[0], 4).length == 0,
+      "retaining a referenced copy needs no warning");
     var blocked = SketchPatternActions.deletePattern(round, patternId);
     check(!blocked.ok && blocked.message.contains("later") && round.undoLabel() == before,
       "block deletion without disturbing undo or downstream references");

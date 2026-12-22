@@ -42,6 +42,8 @@ class SketchEditController implements Observable {
 
   /** Bumped when the tool's preview (rubber band, snap marker) changes; the viewport repaints for it, nothing else rebuilds. */
   public var previewRevision:Int = 0;
+  @:unobservable var fieldPreview:Null<cadkit.sketch.edit.PatternPreview> = null;
+  @:unobservable var fieldOwner:String = "";
   @:unobservable var lastPreview:String = "";
 
   /** What the pointer is over (a point or an entity id), for the highlight; null when nothing. */
@@ -73,6 +75,8 @@ class SketchEditController implements Observable {
     locate = null;
     hoverId = null;
     message = "";
+    fieldPreview = null;
+    fieldOwner = "";
     lastPreview = "";
     labelOffsets.clear();
     overlayRevision = -1;
@@ -276,6 +280,12 @@ class SketchEditController implements Observable {
   public function key(name:String):Bool {
     var current = editor();
     if (current == null) return false;
+    if (name == "Escape" && fieldPreview != null) {
+      fieldPreview = null;
+      fieldOwner = "";
+      previewRevision++;
+      return true;
+    }
     if (draft?.profilesOnly == true && current.editingDimension == null) {
       final action = SketchKeymap.actionFor(name);
       if (action != null && action.startsWith("tool:")) {
@@ -337,9 +347,22 @@ class SketchEditController implements Observable {
     return current == null ? 0 : current.hud.focus();
   }
 
+  public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void {
+    var current = editor();
+    var owner = group + "/" + command + "/" + key;
+    if (current == null || (text == null && owner != fieldOwner)) return;
+    fieldOwner = text == null ? "" : owner;
+    fieldPreview = text == null ? null : cadkit.sketch.edit.PatternPreview.field(current, group, command, key, text);
+    previewRevision++;
+  }
+
   public function preview():Null<SketchPreview> {
     var current = editor();
-    return current == null ? null : current.preview();
+    if (current == null) return null;
+    if (fieldPreview == null) return current.preview();
+    var ghost = new SketchPreview();
+    ghost.pattern = fieldPreview;
+    return ghost;
   }
 
   public function undo():Bool return stepHistory(false);
@@ -369,7 +392,7 @@ class SketchEditController implements Observable {
     if (!active.profilesOnly) return true;
     return switch name {
       case "constrain": active.supportsConstraint(argument);
-      case "pattern-count", "pattern-angle", "pattern-center", "pattern-select", "pattern-delete", "pattern-dissolve": true;
+      case "pattern-count", "pattern-angle", "pattern-center", "pattern-inspect", "pattern-select", "pattern-delete", "pattern-dissolve": true;
       case "fully-define", "select-culprits", "resolve", "remove-redundant", "dimension", "construction", "copy", "paste": true;
       default: false;
     }
@@ -381,6 +404,19 @@ class SketchEditController implements Observable {
     if (current == null || active == null || !supportsCommand(name, argument)) return false;
     if (active.profilesOnly && (current.editingDimension != null || removal() != null)) return false;
     var result:SketchActionResult = switch name {
+      case "pattern-inspect":
+        var hit = current.peek().viewConstraints().find(c -> c.id == argument);
+        if (hit != null) {
+          current.selection.selectConstraint(hit.id);
+          for (ref in [hit.first, hit.second, hit.third]) if (ref != null) {
+            if (current.peek().viewEntities().find(e -> e.id == ref) != null) current.selection.addEntity(ref);
+            else current.selection.addPoint(ref);
+          }
+          SketchActionResult.success();
+        } else if (current.peek().viewEntities().find(e -> e.id == argument) != null) {
+          current.selection.selectEntity(argument);
+          SketchActionResult.success();
+        } else SketchActionResult.failure("Missing pattern dependency");
       case "pattern-select": SketchPatternActions.select(current, argument);
       case "pattern-delete": SketchPatternActions.deletePattern(current, argument);
       case "pattern-dissolve": SketchPatternActions.dissolve(current, argument);
@@ -435,6 +471,8 @@ class SketchEditController implements Observable {
 
   /** The draft changed: the viewport and the selection-dependent UI refresh. */
   public function changed():Void {
+    fieldPreview = null;
+    fieldOwner = "";
     sketchDraftRevision = sketchDraftRevision + 1;
     refresh();
   }
@@ -446,7 +484,7 @@ class SketchEditController implements Observable {
 
   static function previewSignature(preview:SketchPreview):String {
     var snap = preview.snap;
-    return preview.lines.join(",") + "|" + preview.circles.join(",") + "|" + preview.arcs.join(",") + "|"
+    return (preview.pattern?.signature ?? "") + "|" + preview.lines.join(",") + "|" + preview.circles.join(",") + "|" + preview.arcs.join(",") + "|"
       + preview.ellipses.join(",") + "|" + preview.guides.join(",") + "|"
       + (preview.box == null ? "" : preview.box.join(",")) + "|"
       + (snap == null ? "" : snap.x + "," + snap.y + "," + snap.kind) + "|" + preview.hint;

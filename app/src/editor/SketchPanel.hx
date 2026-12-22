@@ -85,11 +85,25 @@ import haxeon.ui.widgets.text.TextField;
         action("Select all", "pattern-select"), action("Dissolve", "pattern-dissolve"),
         action("Delete pattern", "pattern-delete")
       ], rowStyle())));
+      var issues = cadkit.sketch.edit.SketchPatternActions.blockers(editor.peek(), pattern);
+      if (issues.length > 0) {
+        result.push(new Keyed("blocked-" + id, new Text("References blocking removal")));
+        for (index in 0...issues.length) {
+          var issue = issues[index];
+          result.push(new Keyed('dependency-$id-$index', new Button(issue.describe(), null, () -> {
+            scene.sketchCommand("pattern-inspect", issue.id);
+            app.invalidateView();
+          }, true)));
+        }
+      }
       function field(label:String, value:String, command:String, key:String):Void {
-        var input = new TextField(value, null, null, label, onSubmit: (text:String) -> {
-          scene.sketchCommand(command, key + "=" + text);
-          app.invalidateView();
-        });
+        var input = new TextField(value, text -> scene.previewPattern(id, command, key, text), null, label,
+          onSubmit: (text:String) -> {
+            scene.sketchCommand(command, key + "=" + text);
+            app.invalidateView();
+          }, onDiagnostics: state -> {
+            if (!state.focused) scene.previewPattern(id, command, key, null);
+          });
         result.push(new Keyed("pattern-" + id + label, new Text(label)));
         result.push(new Keyed("pattern-" + id + label + value, input));
       }
