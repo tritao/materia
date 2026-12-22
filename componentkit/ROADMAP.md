@@ -88,7 +88,7 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 - [x] Select a solved constrained sketch and insert independent circles or rectangles with stable HXD IDs and driving dimensions.
 - [x] Support construction guides, shared endpoints, midpoint and curve references, and previewed contour deletion with dependency checks.
 - [x] Preview constrained point and guide moves, preserve formula fields and verify the saved solution before publishing.
-- [ ] [Unify sketch editing](../app/plans/SKETCH_UNIFICATION.md) around one CadKit draft, Materia controller and Apply workflow before expanding HXD constraint authoring.
+- [x] [Unify sketch editing](../app/plans/SKETCH_UNIFICATION.md) around one CadKit draft, Materia controller and Apply workflow before expanding HXD constraint authoring.
 - [ ] Port the flange and selection repair cases to the shared schema. Test missing and ambiguous references after reopening.
 - [ ] Share a manifest snapshot across preflight, variant selection and generation. Verify approval and changed-source rejection for direct opens, saved scenes and variant changes.
 

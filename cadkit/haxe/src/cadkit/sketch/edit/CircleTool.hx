@@ -15,7 +15,10 @@ class CircleTool implements SketchHudTool {
   /** The radius the user typed and locked (sketch units); null while the cursor decides. */
   private var lockedRadius:Null<Float> = null;
 
-  public function new(mode:String = "center") {
+  final dimensioned:Bool;
+
+  public function new(mode:String = "center", dimensioned:Bool = false) {
+    this.dimensioned = dimensioned;
     this.mode = mode;
   }
 
@@ -144,6 +147,10 @@ class CircleTool implements SketchHudTool {
       var id = w.circle(center, circle[2]);
       if (radiusLock != null)
         w.radius(id, cast radiusLock);
+      if (dimensioned && asCenter) {
+        w.fixFree(center, centerSnap);
+        if (radiusLock == null && held[1].pointId == null) w.radius(id, circle[2]);
+      }
       // Points the circle was drawn through, if they were existing points, stay on it.
       for (index in (asCenter ? 1 : 0)...held.length) {
         var through = held[index].pointId;

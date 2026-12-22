@@ -16,6 +16,9 @@ import haxeon.ui.core.UiKey;
       ["line", "Line", "create"],
       ["rectangle", "Rectangle", "create"],
       ["circle", "Circle", "create"],
+      ["guide", "Guide", "create"],
+      ["move", "Move", "modify"],
+      ["contour", "Remove contour", "modify"],
       ["arc", "Arc", "create"],
       ["ellipse", "Ellipse", "create"],
       ["spline", "Spline", "create"],
@@ -77,6 +80,8 @@ import haxeon.ui.core.UiKey;
 
   public static function install(app:ReferenceEditorApp):Void {
     var active = () -> app.canEditObjects() && app.scene.hasActiveSketchEdit();
+    var shared = () -> app.scene.hasActiveSketchEdit() && (app.scene.part == null ? app.canEditObjects()
+      : !app.documents.blocked() && !app.simulation.isActive());
     var defaults = defaultShortcuts();
     var add = (id:String, text:String, action:Void->Void, ?enabled:Void->Bool, ?checked:Void->Bool) -> {
       var list = defaults.get(id);
@@ -89,7 +94,8 @@ import haxeon.ui.core.UiKey;
     };
     for (tool in tools()) {
       var name = tool[0];
-      add("sketch.tool." + name, tool[1], () -> app.scene.sketchSetTool("tool:" + name), null,
+      add("sketch.tool." + name, tool[1], () -> app.scene.sketchSetTool("tool:" + name),
+        () -> shared() && app.scene.sketchSupportsTool(name) && app.scene.sketchEditingDimension() == null,
         () -> app.scene.sketchToolName() == name);
     }
     for (kind in SketchConstrainer.kinds()) {
@@ -104,8 +110,8 @@ import haxeon.ui.core.UiKey;
     simple("sketch.delete", "Delete", "delete");
     simple("sketch.construction", "Construction", "construction");
     // Always available while sketching, even with nothing to undo: Ctrl+Z must not fall through to the document's undo, which would drop the draft.
-    add("sketch.undo", "Undo", () -> app.scene.sketchUndo());
-    add("sketch.redo", "Redo", () -> app.scene.sketchRedo());
+    add("sketch.undo", "Undo", () -> app.scene.sketchUndo(), shared);
+    add("sketch.redo", "Redo", () -> app.scene.sketchRedo(), shared);
     // Keys with no button: copy and paste, and the staged Escape and Enter that tools use to end a gesture.
     add("sketch.look-at", "Look at sketch", () -> {
       if (app.perspectiveViewport != null) app.perspectiveViewport.lookAtSketch();
@@ -115,7 +121,7 @@ import haxeon.ui.core.UiKey;
     }, null, () -> app.perspectiveViewport != null && app.perspectiveViewport.isSliced());
     add("sketch.copy", "Copy", () -> app.scene.sketchKey("ctrl+c"));
     add("sketch.paste", "Paste", () -> app.scene.sketchKey("ctrl+v"));
-    add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchKey("Escape"));
-    add("sketch.enter", "Finish the gesture", () -> app.scene.sketchKey("Enter"));
+    add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchKey("Escape"), shared);
+    add("sketch.enter", "Finish the gesture", () -> app.scene.sketchKey("Enter"), shared);
   }
 }

@@ -21,7 +21,8 @@ class RectangleTool implements SketchHudTool {
   private var lockedWidth:Null<Float> = null;
   private var lockedHeight:Null<Float> = null;
 
-  public function new() {}
+  final dimensioned:Bool;
+  public function new(dimensioned:Bool = false) this.dimensioned = dimensioned;
 
   public function name():String return "rectangle";
 
@@ -152,6 +153,13 @@ class RectangleTool implements SketchHudTool {
       var c = w.snapped(opposite);
       var d = w.point(first.x, opposite.y);
       var bottom = w.line(a, b), right = w.line(b, c), top = w.line(c, d), left = w.line(d, a);
+      if (dimensioned) {
+        if (!SketchDraftWriter.attached(opposite)) w.fixFree(a, first);
+        if (!SketchDraftWriter.attached(first) || !SketchDraftWriter.attached(opposite)) {
+          if (widthLock == null) w.distance(a, b, Math.abs(opposite.x - first.x));
+          if (heightLock == null) w.distance(b, c, Math.abs(opposite.y - first.y));
+        }
+      }
       if (widthLock != null)
         w.distance(a, b, cast widthLock);
       if (heightLock != null)

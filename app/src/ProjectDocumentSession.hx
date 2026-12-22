@@ -1505,7 +1505,7 @@ class ProjectDocumentSession implements Observable {
     final part = scene.part;
     if (part != null) {
       if (!absolute.endsWith(".part.hxd")) throw "Save a part with the .part.hxd extension";
-      if (part.editingDimensions) throw new Exception("Apply or cancel sketch edits before saving");
+      if (part.editingSketch) throw new Exception("Apply or cancel sketch edits before saving");
       AtomicWrite.text(absolute, part.current.source);
       path = absolute;
       document.markSaved();

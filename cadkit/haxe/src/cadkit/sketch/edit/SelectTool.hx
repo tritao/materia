@@ -56,7 +56,7 @@ class SelectTool implements SketchTool {
       return;
     moved = true;
     var id = pressedId;
-    if (pressed == "point" && id != null) {
+    if (editor.dragOnSelect && pressed == "point" && id != null) {
       // Dragging a point selects it, so it is clear what is moving.
       if (!editor.selection.hasPoint(id))
         editor.selection.selectPoint(id, event.shift);
@@ -72,7 +72,7 @@ class SelectTool implements SketchTool {
     pressedId = null;
     if (kind == null)
       return;
-    if (kind == "point" && moved) {
+    if (editor.dragOnSelect && kind == "point" && moved) {
       editor.endDrag();
       return;
     }
@@ -109,7 +109,7 @@ class SelectTool implements SketchTool {
   public function cancel(editor:SketchEditor):Bool {
     if (pressed == null)
       return false;
-    if (pressed == "point" && moved)
+    if (editor.dragOnSelect && pressed == "point" && moved)
       editor.cancelDrag();
     pressed = null;
     pressedId = null;

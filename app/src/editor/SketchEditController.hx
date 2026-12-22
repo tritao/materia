@@ -15,6 +15,8 @@ import cadkit.sketch.edit.SketchConstrainer;
 import cadkit.sketch.edit.SketchDiagnosisTools;
 import cadkit.sketch.edit.SketchDimensions;
 import cadkit.sketch.edit.SketchEditor;
+import cadkit.sketch.edit.ContourTool;
+import cadkit.sketch.edit.MoveTool;
 import cadkit.sketch.edit.SketchFullyDefine;
 import cadkit.sketch.edit.SketchKeymap;
 import cadkit.sketch.edit.SketchPointerEvent;
@@ -190,13 +192,33 @@ class SketchEditController implements Observable {
     return current == null ? null : current.tool().name();
   }
 
+  public function supportsTool(name:String):Bool {
+    if (draft?.profilesOnly != true) return true;
+    return ["select", "circle", "rectangle", "guide", "move", "contour"].contains(name);
+  }
+
+  public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
+    final tool = editor()?.tool();
+    if (tool is ContourTool) return cast(tool, ContourTool).removal;
+    return null;
+  }
+
+  function toolMessage(current:SketchEditor):Void {
+    final tool = current.tool();
+    if (tool is ContourTool) message = cast(tool, ContourTool).message;
+    if (tool is MoveTool) message = cast(tool, MoveTool).message;
+  }
+
   /** Makes the tool of a keymap action ("tool:line") active; false for an action that is not a tool or outside sketch edit. */
   public function setTool(action:String):Bool {
     var current = editor();
     if (current == null) return false;
-    var tool = SketchKeymap.toolFor(action);
+    if (!action.startsWith("tool:") || !supportsTool(action.substr(5))) return false;
+    var tool = SketchKeymap.toolFor(action, draft?.profilesOnly == true);
     if (tool == null) return false;
+    current.endDimensionEdit();
     current.setTool(tool);
+    message = "";
     changed();
     return true;
   }
@@ -220,7 +242,12 @@ class SketchEditController implements Observable {
         overlayRevision = -1;
         sketchDraftRevision = sketchDraftRevision + 1;
       }
+      final previous = solution();
       current.pointerMove(event);
+      if (previous != solution()) {
+        overlayRevision = -1;
+        previewRevision++;
+      }
       var signature = previewSignature(current.preview());
       if (signature != lastPreview || hoverChanged) {
         lastPreview = signature;
@@ -230,6 +257,7 @@ class SketchEditController implements Observable {
     }
     if (phase == 0) current.pointerDown(event);
     else current.pointerUp(event);
+    toolMessage(current);
     changed();
     return true;
   }
@@ -238,7 +266,17 @@ class SketchEditController implements Observable {
   public function key(name:String):Bool {
     var current = editor();
     if (current == null) return false;
+    if (draft?.profilesOnly == true && current.editingDimension == null) {
+      final action = SketchKeymap.actionFor(name);
+      if (action != null && action.startsWith("tool:")) return setTool(action);
+      if (action == "undo") return undo();
+      if (action == "redo") return redo();
+      if (action == "delete" && !current.hud.hasInput()) return setTool("tool:contour");
+      if (name != "Escape" && name != "Enter" && name != "Tab" && name != "Backspace"
+          && !SketchEditor.isNumberKey(name)) return false;
+    }
     var used = current.keyDown(name);
+    if (used) toolMessage(current);
     if (used) changed();
     return used;
   }
@@ -247,6 +285,8 @@ class SketchEditController implements Observable {
   public function beginDimensionEdit(id:String):Bool {
     var current = editor();
     if (current == null || !current.beginDimensionEdit(id)) return false;
+    current.tool().cancel(current);
+    message = "";
     changed();
     return true;
   }
@@ -284,18 +324,20 @@ class SketchEditController implements Observable {
     return current == null ? null : current.preview();
   }
 
-  public function undo():Bool {
-    var current = editor();
-    if (current == null || !current.undo()) return false;
-    changed();
-    return true;
-  }
+  public function undo():Bool return stepHistory(false);
+  public function redo():Bool return stepHistory(true);
 
-  public function redo():Bool {
-    var current = editor();
-    if (current == null || !current.redo()) return false;
+  function stepHistory(forward:Bool):Bool {
+    final current = editor();
+    if (current == null) return false;
+    current.endDimensionEdit();
+    current.tool().cancel(current);
+    current.hud.reset();
+    message = "";
+    final applied = forward ? current.redo() : current.undo();
+    // Even an empty history can dismiss a preview or a pending removal.
     changed();
-    return true;
+    return applied;
   }
 
   /**
@@ -306,6 +348,7 @@ class SketchEditController implements Observable {
   public function command(name:String, argument:String = ""):Bool {
     var current = editor();
     if (current == null) return false;
+    if (draft?.profilesOnly == true && name != "dimension") return false;
     var result:SketchActionResult = switch name {
       case "constrain": SketchConstrainer.apply(current, argument);
       case "fully-define": SketchFullyDefine.run(current);
@@ -432,8 +475,10 @@ class SketchEditController implements Observable {
 
   public function solution():Null<SolvedSketch> {
     if (draft == null) return null;
-    var session = draft.sketch;
-    return session.solution == null ? session.lastValidSolution : session.solution;
+    final current = draft.editor;
+    final tool = current.tool();
+    if (tool is MoveTool) return cast(tool, MoveTool).pose() ?? current.solution();
+    return current.solution();
   }
 
   public function canApply():Bool {

@@ -545,7 +545,7 @@ part "Mini Block" #c001 {
       for (key in keys) check(scene.sketchKey(key), "type " + key);
     }
     type("41", ["7", ".", "5", "Enter"]);
-    check(part.editingDimensions && session.isDirty() && !session.document.canUndo, "only draft has history");
+    check(part.editingSketch && session.isDirty() && !session.document.canUndo, "only draft has history");
     near(scene.sketchDraftSolution()?.x("11") ?? 0, -7.5, "solved reach preview");
     check(part.current.source == source && part.edit("41", "length", Units.lengthMm(85), 0).isErr(),
       "isolate draft from inspector");
@@ -553,9 +553,9 @@ part "Mini Block" #c001 {
     try session.save() catch (_:Exception) refused = true;
     check(refused && Files.readText(path).unwrap() == source, "save cannot lose the draft");
     type("42", ["0", "Enter"]);
-    check(scene.sketchDimensionError() != "" && part.applyDimensions().isErr(), "invalid input keeps editor open");
+    check(scene.sketchDimensionError() != "" && part.applySketch().isErr(), "invalid input keeps editor open");
     check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "escape only cancels typing");
-    part.cancelDimensions();
+    part.cancelSketch();
     check(!session.isDirty() && scene.sketchEditor() == null && part.current.source == source, "discard entire draft");
     type("41", ["7", ".", "5", "Enter"]);
     type("42", ["0", ".", "9", "Enter"]);
@@ -566,11 +566,11 @@ part "Mini Block" #c001 {
     check(session.document.undo() && part.current.source == source && !session.document.canUndo, "one project undo");
     check(session.document.redo() && part.current.source == after, "redo both dimensions");
     type("41", ["8", "Enter"]);
-    check(scene.sketchUndo() && !part.applyDimensions().unwrap() && part.current.source == after, "no-op apply");
+    check(scene.sketchUndo() && !part.applySketch().unwrap() && part.current.source == after, "no-op apply");
     type("41", ["8", "Enter"]);
     part.current.editField("41", "length", Units.lengthMm(77)).unwrap();
-    check(part.applyDimensions().isErr() && part.editingDimensions, "reject stale source and retain draft");
-    part.cancelDimensions();
+    check(part.applySketch().isErr() && part.editingSketch, "reject stale source and retain draft");
+    part.cancelSketch();
     Files.writeText(path, source.replace("60mm", "30mm + 30mm")).unwrap();
     session.open(path);
     check(!session.scene.sketchBeginDimensionEdit("41") && !session.isDirty(), "formula cannot open for typing");
@@ -581,10 +581,10 @@ part "Mini Block" #c001 {
     final mesh = session.scene.records()[0].meshSnapshot;
     check(session.scene.sketchBeginDimensionEdit("41"), "open dependent reach");
     for (key in ["7", ".", "5", "Enter"]) session.scene.sketchKey(key);
-    check(!session.scene.applySelectedSketchEdit() && driven.editingDimensions && driven.dimensionMessage != ""
+    check(!session.scene.applySelectedSketchEdit() && driven.editingSketch && driven.sketchMessage != ""
       && driven.current.source == dependent && session.scene.records()[0].meshSnapshot == mesh && !session.document.canUndo,
       "failed zero-depth extrusion keeps draft, source and mesh");
-    check(driven.dimensionMessage.indexOf("unwrap()") < 0 && session.scene.sketchUndo()
+    check(driven.sketchMessage.indexOf("unwrap()") < 0 && session.scene.sketchUndo()
       && session.scene.sketchBeginDimensionEdit("41"), "failed Apply keeps an editable draft with a clean diagnostic");
     for (key in ["7", "Enter"]) session.scene.sketchKey(key);
     check(session.scene.applySelectedSketchEdit() && driven.current.source == dependent.replace("60mm", "70mm"),
@@ -615,7 +615,7 @@ part "Mini Block" #c001 {
     for (key in ["7", "5", "Enter"]) check(session.scene.sketchKey(key), "dimension key " + key);
     check(part.current.source == source && session.scene.records()[0].meshSnapshot == initial.meshSnapshot,
       "typing leaves published source and viewport mesh untouched");
-    check(part.applyDimensions().unwrap(), "apply reach");
+    check(part.applySketch().unwrap(), "apply reach");
     final edited = source.replace("60mm", "75mm");
     check(part.current.source == edited && session.isDirty(), "viewport edit publishes source");
     final changed = session.scene.records()[0];
@@ -656,61 +656,127 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
+  static function pickTool(part:HxdPartProject, name:String):Void {
+    check(part.beginSketch() && part.scene.sketchSetTool("tool:" + name), "pick " + name);
+  }
+
+  static function sketchClick(part:HxdPartProject, x:Float, y:Float, pixel:Float, ctrl:Bool = false):Void {
+    check(part.scene.sketchPointer(0, x, y, pixel, false, ctrl) && part.scene.sketchPointer(2, x, y, pixel), "click");
+  }
+
+  static function drawProfile(part:HxdPartProject, tool:String, x:Float, y:Float, u:Float, v:Float,
+      ctrl:Bool = false, pixel:Float = 0.1):Void {
+    pickTool(part, tool);
+    sketchClick(part, x, y, pixel, ctrl);
+    sketchClick(part, u, v, pixel, ctrl);
+  }
+
+  static function publishSketch(part:HxdPartProject):Void {
+    check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
+  }
+
+  static function mixedSketch(root:String, cm:Bool):Void {
+    final path = std.process.Environment.temporaryDirectory().join("mixed-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final fixture = Files.readText(root + "/cadkit/examples/two-sketch-lug.part.hxd").unwrap();
+    final source = cm ? fixture.replace("#aa03 {", '#aa03 { length_unit = "cm"') : fixture;
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final k = cm ? 0.1 : 1.0;
+    final pixel = k * 0.1;
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume() / (k * k * k);
+    final expected = volume(part) + (400 - Math.PI * 9) * 12;
+    drawProfile(part, "circle", -25*k, 0, -22*k, 0, false, pixel);
+    pickTool(part, "contour");
+    sketchClick(part, -25*k, 3*k, pixel);
+    check(part.applySketch().isErr() && scene.sketchKey("Enter"), "require removal confirmation");
+    check(!part.applySketch().unwrap() && part.current.source == source && !session.document.canUndo, "net zero draft");
+
+    drawProfile(part, "guide", -40*k, -8*k, -30*k, 0, false, pixel);
+    drawProfile(part, "circle", -30*k, 0, -26*k, 0, false, pixel);
+    pickTool(part, "move");
+    scene.sketchPointer(0, -35*k, -4*k, pixel, true);
+    scene.sketchPointer(1, -32*k, 0, pixel);
+    scene.sketchPointer(2, -32*k, 0, pixel);
+    function type(id:String, keys:Array<String>):Void {
+      check(scene.sketchBeginDimensionEdit(id), "open " + id);
+      for (key in keys) check(scene.sketchKey(key), "type " + key);
+    }
+    type("41", cm ? ["7", "Enter"] : ["7", "0", "Enter"]);
+    type("radius0", cm ? ["0", ".", "3", "Enter"] : ["3", "Enter"]);
+    check(part.current.source == source && !session.document.canUndo, "mixed draft isolated");
+    publishSketch(part);
+    final edited = part.current.source;
+    check(edited.indexOf('center = "d1"') >= 0 && edited.indexOf("length = 70mm") >= 0, "mapped reference and reach");
+    near(volume(part), expected, "mixed volume");
+    check(session.document.undo() && part.current.source == source && !session.document.canUndo, "one exact undo");
+    check(session.document.redo() && part.current.source == edited, "exact redo");
+    session.save();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    check(loaded.current.source == edited && loaded.beginSketch(), "reopen mixed draft");
+    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
+    near(pose.x("d1"), -27*k, "attached center x");
+    near(pose.y("d1"), 4*k, "attached center y");
+    near(pose.x("11"), -70*k, "reach");
+    near(volume(loaded), expected, "reopened volume");
+    loaded.cancelSketch();
+  }
+
   static function sketchMoves(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
     session.open(root + "/cadkit/examples/lug.part.hxd");
-    final part = session.scene.part ?? throw new Exception("Missing part host");
-    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
-    function draw(tool:String, x:Float, y:Float, u:Float, v:Float):Void {
-      final view = active();
-      view.choose(tool);
-      view.point(part, x, y, 0.1, false);
-      view.point(part, u, v, 0.1, false);
-      check(active() != view, tool + " failed: " + view.error);
-    }
-    function start(x:Float, y:Float, shift:Bool):PartSketch {
-      final view = active();
-      view.choose("move");
-      check(view.beginMove(part, x, y, 0.1, shift), "pick move target: " + view.error);
-      return view;
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part host");
+    function pose():cadkit.sketch.SolvedSketch return scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
+    function start(x:Float, y:Float, shift:Bool):Void {
+      pickTool(part, "move");
+      scene.sketchPointer(0, x, y, 0.1, shift);
     }
     final original = part.current.source;
-    final held = start(-60, -20, false);
-    held.updateMove(-54, -16);
-    held.finishMove(part);
-    check(part.current.source == original && !session.document.canUndo, "driving reach remains locked");
-    draw("guide", -40, -8, -30, 0);
-    draw("circle", -30, 0, -26, 0);
+    start(-60, -20, false);
+    scene.sketchPointer(2, -54, -16, 0.1);
+    check(!part.applySketch().unwrap() && part.current.source == original && !session.document.canUndo,
+      "driving reach remains locked");
+    drawProfile(part, "guide", -40, -8, -30, 0);
+    publishSketch(part);
+    drawProfile(part, "circle", -30, 0, -26, 0);
+    publishSketch(part);
     final before = part.current.source;
-    final view = active();
-    view.choose("move");
-    check(!view.beginMove(part, -30, 0, 0.1, false), "fixed anchor requires explicit gesture");
-    final drag = start(-30, 0, true);
-    drag.updateMove(-27, 4);
-    near(drag.pose().x("d1"), -27, "shared center previews: " + drag.error);
+    start(-30, 0, false);
+    check(scene.sketchMessage().indexOf("Shift") >= 0, "fixed anchor requires explicit gesture");
+    start(-30, 0, true);
+    scene.sketchPointer(1, -27, 4, 0.1);
+    near(pose().x("d1"), -27, "shared center previews");
     check(part.current.source == before, "preview leaves source intact");
-    drag.cancelMove();
-    near(view.pose().x("d1"), -30, "cancel restores solution");
-    final guide = start(-35, -4, true);
-    guide.updateMove(-33, -2);
-    guide.updateMove(-32, 0);
-    guide.finishMove(part);
-    check(active() != guide, "translate guide: " + guide.error);
-    near(active().pose().x("d0"), -37, "first guide endpoint");
-    near(active().pose().y("d1"), 4, "circle center follows guide");
+    scene.sketchKey("Escape");
+    near(pose().x("d1"), -30, "cancel restores solution");
+    start(-35, -4, true);
+    scene.sketchPointer(1, -33, -2, 0.1);
+    scene.sketchPointer(2, -32, 0, 0.1);
+    near(pose().x("d0"), -37, "first guide endpoint");
+    near(pose().y("d1"), 4, "circle center follows guide");
+    publishSketch(part);
     final after = part.current.source;
     check(after.indexOf("x = -56mm") >= 0 && after.indexOf('center = "d1"') >= 0, "untouched seeds and identity");
     check(session.document.undo() && part.current.source == before, "one undo for full drag");
     check(session.document.redo() && part.current.source == after, "redo exact drag");
     check(session.document.undo() && session.document.undo() && session.document.undo(), "reset moves");
-    draw("guide", -40, -20, -35, 0);
-    final slide = start(-40, -20, false);
-    slide.updateMove(-35, -15);
-    near(slide.pose().y("d0"), -20, "on-curve target stays constrained");
-    near(slide.pose().x("d0"), -35, "slide along line: " + slide.error);
-    slide.finishMove(part);
-    check(active() != slide && part.current.source.indexOf("pointOn #") >= 0, "persist slide: " + slide.error);
+    drawProfile(part, "guide", -40, -20, -35, 0);
+    publishSketch(part);
+    start(-40, -20, false);
+    scene.sketchPointer(1, -35, -15, 0.1);
+    near(pose().y("d0"), -20, "on-curve target stays constrained");
+    near(pose().x("d0"), -35, "slide along line");
+    scene.sketchPointer(2, -35, -15, 0.1);
+    publishSketch(part);
+    check(part.current.source.indexOf("pointOn #") >= 0, "persist slide");
     final path = std.process.Environment.temporaryDirectory().join("drag-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final protectedSource = original.replace("    point #10", '    point #d1 { x = -30mm - 5mm y = 0mm }\n'
       + '    line #d2 { start = "11" end = "d1" construction = true }\n'
@@ -719,15 +785,14 @@ part "Mini Block" #c001 {
     defer Files.delete(path).unwrap();
     session.open(path);
     final loaded = session.scene.part ?? throw new Exception("Missing formula part");
-    final formula = loaded.activeSketch ?? throw new Exception("Missing formula sketch");
     check(loaded.current.inspectorRow("d1", "x")?.isFormula == true, "fixture has a formula coordinate");
-    formula.choose("move");
-    check(formula.beginMove(loaded, -35, 0, 0.1, true), "pick formula anchor");
-    formula.updateMove(-32, 4);
-    formula.finishMove(loaded);
-    check(formula.error.indexOf("expression") >= 0 && loaded.current.source == protectedSource
-      && !session.isDirty() && !session.document.canUndo,
-      "formula move stays atomic: " + formula.error);
+    pickTool(loaded, "move");
+    loaded.scene.sketchPointer(0, -35, 0, 0.1, true);
+    loaded.scene.sketchPointer(2, -32, 4, 0.1);
+    check(loaded.applySketch().isErr() && loaded.sketchMessage.indexOf("expression") >= 0
+      && loaded.current.source == protectedSource && !session.document.canUndo, "formula move stays atomic");
+    loaded.cancelSketch();
+    check(!session.isDirty(), "discard blocked move");
   }
 
   static function sketchRelationships(root:String):Void {
@@ -735,20 +800,19 @@ part "Mini Block" #c001 {
     defer session.dispose();
     session.open(root + "/cadkit/examples/lug.part.hxd");
     final part = session.scene.part ?? throw new Exception("Missing part host");
-    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
+    final scene = session.scene;
     function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
     function draw(tool:String, x:Float, y:Float, u:Float, v:Float, ctrl:Bool = false):Void {
-      final view = active();
-      view.choose(tool);
-      view.point(part, x, y, 0.1, false, ctrl);
-      view.point(part, u, v, 0.1, false, ctrl);
-      check(active() != view, tool + " failed: " + view.error);
+      drawProfile(part, tool, x, y, u, v, ctrl);
+      publishSketch(part);
     }
-    function pick(x:Float, y:Float):PartSketch {
-      final view = active();
-      view.choose("delete");
-      view.point(part, x, y, 0.1, false);
-      return view;
+    function pick(x:Float, y:Float):Void {
+      pickTool(part, "contour");
+      sketchClick(part, x, y, 0.1);
+    }
+    function confirm():Void {
+      check(scene.sketchKey("Enter"), "confirm removal: " + scene.sketchMessage());
+      publishSketch(part);
     }
     final initial = volume();
     final original = part.current.source;
@@ -760,14 +824,15 @@ part "Mini Block" #c001 {
     final drilled = part.current.source;
     check(drilled.indexOf('center = "d0"') >= 0, "share guide point");
     near(volume(), initial - Math.PI * 16 * 12, "snapped drill");
-    final deletion = pick(-35, 4);
-    check(deletion.removal?.points?.length == 0 && deletion.removal?.constraints?.length == 1
-      && part.current.source == drilled, "preview protects shared point: " + deletion.error);
-    deletion.confirm(part);
+    pick(-35, 4);
+    check(scene.sketchRemoval()?.points?.length == 0 && scene.sketchRemoval()?.constraints?.length == 1
+      && part.current.source == drilled, "preview protects shared point: " + scene.sketchMessage());
+    confirm();
     near(volume(), initial, "delete circle");
     check(part.current.source == guided && session.document.undo() && part.current.source == drilled, "undo deletion");
-    pick(-47.5, -10).confirm(part);
-    check(!active().hasGuides && part.current.source.indexOf("point #d0") >= 0, "keep circle center");
+    pick(-47.5, -10);
+    confirm();
+    check(part.current.source.indexOf("construction = true") < 0 && part.current.source.indexOf("point #d0") >= 0, "keep circle center");
     near(volume(), initial - Math.PI * 16 * 12, "guide removed");
     check(session.document.undo() && session.document.undo() && session.document.undo()
       && part.current.source == original, "restore original");
@@ -775,15 +840,18 @@ part "Mini Block" #c001 {
     check(part.current.source.indexOf("midpoint #") >= 0 && part.current.source.indexOf("pointOn #") >= 0,
       "persist both snap constraints");
     check(part.editDimension("a1", "41", "70", part.revision).unwrap(), "move guide reference");
-    final moved = active().outline()[3];
-    near(moved[0], -35, "midpoint follows changed reach");
-    near(moved[moved.length - 1], 20, "opposite point remains on edge");
+    check(part.beginSketch(), "inspect moved guide");
+    final moved = scene.sketchDraftSolution() ?? throw new Exception("Missing guide pose");
+    near(moved.x("d0"), -35, "midpoint follows changed reach");
+    near(moved.y("d1"), 20, "opposite point remains on edge");
+    part.cancelSketch();
     check(session.document.undo(), "restore guide references");
     draw("guide", -35, 0, -21, 3);
     final paired = part.current.source;
-    final blocked = pick(-32.5, -10);
-    check(blocked.removal == null && blocked.error.indexOf("midpoint") >= 0 && part.current.source == paired,
-      "refuse dependent deletion: " + blocked.error);
+    pick(-32.5, -10);
+    check(scene.sketchRemoval() == null && scene.sketchMessage().indexOf("midpoint") >= 0 && part.current.source == paired,
+      "refuse dependent deletion: " + scene.sketchMessage());
+    part.cancelSketch();
     check(session.document.undo() && session.document.undo() && part.current.source == original, "no rejected history");
     draw("guide", -59.9, -20, -35, 0, true);
     check(part.current.source.indexOf('start = "d0"') >= 0, "Ctrl bypasses snapping");
@@ -794,19 +862,22 @@ part "Mini Block" #c001 {
     check(part.current.source.indexOf("Width ") < 0 && part.current.source.indexOf("Height ") < 0,
       "opposite anchors drive rectangle");
     near(volume(), initial - 70 * 12, "guide drives corners");
-    final anchored = pick(-34, 6);
-    check(anchored.removal?.points?.length == 2, "keep diagonal guide points");
-    anchored.confirm(part);
+    pick(-34, 6);
+    check(scene.sketchRemoval()?.points?.length == 2, "keep diagonal guide points");
+    confirm();
     check(part.current.source == diagonal, "delete anchored box");
-    pick(-34, 9.5).confirm(part);
+    pick(-34, 9.5);
+    confirm();
     check(part.current.source == original, "delete diagonal");
     draw("rectangle", -39, 6, -29, 13);
-    final box = pick(-34, 6);
-    check(box.removal?.edges?.length == 4 && box.removal?.points?.length == 4, "pick complete rectangle: " + box.error);
-    box.confirm(part);
+    pick(-34, 6);
+    check(scene.sketchRemoval()?.edges?.length == 4 && scene.sketchRemoval()?.points?.length == 4, "pick complete rectangle: " + scene.sketchMessage());
+    confirm();
     check(part.current.source == original, "delete rectangle and dimensions");
-    pick(8, 0).confirm(part);
-    check(pick(-30, -20).error.indexOf("at least one") >= 0, "protect last profile");
+    pick(8, 0);
+    confirm();
+    pick(-30, -20);
+    check(scene.sketchMessage().indexOf("at least one") >= 0, "protect last profile");
   }
 
   static function sketchProfiles(root:String):Void {
@@ -820,21 +891,21 @@ part "Mini Block" #c001 {
     final initial = volume();
     final outline = active();
     check(part.sketches().length == 2 && outline.id == "a1", "list constrained sketches");
-    final paint = new std.reactive.Derived(() -> outline.outline().length);
+    final scene = session.scene;
+    pickTool(part, "rectangle");
+    final paint = new std.reactive.Derived(() -> scene.sketchOverlay(0.02).length);
     defer paint.dispose();
     check(paint.value == 5, "solved outline can be cached during tracked paint");
-    outline.choose("rectangle");
-    outline.point(part, -38, -7, 0.1, false);
-    outline.point(part, -31, 4, 0.1, true);
-    check(outline.editor.preview().lines.length > 0 && !session.isDirty(), "preview without publishing");
+    sketchClick(part, -38, -7, 0.1);
+    scene.sketchPointer(1, -31, 4, 0.1);
+    check((scene.sketchPreview()?.lines?.length ?? 0) > 0 && part.current.source == source, "preview without publishing");
+    check(!part.selectSketch("a2"), "protect unfinished draft");
+    part.cancelSketch();
     check(part.selectSketch("a2") && !part.selectSketch("b1") && active().id == "a2", "select drill sketch");
-    outline.point(part, -31, 4, 0.1, false);
-    check(!session.isDirty() && !session.document.canUndo, "switch discards partial gesture");
-    final drill = active();
-    drill.choose("circle");
-    drill.point(part, -30, 0, 0.1, false);
-    drill.point(part, -27, 0, 0.1, false);
-    check(part.revision == 1 && active().id == "a2", "circle submission: " + drill.error);
+    check(!session.isDirty() && !session.document.canUndo, "cancel discards partial gesture");
+    drawProfile(part, "circle", -30, 0, -27, 0);
+    publishSketch(part);
+    check(part.revision == 1 && active().id == "a2", "circle submission");
     near(volume(), initial - Math.PI * 9 * 12, "second profile cuts the body");
     final drilled = part.current.source;
     check(drilled.indexOf("// Keep the drill pattern") >= 0
@@ -842,11 +913,9 @@ part "Mini Block" #c001 {
     check(session.document.undo() && part.current.source == source && !session.isDirty(), "undo full circle");
     check(session.document.redo() && part.current.source == drilled && active().id == "a2", "stable IDs on replay");
     check(part.selectSketch("a1"), "return to outline");
-    final face = active();
-    face.choose("rectangle");
-    face.point(part, -39, 6, 0.1, false);
-    face.point(part, -29, 13, 0.1, false);
-    check(part.revision == 4 && active().id == "a1", "rectangle submission: " + face.error);
+    drawProfile(part, "rectangle", -39, 6, -29, 13);
+    publishSketch(part);
+    check(part.revision == 4 && active().id == "a1", "rectangle submission");
     near(volume(), initial - (Math.PI * 9 + 70) * 12, "rectangle cut");
     final both = part.current.source;
     final width = part.current.sceneTree().find(node -> node.label.startsWith("Width "))
@@ -854,14 +923,11 @@ part "Mini Block" #c001 {
     check(part.editDimension("a1", width.id, "12", part.revision).unwrap(), "edit new driving dimension");
     near(volume(), initial - (Math.PI * 9 + 84) * 12, "regenerated rectangle");
     check(session.document.undo() && part.current.source == both, "restore rectangle");
-    final cancel = active();
-    cancel.choose("circle");
-    cancel.point(part, -20, 0, 0.1, false);
-    check(cancel.cancelTool() && cancel.tool == "select" && part.current.source == both, "cancel drawing");
-    cancel.choose("rectangle");
-    cancel.point(part, -20, 0, 0.1, false);
-    cancel.point(part, -20, 8, 0.1, false);
-    check(cancel.error != "" && part.current.source == both && session.document.canRedo, "reject zero width");
+    pickTool(part, "circle");
+    sketchClick(part, -20, 0, 0.1);
+    check(scene.sketchKey("Escape") && part.current.source == both, "cancel drawing");
+    drawProfile(part, "rectangle", -20, 0, -20, 8);
+    check(!part.applySketch().unwrap() && part.current.source == both && session.document.canRedo, "reject zero width");
     final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     session.save(path);
     defer Files.delete(path).unwrap();
@@ -872,11 +938,9 @@ part "Mini Block" #c001 {
     Files.writeText(path, source.replace("#aa03 {", '#aa03 { length_unit = "cm"')).unwrap();
     session.open(path);
     final cm = session.scene.part ?? throw new Exception("Missing cm part");
-    final cmSketch = cm.activeSketch ?? throw new Exception("Missing cm sketch");
-    cmSketch.choose("circle");
-    cmSketch.point(cm, -3, 0, 0.01, false);
-    cmSketch.point(cm, -2.7, 0, 0.01, false);
-    check(cm.revision == 1, "centimetre profile: " + cmSketch.error);
+    drawProfile(cm, "circle", -3, 0, -2.7, 0, false, 0.01);
+    publishSketch(cm);
+    check(cm.revision == 1, "centimetre profile");
     final model = cm.current.partDocument ?? throw new Exception("Missing cm CAD");
     near(model.result().volume() * 1000, initial - Math.PI * 9 * 12, "circle respects part units");
   }
@@ -885,6 +949,8 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    mixedSketch(root, false);
+    mixedSketch(root, true);
     sketchMoves(root);
     dimensionDrafts(root);
     desktopPart(root);

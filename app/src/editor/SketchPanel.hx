@@ -37,7 +37,7 @@ import haxeon.ui.widgets.text.TextField;
     var tool = scene.sketchToolName();
     var label = "Sketch · " + (tool == null ? "" : tool)
       + (diagnostic == null ? "" : " · " + diagnostic.status + " (" + diagnostic.degreesOfFreedom + ")");
-    if (scene.part?.editingDimensions == true) label = "Dimension preview";
+    if (scene.part?.editingSketch == true) label = "Sketch · " + tool;
     var apply = new CommandButton("scene.apply-sketch", app.commands, variant: ButtonVariant.Primary,
       displayLabel: scene.part == null ? "Finish" : "Apply", leadingIcon: IconName.Save);
     var cancel = new CommandButton("scene.cancel-sketch", app.commands, displayLabel: "Cancel",
@@ -70,18 +70,25 @@ import haxeon.ui.widgets.text.TextField;
     var groups = ["create" => "DRAW", "modify" => "MODIFY", "constrain" => "DIMENSION"];
     for (group in ["create", "modify", "constrain"]) {
       var title = groups.get(group);
-      result.push(sectionHeader(app, group, title == null ? group : title));
+
       var buttons:Array<Keyed> = [];
       for (tool in SketchCommands.tools())
-        if (tool[2] == group) buttons.push(button("sketch-tool-" + tool[0], "sketch.tool." + tool[0], tool[1]));
+        if (tool[2] == group && scene.sketchSupportsTool(tool[0])) buttons.push(button("sketch-tool-" + tool[0], "sketch.tool." + tool[0], tool[1]));
+      if (buttons.length == 0) continue;
+      result.push(sectionHeader(app, group, title == null ? group : title));
       pack(result, "sketch-" + group, buttons, rowStyle);
     }
-    result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
-    var constraintButtons:Array<Keyed> = [
-      for (kind in SketchConstrainer.kinds())
-        button("sketch-constrain-" + kind, "sketch.constrain." + kind, kind.charAt(0).toUpperCase() + kind.substr(1))
-    ];
-    pack(result, "sketch-constraints", constraintButtons, rowStyle);
+    if (scene.sketchToolName() == "move") result.push(new Keyed("move-hint", new Text("Shift-drag to move fixed anchors")));
+    if (scene.sketchRemoval() != null)
+      result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
+    if (scene.part == null) {
+      result.push(sectionHeader(app, "constraints", "CONSTRAINTS"));
+      var constraintButtons:Array<Keyed> = [
+        for (kind in SketchConstrainer.kinds())
+          button("sketch-constrain-" + kind, "sketch.constrain." + kind, kind.charAt(0).toUpperCase() + kind.substr(1))
+      ];
+      pack(result, "sketch-constraints", constraintButtons, rowStyle);
+    }
     result.push(sectionHeader(app, "solver", "SOLVER"));
     var diagnostic = editor.diagnostic();
     var status = diagnostic == null ? "not solved"
@@ -89,6 +96,10 @@ import haxeon.ui.widgets.text.TextField;
     result.push(new Keyed("sketch-status", new Text(status)));
     var message = scene.sketchMessage();
     if (message != "") result.push(new Keyed("sketch-message", new Text(message)));
+    if (scene.part != null) {
+      pack(result, "history", [button("undo", "sketch.undo", "Undo"), button("redo", "sketch.redo", "Redo")], rowStyle);
+      return result;
+    }
     var repairs:Array<Keyed> = [button("sketch-fully-define", "sketch.fully-define", "Fully define")];
     if (diagnostic != null
       && (diagnostic.status == "conflicting" || diagnostic.status == "redundant"
@@ -213,7 +224,7 @@ import haxeon.ui.widgets.text.TextField;
     style.rowGap = 4.0;
     style.width = LayoutAxis.stretch();
     var buttons:Array<Keyed> = [];
-    for (tool in SketchCommands.tools())
+    for (tool in SketchCommands.tools()) if (app.scene.sketchSupportsTool(tool[0]))
       buttons.push(new Keyed("sketch-strip-" + tool[0],
         new CommandButton("sketch.tool." + tool[0], app.commands, displayLabel: tool[1])));
     return new Row(buttons, style);

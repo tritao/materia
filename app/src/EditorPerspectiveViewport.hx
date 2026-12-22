@@ -626,7 +626,6 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
   var navigationPointer:Null<Int> = null;
   var navigationMode:Int = 0;
-  var movingPartSketch:Null<PartSketch>;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
   var orbitPivot:Null<Array<Float>> = null;
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
@@ -778,7 +777,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function paintKey():String return "perspective:" + scene.visualRevision + ":" + runtimeRevision + ":"
-    + presentationRevision + ":" + scene.part?.activeSketch?.id + ":" + scene.part?.activeSketch?.tool
+    + presentationRevision + ":" + scene.part?.activeSketch?.id
     + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
     + annotationSourceRevision
     + ":" + sliceRevision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
@@ -1536,8 +1535,6 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function releaseNavigation():Null<PerspectivePointer> {
-    movingPartSketch?.cancelMove();
-    movingPartSketch = null;
     var pointer = navigationPointer;
     var wasOrbiting = orbiting();
     navigationPointer = null;
@@ -2202,7 +2199,7 @@ class EditorPerspectiveViewport implements View implements Observable {
    */
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
     final dimensions = scene.part?.activeSketch;
-    if (dimensions != null && scene.part?.editingDimensions != true) {
+    if (dimensions != null && scene.part?.editingSketch != true) {
       final space = dimensions.space;
       if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
       final project = (x:Float, y:Float) -> {
@@ -2210,32 +2207,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         return camera.project(world.x, world.y, world.z, width, height);
       };
       sketchPainter.paint(canvas, dimensions.annotations(pixelSize(space, width, height)), project,
-        null, "", dimensions.error);
-      if (dimensions.tool != "select" || dimensions.hasGuides) {
-        final outline = new PathBuilder();
-        var visible = false;
-        final deleting = new PathBuilder();
-        var highlighted = false;
-        final curves = dimensions.outline();
-        for (i in 0...curves.length) {
-          final edge = dimensions.entities[i];
-          if (dimensions.removal?.edges?.contains(edge.id) == true) {
-            if (strokePolyline(deleting, curves[i], project)) highlighted = true;
-          } else if (edge.construction) {
-            if (dashPolyline(outline, curves[i], project)) visible = true;
-          } else if (dimensions.tool != "select" && strokePolyline(outline, curves[i], project)) visible = true;
-        }
-        if (highlighted) canvas.strokeTransient(deleting.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
-        if (visible) canvas.strokeTransient(outline.build(), Color.rgba(0.12, 0.32, 0.72, 0.9), 1.5);
-        if (dimensions.tool == "move") {
-          final pose = dimensions.pose();
-          for (id in dimensions.pointIds) {
-            final at = project(pose.x(id), pose.y(id));
-            if (at != null) canvas.fillRect(new Rect(at.x - 4, at.y - 4, 8, 8),
-              dimensions.fixedIds.contains(id) ? Color.rgba(0.9, 0.41, 0.08, 1) : Color.rgba(0.09, 0.29, 0.77, 1));
-          }
-        } else if (dimensions.tool != "select") paintSketchPreview(canvas, dimensions.preview(), project);
-      }
+        null, "", "");
       return;
     }
     var space = scene.sketchSpace();
@@ -2253,7 +2225,14 @@ class EditorPerspectiveViewport implements View implements Observable {
     var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
     // The grid of the sketch plane under the geometry.
     paintSketchGrid(canvas, space, project, width, height, pixel);
+    final removal = scene.sketchRemoval();
+    final deletion = new PathBuilder();
+    var marked = false;
     for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
+      if (removal != null && removal.edges.contains(curve.entityId)) {
+        if (strokePolyline(deletion, curve.points, project)) marked = true;
+        continue;
+      }
       var path = curve.selected ? selected : curve.hovered ? hovered : curve.construction ? construction
         : curve.free ? free : constrained;
       var drawn = curve.construction && !curve.selected && !curve.hovered
@@ -2271,6 +2250,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (hasFree) canvas.strokeTransient(free.build(), FREE_SKETCH_COLOR, 2.0);
     if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_SKETCH_COLOR, 3.0);
     if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_SKETCH_COLOR, 3.0);
+    if (marked) canvas.strokeTransient(deletion.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
     var editor = scene.sketchEditor();
     for (point in sketch.points()) {
       var at = [point.x, point.y];
@@ -2595,50 +2575,6 @@ class EditorPerspectiveViewport implements View implements Observable {
     else if (orbitPivot == null) orbitPivot = [camera.targetX, camera.targetY, camera.targetZ];
   }
 
-  function drawPartProfile(event:UiEvent, move:Bool):Bool {
-    final part = scene.part;
-    final sketch = part?.activeSketch;
-    if (part == null || sketch == null || sketch.tool == "select" || !editingEnabled()) return false;
-    final at = app.editor.SketchViewportInput.toSketch(sketch.space, camera, event.localX, event.localY,
-      viewportWidth, viewportHeight);
-    if (sketch.tool == "move") {
-      if (!move && at != null && sketch.beginMove(part, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift))) {
-        movingPartSketch = sketch;
-        navigationPointer = event.pointerId;
-        navigationMode = 10;
-        pointerStartX = event.x;
-        pointerStartY = event.y;
-        pointerMoved = false;
-        event.capturePointer();
-      }
-    } else if (at != null) sketch.point(part, at.x, at.y, at.pixel, move, event.modifiers.contains(UiModifier.Control));
-    sketchDragRevision++;
-    host.requestFrame();
-    event.preventDefault();
-    event.stopPropagation();
-    return true;
-  }
-
-  function movePartSketch(event:UiEvent, finish:Bool):Void {
-    final sketch = movingPartSketch;
-    final part = scene.part;
-    if (finish) movingPartSketch = null;
-    if (sketch == null) return;
-    if (Math.abs(event.x - pointerStartX) >= 3 || Math.abs(event.y - pointerStartY) >= 3) pointerMoved = true;
-    final at = app.editor.SketchViewportInput.toSketch(sketch.space, camera, event.localX, event.localY,
-      viewportWidth, viewportHeight);
-    if (part == null || part.activeSketch != sketch || !editingEnabled() || event.kind == UiEventKind.PointerCancel) {
-      sketch.cancelMove();
-    } else if (at != null && pointerMoved) {
-      sketch.updateMove(at.x, at.y);
-      if (finish) sketch.finishMove(part);
-    } else if (finish) sketch.cancelMove();
-    sketchDragRevision++;
-    host.requestFrame();
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
   function installNavigation(node:RenderNode):Void {
     node.on(UiEventKind.KeyDown, event -> {
       if (event.key == UiKey.Escape && offsetOriginal != null) {
@@ -2748,7 +2684,6 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       final part = scene.part;
-      if (event.button == 0 && drawPartProfile(event, false)) return;
       if (event.button == 0 && editingEnabled() && (part?.activeSketch != null || scene.hasActiveSketchEdit())) {
         final space = part?.activeSketch?.space ?? scene.sketchSpace();
         final at = space == null ? null
@@ -2766,13 +2701,15 @@ class EditorPerspectiveViewport implements View implements Observable {
         sketchPointerY = event.localY;
         // A glyph or a dimension's label is not geometry: a click selects its constraint, a double click on a dimension types over its
         // value, and dragging a dimension's label moves it.
-        var label = sketchPainter == null ? null : sketchPainter.constraintAt(event.localX, event.localY);
+        final tool = scene.sketchToolName();
+        final pickLabels = tool == null || tool == "select" || tool == "dimension";
+        var label = sketchPainter == null || !pickLabels ? null : sketchPainter.constraintAt(event.localX, event.localY);
         if (label != null) {
           var dimension = sketchPainter != null && sketchPainter.isDimensionAt(event.localX, event.localY);
           if (clicks == 2 && dimension) {
             scene.sketchBeginDimensionEdit(label);
             sketchDragRevision++;
-          } else if (part == null) {
+          } else if (scene.hasActiveSketchEdit()) {
             scene.sketchSelectConstraint(label, event.modifiers.contains(UiModifier.Shift));
             if (dimension) {
               labelDragId = label;
@@ -2791,7 +2728,7 @@ class EditorPerspectiveViewport implements View implements Observable {
           return;
         }
         if (scene.sketchEditingDimension() != null) scene.sketchKey("Escape");
-        if (part == null) {
+        if (scene.hasActiveSketchEdit()) {
           scene.sketchSetGrid(gridSnapEnabled, gridStep);
           scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
             event.modifiers.contains(UiModifier.Control), clicks);
@@ -2829,16 +2766,11 @@ class EditorPerspectiveViewport implements View implements Observable {
       cursorX = event.localX;
       cursorY = event.localY;
       if (navigationPointer == null) {
-        if (drawPartProfile(event, true)) return;
         if (scene.hasActiveSketchEdit()) sketchMove(event);
         else updateHover(event.localX, event.localY);
         return;
       }
       if (event.pointerId != navigationPointer) return;
-      if (navigationMode == 10) {
-        movePartSketch(event, false);
-        return;
-      }
       if (navigationMode == 9) {
         if (!editingEnabled()) {
           finishPresentationOffsetEdit(false);
@@ -2919,8 +2851,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
-      if (navigationMode == 10) movePartSketch(event, true);
-      else if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
+      if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
       else if (navigationMode == 3 && objectDrag != null) {
         if (event.kind == UiEventKind.PointerUp) objectDrag.commit();
         else objectDrag.cancel();
@@ -3014,15 +2945,6 @@ class EditorPerspectiveViewport implements View implements Observable {
       clearFlyKeys();
     });
     node.on(UiEventKind.KeyDown, (event:UiEvent) -> {
-      if (event.key == UiKey.Escape && movingPartSketch != null) {
-        releaseNavigation();
-        event.cancelPointerCapture();
-        sketchDragRevision++;
-        host.requestFrame();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
       if (event.key == UiKey.Escape && extrusionPick != null) {
         cancelExtrusionPick();
         event.preventDefault();
@@ -3037,16 +2959,8 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.stopPropagation();
         return;
       }
-      final part = scene.part;
-      if (event.key == UiKey.Escape && part?.activeSketch?.cancelTool() == true) {
-        sketchDragRevision++;
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
-      }
       if (flyKey(event, true)) return;
-      if (editingEnabled() && (scene.hasActiveSketchEdit() || scene.sketchEditingDimension() != null)) {
+      if (editingEnabled() && scene.hasActiveSketchEdit()) {
         var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
         if (name != null && scene.sketchKey(name)) {
           if (name == "Escape" && sketchGesture) {
@@ -3141,6 +3055,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
   function fitSketch(space:cadkit.sketch.edit.SketchSpace):Void {
     var minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
+    final removal = scene.sketchRemoval();
+    final deletion = new PathBuilder();
+    var marked = false;
     for (curve in scene.sketchOverlay(0.5)) {
       var index = 0;
       while (index + 1 < curve.points.length) {

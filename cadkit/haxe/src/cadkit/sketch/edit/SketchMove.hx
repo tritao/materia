@@ -1,13 +1,11 @@
-package cadkit.parametric;
+package cadkit.sketch.edit;
 
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
-import std.document.Field;
-import std.expression.Value;
 
 /** One gesture in sketch coordinates. Solver previews never mutate the feature or document. */
-class HxdSketchMove {
+class SketchMove {
   final sketch:ConstrainedSketch;
   final initial:SolvedSketch;
   final x:Float;
@@ -51,38 +49,16 @@ class HxdSketchMove {
   }
 
   /** Preserve authored seeds on unchanged axes, even when a seed differs from its solution. */
-  public function source(part:DocumentHxd):Result<String, String> {
+  public function commit(editor:SketchEditor):SketchActionResult {
     final moved = pose;
-    if (moved == null) return Err("No move to apply");
-    final changes:Array<{field:Field, value:Value}> = [];
-    final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
-    for (p in sketch.points()) {
-      final before = initial.viewPoint(p.id), after = moved.viewPoint(p.id);
-      for (i in 0...2) {
-        if (Math.abs(before[i] - after[i]) <= 1e-7) continue;
-        final name = i == 0 ? "x" : "y";
-        final field = part.blockById(p.id)?.field(name);
-        if (field == null) return Err('Missing $name on #${p.id}');
-        switch field.expression {
-          case Decimal(_, _), Negative(Decimal(_, _)):
-            changes.push({field:field, value:std.expression.Units.lengthMm(after[i] * mm)});
-          default: return Err('Edit the expression for #${p.id}.$name');
-        }
+    if (moved == null || editor.peek() != sketch) return SketchActionResult.failure("No move to apply");
+    final result:SolvedSketch = moved;
+    return editor.apply("Move sketch geometry", draft -> {
+      for (p in sketch.points()) {
+        final dx = Math.abs(initial.x(p.id) - result.x(p.id)) > 1e-7;
+        final dy = Math.abs(initial.y(p.id) - result.y(p.id)) > 1e-7;
+        if (dx || dy) draft.replacePoint(new SketchPoint(p.id, dx ? result.x(p.id) : p.x, dy ? result.y(p.id) : p.y));
       }
-    }
-    final next = try part.hxd.edit(changes);
-    return Ok(next.source);
-  }
-
-  /** A fresh solve from persisted seeds must reproduce the preview before the scene is replaced. */
-  public function matches(actual:SolvedSketch):Bool {
-    final expected = pose;
-    if (expected == null) return false;
-    for (p in sketch.points())
-      if (Math.abs(actual.x(p.id) - expected.x(p.id)) > 1e-5 || Math.abs(actual.y(p.id) - expected.y(p.id)) > 1e-5)
-        return false;
-    for (e in sketch.entities())
-      if (e.kind == "circle" && Math.abs(actual.radius(e.id) - expected.radius(e.id)) > 1e-5) return false;
-    return true;
+    }, true);
   }
 }

@@ -133,7 +133,7 @@ import haxeon.ui.core.UiKey;
     app.commands.register(new Command("scene.cancel-sketch", "Cancel sketch draft", () -> {
       app.scene.cancelSelectedSketchEdit();
 
-    }, null, () -> app.scene.hasActiveSketchEdit() || app.scene.part?.editingDimensions == true));
+    }, null, () -> app.scene.hasActiveSketchEdit() || app.scene.part?.editingSketch == true));
     app.commands.register(new Command("scene.add-sketch-rectangle", "Add starter rectangle to sketch", () -> {
       app.runSceneEdit("Could not add sketch rectangle", () -> app.scene.addSketchDraftRectangle());
 

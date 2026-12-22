@@ -28,6 +28,7 @@ class SketchEditor {
   public var gridStep:Float = 0;
   /** Snapping on or off (Ctrl on a pointer event turns it off for that event). */
   public var snapping:Bool = true;
+  public var dragOnSelect:Bool = true;
   /** The draft's session (replaced when an undo or redo restores an earlier draft, so do not keep it). */
   public var session(default, null):SketchSession;
   private var undoStack:Array<SketchHistoryEntry> = [];

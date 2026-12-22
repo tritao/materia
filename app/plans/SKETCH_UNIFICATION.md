@@ -1,21 +1,22 @@
 # One sketch editor for Materia
 
-Proposed migration • 2026-12-22 • [Authoring ownership](../../componentkit/ADR-002-project-and-feature-authoring.md)
+Migration • 2026-12-22 • [Authoring ownership](../../componentkit/ADR-002-project-and-feature-authoring.md)
 
-## Decision to make
+## Decision
 
-Use **Edit sketch → work in a draft → Apply or Cancel** for every sketch. Start with the existing CAD editor. An HXD part should open that editor with a different source of geometry and a different way to publish the result. A new constraint or drawing tool should need one interaction implementation.
+Use **Edit sketch → work in a draft → Apply or Cancel** for every sketch. Both
+document owners use [SketchDraft](../src/editor/SketchDraft.hx), the
+[controller](../src/editor/SketchEditController.hx), [commands](../src/editor/SketchCommands.hx)
+and [panel](../src/editor/SketchPanel.hx). Each gesture enters draft history.
+Apply regenerates the part and creates one project edit for the whole session.
 
-The original HXD workflow regenerated the part and entered project history after each gesture. In the shared workflow a gesture enters draft history. Apply regenerates the part and creates one project edit for the whole session. Users can draw an open chain, fix a conflict or temporarily remove an edge without breaking a downstream extrusion. Show the pending state and Apply and Cancel controls throughout. Keep current behavior until the replacement passes the migration checks.
+## Document ownership
 
-## Where the paths diverge
-
-| Concern | Existing CAD path | HXD part path | Destination |
-|---|---|---|---|
-| Draft and tools | [CadSketchEditSession](../src/CadSketchEditSession.hx) creates a SketchEditor | [PartSketch](../src/PartSketch.hx) creates another and manages extra modes | One active draft and [SketchEditor](../../cadkit/haxe/src/cadkit/sketch/edit/SketchEditor.hx) |
-| Commands and input | [SketchEditController](../src/editor/SketchEditController.hx), [SketchCommands](../src/editor/SketchCommands.hx), [SketchPanel](../src/editor/SketchPanel.hx) | HierarchyPanel buttons and separate viewport branches | One controller, command set, panel, picker and overlay |
-| Publication | [EditorScene.applySelectedSketchEdit](../src/EditorScene.hx) adds or replaces a feature | [HxdPartProject](../src/HxdPartProject.hx) installs staged source snapshots | One Apply command delegated to the owning document |
-| Recovery | SketchDraftCodec stores a draft in a scene | Part files store accepted source | Keep recovery separate from accepted authoring data |
+| Concern | CAD | HXD part |
+|---|---|---|
+| Target | [CadSketchEditSession](../src/CadSketchEditSession.hx) tracks a new or existing feature | [PartSketch](../src/PartSketch.hx) exposes the accepted sketch and labels |
+| Publication | [EditorScene](../src/EditorScene.hx) adds or replaces a feature | [HxdPartProject](../src/HxdPartProject.hx) installs staged source snapshots |
+| Recovery | SketchDraftCodec stores a draft in a scene | Part files store accepted source only |
 
 Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep those. Preserve standalone CAD and code-generated parts. Each feature has exactly one owner. For an HXD part the file owns the feature, and a regenerated CadKit feature is derived. Never update both independently. No Haxeon API changes or project format conversion are required.
 
@@ -49,14 +50,21 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 - [x] Open the lug through the shared controller. Edit Reach, undo locally, Apply, undo at project level, redo, save and reopen. Repeat with a formula, a stale revision and a failed regeneration.
 - [x] Route the dimension label and keyboard through the same command path. Keep inspector changes outside a draft revision-safe. Remove the replaced HXD dimension input path when this works. Avoid a second live editor during migration.
 
-[HxdDimensionDraft](../src/HxdDimensionDraft.hx) maps changed literal distances and radii to one HXD edit. The viewport uses the existing sketch controller, overlay and Apply and Cancel commands. [HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx) covers multi-dimension drafts, local and project history, unit conversion, stale and formula guards, and recovery after failed regeneration. Drawing, movement and deletion still publish per gesture until phase 3.
+[HxdSketchDraft](../src/HxdSketchDraft.hx) checks the selected sketch and base revision before publication. The viewport uses the existing sketch controller, overlay and Apply and Cancel commands. [HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx) covers multi-dimension drafts, local and project history, unit conversion, stale and formula guards, and recovery after failed regeneration.
 
 ### 3. Publish complete drafts and retire parallel tools
 
-- [ ] Generalize HxdProfileInsert, HxdProfileDelete and HxdSketchMove into source mapping and validation for a complete draft. Reuse std.document and std.schema transactions. Stage mixed structure and literal edits privately, re-resolving IDs after structural changes. Publish once. Insert then delete must produce no source change or history entry.
-- [ ] Move guide creation, anchor relocation, contour selection and deletion previews into shared commands. Preserve fixed anchors, driving dimensions, shared endpoints, midpoint and point-on-curve bindings. Keep the existing CAD editor's ordinary selection and deletion available where valid.
-- [ ] Run one mixed session with a guide, attached hole, move and dimension change. Compare solved points, hole position, volume and source after reopen. Repeat with centimetres, multiple sketches and a transformed CAD object. Verify cancel, exact undo and redo, rejected deletion and formula protection.
-- [ ] Switch HXD to the shared panel. Delete PartSketch's gesture state, hierarchy tool buttons, drawPartProfile, movePartSketch and separate sketch painting and key handling. Keep hierarchy target selection and HXD diagnostics. Verify desktop pointer capture, Escape, label hit testing and rendering.
+- [x] Generalize HxdProfileInsert, HxdProfileDelete and HxdSketchMove into source mapping and validation for a complete draft. Reuse std.document and std.schema transactions. Stage mixed structure and literal edits privately, re-resolving IDs after structural changes. Publish once. Insert then delete must produce no source change or history entry.
+- [x] Move guide creation, anchor relocation, contour selection and deletion previews into shared commands. Preserve fixed anchors, driving dimensions, shared endpoints, midpoint and point-on-curve bindings. Keep the existing CAD editor's ordinary selection and deletion available where valid.
+- [x] Run one mixed session with a guide, attached hole, move and dimension change. Compare solved points, hole position, volume and source after reopen. Repeat with centimetres, multiple sketches and a transformed CAD object. Verify cancel, exact undo and redo, rejected deletion and formula protection.
+- [x] Switch HXD to the shared panel. Delete PartSketch's gesture state, hierarchy tool buttons, drawPartProfile, movePartSketch and separate sketch painting and key handling. Keep hierarchy target selection and HXD diagnostics. Verify desktop pointer capture, Escape, label hit testing and rendering.
+
+[HxdSketchPatch](../../cadkit/haxe/src/cadkit/parametric/HxdSketchPatch.hx)
+compares the opening and final snapshots. It maps temporary IDs together, stages
+structural changes, then resolves literal edits against the updated source.
+The owner checks regenerated points and radii before installing history.
+The HXD tool set currently covers Select, Rectangle, Circle, Guide, Move and
+Remove contour. Ordinary CAD selection and deletion remain available.
 
 ### 4. Open existing constraints and tools incrementally
 

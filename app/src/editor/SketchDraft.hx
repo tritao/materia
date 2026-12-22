@@ -9,8 +9,13 @@ class SketchDraft {
   public final editor:SketchEditor;
   public var active(default, null):Bool = true;
 
-  public function new(source:ConstrainedSketch) {
+  /** Limit tool output to dimensioned profiles supported by the owner. */
+  public final profilesOnly:Bool;
+
+  public function new(source:ConstrainedSketch, profilesOnly:Bool = false) {
+    this.profilesOnly = profilesOnly;
     editor = new SketchEditor(source);
+    editor.dragOnSelect = !profilesOnly;
   }
 
   /** Undo and redo can replace the editor's session. */

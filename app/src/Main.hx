@@ -1542,7 +1542,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (workspace.isOpen("perspective")) workspace.activate("perspective");
       workspace.activate("sketch");
       // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
-      if (perspectiveViewport != null) perspectiveViewport.lookAtSketch(true);
+      if (scene.part == null && perspectiveViewport != null) perspectiveViewport.lookAtSketch(true);
     } else {
       commands.popScope(app.editor.SketchCommands.SCOPE);
       if (workspace.isOpen("sketch")) workspace.close("sketch");
@@ -3304,7 +3304,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var viewport = perspectiveViewport;
     if (viewport != null && extrusionBrowser.picking) viewport.cancelExtrusionPick();
     machineControlPanel.cancelGesture();
-    if (scene.hasActiveSketchEdit()) {
+    if (scene.part == null && scene.hasActiveSketchEdit()) {
       scene.cancelSelectedSketchEdit();
     }
     viewport = perspectiveViewport;

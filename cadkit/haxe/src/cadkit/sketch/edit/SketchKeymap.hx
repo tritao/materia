@@ -49,11 +49,14 @@ class SketchKeymap {
   }
 
   /** A new tool for a "tool:" action, or null. */
-  public static function toolFor(action:String):Null<SketchTool> {
+  public static function toolFor(action:String, dimensioned:Bool = false):Null<SketchTool> {
     return switch action {
       case "tool:line": new LineTool();
-      case "tool:rectangle": new RectangleTool();
-      case "tool:circle": new CircleTool();
+      case "tool:guide": new GuideTool();
+      case "tool:move": new MoveTool();
+      case "tool:contour": new ContourTool();
+      case "tool:rectangle": new RectangleTool(dimensioned);
+      case "tool:circle": new CircleTool("center", dimensioned);
       case "tool:arc": new ArcTool();
       case "tool:point": new PointTool();
       case "tool:select": new SelectTool();

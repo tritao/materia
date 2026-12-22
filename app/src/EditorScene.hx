@@ -831,15 +831,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
 
-  public function sketchUndo():Bool {
-    if (part?.editingDimensions == true) sketchEditor()?.endDimensionEdit();
-    return sketchController.undo();
-  }
-
-  public function sketchRedo():Bool {
-    if (part?.editingDimensions == true) sketchEditor()?.endDimensionEdit();
-    return sketchController.redo();
-  }
+  public function sketchUndo():Bool return sketchController.undo();
+  public function sketchRedo():Bool return sketchController.redo();
 
   public function canAddSketchDraftRectangle():Bool return sketchController.canAddRectangle();
 
@@ -2600,7 +2593,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     sketchPointDrag = null;
   }
 
-  public function hasActiveSketchEdit():Bool return activeSketchEdit != null;
+  public function hasActiveSketchEdit():Bool return sketchController.editor() != null;
+
+  public function sketchSupportsTool(name:String):Bool return sketchController.supportsTool(name);
+
+  public function sketchRemoval():Null<cadkit.sketch.edit.ContourRemoval> return sketchController.removal();
 
   function restoreSketchDraft(owner:SceneObjectData):Void {
     var encoded = owner.sketchDraft;
@@ -2645,7 +2642,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchDraftSolution():Null<SolvedSketch> return sketchController.solution();
 
   public function canApplySelectedSketchEdit():Bool {
-    if (part != null) return part?.editingDimensions == true && sketchEditingDimension() == null;
+    if (part != null) return part?.editingSketch == true && sketchEditingDimension() == null && sketchRemoval() == null;
     return sketchController.canApply();
   }
 
@@ -2653,8 +2650,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function cancelSelectedSketchEdit():Bool {
     final project = part;
-    if (project != null && project.editingDimensions) {
-      project.cancelDimensions();
+    if (project != null && project.editingSketch) {
+      project.cancelSketch();
       return true;
     }
     if (activeSketchEdit == null) return false;
@@ -2665,7 +2662,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function applySelectedSketchEdit():Bool {
     final project = part;
-    if (project != null) return switch project.applyDimensions() {
+    if (project != null) return switch project.applySketch() {
       case Ok(_): true;
       case Err(_): false;
     };
@@ -3950,7 +3947,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function hasUnsavedSketchDraftChanges():Bool {
-    if (part?.editingDimensions == true) return true;
+    if (part?.editingSketch == true) return true;
     var present = activeSketchEdit != null;
     return present != savedSketchDraftPresent || (present && sketchDraftRevision != savedSketchDraftRevision);
   }

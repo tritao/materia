@@ -304,14 +304,76 @@ class SketchSceneTests {
     controller.close();
     check(!draft.active && controller.editor() == null && controller.space() == null && !controller.undo(),
       "closing releases the draft");
-    final next = new app.editor.SketchDraft(source);
+    final next = new app.editor.SketchDraft(source, true);
     controller.open(next, () -> placement);
     check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
       && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
+    check(!controller.setTool("tool:line") && !controller.key("l") && !controller.key("ctrl+v"),
+      "unsupported tools stay unavailable through shortcuts");
+    function click(x:Float, y:Float):Void {
+      controller.pointer(0, x, y, 0.01);
+      controller.pointer(2, x, y, 0.01);
+    }
+    check(controller.setTool("tool:guide"), "guide on placed sketch");
+    click(-4, -0.8);
+    click(-3, 0);
+    check(controller.setTool("tool:circle"), "circle on placed sketch");
+    click(-3, 0);
+    click(-2.6, 0);
+    check(controller.setTool("tool:move"), "move on placed sketch");
+    controller.pointer(0, -3.5, -0.4, 0.01, true);
+    controller.pointer(1, -3.2, 0, 0.01);
+    controller.pointer(2, -3.2, 0, 0.01);
+    check(controller.beginDimensionEdit("radius0") && controller.key("0") && controller.key(".")
+      && controller.key("3") && controller.key("Enter"), "dimension on placed sketch");
+    final pose = controller.solution() ?? throw "missing placed solution";
+    final at = controller.space() ?? throw "missing placement";
+    final center = at.toWorld(pose.x("p1"), pose.y("p1"));
+    near(center.x, 1.973, "translated center in metres");
+    near(center.y, 0.004, "translated ordinate in metres");
+    near(pose.radius("circle0"), 0.3, "radius in centimetres");
+  }
+
+  static function placedCadDraft():Void {
+    final scene = new EditorScene([]);
+    defer scene.dispose();
+    check(scene.createCadPart(), "create placed part");
+    final id = scene.selectedId;
+    scene.setPositionXY(id, 2, 1);
+    check(scene.createSketch() && scene.sketchSetTool("tool:guide"), "start placed guide");
+    click(scene, -40, -8);
+    click(scene, -30, 0);
+    check(scene.sketchSetTool("tool:circle"), "attach placed circle");
+    click(scene, -30, 0);
+    click(scene, -26, 0);
+    final editor = scene.sketchEditor() ?? throw "missing placed editor";
+    check(editor.apply("Radius", sketch -> {
+      sketch.addConstraint(SketchConstraint.radius("pin", "circle0", 4));
+    }).ok, "drive CAD circle radius");
+    check(scene.sketchSetTool("tool:move"), "move placed guide");
+    scene.sketchPointer(0, -35, -4, 0.05, true);
+    scene.sketchPointer(1, -32, 0, 0.05);
+    scene.sketchPointer(2, -32, 0, 0.05);
+    check(scene.sketchBeginDimensionEdit("pin") && scene.sketchKey("3") && scene.sketchKey("Enter"),
+      "edit CAD dimension");
+    final at = scene.sketchSpace() ?? throw "missing CAD placement";
+    final pose = scene.sketchDraftSolution() ?? throw "missing CAD pose";
+    final center = at.toWorld(pose.x("p1"), pose.y("p1"));
+    near(center.x, 1.973, "CAD world x");
+    near(center.y, 1.004, "CAD world y");
+    check(scene.applySelectedSketchEdit(), "apply placed draft");
+    final loaded = new EditorScene(app.SceneCodec.decode(app.SceneCodec.encode(scene)));
+    defer loaded.dispose();
+    final feature:cadkit.parametric.features.ConstrainedSketchFeature = cast loaded.cadSession(id).document.featureAt(0);
+    final saved = feature.solvedSketch() ?? throw "missing CAD solution";
+    near(saved.x("p1"), -27, "reopened CAD local x");
+    near(saved.y("p1"), 4, "reopened CAD local y");
+    near(saved.radius("circle0"), 3, "reopened CAD radius");
   }
 
   static function run():Void {
     independentDraft();
+    placedCadDraft();
     var scene = new EditorScene([]);
     try {
       check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,

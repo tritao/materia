@@ -147,28 +147,29 @@ the open file, including the example if you opened it directly.
 
 Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).
 Choose **Outline** or **Drill pattern** under **Active sketch** in the hierarchy.
-The dimension labels follow that selection. Switching sketches cancels any unfinished
-profile and leaves the document history unchanged.
+Choose **Edit sketch** to open the common sketch toolbar. The selected sketch
+stays active until you apply or cancel. With **Select** active, double-click a
+dimension to edit it, including a dimension on a newly drawn profile.
 
 - **Circle** takes two clicks, first the center and then a point on the rim.
 - **Rectangle** takes two opposite corners in the selected sketch plane.
 - **Guide** adds a dashed construction line. Its points can drive profiles
   without adding a contour to the extrusion.
-- **Move** shows sketch points. Drag a blue point or a dashed guide. The
-  solver keeps driving dimensions and curve attachments in effect. Orange
-  points are fixed. Hold **Shift** when starting the drag to reposition their
-  literal coordinates while keeping the fixed constraints. A guide pulls both
-  endpoints, so a locked endpoint can act as a pivot.
-- **Delete** previews a whole closed contour or one guide in red. Review the
-  counts and choose **Confirm delete**. Shared points survive. A dependent
-  constraint, an ambiguous junction or the last contour can block deletion.
-- **Escape** or **Cancel** discards the preview. Each successful drawing or
-  confirmed deletion regenerates the part in one undo step.
+- **Move** lets you drag a point or a dashed guide. Driving dimensions and
+  curve attachments stay in effect. Hold **Shift** when starting a drag on
+  fixed points to reposition them while keeping their fixed constraints.
+  A guide pulls both endpoints, so a locked endpoint can act as a pivot.
+- **Remove contour** previews a whole closed contour or one guide in red. Review the
+  counts and choose **Confirm removal** or press **Enter**. Shared points survive.
+  Dependencies, ambiguous junctions and the last contour can block deletion.
+- **Escape** cancels the current gesture or pending removal. **Cancel** discards
+  the whole draft.
 
-While dragging, the sketch overlay previews the solution over the original
-solid. Release to regenerate the solid in one undo step. Escape cancels the
-drag. Materia rejects a move if it would replace a coordinate formula or
-if the saved sketch cannot reproduce the preview.
+Releasing a drag updates the sketch over the original solid. **Apply** regenerates
+the solid once for the entire draft. If a move would replace a coordinate formula
+or the saved sketch cannot reproduce the preview, the draft stays open for repair.
+Drawing a profile and removing it before Apply leaves the source and project
+history unchanged.
 
 Hold **Ctrl** during a drawing click to bypass snapping. Guide endpoints, rectangle
 corners and circle centers reuse existing points or acquire midpoint and

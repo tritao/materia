@@ -4,7 +4,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import haxeon.ui.editing.EditorDocument;
 import nativekit.scene.GeometryData;
 import std.expression.Value;
-import cadkit.parametric.HxdSketchMove;
+import cadkit.parametric.HxdSketchPatch;
 
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxdPartProject implements std.Observable {
@@ -13,10 +13,10 @@ class HxdPartProject implements std.Observable {
   public var revision(default, null):Int = 0;
   public var activeSketch(default, null):Null<PartSketch>;
   final edits:ProjectEditCoordinator;
-  var dimensions:Null<HxdDimensionDraft>;
-  public var editingDimensions(get, never):Bool;
-  function get_editingDimensions():Bool return dimensions != null;
-  public var dimensionMessage(default, null):String = "";
+  var binding:Null<HxdSketchDraft>;
+  public var editingSketch(get, never):Bool;
+  function get_editingSketch():Bool return binding != null;
+  public var sketchMessage(default, null):String = "";
 
   function new(owner:EditorDocument, current:HxdDocumentSession, scene:EditorScene, activeSketch:Null<PartSketch>) {
     this.edits = new ProjectEditCoordinator(owner);
@@ -60,10 +60,9 @@ class HxdPartProject implements std.Observable {
     final feature = solvedFeature(current, id);
     if (feature == null || part == null) return false;
     if (activeSketch?.id == id) return true;
-    if (editingDimensions) return false;
-    dimensionMessage = "";
+    if (editingSketch) return false;
+    sketchMessage = "";
     final next = new PartSketch(id, feature, part.part.length_unit, revision);
-    activeSketch?.close();
     activeSketch = next;
     return true;
   }
@@ -98,42 +97,50 @@ class HxdPartProject implements std.Observable {
     return {item:item, meshes:meshes, activeSketch:activeSketch};
   }
 
+  public function beginSketch():Bool {
+    final view = activeSketch;
+    if (view == null || view.revision != revision) return false;
+    if (binding != null) return true;
+    final next = new HxdSketchDraft(this, view);
+    final space = view.space;
+    scene.sketchController.open(next.draft, () -> space);
+    binding = next;
+    sketchMessage = "";
+    return true;
+  }
+
   public function beginDimension(id:String):Bool {
     final view = activeSketch;
-    if (view == null || view.tool != "select" || view.revision != revision) return false;
+    if (view == null) return false;
     final node = current.sceneNode(id);
-    if (node == null || node.parentId != view.id || (node.kind != "distance" && node.kind != "radius")) return false;
-    if (current.inspectorRow(id, "length")?.isEditableLiteral != true) {
-      dimensionMessage = "Edit the driving expression instead";
-      return false;
-    }
-    dimensionMessage = "";
-    if (dimensions == null) {
-      final binding = view.dimensionDraft(this);
-      final space = view.space;
-      scene.sketchController.open(binding.draft, () -> space);
-      dimensions = binding;
-    }
-    return scene.sketchController.beginDimensionEdit(id);
+    if (node != null) {
+      if (node.parentId != view.id || (node.kind != "distance" && node.kind != "radius")) return false;
+      if (current.inspectorRow(id, "length")?.isEditableLiteral != true) {
+        sketchMessage = "Edit the driving expression instead";
+        return false;
+      }
+    } else if (binding == null) return false;
+    sketchMessage = "";
+    return beginSketch() && scene.sketchController.beginDimensionEdit(id);
   }
 
-  public function cancelDimensions():Void {
-    if (dimensions == null) return;
+  public function cancelSketch():Void {
+    if (binding == null) return;
     scene.sketchController.close();
-    dimensions = null;
-    dimensionMessage = "";
+    binding = null;
+    sketchMessage = "";
   }
 
-  public function applyDimensions():Result<Bool, String> {
-    final binding = dimensions;
-    if (binding == null) return Err("No dimension draft");
-    final result = switch binding.source(this) {
-      case Ok(after): publish("Edit sketch dimensions", after);
+  public function applySketch():Result<Bool, String> {
+    final pending = binding;
+    if (pending == null) return Err("No sketch draft");
+    final result = switch pending.patch(this) {
+      case Ok(patch): publish("Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
-      case Ok(_): cancelDimensions();
-      case Err(reason): dimensionMessage = reason;
+      case Ok(_): cancelSketch();
+      case Err(reason): sketchMessage = reason;
     }
     return result;
   }
@@ -145,7 +152,7 @@ class HxdPartProject implements std.Observable {
   }
 
   public function edit(id:String, field:String, value:Value, expected:Int):Result<Bool, String> {
-    if (editingDimensions) return Err("Apply or cancel sketch edits first");
+    if (editingSketch) return Err("Apply or cancel sketch edits first");
     if (expected != revision || current.isDisposed) return Err("The part changed while editing");
     final row = current.inspectorRow(id, field);
     if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
@@ -155,28 +162,7 @@ class HxdPartProject implements std.Observable {
     return publish("Edit part " + field, after);
   }
 
-  public function insertProfile(view:PartSketch, original:cadkit.sketch.ConstrainedSketch,
-      draft:cadkit.sketch.ConstrainedSketch):Result<Bool, String> {
-    final part = current.partDocument;
-    if (editingDimensions || part == null || activeSketch != view) return Err("The sketch changed while drawing");
-    final after = try cadkit.parametric.HxdProfileInsert.source(part, view.id, original, draft);
-    return publish("Add sketch profile", after);
-  }
-
-  public function deleteProfile(view:PartSketch, plan:cadkit.parametric.HxdProfileDelete):Result<Bool, String> {
-    if (editingDimensions || view != activeSketch || view.removal != plan || current.source != plan.before)
-      return Err("The sketch changed while deleting");
-    return publish("Delete sketch geometry", plan.after);
-  }
-
-  public function moveSketch(view:PartSketch, move:HxdSketchMove):Result<Bool, String> {
-    final part = current.partDocument;
-    if (editingDimensions || part == null || activeSketch != view || view.movement != move) return Err("The sketch changed while moving");
-    final after = try move.source(part);
-    return publish("Move sketch geometry", after, move);
-  }
-
-  function publish(label:String, after:String, ?preview:HxdSketchMove):Result<Bool, String> {
+  function publish(label:String, after:String, ?preview:HxdSketchPatch):Result<Bool, String> {
     final before = current.source;
     if (before == after) return Ok(false);
     try {
@@ -191,17 +177,16 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  function install(source:String, ?move:HxdSketchMove):Void {
+  function install(source:String, ?patch:HxdSketchPatch):Void {
     final next = loadPart(source);
     try {
-      if (move != null) {
+      if (patch != null) {
         final view = activeSketch ?? throw new Exception("Missing active sketch");
         final actual = solvedFeature(next, view.id)?.solvedSketch();
-        if (actual == null || !move.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
+        if (actual == null || !patch.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
       }
       final preview = project(next, revision + 1, activeSketch?.id);
       scene.replacePartGeometry(preview.item, preview.meshes);
-      activeSketch?.close();
       activeSketch = preview.activeSketch;
     } catch (failure:Exception) {
       next.dispose();
@@ -214,8 +199,7 @@ class HxdPartProject implements std.Observable {
   }
 
   public function close():Void {
-    cancelDimensions();
-    activeSketch?.close();
+    cancelSketch();
     current.dispose();
   }
 }

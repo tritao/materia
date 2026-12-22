@@ -1,33 +1,28 @@
-package cadkit.parametric;
+package cadkit.sketch.edit;
 
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchEntity;
-import std.document.StructureEdit;
 
 /** One closed contour or construction line, plus only its unshared dependencies. */
-class HxdProfileDelete {
+class ContourRemoval {
   public final edges:Array<String> = [];
   public final points:Array<String> = [];
   public final constraints:Array<String> = [];
-  public final before:String;
-  public var after(default, null):String = "";
-
-  function new(before:String) this.before = before;
+  function new() {}
 
   static function endpoints(edge:SketchEntity):Array<String> {
     if (edge.construction || edge.kind == "circle") return [];
     return edge.pointIds().slice(edge.kind == "arc" ? 1 : 0);
   }
 
-  public static function plan(part:DocumentHxd, sketchId:String, sketch:ConstrainedSketch,
-      selected:String):Result<HxdProfileDelete, String> {
-    final parent = part.blockById(sketchId);
-    if (parent == null || parent.kind != "constrained") return Err("Missing constrained sketch");
-    final plan = new HxdProfileDelete(part.hxd.source);
+  public static function plan(sketch:ConstrainedSketch, selected:String):Result<ContourRemoval, String> {
+    final plan = new ContourRemoval();
     final entities = sketch.entities();
     final byId = new Map<String, SketchEntity>();
     final incident = new Map<String, Array<String>>();
     for (edge in entities) {
+      if (edge.kind != "line" && edge.kind != "arc" && edge.kind != "circle")
+        return Err("Contour deletion supports lines, arcs and circles");
       byId.set(edge.id, edge);
       for (p in endpoints(edge)) {
         final neighbors = incident.get(p) ?? [];
@@ -66,6 +61,7 @@ class HxdProfileDelete {
       removed.set(point.id, true);
     }
     for (c in sketch.constraints()) {
+      if (c.third != null && removed.exists(c.third)) return Err('Shared constraint #${c.id} prevents deletion');
       final a = removed.exists(c.first);
       final b = c.second != null && removed.exists(c.second);
       if (!a && !b) continue;
@@ -77,12 +73,12 @@ class HxdProfileDelete {
       plan.constraints.push(c.id);
       removed.set(c.id, true);
     }
-    final edits:Array<StructureEdit> = [];
-    for (child in parent.children) if (child.id != null && removed.exists(child.id)) edits.push(Delete(child));
-    if (edits.length != plan.edges.length + plan.points.length + plan.constraints.length)
-      return Err("Sketch no longer matches the document");
-    final next = try part.hxd.restructure(edits);
-    plan.after = next.source;
     return Ok(plan);
+  }
+
+  public function remove(sketch:ConstrainedSketch):Void {
+    for (id in constraints) sketch.removeConstraint(id);
+    for (id in edges) sketch.removeEntity(id);
+    for (id in points) sketch.removePoint(id);
   }
 }

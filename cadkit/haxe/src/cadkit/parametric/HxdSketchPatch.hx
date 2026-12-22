@@ -1,0 +1,142 @@
+package cadkit.parametric;
+
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SolvedSketch;
+import std.document.Field;
+import std.document.StructureEdit;
+import std.expression.Value;
+
+/** Translate an authored sketch delta once at Apply. Only previously unseen items receive new IDs. */
+class HxdSketchPatch {
+  final ids = new Map<String, String>();
+  final candidate:ConstrainedSketch;
+  final solved:SolvedSketch;
+  public var source(default, null):String = "";
+
+  function new(candidate:ConstrainedSketch, solved:SolvedSketch) {
+    this.candidate = candidate;
+    this.solved = solved;
+  }
+
+  function ref(id:Null<String>):String {
+    if (id == null) throw new ParametricError("Missing sketch reference");
+    return ids.get(id) ?? throw new ParametricError('Unknown sketch reference $id');
+  }
+
+  public static function build(part:DocumentHxd, sketchId:String, original:ConstrainedSketch,
+      candidate:ConstrainedSketch, solved:SolvedSketch):Result<HxdSketchPatch, String> {
+    final patch = new HxdSketchPatch(candidate, solved);
+    try {
+      patch.source = try patch.write(part, sketchId, original);
+      return Ok(patch);
+    } catch (failure:Exception) {
+      return Err(failure.message);
+    }
+  }
+
+  function write(part:DocumentHxd, sketchId:String, original:ConstrainedSketch):Result<String, String> {
+    final parent = part.blockById(sketchId);
+    if (parent == null || parent.kind != "constrained") return Err("Missing sketch");
+    final target:std.document.Block = parent;
+    final structure:Array<StructureEdit> = [];
+    final changes:Array<{id:String, name:String, amount:Float}> = [];
+    final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
+    final points = [for (p in original.points()) p.id => p];
+    final edges = [for (e in original.entities()) e.id => e];
+    final constraints = [for (c in original.constraints()) c.id => c];
+    var serial = 0;
+    function assign(key:String, existing:Bool):String {
+      var id = key;
+      if (!existing) {
+        id = "d" + serial++;
+        while (part.blockById(id) != null) id = "d" + serial++;
+      }
+      ids.set(key, id);
+      return id;
+    }
+    function add(text:String):Void structure.push(Insert(target, text));
+    function length(value:Float):String return '${value * mm}mm';
+    function change(id:String, name:String, amount:Float):Void changes.push({id:id, name:name, amount:amount * mm});
+    for (p in candidate.points()) {
+      final old = points.get(p.id);
+      final id = assign(p.id, old != null);
+      if (old == null) add('point #$id { x = ${length(p.x)} y = ${length(p.y)} }');
+      else {
+        if (p.x != old.x) change(id, "x", p.x);
+        if (p.y != old.y) change(id, "y", p.y);
+      }
+    }
+    for (e in candidate.entities()) {
+      final old = edges.get(e.id);
+      final id = assign(e.id, old != null);
+      if (old != null) {
+        if (old != e) return Err('Unsupported change to entity #$id');
+        continue;
+      }
+      switch e.kind {
+        case "line":
+          final construction = e.construction ? " construction = true" : "";
+          add('line #$id { start = "${ref(e.first)}" end = "${ref(e.second)}"$construction }');
+        case "circle" if (!e.construction):
+          add('circle #$id { center = "${ref(e.first)}" radius = ${length(e.radius)} }');
+        default: return Err("Unsupported entity " + e.kind);
+      }
+    }
+    for (c in candidate.constraints()) {
+      final old = constraints.get(c.id);
+      final id = assign(c.id, old != null);
+      if (old == c) continue;
+      if (c.reference || c.inactive || c.third != null) return Err("Unsupported sketch constraint");
+      if (old != null) {
+        if (old.first != c.first || old.second != c.second || old.kind != c.kind
+            || (c.kind != "distance" && c.kind != "radius")) return Err('Unsupported change to constraint #$id');
+        if (old.value != c.value) change(id, "length", c.value);
+        continue;
+      }
+      final first = ref(c.first);
+      switch c.kind {
+        case "fixed": add('fixed #$id { point = "$first" }');
+        case "horizontal", "vertical": add('${c.kind} #$id { line = "$first" }');
+        case "midpoint", "pointOn":
+          final field = c.kind == "midpoint" ? "line" : "entity";
+          add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
+        case "radius": add('radius "Radius $id" #$id { entity = "$first" length = ${length(c.value)} }');
+        case "distance":
+          final second = c.second ?? throw new ParametricError("Missing distance endpoint");
+          final label = Math.abs(solved.x(c.first) - solved.x(second)) < 1e-7 ? "Height" : "Width";
+          add('distance "$label $id" #$id { start = "$first" end = "${ref(second)}" length = ${length(c.value)} }');
+        default: return Err("Unsupported constraint " + c.kind);
+      }
+    }
+    for (child in target.children) {
+      final id = child.id;
+      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id)))
+        structure.push(Delete(child));
+    }
+    // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
+    var staged = part.hxd;
+    if (structure.length > 0) staged = try staged.restructure(structure);
+    final edits:Array<{field:Field, value:Value}> = [];
+    for (item in changes) {
+      final field = staged.blockById(item.id)?.field(item.name);
+      if (field == null) return Err('Missing field #${item.id}.${item.name}');
+      switch field.expression {
+        case Decimal(_, _), Negative(Decimal(_, _)):
+          edits.push({field:field, value:std.expression.Units.lengthMm(item.amount)});
+        default: return Err('Edit the expression for #${item.id}.${item.name}');
+      }
+    }
+    if (edits.length > 0) staged = try staged.edit(edits);
+    return Ok(staged.source);
+  }
+
+  public function matches(actual:SolvedSketch):Bool {
+    for (p in candidate.points()) {
+      final id = ref(p.id);
+      if (Math.abs(actual.x(id) - solved.x(p.id)) > 1e-5 || Math.abs(actual.y(id) - solved.y(p.id)) > 1e-5) return false;
+    }
+    for (e in candidate.entities()) if (e.kind == "circle"
+      && Math.abs(actual.radius(ref(e.id)) - solved.radius(e.id)) > 1e-5) return false;
+    return true;
+  }
+}

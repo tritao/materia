@@ -50,6 +50,12 @@ class SketchDraftWriter {
     return id;
   }
 
+  public static function attached(snap:SketchSnap):Bool return snap.pointId != null || snap.entityId != null;
+
+  public function fixFree(id:String, snap:SketchSnap):Void {
+    if (!attached(snap)) add(SketchConstraint.fixed(fresh("fixed"), id));
+  }
+
   public function line(start:String, end:String, construction:Bool = false):String {
     var id = fresh("line");
     draft.addEntity(SketchEntity.line(id, start, end, construction));
