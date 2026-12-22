@@ -87,6 +87,13 @@ import haxeon.ui.widgets.text.TextField;
           new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
         ])));
       }
+      for (target in part.referenceTargets()) {
+        final project:app.HxdPartProject = part;
+        rows.push(new Keyed("replace-" + target.id, new Button((part.failedStep == null ? "Replace " : "Repair ") + target.label, null, () -> {
+          project.beginReferenceRepair(target.id);
+          app.invalidateView();
+        }, enabled)));
+      }
       final trial = part.featureDraft;
       if (trial != null) {
         final project:app.HxdPartProject = part;
@@ -97,6 +104,20 @@ import haxeon.ui.widgets.text.TextField;
         function queue():Void {
           state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
+        }
+        final change = state.replacement;
+        if (change != null) {
+          if (change.picking) {
+            final edge = change.repair.edge;
+            rows.push(new Keyed("repair-help", new Text(edge ? "Pick a replacement edge" : "Pick a flat face")));
+            rows.push(new Keyed("repair-preview", new Button("Preview replacement", null, () -> {
+              project.previewReplacement();
+              app.invalidateView();
+            }, enabled && (edge ? app.scene.selectedCadEdgeIndex >= 0 : app.scene.pickedFace != null))));
+          } else rows.push(new Keyed("repair-again", new Button("Pick again", null, () -> {
+            project.repickReference();
+            app.invalidateView();
+          }, enabled)));
         }
         final size = state.length;
         if (size != null) {

@@ -8,7 +8,7 @@ must still refer to the intended geometry.
 ## Ownership
 
 - HXD is the editable source for a part. Store stable block IDs, units, formulas
-  and geometric queries. Keep transient picks, rollback and previews in memory.
+  and named references or geometric queries. Keep transient picks, rollback and previews in memory.
 - CadKit evaluates the feature graph, solves sketches and resolves topology.
   Use the [shared sketch editor](SKETCH_UNIFICATION.md) for all sketch owners.
 - Materia translates gestures into commands. A timeline action, a viewport
@@ -33,9 +33,10 @@ must still refer to the intended geometry.
   Verify both position and diameter after a width edit.
 - [x] Use stable feature IDs and named faces for sketches and holes on
   stepped and recessed surfaces. Reject ambiguous picks and preserve legacy queries.
-- [ ] Add interactive replacement for broken HXD supports. Show candidates,
-  preview downstream changes and persist the replacement as one undoable edit.
-- [ ] Extend named picks to edge treatments and projections, retaining
+- [x] Replace a single named reference in an open part. Pick on the input
+  solid and preview the rebuilt part. Commit both edits in one undo step.
+- [ ] Recover files that fail on open and repair several broken picks together.
+- [x] Extend named picks to edge treatments and projections, retaining
   geometric queries for intentional sets of edges.
 - [ ] Extend edge operations to explicit sets with a preview of every resolved edge.
 - [ ] Expose revolve and boolean operations with visible source and tool selection.

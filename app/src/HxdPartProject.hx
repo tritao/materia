@@ -3,6 +3,8 @@ package app;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.FaceWorkplane;
 import cadkit.parametric.HxdFaceSupport;
+import cadkit.parametric.HxdReferenceRepair;
+import cadkit.parametric.HxdReferenceRepair.HxdPickTarget;
 import cadkit.parametric.DocumentHxd.HxdTimelineStep;
 import cadkit.parametric.DocumentHxd.HxdFaceIndex;
 import cadkit.modeling.Vector;
@@ -26,6 +28,8 @@ class HxdPartProject implements std.Observable {
   var faces:HxdFaceIndex;
   public var highlightedFaces(get, never):Array<Int>;
   function get_highlightedFaces():Array<Int> {
+    final pick = scene.pickedFace;
+    if (pickingReference && pick != null) return [pick.index];
     final step = focusedStep;
     if (editingFeature || step == null || !step.active) return [];
     return faces.byStep.get(step.id) ?? [];
@@ -40,7 +44,7 @@ class HxdPartProject implements std.Observable {
     final step = id == null ? null : timeline.find(item -> id == item.id);
     if (step == focusedStep) return false;
     focusedStep = step;
-    report("");
+    clearFailure();
     return true;
   }
 
@@ -48,7 +52,7 @@ class HxdPartProject implements std.Observable {
     if (editingFeature || index < -1 || index > shownIndex || current.isDisposed) return false;
     final step = index < 0 ? null : timeline[index];
     if (!rolledBack && step != null && step.active && step.kind == "constrained" && !activateSketch(step.id)) return false;
-    report("");
+    clearFailure();
     focusedStep = step;
     scene.partFocusChanged();
     return true;
@@ -73,6 +77,7 @@ class HxdPartProject implements std.Observable {
       report(failure.message);
       return false;
     }
+    clearFailure();
     shownIndex = index;
     focusedStep = end ? null : timeline[index];
     scene.partFocusChanged();
@@ -170,8 +175,9 @@ class HxdPartProject implements std.Observable {
     return [(low.get_x()+high.get_x())/2, (low.get_y()+high.get_y())/2, (low.get_z()+high.get_z())/2];
   }
 
-  static function project(session:HxdDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true, ?historyId:String, serial:Int = 0) {
-    final part = session.partDocument ?? throw new Exception("Missing part projection");
+  static function project(session:HxdDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true, ?historyId:String, serial:Int = 0,
+      ?support:cadkit.parametric.DocumentHxd) {
+    final part = support ?? session.partDocument ?? throw new Exception("Missing part projection");
     final root = session.sceneTree()[0];
     final id = "part:" + root.id;
     final key = id + ":" + revision + ":" + part.document.rollbackIndex + ":" + serial;
@@ -216,8 +222,71 @@ class HxdPartProject implements std.Observable {
   public var failedStep(default, null):Null<String>;
   public var affected(default, null):Array<String> = [];
   var previewSerial:Int = 0;
+  var failedSource:Null<String>;
+  public var pickingReference(get, never):Bool;
+  function get_pickingReference():Bool return featureDraft?.replacement?.picking == true;
+
+  public function referenceTargets():Array<HxdPickTarget> {
+    if (rolledBack || editingSketch || featureDraft?.pending == true || featureDraft?.replacement != null) return [];
+    final id = failedSource != null ? failedStep : (editingFeature ? null : focusedStep?.id);
+    final doc = current.partDocument;
+    if (doc == null || id == null) return [];
+    final block = doc.blockById(id);
+    return block == null ? [] : HxdReferenceRepair.targets(block);
+  }
+
+  function showReferenceSource(input:PartReferenceDraft):Void {
+    final preview = project(current, revision, null, false, null, ++previewSerial, input.repair.support);
+    scene.replacePartGeometry(preview.item, preview.meshes);
+    input.index = -1;
+    input.picking = true;
+    clearFailure();
+  }
+
+  /** Retain the failed upstream edit in the replacement trial. Apply publishes both together. */
+  public function beginReferenceRepair(id:String):Bool {
+    final target = referenceTargets().find(t -> t.id == id);
+    if (target == null) return false;
+    final repair = switch HxdReferenceRepair.open(failedSource ?? current.source, target.owner, id) {
+      case Ok(value): value;
+      case Err(reason): report(reason); return false;
+    };
+    final input = new PartReferenceDraft(repair);
+    try showReferenceSource(input) catch (problem:Exception) {
+      repair.close();
+      report(problem.message);
+      return false;
+    }
+    historyStep = timeline.find(step -> step.id == target.owner);
+    focusedStep = historyStep;
+    featureDraft = new PartFeatureDraft(input);
+    scene.partFocusChanged();
+    return true;
+  }
+
+  public function previewReplacement():Bool {
+    final input = featureDraft?.replacement;
+    if (input == null || !input.picking || scene.selectedId != objectId) return false;
+    input.index = input.repair.edge ? scene.selectedCadEdgeIndex : (scene.pickedFace?.index ?? -1);
+    return previewFeature();
+  }
+
+  public function repickReference():Void {
+    final draft = featureDraft;
+    final input = draft?.replacement;
+    if (draft == null || input == null || input.picking) return;
+    showReferenceSource(input);
+    draft.validSource = null;
+  }
+
+  function releaseDraft():Void {
+    final previous = featureDraft?.replacement;
+    if (previous != null) previous.repair.close();
+    featureDraft = null;
+  }
 
   function clearFailure():Void {
+    failedSource = null;
     failedStep = null;
     affected = [];
     report("");
@@ -294,10 +363,17 @@ class HxdPartProject implements std.Observable {
     try {
       final trial = loadPart(source, markFailure);
       defer trial.dispose();
-      showFeature(trial, draft.input.id);
+      final replacement = draft.replacement;
+      if (replacement == null) showFeature(trial, draft.input.id);
+      else {
+        final preview = project(trial, revision, null, false, null, ++previewSerial);
+        scene.replacePartGeometry(preview.item, preview.meshes);
+        replacement.picking = false;
+      }
       draft.validSource = source;
       return true;
     } catch (failure:Exception) {
+      if (failedStep != null && draft.replacement == null) failedSource = source;
       failEdit(draft.input.id, failure.message);
       return false;
     }
@@ -309,7 +385,8 @@ class HxdPartProject implements std.Observable {
     if (draft.pending) previewFeature();
     final source = draft.validSource;
     if (source == null) return Err(sketchMessage);
-    final result = publish((historyStep == null ? "Add " : "Edit ") + draft.input.kind, source, null, draft.input.id);
+    final label = draft.replacement == null ? (historyStep == null ? "Add " : "Edit ") + draft.input.kind : "Replace reference";
+    final result = publish(label, source, null, draft.input.id);
     switch result {
       case Ok(false): cancelFeature();
       case Ok(true): clearFailure();
@@ -323,7 +400,7 @@ class HxdPartProject implements std.Observable {
     final preview = project(current, revision, null, false);
     scene.replacePartGeometry(preview.item, preview.meshes);
     historyStep = null;
-    featureDraft = null;
+    releaseDraft();
     clearFailure();
   }
 
@@ -593,7 +670,10 @@ class HxdPartProject implements std.Observable {
   }
 
   function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch, ?order:Array<String>):Void {
-    final next = loadPart(source, editingFeature ? markFailure : null);
+    final next = loadPart(source, id -> {
+      markFailure(id);
+      if (patch == null && order == null && featureDraft?.replacement == null) failedSource = source;
+    });
     try {
       if (patch != null) {
         final view = activeSketch ?? throw new Exception("Missing active sketch");
@@ -617,7 +697,7 @@ class HxdPartProject implements std.Observable {
       scene.replacePartGeometry(preview.item, preview.meshes);
       faces = nextFaces;
       historyStep = null;
-      featureDraft = null;
+      releaseDraft();
       clearFailure();
       timeline = steps;
       shownIndex = steps.length - 1;
@@ -635,7 +715,7 @@ class HxdPartProject implements std.Observable {
 
   public function close():Void {
     historyStep = null;
-    featureDraft = null;
+    releaseDraft();
     cancelSketch();
     current.dispose();
   }

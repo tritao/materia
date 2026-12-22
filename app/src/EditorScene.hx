@@ -2758,7 +2758,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       selection.selectedCadEdgeIndex = (subelement & 0x3fffffff) - 1;
       final snapshot = item.meshSnapshot;
       final project = part;
-      if (project != null && id == project.objectId && !project.editingFeature && !project.rolledBack && snapshot != null) {
+      if (project != null && id == project.objectId && (!project.editingFeature || project.pickingReference) && !project.rolledBack && snapshot != null) {
         final mesh = generatedGeometry.get(snapshot);
         if (mesh is CadGeometryData) {
           final cad:CadGeometryData = cast mesh;

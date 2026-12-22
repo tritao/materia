@@ -707,9 +707,14 @@ part "Mini Block" #c001 {
     publishSketch(part);
     final after = part.current.source;
     check(after.split("projectEdge #").length == 2 && after.contains('source = "b1" edge_geometry = "line"')
-      && !after.contains("ext.") && !after.contains("point #e0."), "write only a selector");
+      && after.contains('edge_name = "E(') && !after.contains("ext.") && !after.contains("point #e0."), "write only a selector");
     check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
       "project edge is a single document edit");
+    check(part.focusStep(2) && part.beginReferenceRepair("e0"), "choose projected edge " + part.sketchMessage);
+    final replacement = part.featureDraft?.replacement ?? throw new Exception("Missing edge replacement");
+    replacement.index = 3;
+    check(part.previewFeature() && part.applyFeature().unwrap(), "replace projected edge " + part.sketchMessage);
+    check(part.current.source != after && session.document.undo() && part.current.source == after, "undo projected edge replacement");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize with picked projection");
     check(part.selectSketch("a2") && part.beginSketch(), "reopen picked projection");
     near(scene.sketchDraftSolution()?.x("e0.a") ?? 0, -70, "picked edge follows body");
@@ -885,9 +890,17 @@ part "Mini Block" #c001 {
       check(part.previewLength("2", false) && part.applyFeature().unwrap(), "commit " + kind);
       final result = volume(part);
       check(result < 8000 && part.current.source.contains('output = "b2"') && part.current.source.contains("expected_count = 1")
+        && part.current.source.contains('edge_name = "E(hxd-b1:box.-x|hxd-b1:box.-y)"')
         && part.focusedStep?.kind == kind && part.highlightedFaces.length > 0, "persist selector and focus " + kind);
       check(session.document.undo() && part.current.source == source && !session.document.canUndo
         && session.document.redo(), "one undo restores block");
+      check(part.beginReferenceRepair("b2"), "open original solid");
+      final input = part.featureDraft?.replacement ?? throw new Exception("Missing replacement");
+      input.index = 0;
+      check(!part.previewFeature() && part.applyFeature().isErr(), "reject unchanged pick");
+      input.index = 4;
+      check(part.previewFeature() && part.applyFeature().unwrap(), "replace " + kind + " " + part.sketchMessage);
+      check(part.current.source.contains('edge_name = "E(hxd-b1:box.+x|hxd-b1:box.-y)"'), "save new edge");
       session.save();
       session.open(path);
       final reopened = session.scene.part ?? throw new Exception("Missing reopened part");
@@ -1109,6 +1122,37 @@ part "Mini Block" #c001 {
     }
   }
 
+  static function referenceRepairs(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/stepped-plate.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing plate");
+    scene.selectAtRay(0.015, 0, 1, 0, 0, -1);
+    check(part.beginHole() && part.applyFeature().unwrap(), "drill boss");
+    final before = part.current.source;
+    for (cancel in [true, false]) {
+      final result = part.edit("b2", "to", Units.lengthMm(9.5), part.revision);
+      check(result.isErr() && part.failedStep == "b6" && part.current.source == before, "lost boss " + result + " " + part.failedStep);
+      check(part.beginReferenceRepair("b6") && part.pickingReference, "open failed support " + part.sketchMessage);
+      scene.selectAtRay(0, 0, 1, 0, 0, -1);
+      check(part.previewReplacement() && !part.pickingReference && part.current.source == before, "preview new face " + part.sketchMessage);
+      if (cancel) {
+        part.cancelFeature();
+        check(part.current.source == before && !part.editingFeature, "discard upstream edit and replacement");
+      } else {
+        part.repickReference();
+        check(part.pickingReference && part.applyFeature().isErr(), "repick clears stale preview");
+        scene.selectAtRay(0, 0, 1, 0, 0, -1);
+        check(part.previewReplacement() && part.applyFeature().unwrap(), "apply repair");
+      }
+    }
+    final after = part.current.source;
+    check(after.contains('face_name = "hxd-b1:box.+z"') && after.contains("9.5mm"), "keep both edits " + after);
+    check(session.document.undo() && part.current.source == before && session.document.redo() && part.current.source == after,
+      "restore both edits together");
+  }
+
   static function namedSupports(root:String):Void {
     final fixture = root + "/cadkit/examples/stepped-plate.part.hxd";
     final session = new ProjectDocumentSession(null, false);
@@ -1265,7 +1309,7 @@ part "Mini Block" #c001 {
     publishSketch(part);
     final after = part.current.source;
     check(after.split("projectEdge #").length == 6 && after.split('edge_geometry = "circle"').length == 3
-      && !after.contains("ext."), "five persistent selectors including the arc and the hole");
+      && after.contains('edge_name = "E(') && !after.contains("ext."), "five persistent selectors including the arc and the hole");
     check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
       "publish as one document edit");
     check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize upstream solid");
@@ -2280,6 +2324,7 @@ part "Mini Block" #c001 {
     faceExtrusions(root);
     faceSketch(root);
     namedSupports(root);
+    referenceRepairs(root);
     pickProjectedFace(root);
     projectedEdges(root);
     patternsAndSplit(root);

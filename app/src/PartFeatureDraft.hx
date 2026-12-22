@@ -15,6 +15,8 @@ class PartFeatureDraft implements std.Observable {
   function get_length():Null<PartLengthDraft> return input is PartLengthDraft ? cast input : null;
   public var hole(get, never):Null<PartHoleDraft>;
   function get_hole():Null<PartHoleDraft> return input is PartHoleDraft ? cast input : null;
+  public var replacement(get, never):Null<PartReferenceDraft>;
+  function get_replacement():Null<PartReferenceDraft> return input is PartReferenceDraft ? cast input : null;
   public var validSource:Null<String>;
   public var pending(default, null):Bool = false;
   @:unobservable var deadline:Float = 0;

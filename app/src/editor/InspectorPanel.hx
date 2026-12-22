@@ -52,6 +52,9 @@ import spatialkit.Radians;
     final part = scene.part;
     if (part != null) {
       final draft = part.featureDraft;
+      final replacement = draft?.replacement;
+      if (replacement != null) return new Text(replacement.picking ?
+        (replacement.repair.edge ? "Select an edge on the source solid" : "Select a flat face on the source solid") : "Previewing rebuilt part", style);
       if (draft != null) return new Text(draft.pending ? "Waiting for input" :
         (draft.validSource == null ? "Showing last valid preview" : draft.hole != null ? "Hole preview" : draft.length?.label + " • " + draft.length?.text), style);
       final rows = PartInspector.rows(part);

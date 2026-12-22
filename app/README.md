@@ -233,8 +233,9 @@ are read-only here. Invalid cuts keep the last valid preview visible.
 At **End**, click a straight or circular edge. Choose **Fillet** or **Chamfer**
 in the hierarchy, then enter a radius or distance. The preview starts at 1 mm.
 Choose **Apply** for one undoable edit or **Cancel** to discard it. HXD stores
-a geometric query with an expected count of one. If the editor cannot identify
-a unique edge, choose another edge. The supporting solid needs a persistent ID.
+the edge’s topology name in `edge_name`, its curve type in `edge_geometry`
+and an expected count of one. The features creating the edge need persistent
+IDs. Older geometric queries still work. Keep using them to describe sets.
 
 ### Drawing on a constrained sketch
 
@@ -403,8 +404,20 @@ the sketch or hole.
 
 For example, the plate top in the stepped example is `hxd-b1:box.+z` even
 though the current solid is `b5`. Treat the name as opaque. A missing,
-ambiguous or reversed support stops regeneration. Undo the upstream change
-or correct the reference in HXD. Interactive replacement is still planned.
+ambiguous or reversed support stops regeneration.
+
+To change a named pick, select its feature at the end of the timeline and
+choose **Replace** for the face, edge or projection. When an upstream dimension
+edit breaks a named pick in an open part, choose **Repair** on the failed
+feature. The viewport shows the original input solid with the proposed edit.
+Pick a planar face or an edge of the original curve type, then choose
+**Preview replacement** to rebuild the whole part. **Pick again** returns to
+the input solid. **Apply** commits the upstream edit and replacement together.
+**Cancel** restores the last committed part.
+
+The editor replaces one literal reference at a time. If the file already
+fails to open, several references must change together, or a formula controls
+the reference, edit the HXD source.
 
 Existing files with `face_axis` and no `face_name` retain their geometric
 selection and current-face centre. Use `face_position` for a geometric
@@ -452,8 +465,9 @@ Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
 the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
 sketch** to see the construction line. Edit **Inset** to change the offset.
 
-The HXD file chooses the edge with a `projectEdge` block. Edit that block in
-source to change the selection. The sketch can constrain other geometry to the
+A `projectEdge` block selects the edge. For a named pick, select the sketch
+in the timeline and choose **Replace projection**. For a geometric query,
+edit the block in source. The sketch can constrain other geometry to the
 projection. Applying a change to the projection itself is blocked.
 
 ### Constraining a profile
