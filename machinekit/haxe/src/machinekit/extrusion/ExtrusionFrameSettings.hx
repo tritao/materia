@@ -17,16 +17,16 @@ class ExtrusionFrameSettings {
   });
 
   public static function decode(text:String):ExtrusionFrameBuilder {
-    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (value == null || Reflect.field(value, "version") != 1 || !(Reflect.field(value, "profile") is String))
-      throw "Invalid frame settings";
+    var value = std.json.Json.parse(text).unwrap().asObject();
+    var profile = value == null ? null : value.string("profile");
+    if (value == null || value.int("version") != 1 || profile == null) throw "Invalid frame settings";
     var numbers:Array<Float> = [];
     for (name in ["width", "depth", "height"]) {
-      var number:Dynamic = Reflect.field(value, name);
-      if (!(number is Float) && !(number is Int)) throw "Invalid frame dimension: " + name;
+      var number = value.number(name);
+      if (number == null) throw "Invalid frame dimension: " + name;
       numbers.push(number);
     }
-    return new ExtrusionFrameBuilder(Reflect.field(value, "profile"), numbers[0], numbers[1], numbers[2]);
+    return new ExtrusionFrameBuilder(profile, numbers[0], numbers[1], numbers[2]);
   }
 
   public static function write(document:Document, frame:ExtrusionFrameBuilder):Void {

@@ -70,8 +70,8 @@ class TendingElectricEdgeExecutor {
           var bounds:Dynamic = edge.separating == true ? policy.withdrawal : policy.approach;
           guardedTravel = 0;
           var contactRequired = true;
-          if (Reflect.hasField(policy.approach,
-            "requireContactAtArrival")) contactRequired = policy.approach.requireContactAtArrival == true;
+          if (policy.approach.requireContactAtArrival != null)
+            contactRequired = policy.approach.requireContactAtArrival == true;
           guard = new TendingGuardedAction(cast policy.expectedContacts,
             bounds.maxTravelMm,
             policy.timeoutSeconds,

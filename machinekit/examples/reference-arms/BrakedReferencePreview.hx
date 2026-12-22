@@ -67,7 +67,8 @@ class BrakedReferencePreview {
         part.physicalInertiaKgM2 = [for (_ in 0...9) 0.0];
         if (members[0].endsWith("-stator")) {
           var family = module.asset == "asset2" ? "eRob110T" : "eRob70T";
-          var lump:Dynamic = Reflect.field(baseline.wholeModuleLumps, family);
+          var lump:Dynamic = family == "eRob110T" ? baseline.wholeModuleLumps.eRob110T
+            : baseline.wholeModuleLumps.eRob70T;
           var mass:Float = lump.massKg, cog:Array<Float> = lump.cogMm;
           var rotation:Array<Array<Float>> = lump.manualToAssetRotation;
           var origin:Array<Float> = lump.outputOriginAssetMm, packed:Array<Float> = lump.inertiaAtOutputGmm2;
@@ -108,8 +109,9 @@ class BrakedReferencePreview {
     if (joints.length != 6) throw "Expected six frozen joints";
     for (i in 0...6) {
       var joint = joints[i], family = i < 3 ? "eRob110T" : "eRob70T";
-      var rating:Dynamic = Reflect.field(baseline.ratingsAtAssumedNominal100, family);
-      var catalog:Dynamic = Reflect.field(config.catalog, family);
+      var rating:Dynamic = family == "eRob110T" ? baseline.ratingsAtAssumedNominal100.eRob110T
+        : baseline.ratingsAtAssumedNominal100.eRob70T;
+      var catalog:Dynamic = family == "eRob110T" ? config.catalog.eRob110T : config.catalog.eRob70T;
       // The native runtime owns servo holding and its brake release interlock.
       joint.passive = false;
       var inertia:Float = catalog.motorRotorInertiaGmm2 * 1e-9 * Math.pow(baseline.nominalRatioForDiagnostics + 1, 2);

@@ -21,7 +21,7 @@ class HeaterPolicyTests {
   public static function main():Void run();
   public static function run():Void {
     var authored = choices(), policy = new HeaterControlPolicy(authored);
-    Reflect.setField(authored, "bandCelsius", 9);
+    (authored:Dynamic).bandCelsius = 9;
     check(policy.settings(10, 40, 0.05).bandCelsius == 3, "Policy retained a mutable input alias");
     for (capacity in [10.0, 100.0]) for (power in [40.0, 250.0]) for (loss in [0.05, 0.7]) {
       var control = policy.settings(capacity, power, loss), tau = capacity / loss;
@@ -41,7 +41,7 @@ class HeaterPolicyTests {
     }
     for (bad in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var input = choices();
-      Reflect.setField(input, "bandCelsius", bad);
+      (input:Dynamic).bandCelsius = bad;
       var rejected = false;
       try new HeaterControlPolicy(input) catch (_:Dynamic) rejected = true;
       check(rejected, "Invalid temperature policy accepted");
@@ -50,7 +50,7 @@ class HeaterPolicyTests {
       check(rejected, "Invalid thermal plant accepted");
     }
     var invalid = choices();
-    Reflect.setField(invalid, "maxDuty", 1.1);
+    (invalid:Dynamic).maxDuty = 1.1;
     var rejected = false;
     try new HeaterControlPolicy(invalid) catch (_:Dynamic) rejected = true;
     check(rejected, "Duty outside the physical range accepted");

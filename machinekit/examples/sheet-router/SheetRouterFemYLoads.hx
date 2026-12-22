@@ -22,9 +22,22 @@ class SheetRouterFemYLoads {
       if (worst == null) throw "Missing FE Y branch reactions";
       var machine = new SheetRouter(new SheetRouterSpec(length));
       var baseline = SheetRouterSizing.report(machine, "y");
-      var input:LinearDriveInput = cast Reflect.copy(baseline.input);
-      input.massKg = cast worst.effectiveMassKg;
-      input.motors = 1;
+      var src = baseline.input;
+      var input:LinearDriveInput = {
+        massKg: cast worst.effectiveMassKg,
+        motors: 1,
+        metresPerRadian: src.metresPerRadian,
+        efficiency: src.efficiency,
+        rotaryInertiaKgM2: src.rotaryInertiaKgM2,
+        acceleration: src.acceleration,
+        velocity: src.velocity,
+        strokeM: src.strokeM,
+        cuttingForceN: src.cuttingForceN,
+        dragForceN: src.dragForceN,
+        gravityForceN: src.gravityForceN,
+        rotaryDragNm: src.rotaryDragNm,
+        reserve: src.reserve
+      };
       input.cuttingForceN = cast worst.cuttingForceN;
       input.dragForceN = 15;
       var motor:ServoMotor = cast machine.component("motorYLeft");

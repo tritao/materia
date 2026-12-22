@@ -37,7 +37,7 @@ class SheetRouterRackMountExport {
     }
   }
   static function parameters(values:ComponentValues):Dynamic {
-    var result:Dynamic = {};
+    var fields:Array<std.json.JsonField> = [];
     for (name in values.names()) {
       var entry = values.get(name);
       if (entry == null) throw "Missing component parameter: " + name;
@@ -53,11 +53,12 @@ class SheetRouterRackMountExport {
         case Unset:
           null;
       };
-      if (name == "holes"
-        || name == "mountingRequirements") value = cadkit.parametric.DocumentCodec.parseJson(cast value);
-      Reflect.setField(result, name, value);
+      var jsonValue = (name == "holes" || name == "mountingRequirements")
+        ? std.json.Json.parse(cast value).unwrap()
+        : materia.project.CanonicalJson.toJsonValue(value);
+      fields.push(new std.json.JsonField(name, jsonValue));
     }
-    return result;
+    return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
   }
   public static function write(machine:SheetRouter, folder:String):Void {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
@@ -137,40 +138,47 @@ class SheetRouterRackMountExport {
       var part = member.component;
       if (!member.id.startsWith("rackMount") && !member.id.startsWith("pinion") && !(part is RectTubeMember)
         && !(part is MountDrilledPlate) && !(part is GearRackRun)) continue;
-      var row:Dynamic = {
-        id: member.id,
-        designation: part.designation,
-        material: part.materialSpec(),
-        geometryKey: part.geometryKey(Preview),
-        parameters: inputParameters(part),
-        pose: state.worldPose(member.id)
-      };
+      var fields:Array<std.json.JsonField> = [
+        new std.json.JsonField("id", materia.project.CanonicalJson.toJsonValue(member.id)),
+        new std.json.JsonField("designation", materia.project.CanonicalJson.toJsonValue(part.designation)),
+        new std.json.JsonField("material", materia.project.CanonicalJson.toJsonValue(part.materialSpec())),
+        new std.json.JsonField("geometryKey", materia.project.CanonicalJson.toJsonValue(part.geometryKey(Preview))),
+        new std.json.JsonField("parameters", materia.project.CanonicalJson.toJsonValue(inputParameters(part))),
+        new std.json.JsonField("pose", materia.project.CanonicalJson.toJsonValue(state.worldPose(member.id)))
+      ];
       if ((part is PinionPivotAnchor)) {
         var anchor:PinionPivotAnchor = cast part;
-        Reflect.setField(row,
-          "pivotAnchor",
-          {hostZMm: anchor.hostZ, topMount: anchor.topMount, stockBoxBounds: anchor.stockRegions(),
-          bores: anchor.bores});
+        fields.push(new std.json.JsonField("pivotAnchor",
+          materia.project.CanonicalJson.toJsonValue({
+            hostZMm: anchor.hostZ,
+            topMount: anchor.topMount,
+            stockBoxBounds: anchor.stockRegions(),
+            bores: anchor.bores
+          })));
       }
       if ((part is LinearMountCleat)) {
         var cleat:LinearMountCleat = cast part;
-        Reflect.setField(row,
-          "cleat",
-          {
+        fields.push(new std.json.JsonField("cleat",
+          materia.project.CanonicalJson.toJsonValue({
             stockBoxBounds: cleat.stockRegions(),
             cutBores: cleat.cutBores(),
             connectionEnvelopeN: {tangential: 1000, radial: 400, axial: 400},
             connection: cleat.connection(1000, 400, 400)
-          });
+          })));
       }
       if ((part is RadialPinionCarrier)) {
         var carrier:RadialPinionCarrier = cast part;
-        Reflect.setField(row, "carrierMotorFlange", machinekit.motion.AxisMotor.of(carrier.motor).flange);
-        Reflect.setField(row,
-          "carrierStock",
-          {stockBoxBounds: carrier.stockRegions(), bossRadiusMm: 14, boreRadiusMm: 7, thicknessMm: 15});
+        fields.push(new std.json.JsonField("carrierMotorFlange",
+          materia.project.CanonicalJson.toJsonValue(machinekit.motion.AxisMotor.of(carrier.motor).flange)));
+        fields.push(new std.json.JsonField("carrierStock",
+          materia.project.CanonicalJson.toJsonValue({
+            stockBoxBounds: carrier.stockRegions(),
+            bossRadiusMm: 14,
+            boreRadiusMm: 7,
+            thicknessMm: 15
+          })));
       }
-      inputs.push(row);
+      inputs.push(std.json.JsonValue.Object(std.json.JsonObject.of(fields)));
     }
     var result = {
       status: "local-model input; no SR5/SR6 acceptance",

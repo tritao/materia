@@ -170,7 +170,7 @@ private class BodyCodec extends CastingCodec {
       id: context.string(p, "id"),
       profile: [for (q in context.array(p, "profile")) {x: context.number(q, "x"), y: context.number(q, "y")}],
       height: context.number(p, "height"),
-      pose: CastingRecordCodec.frame(Reflect.field(p, "pose"))
+      pose: CastingRecordCodec.frame(context.field(p, "pose"))
     }];
     return new CastingBodyFeature(envelope, CastingPatterns.decode(context.string(data, "features")));
   }

@@ -39,10 +39,12 @@ class MotedisCatalog {
   public static function all():Array<MotedisProduct> {
     var rows = cached;
     if (rows == null) {
-      var parsed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(MotedisCatalogData.json());
+      var parsed = std.json.Json.parse(MotedisCatalogData.json()).unwrap();
       rows = MotedisProductCodec.products(parsed);
       cached = rows;
-      snapshotDate = Reflect.field(parsed, "checkedDate");
+      var parsedObj = parsed.asObject();
+      var checkedDate = parsedObj == null ? null : parsedObj.string("checkedDate");
+      snapshotDate = checkedDate == null ? "" : checkedDate;
     }
     return rows.copy();
   }

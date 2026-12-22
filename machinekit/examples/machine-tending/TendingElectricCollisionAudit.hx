@@ -17,15 +17,14 @@ import spatialkit.Transform3;
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {
   static function value(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-  static function field(v:Dynamic, k:String):Float return value(Reflect.field(v, k));
   static function frame(v:Dynamic):AssemblyFrame return {
-    x: field(v, "x"),
-    y: field(v, "y"),
-    z: field(v, "z"),
-    qx: field(v, "qx"),
-    qy: field(v, "qy"),
-    qz: field(v, "qz"),
-    qw: field(v, "qw")
+    x: value(v.x),
+    y: value(v.y),
+    z: value(v.z),
+    qx: value(v.qx),
+    qy: value(v.qy),
+    qz: value(v.qz),
+    qw: value(v.qw)
   };
   static function place(shape:Shape, f:AssemblyFrame):Shape {
     var m = AssemblyFrames.toRotationMatrix(f);
@@ -97,33 +96,33 @@ class TendingElectricCollisionAudit {
     var reportFile = args.length > 0 ? args[0] : directory + "/report.json";
     var reportText = std.fs.Files.readText(reportFile).unwrap();
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(reportText);
-    var rows:Array<Dynamic> = cast Reflect.field(report, "results");
+    var rows:Array<Dynamic> = cast report.results;
     var chosen:Dynamic = null, toolName = "", armName = "", reportedDistance = 0.0;
     for (row in rows) {
       if (chosen != null) break;
-      if ('${Reflect.field(row, "profile")}' != "tending-top-entry") continue;
-      var q:Array<Dynamic> = cast Reflect.field(row, "q");
+      if ('${row.profile}' != "tending-top-entry") continue;
+      var q:Array<Dynamic> = cast row.q;
       if (q.length != 6) continue;
-      var hits:Array<Dynamic> = cast Reflect.field(row, "hits");
+      var hits:Array<Dynamic> = cast row.hits;
       for (hit in hits) {
-        var first = '${Reflect.field(hit, "first")}', second = '${Reflect.field(hit, "second")}';
+        var first = '${hit.first}', second = '${hit.second}';
         var tool = first.startsWith("tool/") ? first : second;
         var arm = first.startsWith("arm/") ? first : second;
         if (tool.indexOf("electrical-cable") < 0 || !arm.startsWith("arm/link")) continue;
         chosen = row;
         toolName = tool;
         armName = arm;
-        reportedDistance = field(hit, "distanceMm");
+        reportedDistance = value(hit.distanceMm);
         break;
       }
     }
     if (chosen == null) throw "No reported cable/link pair with a solved joint pose to audit";
-    var q:Array<Dynamic> = cast Reflect.field(chosen, "q");
+    var q:Array<Dynamic> = cast chosen.q;
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("cable-cad-audit");
     for (i in 0...6) state.setJoint("j" + (i + 1), value(q[i]));
-    var placement = frame(Reflect.field(report, "armPlacement")),
+    var placement = frame(report.armPlacement),
       wrist = AssemblyFrames.compose(placement,
         state.worldPose("toolFlange"));
     var tool = SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
@@ -173,9 +172,9 @@ class TendingElectricCollisionAudit {
     std.fs.Files.writeText(directory + "/service-cad-audit.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
-        profile: Reflect.field(chosen, "profile"),
-        station: Reflect.field(chosen, "station"),
-        side: Reflect.field(chosen, "side"),
+        profile: chosen.profile,
+        station: chosen.station,
+        side: chosen.side,
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
         pairs: serviceChecks
       }),
@@ -207,9 +206,9 @@ class TendingElectricCollisionAudit {
         calibration: calibrated,
         sourceReport: reportFile,
         sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
-        profile: Reflect.field(chosen, "profile"),
-        station: Reflect.field(chosen, "station"),
-        side: Reflect.field(chosen, "side"),
+        profile: chosen.profile,
+        station: chosen.station,
+        side: chosen.side,
         tool: toolName,
         arm: armName,
         reportedMeshHullDistanceMm: reportedDistance,

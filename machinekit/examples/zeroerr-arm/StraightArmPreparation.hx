@@ -19,6 +19,11 @@ class StraightArmPreparation {
     };
     var record:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(result.preparationPath).unwrap());
+    var filesObj = materia.project.CanonicalJson.toJsonValue(record.files).asObject();
+    var layoutSha = filesObj == null ? null : switch filesObj.field("layout.json") {
+      case Text(text): text;
+      default: null;
+    };
     if ('${record.inputs.configSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes
       .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()
@@ -29,8 +34,7 @@ class StraightArmPreparation {
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/prepare-straight.py").unwrap())).toHex()
       || '${record.inputs.baselineLayoutSha256}'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/revised-layout.json").unwrap())).toHex() || '${Reflect.field(record.files,
-      "layout.json")}'
+      + "/revised-layout.json").unwrap())).toHex() || '$layoutSha'
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(result.layoutPath).unwrap())).toHex())
       throw "Straight variant is stale or changed; rerun prepare-straight.py";
     return result;

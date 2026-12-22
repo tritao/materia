@@ -35,8 +35,8 @@ class SheetRouterFabrication {
         if (!groups.exists(m.profile)) groups.set(m.profile,
           {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0});
         var g = groups.get(m.profile);
-        Reflect.setField(g, "quantity", (cast Reflect.field(g, "quantity"):Int) + 1);
-        Reflect.setField(g, "totalLength", (cast Reflect.field(g, "totalLength"):Float) + (cast m.stockLengthMm:Float));
+        g.quantity += 1;
+        g.totalLength += (cast m.stockLengthMm:Float);
       }
       var feet = [for (side in 0...2) for (station in 0...4) {
         id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,

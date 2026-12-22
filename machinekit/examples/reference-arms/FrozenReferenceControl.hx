@@ -41,10 +41,17 @@ class FrozenReferenceControl {
         == std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(build + "/timed-paths.json").unwrap())).toHex(),
         "Changed timed trajectory");
-      for (name in Reflect.fields(approved.inputs)) check(Reflect.field(approved.inputs,
-        name) == std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
-        "Changed approved dynamics/curve dependency: " + name);
+      var inputsObj = materia.project.CanonicalJson.toJsonValue(approved.inputs).asObject();
+      if (inputsObj != null) for (entry in inputsObj) {
+        var name = entry.name;
+        var expected = switch entry.value {
+          case Text(text): text;
+          default: null;
+        };
+        check(expected == std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
+          "Changed approved dynamics/curve dependency: " + name);
+      }
       var runs:Array<Dynamic> = approved.runs, feedbacks:Array<Dynamic> = [], total = 0;
       for (run in runs) {
         stub = new ERobDriveStub();

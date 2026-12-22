@@ -67,12 +67,20 @@ private class RegisteredRouteSpace implements motionkit.planner.PlannerSpace {
 class CellRegistration {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
   public static function readFrame(raw:Dynamic):AssemblyFrame {
-    function n(key:String):Float {
-      var value = Float.parse('${Reflect.field(raw, key)}'.trim()).unwrapOr(Float.NaN);
+    function n(key:String, entry:Dynamic):Float {
+      var value = Float.parse('$entry'.trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(value)) throw "Nonfinite registration frame " + key;
       return value;
     }
-    return {x: n("x"), y: n("y"), z: n("z"), qx: n("qx"), qy: n("qy"), qz: n("qz"), qw: n("qw")};
+    return {
+      x: n("x", raw.x),
+      y: n("y", raw.y),
+      z: n("z", raw.z),
+      qx: n("qx", raw.qx),
+      qy: n("qy", raw.qy),
+      qz: n("qz", raw.qz),
+      qw: n("qw", raw.qw)
+    };
   }
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();

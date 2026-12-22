@@ -97,8 +97,8 @@ class ProfileRecipeChecks {
       "A revised section keeps its declared number and changes its fingerprint and geometry key");
     check(DocumentCodec.parseJson(drawing.sectionText()).section_id == drawing.sectionId,
       "Declared section identity survives section serialization");
-    var missingId:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
-    Reflect.deleteField(missingId, "section_id");
+    var missingId = materia.casting.CastingRecordCodec.withoutField(DocumentCodec.parseJson(drawing.sectionText()),
+      "section_id");
     check(rejected(() -> new DrawingExtrusionProfile(missingId)), "Missing section identity is rejected");
     var invalidId:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
     invalidId.section_id = "invalid id";

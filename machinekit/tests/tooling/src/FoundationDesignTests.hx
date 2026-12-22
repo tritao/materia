@@ -534,13 +534,13 @@ class FoundationDesignTests {
       }
     }
     if (std.process.Environment.arguments().indexOf("--write-baseline-current") >= 0) {
-      Reflect.setField(baseline, "currentDesign", currentRows);
-      Reflect.setField(baseline,
+      var updated = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec.withField(baseline,
+        "currentDesign", currentRows),
         "currentDesignBasis",
         "Exact native volumes; box-only sections are Unsupported for non-box socket recesses and embedded anchor hardware, never approximated.");
       std.fs.Files.writeText(root
         + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(baseline), "  ") + "\n").unwrap();
+        std.json.Json.print(updated, "  ") + "\n").unwrap();
     }
     println("FoundationDesignTests: " + assertions + " assertions passed");
   }

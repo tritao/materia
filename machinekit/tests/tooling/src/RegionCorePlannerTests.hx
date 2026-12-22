@@ -88,15 +88,15 @@ class RegionCorePlannerTests {
       FabricationTests.spec(),
       null,
       process));
-    var castability:Dynamic = cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
-    check(castability != null && (cast Reflect.field(castability, "proposals"):Array<Dynamic>).length > 0,
+    var castability = materia.casting.CastingRecordCodec
+      .parseJsonValue(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
+    check(materia.casting.CastingRecordCodec.array(castability, "proposals").length > 0,
       "native process export retains the real castability report without orthogonal section support");
-    check(Reflect.field(castability, "sourceFingerprint") == process.sourceFingerprint && Reflect.field(castability,
-      "processFingerprint") == process.processFingerprint,
+    check(materia.casting.CastingRecordCodec.string(castability, "sourceFingerprint") == process.sourceFingerprint
+      && materia.casting.CastingRecordCodec.string(castability, "processFingerprint") == process.processFingerprint,
       "exported castability remains bound to its actual source and process");
-    check(Reflect.field(castability, "minimumOpposingFaceSpanMm") == null && Reflect.field(castability,
-      "maximumDiameterUpperMm") == null,
+    check(materia.casting.CastingRecordCodec.optionalNumber(castability, "minimumOpposingFaceSpanMm") == null
+      && materia.casting.CastingRecordCodec.optionalNumber(castability, "maximumDiameterUpperMm") == null,
       "exported unsupported section measurements remain null");
     var originalFingerprint = process.processFingerprint;
     process.processFingerprint = "stale";

@@ -185,19 +185,21 @@ class LevelingFootCodec {
     for (v in values) if (!Math.isFinite(v) || v <= 0) throw "Foot dimensions must be finite and positive";
   }
   static function fields(p:Dynamic, names:Array<String>):Void {
-    if (p == null || !Reflect.isObject(p) || (p is Array) || (p is String)) throw "Foot record must be an object";
-    var actual = Reflect.fields(p);
-    if (actual.length != names.length) throw "Unexpected leveling-foot fields";
-    for (n in names) if (!Reflect.hasField(p, n)) throw 'Missing leveling-foot field $n';
+    var obj = materia.casting.CastingRecordCodec.asObject(p);
+    if (obj == null) throw "Foot record must be an object";
+    if (obj.length != names.length) throw "Unexpected leveling-foot fields";
+    for (n in names) if (!obj.has(n)) throw 'Missing leveling-foot field $n';
   }
   static function token(p:Dynamic, key:String):String {
-    var value:Dynamic = Reflect.field(p, key);
-    if (!(value is String)) throw 'Foot $key must be a token';
+    var obj = materia.casting.CastingRecordCodec.asObject(p);
+    var value = obj == null ? null : obj.string(key);
+    if (value == null) throw 'Foot $key must be a token';
     return value;
   }
   static function number(p:Dynamic, key:String):Float {
-    var value:Dynamic = Reflect.field(p, key);
-    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(value)) throw 'Foot $key must be a finite number';
+    var obj = materia.casting.CastingRecordCodec.asObject(p);
+    var value = obj == null ? null : obj.number(key);
+    if (value == null || !Math.isFinite(value)) throw 'Foot $key must be a finite number';
     return value;
   }
 }

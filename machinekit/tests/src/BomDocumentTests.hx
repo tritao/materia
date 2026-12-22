@@ -33,7 +33,8 @@ private class BomIncludedPart extends MachineComponent {
 
 class BomDocumentTests {
   static function expectFields(value:Dynamic, expected:Array<String>, label:String):Void {
-    var actual = Reflect.fields(value);
+    var obj = materia.casting.CastingRecordCodec.asObject(value);
+    var actual = obj == null ? [] : [for (entry in obj) entry.name];
     std.Comparison.sort(actual);
     std.Comparison.sort(expected);
     if (actual.join(",") != expected.join(",")) throw 'BOM v1 $label fields changed';

@@ -7,8 +7,14 @@ import cadkit.modeling.Vector;
  * not a claim that an approved detailed mount exists. Frozen CAD is untouched. */
 class RouterMountClearanceTests {
   static function blank(b:Dynamic):Part {
-    var raw = Part.box(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ);
-    var result = raw.translated(new Vector((b.maxX + b.minX) / 2, (b.maxY + b.minY) / 2, (b.maxZ + b.minZ) / 2));
+    var minX = materia.casting.CastingRecordCodec.number(b, "minX");
+    var maxX = materia.casting.CastingRecordCodec.number(b, "maxX");
+    var minY = materia.casting.CastingRecordCodec.number(b, "minY");
+    var maxY = materia.casting.CastingRecordCodec.number(b, "maxY");
+    var minZ = materia.casting.CastingRecordCodec.number(b, "minZ");
+    var maxZ = materia.casting.CastingRecordCodec.number(b, "maxZ");
+    var raw = Part.box(maxX - minX, maxY - minY, maxZ - minZ);
+    var result = raw.translated(new Vector((maxX + minX) / 2, (maxY + minY) / 2, (maxZ + minZ) / 2));
     raw.close();
     return result;
   }
@@ -28,7 +34,8 @@ class RouterMountClearanceTests {
         for (flag in flags) {
           var key = flag.side + "/" + flag.candidate;
           if (!candidates.exists(key)) candidates.set(key,
-            blank(Reflect.field(Reflect.field(bed.candidateBoxes, flag.side), flag.candidate)));
+            blank(materia.casting.CastingRecordCodec.field(materia.casting.CastingRecordCodec.field(bed.candidateBoxes,
+            flag.side), flag.candidate)));
           if (!members.exists(flag.existingMember)) {
             var body = router.component(flag.existingMember).geometry();
             if (!body.valid()) throw 'Invalid existing solid ${flag.existingMember}';

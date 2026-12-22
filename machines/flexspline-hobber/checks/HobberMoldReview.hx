@@ -99,7 +99,7 @@ class HobberMoldReview {
     if (coreRecords.length != planned.cores.length) throw 'Every EPS unit needs a shop support record';
     for (index in 0...coreRecords.length) {
       var record = coreRecords[index], manual = planned.cores[index].support.breakoutAfterLift;
-      if (manual == Reflect.hasField(record,
+      if (manual == materia.casting.CastingRecordCodec.has(record,
         'withdrawal')) throw 'EPS shop removal must match its checked/manual route: ' + record.coreId;
     }
   }

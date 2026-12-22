@@ -9,11 +9,7 @@ import robotkit.runtime.*;
 import robotkit.simulation.*;
 import spatialkit.Quat;
 import spatialkit.Transform3;
-import std.Int64;
 import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
 
 /** Physical bilateral-contact, release and stop/hold checks in MuJoCo, without CAD or a mission stub. */
 class TendingElectricGripperPhysicsChecks {
@@ -211,27 +207,12 @@ class TendingElectricGripperPhysicsChecks {
         scope: "Parallel-jaw physics contract; simplified pads, simulation force/friction assumptions"
       };
       std.fs.Files.writeText("build/electric-gripper-physics-checks.json",
-        Json.print(toJsonValue(result), "  ")).unwrap();
+        Json.print(materia.project.CanonicalJson.toJsonValue(result), "  ")).unwrap();
       println(materia.project.CanonicalJson.write(result));
       harness.dispose();
     } catch (error:Dynamic) {
       harness.dispose();
       throw error;
     }
-  }
-
-  static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) {
-      var n:Float = cast value;
-      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
-    }
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 }

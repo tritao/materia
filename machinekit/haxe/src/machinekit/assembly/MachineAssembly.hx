@@ -538,7 +538,7 @@ typedef MachineAssemblyMassProperties = {
         for (cylinder in drives.cylinders) if (cylinder.joint
           == jointId) throw 'Passive assembly joint "$jointId" cannot have a cylinder';
         joint.passive = true;
-      } else Reflect.deleteField(joint, "passive");
+      } else joint.passive = null;
       changed();
       return;
     }

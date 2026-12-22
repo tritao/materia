@@ -191,9 +191,21 @@ class SheetRouterSizing {
       demand: LinearDriveSizing.demand(input, ServoMotor.model("GENERIC-HV-SERVO-400W").rating)
     });
     if (axis == "x") {
-      var original:LinearDriveInput = cast Reflect.copy(input);
-      original.metresPerRadian = radius / 5;
-      original.rotaryInertiaKgM2 = rotating / 25 + reducer.n("inputInertia");
+      var original:LinearDriveInput = {
+        massKg: input.massKg,
+        motors: input.motors,
+        metresPerRadian: radius / 5,
+        efficiency: input.efficiency,
+        rotaryInertiaKgM2: rotating / 25 + reducer.n("inputInertia"),
+        acceleration: input.acceleration,
+        velocity: input.velocity,
+        strokeM: input.strokeM,
+        cuttingForceN: input.cuttingForceN,
+        dragForceN: input.dragForceN,
+        gravityForceN: input.gravityForceN,
+        rotaryDragNm: input.rotaryDragNm,
+        reserve: input.reserve
+      };
       alternatives.push({
         selection: "original 400 W X at 5:1",
         demand: LinearDriveSizing.demand(original, ServoMotor.model("GENERIC-HV-SERVO-400W").rating)

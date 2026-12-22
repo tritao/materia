@@ -424,8 +424,36 @@ class AssemblyPreview {
   }
 
   static function copyPart(value:SceneArtifactPart):SceneArtifactPart {
-    var copy = Reflect.copy(value);
-    return copy == null ? value : copy;
+    var copy:SceneArtifactPart = {
+      id: value.id,
+      name: value.name,
+      red: value.red,
+      green: value.green,
+      blue: value.blue,
+      vertexCount: value.vertexCount,
+      indexCount: value.indexCount,
+      vertices: value.vertices,
+      normals: value.normals,
+      indices: value.indices,
+      faceRanges: value.faceRanges
+    };
+    if (value.closed != null) copy.closed = value.closed;
+    if (value.appearance != null) copy.appearance = value.appearance;
+    if (value.materialId != null) copy.materialId = value.materialId;
+    if (value.materialDensity != null) copy.materialDensity = value.materialDensity;
+    if (value.materialSpec != null) copy.materialSpec = value.materialSpec;
+    if (value.volume != null) copy.volume = value.volume;
+    if (value.centerOfMass != null) copy.centerOfMass = value.centerOfMass;
+    if (value.inertia != null) copy.inertia = value.inertia;
+    if (value.physicalMassKg != null) copy.physicalMassKg = value.physicalMassKg;
+    if (value.physicalMassDeclared != null) copy.physicalMassDeclared = value.physicalMassDeclared;
+    if (value.physicalInertiaKgM2 != null) copy.physicalInertiaKgM2 = value.physicalInertiaKgM2;
+    if (value.edgeSegments != null) copy.edgeSegments = value.edgeSegments;
+    if (value.edgeIds != null) copy.edgeIds = value.edgeIds;
+    if (value.faceDescriptors != null) copy.faceDescriptors = value.faceDescriptors;
+    if (value.threads != null) copy.threads = value.threads;
+    if (value.details != null) copy.details = value.details;
+    return copy;
   }
 
   static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =

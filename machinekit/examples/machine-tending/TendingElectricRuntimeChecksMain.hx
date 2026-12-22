@@ -1,45 +1,13 @@
-import std.Int64;
 import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
 
 /** Headless driver-contract check; reads the electric review's bound profiles. */
 class TendingElectricRuntimeChecksMain {
-  static function fromJson(value:JsonValue):Dynamic return switch value {
-    case Null: null;
-    case Bool(b): b;
-    case Integer(v): v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
-    case Number(v): v;
-    case Text(s): s;
-    case List(items): [for (item in items) fromJson(item)];
-    case Object(obj):
-      var result:Dynamic = {};
-      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
-      result;
-  };
-
-  static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) {
-      var n:Float = cast value;
-      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
-    }
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
-  }
-
   public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(args:Array<String>):Void {
     var file = args[0],
       text = std.fs.Files.readText(file).unwrap(),
-      report:Dynamic = fromJson(Json.parse(text).unwrap());
+      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     var sources:Array<Dynamic> = cast report.sources;
     for (source in sources)
       if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
@@ -59,8 +27,7 @@ class TendingElectricRuntimeChecksMain {
       if ('${profile.caseReference}'.startsWith("vise-load/")) {
         if (profile.seating.datum != "supported-load" || profile.seating.requireSupportLoad != true || profile.clamping
           == null || profile.clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
-        if (Reflect.hasField(report,
-          "placementStrategy") && report.placementStrategy == "clearance-first and guarded locating") {
+        if (report.placementStrategy == "clearance-first and guarded locating") {
           if (profile.seating.orientationConstraint != "support-normal" || profile.clamping.orientationConstraint
             != "full-pose") throw "Vise support level and final jaw orientation must remain separate checks";
           if (profile.locating == null || profile.locating.limits.commandCorridorClear != true
@@ -104,21 +71,29 @@ class TendingElectricRuntimeChecksMain {
       if (outgoing[0].stockOwner == "tool" && (outgoing[0].kind != "guardedJointEdge"
         || outgoing[0].separating != true)) throw "Pickup must separate from its support under contact supervision";
     }
-    var checks = TendingElectricRuntimeChecks.run(profiles);
-    Reflect.setField(checks, "supportSearchProfiles", supportProfiles);
-    Reflect.setField(checks, "locatingChecks", TendingContactSearchAction.checks());
-    Reflect.setField(checks, "stockDatumChecks", TendingStockDatum.checks());
-    Reflect.setField(checks, "seatingConstraintChecks", TendingSeatPolicy.checks());
+    var base = TendingElectricRuntimeChecks.run(profiles);
+    var checks = {
+      passed: base.passed,
+      roundTrips: base.roundTrips,
+      edgesChecked: base.edgesChecked,
+      preReleaseSupportLoadOptional: base.preReleaseSupportLoadOptional,
+      latchedFaultChecks: base.latchedFaultChecks,
+      scope: base.scope,
+      supportSearchProfiles: supportProfiles,
+      locatingChecks: TendingContactSearchAction.checks(),
+      stockDatumChecks: TendingStockDatum.checks(),
+      seatingConstraintChecks: TendingSeatPolicy.checks()
+    };
     std.fs.Files.writeText(({var _p = std.fs.Path.of(file).parent();
     _p == null ? "" : _p.toString();
     }) + "/electric-runtime-checks.json",
-      Json.print(toJsonValue({
+      Json.print(materia.project.CanonicalJson.toJsonValue({
         checks: checks,
         reviewSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
         hardwareReady: false,
         physicsPlayback: false
       }),
       "  ")).unwrap();
-    println(Json.print(toJsonValue(checks)));
+    println(Json.print(materia.project.CanonicalJson.toJsonValue(checks)));
   }
 }

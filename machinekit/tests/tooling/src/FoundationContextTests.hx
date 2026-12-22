@@ -161,8 +161,10 @@ class FoundationContextTests {
       case Axis(_, _, _):
     }
     rejects(() -> ToolingCodec.copyInput(altered), "Interface context differs from source requirement or pose");
-    var missing:Dynamic = cadkit.parametric.DocumentCodec.parseJson(encoded);
-    Reflect.deleteField(missing.input, "datumScheme");
+    var parsed = materia.casting.CastingRecordCodec.parseJsonValue(encoded);
+    var missing = materia.casting.CastingRecordCodec.withField(parsed, "input",
+      materia.casting.CastingRecordCodec.withoutField(materia.casting.CastingRecordCodec.field(parsed, "input"),
+      "datumScheme"));
     rejects(() -> ToolingCodec.decodeInput(materia.project.CanonicalJson.write(missing)),
       "Missing input field: datumScheme");
     var budgeted = ToolingCodec.copyInput(input);

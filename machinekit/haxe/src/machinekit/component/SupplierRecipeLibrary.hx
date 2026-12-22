@@ -27,11 +27,13 @@ class SupplierRecipeLibrary {
     var required:Array<String> = entry.required_inputs;
     if (requested != null) for (name in requested.names()) if (required.indexOf(name)
       < 0) throw 'Cannot override supplier-bound parameter "$name"';
-    for (name in Reflect.fields(entry.values)) {
+    var valuesObj = materia.project.CanonicalJson.toJsonValue(entry.values).asObject();
+    if (valuesObj != null) for (binding in valuesObj) {
+      var name = binding.name;
       var found = false;
       for (parameter in type.parameters()) if (parameter.name == name) {
         found = true;
-        var raw:Dynamic = Reflect.field(entry.values, name);
+        var raw:Dynamic = cadkit.parametric.DocumentCodec.fromJson(binding.value);
         switch parameter.type {
           case Scalar, Length, Angle:
             if (!(raw is Float) && !(raw is Int)) throw 'Invalid numeric binding "$name"';

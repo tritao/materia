@@ -27,7 +27,7 @@ class HgReferenceAudit {
           var mid = s.pointAt(0.5);
           segments.push(s.arc ? [s.x0, s.y0, s.x1, s.y1, mid.x, mid.y] : [s.x0, s.y0, s.x1, s.y1]);
         }
-        Reflect.setField(row, "section", segments);
+        row.section = segments;
         region.close();
       }
       rows.push(row);

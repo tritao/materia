@@ -72,8 +72,8 @@ class TendingElectricCycleSimulation {
       90,
       null,
       null,
-      !Reflect.hasField(row.guardLimits.approach,
-      "requireContactAtArrival") || row.guardLimits.approach.requireContactAtArrival == true);
+      row.guardLimits.approach.requireContactAtArrival == null
+      || row.guardLimits.approach.requireContactAtArrival == true);
     action.observe(0.01,
       0,
       inject ? ["unexpected robot/fixture"] : separating ? [expected[0]] : [],

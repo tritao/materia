@@ -41,23 +41,38 @@ class OperatorProfileCodec {
   }
 
   public static function fromRecord(value:Dynamic):OperatorProfile {
-    var version:Dynamic = value == null ? null : Reflect.field(value, "schemaVersion");
-    if (!(version is Int)
-      || version != OperatorProfile.CURRENT_VERSION) throw "Unsupported OperatorProfile schema version";
-    for (key in Reflect.fields(value)) if (!FIELDS.contains(key)) throw 'Invalid OperatorProfile field $key';
+    var record = materia.casting.CastingRecordCodec.asObject(value);
+    var version = record == null ? null : record.field("schemaVersion");
+    var validVersion = version != null && switch version {
+      case Integer(v):
+        v == OperatorProfile.CURRENT_VERSION;
+      case Number(v):
+        v == OperatorProfile.CURRENT_VERSION;
+      default:
+        false;
+    };
+    if (!validVersion) throw "Unsupported OperatorProfile schema version";
+    if (record == null) throw "Unsupported OperatorProfile schema version";
+    for (entry in record) if (!FIELDS.contains(entry.name)) throw 'Invalid OperatorProfile field ${entry.name}';
     var pendant:Array<Null<String>> = [];
-    for (item in list(value, "pendantAxes")) {
-      if (item != null && !(item is String)) throw "Invalid OperatorProfile pendant axis";
-      pendant.push(item);
+    for (item in list(record, "pendantAxes")) {
+      switch item {
+        case Null:
+          pendant.push(null);
+        case Text(s):
+          pendant.push(s);
+        default:
+          throw "Invalid OperatorProfile pendant axis";
+      }
     }
-    return new OperatorProfile(text(value, "name"),
-      [for (a in list(value, "axes")) new OperatorAxis(text(a, "id"), text(a, "label"))],
+    return new OperatorProfile(text(record, "name"),
+      [for (a in list(record, "axes")) new OperatorAxis(text(a, "id"), text(a, "label"))],
       pendant,
-      [for (k in list(value, "keys")) new OperatorKey(readAction(text2(k, "action")), text2(k, "label"))],
-      [for (m in list(value, "modes")) readMode(name(m))],
-      flag(value, "hasSpindle"),
-      flag(value, "hasDoor"),
-      [for (r in list(value, "jogRules")) new JogRule(text(r, "axis"),
+      [for (k in list(record, "keys")) new OperatorKey(readAction(text2(k, "action")), text2(k, "label"))],
+      [for (m in list(record, "modes")) readMode(name(m))],
+      flag(record, "hasSpindle"),
+      flag(record, "hasDoor"),
+      [for (r in list(record, "jogRules")) new JogRule(text(r, "axis"),
       readCondition(text(r, "blockedWhen")),
       text(r, "reason"))]);
   }
@@ -133,38 +148,45 @@ class OperatorProfileCodec {
       throw "Invalid OperatorProfile mode";
   };
 
-  static function name(value:Dynamic):String {
-    if (!(value is String)) throw "Invalid OperatorProfile name";
-    return value;
+  static function name(value:std.json.JsonValue):String {
+    var text = materia.casting.CastingRecordCodec.asString(value);
+    if (text == null) throw "Invalid OperatorProfile name";
+    return text;
   }
-  static function required(value:Dynamic, name:String):Dynamic {
-    if (value == null || !Reflect.hasField(value, name)) throw 'Missing OperatorProfile field $name';
-    return Reflect.field(value, name);
+  static function required(value:Dynamic, name:String):std.json.JsonValue {
+    var obj = materia.casting.CastingRecordCodec.asObject(value);
+    if (obj == null || !obj.has(name)) throw 'Missing OperatorProfile field $name';
+    var field = obj.field(name);
+    return field == null ? std.json.JsonValue.Null : field;
   }
-  static function list(value:Dynamic, name:String):Array<Dynamic> {
-    var result:Dynamic = required(value, name);
-    if (!(result is Array)) throw 'Invalid OperatorProfile field $name';
-    return result;
+  static function list(value:Dynamic, name:String):Array<std.json.JsonValue> {
+    var result = required(value, name);
+    return switch result {
+      case List(items):
+        items;
+      default:
+        throw 'Invalid OperatorProfile field $name';
+    };
   }
   static function text(value:Dynamic, name:String):String {
-    var result:Dynamic = required(value, name);
-    if (!(result is String) || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
+    var result = materia.casting.CastingRecordCodec.asString(required(value, name));
+    if (result == null || result.trim().length == 0) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   /** Like `text` but allows the empty string, which an unused key's label is. */
   static function text2(value:Dynamic, name:String):String {
-    var result:Dynamic = required(value, name);
-    if (!(result is String)) throw 'Invalid OperatorProfile field $name';
+    var result = materia.casting.CastingRecordCodec.asString(required(value, name));
+    if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function number(value:Dynamic, name:String):Float {
-    var result:Dynamic = required(value, name);
-    if (!(result is Int) && !(result is Float)) throw 'Invalid OperatorProfile field $name';
+    var result = materia.casting.CastingRecordCodec.asNumber(required(value, name));
+    if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }
   static function flag(value:Dynamic, name:String):Bool {
-    var result:Dynamic = required(value, name);
-    if (!(result is Bool)) throw 'Invalid OperatorProfile field $name';
+    var result = materia.casting.CastingRecordCodec.asBool(required(value, name));
+    if (result == null) throw 'Invalid OperatorProfile field $name';
     return result;
   }
 }

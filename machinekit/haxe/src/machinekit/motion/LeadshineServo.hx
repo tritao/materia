@@ -103,10 +103,36 @@ class LeadshineServo extends ServoMotor {
       }
       for (row in LeadshineServoLargeCatalog.rows()) rows.push(row);
       // Exact page variant; keep the older PDF row and saved designation intact.
-      var pageVariant:LeadshineServoSpec = cast Reflect.copy(rows.filter(r -> r.designation
-        == "ELM2L-1500LA100FT-H")[0]);
-      pageVariant.designation = "ELM2L-1500LA100FT-H MS1AE";
-      pageVariant.voltage = 400;
+      var base = rows.filter(r -> r.designation == "ELM2L-1500LA100FT-H")[0];
+      var pageVariant:LeadshineServoSpec = {
+        designation: "ELM2L-1500LA100FT-H MS1AE",
+        series: base.series,
+        brake: base.brake,
+        watts: base.watts,
+        voltage: 400,
+        ratedRpm: base.ratedRpm,
+        maxRpm: base.maxRpm,
+        face: base.face,
+        bodyLength: base.bodyLength,
+        shaftDiameter: base.shaftDiameter,
+        shaftLength: base.shaftLength,
+        boltCircle: base.boltCircle,
+        holeDiameter: base.holeDiameter,
+        flangeThickness: base.flangeThickness,
+        pilotDiameter: base.pilotDiameter,
+        pilotHeight: base.pilotHeight,
+        connectorHeight: base.connectorHeight,
+        keyLength: base.keyLength,
+        keyWidth: base.keyWidth,
+        keyHeight: base.keyHeight,
+        keyFloor: base.keyFloor,
+        ratedTorque: base.ratedTorque,
+        peakTorque: base.peakTorque,
+        ratedCurrent: base.ratedCurrent,
+        peakCurrent: base.peakCurrent,
+        rotorInertia: base.rotorInertia,
+        mass: base.mass
+      };
       pageVariant.ratedCurrent = 4.5;
       pageVariant.peakCurrent = 13.5;
       rows.push(pageVariant);

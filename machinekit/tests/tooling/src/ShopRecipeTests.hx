@@ -7,12 +7,16 @@ class ShopRecipeTests {
   static function same(actual:Dynamic, expected:Dynamic, label:String):Void {
     assertions++;
     if (ToolingCodec.canonical(actual) != ToolingCodec.canonical(expected)) {
-      for (key in Reflect.fields(expected)) if (ToolingCodec.canonical(Reflect.field(actual,
-        key)) != ToolingCodec.canonical(Reflect.field(expected,
-        key))) throw "Shop extraction changed " + label + "." + key + ": "
-        + ToolingCodec.canonical(Reflect.field(actual,
-        key)) + " expected " + ToolingCodec.canonical(Reflect.field(expected,
-        key));
+      var expectedObj = materia.casting.CastingRecordCodec.asObject(expected);
+      if (expectedObj != null) {
+        for (entry in expectedObj) {
+          var key = entry.name;
+          var actualValue = materia.casting.CastingRecordCodec.rawField(actual, key);
+          if (ToolingCodec.canonical(actualValue) != ToolingCodec.canonical(entry.value))
+            throw "Shop extraction changed " + label + "." + key + ": "
+              + ToolingCodec.canonical(actualValue) + " expected " + ToolingCodec.canonical(entry.value);
+        }
+      }
       throw "Shop extraction changed "
         + label + ": " + ToolingCodec.canonical(actual) + " expected " + ToolingCodec.canonical(expected);
     }
@@ -24,7 +28,7 @@ class ShopRecipeTests {
     var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
-      var expected:Dynamic = Reflect.field(reference, name + "Recipe");
+      var expected:Dynamic = name == "base" ? reference.baseRecipe : reference.columnRecipe;
       var recipe = CastingShopRecipe.tooling(expected.id);
       // These allocation/axis choices belong to the casting, rather than the shop.
       var rules:Array<Dynamic> = expected.featureRules;
@@ -57,16 +61,22 @@ class ShopRecipeTests {
       panel;
     }];
     var settings = CastingShopRecipe.cam(panels);
-    for (key in Reflect.fields(expectedCam)) {
+    var expectedCamObj = materia.casting.CastingRecordCodec.asObject(expectedCam);
+    var settingsObj = materia.casting.CastingRecordCodec.asObject(settings);
+    if (expectedCamObj != null) for (entry in expectedCamObj) {
+      var key = entry.name;
       if (key == "lengthUnit"
         || key == "speedUnit" || key == "studyOnly" || key == "tools" || key == "travel") continue;
-      same(Reflect.field(settings, key), Reflect.field(expectedCam, key), "CAM " + key);
+      same(settingsObj == null ? null : settingsObj.field(key), entry.value, "CAM " + key);
     }
     same([for (tool in settings.tools) {
       number: tool.number, diameter: tool.diameter,
       nominalDiameter: tool.nominalDiameter, fluteLength: tool.fluteLength, stickOut: tool.stickOut, length: tool.length
     }], expectedCam.tools, "CAM tools");
-    same({lower: settings.travel.lower, upper: settings.travel.upper}, expectedCam.travel, "CAM travel");
+    same({
+      lower: {x: settings.travel.lower.x, y: settings.travel.lower.y, z: settings.travel.lower.z},
+      upper: {x: settings.travel.upper.x, y: settings.travel.upper.y, z: settings.travel.upper.z}
+    }, expectedCam.travel, "CAM travel");
     var other = CastingShopRecipe.tooling("independent-casting");
     base.panel.materialSpec = "changed only in this test";
     same(other.panel.materialSpec, "coated particleboard", "independent recipe stock");

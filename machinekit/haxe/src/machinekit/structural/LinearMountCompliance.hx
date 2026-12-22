@@ -45,8 +45,9 @@ class LinearMountCompliance implements ComponentFacet {
     var source:Array<Dynamic> = value.terms;
     for (term in source) {
       if (term == null || term.members == null || !(term.assumed is Bool)) throw "Incomplete mount compliance term";
-      for (name in ["xMPerN",
-        "yMPerN", "zMPerN"]) if (!numeric(Reflect.field(term, name))) throw "Missing mount flexibility: " + name;
+      if (!numeric(term.xMPerN)) throw "Missing mount flexibility: xMPerN";
+      if (!numeric(term.yMPerN)) throw "Missing mount flexibility: yMPerN";
+      if (!numeric(term.zMPerN)) throw "Missing mount flexibility: zMPerN";
       var ids:Array<String> = [];
       var raw:Array<Dynamic> = term.members;
       for (id in raw) {
@@ -63,8 +64,15 @@ class LinearMountCompliance implements ComponentFacet {
         assumed: term.assumed
       });
     }
-    for (name in ["x", "y", "z", "qx",
-      "qy", "qz", "qw"]) if (!numeric(Reflect.field(frame, name))) throw "Missing mount frame coordinate: " + name;
+    for (pair in [
+      {name: "x", value: frame.x},
+      {name: "y", value: frame.y},
+      {name: "z", value: frame.z},
+      {name: "qx", value: frame.qx},
+      {name: "qy", value: frame.qy},
+      {name: "qz", value: frame.qz},
+      {name: "qw", value: frame.qw}
+    ]) if (!numeric(pair.value)) throw "Missing mount frame coordinate: " + pair.name;
     return {
       schema: value.schema,
       host: value.host,

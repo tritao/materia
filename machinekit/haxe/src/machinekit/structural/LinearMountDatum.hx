@@ -78,10 +78,14 @@ class LinearMountDatum {
   public static function allowance(inputs:ReplicationLayerInputs):ReplicationAllowance {
     var missing:Array<String> = [];
     if (inputs.compoundReference.trim() == "") missing.push("compoundReference");
-    for (name in ["minimumMm", "maximumMm", "fixtureErrorMm", "cureDistortionMm"]) {
-      var value:Null<Float> = Reflect.field(inputs, name);
-      if (value == null) missing.push(name);
-      else if (!Math.isFinite(value) || value < 0) throw "Invalid replication input: " + name;
+    for (pair in [
+      {name: "minimumMm", value: inputs.minimumMm},
+      {name: "maximumMm", value: inputs.maximumMm},
+      {name: "fixtureErrorMm", value: inputs.fixtureErrorMm},
+      {name: "cureDistortionMm", value: inputs.cureDistortionMm}
+    ]) {
+      if (pair.value == null) missing.push(pair.name);
+      else if (!Math.isFinite(pair.value) || pair.value < 0) throw "Invalid replication input: " + pair.name;
     }
     if (inputs.minimumMm != null && inputs.minimumMm <= 0) throw "Replication must have a positive minimum thickness";
     if (inputs.minimumMm != null && inputs.maximumMm != null

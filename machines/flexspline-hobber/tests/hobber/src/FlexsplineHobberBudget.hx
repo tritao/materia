@@ -21,9 +21,10 @@ class FlexsplineHobberBudget {
     return rows[lo][column] + (rows[hi][column] - rows[lo][column]) * (t - rows[lo][0]) / (rows[hi][0] - rows[lo][0]);
   }
   static function measurement(m:GearMeasurement):Dynamic {
-    var values:Dynamic = {}, grades:Dynamic = {};
-    for (key in m.values.keys()) Reflect.setField(values, key, m.value(key));
-    for (key in m.grades.keys()) Reflect.setField(grades, key, m.grades.get(key));
+    var values = std.json.JsonValue.Object(std.json.JsonObject.of([for (key in m.values.keys())
+      new std.json.JsonField(key, materia.project.CanonicalJson.toJsonValue(m.value(key)))]));
+    var grades = std.json.JsonValue.Object(std.json.JsonObject.of([for (key in m.grades.keys())
+      new std.json.JsonField(key, materia.project.CanonicalJson.toJsonValue(m.grades.get(key)))]));
     return {
       values: values,
       grades: grades,
@@ -468,9 +469,10 @@ class FlexsplineHobberBudget {
       id: source.id, part: source.part, basis: source.basis
     }], runCut);
     std.fs.Files.writeText(output + "/budget.txt", budget.report()).unwrap();
-    var dominant:Dynamic = {}, interaction:Dynamic = {};
-    for (k in budget.dominant.keys()) Reflect.setField(dominant, k, budget.dominant.get(k));
-    for (k in budget.interaction.keys()) Reflect.setField(interaction, k, budget.interaction.get(k));
+    var dominant = std.json.JsonValue.Object(std.json.JsonObject.of([for (k in budget.dominant.keys())
+      new std.json.JsonField(k, materia.project.CanonicalJson.toJsonValue(budget.dominant.get(k)))]));
+    var interaction = std.json.JsonValue.Object(std.json.JsonObject.of([for (k in budget.interaction.keys())
+      new std.json.JsonField(k, materia.project.CanonicalJson.toJsonValue(budget.interaction.get(k)))]));
     var failures = [for (k in Iso1328.parameters) if (budget.combined.value(k) > Iso1328.tolerance(s, k, 6)) k];
     std.fs.Files.writeText(output + "/result.json",
       materia.project.CanonicalJson.write({

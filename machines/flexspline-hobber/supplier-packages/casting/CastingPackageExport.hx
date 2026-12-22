@@ -195,7 +195,8 @@ class CastingPackageExport {
           body: bodyJson(spec.body),
           stockMassKg: raw.massProperties().mass,
           localBounds: boxJson(lb),
-          firstPlacement: row.id
+          firstPlacement: row.id,
+          quantity: 0
         });
       }
       quantity.get(key)[0]++;
@@ -281,7 +282,7 @@ class CastingPackageExport {
     for (s in steps) {
       var count = 0;
       for (key in files.keys()) if (files.get(key) == s.step) count = quantity.get(key)[0];
-      Reflect.setField(s, "quantity", count);
+      s.quantity = count;
     }
     cadkit.Shape.compound(posed).exportStep('$dir/$kind-casting-with-inserts.step');
     cadkit.Shape.compound(posedLight).exportStep('$dir/$kind-casting-with-inserts-light.step');

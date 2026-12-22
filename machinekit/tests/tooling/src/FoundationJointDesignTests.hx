@@ -413,8 +413,9 @@ class FoundationJointDesignTests {
     check(plan.changeRequests.filter(c -> c.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition).length == 1,
       "removing the declaration restores the real source request in the mold planner");
-    var old:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.tooling.ToolingCodec.canonical(options));
-    Reflect.setField(old, "groutedJoints", new Array<Dynamic>());
+    var old = materia.casting.CastingRecordCodec
+      .withField(materia.casting.CastingRecordCodec.parseJsonValue(materia.tooling.ToolingCodec.canonical(options)),
+      "groutedJoints", new Array<Dynamic>());
     rejects(() -> materia.tooling.casting.CastingMoldPlan.MoldOptions.read(old), "Invalid mold process record");
   }
   static function headlessJack():Void {

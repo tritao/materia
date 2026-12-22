@@ -25,7 +25,7 @@ class TendingContactSearchAction {
   var holdElapsed = 0.0;
   var stable = 0;
   public function new(policy:Dynamic) {
-    expected = Reflect.hasField(policy, "expectedContacts") ? cast policy.expectedContacts : [policy.contact];
+    expected = policy.expectedContacts != null ? cast policy.expectedContacts : [policy.contact];
     travelLimit = policy.commandTravelMm;
     timeout = policy.timeoutSeconds;
     forceLimit = policy.forceLimitN;
@@ -33,7 +33,7 @@ class TendingContactSearchAction {
     speedLimit = policy.speedLimitMmPerSecond;
     totalSpeedLimit = policy.totalPointSpeedLimitMmPerSecond;
     stableRequired = policy.stableSamples;
-    restGapLimit = Reflect.hasField(policy, "restGapLimitMm") ? (cast policy.restGapLimitMm:Float) : null;
+    restGapLimit = policy.restGapLimitMm != null ? (cast policy.restGapLimitMm:Float) : null;
     if (restGapLimit != null && (!Math.isFinite(restGapLimit) || restGapLimit <= 0 || restGapLimit > 0.01
       || expected.length != 1)) throw "Touch-and-rest locating needs one stop and at most 0.01 mm observed gap";
     if (expected == null || expected.length == 0 || stableRequired < 1
@@ -203,7 +203,19 @@ class TendingContactSearchAction {
     var touch = new TendingContactSearchAction(p);
     touch.observe(0.01, 0.5, [p.contact], 0.2, 0.0001, 0.02, false, 0.03);
     if (touch.stopped || !touch.holding || touch.complete) throw "First loaded contact must request a bounded hold";
-    var support:Dynamic = Reflect.copy(p);
+    function copyPolicy():Dynamic return {
+      contact: p.contact,
+      commandTravelMm: p.commandTravelMm,
+      timeoutSeconds: p.timeoutSeconds,
+      forceLimitN: p.forceLimitN,
+      contactThresholdN: p.contactThresholdN,
+      commandSpeedMmPerSecond: p.commandSpeedMmPerSecond,
+      speedLimitMmPerSecond: p.speedLimitMmPerSecond,
+      totalPointSpeedLimitMmPerSecond: p.totalPointSpeedLimitMmPerSecond,
+      stableSamples: p.stableSamples,
+      numericalPenetrationLimitMm: p.numericalPenetrationLimitMm
+    };
+    var support:Dynamic = copyPolicy();
     support.expectedContacts = ["parallel/0", "parallel/1"];
     var multiple = new TendingContactSearchAction(support);
     for (_ in 0...10) multiple.observe(0.01, 0.5, ["parallel/1"], 0.2, 0.0001, 0, true);
@@ -228,7 +240,7 @@ class TendingContactSearchAction {
     var rejected = false;
     try contactLoad(forces, 99, [0.0, 0, 1]) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Unrelated-body force was accepted";
-    var datum:Dynamic = Reflect.copy(p);
+    var datum:Dynamic = copyPolicy();
     datum.restGapLimitMm = 0.01;
     var recoiled = new TendingContactSearchAction(datum);
     recoiled.observe(0.01, 0.5, [p.contact], 0.2, 0.0001, 0.005, false, 0.005, -0.0001);

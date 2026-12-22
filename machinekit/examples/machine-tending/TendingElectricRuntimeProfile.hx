@@ -52,7 +52,7 @@ class TendingElectricRuntimeProfile {
     if (!same(incoming[incoming.length - 1].to, outgoing[0].from) || !same(outgoing[outgoing.length - 1].to,
       transfer[0])) throw "Electric round trip does not close";
     var locating:Dynamic = null;
-    if (Reflect.hasField(row, "locating") && row.locating != null) {
+    if (row.locating != null) {
       if (row.station != "vise-load" || row.locating.commandCorridorClear != true
         || row.locating.returnCorridorClear != true || row.locating.returnPolicy
         != "reverse executed search samples") throw "Locating needs certified command and open-jaw return corridors";
@@ -64,7 +64,7 @@ class TendingElectricRuntimeProfile {
       if (!same(bound[0], incoming[incoming.length - 1].to)) throw "Locating/insertion discontinuity";
     }
     var placing:Dynamic = null;
-    if (Reflect.hasField(row.guardLimits, "beforeRelease") && row.guardLimits.beforeRelease != null) {
+    if (row.guardLimits.beforeRelease != null) {
       var policy:Dynamic = row.guardLimits.beforeRelease, t:Float = policy.entryFraction;
       if (!'${row.station}'.startsWith("outfeedTray-") || !Math.isFinite(t) || t < 0 || t >= 1
         || policy.returnCorridorClear
@@ -90,7 +90,7 @@ class TendingElectricRuntimeProfile {
       seating: row.activeStockOwner == "tool" ? row.guardLimits.afterRelease : null,
       locating: locating,
       placing: placing,
-      registration: Reflect.hasField(row.guardLimits, "beforePickup") ? row.guardLimits.beforePickup : null,
+      registration: row.guardLimits.beforePickup,
       clamping: row.station == "vise-load" ? row.guardLimits.afterClamp : null,
       doorPolicy: '${row.station}'.startsWith("vise-") ? "confirmed open" : "confirmed closed",
       park: transfer[0].copy(),
@@ -100,8 +100,7 @@ class TendingElectricRuntimeProfile {
     };
   }
   public static function ordinaryWaypoints(profile:Dynamic):Array<Array<Float>> {
-    if (Reflect.hasField(profile, "registration")
-      && profile.registration != null) throw "Observed grasp registration cannot enter ordinary waypoint playback";
+    if (profile.registration != null) throw "Observed grasp registration cannot enter ordinary waypoint playback";
     if (profile.seating != null) throw "Electric placement needs post-release support feedback";
     var edges:Array<Dynamic> = cast profile.incoming;
     for (edge in edges) if (edge.kind

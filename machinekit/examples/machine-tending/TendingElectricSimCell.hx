@@ -297,13 +297,13 @@ class TendingElectricSimCell {
   public function route(profile:Dynamic, withdrawal:Bool, slot:Int):Void {
     if (!withdrawal) prepare(sideOf(profile));
     driver.activeStock = cast stock.get(slot);
-    if (withdrawal && Reflect.hasField(profile, "registration") && profile.registration != null) {
+    if (withdrawal && profile.registration != null) {
       if (!registeredStarts.exists(profile.caseReference)) throw "Vise extraction requires its registered grasp";
       registeredStarts.remove(profile.caseReference);
       extractRegistered(profile, slot);
       return;
     }
-    var hasPlacement = Reflect.hasField(profile, "placing") && profile.placing != null;
+    var hasPlacement = profile.placing != null;
     var placing = !withdrawal && hasPlacement;
     var edges:Array<Dynamic> = cast(placing ? profile.placing.incoming : withdrawal
       && hasPlacement ? profile.placing.outgoing : withdrawal ? profile.outgoing : profile.incoming);
@@ -582,8 +582,7 @@ class TendingElectricSimCell {
       observations:Array<Dynamic>,
       returnSamples:Array<Array<Float>>):Void {
     var action = new TendingContactSearchAction(policy), object:SimObject = cast stock.get(slot);
-    var expected:Array<String> = Reflect.hasField(policy,
-      "expectedContacts") ? cast policy.expectedContacts : [policy.contact];
+    var expected:Array<String> = policy.expectedContacts != null ? cast policy.expectedContacts : [policy.contact];
     if (!driver.carryingObject(object) || !TendingElectricRuntimeProfile.same(driver.joints(),
       samples[0], 0.00001)) throw "Contact search requires the confirmed grasp at its clearance endpoint";
     var start = wristFrame(), index = 1, held = false, edgeStarted = false;
@@ -594,7 +593,7 @@ class TendingElectricSimCell {
     var commandSpeed:Float = policy.commandSpeedMmPerSecond;
     if (!Math.isFinite(commandSpeed) || commandSpeed <= 0
       || commandSpeed > policy.speedLimitMmPerSecond * 0.25) throw "Contact search command lacks measured-speed margin";
-    var stepTravel:Float = Reflect.hasField(policy, "sampleTravelMm") ? policy.sampleTravelMm : 0.05;
+    var stepTravel:Float = policy.sampleTravelMm != null ? policy.sampleTravelMm : 0.05;
     if (!Math.isFinite(stepTravel) || stepTravel <= 0) throw "Contact search requires a bounded sample distance";
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
     var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
@@ -687,7 +686,7 @@ class TendingElectricSimCell {
         * axis.x + (body.pose.y - stockStart.y) * axis.y + (body.pose.z - stockStart.z) * axis.z) * 1000;
       if (Math.max(pointSpeed, cast observed.speedMmPerSecond) > 0.001) rest = false;
       var gap:Null<Float> = null;
-      if (Reflect.hasField(policy, "restGapLimitMm") && (held || force >= policy.contactThresholdN)) {
+      if (policy.restGapLimitMm != null && (held || force >= policy.contactThresholdN)) {
         if (expected.length != 1
           || !fixtures.exists(expected[0])) throw "Touch-and-rest locating needs its physical stop";
         gap = TendingGraspRegistration.observedGapMm(harness.simulation, object, cast fixtures.get(expected[0]));
@@ -986,11 +985,11 @@ class TendingElectricSimCell {
     var object:SimObject = cast stock.get(slot), datum = policy == null ? "seat" : '${policy.datum}';
     var target = seatingTarget(station, slot, datum);
     var orientation = TendingSeatOrientation.FullPose;
-    if (policy != null && Reflect.hasField(policy,
-      "orientationConstraint")) orientation = TendingSeatPolicy.parseOrientation(policy.orientationConstraint);
+    if (policy != null && policy.orientationConstraint != null)
+      orientation = TendingSeatPolicy.parseOrientation(policy.orientationConstraint);
     var requireSupport = true;
-    if (policy != null && Reflect.hasField(policy,
-      "requireSupportLoad")) requireSupport = policy.requireSupportLoad == true;
+    if (policy != null && policy.requireSupportLoad != null)
+      requireSupport = policy.requireSupportLoad == true;
     if (driver.carryingObject(object)) throw "Support confirmation requires a confirmed release";
     var expected:Array<String> = [];
     if (station == "vise") expected = ["mill/mill/vise/parallel0", "mill/mill/vise/parallel1"];

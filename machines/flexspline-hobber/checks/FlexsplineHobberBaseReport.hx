@@ -31,11 +31,8 @@ class FlexsplineHobberBaseReport {
       + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (raw.format != "machinekit.foundation-baseline"
       || raw.version != 3) throw "Unsupported foundation baseline format/version";
-    function number(row:Dynamic, key:String):Float {
-      var value:Dynamic = Reflect.field(row, key);
-      return cast value;
-    }
-    var oldRaw:Dynamic = Reflect.field(raw, "base"),
+    function number(row:Dynamic, key:String):Float return materia.casting.CastingRecordCodec.number(row, key);
+    var oldRaw:Dynamic = raw.base,
       old = {
         massKg: number(oldRaw, "massKg"),
         width: number(oldRaw, "width"),
@@ -44,7 +41,7 @@ class FlexsplineHobberBaseReport {
       };
     var oldMoving = number(raw,
       "movingXKg"),
-      oldColumn = number(Reflect.field(raw, "column"), "massKg"),
+      oldColumn = number(raw.column, "massKg"),
       oldInserts = number(raw,
         "columnInsertMassKg");
     var body = machine.bed.body;
@@ -194,7 +191,7 @@ class FlexsplineHobberBaseReport {
         beforeAssemblyKg: oldColumn + oldInserts,
         afterAssemblyKg: columnKg
       },
-      beforeLoadingRevision: Reflect.field(raw, "beforeLoadingRevision"),
+      beforeLoadingRevision: raw.beforeLoadingRevision,
       dimensionsMm: [body.parameterNumber("width"), body.parameterNumber("depth"),
         body.parameterNumber("height")],
       workingHeightMm: work,

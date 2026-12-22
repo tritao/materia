@@ -5,14 +5,14 @@ import pickingstation.PickingScenario.PickingScenarioStatus;
 /** Project-owned implementation of Materia's project-ui v1 action protocol. */
 class PickingStationUiExtension {
   public static function render(request:Dynamic):Dynamic {
-    if (Reflect.field(request, "protocol") != "materia.project-ui.v1") throw "Unsupported project UI request";
+    if (request == null || request.protocol != "materia.project-ui.v1") throw "Unsupported project UI request";
     var scenario = new PickingScenario();
-    var events:Array<Dynamic> = Reflect.field(request, "actions");
+    var events:Array<Dynamic> = request.actions;
     if (events == null) throw "Project UI request needs actions";
     var requestedSelection:Null<String> = null;
     for (event in events) {
-      var kind:String = Reflect.field(event, "kind");
-      var id:String = Reflect.field(event, "id");
+      var kind:String = event.kind;
+      var id:String = event.id;
       switch (kind) {
         case "action":
           var result:PickingActionResult = switch (id) {

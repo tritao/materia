@@ -394,14 +394,15 @@ class ToolingPackageManifest {
   }
 
   static function readValidation(raw:Dynamic):Array<ToolingValidation> {
-    if (!(raw is Array)) throw "Invalid tooling validation records";
-    var rows:Array<Dynamic> = cast raw, result:Array<ToolingValidation> = [];
+    var rows = materia.casting.CastingRecordCodec.asList(raw);
+    if (rows == null) throw "Invalid tooling validation records";
+    var result:Array<ToolingValidation> = [];
     function strings(value:Dynamic):Array<String> {
-      if (!(value is Array)) throw "Invalid tooling validation list";
-      var values:Array<Dynamic> = cast value;
+      var values = materia.casting.CastingRecordCodec.asList(value);
+      if (values == null) throw "Invalid tooling validation list";
       return [for (entry in values) {
-        if (!(entry is String)) throw "Invalid tooling validation text";
-        var text:String = cast entry;
+        var text = materia.casting.CastingRecordCodec.asString(entry);
+        if (text == null) throw "Invalid tooling validation text";
         text;
       }];
     }
@@ -436,11 +437,11 @@ class ToolingPackageManifest {
         };
       var check:ToolingValidation = {
         rule: materia.casting.CastingRecordCodec.string(row, "rule"),
-        affectedIds: strings(Reflect.field(row, "affectedIds")),
+        affectedIds: strings(materia.casting.CastingRecordCodec.array(row, "affectedIds")),
         status: status,
         severity: severity,
         message: materia.casting.CastingRecordCodec.string(row, "message"),
-        evidence: strings(Reflect.field(row, "evidence"))
+        evidence: strings(materia.casting.CastingRecordCodec.array(row, "evidence"))
       };
       ToolingReadiness.validate(check);
       result.push(check);
@@ -464,8 +465,10 @@ class ToolingPackageManifest {
       "validation",
       "replacementGroups"
     ];
-    for (key in Reflect.fields(manifest)) if (keys.indexOf(key) < 0) throw "Unknown tooling manifest field";
-    for (key in keys) if (!Reflect.hasField(manifest, key)) throw "Missing tooling manifest field";
+    var manifestObj = materia.casting.CastingRecordCodec.asObject(manifest);
+    if (manifestObj == null) throw "Unsupported tooling manifest";
+    for (entry in manifestObj) if (keys.indexOf(entry.name) < 0) throw "Unknown tooling manifest field";
+    for (key in keys) if (!manifestObj.has(key)) throw "Missing tooling manifest field";
     if (manifest.format != "materia.tooling-manifest" || manifest.version != 16) throw "Unsupported tooling manifest";
     if (!(manifest.files is Array)) throw "Invalid tooling manifest files";
     var files:Array<Dynamic> = cast manifest.files, previous = "";

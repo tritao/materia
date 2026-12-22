@@ -6,7 +6,7 @@ class TendingElectricRuntimeChecks {
   public static function run(profiles:Array<Dynamic>):Dynamic {
     var passed = 0, edgesChecked = 0;
     for (profile in profiles) for (direction in ["incoming", "outgoing"]) {
-      var edges:Array<Dynamic> = cast Reflect.field(profile, direction);
+      var edges:Array<Dynamic> = cast(direction == "incoming" ? profile.incoming : profile.outgoing);
       var driver = new ElectricContractDriver(edges);
       var runner = new TendingElectricEdgeExecutor(edges, driver);
       for (_ in 0...edges.length + 1) runner.tick(0.01);

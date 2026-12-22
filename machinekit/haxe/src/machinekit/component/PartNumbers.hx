@@ -32,21 +32,41 @@ class PartNumbers {
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
   public static function exactKey(value:Dynamic):String {
     if (value == null) return "n";
+    if ((value is std.json.JsonValue)) return exactJsonKey(cast value);
     if ((value is String)) {
       var text:String = cast value;
       return "s" + text.length + ":" + text;
     }
     if ((value is Bool)) return value ? "b1" : "b0";
-    if ((value is Int) || (value is Float))
-      return "f" + ComponentNumberKey.encode(cast value) + ";";
+    if ((value is Int) || (value is Float)) {
+      var number:Float = value;
+      return "f" + ComponentNumberKey.encode(number) + ";";
+    }
     if ((value is Array)) {
       var items:Array<Dynamic> = cast value;
       return "a[" + items.map(exactKey).join("") + "]";
     }
-    var fields = [for (field in Reflect.fields(value)) if (Reflect.field(value, field) != null) field];
-    std.Comparison.sort(fields);
-    return "o{" + [for (field in fields) exactKey(field) + exactKey(Reflect.field(value, field))].join("") + "}";
+    return exactJsonKey(materia.project.CanonicalJson.toJsonValue(value));
   }
+
+  static function exactJsonKey(value:std.json.JsonValue):String return switch value {
+    case Null:
+      "n";
+    case Text(text):
+      "s" + text.length + ":" + text;
+    case Bool(flag):
+      flag ? "b1" : "b0";
+    case Integer(number):
+      "f" + ComponentNumberKey.encode(number.toFloat()) + ";";
+    case Number(number):
+      "f" + ComponentNumberKey.encode(number) + ";";
+    case List(items):
+      "a[" + items.map(exactJsonKey).join("") + "]";
+    case Object(obj):
+      var entries = [for (entry in obj) if (entry.value != std.json.JsonValue.Null) entry];
+      entries.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+      "o{" + [for (entry in entries) exactKey(entry.name) + exactJsonKey(entry.value)].join("") + "}";
+  };
 
   static function token(text:String):String {
     if (text == null || text.length == 0) throw "Part-number family and role must not be empty";

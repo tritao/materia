@@ -69,12 +69,12 @@ class BoxMoldPreview {
       part.shape.exportStep(dir + "/" + c.id + ".step");
       part.close();
       var record = materia.tooling.casting.MoldCores.singlePocketRecord(c, p.document.recipe);
-      var fields = Reflect.fields(record);
-      std.Comparison.sort(fields);
-      var cutting:Dynamic = {};
-      for (field in fields) Reflect.setField(cutting, field, Reflect.field(record, field));
+      var recordObj = materia.casting.CastingRecordCodec.asObject(record);
+      var entries = recordObj == null ? [] : [for (entry in recordObj) entry];
+      entries.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+      var cutting = std.json.JsonValue.Object(std.json.JsonObject.of(entries));
       std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(cutting), "\t") + "\n").unwrap();
+        std.json.Json.print(cutting, "\t") + "\n").unwrap();
       var lines = [
         Curve(Outline, Segment.line(new Vec2(0, 0), new Vec2(b.width, 0))),
         Curve(Outline, Segment.line(new Vec2(b.width, 0), new Vec2(b.width, b.height))),

@@ -762,8 +762,7 @@ class InsertAnchorTests {
       anchors: new Array<Dynamic>()
     }),
       "requires 1..256 anchors");
-    var old:Dynamic = InsertSpecCodec.record(spec);
-    Reflect.deleteField(old, "anchorage");
+    var old = materia.casting.CastingRecordCodec.withoutField(InsertSpecCodec.record(spec), "anchorage");
     rejects(() -> InsertSpecCodec.snapshot(old), "Unexpected casting record fields");
     var input:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: "seat",

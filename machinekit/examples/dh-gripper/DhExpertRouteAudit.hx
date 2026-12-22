@@ -39,13 +39,13 @@ class DhExpertRouteAudit {
   }
   static function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
   static function f(v:Dynamic):AssemblyFrame return {
-    x: n(Reflect.field(v, "x")),
-    y: n(Reflect.field(v, "y")),
-    z: n(Reflect.field(v, "z")),
-    qx: n(Reflect.field(v, "qx")),
-    qy: n(Reflect.field(v, "qy")),
-    qz: n(Reflect.field(v, "qz")),
-    qw: n(Reflect.field(v, "qw"))
+    x: n(v.x),
+    y: n(v.y),
+    z: n(v.z),
+    qx: n(v.qx),
+    qy: n(v.qy),
+    qz: n(v.qz),
+    qw: n(v.qw)
   };
   static function place(s:Shape, p:AssemblyFrame):Shape {
     var r = AssemblyFrames.toRotationMatrix(p);
@@ -70,16 +70,16 @@ class DhExpertRouteAudit {
     var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
     var text = std.fs.Files.readText(sourceReport).unwrap();
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
-      rows:Array<Dynamic> = cast Reflect.field(report, "results");
+      rows:Array<Dynamic> = cast report.results;
     if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
-      var provenance:Dynamic = Reflect.field(report, "provenance");
-      if ('${Reflect.field(provenance, "toolSha256")}' != hashFile(directory
+      var provenance:Dynamic = report.provenance;
+      if ('${provenance.toolSha256}' != hashFile(directory
         + "/dual-expert-tool.mtrg"))
         throw "Access approvals were computed for different tool geometry; rerun Expert access study";
     }
     var arm = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     arm.addTo(model, "");
-    var state = model.initialState("expert-service-audit"), placement = f(Reflect.field(report, "armPlacement"));
+    var state = model.initialState("expert-service-audit"), placement = f(report.armPlacement);
     var services:Array<{id:String, shape:Shape}> = [];
     var sourceHashes:Array<{id:String, sha256:String}> = [];
     for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (file.endsWith(".step")) {
@@ -91,7 +91,7 @@ class DhExpertRouteAudit {
     if (std.process.Environment.arguments().indexOf("--poses-only") >= 0) {
       var prior:Dynamic =
         cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
-      if ('${Reflect.field(prior, "sourceSceneSha256")}' != hashFile(directory
+      if ('${prior.sourceSceneSha256}' != hashFile(directory
         + "/dual-expert-tool.mtrg")) throw "Retained tool audit does not match current Expert scene";
     } else {
       // Independently check the installed service against actual retained tool CAD at three jaw openings.
@@ -181,15 +181,12 @@ class DhExpertRouteAudit {
     var configurations:Array<{pose:String, q:Array<Float>, wrist:AssemblyFrame}> = [];
     for (row in rows) {
       if (std.process.Environment.arguments().indexOf("--all-profiles") < 0
-        && '${Reflect.field(row,
-        "profile")}' != "tending-top-entry") continue;
-      var q:Array<Dynamic> = cast Reflect.field(row, "q");
+        && '${row.profile}' != "tending-top-entry") continue;
+      var q:Array<Dynamic> = cast row.q;
       if (q.length != 6) continue;
       if (std.process.Environment.arguments().indexOf("--approved-only") >= 0
-        && ('${Reflect.field(row,
-        "geometricClear")}' != "true"
-        || '${Reflect.field(row,
-        "ikStatus")}' != "sampled route solved and clear")) continue;
+        && ('${row.geometricClear}' != "true"
+        || '${row.ikStatus}' != "sampled route solved and clear")) continue;
       var key = materia.project.CanonicalJson.write(q);
       if (used.exists(key)) continue;
       used.set(key, true);
@@ -197,8 +194,7 @@ class DhExpertRouteAudit {
       for (i in 0...6) state.setJoint('j${i+1}', n(q[i]));
       var wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
       if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
-        var wanted = f(Reflect.field(row,
-          "wrist")),
+        var wanted = f(row.wrist),
           dx = wrist.x - wanted.x,
           dy = wrist.y - wanted.y,
           dz = wrist.z - wanted.z;
@@ -206,10 +202,7 @@ class DhExpertRouteAudit {
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
           dot)) > 0.0003) throw "Saved approved joints no longer reach the source wrist pose";
       }
-      var name = '${Reflect.field(row,
-        "profile")}' + "/" + '${Reflect.field(row, "station")}' + "/"
-        + '${Reflect.field(row,
-        "side")}';
+      var name = '${row.profile}' + "/" + '${row.station}' + "/" + '${row.side}';
       configurations.push({pose: name, q: [for (v in q) n(v)], wrist: wrist});
       println("Expert service CAD check: " + name);
       _ = std.io.Stdio.stdout().flush();

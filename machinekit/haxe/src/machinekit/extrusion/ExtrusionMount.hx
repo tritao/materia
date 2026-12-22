@@ -121,21 +121,24 @@ class ExtrusionMount {
   }
 
   public static function decode(text:String):ExtrusionSlotMate {
-    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (value == null || Reflect.field(value, "version") != 1 || !(Reflect.field(value, "parent") is String)
-      || !(Reflect.field(value, "face") is Int) || !(Reflect.field(value, "slot") is Int))
+    var value = std.json.Json.parse(text).unwrap().asObject();
+    var parent = value == null ? null : value.string("parent");
+    var face = value == null ? null : value.int("face");
+    var slot = value == null ? null : value.int("slot");
+    if (value == null || value.int("version") != 1 || parent == null || face == null || slot == null)
       throw "Invalid extrusion slot mate";
-    var distance:Dynamic = Reflect.field(value, "distance");
-    if (!(distance is Float) && !(distance is Int)) throw "Invalid slot distance";
+    var distance = value.number("distance");
+    if (distance == null) throw "Invalid slot distance";
     var result:ExtrusionSlotMate = {
-      parent: Reflect.field(value, "parent"),
-      face: Reflect.field(value, "face"),
-      slot: Reflect.field(value, "slot"),
+      parent: parent,
+      face: face,
+      slot: slot,
       distance: distance
     };
-    var end:Dynamic = Reflect.field(value, "end");
-    if (end != null) {
-      if (!(end is Int)) throw "Invalid profile end";
+    var endField = value.field("end");
+    if (endField != null && endField != std.json.JsonValue.Null) {
+      var end = value.int("end");
+      if (end == null) throw "Invalid profile end";
       result.end = end;
     }
     validate(result);

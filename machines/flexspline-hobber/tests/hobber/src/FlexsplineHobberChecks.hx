@@ -509,7 +509,7 @@ class FlexsplineHobberChecks {
   static function referenceLoads(path:String):Void {
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     function number(key:String):Float {
-      var value:Dynamic = Reflect.field(report, key);
+      var value = materia.casting.CastingRecordCodec.optionalNumber(report, key);
       if (value == null || !Math.isFinite(value) || value < 0) throw 'invalid reference load $key';
       return value;
     }
@@ -517,38 +517,42 @@ class FlexsplineHobberChecks {
     check(report.scope == "complete ideal HB8 reference feed stroke, coarse ring grid",
       "loads came from full reference stroke");
     near(number("seconds"), cam.cuttingSeconds, 1e-6, "load stroke matches reference CAM duration");
-    var mean:Dynamic = Reflect.field(report, "meanRadialN");
+    var mean = materia.casting.CastingRecordCodec.optionalNumber(report, "meanRadialN");
     var meanKnown = mean != null && Math.isFinite(mean) && mean >= 0;
-    var history:Dynamic = Reflect.field(report, "radialVariation"), range = number("radialN");
+    var history = materia.casting.CastingRecordCodec.rawField(report, "radialVariation");
+    if (history == std.json.JsonValue.Null) history = null;
+    var range = number("radialN");
     if (history != null) {
-      var measuredRange:Dynamic = Reflect.field(history, "radialRangeN");
+      var measuredRange = materia.casting.CastingRecordCodec.optionalNumber(history, "radialRangeN");
       if (measuredRange == null
         || !Math.isFinite(measuredRange) || measuredRange < 0) throw "invalid measured radial variation";
       range = measuredRange;
     }
     // X compensation concerns the material-engaged mean. Retain the whole-stroke
     // mean separately for energy/global comparison, including entry/exit air.
-    var thicknessMean:Dynamic = mean, thicknessMeanBasis = '${report.meanBasis}';
+    var thicknessMean:Null<Float> = mean, thicknessMeanBasis = '${report.meanBasis}';
     if (history != null) {
-      var activeMean:Dynamic = Reflect.field(history, "activeMeanRadialN");
+      var activeMean = materia.casting.CastingRecordCodec.optionalNumber(history, "activeMeanRadialN");
       if (activeMean == null || !Math.isFinite(activeMean) || activeMean < 0) throw "invalid active radial mean";
       thicknessMean = activeMean;
       thicknessMeanBasis =
         "radial time mean over material-engaged windows; full-stroke mean including air retained separately";
     }
-    var tolerance:Dynamic = Reflect.field(report, "sweepToleranceMm");
-    var validated = (tolerance != null && tolerance <= 0.00005) || Reflect.field(report,
-      "fineFullStrokeValidated") == true || (Reflect.field(report,
-      "referenceForceAccepted") == true && Reflect.field(report,
-      "forceToleranceValidated") == true);
+    var tolerance = materia.casting.CastingRecordCodec.optionalNumber(report, "sweepToleranceMm");
+    var fineValidated = materia.casting.CastingRecordCodec.optionalBool(report, "fineFullStrokeValidated") == true;
+    var validated = (tolerance != null && tolerance <= 0.00005) || fineValidated
+      || (materia.casting.CastingRecordCodec.optionalBool(report, "referenceForceAccepted") == true
+      && materia.casting.CastingRecordCodec.optionalBool(report, "forceToleranceValidated") == true);
+    var threads = materia.casting.CastingRecordCodec.rawField(report, "threads");
+    var acceptanceBasis = materia.casting.CastingRecordCodec.rawField(report, "acceptanceBasis");
     var settings = {
-      threads: Reflect.field(report, "threads"),
+      threads: threads,
       sweepToleranceMm: tolerance,
-      pathToleranceMm: Reflect.field(report, "pathToleranceMm"),
-      historyCsv: Reflect.field(report, "historyCsv"),
-      fineFullStrokeValidated: Reflect.field(report, "fineFullStrokeValidated") == true,
+      pathToleranceMm: materia.casting.CastingRecordCodec.rawField(report, "pathToleranceMm"),
+      historyCsv: materia.casting.CastingRecordCodec.rawField(report, "historyCsv"),
+      fineFullStrokeValidated: fineValidated,
       forceStudyValidated: validated,
-      acceptanceBasis: Reflect.field(report, "acceptanceBasis")
+      acceptanceBasis: acceptanceBasis
     };
     println("REFERENCE_FORCE_INPUTS " + materia.project.CanonicalJson.write({
       peakTangentialN: number("forceN"),
@@ -560,12 +564,12 @@ class FlexsplineHobberChecks {
       variationBasis: history == null ? "legacy run has no per-pass record: retain conservative 0..peak radial range"
         : "measured radial window statistics and successive per-gash steps",
       sweepToleranceMm: tolerance,
-      threads: Reflect.field(report, "threads"),
-      fineFullStrokeValidated: Reflect.field(report, "fineFullStrokeValidated") == true,
+      threads: threads,
+      fineFullStrokeValidated: fineValidated,
       forceStudyValidated: validated,
-      acceptanceBasis: Reflect.field(report, "acceptanceBasis")
+      acceptanceBasis: acceptanceBasis
     }));
-    supportSensitivity(meanKnown ? thicknessMean : number("radialN"),
+    supportSensitivity(meanKnown && thicknessMean != null ? thicknessMean : number("radialN"),
       range,
       number("radialN"),
       meanKnown ? thicknessMeanBasis

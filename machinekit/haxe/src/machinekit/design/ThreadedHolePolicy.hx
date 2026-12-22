@@ -62,11 +62,12 @@ class ThreadedHolePolicy {
 
   public static function neutral(limits:ResolvedHoleLimits):materia.casting.InsertHole.InsertHoleLimits {
     var overrides:Array<{name:String, value:Float}> = [];
-    for (name in Reflect.fields(limits.overrides)) {
-      var value:Null<Float> = Reflect.field(limits.overrides, name);
-      if (value != null) overrides.push({name: name, value: value});
-    }
-    overrides.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+    var ov = limits.overrides;
+    if (ov.minBack != null) overrides.push({name: "minBack", value: ov.minBack});
+    if (ov.minClearance != null) overrides.push({name: "minClearance", value: ov.minClearance});
+    if (ov.minEngagement != null) overrides.push({name: "minEngagement", value: ov.minEngagement});
+    if (ov.minTipGap != null) overrides.push({name: "minTipGap", value: ov.minTipGap});
+    if (ov.minWall != null) overrides.push({name: "minWall", value: ov.minWall});
     return {
       policyId: limits.policyId,
       threaded: {minEngagement: limits.minEngagement, minTipGap: limits.minTipGap},
@@ -115,15 +116,33 @@ class ThreadedHolePolicy {
       minClearance: spec.majorDiameter * CLEARANCE_DIAMETERS,
       overrides: recorded
     };
-    for (field in Reflect.fields(supplied)) {
+    var suppliedObj = materia.project.CanonicalJson.toJsonValue(supplied).asObject();
+    if (suppliedObj != null) for (entry in suppliedObj) {
+      var field = entry.name;
       if (["minEngagement", "minTipGap", "minBack",
         "minWall", "minClearance"].indexOf(field) < 0) throw "Unknown threaded hole limit override: " + field;
-      if (Reflect.field(supplied, field) == null) continue;
-      var value:Float = Reflect.field(supplied, field);
-      if (!Math.isFinite(value)
+      if (entry.value == std.json.JsonValue.Null) continue;
+      var value = entry.value.asNumber();
+      if (value == null || !Math.isFinite(value)
         || value <= 0) throw "Threaded hole limit override must be finite and positive: " + field;
-      Reflect.setField(recorded, field, value);
-      Reflect.setField(result, field, value);
+      switch field {
+        case "minEngagement":
+          recorded.minEngagement = value;
+          result.minEngagement = value;
+        case "minTipGap":
+          recorded.minTipGap = value;
+          result.minTipGap = value;
+        case "minBack":
+          recorded.minBack = value;
+          result.minBack = value;
+        case "minWall":
+          recorded.minWall = value;
+          result.minWall = value;
+        case "minClearance":
+          recorded.minClearance = value;
+          result.minClearance = value;
+        default:
+      }
     }
     return result;
   }

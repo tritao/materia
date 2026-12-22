@@ -52,7 +52,7 @@ class HobberTrayBom {
       if (item.partNumber == "HOBBER-TRAY-GASKET-TAPE-CANDIDATE") item.measure = {value: 1, unit: "m"};
       bom.add(item);
       assembly.addBomItem(item);
-      if (Reflect.field(data.lineNotes, item.partNumber) == null)
+      if (!materia.casting.CastingRecordCodec.has(data.lineNotes, item.partNumber))
         throw "BOM quantity needs a unit and review notes";
     }
     var count:Int = proposal.sockets.count;
@@ -110,17 +110,17 @@ class HobberTrayBom {
     var table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];
     for (row in rows) {
-      var item = row.requirement, notes:Dynamic = Reflect.field(data.lineNotes, item.partNumber);
+      var item = row.requirement, notes = materia.casting.CastingRecordCodec.field(data.lineNotes, item.partNumber);
       table.push([for (v in [
         item.partNumber,
         item.description,
         '${item.quantity.value}',
-        '${notes.unit}',
+        materia.casting.CastingRecordCodec.string(notes, "unit"),
         materials.get(item.partNumber),
         row.status,
         [for (o in row.offers) o.supplierId + ":" + o.supplierSku].join(" | "),
         [for (o in row.offers) o.productUrl].join(" | "),
-        '${notes.status}'
+        materia.casting.CastingRecordCodec.string(notes, "status")
       ]) csv(v)].join(","));
     }
     std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();

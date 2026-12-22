@@ -258,10 +258,13 @@ class ComponentRecipeSupport {
   }
 
   public static function route(text:String):Array<Vector> {
-    var points:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
-    return [for (p in points) new Vector(cast Reflect.field(p, "x"),
-      cast Reflect.field(p, "y"),
-      cast Reflect.field(p, "z"))];
+    var points = std.json.Json.parse(text).unwrap().asList();
+    if (points == null) throw "Route points must be a JSON array";
+    return [for (p in points) {
+      var obj = p.asObject();
+      if (obj == null) throw "Route point must be an object";
+      new Vector(obj.number("x") ?? 0.0, obj.number("y") ?? 0.0, obj.number("z") ?? 0.0);
+    }];
   }
 
   public static function routeText(points:Array<Vector>):String return materia.project.CanonicalJson

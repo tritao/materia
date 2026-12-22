@@ -239,8 +239,10 @@ class TendingReachLayout {
   }
 
   static function field(record:Dynamic, name:String):Dynamic {
-    if (record == null || !Reflect.hasField(record, name)) throw 'Tending reach certificate lacks "$name"';
-    return Reflect.field(record, name);
+    var obj = materia.project.CanonicalJson.toJsonValue(record).asObject();
+    if (obj == null || !obj.has(name)) throw 'Tending reach certificate lacks "$name"';
+    var value = obj.field(name);
+    return value == null ? null : cadkit.parametric.DocumentCodec.fromJson(value);
   }
 
   static function list(record:Dynamic, name:String):Array<Dynamic> {

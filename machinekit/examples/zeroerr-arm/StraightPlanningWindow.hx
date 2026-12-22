@@ -12,10 +12,11 @@ class StraightPlanningWindow {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
       + "/clearance-review-config.json").unwrap())).toHex())
       throw "Straight planning restriction needs review for the current geometry";
-    var ids = Reflect.fields(config.limitsDeg);
+    var limitsObj = materia.project.CanonicalJson.toJsonValue(config.limitsDeg).asObject();
+    var ids = limitsObj == null ? [] : [for (entry in limitsObj) entry.name];
     if (ids.length != 2 || ids.indexOf("j3") < 0 || ids.indexOf("j4") < 0) throw "Expected J3/J4 planning restrictions";
     for (id in ids) {
-      var range:Array<Float> = Reflect.field(config.limitsDeg, id);
+      var range:Array<Float> = id == "j3" ? config.limitsDeg.j3 : config.limitsDeg.j4;
       if (range.length != 2 || !Math.isFinite(range[0]) || !Math.isFinite(range[1]) || range[0] >= 0
         || range[1] <= 0 || range[0] < -180 || range[1] > 180) throw "Invalid simulation planning restriction";
       var joints = [for (j in definition.joints) if (j.id == id && j.type == "revolute") j];

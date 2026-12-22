@@ -20,9 +20,7 @@ import robotkit.model.RobotModel;
 import std.Int64;
 import std.fs.Files;
 import std.json.Json;
-import std.json.JsonField;
 import std.json.JsonObject;
-import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Source-timing ablation only. These variants are not executor policies and
@@ -68,17 +66,25 @@ private typedef SamplerConfig = {
 /** Offline FE excitation from the normal compiler, never an execution backend.
     The Cartesian fixture supplies stated axis bounds, not a selected drive model. */
 class RouterContourSampler {
-  static function number(raw:Dynamic, name:String):Float {
-    var value:Dynamic = Reflect.field(raw, name);
-    if (!(value is Float) && !(value is Int)) throw 'Numeric field required: $name';
-    var result:Float = value;
+  static function number(raw:JsonObject, name:String):Float {
+    var value = raw.field(name);
+    var result:Null<Float> = value == null ? null : switch value {
+      case Integer(v): v.toFloat();
+      case Number(v): v;
+      default: null;
+    };
+    if (result == null) throw 'Numeric field required: $name';
     if (!Math.isFinite(result)) throw 'Finite field required: $name';
     return result;
   }
-  static function text(raw:Dynamic, name:String):String {
-    var value:Dynamic = Reflect.field(raw, name);
-    if (!(value is String)) throw 'Text field required: $name';
-    return value;
+  static function text(raw:JsonObject, name:String):String {
+    var value = raw.field(name);
+    var result:Null<String> = value == null ? null : switch value {
+      case Text(s): s;
+      default: null;
+    };
+    if (result == null) throw 'Text field required: $name';
+    return result;
   }
   static function peakRssKiB():Int {
     for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (line.startsWith("VmHWM:")) {
@@ -94,12 +100,16 @@ class RouterContourSampler {
 
   public static function run(args:Array<String>):Void {
     if (args.length != 2) throw "RouterContourSampler config.json output-prefix";
-    var raw:Dynamic = fromJson(Json.parse(Files.readText(args[0]).unwrap()).unwrap());
-    if (Reflect.field(raw,
-      "control") != null) throw "Controlled router histories require the published executor producer";
-    var shape:Dynamic = Reflect.field(raw, "shaping");
+    var raw = Json.parse(Files.readText(args[0]).unwrap()).unwrap().asObject();
+    if (raw == null) throw "Router contour config must be a JSON object";
+    var control = raw.field("control");
+    if (control != null && control != std.json.JsonValue.Null)
+      throw "Controlled router histories require the published executor producer";
+    var shapeVal = raw.field("shaping");
+    var shape = shapeVal == null ? null : shapeVal.asObject();
     if (shape == null) throw "Explicit shaping configuration required";
-    var admission:Dynamic = Reflect.field(raw, "clockAdmission");
+    var admissionVal = raw.field("clockAdmission");
+    var admission = admissionVal == null ? null : admissionVal.asObject();
     if (admission == null) throw "Explicit clock admission allocation required";
     var config:SamplerConfig = {
       clockAdmission: {
@@ -142,8 +152,8 @@ class RouterContourSampler {
       var widthText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESERVE_WIDTH"),
         restartText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESTART_HORIZON"),
         windowText = std.process.Environment.variable("MOTIONKIT_ROUTER_PUBLICATION_SECONDS");
-      var width = widthText == null ? 60 : (switch Int.parse(widthText.trim()) {
-        case Ok(v): v;
+      var width:Null<Int> = widthText == null ? 60 : (switch Int.parse(widthText.trim()) {
+        case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
       if (width == null) throw "Invalid diagnostic filter width";
@@ -341,36 +351,8 @@ class RouterContourSampler {
       jerkCertified: config.backend == "affine",
       hardware: "assumed class; no drive selected or measured; replace after SR6-C"
     };
-    Files.writeText(args[1] + ".json", Json.print(toJsonValue(metadata), "  ")).unwrap();
+    Files.writeText(args[1] + ".json", Json.print(materia.project.CanonicalJson.toJsonValue(metadata), "  ")).unwrap();
     compiled.dispose();
-    println("ROUTER_CONTOUR " + Json.print(toJsonValue(metadata)));
-  }
-
-  static function fromJson(value:JsonValue):Dynamic return switch value {
-    case Null: null;
-    case Bool(b): b;
-    case Integer(v): v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
-    case Number(v): v;
-    case Text(s): s;
-    case List(items): [for (item in items) fromJson(item)];
-    case Object(obj):
-      var result:Dynamic = {};
-      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
-      result;
-  };
-
-  static function toJsonValue(value:Dynamic):JsonValue {
-    if (value == null) return JsonValue.Null;
-    if ((value is Bool)) return JsonValue.Bool(cast value);
-    if ((value is Int)) return JsonValue.Integer(Int64.ofInt(cast value));
-    if ((value is Float)) {
-      var n:Float = cast value;
-      return Math.isFinite(n) ? JsonValue.Number(n) : JsonValue.Null;
-    }
-    if ((value is String)) return JsonValue.Text(cast value);
-    if ((value is Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
-      toJsonValue(item)]);
-    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
-      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
+    println("ROUTER_CONTOUR " + Json.print(materia.project.CanonicalJson.toJsonValue(metadata)));
   }
 }

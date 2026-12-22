@@ -100,9 +100,34 @@ class TendingElectricAccess {
     for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
     return result;
   }
+  static function copyResult(r:AccessResult):AccessResult return {
+    profile: r.profile,
+    station: r.station,
+    side: r.side,
+    yawDegrees: r.yawDegrees,
+    geometricClear: r.geometricClear,
+    ikStatus: r.ikStatus,
+    samples: r.samples,
+    hits: r.hits,
+    q: r.q,
+    routeQ: r.routeQ,
+    wrist: r.wrist,
+    path: r.path,
+    blockedAt: r.blockedAt,
+    openingAtSnapshot: r.openingAtSnapshot,
+    geometryHits: r.geometryHits
+  };
   static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(key:String):Float return Float.parse('${Reflect.field(value, key)}'.trim()).unwrapOr(Float.NaN);
-    return {x: n("x"), y: n("y"), z: n("z"), qx: n("qx"), qy: n("qy"), qz: n("qz"), qw: n("qw")};
+    function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
+    return {
+      x: n(value.x),
+      y: n(value.y),
+      z: n(value.z),
+      qx: n(value.qx),
+      qy: n(value.qy),
+      qz: n(value.qz),
+      qw: n(value.qw)
+    };
   }
   static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
@@ -340,11 +365,11 @@ class TendingElectricAccess {
     if (cachedExpert) {
       var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(DhGripperPreview.directory()
         + "/build/reference-frame.json").unwrap());
-      function numbers(name:String):Array<Float> {
-        var values:Array<Dynamic> = cast Reflect.field(saved, name);
+      function numbers(raw:Dynamic):Array<Float> {
+        var values:Array<Dynamic> = cast raw;
         return [for (value in values) Float.parse('$value'.trim()).unwrapOr(Float.NaN)];
       }
-      reference = {offset: numbers("offset"), flange: numbers("flange"), grasp: numbers("grasp")};
+      reference = {offset: numbers(saved.offset), flange: numbers(saved.flange), grasp: numbers(saved.grasp)};
     }
     if (reference == null) throw "DH frame was not generated";
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
@@ -615,9 +640,10 @@ class TendingElectricAccess {
           armSha256: digest(SceneArtifact.encode(armScene)),
           placementSeedSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(TendingReachCertificate.JSON)).toHex()
         };
-        for (key in ["toolSha256", "placementSeedSha256"]) if (Reflect.field(saved.provenance, key)
-          != Reflect.field(currentProvenance,
-          key)) throw 'Saved access geometry is stale ($key): regenerate before planning';
+        if (saved.provenance.toolSha256 != currentProvenance.toolSha256)
+          throw 'Saved access geometry is stale (toolSha256): regenerate before planning';
+        if (saved.provenance.placementSeedSha256 != currentProvenance.placementSeedSha256)
+          throw 'Saved access geometry is stale (placementSeedSha256): regenerate before planning';
         var planned:Array<Dynamic> = [], rows:Array<Dynamic> = cast saved.results;
         var transportWorlds:Map<String, TendingElectricPlanner> = [];
         var transportRoutes:Map<String, Array<Array<Array<Float>>>> = [];
@@ -1358,7 +1384,7 @@ class TendingElectricAccess {
             selected.ikStatus = "endpoint solved; conservative clearance flag";
           }
           if (selected.geometricClear && selected.path.length > 0) {
-            var template:AccessResult = cast Reflect.copy(selected), endSeeds = [selected.q.copy()];
+            var template:AccessResult = copyResult(selected), endSeeds = [selected.q.copy()];
             // A clear endpoint does not establish a clear approach. Test the other
             // bounded elbow/base seeds too, deduplicating the resulting joint branches.
             var routeInitials = seeds.copy();
@@ -1388,14 +1414,14 @@ class TendingElectricAccess {
                 endSeeds.push(solution.q.copy());
               }
               var endSeed = endSeeds[seedIndex++];
-              var trial:AccessResult = cast Reflect.copy(template);
+              var trial:AccessResult = copyResult(template);
               trial.hits = [];
               trial.q = endSeed.copy();
               trial.routeQ = [];
               seed = endSeed.copy();
               if (seedIndex == 1) for (previous in priorRows) if (previous.profile == profile
                 && previous.station == station.id && previous.side == side && previous.yawDegrees == trial.yawDegrees) {
-                var savedRoute:Dynamic = Reflect.field(previous, "routeQ");
+                var savedRoute:Dynamic = previous.routeQ;
                 if (savedRoute != null) {
                   var values:Array<Dynamic> = cast savedRoute;
                   if (values.length > 0) {

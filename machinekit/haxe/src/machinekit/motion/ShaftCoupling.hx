@@ -164,9 +164,14 @@ class ShaftCoupling extends MachineComponent {
   }
 
   public static function setScrewsFromText(text:String):Array<ShaftCouplingSetScrew> {
-    var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
+    var rows = std.json.Json.parse(text).unwrap().asList();
+    if (rows == null) throw "Set screws must be a JSON array";
     return [for (row in rows) {
-      z: cast Reflect.field(row, "z"), angle: cast Reflect.field(row, "angle")
+      var obj = row.asObject();
+      if (obj == null) throw "Set screw entry must be an object";
+      {
+        z:obj.number("z") ?? 0.0, angle:obj.number("angle") ?? 0.0
+      };
     }];
   }
 }

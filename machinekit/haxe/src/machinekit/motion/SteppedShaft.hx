@@ -351,7 +351,11 @@ class SteppedShaft extends MachineComponent {
   }
 
   static function rows(text:String):Array<Dynamic> return cadkit.parametric.DocumentCodec.parseJson(text);
-  static function field(object:Dynamic, name:String):Dynamic return Reflect.field(object, name);
+  static function field(object:Dynamic, name:String):Dynamic {
+    var obj = materia.casting.CastingRecordCodec.asObject(object);
+    var v = obj == null ? null : obj.field(name);
+    return v == null ? null : cadkit.parametric.DocumentCodec.fromJson(v);
+  }
 
   public static function fromRecipe(values:ComponentValues):SteppedShaft {
     var sections:Array<ShaftSection> = [for (row in rows(values.token("sections"))) {

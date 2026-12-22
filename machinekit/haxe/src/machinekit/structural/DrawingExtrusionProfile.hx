@@ -49,8 +49,9 @@ class DrawingExtrusionProfile implements StructuralProfile {
   }
   static function validatedSection(raw:Dynamic):Dynamic {
     if (raw == null) throw "Missing drawing section";
-    var id:Dynamic = Reflect.field(raw, "section_id");
-    if (!(id is String) || id.length > 12
+    var obj = materia.casting.CastingRecordCodec.asObject(raw);
+    var id = obj == null ? null : obj.string("section_id");
+    if (id == null || id.length > 12
       || machinekit.component.PartNumberLint.problems(id).length != 0)
       throw "Drawing section requires a lint-valid section_id of at most 12 characters";
     var dims = array(raw.dimensions_mm);
