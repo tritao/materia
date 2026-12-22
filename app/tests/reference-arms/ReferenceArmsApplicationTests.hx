@@ -159,7 +159,7 @@ class ReferenceArmsApplicationTests {
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
-      var generated = ProjectSourceLoader.load(root + "/materia.project.json", null, null, id);
+      var generated = ProjectSourceLoader.load(root + "/materia.project.toml", null, null, id);
       var manifest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links:Array<Dynamic> = manifest.links, expectedVisuals = 0, expectedMass = 0.0;
@@ -229,7 +229,7 @@ class ReferenceArmsApplicationTests {
     }
     var comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
-      var generated = ProjectSourceLoader.load(root + "/comparison.project.json", null, null, mounting);
+      var generated = ProjectSourceLoader.load(root + "/comparison.project.toml", null, null, mounting);
       check(generated.objects.length == 137 && generated.projectVariant == mounting,
         "Comparison source job must load every occurrence");
       var saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg");

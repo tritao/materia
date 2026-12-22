@@ -1,0 +1,61 @@
+format = "materia.project"
+version = 1
+name = "Project variant fixture"
+defaultEntrypoint = "small"
+defaultVariant = "small"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.small]
+kind = "cad-preview"
+module = "VariantPreview"
+function = "small"
+cache = {}
+
+[entrypoints.large]
+kind = "cad-preview"
+module = "VariantPreview"
+function = "large"
+cache = {}
+
+[entrypoints.motor-study]
+kind = "cad-preview"
+module = "VariantPreview"
+function = "large"
+cache = {}
+
+[entrypoints.demo]
+kind = "cad-preview"
+module = "VariantPreview"
+function = "small"
+cache = {}
+
+[[variants]]
+id = "small"
+label = "small"
+summary = "Variant fixture small"
+kind = "configuration"
+entrypoint = "small"
+
+[[variants]]
+id = "large"
+label = "large"
+summary = "Variant fixture large"
+kind = "configuration"
+entrypoint = "large"
+
+[[variants]]
+id = "motor-study"
+label = "motor-study"
+summary = "Variant fixture motor-study"
+kind = "study"
+entrypoint = "motor-study"
+
+[[variants]]
+id = "demo"
+label = "demo"
+summary = "Variant fixture demo"
+kind = "demo"
+entrypoint = "demo"

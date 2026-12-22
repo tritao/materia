@@ -1,0 +1,89 @@
+format = "materia.project"
+version = 1
+name = "Mill"
+defaultEntrypoint = "small"
+defaultVariant = "small"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.small]
+kind = "cad-preview"
+module = "MillProject"
+function = "small"
+cache = {}
+
+[entrypoints.compact-vmc]
+kind = "cad-preview"
+module = "MillProject"
+function = "large"
+cache = {}
+
+[entrypoints.drill-tap]
+kind = "cad-preview"
+module = "DrillTapScene"
+function = "scene"
+cache = {}
+
+[entrypoints.spindle-drive]
+kind = "cad-preview"
+module = "MillMotorStudy"
+function = "preview"
+documentInput = true
+reconcilesSavedRecipe = true
+cache = {}
+
+[entrypoints.small-base-mold]
+kind = "cad-preview"
+module = "MillProject"
+function = "baseMold"
+cache = {}
+
+[entrypoints.small-column-mold]
+kind = "cad-preview"
+module = "MillProject"
+function = "columnMold"
+cache = {}
+
+[[variants]]
+id = "small"
+label = "Small"
+summary = "250 × 160 × 250 mm. Complete mechanical mill with selected Y drive and shared spindle. Includes the shared bearing-block machining mission (kinematic preview)."
+kind = "configuration"
+entrypoint = "small"
+
+[[variants]]
+id = "compact-vmc"
+label = "Compact VMC"
+summary = "400 × 300 × 380 mm. Shared ribbed cross-slide and T-slot table with HG25 guides, complete Z and spindle. XY drives and sizing remain pending. Includes the bearing-block machining mission (kinematic preview)."
+kind = "configuration"
+entrypoint = "compact-vmc"
+
+[[variants]]
+id = "drill-tap"
+label = "Drill-tap VMC"
+summary = "Compact VMC frame with the Z stack set by a 180-class 4th axis, direct BT30 spindle, SFS drives and turret; runs Op 1 of the reference housing, indexing A (DRILL_TAP_PLAN.md)."
+kind = "configuration"
+entrypoint = "drill-tap"
+
+[[variants]]
+id = "spindle-drive"
+label = "Spindle drive study"
+summary = "Editable Leadshine spindle-drive study on the reference mill."
+kind = "study"
+entrypoint = "spindle-drive"
+
+[[variants]]
+id = "small-base-mold"
+label = "Small — Base mold"
+summary = "Small mill base mold generated from the source configuration, with installed, as-poured and lifting views. Qualification remains pending."
+kind = "study"
+entrypoint = "small-base-mold"
+
+[[variants]]
+id = "small-column-mold"
+label = "Small — Column mold"
+summary = "Small mill column mold generated from the source configuration, with installed, as-poured and lifting views. Qualification remains pending."
+kind = "study"
+entrypoint = "small-column-mold"

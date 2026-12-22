@@ -18,7 +18,8 @@ import haxeon.ui.widgets.text.Text;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonObject;
-import std.json.JsonValue;
+import std.toml.Toml;
+import std.toml.TomlTable;
 
 typedef ProjectUiColour = {
   var id:String;
@@ -49,8 +50,11 @@ class ProjectUiExtension {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    var root = Json.parse(readText(absolute)).unwrap().asObject();
-    var declaration = root == null ? null : root.object("uiExtension");
+    var root = switch Toml.parse(readText(absolute)) {
+      case Ok(table): table;
+      case Err(error): throw 'Could not parse project $projectPath: $error';
+    };
+    var declaration = root.table("uiExtension");
     if (declaration == null) return null;
     if (declaration.string("kind") != "haxeon-command"
       || declaration.string("protocol") != "materia.project-ui.v1") throw "Unsupported project UI extension";
@@ -207,7 +211,7 @@ class ProjectUiExtension {
       case Err(error): throw 'Could not read $path: $error';
     };
 
-  static function requiredText(value:JsonObject, field:String):String {
+  static function requiredText(value:TomlTable, field:String):String {
     var result = value.string(field);
     if (result == null || result.trim().length == 0) throw 'Project UI extension needs "$field"';
     return result;

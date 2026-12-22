@@ -12,7 +12,10 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
-import std.json.Json;
+import std.toml.Toml;
+import std.toml.TomlField;
+import std.toml.TomlTable;
+import std.toml.TomlValue;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -36,8 +39,9 @@ import std.json.Json;
   }
 
   static function run():Void {
-    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.json");
-    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifest).unwrap());
+    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.toml");
+    var manifestText = std.fs.Files.readText(manifest).unwrap();
+    var root = Toml.parse(manifestText).unwrap();
     var jobs = ProjectVariants.decode(root);
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
@@ -56,33 +60,29 @@ import std.json.Json;
         default:
           throw "Not a project";
       };
-      check(source == "machinekit/examples/robot-welder/materia.project.json", "presets share one source");
+      check(source == "machinekit/examples/robot-welder/materia.project.toml", "presets share one source");
       var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
       check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
         "loader selects the requested entrypoint");
     }
     refuses(() -> ProjectVariants.selected(root, "missing"));
-    var duplicate:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
-    var duplicateJobs:Array<Dynamic> = duplicate.variants;
-    duplicateJobs.push(duplicateJobs[0]);
-    refuses(() -> ProjectVariants.decode(duplicate));
-    check(ProjectVariants.decode({}).length == 0, "projects need no variants");
-    check(ProjectVariants.entrypoint({defaultEntrypoint: "plain"}, null) == "plain",
+    refuses(() -> ProjectVariants.decode(Toml.parse(manifestText
+      + '\n[[variants]]\nid = "complete"\nlabel = "Dup"\nsummary = "Dup"\nkind = "configuration"\nentrypoint = "cell"\n')
+      .unwrap()));
+    check(ProjectVariants.decode(TomlTable.of([])).length == 0, "projects need no variants");
+    check(ProjectVariants.entrypoint(Toml.parse('defaultEntrypoint = "plain"\n').unwrap(), null) == "plain",
       "a project without variants opens its default entrypoint");
 
     var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
-    var rootObj = DocumentCodec.toJsonValue(root).asObject();
-    if (rootObj == null) throw "expected JSON object";
-    var brokenFields = [for (f in rootObj) if (f.name != "build") f];
-    brokenFields.push(new std.json.JsonField("build", std.json.JsonValue.Object(std.json.JsonObject.of([
-      new std.json.JsonField("system", std.json.JsonValue.Text("haxeon")),
-      new std.json.JsonField("manifest", std.json.JsonValue.Text("missing-haxeon.toml"))
+    var brokenFields = [for (f in root) if (f.name != "build") f];
+    brokenFields.push(new TomlField("build", TomlValue.Table(TomlTable.of([
+      new TomlField("system", TomlValue.String("haxeon")),
+      new TomlField("manifest", TomlValue.String("missing-haxeon.toml"))
     ]))));
-    var source = directory + "/materia.project.json";
-    std.fs.Files.writeText(source,
-      Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(brokenFields)))).unwrap();
+    var source = directory + "/materia.project.toml";
+    std.fs.Files.writeText(source, Toml.stringify(TomlTable.of(brokenFields))).unwrap();
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);

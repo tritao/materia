@@ -110,7 +110,7 @@ class MachineTendingProjectTests {
   /** One cell assembly produces independent CNC and cobot runtimes. */
   public static function checkTendingControllers(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/machinekit/examples/machine-tending/materia.controllers.project.json").unwrap().toString();
+      + "/machinekit/examples/machine-tending/materia.controllers.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.controllers != null
       && generated.controllers.length == 2 && generated.signals != null && generated.signals.length
@@ -441,7 +441,7 @@ class MachineTendingProjectTests {
     if (blanks.length != 1) throw "Physical-gripper fixture needs one generated blank";
     blanks[0].dynamicBody = true;
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -793,7 +793,7 @@ class MachineTendingProjectTests {
       > 1e-9)
       throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
     var manifest = std.fs.Files.canonical(root
-      + "/machinekit/examples/machine-tending/materia.controllers.project.json").unwrap().toString();
+      + "/machinekit/examples/machine-tending/materia.controllers.project.toml").unwrap().toString();
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -1800,7 +1800,7 @@ class MachineTendingProjectTests {
   /** Play prepares on a worker; UI frames, cancellation and transport remain usable. */
   public static function checkTendingInteractive(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var work = "/tmp/materia-tending-interactive-" + std.process.Environment.id();
     std.fs.Files.createDirectory(work).unwrap();
@@ -1961,7 +1961,7 @@ class MachineTendingProjectTests {
         loadControl:Null<ProjectLoadControl>
       } {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.toml").unwrap().toString();
     var loadStarted = std.time.Clock.unixTime();
     var loadControl = performance ? new ProjectLoadControl() : null;
     var generated = MateriaProjectRunner.loadProject(manifest, null, loadControl, variant);

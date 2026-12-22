@@ -1,0 +1,14 @@
+format = "materia.project"
+version = 1
+name = "Procedural excavator"
+defaultEntrypoint = "viewport"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.viewport]
+kind = "cad-preview"
+module = "ProceduralExcavatorPreview"
+function = "preview"
+cache = {}

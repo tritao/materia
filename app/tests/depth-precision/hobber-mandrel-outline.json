@@ -11,7 +11,7 @@
   "width": 928,
   "height": 574.719970703125,
   "inspectionZoom": 1,
-  "project": "machines/flexspline-hobber/materia.project.json",
+  "project": "machines/flexspline-hobber/materia.project.toml",
   "variant": "machine",
   "presentation": {
     "view": "assembled",

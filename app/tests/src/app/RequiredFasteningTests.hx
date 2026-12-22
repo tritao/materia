@@ -10,7 +10,7 @@ import robotkit.world.RobotWorld;
 class RequiredFasteningTests {
   public static function run(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
+      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.toml").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);

@@ -43,7 +43,7 @@ class PressBrakeSimulationChecks {
 
   /** A scripted robot request uses real registration switches and measured ram feedback. */
   public static function run(root:String, withSheet:Bool):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.controller.project.json";
+    var manifest = root + "/machinekit/examples/press-brake/materia.controller.project.toml";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Controlled press lost its assembly";

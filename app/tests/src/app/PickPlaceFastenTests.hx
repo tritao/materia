@@ -70,7 +70,7 @@ import robotkit.world.RobotWorld;
     }
     for (housingOnly in stages) for (backend in backends) {
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/robot-screwdriver/" + (housingOnly
-        ? "materia.housing-handling.project.json" : "materia.pick-place.project.json")).unwrap().toString();
+        ? "materia.housing-handling.project.toml" : "materia.pick-place.project.toml")).unwrap().toString();
       printProgress('Assembly cell: begin backend $backend, housing-only $housingOnly');
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
@@ -275,7 +275,7 @@ import robotkit.world.RobotWorld;
   /** Diagnostic only: commission handling of the CAD-seated rigid assembly without claiming fastening acceptance. */
   static function checkUnload(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-screwdriver/materia.pick-place.project.json").unwrap().toString();
+      + "/machinekit/examples/robot-screwdriver/materia.pick-place.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var programs = generated.missions;
     var handler = [for (program in programs) if (program.controllerId == "handlingController") program][0];
@@ -375,7 +375,7 @@ import robotkit.world.RobotWorld;
   /** Recover the actual controller and measured pocket wait, without a machine-reset output. */
   static function checkHousingRecovery(root:String, backend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-screwdriver/materia.housing-handling.project.json").unwrap().toString();
+      + "/machinekit/examples/robot-screwdriver/materia.housing-handling.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(backend);

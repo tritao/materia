@@ -1,0 +1,32 @@
+format = "materia.project"
+version = 1
+name = "Cobot reach500"
+defaultEntrypoint = "reach500"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.reach500]
+kind = "cad-preview"
+module = "CobotArmPreview"
+function = "reach500"
+cache = {}
+
+[entrypoints.reach850]
+kind = "cad-preview"
+module = "CobotArmPreview"
+function = "reach850"
+cache = {}
+
+[entrypoints.reach900]
+kind = "cad-preview"
+module = "CobotArmPreview"
+function = "reach900"
+cache = {}
+
+[entrypoints.reach1300]
+kind = "cad-preview"
+module = "CobotArmPreview"
+function = "reach1300"
+cache = {}

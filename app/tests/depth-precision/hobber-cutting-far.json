@@ -11,7 +11,7 @@
   "width": 1280,
   "height": 800,
   "inspectionZoom": 1,
-  "project": "machines/flexspline-hobber/materia.project.json",
+  "project": "machines/flexspline-hobber/materia.project.toml",
   "presentation": {
     "view": "cutting",
     "explode": 0,

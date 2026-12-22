@@ -1,0 +1,15 @@
+format = "materia.project"
+version = 1
+name = "Robot arm on a linear track"
+defaultEntrypoint = "cell"
+dynamicParts = ["workpiece"]
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.cell]
+kind = "cad-preview"
+module = "TrackArmPreview"
+function = "cell"
+cache = {}

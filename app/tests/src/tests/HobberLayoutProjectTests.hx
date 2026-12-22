@@ -49,7 +49,7 @@ class HobberLayoutProjectTests {
   }
 
   static function run():Void {
-    var manifest = TestPaths.of("machines/flexspline-hobber/materia.project.json");
+    var manifest = TestPaths.of("machines/flexspline-hobber/materia.project.toml");
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
     var session = new ProjectDocumentSession();

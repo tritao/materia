@@ -1,0 +1,74 @@
+format = "materia.project"
+version = 1
+name = "Robot welder"
+defaultEntrypoint = "cell"
+defaultVariant = "complete"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.cell]
+kind = "cad-preview"
+module = "RobotWelderPreview"
+function = "cell"
+cache = {}
+
+[entrypoints.single-seam]
+kind = "cad-preview"
+module = "RobotWelderPreview"
+function = "seamCell"
+cache = {}
+
+[entrypoints.tube-post]
+kind = "cad-preview"
+module = "RobotWelderPreview"
+function = "postCell"
+cache = {}
+
+[entrypoints.woven-seam]
+kind = "cad-preview"
+module = "RobotWelderPreview"
+function = "wovenCell"
+cache = {}
+
+[entrypoints.multipass]
+kind = "cad-preview"
+module = "RobotWelderPreview"
+function = "multipassCell"
+cache = {}
+
+[[variants]]
+id = "complete"
+label = "Complete weldment"
+summary = "All declared weldment seams"
+kind = "configuration"
+entrypoint = "cell"
+
+[[variants]]
+id = "single-seam"
+label = "Single seam"
+summary = "Plate T-joint · straight seam"
+kind = "configuration"
+entrypoint = "single-seam"
+
+[[variants]]
+id = "tube-post"
+label = "Tube post"
+summary = "First post · perimeter weld"
+kind = "configuration"
+entrypoint = "tube-post"
+
+[[variants]]
+id = "woven-seam"
+label = "Woven seam · 7 mm"
+summary = "Plate T-joint · 7 mm fillet"
+kind = "configuration"
+entrypoint = "woven-seam"
+
+[[variants]]
+id = "multipass"
+label = "Three-pass seam · 10 mm"
+summary = "Plate T-joint · 10 mm fillet"
+kind = "configuration"
+entrypoint = "multipass"

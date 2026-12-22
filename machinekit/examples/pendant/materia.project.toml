@@ -1,0 +1,16 @@
+format = "materia.project"
+version = 1
+name = "Jog pendant"
+defaultEntrypoint = "pendant"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.pendant]
+kind = "cad-preview"
+module = "PendantPreview"
+function = "preview"
+documentInput = true
+reconcilesSavedRecipe = true
+cache = {}

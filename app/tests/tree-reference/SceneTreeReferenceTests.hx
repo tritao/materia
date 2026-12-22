@@ -48,14 +48,14 @@ class SceneTreeReferenceTests {
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     var selection = tree.selectionKey();
     var reference = SceneTreeReference.capture(tree, selection,
-      std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.json", "machine");
+      std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.toml", "machine");
     var duplicate = SceneTreeReference.capture(tree, "project:bolt-b");
     check(reference.name == "M6 bolt" && duplicate.name == reference.name, "fixture must contain repeated names");
     check(reference.key != duplicate.key && reference.text().indexOf("Key: project:bolt-a") >= 0,
       "reference lost occurrence identity");
     check(reference.text().indexOf("Path: Scene / Fixture / Hardware / M6 bolt") >= 0,
       "reference lost authored hierarchy");
-    check(reference.text().indexOf("Project: machinekit/example/materia.project.json") >= 0,
+    check(reference.text().indexOf("Project: machinekit/example/materia.project.toml") >= 0,
       "project path is not portable within this checkout");
     check(reference.text().indexOf("Variant: machine") >= 0, "reference lost the selected project variant");
     var group = SceneTreeReference.capture(tree, tree.assemblyKey("Hardware"));
@@ -87,7 +87,8 @@ class SceneTreeReferenceTests {
     ui.pointerDown(copy.x + 8, copy.y + 8, 0);
     ui.pointerUp(copy.x + 8, copy.y + 8, 0);
     check(copied.length == 1 && copied[0] == reference.text(), "routed menu click copied a different selection");
-    actions[1].onSelect.call();
+    var copyName = actions[1];
+    if (copyName.onSelect != null) copyName.onSelect.call();
     check(copied.length == 2 && copied[1] == "M6 bolt", "Copy name included IDs or display decorations");
     check(scene.document.history.undoCount == history, "copy actions added undo entries");
     ui.dispose();

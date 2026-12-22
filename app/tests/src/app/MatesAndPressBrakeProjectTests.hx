@@ -41,7 +41,7 @@ class MatesAndPressBrakeProjectTests {
    */
   public static function checkMates(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.json").unwrap().toString();
+      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.toml").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
@@ -284,7 +284,7 @@ class MatesAndPressBrakeProjectTests {
   }
 
   public static function checkPressBrake(root:String):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.project.json";
+    var manifest = root + "/machinekit/examples/press-brake/materia.project.toml";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Press preview lost its assembly definition";

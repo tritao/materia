@@ -1,0 +1,154 @@
+format = "materia.project"
+version = 1
+name = "Flexspline hobber"
+defaultEntrypoint = "machine"
+defaultVariant = "machine"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.enclosure.toml"
+
+[entrypoints.machine]
+kind = "cad-preview"
+module = "HobberEnclosurePreview"
+function = "scene"
+documentInput = true
+reconcilesSavedRecipe = true
+cache = {}
+
+[entrypoints.plinth-mold]
+kind = "cad-preview"
+module = "HobberMoldPreview"
+function = "plinthScene"
+cache = {}
+
+[entrypoints.column-mold]
+kind = "cad-preview"
+module = "HobberMoldPreview"
+function = "columnScene"
+cache = {}
+
+[entrypoints.foundation]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "foundation"
+cache = {}
+
+[entrypoints.tableWork]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "tableWork"
+cache = {}
+
+[entrypoints.xAxis]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "xAxis"
+cache = {}
+
+[entrypoints.zAxis]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "zAxis"
+cache = {}
+
+[entrypoints.aHead]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "aHead"
+cache = {}
+
+[entrypoints.yStage]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "yStage"
+cache = {}
+
+[entrypoints.bSpindle]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "bSpindle"
+cache = {}
+
+[entrypoints.electrical]
+kind = "cad-preview"
+module = "HobberUnitPreview"
+function = "electrical"
+cache = {}
+
+[[variants]]
+id = "machine"
+label = "Machine"
+summary = "Complete enclosed flexspline hobber."
+kind = "configuration"
+entrypoint = "machine"
+
+[[variants]]
+id = "plinth-mold"
+label = "Machine — Plinth mold"
+summary = "Plinth tooling and finished casting from the machine source."
+kind = "study"
+entrypoint = "plinth-mold"
+
+[[variants]]
+id = "column-mold"
+label = "Machine — Column mold"
+summary = "Column tooling and finished casting from the machine source."
+kind = "study"
+entrypoint = "column-mold"
+
+[[variants]]
+id = "foundation"
+label = "Foundation"
+summary = "Foundation assembly in isolation."
+kind = "configuration"
+entrypoint = "foundation"
+
+[[variants]]
+id = "tableWork"
+label = "Table and work"
+summary = "Table and work assembly in isolation."
+kind = "configuration"
+entrypoint = "tableWork"
+
+[[variants]]
+id = "xAxis"
+label = "X carriage"
+summary = "X carriage assembly in isolation."
+kind = "configuration"
+entrypoint = "xAxis"
+
+[[variants]]
+id = "zAxis"
+label = "Z saddle"
+summary = "Z saddle assembly in isolation."
+kind = "configuration"
+entrypoint = "zAxis"
+
+[[variants]]
+id = "aHead"
+label = "A swivel head"
+summary = "A swivel head assembly in isolation."
+kind = "configuration"
+entrypoint = "aHead"
+
+[[variants]]
+id = "yStage"
+label = "Y module"
+summary = "Y module assembly in isolation."
+kind = "configuration"
+entrypoint = "yStage"
+
+[[variants]]
+id = "bSpindle"
+label = "B spindle"
+summary = "B spindle assembly in isolation."
+kind = "configuration"
+entrypoint = "bSpindle"
+
+[[variants]]
+id = "electrical"
+label = "Electrical rack"
+summary = "Electrical rack assembly in isolation."
+kind = "configuration"
+entrypoint = "electrical"

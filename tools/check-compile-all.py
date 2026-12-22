@@ -4,8 +4,8 @@
 A compiler change (a new rule, a changed default) can break code that nothing in the compiler's own tests compiles, and
 the breakage only shows up when somebody builds that kit. This builds all of them:
 
-  * every tracked Haxeon project: each haxeon.json and haxeon.<variant>.json, and every manifest a Materia project file
-    (materia.project.json, materia.<variant>.project.json) builds its entrypoints from, with
+  * every tracked Haxeon project: each haxeon.toml and haxeon.<variant>.toml, and every manifest a Materia project file
+    (materia.project.toml, materia.<variant>.project.toml) builds its entrypoints from, with
     `haxeon build --compiler-only`, and
   * the commands listed in tools/compile-sweep.json, for targets that are built by a script and have no project file
     (the UIKit showcase, the simulation binding checks).
@@ -66,10 +66,10 @@ def discover_projects():
     found = set(
         path for path in tracked("*haxeon.toml", "*haxeon.*.toml", "*haxeon.json", "*haxeon.*.json") if is_manifest(path)
     )
-    for project in tracked("*materia.project.json", "*materia.*.project.json"):
+    for project in tracked("*.project.toml"):
         try:
-            build = json.loads((ROOT / project).read_text()).get("build") or {}
-        except (OSError, ValueError):
+            build = tomllib.loads((ROOT / project).read_text(encoding="utf-8")).get("build") or {}
+        except (OSError, ValueError, tomllib.TOMLDecodeError):
             continue
         manifest = build.get("manifest") if build.get("system") == "haxeon" else None
         if manifest:

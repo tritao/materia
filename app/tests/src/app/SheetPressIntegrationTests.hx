@@ -4,7 +4,7 @@ package app;
 class SheetPressIntegrationTests {
   public static function main():Void {
     var root = std.fs.Files.workingDirectory().toString();
-    while (!std.fs.Files.metadata(root + "/cadkit/examples/modeling/materia.project.json").isOk()) {
+    while (!std.fs.Files.metadata(root + "/cadkit/examples/modeling/materia.project.toml").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });

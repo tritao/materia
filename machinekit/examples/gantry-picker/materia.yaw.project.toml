@@ -1,0 +1,15 @@
+format = "materia.project"
+version = 1
+name = "Gantry yaw picker"
+defaultEntrypoint = "yawPicker"
+dynamicParts = ["box0", "box1", "box2", "box3", "box4", "box5"]
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.yawPicker]
+kind = "cad-preview"
+module = "GantryPickerPreview"
+function = "yawPicker"
+cache = {}

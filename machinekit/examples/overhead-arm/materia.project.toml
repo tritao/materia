@@ -1,0 +1,15 @@
+format = "materia.project"
+version = 1
+name = "Inverted arm on an overhead XYZ gantry"
+defaultEntrypoint = "cell"
+dynamicParts = ["workpiece"]
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.cell]
+kind = "cad-preview"
+module = "OverheadArmPreview"
+function = "cell"
+cache = {}

@@ -1,0 +1,48 @@
+format = "materia.project"
+version = 1
+name = "ZeroErr, UR5e and FR5 comparison"
+defaultEntrypoint = "floor"
+defaultVariant = "floor"
+
+[build]
+system = "haxeon"
+manifest = "haxeon.toml"
+
+[entrypoints.floor]
+kind = "cad-preview"
+module = "ComparisonProject"
+function = "floor"
+cache = {}
+
+[entrypoints.wall]
+kind = "cad-preview"
+module = "ComparisonProject"
+function = "wall"
+cache = {}
+
+[entrypoints.ceiling]
+kind = "cad-preview"
+module = "ComparisonProject"
+function = "ceiling"
+cache = {}
+
+[[variants]]
+id = "floor"
+label = "Floor mounting"
+summary = "Three arms at actual scale with common tool and task"
+kind = "configuration"
+entrypoint = "floor"
+
+[[variants]]
+id = "wall"
+label = "Wall mounting"
+summary = "Three arms at actual scale with common tool and task"
+kind = "configuration"
+entrypoint = "wall"
+
+[[variants]]
+id = "ceiling"
+label = "Ceiling mounting"
+summary = "Three arms at actual scale with common tool and task"
+kind = "configuration"
+entrypoint = "ceiling"
