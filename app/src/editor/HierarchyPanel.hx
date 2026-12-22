@@ -87,28 +87,66 @@ import haxeon.ui.widgets.text.TextField;
           new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
         ])));
       }
-      final trial = part.lengthDraft;
+      final trial = part.featureDraft;
       if (trial != null) {
         final project:app.HxdPartProject = part;
-        final draft:app.PartLengthDraft = trial;
+        final state:app.PartFeatureDraft = trial;
         final trialDoc = project.current.partDocument;
-        final label = draft.label + " (" + (trialDoc == null ? "mm" : trialDoc.part.length_unit) + ")";
-        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + draft.kind : "EDIT • " + focus.label)));
-        rows.push(new Keyed("trial-label", new Text(label)));
-        rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
-          draft.queue(text, haxeon.platform.app.PlatformClock.now());
+        final unit = trialDoc == null ? "mm" : trialDoc.part.length_unit;
+        rows.push(new Keyed("edit-label", app.sectionHeading(focus == null ? "ADD • " + state.input.kind : "EDIT • " + focus.label)));
+        function queue():Void {
+          state.queue(haxeon.platform.app.PlatformClock.now());
           app.invalidateView();
-        }, label: label, enabled: enabled)));
-        if (draft.canReverse) rows.push(new Keyed("reverse", new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
-          null, () -> {
-            project.previewLength(draft.text, !draft.reversed);
-            app.invalidateView();
-          }, enabled)));
+        }
+        final size = state.length;
+        if (size != null) {
+          final draft:app.PartLengthDraft = size;
+          final label = draft.label + " (" + unit + ")";
+          rows.push(new Keyed("trial-label", new Text(label)));
+          rows.push(new Keyed("trial-depth", new TextField(draft.text, text -> {
+            draft.setInput(text, draft.reversed);
+            queue();
+          }, label: label, enabled: enabled)));
+          if (draft.canReverse) rows.push(new Keyed("reverse", new Button(draft.reversed ? "Use forward direction" : "Reverse direction",
+            null, () -> {
+              project.previewLength(draft.text, !draft.reversed);
+              app.invalidateView();
+            }, enabled)));
+        }
+        final drilling = state.hole;
+        if (drilling != null) {
+          final hole:app.PartHoleDraft = drilling;
+          final selectStyle = new LayoutStyle();
+          selectStyle.width = haxeon.ui.LayoutAxis.stretch();
+          rows.push(new Keyed("style", new Select<String>([
+            new SelectOption<String>("plain", "Plain", "plain"),
+            new SelectOption<String>("counterbore", "Counterbore", "counterbore"),
+            new SelectOption<String>("countersink", "Countersink", "countersink")
+          ], hole.style, value -> {
+            hole.style = value;
+            queue();
+          }, selectStyle, enabled && hole.styleEditable, "Hole style")));
+          rows.push(new Keyed("mode", new Select<String>([
+            new SelectOption<String>("through-all", "Through all", "through-all"),
+            new SelectOption<String>("blind", "Blind", "blind")
+          ], hole.mode, value -> {
+            hole.mode = value;
+            queue();
+          }, selectStyle, enabled && hole.modeEditable, "Depth mode")));
+          for (field in hole.fields) if (hole.visible(field.key)) {
+            final label = field.label + " (" + (field.key == "included_angle" ? "deg" : unit) + ")";
+            rows.push(new Keyed(field.key + "-label", new Text(label)));
+            rows.push(new Keyed(field.key, new TextField(field.text, text -> {
+              field.text = text;
+              queue();
+            }, label: label, enabled: enabled && field.editable)));
+          }
+        }
         rows.push(new Keyed("finish", new Row([
           new Keyed("apply", new Button("Apply", null, () -> {
-            _ = project.applyLength();
+            _ = project.applyFeature();
             app.invalidateView();
-          }, enabled && (draft.pending || draft.validSource != null), ButtonVariant.Primary)),
+          }, enabled && (state.pending || state.validSource != null), ButtonVariant.Primary)),
           new Keyed("cancel", new Button("Cancel", null, () -> {
             project.cancelFeature();
             app.invalidateView();
@@ -185,7 +223,11 @@ import haxeon.ui.widgets.text.TextField;
           app.scene.createFaceSketch();
           app.invalidateView();
         }, enabled && ready)));
-        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face to sketch on")));
+        rows.push(new Keyed("hole", new Button("Hole", null, () -> {
+          part.beginHole();
+          app.invalidateView();
+        }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
+        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for a sketch or hole")));
       }
       if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       rows.push(new Keyed("tree", tree));

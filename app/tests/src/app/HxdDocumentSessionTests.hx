@@ -759,6 +759,104 @@ part "Mini Block" #c001 {
     check(part.highlightedFaces.contains(top.index), "cancel restores highlight");
   }
 
+  static function holeFeatures():Void {
+    final path = std.process.Environment.temporaryDirectory().join("hole-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = 'part "Plate" #aa { output = "b1"
+      // offset mesh
+      block "Base" #b1 { x = 40mm y = 30mm z = 10mm align = ["min", "min", "min"] }
+    }';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function set(hole:PartHoleDraft, key:String, value:String):Void {
+      final field = hole.fields.find(f -> f.key == key) ?? throw new Exception("Missing " + key);
+      field.text = value;
+    }
+    for (style in ["plain", "blind", "counterbore", "countersink"]) {
+      Files.writeText(path, source).unwrap();
+      session.open(path);
+      final scene = session.scene;
+      final part = scene.part ?? throw new Exception("Missing part");
+      final initial = scene.records()[0].meshSnapshot;
+      check(!part.beginHole() && scene.selectAtRay(0.026, 0.012, 1, 0, 0, -1) == part.objectId && part.beginHole(),
+        "pick a point on the top face " + part.sketchMessage);
+      final draft = part.featureDraft ?? throw new Exception("Missing trial");
+      final hole = draft.hole ?? throw new Exception("Missing hole");
+      check(draft.validSource != null && !session.document.canUndo && part.current.source == source,
+        "unpublished through preview " + part.sketchMessage);
+      final valid = scene.records()[0].meshSnapshot;
+      set(hole, "x", "100");
+      check(!part.previewFeature() && part.applyFeature().isErr() && scene.records()[0].meshSnapshot == valid,
+        "a hole missing the stock retains the last valid preview");
+      part.cancelFeature();
+      check(!session.isDirty() && scene.records()[0].meshSnapshot == initial, "cancel hole");
+      scene.selectAtRay(0.026, 0.012, 1, 0, 0, -1);
+      check(part.beginHole(), "restart hole");
+      final next = part.featureDraft ?? throw new Exception("Missing new trial");
+      final input = next.hole ?? throw new Exception("Missing hole parameters");
+      input.style = style == "blind" ? "plain" : style;
+      if (style == "blind") input.mode = "blind";
+      set(input, "diameter", "0.4 cm");
+      set(input, "recess_diameter", "8");
+      next.queue(0);
+      check(part.applyFeature().unwrap() && part.focusedStep?.kind == "hole" && part.highlightedFaces.length > 0,
+        "apply " + style + " and select the authored hole");
+      final model = part.current.partDocument ?? throw new Exception("Missing part model");
+      final tool = model.holeByBlockId("b2") ?? throw new Exception("Missing tool");
+      near(tool.x.value, 6, "face X", 0.001);
+      near(tool.y.value, -3, "face Y", 0.001);
+      final removed = switch style {
+        case "blind": 20.0;
+        case "counterbore": 64.0;
+        case "countersink": 32.0 + 56.0 / 3;
+        default: 40.0;
+      };
+      final expected = 12000 - Math.PI * removed;
+      near(model.result().volume(), expected, "volume " + style);
+      check(part.current.source.contains("// offset mesh") && session.document.undo() && !session.document.canUndo
+        && part.current.source == source && session.document.redo(), "one undo restores source");
+      session.save();
+      session.open(path);
+      final reopened = session.scene.part ?? throw new Exception("Missing reopened part");
+      final saved = reopened.current.partDocument ?? throw new Exception("Missing saved model");
+      near(saved.result().volume(), expected, "reopen " + style);
+      check(reopened.beginFeature(1), "edit " + style);
+      final edit = reopened.featureDraft?.hole ?? throw new Exception("Missing reopened input");
+      set(edit, "diameter", "3 mm");
+      check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "resize " + style + " " + reopened.sketchMessage);
+      final updated = reopened.current.partDocument ?? throw new Exception("Missing edited model");
+      check(updated.result().volume() > expected, "smaller bore removes less material");
+      if (style == "plain") {
+        check(reopened.edit("b2", "x", Units.lengthMm(100), reopened.revision).isErr(), "inspector rejects missed bore");
+        check(reopened.edit("b1", "x", Units.lengthMm(50), reopened.revision).unwrap(), "resize supporting plate");
+        final resized = reopened.current.partDocument ?? throw new Exception("Missing resized plate");
+        near(resized.result().volume(), 15000 - 22.5 * Math.PI, "width edit retains bore diameter");
+        session.scene.selectAtRay(0.031, 0.012, 1, 0, 0, -1);
+        check(session.scene.pickedFace == null, "through hole follows the changed face centre");
+        session.scene.selectAtRay(0.026, 0.012, 1, 0, 0, -1);
+        check(session.scene.pickedFace != null, "previous location is solid again");
+      }
+    }
+    final driven = source.replace('output = "b1"', 'output = "b2"').replace('// offset mesh',
+      'param "Bore" #f1 { value = 4mm }').replace('    }', '    hole "Drill" #b2 { target = "b1" diameter = param.bore.value }
+    }');
+    Files.writeText(path, driven).unwrap();
+    session.open(path);
+    final part = session.scene.part ?? throw new Exception("Missing driven part");
+    check(part.beginFeature(1), "edit a hole driven by a parameter");
+    final drill = part.featureDraft?.hole ?? throw new Exception("Missing driven hole");
+    check(drill.fields.find(f -> f.key == "diameter")?.editable == false, "formula stays read-only");
+    drill.mode = "blind";
+    drill.style = "counterbore";
+    set(drill, "recess_depth", "6");
+    check(!part.previewFeature(), "reject recess deeper than blind hole");
+    set(drill, "recess_depth", "1.5");
+    check(part.previewFeature() && part.applyFeature().unwrap() && part.current.source.contains("diameter = param.bore.value")
+      && part.current.source.contains("recess_depth = 1.5mm"), "changing style preserves driving formula");
+    trace("HXD hole creation and editing passed");
+  }
+
   static function edgeFeatures():Void {
     final path = std.process.Environment.temporaryDirectory().join("edges-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Block" #aa { output = "b1"
@@ -782,9 +880,9 @@ part "Mini Block" #c001 {
       check(!part.editingFeature && !session.isDirty() && session.scene.records()[0].meshSnapshot == original, "cancel restores block");
       check(part.beginEdgeFeature(kind, 0) && part.previewLength("2mm", false), "preview " + kind + " " + part.sketchMessage);
       final good = session.scene.records()[0].meshSnapshot;
-      check(!part.previewLength("-1", false) && part.applyLength().isErr()
+      check(!part.previewLength("-1", false) && part.applyFeature().isErr()
         && session.scene.records()[0].meshSnapshot == good, "invalid trial keeps good mesh");
-      check(part.previewLength("2", false) && part.applyLength().unwrap(), "commit " + kind);
+      check(part.previewLength("2", false) && part.applyFeature().unwrap(), "commit " + kind);
       final result = volume(part);
       check(result < 8000 && part.current.source.contains('output = "b2"') && part.current.source.contains("expected_count = 1")
         && part.focusedStep?.kind == kind && part.highlightedFaces.length > 0, "persist selector and focus " + kind);
@@ -794,7 +892,7 @@ part "Mini Block" #c001 {
       session.open(path);
       final reopened = session.scene.part ?? throw new Exception("Missing reopened part");
       near(volume(reopened), result, "reopen " + kind);
-      check(reopened.beginFeature(1) && reopened.previewLength("1", false) && reopened.applyLength().unwrap()
+      check(reopened.beginFeature(1) && reopened.previewLength("1", false) && reopened.applyFeature().unwrap()
         && volume(reopened) > result, "reduce " + kind + " after reopening");
     }
   }
@@ -819,7 +917,7 @@ part "Mini Block" #c001 {
     final valid = scene.records()[0].meshSnapshot;
     check(!part.previewLength("15", false) && part.failedStep == "b2" && part.affected.contains("b3"),
       "identify downstream failed extrusion and affected cut");
-    check(scene.records()[0].meshSnapshot == valid && part.current.source == source && part.applyLength().isErr()
+    check(scene.records()[0].meshSnapshot == valid && part.current.source == source && part.applyFeature().isErr()
       && !session.document.canUndo, "failed regeneration retains last valid preview and history");
     var refused = false;
     try session.save() catch (_:Exception) refused = true;
@@ -829,10 +927,13 @@ part "Mini Block" #c001 {
     check(part.current.source == source && scene.records()[0].meshSnapshot == original && !session.isDirty()
       && !session.document.canUndo, "cancel restores original part");
     check(part.beginFeature(1), "begin a fresh extrusion trial");
-    final draft = part.lengthDraft ?? throw new Exception("Missing extrusion draft");
-    draft.queue("1", 0);
-    draft.queue("10", 0.2);
-    check(!draft.ready(0.3) && draft.ready(0.5) && part.applyLength().unwrap()
+    final draft = part.featureDraft ?? throw new Exception("Missing extrusion draft");
+    final size = draft.length ?? throw new Exception("Missing depth");
+    size.setInput("1", false);
+    draft.queue(0);
+    size.setInput("10", false);
+    draft.queue(0.2);
+    check(!draft.ready(0.3) && draft.ready(0.5) && part.applyFeature().unwrap()
       && part.historyStep == null && part.lengthDraft == null && part.revision == 1, "apply extrusion once");
     check(part.current.source == source.replace("amount = 12mm", "amount = 10mm")
       && session.document.undo() && !session.document.canUndo && part.current.source == source, "one undo restores depth and formula");
@@ -843,7 +944,7 @@ part "Mini Block" #c001 {
       "commit sketch through common draft");
     session.open(root + "/cadkit/examples/lug.part.hxd");
     final lug = session.scene.part ?? throw new Exception("Missing lug");
-    check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyLength().unwrap()
+    check(lug.beginFeature(1) && lug.previewLength("12", true) && lug.applyFeature().unwrap()
       && lug.current.source.contains("reversed = true"), "reverse independent extrusion");
   }
 
@@ -2104,6 +2205,7 @@ part "Mini Block" #c001 {
     historicalEdits(root);
     timelineFaces(root);
     edgeFeatures();
+    holeFeatures();
     faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);

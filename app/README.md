@@ -190,8 +190,8 @@ hierarchy to highlight the whole object.
 
 ### Editing a feature in context
 
-At **End**, double-click a face to edit its extrusion, pad, pocket, fillet or
-chamfer. You can also double-click these operations or a constrained sketch
+At **End**, double-click a face to edit its extrusion, pad, pocket, hole,
+fillet or chamfer. You can also double-click these operations or a constrained sketch
 in the strip, or select a step and choose **Edit feature**. The viewport shows the
 operation at that point in the model. A face sketch shows its supporting
 solid. Edit sketches with the usual sketch tools.
@@ -206,6 +206,27 @@ preview stays visible. The error icon identifies the failing feature and
 triangles mark affected operations. Correct the input and choose **Apply**
 to commit one undo step, or **Cancel** to restore the finished part. Finish
 the draft before saving or moving the history marker.
+
+### Drilling a hole
+
+At **End**, click the intended centre on a flat face and choose **Hole**.
+The face must be the unique outermost plane in its normal direction. For
+example, a raised boss can prevent selection of the plate below it. The
+supporting solid needs a persistent ID.
+
+The initial preview uses a 5 mm plain through hole. Adjust **X** and **Y**
+relative to the face centre in its local workplane. These offsets follow
+the centre when the supporting geometry changes. Bare lengths use the part
+unit. You can also type units such as `0.25 in`.
+
+- Choose **Through all** or **Blind**. Blind depth is measured from the face.
+- **Counterbore** adds a larger, flat-bottomed recess. Set its diameter and depth.
+- **Countersink** adds a conical opening. Set its outer diameter and included
+  angle. Bare angles are in degrees.
+
+**Apply** adds one HXD hole step. **Cancel** discards the preview. Double-click
+a drilled wall or its timeline step to edit it again. Formula-driven values
+are read-only here. Invalid cuts keep the last valid preview visible.
 
 ### Finishing an edge
 

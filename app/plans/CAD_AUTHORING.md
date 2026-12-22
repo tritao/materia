@@ -29,8 +29,10 @@ must still refer to the intended geometry.
 
 - [x] Project geometry, sketch on a face, pad and pocket.
 - [x] Create and resize a fillet or chamfer on one uniquely identifiable line or circle.
-- [ ] Add a hole command with through, blind, counterbore and countersink options.
-  Reuse the existing HXD hole contract. Verify both position and diameter after a width edit.
+- [x] Place and edit through, blind, counterbored and countersunk holes.
+  Verify both position and diameter after a width edit.
+- [ ] Extend persistent planar references to support a recessed face or a
+  plate below a raised boss. Check ambiguous picks and downstream repairs.
 - [ ] Extend edge operations to explicit sets with a preview of every resolved edge.
 - [ ] Expose revolve and boolean operations with visible source and tool selection.
 - [ ] Add feature patterns and mirror, then shell, draft, sweep and loft.

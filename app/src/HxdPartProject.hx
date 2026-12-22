@@ -84,7 +84,7 @@ class HxdPartProject implements std.Observable {
   function get_overlaySketch():Null<PartSketch>
     return scene.partEdgeSegments == null && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
   public var activeSketch(get, never):Null<PartSketch>;
-  function get_activeSketch():Null<PartSketch> return rolledBack || lengthDraft != null ? null : (binding?.view ?? selectedSketch);
+  function get_activeSketch():Null<PartSketch> return rolledBack || featureDraft != null ? null : (binding?.view ?? selectedSketch);
   public var creatingSketch(get, never):Bool;
   function get_creatingSketch():Bool return binding?.newBlock != null;
   final edits:ProjectEditCoordinator;
@@ -164,6 +164,11 @@ class HxdPartProject implements std.Observable {
     return true;
   }
 
+  static function meshCenter(shape:cadkit.Shape):Array<Float> {
+    final bounds = shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    return [(low.get_x()+high.get_x())/2, (low.get_y()+high.get_y())/2, (low.get_z()+high.get_z())/2];
+  }
+
   static function project(session:HxdDocumentSession, revision:Int, ?preferred:String, withSketch:Bool = true, ?historyId:String, serial:Int = 0) {
     final part = session.partDocument ?? throw new Exception("Missing part projection");
     final root = session.sceneTree()[0];
@@ -179,8 +184,7 @@ class HxdPartProject implements std.Observable {
     }
     final shape = feature?.currentShape() ?? throw new Exception("Feature has no evaluated shape");
     final scale = part.document.metresPerUnit;
-    final bounds = shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-    final center = [(low.get_x()+high.get_x())/2, (low.get_y()+high.get_y())/2, (low.get_z()+high.get_z())/2];
+    final center = meshCenter(shape);
     final size = CadSceneGeometry.dimensionsOf(shape, scale);
     final meshes = new Map<String, GeometryData>();
     meshes.set(key, CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape, center, scale));
@@ -203,9 +207,11 @@ class HxdPartProject implements std.Observable {
   }
 
   public var historyStep(default, null):Null<HxdTimelineStep>;
-  public var lengthDraft(default, null):Null<PartLengthDraft>;
+  public var featureDraft(default, null):Null<PartFeatureDraft>;
+  public var lengthDraft(get, never):Null<PartLengthDraft>;
+  function get_lengthDraft():Null<PartLengthDraft> return featureDraft?.length;
   public var editingFeature(get, never):Bool;
-  function get_editingFeature():Bool return editingSketch || lengthDraft != null;
+  function get_editingFeature():Bool return editingSketch || featureDraft != null;
   public var failedStep(default, null):Null<String>;
   public var affected(default, null):Array<String> = [];
   var previewSerial:Int = 0;
@@ -235,7 +241,7 @@ class HxdPartProject implements std.Observable {
 
   public function canEditFeature(step:HxdTimelineStep):Bool {
     return !editingFeature && !rolledBack && step.active && switch step.kind {
-      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer": true;
+      case "constrained", "extrude", "pad", "pocket", "fillet", "chamfer", "hole": true;
       default: false;
     };
   }
@@ -254,10 +260,11 @@ class HxdPartProject implements std.Observable {
           return false;
         }
       } else {
-        final draft = new PartLengthDraft(current, step.id, step.kind);
+        final draft = step.kind == "hole" ? new PartFeatureDraft(new PartHoleDraft(current, step.id), current.source)
+          : new PartFeatureDraft(new PartLengthDraft(current, step.id, step.kind), current.source);
         showFeature(current, step.id);
         historyStep = step;
-        lengthDraft = draft;
+        featureDraft = draft;
       }
       return true;
     } catch (failure:Exception) {
@@ -268,47 +275,54 @@ class HxdPartProject implements std.Observable {
   }
 
   public function previewLength(text:String, reversed:Bool):Bool {
-    final draft = lengthDraft;
+    final length = lengthDraft;
+    if (length == null) return false;
+    length.setInput(text, reversed);
+    return previewFeature();
+  }
+
+  public function previewFeature():Bool {
+    final draft = featureDraft;
     final doc = current.partDocument;
     if (draft == null || doc == null) return false;
     clearFailure();
-    final source = switch draft.candidate(doc, text, reversed) {
+    final source = switch draft.candidate(doc) {
       case Ok(value): value;
-      case Err(reason): failEdit(draft.id, reason); return false;
+      case Err(reason): failEdit(draft.input.id, reason); return false;
     };
     try {
       final trial = loadPart(source, markFailure);
       defer trial.dispose();
-      showFeature(trial, draft.id);
+      showFeature(trial, draft.input.id);
       draft.validSource = source;
       return true;
     } catch (failure:Exception) {
-      failEdit(draft.id, failure.message);
+      failEdit(draft.input.id, failure.message);
       return false;
     }
   }
 
-  public function applyLength():Result<Bool, String> {
-    final draft = lengthDraft;
-    if (draft == null) return Err("No length draft");
-    if (draft.pending) previewLength(draft.text, draft.reversed);
+  public function applyFeature():Result<Bool, String> {
+    final draft = featureDraft;
+    if (draft == null) return Err("No feature draft");
+    if (draft.pending) previewFeature();
     final source = draft.validSource;
     if (source == null) return Err(sketchMessage);
-    final result = publish((historyStep == null ? "Add " : "Edit ") + draft.kind, source, null, draft.id);
+    final result = publish((historyStep == null ? "Add " : "Edit ") + draft.input.kind, source, null, draft.input.id);
     switch result {
       case Ok(false): cancelFeature();
       case Ok(true): clearFailure();
-      case Err(reason): failEdit(draft.id, reason);
+      case Err(reason): failEdit(draft.input.id, reason);
     }
     return result;
   }
 
   function restoreOutput():Void {
-    if (historyStep == null && lengthDraft == null) return;
+    if (historyStep == null && featureDraft == null) return;
     final preview = project(current, revision, null, false);
     scene.replacePartGeometry(preview.item, preview.meshes);
     historyStep = null;
-    lengthDraft = null;
+    featureDraft = null;
     clearFailure();
   }
 
@@ -470,6 +484,49 @@ class HxdPartProject implements std.Observable {
     return Ok(staged.source);
   }
 
+  /** Convert the hit from the centred viewport mesh into CadKit's hole workplane. */
+  public function beginHole():Bool {
+    final doc = current.partDocument;
+    final pick = scene.pickedFace;
+    final point = pick?.pointMm;
+    if (doc == null || editingFeature || rolledBack || pick == null || point == null || scene.selectedId != objectId) return false;
+    try {
+      final shape = doc.result();
+      if (pick.index < 0 || pick.index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new Exception("Select a face again");
+      final face = shape.subshape(CadKit.ShapeKind.Face, pick.index);
+      defer face.close();
+      if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new Exception("Select a flat face");
+      final normal = Vector.fromNative(face.faceNormal()).normalized();
+      if (FaceWorkplane.selectionForFace(shape, face, normal) == null)
+        throw new Exception("The face cannot be identified uniquely. Select another flat face.");
+      final plane = FaceWorkplane.fromFace(face, cadkit.parametric.DocumentHxd.holeXDirection(normal));
+      final mm = doc.document.metresPerUnit * 1000;
+      final center = meshCenter(shape);
+      final local = plane.toLocal(new Vector(center[0] + point[0]/mm, center[1] + point[1]/mm, center[2] + point[2]/mm));
+      final nodes = current.sceneTree();
+      final output = doc.document.outputFeature();
+      final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
+      if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
+      var number = 1;
+      while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == "Hole " + number) != null) number++;
+      final id = "b" + number;
+      final target = node.id;
+      final original:cadkit.parametric.DocumentHxd = doc;
+      final axis = '[${normal.x}, ${normal.y}, ${normal.z}]';
+      final hole = new PartHoleDraft(current, id, fields -> {
+        final block = 'hole "Hole $number" #$id { target = "$target" face_axis = $axis $fields }';
+        return appendOutput(original, id, block);
+      }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
+      focusStep(-1);
+      featureDraft = new PartFeatureDraft(hole);
+      previewFeature();
+      return true;
+    } catch (problem:Exception) {
+      report(problem.message);
+      return false;
+    }
+  }
+
   public function beginEdgeFeature(kind:String, index:Int):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || index < 0 || (kind != "fillet" && kind != "chamfer")) return false;
@@ -495,8 +552,8 @@ class HxdPartProject implements std.Observable {
         return appendOutput(original, id, block);
       });
       focusStep(-1);
-      lengthDraft = draft;
-      previewLength(draft.text, false);
+      featureDraft = new PartFeatureDraft(draft);
+      previewFeature();
       return true;
     } catch (problem:Exception) {
       report(problem.message);
@@ -574,7 +631,7 @@ class HxdPartProject implements std.Observable {
       scene.replacePartGeometry(preview.item, preview.meshes);
       faces = nextFaces;
       historyStep = null;
-      lengthDraft = null;
+      featureDraft = null;
       clearFailure();
       timeline = steps;
       shownIndex = steps.length - 1;
@@ -592,7 +649,7 @@ class HxdPartProject implements std.Observable {
 
   public function close():Void {
     historyStep = null;
-    lengthDraft = null;
+    featureDraft = null;
     cancelSketch();
     current.dispose();
   }

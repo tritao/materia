@@ -6,7 +6,7 @@ import cadkit.sketch.edit.DimensionInput;
 import std.expression.Units;
 
 /** Rebuild every trial from the committed snapshot, preserving untouched units and expressions. */
-class PartLengthDraft implements std.Observable {
+class PartLengthDraft implements std.Observable implements app.PartFeatureDraft.PartFeatureInput {
   public final id:String;
   public final canReverse:Bool;
   public var text(default, null):String;
@@ -17,19 +17,6 @@ class PartLengthDraft implements std.Observable {
   public var reversed(default, null):Bool;
   final originalAmount:Float;
   final originalDirection:Bool;
-  public var validSource:Null<String>;
-  public var pending(default, null):Bool = false;
-  @:unobservable var deadline:Float = 0;
-
-  public function queue(text:String, now:Float):Void {
-    validSource = null;
-    this.text = text;
-    deadline = now + 0.25;
-    pending = true;
-  }
-
-  public function ready(now:Float):Bool return pending && now >= deadline;
-
   public function new(session:HxdDocumentSession, id:String, kind:String, ?create:Float->Result<String, String>) {
     this.kind = kind;
     this.id = id;
@@ -64,15 +51,16 @@ class PartLengthDraft implements std.Observable {
     canReverse = reversible;
     text = create == null ? amount + " mm" : "1 mm";
     reversed = reverse;
-    validSource = create == null ? session.source : null;
   }
 
-  public function candidate(doc:DocumentHxd, text:String, reverse:Bool):Result<String, String> {
-    pending = false;
-    validSource = null;
+  public function setInput(text:String, reverse:Bool):Void {
     this.text = text;
-    if (!canReverse && reverse != originalDirection) return Err("This feature has a fixed direction");
     reversed = reverse;
+  }
+
+  public function candidate(doc:DocumentHxd):Result<String, String> {
+    final reverse = reversed;
+    if (!canReverse && reverse != originalDirection) return Err("This feature has a fixed direction");
     final input = DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length, doc.part.length_unit);
     if (!input.ok || input.name != null || !Math.isFinite(input.canonical) || input.canonical <= 0)
       return Err("Enter a positive " + label.toLowerCase());

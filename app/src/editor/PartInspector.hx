@@ -29,7 +29,7 @@ class PartInspector {
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {
-          case Number(amount, dimension) if (dimension == Units.LENGTH || (node.kind == "angle" && dimension == Units.ANGLE)):
+          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole") && dimension == Units.ANGLE)):
             final angular = dimension == Units.ANGLE;
             final displayed = angular ? amount * 180 / Math.PI : amount;
             final options = new PropertyDescriptorOptions();
@@ -46,7 +46,13 @@ class PartInspector {
               };
               default: Rejected(angular ? "Enter an angle in degrees" : "Enter a length in mm");
             };
-            final label = field.substr(0, 1).toUpperCase() + field.substr(1) + (row.isFormula ? " (fx)" : "");
+            final title = switch field {
+              case "recess_diameter": "Recess Ø";
+              case "recess_depth": "Recess depth";
+              case "included_angle": "Angle";
+              default: field.substr(0, 1).toUpperCase() + field.substr(1);
+            };
+            final label = title + (row.isFormula ? " (fx)" : "");
             properties.push(new PropertyDescriptor("part." + node.id + "." + field, label, PropertyType.Float,
               () -> PropertyValue.Float(displayed), (_, _) -> {}, options));
           default:
