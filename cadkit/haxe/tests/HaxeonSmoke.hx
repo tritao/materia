@@ -126,6 +126,7 @@ class HaxeonSmoke {
       {name: "StepNamesSmoke", run: StepNamesSmoke.run},
       {name: "DxfImportChecks", run: DxfImportChecks.run},
       {name: "SheetDrawingSmoke", run: () -> SheetDrawingSmoke.run()},
+      {name: "SheetMetalSmoke", run: SheetMetalSmoke.runAll},
       {name: "EdgeStepSmoke", run: EdgeStepSmoke.main},
       {name: "RefinementTests", run: RefinementTests.main},
       {name: "CadKitCoreSmoke",

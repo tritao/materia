@@ -1,7 +1,7 @@
 package cadkit.sheetmetal;
 
-/** Explicit per-bend angles. Missing, unknown or out-of-range entries are diagnosed by evaluation. */
-class SheetState implements SheetAngles {
+/** Explicit per-bend angles. Missing, unknown or physically impossible entries are diagnosed by evaluation. */
+class SheetState {
   final angles:Map<Int, Float>;
   public function new() {
     angles = new Map();
@@ -20,5 +20,10 @@ class SheetState implements SheetAngles {
   }
   public function ids():Array<Int> {
     return [for (id in angles.keys()) id];
+  }
+  public function copy():SheetState {
+    var result = new SheetState();
+    for (id in angles.keys()) result.set(id, angle(id));
+    return result;
   }
 }

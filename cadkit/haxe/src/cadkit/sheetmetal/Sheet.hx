@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.process.BendProcessResult;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */
@@ -14,8 +15,6 @@ class Sheet {
   final wallData:Array<Wall>;
   final bendData:Array<Bend>;
   final ripData:Array<Rip>;
-  var nextWall:Int = 1;
-  var nextBend:Int = 1;
 
   public function new(material:SheetMaterial, ?placement:Location) {
     this.material = material;
@@ -33,8 +32,6 @@ class Sheet {
     for (wall in wallData) result.wallData.push(wall);
     for (bend in bendData) result.bendData.push(bend);
     for (rip in ripData) result.ripData.push(rip);
-    result.nextWall = nextWall;
-    result.nextBend = nextBend;
     return result;
   }
   public function walls():Array<Wall> {
@@ -46,18 +43,14 @@ class Sheet {
   public function rips():Array<Rip> {
     return ripData.copy();
   }
-  public function addWall(outline:WallOutline):Wall {
-    return insertWall(nextWall, outline);
-  }
-  /** Restore a feature-owned identity while deriving a fresh graph; allocation belongs to the authoring ledger. */
-  public function insertWall(id:Int, outline:WallOutline):Wall {
+  /** The graph never allocates: every identity comes from the authoring `SheetIdentityLedger`. */
+  public function addWall(id:Int, outline:WallOutline):Wall {
     if (id <= 0 || id == 2147483647) throw new SheetDiagnosis("sheet.invalid-wall-identity",
       "Wall identity is outside the supported range");
     for (wall in wallData) if (wall.id == id) throw new SheetDiagnosis("sheet.duplicate-wall-identity",
       "Wall identity already belongs to this sheet",
       ["wall:" + id]);
     var result = new Wall(id, outline);
-    if (id >= nextWall) nextWall = id + 1;
     wallData.push(result);
     return result;
   }
@@ -69,31 +62,38 @@ class Sheet {
     for (b in bendData) if (b.id == id) return b;
     throw new SheetDiagnosis("sheet.missing-bend", "Bend does not belong to this sheet", ["bend:" + id]);
   }
-  public function addBend(wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
-    return insertBend(nextBend, wallA, edgeA, wallB, edgeB, angle, radius);
-  }
-  /** Restore one feature-owned bend identity without deriving it from upstream output count. */
-  public function insertBend(id:Int,
+  /** One ledger-owned bend identity, never derived from upstream output count. */
+  public function addBend(id:Int,
       wallA:Int, edgeA:WallEdge, wallB:Int, edgeB:WallEdge, angle:Float, radius:Float):Bend {
-    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis("sheet.invalid-bend-identity",
-      "Bend identity is outside the supported range");
-    for (bend in bendData) if (bend.id == id) throw new SheetDiagnosis("sheet.duplicate-bend-identity",
-      "Bend identity already belongs to this sheet",
-      ["bend:" + id]);
-    var result = new Bend(id,
+    validateNewBendIdentity(id);
+    return appendConnection(new Bend(id,
       wallA,
       BendAttachment.fromOutline(wall(wallA).outline, edgeA),
       wallB,
       BendAttachment.fromOutline(wall(wallB).outline, edgeB),
       angle,
-      radius);
+      radius));
+  }
+  /** Restore nominal seams directly: cuts may have replaced their original contour indexes. */
+  public function insertConnection(connection:Bend):Bend {
+    if (connection == null) throw new SheetDiagnosis("sheet.invalid-bend", "A nominal bend connection is required");
+    validateNewBendIdentity(connection.id);
+    return appendConnection(connection);
+  }
+  function validateNewBendIdentity(id:Int):Void {
+    if (id <= 0 || id == 2147483647) throw new SheetDiagnosis("sheet.invalid-bend-identity",
+      "Bend identity is outside the supported range");
+    for (bend in bendData) if (bend.id == id) throw new SheetDiagnosis("sheet.duplicate-bend-identity",
+      "Bend identity already belongs to this sheet",
+      ["bend:" + id]);
+  }
+  function appendConnection(result:Bend):Bend {
     validateBend(result);
     for (b in bendData) if (uses(b,
-      wallA, result.edgeA.identity)
-      || uses(b, wallB, result.edgeB.identity)) throw new SheetDiagnosis("sheet.bend-edge-in-use",
+      result.wallA, result.edgeA.identity)
+      || uses(b, result.wallB, result.edgeB.identity)) throw new SheetDiagnosis("sheet.bend-edge-in-use",
       "A boundary segment can belong to only one bend",
       ["bend:" + b.id]);
-    if (id >= nextBend) nextBend = id + 1;
     bendData.push(result);
     return result;
   }
@@ -250,7 +250,7 @@ class Sheet {
   }
   public function bendAllowance(b:Bend):Float {
     var current = bend(b.id);
-    return BendDimensions.allowance(material, current.radius, current.angle, current.edgeA.span.length());
+    return BendDimensions.allowance(material, current.radius, current.angle);
   }
   public function flat():SheetState {
     var result = new SheetState();
@@ -286,51 +286,43 @@ class Sheet {
     return result;
   }
 
-  public function evaluate(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
-    return evaluateAngles(state, root, tolerance, 0, 0);
-  }
-
-  /** Evaluate one manufacturing stroke without changing the authored target or developed blank. */
-  public function evaluateStroke(state:SheetState,
-      activeBend:Int,
-      process:BendProcessResult,
-      root:Int = 0,
-      tolerance:Float = 1e-8):SheetEvaluation {
-    var active = bend(activeBend);
-    if (isRipped(activeBend)) throw new SheetDiagnosis("sheet.ripped-stroke",
-      "A ripped bend cannot carry a manufacturing stroke",
-      ["bend:" + activeBend]);
-    var allowance = bendAllowance(active);
-    var neutralOffset = allowance / Math.abs(active.angle) - active.radius;
+  /** Refuse a process result that would not load this bend while conserving its authored blank. */
+  public function checkStroke(bendId:Int, process:BendProcessResult):Void {
+    var active = bend(bendId), refs = ["bend:" + bendId];
+    if (isRipped(bendId)) throw new SheetDiagnosis("sheet.ripped-stroke",
+      "A ripped bend cannot carry a manufacturing stroke", refs);
     if (!Math.isFinite(process.targetAngle) || !Math.isFinite(process.loadedAngle)
-      || !Math.isFinite(process.innerRadius) || !Math.isFinite(process.loadedRadius)
-      || !Math.isFinite(process.bendAllowance) || Math.abs(process.targetAngle - active.angle) > 1e-8
-      || process.loadedAngle * active.angle <= 0 || Math.abs(process.loadedAngle) < Math.abs(active.angle)
-      || Math.abs(process.loadedAngle) >= 2 * Math.PI || process.loadedRadius < 0 || Math.abs(process.innerRadius
-      - active.radius) > 1e-8 || Math.abs(process.bendAllowance - allowance) > 1e-8 || Math.abs(allowance
-      / Math.abs(process.loadedAngle) - neutralOffset - process.loadedRadius) > 1e-8)
-      throw new SheetDiagnosis("sheet.stroke-process-mismatch",
-        "Loaded process geometry must conserve this bend's authored neutral length and radii",
-        ["bend:" + activeBend]);
-    return evaluateAngles(state, root, tolerance, activeBend, process.loadedAngle);
+      || !Math.isFinite(process.innerRadius) || !Math.isFinite(process.loadedRadius))
+      throw new SheetDiagnosis("sheet.stroke-nonfinite", "Stroke process angles and radii must be finite", refs);
+    if (Math.abs(process.targetAngle - active.angle) > 1e-8)
+      throw new SheetDiagnosis("sheet.stroke-target",
+        "The stroke process targets a different angle than the bend", refs);
+    if (process.loadedAngle * active.angle <= 0 || Math.abs(process.loadedAngle) < Math.abs(active.angle)
+      || Math.abs(process.loadedAngle) >= 2 * Math.PI)
+      throw new SheetDiagnosis("sheet.stroke-loaded-angle",
+        "The loaded angle must overbend the target in its direction and stay short of a full turn", refs);
+    if (Math.abs(process.innerRadius - active.radius) > 1e-8)
+      throw new SheetDiagnosis("sheet.stroke-inner-radius",
+        "The stroke process releases a different inner radius than the bend", refs);
+    if (process.loadedRadius < 0)
+      throw new SheetDiagnosis("sheet.stroke-loaded-radius",
+        "The loaded inner radius must not be negative", refs);
+    var allowance = bendAllowance(active);
+    if (Math.abs(allowance / Math.abs(process.loadedAngle) - (allowance / Math.abs(active.angle) - active.radius)
+      - process.loadedRadius) > 1e-8)
+      throw new SheetDiagnosis("sheet.stroke-neutral-length",
+        "The loaded radius does not conserve the bend's neutral length", refs);
   }
 
-  /** Evaluate actual angles without changing design limits, material or developed lengths. */
-  public function evaluateManufactured(state:ManufacturedSheetState,
-      root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
-    return evaluateAngles(state, root, tolerance, 0, 0, true);
-  }
-
-  function evaluateAngles(state:SheetAngles,
-      root:Int,
-      tolerance:Float,
-      activeBend:Int,
-      loadedAngle:Float,
-      manufactured:Bool = false):SheetEvaluation {
+  /**
+   * Evaluate explicit bend angles against physical limits only: finite, short of a full turn and
+   * without a negative inner radius. Ranges against authored targets or loaded strokes belong to callers.
+   */
+  public function evaluate(state:SheetState, root:Int = 0, tolerance:Float = 1e-8):SheetEvaluation {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw new SheetDiagnosis("sheet.invalid-tolerance",
       "Closure tolerance must be finite and positive");
-    if (material.bendRule == null) throw new SheetDiagnosis("sheet.no-bend-rule",
-      "Choose a bend rule before evaluating a sheet");
+    if (material.kFactors == null) throw new SheetDiagnosis("sheet.no-k-table",
+      "Choose a K table before evaluating a sheet", [material.id]);
     if (wallData.length == 0) throw new SheetDiagnosis("sheet.empty", "A sheet needs a root wall");
     if (root == 0) root = wallData[0].id;
     var rootWall = wall(root);
@@ -341,20 +333,13 @@ class Sheet {
       validateBend(b);
       validateMaterial(b);
       var a = state.angle(b.id);
-      var limit = b.id == activeBend ? loadedAngle : b.angle;
-      if (!Math.isFinite(a)) throw new SheetDiagnosis("sheet.invalid-state",
-        "State angles must be finite",
-        ["bend:" + b.id]);
-      if (manufactured) {
-        var allowance = bendAllowance(b);
-        var neutralOffset = allowance / Math.abs(b.angle) - b.radius;
-        if (Math.abs(a) >= 2 * Math.PI || (a != 0 && allowance / Math.abs(a) < neutralOffset))
-          throw new SheetDiagnosis("sheet.invalid-manufactured-angle",
-            "Actual angle requires a complete turn or a negative inner radius",
-            ["bend:" + b.id]);
-      } else if (a * limit < 0 || Math.abs(a) > Math.abs(limit)) throw new SheetDiagnosis("sheet.invalid-state",
-        "State angle must lie between zero and its permitted target",
-        ["bend:" + b.id]);
+      if (Math.abs(a) >= 2 * Math.PI)
+        throw new SheetDiagnosis("sheet.angle-full-turn", "A bend angle must stay short of a complete turn",
+          ["bend:" + b.id]);
+      var allowance = bendAllowance(b);
+      if (a != 0 && allowance / Math.abs(a) < allowance / Math.abs(b.angle) - b.radius)
+        throw new SheetDiagnosis("sheet.negative-inner-radius",
+          "The bend angle would need a negative inner radius for its fixed neutral length", ["bend:" + b.id]);
     }
     var frames:Map<Int, Location> = new Map();
     var tree:Map<Int, Bool> = new Map();
@@ -401,5 +386,14 @@ class Sheet {
         local.allowance / Math.abs(b.angle) - b.radius));
     }
     return new SheetEvaluation(frames, zones, wallData, bendData, thickness());
+  }
+}
+
+/** A zero-gap cut at the child-side seam removes connectivity; the bend strip remains on wall A. */
+class Rip {
+  public final bend:Int;
+
+  public function new(bend:Int) {
+    this.bend = bend;
   }
 }

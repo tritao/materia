@@ -24,7 +24,7 @@ class SheetFlangeGeometrySmoke {
   }
   static function base(width:Float, height:Float):Sheet {
     var result = new Sheet(SheetDemoParts.materialA());
-    var wall = result.addWall(WallOutline.rectangle(width, height));
+    var wall = result.addWall(1, WallOutline.rectangle(width, height));
     return result;
   }
   public static function run():Int {
@@ -40,6 +40,8 @@ class SheetFlangeGeometrySmoke {
       var graph = SheetFlange.add(source,
         1,
         new WallEdge(1),
+        2,
+        1,
         40,
         Math.PI / 2,
         1,
@@ -48,7 +50,7 @@ class SheetFlangeGeometrySmoke {
         3);
       near(graph.evaluate(graph.folded()).bounds().maxX, outside[i], "outside face follows the chosen alignment");
       near(graph.wall(2).outline.segment(0, 0).length(), 37.5, "drawing dimension derives the straight leg");
-      check(graph.wall(2).id == 2 && graph.bend(1).id == 1, "fixed flange outputs have permanent monotonic identities");
+      check(graph.wall(2).id == 2 && graph.bend(1).id == 1, "flange outputs take the ledger identities they are given");
       var solid = SheetSolid.build(graph, graph.folded());
       check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "aligned flange builds a valid solid");
       solid.close();
@@ -57,7 +59,7 @@ class SheetFlangeGeometrySmoke {
     check(source.walls().length == 1 && source.bends().length == 0, "flange output allocation is isolated");
     for (angle in [Math.PI / 6, 3 * Math.PI / 4, -Math.PI / 2, -3 * Math.PI / 4]) {
       for (position in [FlangePosition.MaterialInside, FlangePosition.MaterialOutside]) {
-        var graph = SheetFlange.add(source, 1, new WallEdge(1), 100, angle, 1, LengthSpec.Leg, position);
+        var graph = SheetFlange.add(source, 1, new WallEdge(1), 2, 1, 100, angle, 1, LengthSpec.Leg, position);
         var child = graph.evaluate(graph.folded()).wall(2).plane;
         var normal = child.normal;
         var concaveA = angle > 0;
@@ -71,6 +73,8 @@ class SheetFlangeGeometrySmoke {
     var channel = SheetFlange.add(base(60, 120),
       1,
       new WallEdge(1),
+      2,
+      1,
       40,
       Math.PI / 2,
       1,
@@ -79,6 +83,8 @@ class SheetFlangeGeometrySmoke {
     channel = SheetFlange.add(channel,
       1,
       new WallEdge(3),
+      3,
+      2,
       40,
       Math.PI / 2,
       1,

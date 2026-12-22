@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** An exact cut in one wall's developed coordinates, with an explicit authored purpose. */
 class SheetDevelopedCut {
   public final wall:Int;

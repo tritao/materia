@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import spatialkit.Vec2;
+
 /** One named finding keeps the measured rule and its exact geometry together. */
 class SheetFinding {
   public final kind:SheetCheckKind;
@@ -31,9 +33,25 @@ class SheetFinding {
         "sheet.radius-below-minimum";
       case AlongGrain:
         "sheet.bend-along-grain";
+      case ProcessRadius:
+        "sheet.process-radius-mismatch";
+      case ProcessLimit:
+        "sheet.process-limit";
     };
   }
   public function geometry():Array<SheetCheckGeometry> {
     return geometryData.copy();
   }
+}
+
+/** Finding measurements carry their units and the rule they were compared with. */
+enum SheetCheckMeasure {
+  DistanceMm(actual:Float, minimum:Float);
+  AngleRadians(actual:Float, minimum:Float);
+  AreaMm2(overlap:Float);
+  InteriorPoint(position:Vec2);
+  /** An authored dimension and the one a rule produces. */
+  ExpectedMm(actual:Float, expected:Float);
+  /** The named diagnosis a process gave for this bend. */
+  Refusal(diagnosis:SheetDiagnosis);
 }

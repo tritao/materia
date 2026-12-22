@@ -1,19 +1,18 @@
 package cadkit.sheetmetal;
 
-/** Authored monotonic identity allocator shared by one document sheet chain, never by its derived graph copies. */
+/** The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy. */
 class SheetIdentityLedger {
   var nextWall:Int;
   var nextBend:Int;
   final wallOwners:Map<Int, String>;
   final bendOwners:Map<Int, String>;
-  public function new(nextWall:Int = 2, nextBend:Int = 1) {
-    if (nextWall < 2 || nextBend < 1) throw new SheetDiagnosis("sheet.invalid-identity-ledger",
-      "Sheet counters must follow the root wall identity");
+  public function new(nextWall:Int = 1, nextBend:Int = 1) {
+    if (nextWall < 1 || nextBend < 1) throw new SheetDiagnosis("sheet.invalid-identity-ledger",
+      "Sheet identity counters start at 1");
     this.nextWall = nextWall;
     this.nextBend = nextBend;
     wallOwners = new Map();
     bendOwners = new Map();
-    wallOwners.set(1, "root");
   }
   public function wallCounter():Int {
     return nextWall;

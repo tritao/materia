@@ -4,8 +4,8 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
@@ -110,7 +110,8 @@ class SheetFlatPatternSmoke {
     var stock = SheetDemoParts.materialA();
     var grained = new SheetMaterial(stock.id,
       stock.thickness,
-      stock.bendRule,
+      stock.kFactors,
+      stock.process,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
@@ -132,7 +133,8 @@ class SheetFlatPatternSmoke {
     near(angle, Math.PI / 2, "typed grain snapshot round trip");
     var diagonalStock = new SheetMaterial(stock.id,
       stock.thickness,
-      stock.bendRule,
+      stock.kFactors,
+      stock.process,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
@@ -140,8 +142,8 @@ class SheetFlatPatternSmoke {
     var diagonal = diagonalStock.grainAngle;
     if (diagonal == null) throw "missing diagonal grain";
     near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");
-    var diagonalSheet = new Sheet(diagonalStock);
-    var diagonalWall = diagonalSheet.addWall(WallOutline.rectangle(20, 10));
+    var diagonalSheetPart = new SheetBuilder(diagonalStock), diagonalSheet = diagonalSheetPart.sheet;
+    var diagonalWall = diagonalSheetPart.wall(WallOutline.rectangle(20, 10));
     var diagonalPattern = FlatPattern.of(diagonalSheet);
     var diagonalBounds = diagonalPattern.bounds();
     near(diagonalBounds.maxX - diagonalBounds.minX, 30 / Math.sqrt(2), "arbitrary grain blank width");

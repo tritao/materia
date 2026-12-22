@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact slots into the parent material at either end of a flange attachment. */

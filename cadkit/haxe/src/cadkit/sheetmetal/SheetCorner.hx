@@ -3,8 +3,8 @@ package cadkit.sheetmetal;
 /** Close two selected flange ends and cut their relief as one verified material transaction. */
 class SheetCorner {
   public static function apply(source:Sheet,
-      first:SheetCornerEdge,
-      second:SheetCornerEdge,
+      first:SheetEdgeReference,
+      second:SheetEdgeReference,
       join:CornerJoin,
       gap:Float,
       overlap:Float,

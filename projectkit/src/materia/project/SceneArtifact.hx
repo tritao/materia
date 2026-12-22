@@ -16,8 +16,19 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
+import materia.project.CabinetKind;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
+import materia.project.SceneArtifactBend;
+import materia.project.SceneArtifactBend.SceneArtifactBendControl;
+import materia.project.SceneArtifactBend.SceneArtifactBendOrientation;
+import materia.project.SceneArtifactBend.SceneArtifactPressBending;
+import materia.project.SceneArtifactBend.SceneArtifactRegrip;
+import materia.project.SceneArtifactBend.SceneArtifactSheetGrip;
+import materia.project.SceneArtifactSheet;
+import materia.project.SceneArtifactSuction;
+import materia.project.SceneArtifactSuction.SuctionModels;
+import materia.project.SceneBending;
 import spatialkit.LengthUnit;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
@@ -70,6 +81,8 @@ typedef SceneArtifactPart = {
 }
 
 typedef SceneArtifactData = {
+  /** Authored sheet stock bound to free assembly occurrences. */
+  @:optional var sheets:Array<SceneArtifactSheet>;
   @:optional var lengthUnit:String;
   /** Metres represented by one coordinate in every mesh stream. */
   var metresPerUnit:Float;
@@ -110,10 +123,12 @@ typedef SceneArtifactData = {
 
 typedef SceneArtifactCellController = {
   var id:String;
-  var kind:String;
+  var kind:CabinetKind;
   var joints:Array<String>;
   var sensors:Array<String>;
   var channels:Array<String>;
+  /** The channels among `channels` wired to analog terminals; the rest are digital. */
+  var analogChannels:Array<String>;
 }
 
 typedef SceneArtifactSignalPort = {
@@ -125,6 +140,8 @@ typedef SceneArtifactCellSignal = {
   var name:String;
   var from:SceneArtifactSignalPort;
   var to:SceneArtifactSignalPort;
+  /** Carried between analog terminals; otherwise digital. */
+  var analog:Bool;
 }
 
 /** The recorded modeling history of one occurrence's part, so a viewer can roll the part back through its steps. */
@@ -265,6 +282,14 @@ typedef SceneArtifactProjectMotion = {
   @:id(3) var clampTravelMm:Float;
   @:id(4) var depthTravelMm:Float;
   @:id(5) var withdrawalMm:Float;
+  @:id(6) var station:String;
+  /** Press-owned return mode; omitted steps complete the ordinary full opening. */
+  @:id(7) @:optional var holdAfterDecompression:Bool;
+}
+
+@:wire typedef SceneArtifactPressExtraction = {
+  @:id(1) var stationarySpeedMmPerSecond:Float;
+  @:id(2) var stationarySeconds:Float;
 }
 
 /** Runtime bindings are authored semantic ids; geometry supplies each program step. */
@@ -282,6 +307,11 @@ typedef SceneArtifactProjectMotion = {
   /** Explicit simulation unloading criterion, not a chamber-pressure measurement. */
   @:id(11) var releaseTravelMm:Float;
   @:id(12) var releaseClosingForceN:Float;
+  @:id(13) @:optional var bending:SceneArtifactPressBending;
+  /** Assembly-derived R position that clears all installed die tops during gauge repositioning. */
+  @:id(14) @:optional var gaugeClearanceRmm:Float;
+  /** Declares the cabinet's measured extraction-readiness capability. */
+  @:id(15) @:optional var extraction:SceneArtifactPressExtraction;
 }
 
 /** Chain dimensions are in assembly units; ends name actual member connectors. */
@@ -296,10 +326,7 @@ typedef SceneArtifactProjectMotion = {
   @:id(8) var travel:Float;
   @:id(9) var axisJoint:String;
 }
-@:wire typedef SceneArtifactChainEnd = {
-  @:id(1) var occurrence:String;
-  @:id(2) var connector:String;
-}
+typedef SceneArtifactChainEnd = SceneArtifactPlace;
 
 @:wire typedef SceneArtifactBeltVisual = {
   @:id(1) var occurrence:String;
@@ -431,6 +458,8 @@ typedef SceneArtifactRobotTool = {
   @:optional var gripper:SceneArtifactGripper;
   @:optional var torch:SceneArtifactTorch;
   @:optional var screwdriver:SceneArtifactScrewdriver;
+  @:optional var suction:SceneArtifactSuction;
+  @:optional var suctionContacts:Array<SceneArtifactPlace>;
 }
 
 /** Nominal bit identity, portable without a dependency on MachineKit. */
@@ -586,6 +615,8 @@ typedef SceneArtifactMission = {
   @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
   @:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
   @:optional var controllerId:String;
+  /** Nominal execution seconds predicted before running the mission. */
+  @:optional var expectedDurationSeconds:Float;
 }
 
 /** One interchangeable physical end effector and its CAD docking interface. */
@@ -755,6 +786,12 @@ typedef SceneArtifactMissionStep = {
   @:optional var targetToolId:String;
   /** The camera view of a `look` step, or the camera a `solveCamera` step calibrates. */
   @:optional var look:SceneArtifactLook;
+  /** Tool rotation in the robot-root frame, as an explicit xyzw quaternion. */
+  @:optional var toolRotation:Array<Float>;
+  /** Pickup/place approach in the robot-root frame, as a unit vector. */
+  @:optional var approachAxis:Array<Float>;
+  @:optional var bend:SceneArtifactBend;
+  @:optional var regrip:SceneArtifactRegrip;
 }
 
 /**
@@ -902,9 +939,9 @@ typedef SceneArtifactWeldProcess = {
 }
 
 /** A connector of an occurrence in the assembly. */
-typedef SceneArtifactPlace = {
-  var occurrence:String;
-  var connector:String;
+@:wire typedef SceneArtifactPlace = {
+  @:id(1) var occurrence:String;
+  @:id(2) var connector:String;
 }
 
 /** A pose on the floor: x and y in metres and the heading `yaw` in radians about +Z. */
@@ -1084,7 +1121,7 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline var VERSION:Int = 49;
+  public static inline var VERSION:Int = 50;
   public static inline var MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
@@ -1166,12 +1203,15 @@ class SceneArtifact {
     var controllers = data.controllers == null ? Bytes.alloc(0) : json(data.controllers);
     var signals = data.signals == null ? Bytes.alloc(0) : json(data.signals);
     if (controllers.length > 100000 || signals.length > 100000) throw "Scene artifact cell wiring is too large";
+    var authoredSheets = data.sheets;
+    var sheets = authoredSheets == null ? Bytes.alloc(0) : text(JsonWire.encode(authoredSheets));
+    if (sheets.length > 2000000) throw "Scene artifact sheet stock is too large";
     var printing = data.printing == null ? Bytes.alloc(0) : json(data.printing);
     if (printing.length > 40000000) throw "Scene artifact print job is too large";
     var length = 40 + presentation.length + unitText.length + assemblyDefinition.length + assemblyState.length
       + recipeDocument.length + recipeDiagnostics.length + 4 + machining.length + 4 + mobileBase.length
       + 4 + mission.length + 4 + robotTools.length + 4 + robotSensors.length + 4 + machineMotion.length
-      + 4 + controllers.length + 4 + signals.length + 4 + project.length + 4 + printing.length + 4;
+      + 4 + controllers.length + 4 + signals.length + 4 + project.length + 4 + sheets.length + 4 + printing.length + 4;
     for (part in data.parts) {
       validatePart(part, true);
       var id = Bytes.ofString(part.id), name = Bytes.ofString(part.name);
@@ -1351,6 +1391,9 @@ class SceneArtifact {
     offset = putInt(result, offset, project.length);
     result.blit(offset, project, 0, project.length);
     offset += project.length;
+    offset = putInt(result, offset, sheets.length);
+    result.blit(offset, sheets, 0, sheets.length);
+    offset += sheets.length;
     offset = putInt(result, offset, printing.length);
     result.blit(offset, printing, 0, printing.length);
     offset += printing.length;
@@ -1674,6 +1717,9 @@ class SceneArtifact {
         press.releaseClosingForceN
       ]) if (!finite(value)
         || value <= 0) throw "Press controller needs positive finite tolerances and unloading limits";
+      var extraction = press.extraction;
+      if (extraction != null) for (value in [extraction.stationarySpeedMmPerSecond, extraction.stationarySeconds])
+        if (!finite(value) || value <= 0) throw "Press extraction needs positive finite standstill limits";
       if (press.steps == null || press.steps.length == 0
         || press.steps.length > 10000) throw "Press controller needs a bounded nonempty program";
       function pressTravel(id:String, millimetres:Float):Void {
@@ -1684,10 +1730,22 @@ class SceneArtifact {
             || coordinate > bounds.upper) throw 'Press program exceeds bounded travel of axis "$id"';
         }
       }
+      var gaugeClearanceRmm = press.gaugeClearanceRmm;
+      if (gaugeClearanceRmm != null) {
+        var gaugeR = press.gaugeR;
+        if (gaugeR == null || !finite(gaugeClearanceRmm))
+          throw "Press gauge clearance needs a finite R coordinate";
+        pressTravel(gaugeR, gaugeClearanceRmm);
+      }
       for (step in press.steps) {
-        for (value in [step.gaugeXmm,
-          step.gaugeRmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm]) if (!finite(value)
-          || value < 0) throw "Press program coordinates must be finite and nonnegative";
+        if (step.station == null || step.station.length == 0)
+          throw "Press program step needs an installed station identity";
+        if (step.holdAfterDecompression == true && press.extraction == null)
+          throw "An extraction hold needs the measured readiness capability";
+        for (value in [step.gaugeXmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm])
+          if (!finite(value) || value < 0) throw "Press program coordinates must be finite and nonnegative";
+        if (!finite(step.gaugeRmm) || (step.gaugeRmm < 0 && press.gaugeClearanceRmm == null))
+          throw "Below-zero R registration needs a finite coordinate and a derived clearance position";
         if (step.depthTravelMm <= step.clampTravelMm || step.clampTravelMm <= press.positionToleranceMm
           || press.releaseTravelMm >= step.depthTravelMm - step.clampTravelMm
           || step.withdrawalMm <= 0 || (press.gaugeR == null
@@ -1707,6 +1765,13 @@ class SceneArtifact {
         for (id in [press.topSwitch].concat(press.fingerSwitches)) if (matches[0].sensors.indexOf(id)
           < 0) throw 'Press controller does not own switch "$id"';
       } else if (press.controllerId != null) throw "Press controller binding names an absent cabinet";
+      var bending = press.bending;
+      if (bending != null) {
+        SceneBending.validatePress(bending, at -> frameExists(definition, at), id -> occurrences.indexOf(id) >= 0);
+        for (step in press.steps)
+          if ([for (station in bending.stations) if (station.id == step.station) station].length != 1)
+            throw 'Press program station "${step.station}" has no unique installed process binding';
+      }
     }
     var digital = motion.digitalProgram;
     if (digital != null) {
@@ -1784,6 +1849,7 @@ class SceneArtifact {
       if (data.assemblyState != null) AssemblyDefinitionCodec.validateState(assemblyDefinition, data.assemblyState);
     }
     if (data.project != null) validateProject(data.project, data);
+    if (data.sheets != null) validateSheets(data);
     var missions = data.missions;
     if (data.machining != null && missions != null) for (program in missions) if (data.machining.controllerId == null
       || program.controllerId == null || data.machining.controllerId
@@ -1813,6 +1879,33 @@ class SceneArtifact {
     }
   }
 
+  static function validateSheets(data:SceneArtifactData):Void {
+    var stocks = data.sheets, assembly = data.assemblyDefinition, project = data.project;
+    if (stocks == null || stocks.length == 0 || stocks.length > 1000 || assembly == null || project == null)
+      throw "Scene sheet stock needs an assembly and dynamic project occurrences";
+    var flat = AssemblyDefinitionFlattener.flattenView(assembly), seen = new Map<String, Bool>();
+    for (stock in stocks) {
+      if (stock.occurrence == null || seen.exists(stock.occurrence)
+        || project.dynamicParts.indexOf(stock.occurrence) < 0
+        || [for (item in flat.occurrences) if (item.id == stock.occurrence) item].length != 1)
+        throw "Scene sheet stock needs one distinct dynamic occurrence";
+      seen.set(stock.occurrence, true);
+      for (joint in flat.joints) if (joint.parent == stock.occurrence || joint.child == stock.occurrence)
+        throw "Scene sheet stock cannot be a joint member";
+      if (stock.graph == null || stock.initialAngles == null || !finite(stock.maximumErrorMm)
+        || stock.maximumErrorMm <= 0)
+        throw "Scene sheet stock needs a graph, actual angles and positive patch resolution";
+      materia.sheetmetal.SheetDefinition.SheetDefinitions.validateVersion(stock.graph);
+      var bends = new Map<Int, Bool>();
+      for (entry in stock.initialAngles) {
+        if (bends.exists(entry.bend) || !finite(entry.angle) || Math.abs(entry.angle) > Math.PI
+          || [for (bend in stock.graph.bends) if (bend.id == entry.bend) bend].length != 1)
+          throw "Scene sheet stock has a duplicate, unknown or invalid actual bend angle";
+        bends.set(entry.bend, true);
+      }
+    }
+  }
+
   static function validateCell(data:SceneArtifactData):Void {
     var controllers = data.controllers;
     if (controllers == null || controllers.length == 0 || controllers.length > 32
@@ -1830,8 +1923,12 @@ class SceneArtifact {
     var outputs = new Map<String, Array<String>>();
     for (cabinet in controllers) {
       if (cabinet == null || cabinet.id == null || cabinet.id.length == 0
-        || cabinetIds.exists(cabinet.id) || (cabinet.kind != "cnc" && cabinet.kind != "robot") || cabinet.joints == null
-        || cabinet.sensors == null || cabinet.channels == null) throw "Scene artifact cell has an invalid controller";
+        || cabinetIds.exists(cabinet.id) || (cabinet.kind != Robot && cabinet.kind != Cnc
+        && cabinet.kind != PressBrake) || cabinet.joints == null || cabinet.sensors == null
+        || cabinet.channels == null || cabinet.analogChannels == null)
+        throw "Scene artifact cell has an invalid controller";
+      for (channel in cabinet.analogChannels) if (cabinet.channels.indexOf(channel) < 0)
+        throw 'Scene artifact controller "${cabinet.id}" has analog channel "$channel" outside its channels';
       cabinetIds.set(cabinet.id, true);
       var channelIds = new Map<String, Bool>();
       for (channel in cabinet.channels) {
@@ -1869,10 +1966,10 @@ class SceneArtifact {
         if (available == null || available.indexOf(channel)
           < 0) throw 'Scene artifact actuator "${actuator.id}" has no output "$channel" on its joint owner';
       }
-      var pneumatic = actuator.pneumatic;
-      if (pneumatic != null) {
-        requireChannel(pneumatic.channelA);
-        if (pneumatic.channelB != null) requireChannel(pneumatic.channelB);
+      var cylinder = actuator.cylinder;
+      if (cylinder != null) {
+        requireChannel(cylinder.channelA);
+        if (cylinder.channelB != null) requireChannel(cylinder.channelB);
       }
       var speed = actuator.processVelocity;
       if (speed != null) {
@@ -1894,14 +1991,23 @@ class SceneArtifact {
       var sourceChannels = outputs.get(signal.from.controller);
       if (sourceChannels == null || sourceChannels.indexOf(signal.name)
         < 0) throw 'Scene artifact signal "${signal.name}" has no source output channel';
+      var source = [for (c in controllers) if (c.id == signal.from.controller) c][0];
+      if ((source.analogChannels.indexOf(signal.name) >= 0) != signal.analog)
+        throw 'Scene artifact signal "${signal.name}" and its source terminal disagree on analog';
     }
     if (data.machining != null
       && (data.machining.controllerId == null || [for (c in controllers) if (c.id == data.machining.controllerId
-      && c.kind == "cnc") c].length != 1)) throw "Scene artifact machining job needs its CNC controller";
+      && c.kind == Cnc) c].length != 1)) throw "Scene artifact machining job needs its CNC controller";
     var machining = data.machining;
     if (machining != null) for (axis in machining.axes) if (owners.get(axis)
       != machining.controllerId) throw 'Scene artifact CNC axis "$axis" belongs to a different controller';
     var motion = data.machineMotion;
+    if (motion != null && motion.pressBrake != null) {
+      var press = motion.pressBrake;
+      if (press.controllerId == null
+        || [for (c in controllers) if (c.id == press.controllerId && c.kind == PressBrake) c].length != 1)
+        throw 'Scene artifact press program controller "${press.controllerId}" must name its press-brake cabinet';
+    }
     if (motion != null && motion.program != null) {
       var axes = motion.program.axes;
       if (axes.length == 0 || !owners.exists(axes[0])) throw "Scene artifact axis program has no controller";
@@ -1913,7 +2019,7 @@ class SceneArtifact {
       throw 'Scene artifact print axis "$axis" and the extruder belong to different controllers';
     if (data.missions != null) for (program in data.missions) if (program.controllerId == null
       || [for (c in controllers) if (c.id == program.controllerId
-      && c.kind == "robot") c].length != 1) throw "Scene artifact mission needs its robot controller";
+      && c.kind == Robot) c].length != 1) throw "Scene artifact mission needs its robot controller";
   }
 
   static function decodeControllers(raw:JsonValue):Array<SceneArtifactCellController> {
@@ -1931,16 +2037,23 @@ class SceneArtifact {
       if (list == null) return fail();
       return [for (item in list) name(item)];
     }
+    function kind(value:Null<JsonValue>):CabinetKind return switch name(value) {
+      case "robot": Robot;
+      case "cnc": Cnc;
+      case "pressBrake": PressBrake;
+      case _: fail();
+    };
     var list = raw.asList();
     if (list == null) return fail();
     return [for (itemValue in list) {
       var item = object(itemValue);
       {
         id:name(item.field("id")),
-          kind:name(item.field("kind")),
+          kind:kind(item.field("kind")),
           joints:names(item.field("joints")),
           sensors:names(item.field("sensors")),
-          channels:names(item.field("channels"))
+          channels:names(item.field("channels")),
+          analogChannels:names(item.field("analogChannels"))
       };
     }];
   }
@@ -1955,6 +2068,10 @@ class SceneArtifact {
       var result = value == null ? null : value.asText();
       return result != null ? result : fail();
     }
+    function flag(value:Null<JsonValue>):Bool {
+      var result = value == null ? null : value.asBool();
+      return result != null ? result : fail();
+    }
     function port(value:Null<JsonValue>):SceneArtifactSignalPort {
       var obj = object(value);
       return {controller: name(obj.field("controller")), port: name(obj.field("port"))};
@@ -1966,7 +2083,8 @@ class SceneArtifact {
       {
         name:name(item.field("name")),
           from:port(item.field("from")),
-          to:port(item.field("to"))
+          to:port(item.field("to")),
+          analog:flag(item.field("analog"))
       };
     }];
   }
@@ -1991,7 +2109,7 @@ class SceneArtifact {
       visited.set(current, true);
       var incoming = [for (joint in flat.joints) if (joint.child == current) joint];
       if (incoming.length == 0) return null;
-      for (controller in controllers) if (controller.kind == "robot"
+      for (controller in controllers) if (controller.kind == Robot
         && controller.joints.indexOf(incoming[0].id) >= 0) return controller.id;
       current = incoming[0].parent;
     }
@@ -2006,6 +2124,14 @@ class SceneArtifact {
       if (owner == null) throw 'Robot tool "${tool.contact.occurrence}" is carried by no robot controller';
       tool.controller = owner;
     }
+  }
+
+  static function pneumaticDoubleSolenoid(cylinder:Null<materia.assembly.AssemblyDefinition.AssemblyCylinderDrive>):Bool {
+    if (cylinder == null || cylinder.channelB == null) return false;
+    return switch cylinder.control {
+      case Pneumatic(_, _, _): true;
+      case Hydraulic(_, _, _, _): false;
+    };
   }
 
   static function validateRobotTools(tools:Array<SceneArtifactRobotTool>, data:SceneArtifactData):Void {
@@ -2050,7 +2176,7 @@ class SceneArtifact {
       } else {
         var owners = [for (candidate in data.controllers) if (candidate.id == tool.controller) candidate];
         if (owners.length != 1
-          || owners[0].kind != "robot") fail('"${contact.occurrence}" names no robot controller "${tool.controller}"');
+          || owners[0].kind != Robot) fail('"${contact.occurrence}" names no robot controller "${tool.controller}"');
         if (toolController(data, tool) != tool.controller)
           fail('"${contact.occurrence}" is not carried by an arm of controller "${tool.controller}"');
       }
@@ -2109,9 +2235,30 @@ class SceneArtifact {
         continue;
       }
       if (tool.kind == "suction") {
-        if (tool.torch != null) fail("is a suction tool with a torch description");
+        if (tool.torch != null || tool.gripper != null) fail("is a suction tool with another tool description");
+        SuctionModels.validate(tool.suction);
+        var cups = tool.suctionContacts;
+        if (cups == null || cups.length == 0) fail("needs its actual suction cup contacts");
+        else {
+          var cupIds = new Map<String, Bool>();
+          for (cup in cups) {
+            if (cup == null || !memberIds.exists(cup.occurrence)) fail("has a cup outside its mounted tool");
+            else {
+              var key = cup.occurrence + "/" + cup.connector;
+              if (cupIds.exists(key)) fail("repeats a suction cup contact");
+              cupIds.set(key, true);
+              var cupOccurrence = [for (item in flat.occurrences) if (item.id == cup.occurrence) item];
+              var connected = false;
+              for (component in flat.definitions) if (component.id
+                == cupOccurrence[0].definition) for (connector in component.connectors) if (connector.name
+                == cup.connector) connected = true;
+              if (!connected) fail("has a cup without its CAD contact connector");
+            }
+          }
+        }
         continue;
       }
+      if (tool.suction != null || tool.suctionContacts != null) fail("has suction assumptions on another tool kind");
       if (tool.kind == "gripper") {
         if (tool.torch != null) fail("is a gripper with a torch description");
         if (tool.sensor == null) fail("has no jaw-state sensor");
@@ -2139,7 +2286,7 @@ class SceneArtifact {
         if (foundSwitch.length != 1) fail('has no physical joint switch "${tool.sensor}"');
         var actuators = flat.actuators == null ? [] : flat.actuators;
         var cylinders = [for (actuator in actuators) if (actuator.joint == foundSwitch[0].joint
-          && actuator.pneumatic != null && actuator.pneumatic.channelB != null) actuator];
+          && pneumaticDoubleSolenoid(actuator.cylinder)) actuator];
         if (cylinders.length
           != 1) fail('has no unique double-solenoid cylinder on jaw switch joint "${foundSwitch[0].joint}"');
         continue;
@@ -2638,6 +2785,26 @@ class SceneArtifact {
             maxWireSpeedMPerMin: number(welder, "maxWireSpeedMPerMin"),
             depositionEfficiency: number(welder, "depositionEfficiency")};
       }
+      var suctionVal = raw.field("suction");
+      if (suctionVal != null && suctionVal != JsonValue.Null) {
+        var suction = object(suctionVal);
+        tool.suction = {
+          sealedVacuumKpa: number(suction, "sealedVacuumKpa"),
+          graspThresholdKpa: number(suction, "graspThresholdKpa"),
+          pickupPressDepthMetres: number(suction, "pickupPressDepthMetres")
+        };
+      }
+      var suctionContactsVal = raw.field("suctionContacts");
+      if (suctionContactsVal != null && suctionContactsVal != JsonValue.Null) {
+        var cups = suctionContactsVal.asList();
+        if (cups == null) return fail();
+        tool.suctionContacts = [for (cupVal in cups) {
+          var cup = object(cupVal);
+          {
+            occurrence:text(cup, "occurrence"), connector:text(cup, "connector")
+          };
+        }];
+      }
       tool;
     }];
   }
@@ -2793,6 +2960,16 @@ class SceneArtifact {
       || (cast stiffness:Float) <= 0) fail("physical screw engagement needs an explicit positive thread stiffness");
   }
 
+  static function frameExists(definition:Null<AssemblyDefinition>, place:Null<SceneArtifactPlace>):Bool {
+    if (place == null || definition == null) return false;
+    var occurrence = [for (item in definition.occurrences) if (item.id == place.occurrence) item];
+    if (occurrence.length != 1) return false;
+    for (component in definition.definitions) if (component.id
+      == occurrence[0].definition) for (connector in component.connectors) if (connector.name
+      == place.connector) return true;
+    return false;
+  }
+
   static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
     if (mission.screwFeeders != null) materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,
       mission,
@@ -2808,6 +2985,9 @@ class SceneArtifact {
     validatePowerUpSideOffsets(mission.powerUpSideOffsets, data.assemblyDefinition);
     if (mission.steps == null || mission.steps.length == 0) fail("has no steps");
     SceneScrewInvocation.validate(mission.steps);
+    var expectedDuration = mission.expectedDurationSeconds;
+    if (expectedDuration != null && (!finite(expectedDuration) || expectedDuration <= 0))
+      fail("expected duration must be finite positive seconds");
     var definition = data.assemblyDefinition;
     var flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
     var missionController:Null<SceneArtifactCellController> = null;
@@ -2816,7 +2996,7 @@ class SceneArtifact {
     function requiresRobotController(index:Int):Void {
       var mc = missionController;
       if (mission.controllerId == null || mc == null
-        || mc.kind != "robot") fail('step $index needs a robot mission controller');
+        || mc.kind != Robot) fail('step $index needs a robot mission controller');
     }
     function hasSignal(name:String, output:Bool):Bool {
       if (data.signals == null || mission.controllerId == null) return false;
@@ -2942,9 +3122,58 @@ class SceneArtifact {
       registrationToolKind:Null<String> = null;
     var handlingTools:Array<SceneArtifactRobotTool> = ownedTools
       == null ? [] : [for (tool in ownedTools) if (tool.kind == "gripper" || tool.kind == "suction") tool];
+    function validateJointWaypoints(index:Int, targets:Null<Array<SceneArtifactJointTarget>>):Void {
+      if (targets == null || targets.length == 0 || targets.length > 64) {
+        fail('step $index joint via-point needs between one and 64 targets');
+        return;
+      }
+      var seen = new Map<String, Bool>();
+      for (target in targets) {
+        if (target == null || target.joint == null || !finite(target.position)
+          || seen.exists(target.joint)) fail('step $index has an invalid or repeated via-point joint');
+        seen.set(target.joint, true);
+        var mc = missionController;
+        if (mc == null || mc.joints.indexOf(target.joint)
+          < 0) fail('step $index targets joint "${target.joint}" outside its controller');
+        var mechanism:AssemblyDefinition = cast flat;
+        var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
+        if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
+          && '${found[0].type}' != "continuous" && '${found[0].type}'
+          != "prismatic")) fail('step $index names no movable joint "${target.joint}"');
+        else {
+          var joint = found[0], scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
+          if ((joint.limits.lower != null
+            && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
+            > joint.limits.upper * scale)) fail('step $index targets joint "${target.joint}" past its limits');
+        }
+      }
+    }
     for (index in 0...mission.steps.length) {
       var step = mission.steps[index];
       if (step == null) fail('step $index is empty');
+      if ((step.toolRotation != null || step.approachAxis != null) && step.kind != "pick" && step.kind != "place"
+        && step.kind != "regrip") fail('step $index has handling orientation on another step kind');
+      var rotation = step.toolRotation;
+      if (rotation != null) {
+        if (rotation.length != 4 || step.yaw != null || step.toolYaw != null)
+          fail('step $index needs one explicit handling quaternion without yaw overrides');
+        var norm = 0.0;
+        for (value in rotation) {
+          if (!finite(value)) fail('step $index has a non-finite handling quaternion');
+          norm += value * value;
+        }
+        if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling quaternion');
+      }
+      var axis = step.approachAxis;
+      if (axis != null) {
+        if (axis.length != 3) fail('step $index needs three handling approach values');
+        var norm = 0.0;
+        for (value in axis) {
+          if (!finite(value)) fail('step $index has a non-finite handling approach');
+          norm += value * value;
+        }
+        if (Math.abs(Math.sqrt(norm) - 1) > 1e-3) fail('step $index has a non-unit handling approach');
+      }
       if (step.configuration != null) {
         var pin:SceneArtifactArmConfiguration = step.configuration;
         if (step.kind != "pick" && step.kind != "place"
@@ -2958,16 +3187,18 @@ class SceneArtifact {
       if (timeoutSeconds != null && (!finite(timeoutSeconds) || timeoutSeconds <= 0
         || timeoutSeconds > 3600)) fail('step $index needs a finite timeout between 0 and 3600 seconds');
       var approachDistance = step.approachDistance;
-      if (approachDistance != null && step.kind != "pick"
-        && step.kind != "place") fail('step $index can set a handling approach only for pick or place');
+      if (approachDistance != null && step.kind != "pick" && step.kind != "place"
+        && step.kind != "regrip") fail('step $index can set a handling approach only for pick or place');
       if (approachDistance != null && (!finite(approachDistance) || approachDistance <= 0
         || approachDistance > 1)) fail('step $index needs a finite handling approach between 0 and 1 metre');
-      if (step.tool != null
-        && step.kind != "pick" && step.kind != "place") fail('step $index can select a tool only for pick or place');
+      if (step.tool != null && step.kind != "pick" && step.kind != "place" && step.kind != "bend"
+        && step.kind != "regrip") fail('step $index can select a tool only for pick or place');
       if (step.targetToolId != null
         && step.kind != "changeTool") fail('step $index can select a physical tool identity only with changeTool');
       if (step.toolYaw != null
         && step.kind != "pick" && step.kind != "place") fail('step $index can set a tool yaw only for pick or place');
+      if (step.bend != null && step.kind != "bend") fail('step $index has bend data on another step kind');
+      if (step.regrip != null && step.kind != "regrip") fail('step $index has regrip data on another step kind');
       var grasp = step.grasp;
       if (grasp != null) {
         if (step.kind != "pick") fail('step $index can declare a certified grasp only for pick');
@@ -2979,7 +3210,7 @@ class SceneArtifact {
         case "goTo":
           if (data.mobileBase == null) fail('step $index drives, but the assembly has no mobile base');
           if (!finiteFloorPose(step.pose)) fail('step $index needs a finite pose');
-        case "pick" | "place":
+        case "pick" | "place" | "regrip":
           handles = true;
           if (step.yaw != null && !finite(step.yaw)) fail('step $index needs a finite yaw');
           if (step.toolYaw != null && !finite(step.toolYaw)) fail('step $index needs a finite tool yaw');
@@ -2995,6 +3226,52 @@ class SceneArtifact {
               && selected.kind != "suction")) fail('step $index needs an active changer tool that can handle parts');
             else if (step.tool != null && step.tool != selected.channel)
               fail('step $index selects handling channel "${step.tool}" while physical tool "${activeToolId}" exposes "${selected.channel}"');
+          }
+          if (step.kind == "regrip") {
+            var regrip = step.regrip, sheets = data.sheets;
+            if (regrip == null || sheets == null) fail('step $index needs a physical stock regrip definition');
+            else {
+              if (!exists(regrip.toolFrame)) fail('step $index names no mounted regrip datum');
+              var selected = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+              if (selected.length != 1 || regrip.toolFrame.occurrence != selected[0].contact.occurrence)
+                fail('step $index regrip datum must belong to one selected tool contact carrier');
+              var stocks = [for (stock in sheets) if (stock.occurrence == regrip.stock) stock];
+              if (stocks.length != 1) fail('step $index names no unique regrip stock');
+              else SceneBending.validateRegrip(regrip, stocks[0]);
+              var approach = regrip.approach;
+              if (approach != null) {
+                if (approach.length == 0 || approach.length > 64) fail('step $index needs a bounded regrip approach');
+                for (waypoint in approach) {
+                  if (waypoint.pose != null || waypoint.joints == null)
+                    fail('step $index needs checked regrip joint waypoints');
+                  else validateJointWaypoints(index, waypoint.joints);
+                }
+              }
+            }
+          }
+        case "bend":
+          handles = true;
+          requiresRobotController(index);
+          var bend = step.bend, motion = data.machineMotion, sheets = data.sheets;
+          var press = motion == null ? null : motion.pressBrake;
+          if (bend == null || sheets == null || press == null || press.bending == null)
+            fail('step $index needs physical stock and an installed press process binding');
+          else {
+            if (!exists(step.at)) fail('step $index names no mounted bend tool frame');
+            var tools = [for (tool in handlingTools) if (step.tool == null || tool.channel == step.tool) tool];
+            if (tools.length != 1) fail('step $index needs one selected handling tool');
+            else if (step.at != null && step.at.occurrence != tools[0].contact.occurrence)
+              fail('step $index bend frame must belong to its selected tool contact carrier');
+            if (press.controllerId == null || press.controllerId == mission.controllerId)
+              fail('step $index needs a distinct press controller');
+            var stocks = [for (stock in sheets) if (stock.occurrence == bend.stock) stock];
+            if (stocks.length != 1) fail('step $index names no unique physical bend stock');
+            else SceneBending.validateBend(bend, stocks[0], press.steps.length);
+            var clampApproach = bend.clampApproach;
+            if (clampApproach != null) {
+              if (bend.clampRegrip == null) fail('step $index has a clamp approach without a material grip handoff');
+              validateJointWaypoints(index, clampApproach);
+            }
           }
         case "moveJoints":
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
@@ -3068,31 +3345,7 @@ class SceneArtifact {
               && jointSpace != usesJoints) fail('step $index cannot mix joint and pose via-points');
             jointSpace = usesJoints;
             if (usesJoints) {
-              var targets = waypoint.joints;
-              if (targets == null || targets.length == 0
-                || targets.length > 64) {
-                fail('step $index joint via-point needs between one and 64 targets');
-                continue;
-              }
-              var seen = new Map<String, Bool>();
-              for (target in targets) {
-                if (target == null || target.joint == null || !finite(target.position)
-                  || seen.exists(target.joint)) fail('step $index has an invalid or repeated via-point joint');
-                seen.set(target.joint, true);
-                if (missionController == null || missionController.joints.indexOf(target.joint)
-                  < 0) fail('step $index targets joint "${target.joint}" outside its controller');
-                var mechanism:AssemblyDefinition = cast flat;
-                var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
-                if (found.length != 1 || '${found[0].role}' != "tree" || ('${found[0].type}' != "revolute"
-                  && '${found[0].type}' != "continuous" && '${found[0].type}'
-                  != "prismatic")) fail('step $index names no movable joint "${target.joint}"');
-                else {
-                  var joint = found[0], scale = '${joint.type}' == "prismatic" ? data.metresPerUnit : 1.0;
-                  if ((joint.limits.lower != null
-                    && target.position < joint.limits.lower * scale) || (joint.limits.upper != null && target.position
-                    > joint.limits.upper * scale)) fail('step $index targets joint "${target.joint}" past its limits');
-                }
-              }
+              validateJointWaypoints(index, waypoint.joints);
             } else {
               var pose = waypoint.pose;
               if (pose == null
@@ -3949,6 +4202,119 @@ class SceneArtifact {
         if (targetToolId == null || targetToolId.length == 0) fail();
         step.targetToolId = targetToolId;
       }
+      function floatList(value:Null<JsonValue>, count:Int):Array<Float> {
+        var items = value == null ? null : value.asList();
+        if (items == null || items.length != count) return fail();
+        return [for (item in items) {
+          var n = item.asNumber();
+          n != null ? n : fail();
+        }];
+      }
+      function intField(obj:JsonObject, name:String):Int {
+        var item = obj.field(name);
+        if (item == null) return fail();
+        return switch item {
+          case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
+          case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): v.toInt();
+          case _: fail();
+        };
+      }
+      function decodeGrip(value:Null<JsonValue>):SceneArtifactSheetGrip {
+        var g = object(value);
+        return {
+          wall: intField(g, "wall"),
+          xMm: number(g, "xMm"),
+          yMm: number(g, "yMm"),
+          faceA: bool(g, "faceA"),
+          rotation: number(g, "rotation")
+        };
+      }
+      function decodeJointTargets(value:Null<JsonValue>):Array<SceneArtifactJointTarget> {
+        var items = value == null ? null : value.asList();
+        if (items == null) return fail();
+        return [for (targetValue in items) {
+          var target = object(targetValue);
+          var joint = target.string("joint");
+          if (joint == null) return fail();
+          {
+            joint:joint, position:number(target, "position")
+          };
+        }];
+      }
+      var toolRotationValue = raw.field("toolRotation");
+      if (toolRotationValue != null && toolRotationValue != JsonValue.Null)
+        step.toolRotation = floatList(toolRotationValue, 4);
+      var approachAxisValue = raw.field("approachAxis");
+      if (approachAxisValue != null && approachAxisValue != JsonValue.Null)
+        step.approachAxis = floatList(approachAxisValue, 3);
+      var bendValue = raw.field("bend");
+      if (bendValue != null && bendValue != JsonValue.Null) {
+        var b = object(bendValue);
+        var stock = b.string("stock");
+        if (stock == null) return fail();
+        var orientObj = object(b.field("orientation"));
+        var orientation:SceneArtifactBendOrientation = {
+          faceAUp: bool(orientObj, "faceAUp"),
+          reverse: bool(orientObj, "reverse"),
+          bedCenterMm: number(orientObj, "bedCenterMm")
+        };
+        var ctrlObj = object(b.field("control"));
+        var control:SceneArtifactBendControl = {
+          creepSpeedMetresPerSecond: number(ctrlObj, "creepSpeedMetresPerSecond"),
+          maximumCreepMetres: number(ctrlObj, "maximumCreepMetres"),
+          phaseTimeoutSeconds: number(ctrlObj, "phaseTimeoutSeconds"),
+          gain: number(ctrlObj, "gain"),
+          maximumLinearSpeed: number(ctrlObj, "maximumLinearSpeed"),
+          maximumAngularSpeed: number(ctrlObj, "maximumAngularSpeed"),
+          maximumFollowDeviationMetres: number(ctrlObj, "maximumFollowDeviationMetres"),
+          registrationDistanceMetres: number(ctrlObj, "registrationDistanceMetres"),
+          registrationAngleRadians: number(ctrlObj, "registrationAngleRadians")
+        };
+        var bend:SceneArtifactBend = {
+          stock: stock,
+          bend: intField(b, "bend"),
+          programStep: intField(b, "programStep"),
+          orientation: orientation,
+          grip: decodeGrip(b.field("grip")),
+          registrationAxis: floatList(b.field("registrationAxis"), 3),
+          control: control,
+          registrationEntry: floatList(b.field("registrationEntry"), 3),
+          withdrawalTranslation: floatList(b.field("withdrawalTranslation"), 3)
+        };
+        var clampRegripVal = b.field("clampRegrip");
+        if (clampRegripVal != null && clampRegripVal != JsonValue.Null)
+          bend.clampRegrip = decodeGrip(clampRegripVal);
+        var clampApproachVal = b.field("clampApproach");
+        if (clampApproachVal != null && clampApproachVal != JsonValue.Null)
+          bend.clampApproach = decodeJointTargets(clampApproachVal);
+        step.bend = bend;
+      }
+      var regripValue = raw.field("regrip");
+      if (regripValue != null && regripValue != JsonValue.Null) {
+        var r = object(regripValue);
+        var stock = r.string("stock");
+        if (stock == null) return fail();
+        var regrip:SceneArtifactRegrip = {
+          stock: stock,
+          grip: decodeGrip(r.field("grip")),
+          toolFrame: place(r.field("toolFrame"))
+        };
+        var regripApproachVal = r.field("approach");
+        if (regripApproachVal != null && regripApproachVal != JsonValue.Null) {
+          var waypoints = regripApproachVal.asList();
+          if (waypoints == null) return fail();
+          regrip.approach = [for (waypointValue in waypoints) {
+            var waypoint = object(waypointValue);
+            var wp:SceneArtifactMissionWaypoint = {};
+            var wpJointsVal = waypoint.field("joints");
+            if (wpJointsVal != null && wpJointsVal != JsonValue.Null) wp.joints = decodeJointTargets(wpJointsVal);
+            var wpPoseVal = waypoint.field("pose");
+            if (wpPoseVal != null && wpPoseVal != JsonValue.Null) wp.pose = missionPose(wpPoseVal);
+            wp;
+          }];
+        }
+        step.regrip = regrip;
+      }
       step;
     }]};
     var loopValue = decoded.field("loop");
@@ -3956,6 +4322,9 @@ class SceneArtifact {
       var loop = loopValue.asBool();
       mission.loop = loop != null ? loop : fail();
     }
+    var expectedDurationVal = decoded.field("expectedDurationSeconds");
+    if (expectedDurationVal != null && expectedDurationVal != JsonValue.Null)
+      mission.expectedDurationSeconds = number(decoded, "expectedDurationSeconds");
     var offsets = decoded.field("powerUpOffsets");
     if (offsets != null && offsets != JsonValue.Null) mission.powerUpOffsets = decodePowerUpOffsets(offsets);
     var sides = decoded.field("powerUpSideOffsets");
@@ -4639,6 +5008,13 @@ private class SceneArtifactReader {
     if (projectLength < 0 || projectLength > 2000000) throw "Scene artifact project settings are too large";
     if (projectLength > 0) project =
       @:privateAccess SceneArtifact.decodeProjectJson(SceneArtifact.parseJson(readString(projectLength)));
+    var sheets:Null<Array<SceneArtifactSheet>> = null;
+    var sheetLength = readInt();
+    if (sheetLength < 0 || sheetLength > 2000000) throw "Scene artifact sheet stock is too large";
+    if (sheetLength > 0) sheets = switch JsonWire.decode<Array<SceneArtifactSheet>>(readString(sheetLength)) {
+      case Ok(value): value;
+      case Err(error): throw new WireFailure(error);
+    };
     var printing:Null<SceneArtifactPrinting> = null;
     var printingLength = readInt();
     if (printingLength < 0 || printingLength > 40000000) throw "Scene artifact print job is too large";
@@ -4663,6 +5039,7 @@ private class SceneArtifactReader {
       controllers: controllers,
       signals: signals,
       project: project,
+      sheets: sheets,
       printing: printing
     };
     @:privateAccess SceneArtifact.validateHeader(result);

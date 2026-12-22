@@ -11,20 +11,21 @@ class SheetDemoParts {
   public static inline var RADIUS:Float = 1;
   public static function materialA():SheetMaterial {
     var grade = MaterialLibrary.require("mild-steel");
-    return new SheetMaterial(grade.id,
-      1.5,
-      BendRule.KFactor(new KFactorTable([0], [0.38])),
-      grade.mechanical,
-      RADIUS / 1.5);
+    return new SheetMaterial(grade.id, 1.5, kFactorsA(), null, grade.mechanical, RADIUS / 1.5);
+  }
+  /** Material A's neutral axis, shared by fixtures that bend it with a process (K = 0.38). */
+  public static function kFactorsA():KFactorTable {
+    return new KFactorTable([0], [0.38]);
   }
 
   /** 100 along the bend, 60 outside base, 40 outside height. */
   public static function p1(?material:SheetMaterial):Sheet {
-    var sheet = new Sheet(material == null ? materialA() : material);
+    var part = new SheetBuilder(material == null ? materialA() : material);
+    var sheet = part.sheet;
     var radius = sheet.material.defaultRadius(Math.PI / 2);
     var setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
-    var base = sheet.addWall(WallOutline.rectangle(60 - setback, 100));
-    flange(sheet, base, 1, 40 - setback, Math.PI / 2, radius);
+    var base = part.wall(WallOutline.rectangle(60 - setback, 100));
+    part.flange(base, 1, 40 - setback, Math.PI / 2, radius);
     return sheet;
   }
   /** 120 long, 60 outside width, equal 40 outside flanges. */
@@ -36,40 +37,43 @@ class SheetDemoParts {
     return channel(true, material);
   }
   static function channel(opposite:Bool, ?material:SheetMaterial):Sheet {
-    var sheet = new Sheet(material == null ? materialA() : material);
+    var part = new SheetBuilder(material == null ? materialA() : material);
+    var sheet = part.sheet;
     var radius = sheet.material.defaultRadius(Math.PI / 2);
     var setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
     var secondAngle = opposite ? -Math.PI / 2 : Math.PI / 2;
     var secondRadius = sheet.material.defaultRadius(secondAngle);
     var secondSetback = BendDimensions.outsideSetback(sheet.thickness(), secondRadius, secondAngle);
-    var base = sheet.addWall(WallOutline.rectangle(60 - setback - secondSetback, 120));
-    flange(sheet, base, 1, 40 - setback, Math.PI / 2, radius);
-    flange(sheet, base, 3, 40 - secondSetback, secondAngle, secondRadius);
+    var base = part.wall(WallOutline.rectangle(60 - setback - secondSetback, 120));
+    part.flange(base, 1, 40 - setback, Math.PI / 2, radius);
+    part.flange(base, 3, 40 - secondSetback, secondAngle, secondRadius);
     return sheet;
   }
   /** Hat: 120 long, 60 outside crown, 40 height and 20 outside lips; overall width 97. */
   public static function p4(?material:SheetMaterial):Sheet {
-    var sheet = new Sheet(material == null ? materialA() : material);
+    var part = new SheetBuilder(material == null ? materialA() : material);
+    var sheet = part.sheet;
     var radius = sheet.material.defaultRadius(Math.PI / 2);
     var setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
     var lipRadius = sheet.material.defaultRadius(-Math.PI / 2);
     var lipSetback = BendDimensions.outsideSetback(sheet.thickness(), lipRadius, -Math.PI / 2);
-    var base = sheet.addWall(WallOutline.rectangle(60 - 2 * setback, 120));
+    var base = part.wall(WallOutline.rectangle(60 - 2 * setback, 120));
     for (edge in [1, 3]) {
-      var side = flange(sheet, base, edge, 40 - setback - lipSetback, Math.PI / 2, radius);
-      var lip = flange(sheet, side, 1, 20 - lipSetback, -Math.PI / 2, lipRadius);
+      var side = part.flange(base, edge, 40 - setback - lipSetback, Math.PI / 2, radius);
+      var lip = part.flange(side, 1, 20 - lipSetback, -Math.PI / 2, lipRadius);
     }
     return sheet;
   }
   /** Open-corner tray: 150 by 100 by 25 outside, with 2 mm square corner reliefs. */
   public static function p5(?material:SheetMaterial):Sheet {
-    var sheet = new Sheet(material == null ? materialA() : material);
+    var part = new SheetBuilder(material == null ? materialA() : material);
+    var sheet = part.sheet;
     var radius = sheet.material.defaultRadius(Math.PI / 2);
     var setback = BendDimensions.outsideSetback(sheet.thickness(), radius, Math.PI / 2);
     var w = 150 - 2 * setback;
     var h = 100 - 2 * setback;
     var g = 2.0;
-    var base = sheet.addWall(WallOutline.polygon([
+    var base = part.wall(WallOutline.polygon([
       new Vec2(g, 0),
       new Vec2(w - g, 0),
       new Vec2(w - g, g),
@@ -84,16 +88,8 @@ class SheetDemoParts {
       new Vec2(g, g)
     ]));
     for (edge in [0, 3, 6, 9]) {
-      var side = flange(sheet, base, edge, 25 - setback, Math.PI / 2, radius);
+      var side = part.flange(base, edge, 25 - setback, Math.PI / 2, radius);
     }
     return sheet;
-  }
-  /** Add an edge-to-edge rectangular wall; dimensions are straight leg and bend radius. */
-  public static function flange(sheet:Sheet,
-      parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = RADIUS):Wall {
-    var width = parent.outline.segment(0, edge).length();
-    var child = sheet.addWall(WallOutline.rectangle(leg, width));
-    var bend = sheet.addBend(parent.id, new WallEdge(edge), child.id, new WallEdge(3), angle, radius);
-    return child;
   }
 }

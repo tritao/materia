@@ -7,11 +7,10 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.CornerJoin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetCornerEdge;
 import cadkit.sheetmetal.SheetCornerFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -38,22 +37,26 @@ class SheetCornerFeatureSmoke {
     }
     return result;
   }
-  static function pick(feature:SheetFeature, wall:Int, identity:String):Shape {
+  static function pick(feature:SheetFeature, wall:Int, identity:String):SheetEdgeReference {
+    var face = sideFace(feature, wall, identity), edge = SheetEdgeReference.fromFace(feature.sheet(), face);
+    face.close();
+    return edge;
+  }
+  static function sideFace(feature:SheetFeature, wall:Int, identity:String):Shape {
     var graph = feature.sheet();
-    var shape = feature.currentShape();
+    var shape = SheetMetalSmoke.shapeOf(feature);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var selected = SheetEdgeSelection.identify(graph, face);
-        if (selected.wall == wall && graph.wall(wall).outline.identity(selected.edge.loop,
-          selected.edge.segment) == identity) return face;
+        var selected = SheetEdgeReference.fromFace(graph, face);
+        if (selected.wall == wall && selected.identity == identity) return face;
       } catch (failure:SheetDiagnosis) {}
       face.close();
     }
     throw "Missing corner test side " + identity;
   }
   static function names(feature:SheetFeature):String {
-    var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
     std.Comparison.sort(result);
     return result.join("\n");
   }
@@ -66,24 +69,16 @@ class SheetCornerFeatureSmoke {
       var builder = new DocumentBuilder();
       var sketch = builder.constrainedSketch(rectangle(), new Map());
       var base = builder.sheetBase(sketch, SheetDemoParts.materialA());
-      base.document.recompute();
+      SheetMetalSmoke.docOf(base).recompute();
       var leg = builder.length("corner.leg", 25);
       var angle = builder.angle("corner.angle", Math.PI / 2);
       var radius = builder.length("corner.radius", 1);
-      var firstFace = pick(base, 1, "sketch:e1");
-      var first = builder.sheetEdgeFlange(base, [firstFace], leg, angle, radius);
-      firstFace.close();
-      base.document.recompute();
-      var secondFace = pick(first, 1, "sketch:e2");
-      var second = builder.sheetEdgeFlange(first, [secondFace], leg, angle, radius);
-      secondFace.close();
-      base.document.recompute();
-      var sideA = pick(second, first.wallIds()[0], "flange:end");
-      var sideB = pick(second, second.wallIds()[0], "flange:start");
-      var targetA = SheetCornerEdge.fromFace(second.sheet(), sideA);
-      var targetB = SheetCornerEdge.fromFace(second.sheet(), sideB);
-      sideA.close();
-      sideB.close();
+      var first = builder.sheetEdgeFlange(base, [pick(base, 1, "sketch:e1")], leg, angle, radius);
+      SheetMetalSmoke.docOf(base).recompute();
+      var second = builder.sheetEdgeFlange(first, [pick(first, 1, "sketch:e2")], leg, angle, radius);
+      SheetMetalSmoke.docOf(base).recompute();
+      var targetA = pick(second, first.wallIds()[0], "flange:end");
+      var targetB = pick(second, second.wallIds()[0], "flange:start");
       var gap = builder.length("corner.gap", 0.5);
       var size = builder.length("corner.relief", 8);
       var overlap:Null<Dimension> = join == Gap ? null : builder.length("corner.overlap", 2);

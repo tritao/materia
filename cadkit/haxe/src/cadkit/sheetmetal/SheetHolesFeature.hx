@@ -15,27 +15,26 @@ import spatialkit.Vec2;
  * one of the hole's cuts spans the wall's whole thickness; that cut's diameter is cut through the wall. A hole that reaches no
  * wall, or that stops inside one (a blind hole or a partial counterbore), cannot be cut in a blank and is an error.
  */
-class SheetHolesFeature extends SheetFeature {
+class SheetHolesFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:SheetFeature;
   public final holes:Array<HoleSpec>;
 
   public function new(source:SheetFeature, holes:Array<HoleSpec>) {
-    super();
+    super(source.identityLedger());
     if (holes.length == 0) throw new SheetDiagnosis("sheet.no-holes", "A sheet holes feature needs at least one hole");
     for (hole in holes) HolesFeature.validate(hole);
     this.source = source;
     this.holes = holes.copy();
+    setEvaluator(this);
   }
 
   override public function serializationType():String return "sheet-holes";
-
-  override public function identityLedger():SheetIdentityLedger return source.identityLedger();
 
   override public function dependencies():Array<FeatureId> return [source.id];
 
   override public function dependencyFeatures():Array<Feature> return [source];
 
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
     var folded = graph.evaluate(graph.folded()), thickness = graph.thickness();
     var cuts:Array<SheetDevelopedCut> = [];

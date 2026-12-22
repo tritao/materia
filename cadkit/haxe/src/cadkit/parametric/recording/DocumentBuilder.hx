@@ -60,7 +60,7 @@ import cadkit.sheetmetal.SheetRipFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetHolesFeature;
 import cadkit.sheetmetal.SheetCornerFeature;
-import cadkit.sheetmetal.SheetCornerEdge;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.CornerJoin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.HemSpec;
@@ -68,7 +68,6 @@ import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.ReliefSizing;
-import cadkit.Shape;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSide;
 
@@ -263,13 +262,7 @@ class DocumentBuilder {
       ?thickness:Dimension,
       side:SheetSide = A):SheetBaseFeature {
     check();
-    var selectedStock = thickness == null ? stock : new SheetMaterial(stock.id,
-      thickness.number(),
-      stock.bendRule,
-      stock.mechanical,
-      stock.defaultRadiusRatio,
-      stock.minRadiusRatio,
-      stock.grainAngle);
+    var selectedStock = thickness == null ? stock : stock.withThickness(thickness.number());
     var feature = document.add(new SheetBaseFeature(source, selectedStock, side));
     if (thickness != null) bind(thickness, feature, "sheet.thickness");
     return feature;
@@ -296,8 +289,8 @@ class DocumentBuilder {
 
   /** Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions. */
   public function sheetCorner(source:SheetFeature,
-      first:SheetCornerEdge,
-      second:SheetCornerEdge,
+      first:SheetEdgeReference,
+      second:SheetEdgeReference,
       gap:Dimension,
       relief:CornerRelief,
       reliefSize:Dimension,
@@ -318,21 +311,21 @@ class DocumentBuilder {
     return feature;
   }
 
-  /** Return hem on selected wall-side faces, with one shared straight-return dimension. */
+  /** Return hem on selected wall sides (`SheetEdgeReference.fromFace` turns a pick into one), with one shared straight-return dimension. */
   public function sheetHem(source:SheetFeature,
-      faces:Array<Shape>,
+      edges:Array<SheetEdgeReference>,
       spec:HemSpec,
       length:Dimension,
       side:SheetSide = A):SheetHemFeature {
     check();
-    var feature = document.add(new SheetHemFeature(source, faces, spec, length.number(), side));
+    var feature = document.add(new SheetHemFeature(source, edges, spec, length.number(), side));
     bind(length, feature, "sheet.hem.length");
     return feature;
   }
 
-  /** Flange selected wall-side faces, with shared length/angle dimensions and an optional explicit radius. */
+  /** Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius. */
   public function sheetEdgeFlange(source:SheetFeature,
-      faces:Array<Shape>,
+      edges:Array<SheetEdgeReference>,
       length:Dimension,
       angle:Dimension,
       ?radius:Dimension,
@@ -346,9 +339,31 @@ class DocumentBuilder {
       reliefType:ReliefType = None,
       reliefSizing:ReliefSizing = Absolute,
       reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature return flange(source, faces, null, length, angle, radius,
-    lengthSpec, position, offset, gap1, gap2, extend1,
-    extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
+      reliefDepth:Float = 0):SheetEdgeFlangeFeature {
+    check();
+    var feature = document.add(new SheetEdgeFlangeFeature(source,
+      edges,
+      length.number(),
+      angle.number(),
+      radius == null ? null : radius.number(),
+      lengthSpec,
+      position,
+      offset,
+      gap1,
+      gap2,
+      extend1,
+      extend2,
+      null,
+      null,
+      reliefType,
+      reliefSizing,
+      reliefWidth,
+      reliefDepth));
+    bind(length, feature, "sheet.length");
+    bind(angle, feature, "sheet.angle");
+    if (radius != null) bind(radius, feature, "sheet.radius");
+    return feature;
+  }
 
   /** An edge flange on edges named by wall and outline identity (`sketch:e1` on the base wall, `flange:tip` on a flange's wall). */
   public function sheetFlange(source:SheetFeature,
@@ -366,41 +381,10 @@ class DocumentBuilder {
       reliefType:ReliefType = None,
       reliefSizing:ReliefSizing = Absolute,
       reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature return flange(source, null, edges, length, angle, radius,
+      reliefDepth:Float = 0):SheetEdgeFlangeFeature return sheetEdgeFlange(source,
+    [for (edge in edges) new SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
     lengthSpec, position, offset, gap1, gap2, extend1,
     extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
-
-  function flange(source:SheetFeature, faces:Null<Array<Shape>>, edges:Null<Array<SheetSelectedEdge>>, length:Dimension,
-      angle:Dimension, radius:Null<Dimension>, lengthSpec:LengthSpec, position:FlangePosition, offset:Float, gap1:Float,
-      gap2:Float,
-      extend1:Float, extend2:Float, reliefType:ReliefType, reliefSizing:ReliefSizing, reliefWidth:Float,
-      reliefDepth:Float):SheetEdgeFlangeFeature {
-    check();
-    var feature = document.add(new SheetEdgeFlangeFeature(source,
-      faces,
-      length.number(),
-      angle.number(),
-      radius == null ? null : radius.number(),
-      lengthSpec,
-      position,
-      offset,
-      gap1,
-      gap2,
-      extend1,
-      extend2,
-      null,
-      null,
-      null,
-      reliefType,
-      reliefSizing,
-      reliefWidth,
-      reliefDepth,
-      edges));
-    bind(length, feature, "sheet.length");
-    bind(angle, feature, "sheet.angle");
-    if (radius != null) bind(radius, feature, "sheet.radius");
-    return feature;
-  }
 
   /**
    * One closed polygon as a constrained sketch with every vertex fixed, in `plane` (XY when omitted). Edge `i` runs from point

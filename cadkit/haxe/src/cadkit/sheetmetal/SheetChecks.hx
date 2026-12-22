@@ -1,6 +1,5 @@
 package cadkit.sheetmetal;
 
-import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
@@ -28,13 +27,9 @@ class SheetChecks {
         [Material(domains[i].owner, region), Material(domains[j].owner, region)]));
     }
     var evaluated = sheet.evaluate(sheet.flat());
-    for (bend in sheet.bends()) {
-      var zone = evaluated.bend(bend.id);
-      var marks:Array<SheetCheckGeometry> = [];
-      var start = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, 0)));
-      var end = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, zone.width)));
-      var guide = Segment.line(new Vec2(start.x, start.y), new Vec2(end.x, end.y));
-      marks.push(BendMark(bend.id, guide));
+    for (flatBend in flat.bends()) {
+      var bend = sheet.bend(flatBend.id), guide = flatBend.guide;
+      var marks:Array<SheetCheckGeometry> = [BendMark(bend.id, guide)];
       var minimumRadius = sheet.material.minRadiusRatio;
       if (minimumRadius != null
         && bend.radius < minimumRadius * sheet.thickness() - 1e-8) findings.push(new SheetFinding(SmallRadius,
@@ -56,12 +51,25 @@ class SheetChecks {
         false,
         InteriorPoint(point),
         [BendMark(bend.id, guide), BendEnd(bend.id, point)]));
-      var opening = tooling != null ? tooling.vWidth : switch (sheet.material.bendRule) {
-        case Process(setup):
-          setup.tooling.vWidth;
-        case _:
-          AirBending.defaultOpening(sheet.thickness());
-      };
+      var process = sheet.material.process;
+      var opening = tooling != null ? tooling.vWidth : process != null ? process.tooling.vWidth
+        : AirBending.defaultOpening(sheet.thickness());
+      // Machine feasibility is reported here, never while developing the flat pattern (R1).
+      if (process != null && sheet.material.processRadiusApplies(bend.angle)) {
+        var expected = process.innerRadius(sheet.material, bend.angle);
+        if (Math.abs(bend.radius - expected) > 1e-8) findings.push(new SheetFinding(ProcessRadius,
+          "Bend " + bend.id + " has an inner radius its tooling does not produce",
+          true,
+          ExpectedMm(bend.radius, expected),
+          marks));
+        try {
+          var result = process.predict(sheet.material, bend.angle, bend.edgeA.span.length());
+        } catch (refused:SheetDiagnosis) findings.push(new SheetFinding(ProcessLimit,
+          "Bend " + bend.id + " cannot be air bent with this tooling: " + refused.message,
+          true,
+          Refusal(refused),
+          marks));
+      }
       var minimum = AirBending.minimumFlange(opening);
       for (side in 0...2) {
         if (side == 1 && sheet.isRipped(bend.id)) {
@@ -116,5 +124,22 @@ class SheetChecks {
       }
     }
     return new SheetCheckReport(flat, findings);
+  }
+}
+
+/** Findings and their developed geometry share one immutable evaluation snapshot. */
+class SheetCheckReport {
+  public final flat:FlatPattern;
+  final findingData:Array<SheetFinding>;
+  public function new(flat:FlatPattern, findings:Array<SheetFinding>) {
+    this.flat = flat;
+    findingData = findings.copy();
+  }
+  public function findings():Array<SheetFinding> {
+    return findingData.copy();
+  }
+  public function has(kind:SheetCheckKind):Bool {
+    for (finding in findingData) if (finding.kind == kind) return true;
+    return false;
   }
 }

@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** One authored blank profile trims every affected developed domain before folding. */
 class SheetCutGeometry {
   public static function apply(source:Sheet, wall:Int, tool:WallOutline, owner:String, ?origin:BoundaryOrigin):Sheet {

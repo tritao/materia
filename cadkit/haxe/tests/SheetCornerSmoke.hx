@@ -4,12 +4,13 @@ import cadkit.sheetmetal.CornerJoin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetContourEdit;
 import cadkit.sheetmetal.SheetCorner;
-import cadkit.sheetmetal.SheetCornerEdge;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
@@ -36,16 +37,18 @@ class SheetCornerSmoke {
     throw "Expected " + code;
   }
   static function source():Sheet {
-    var base = new Sheet(SheetDemoParts.materialA());
-    var wall = base.addWall(WallOutline.rectangle(80, 100));
-    var first = SheetFlange.add(base, wall.id, new WallEdge(1), 25, Math.PI / 2, 1);
-    return SheetFlange.add(first, wall.id, new WallEdge(2), 25, Math.PI / 2, 1);
+    var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet;
+    var wall = basePart.wall(WallOutline.rectangle(80, 100));
+    var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+      Math.PI / 2, 1);
+    return SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+      Math.PI / 2, 1);
   }
   public static function run():Int {
     checks = 0;
     var graph = source();
-    var first = new SheetCornerEdge(2, "flange:end");
-    var second = new SheetCornerEdge(3, "flange:start");
+    var first = new SheetEdgeReference(2, "flange:end");
+    var second = new SheetEdgeReference(3, "flange:start");
     for (join in [CornerJoin.Gap, CornerJoin.OverlapFirst, CornerJoin.OverlapSecond]) {
       for (relief in [CornerRelief.Round, CornerRelief.Square]) {
         var closed = SheetCorner.apply(graph,
@@ -94,9 +97,9 @@ class SheetCornerSmoke {
     check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
     var verified = trimmed.evaluate(trimmed.folded());
-    diagnosis("sheet.corner-selection", () -> {
+    diagnosis("sheet.edge-selection", () -> {
       var invalid = SheetCorner.apply(graph,
-        new SheetCornerEdge(2, "removed"),
+        new SheetEdgeReference(2, "removed"),
         second,
         Gap,
         0.5,

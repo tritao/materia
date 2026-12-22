@@ -4,8 +4,9 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetHemFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sketch.ConstrainedSketch;
@@ -13,7 +14,6 @@ import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchConstraint;
 import CadKit;
-import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetHem;
 import cadkit.sheetmetal.HemType;
 import cadkit.sheetmetal.HemGeometry;
@@ -53,14 +53,19 @@ class SheetHemSmoke {
     }
     return result;
   }
-  static function pick(base:SheetBaseFeature):Shape {
+  static function pick(base:SheetBaseFeature):SheetEdgeReference {
+    var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+    face.close();
+    return edge;
+  }
+  static function sideFace(base:SheetBaseFeature):Shape {
     var graph = base.sheet();
-    var shape = base.currentShape();
+    var shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var edge = SheetEdgeSelection.identify(graph, face);
-        if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge1") return face;
+        var edge = SheetEdgeReference.fromFace(graph, face);
+        if (edge.identity == "sketch:edge1") return face;
       } catch (error:Dynamic) {
         if (!(error is SheetDiagnosis)) {
           face.close();
@@ -72,7 +77,7 @@ class SheetHemSmoke {
     throw "missing hem test side";
   }
   static function names(feature:SheetHemFeature):String {
-    var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
     std.Comparison.sort(result);
     return result.join("|");
   }
@@ -86,13 +91,11 @@ class SheetHemSmoke {
       var source = document.add(new ConstrainedSketchFeature(sketch()));
       var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
       document.recompute();
-      var face = pick(base);
-      var feature = document.add(new SheetHemFeature(base, [face], spec, 10, side));
-      face.close();
+      var feature = document.add(new SheetHemFeature(base, [pick(base)], spec, 10, side));
       document.setOutput(feature);
       document.recompute();
       var originalNames = names(feature);
-      check(CadKit.shapeValidChecked(feature.currentShape().borrowHandle()) != 0, "document hem is valid");
+      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(feature).borrowHandle()) != 0, "document hem is valid");
       var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
       var restored = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(loaded.featureById(feature.id.toInt()));
       if (restored == null) throw "unexpected saved hem type";
@@ -124,10 +127,8 @@ class SheetHemSmoke {
     var length = builder.length("hem.return", 10);
     var source = builder.constrainedSketch(sketch(), new Map());
     var base = builder.sheetBase(source, SheetDemoParts.materialA());
-    base.document.recompute();
-    var face = pick(base);
-    var output = builder.sheetHem(base, [face], HemSpec.Open(2), length);
-    face.close();
+    SheetMetalSmoke.docOf(base).recompute();
+    var output = builder.sheetHem(base, [pick(base)], HemSpec.Open(2), length);
     builder.output(output);
     var document = builder.finish();
     length.set(12);
@@ -138,10 +139,11 @@ class SheetHemSmoke {
   public static function run():Int {
     assertions = 0;
     for (type in [HemType.Closed, HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-      var graph = new Sheet(SheetDemoParts.materialA());
-      var wall = graph.addWall(WallOutline.rectangle(30, 20));
+      var graphPart = new SheetBuilder(SheetDemoParts.materialA()), graph = graphPart.sheet;
+      var wall = graphPart.wall(WallOutline.rectangle(30, 20));
       var gap = type == Open ? 2.0 : 0.0;
-      var hem = SheetHem.add(graph, wall.id, new WallEdge(1), type, 10, gap, side);
+      var hem = SheetHem.add(graph, wall.id, new WallEdge(1), graphPart.nextWall(), graphPart.nextBend(), type, 10, gap,
+        side);
       var bend = hem.bends()[0];
       near(bend.radius, type == Closed ? 0 : 1, "hem radius follows its type");
       check((side == A && bend.angle > 0) || (side == B && bend.angle < 0), "hem side selects the fold sign");

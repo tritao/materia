@@ -6,7 +6,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -53,21 +52,21 @@ class SheetBaseSmoke {
       document.recompute();
       var graph = base.sheet();
       near(graph.wall(1).outline.area(), 6000 - 100 * Math.PI, "canonical mm region with a hole");
-      near(base.currentShape().volume(), (6000 - 100 * Math.PI) * 1.5, "sheet base volume");
+      near(SheetMetalSmoke.shapeOf(base).volume(), (6000 - 100 * Math.PI) * 1.5, "sheet base volume");
       var origin = graph.evaluate(graph.folded()).wall(1).plane.origin;
       near(origin.x, side == SheetSide.A ? 7 : 8.5, "profile surface fixes root placement");
       near(origin.y, 8, "root y");
       near(origin.z, 9, "root z");
-      var bounds = base.currentShape().bounds();
+      var bounds = SheetMetalSmoke.shapeOf(base).bounds();
       near(bounds.get_min().get_x(), side == SheetSide.A ? 5.5 : 7, "solid begins on the correct side of the profile");
       near(bounds.get_max().get_x(), side == SheetSide.A ? 7 : 8.5, "solid ends on the correct side of the profile");
       var encoded = DocumentCodec.encode(document);
       var loaded = DocumentCodec.decode(encoded);
       var decoded = (cast SheetBaseFeature:Class<SheetBaseFeature>).downcast(loaded.featureById(base.id.toInt()));
       if (decoded == null) throw "unexpected loaded feature type";
-      check(decoded.side == side && decoded.materialId == "mild-steel", "base side and material identity round trip");
-      check(decoded.currentShape().elementNames(CadKit.ShapeKind.Face).join("\n")
-        == base.currentShape().elementNames(CadKit.ShapeKind.Face).join("\n"),
+      check(decoded.side == side && decoded.stock().id == "mild-steel", "base side and material identity round trip");
+      check(SheetMetalSmoke.shapeOf(decoded).elementNames(CadKit.ShapeKind.Face).join("\n")
+        == SheetMetalSmoke.shapeOf(base).elementNames(CadKit.ShapeKind.Face).join("\n"),
         "base names round trip");
       near(decoded.sheet().wall(1).outline.area(), graph.wall(1).outline.area(), "exact outline round trip");
       var mechanics = decoded.stock().mechanical;
@@ -94,7 +93,8 @@ class SheetBaseSmoke {
     var base = builder.sheetBase(source,
       new SheetMaterial("unspecified-strength",
       1,
-      BendRule.KFactor(new KFactorTable([0], [0.4])),
+      new KFactorTable([0], [0.4]),
+      null,
       null,
       null,
       null,
@@ -126,7 +126,7 @@ class SheetBaseSmoke {
     var curvedBase = curvedDocument.add(new SheetBaseFeature(curvedSource, SheetDemoParts.materialA()));
     curvedDocument.recompute();
     near(curvedBase.sheet().wall(1).outline.area(), 50 * Math.PI, "partial arc base region");
-    near(curvedBase.currentShape().volume(), 75 * Math.PI, "partial arc base solid");
+    near(SheetMetalSmoke.shapeOf(curvedBase).volume(), 75 * Math.PI, "partial arc base solid");
     curvedDocument.close();
     var multiple = new ConstrainedSketch();
     var c1 = multiple.addPoint(new SketchPoint("c1", 0, 0));

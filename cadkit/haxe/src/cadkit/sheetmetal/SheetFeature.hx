@@ -9,18 +9,23 @@ class SheetFeature extends Feature {
   var committedSheet:Null<Sheet>;
   var stagedSheet:Null<Sheet>;
   var stagedContext:Null<EvaluationContext>;
-  final rootIdentities:SheetIdentityLedger;
+  var evaluator:Null<SheetGraphEvaluator>;
+  final identities:SheetIdentityLedger;
 
-  public function new(?identities:SheetIdentityLedger) {
+  /** Concrete features bind themselves with `setEvaluator(this)` after initializing their fields; the root owns the ledger, chained features share their source's. */
+  function new(identities:SheetIdentityLedger) {
     super();
     committedSheet = null;
     stagedSheet = null;
     stagedContext = null;
-    rootIdentities = identities == null ? new SheetIdentityLedger() : identities;
+    evaluator = null;
+    this.identities = identities;
   }
-  /** Concrete chained features delegate to their source; root features own the saved allocator. */
+  function setEvaluator(evaluator:SheetGraphEvaluator):Void {
+    this.evaluator = evaluator;
+  }
   public function identityLedger():SheetIdentityLedger {
-    return rootIdentities;
+    return identities;
   }
 
   /** An isolated copy of the last committed graph; edits cannot bypass document parameters. */
@@ -41,15 +46,12 @@ class SheetFeature extends Feature {
     return sheet();
   }
 
-  /** Concrete features derive a fresh graph from authored data and the previous sheet feature. */
-  public function buildSheet(context:EvaluationContext):Sheet {
-    throw new SheetDiagnosis("sheet.feature-no-builder",
+  override public function evaluate(context:EvaluationContext):EvaluationResult {
+    var ev = evaluator;
+    if (ev == null) throw new SheetDiagnosis("sheet.missing-evaluator",
       "Sheet feature has no graph evaluator",
       ["feature:" + id.toInt()]);
-  }
-
-  override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var graph = buildSheet(context);
+    var graph = ev.buildSheet(context);
     var shape = SheetSolid.build(graph, graph.folded());
     stagedSheet = graph;
     stagedContext = context;

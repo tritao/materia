@@ -1,3 +1,6 @@
+import cadkit.sheetmetal.BendDimensions;
+import cadkit.sheetmetal.KFactorTable;
+import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
@@ -47,8 +50,16 @@ class SheetProcessSmoke {
   }
 
   public static function run():Int {
-    var steel = new SheetMaterial("material-a", 1.5, null, {uts: 400, yield: 250, youngs: 205000});
-    var aluminium = new SheetMaterial("material-b", 1, null, {uts: 228, yield: 193, youngs: 70000});
+    var steel = new SheetMaterial("material-a", 1.5, SheetDemoParts.kFactorsA(), null, {
+      uts: 400,
+      yield: 250,
+      youngs: 205000
+    });
+    var aluminium = new SheetMaterial("material-b", 1, new KFactorTable([0], [0.4]), null, {
+      uts: 228,
+      yield: 193,
+      youngs: 70000
+    });
     var process:BendProcess = new AirBending();
     near(AirBending.defaultOpening(1.5), 12, 1e-12, "thin-stock default die opening");
     diagnosis("sheet.no-default-tooling", () -> {
@@ -71,17 +82,33 @@ class SheetProcessSmoke {
         result.innerRadius,
         1e-10,
         "radius recovery");
-      var released = result.loadedAngle
-        * (result.loadedRadius + steel.thickness / 2) / (result.innerRadius + steel.thickness / 2);
-      near(released, Math.PI / 2, 0.01 * Math.PI / 180, "loaded angle releases to target");
-      near(result.bendAllowance,
-        result.loadedAngle * (result.loadedRadius + steel.thickness / 2),
+      // The K table's neutral fibre (0.38T for material A) keeps its length through springback.
+      var neutral = 0.38 * steel.thickness;
+      near(steel.neutralOffset(result.innerRadius), neutral, 1e-12, "process uses the stock's K table");
+      var released = result.loadedAngle * (result.loadedRadius + neutral) / (result.innerRadius + neutral);
+      near(released, Math.PI / 2, 1e-10, "loaded angle releases to target");
+      near(BendDimensions.allowance(steel, result.innerRadius, Math.PI / 2),
+        result.loadedAngle * (result.loadedRadius + neutral),
         1e-10,
-        "neutral length conserved");
+        "loaded stroke conserves the developed neutral length");
+      var length = result.loadedAngle * (result.loadedRadius + neutral);
+      near(AirBending.releasedAngle(result.loadedAngle, length, neutral, steel.thickness, mechanical),
+        Math.PI / 2,
+        1e-9,
+        "springback releases the predicted loaded angle to its target");
+      near(AirBending.releasedAngle(-result.loadedAngle, length, neutral, steel.thickness, mechanical),
+        -Math.PI / 2,
+        1e-9,
+        "springback keeps the bend direction");
+      near(AirBending.releasedAngle(0, length, neutral, steel.thickness, mechanical), 0, 0, "a flat strip stays flat");
+      near(AirBending.releasedAngle(length / (10000 + neutral), length, neutral, steel.thickness, mechanical),
+        0,
+        0,
+        "a bend inside the elastic boundary recovers flat");
       var down = process.predict(steel, tooling, -Math.PI / 2, 120);
       near(down.loadedAngle, -result.loadedAngle, 1e-12, "down loaded angle");
       near(down.depth, result.depth, 1e-12, "bend sign does not alter press depth");
-      near(down.bendAllowance, result.bendAllowance, 1e-12, "bend sign does not alter blank allowance");
+      near(down.innerRadius, result.innerRadius, 1e-12, "bend sign does not alter the released radius");
       var longer = process.predict(steel, tooling, Math.PI / 2, 240);
       near(longer.force, 2 * result.force, 1e-12, "force follows effective bend length");
     }
@@ -136,8 +163,12 @@ class SheetProcessSmoke {
     diagnosis("sheet.invalid-process-tooling", () -> {
       var result = new ProcessTooling("p", "d", 0.5, 1, 0, 1, 0.5);
     });
+    final alumMech = aluminiumMechanical;
     diagnosis("sheet.springback-domain", () -> {
-      var result = AirBending.unloadRadius(1000, 1, aluminiumMechanical);
+      var result = AirBending.unloadRadius(1000, 1, alumMech);
+    });
+    diagnosis("sheet.invalid-springback-input", () -> {
+      var result = AirBending.releasedAngle(Math.NaN, 10, 0.5, 1, alumMech);
     });
     diagnosis("sheet.tool-contact-limit", () -> {
       var result = AirBending.depth(2, 8, largeTip, 1);
@@ -166,7 +197,10 @@ class SheetProcessSmoke {
       1e-12,
       "depth correction applies after measured-radius reconstruction");
     near(measured.depthOffset, 0.125, 1e-12, "depth correction remains explicit");
-    near(measured.bendAllowance, Math.PI / 2 * 2.75, 1e-12, "measured radius changes development");
+    near(BendDimensions.allowance(steel, measured.innerRadius, Math.PI / 2),
+      Math.PI / 2 * (2 + 0.38 * 1.5),
+      1e-12,
+      "measured radius changes development");
     var unmeasured = measuredProcess.predict(steel, calibratedTools, Math.PI / 2, 120);
     check(!unmeasured.calibrated, "unspecified lot does not inherit a calibration");
     near(unmeasured.depth, unmeasured.analyticDepth, 1e-12, "uncalibrated depth is analytic");

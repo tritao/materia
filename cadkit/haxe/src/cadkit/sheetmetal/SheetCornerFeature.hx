@@ -7,10 +7,10 @@ import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 
 /** Authored corner selections and dimensions rebuild one closed, relieved material graph. */
-class SheetCornerFeature extends SheetFeature {
+class SheetCornerFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:SheetFeature;
-  public final first:SheetCornerEdge;
-  public final second:SheetCornerEdge;
+  public final first:SheetEdgeReference;
+  public final second:SheetEdgeReference;
   public final join:CornerJoin;
   public final relief:CornerRelief;
   public var gap(get, never):Parameter;
@@ -20,14 +20,14 @@ class SheetCornerFeature extends SheetFeature {
   private var _overlap:Null<Parameter> = null;
   private var _reliefSize:Null<Parameter> = null;
   public function new(source:SheetFeature,
-      first:SheetCornerEdge,
-      second:SheetCornerEdge,
+      first:SheetEdgeReference,
+      second:SheetEdgeReference,
       join:CornerJoin,
       gapValue:Float,
       overlapValue:Float,
       relief:CornerRelief,
       reliefSizeValue:Float) {
-    super();
+    super(source.identityLedger());
     this.source = source;
     this.first = first;
     this.second = second;
@@ -42,6 +42,7 @@ class SheetCornerFeature extends SheetFeature {
       false,
       1e300,
       ParameterKind.Length);
+    setEvaluator(this);
   }
   static function requireParameter(value:Null<Parameter>, name:String):Parameter {
     if (value == null) throw "uninitialized parameter: " + name;
@@ -50,9 +51,6 @@ class SheetCornerFeature extends SheetFeature {
   function get_gap():Parameter return requireParameter(_gap, "sheet.corner.gap");
   function get_overlap():Parameter return requireParameter(_overlap, "sheet.corner.overlap");
   function get_reliefSize():Parameter return requireParameter(_reliefSize, "sheet.corner.relief-size");
-  override public function identityLedger():SheetIdentityLedger {
-    return source.identityLedger();
-  }
   override public function dependencies():Array<FeatureId> {
     return [source.id];
   }
@@ -62,7 +60,7 @@ class SheetCornerFeature extends SheetFeature {
   override public function serializationType():String {
     return "sheet-corner";
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     return SheetCorner.apply(source.sheetForEvaluation(context),
       first,
       second,

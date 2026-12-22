@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact loops with authored segment order: outer CCW, holes CW. No implicit reversal renames edges. */

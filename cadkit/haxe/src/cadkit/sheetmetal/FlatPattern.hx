@@ -79,12 +79,16 @@ class FlatPattern {
         var end = plane.toLocal(zone.frame.plane.toWorld(new Vector(b.x, b.y)));
         lines.push(Segment.line(new Vec2(start.x, start.y), new Vec2(end.x, end.y)));
       }
+      var start = plane.toLocal(zone.frame.plane.toWorld(new Vector(guide.start.x, guide.start.y)));
+      var end = plane.toLocal(zone.frame.plane.toWorld(new Vector(guide.end.x, guide.end.y)));
+      var foldGuide = Segment.line(new Vec2(start.x, start.y), new Vec2(end.x, end.y));
       bends.push(new FlatBend(bend.id,
         bend.angle,
         bend.radius,
         zone.allowance,
         zone.width,
         sheet.isRipped(bend.id),
+        foldGuide,
         lines));
     }
     bends.sort(function(a:FlatBend, b:FlatBend):Int {

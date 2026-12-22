@@ -9,13 +9,14 @@ import cadkit.sheetmetal.BendRadialCuts;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.HemType;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetHem;
 import cadkit.sheetmetal.SheetHemFeature;
 import cadkit.sheetmetal.SheetSide;
@@ -90,9 +91,10 @@ class SheetBendCutSmoke {
 
   static function closedHems():Void {
     for (side in [SheetSide.A, SheetSide.B]) {
-      var source = new Sheet(SheetDemoParts.materialA());
-      var base = source.addWall(WallOutline.rectangle(30, 100));
-      var hem = SheetHem.add(source, base.id, new WallEdge(1), HemType.Closed, 10, 0, side);
+      var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet;
+      var base = sourcePart.wall(WallOutline.rectangle(30, 100));
+      var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(),
+        HemType.Closed, 10, 0, side);
       var bend = hem.bends()[0];
       var allowance = hem.bendAllowance(bend);
       for (radius in [0.3, 2.0]) {
@@ -124,10 +126,11 @@ class SheetBendCutSmoke {
 
   static function otherHems():Void {
     for (type in [HemType.Open, HemType.Teardrop]) for (side in [SheetSide.A, SheetSide.B]) {
-      var source = new Sheet(SheetDemoParts.materialA());
-      var base = source.addWall(WallOutline.rectangle(30, 100));
+      var sourcePart = new SheetBuilder(SheetDemoParts.materialA()), source = sourcePart.sheet;
+      var base = sourcePart.wall(WallOutline.rectangle(30, 100));
       var radius:Null<Float> = type == HemType.Open ? null : 1.0;
-      var hem = SheetHem.add(source, base.id, new WallEdge(1), type, 10, type == HemType.Open ? 1 : 0.4, side, radius);
+      var hem = SheetHem.add(source, base.id, new WallEdge(1), sourcePart.nextWall(), sourcePart.nextBend(), type, 10,
+        type == HemType.Open ? 1 : 0.4, side, radius);
       var bend = hem.bends()[0];
       var allowance = hem.bendAllowance(bend);
       var tool = new WallOutline([Segment.arc(new Vec2(30 + allowance / 2,
@@ -165,9 +168,9 @@ class SheetBendCutSmoke {
     document.recompute();
     return base;
   }
-  static function attachment(base:SheetBaseFeature):Shape {
+  static function attachment(base:SheetBaseFeature):SheetEdgeReference {
     var selected:Null<Shape> = null;
-    var baseShape = base.currentShape();
+    var baseShape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...baseShape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = baseShape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane
@@ -175,7 +178,9 @@ class SheetBendCutSmoke {
       else face.close();
     }
     if (selected == null) throw "missing flange attachment";
-    return selected;
+    var edge = SheetEdgeReference.fromFace(base.sheet(), selected);
+    selected.close();
+    return edge;
   }
 
   static function documentHemCuts():Void {
@@ -183,7 +188,6 @@ class SheetBendCutSmoke {
     var base = baseFeature(document);
     var selected = attachment(base);
     var hem = document.add(new SheetHemFeature(base, [selected], HemSpec.Closed, 10));
-    selected.close();
     document.recompute();
     var graph = hem.sheet();
     var bend = graph.bends()[0];
@@ -197,26 +201,26 @@ class SheetBendCutSmoke {
     var cut = document.add(new SheetCutFeature(hem, profile, 1));
     document.setOutput(cut);
     document.recompute();
-    var originalNames = names(cut.currentShape());
-    var originalVolume = cut.currentShape().volume(1e-10);
+    var originalNames = names(SheetMetalSmoke.shapeOf(cut));
+    var originalVolume = SheetMetalSmoke.shapeOf(cut).volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
     if (restored == null) throw "unexpected saved hem cut";
-    check(names(restored.currentShape()) == originalNames, "closed-hem cut codec identities");
-    near(restored.currentShape().volume(1e-10), originalVolume, "closed-hem cut codec volume");
+    check(names(SheetMetalSmoke.shapeOf(restored)) == originalNames, "closed-hem cut codec identities");
+    near(SheetMetalSmoke.shapeOf(restored).volume(1e-10), originalVolume, "closed-hem cut codec volume");
     base.thickness.set(1.8);
     document.recompute();
-    check(names(cut.currentShape()) == originalNames, "closed-hem cut names survive thickness edit");
+    check(names(SheetMetalSmoke.shapeOf(cut)) == originalNames, "closed-hem cut names survive thickness edit");
     check(cut.sheet().bend(bend.id).cutTools().length == 1, "closed-hem cuts are derived once on thickness rebuild");
     hem.length.set(12);
     document.recompute();
-    check(names(cut.currentShape()) == originalNames, "closed-hem cut names survive return-length edit");
+    check(names(SheetMetalSmoke.shapeOf(cut)) == originalNames, "closed-hem cut names survive return-length edit");
     profile.dimension("radius").set(0.35);
     document.recompute();
-    check(names(cut.currentShape()) == originalNames, "closed-hem cut names survive hole-radius edit");
+    check(names(SheetMetalSmoke.shapeOf(cut)) == originalNames, "closed-hem cut names survive hole-radius edit");
     check(document.undo(), "undo closed-hem cut radius");
     document.recompute();
-    check(CadKit.shapeValidChecked(cut.currentShape().borrowHandle()) != 0,
+    check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(cut).borrowHandle()) != 0,
       "closed-hem cut rebuild stays valid after undo");
     loaded.close();
     document.close();
@@ -226,7 +230,6 @@ class SheetBendCutSmoke {
     var base = baseFeature(document);
     var selected = attachment(base);
     var flange = document.add(new SheetEdgeFlangeFeature(base, [selected], 30, Math.PI / 2, 1));
-    selected.close();
     document.recompute();
     var graph = flange.sheet();
     var bend = graph.bends()[0];
@@ -241,27 +244,27 @@ class SheetBendCutSmoke {
     document.setOutput(cut);
     document.recompute();
     check(cut.sheet().bend(bend.id).hasCuts(), "production cut owns derived bend tools");
-    var originalNames = names(cut.currentShape());
-    var originalVolume = cut.currentShape().volume(1e-10);
+    var originalNames = names(SheetMetalSmoke.shapeOf(cut));
+    var originalVolume = SheetMetalSmoke.shapeOf(cut).volume(1e-10);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
     var restored = (cast SheetCutFeature:Class<SheetCutFeature>).downcast(loaded.featureById(cut.id.toInt()));
     if (restored == null) throw "unexpected saved cross-bend cut";
-    near(restored.currentShape().volume(1e-10), originalVolume, "cross-bend codec volume");
-    check(names(restored.currentShape()) == originalNames, "cross-bend codec identities");
+    near(SheetMetalSmoke.shapeOf(restored).volume(1e-10), originalVolume, "cross-bend codec volume");
+    check(names(SheetMetalSmoke.shapeOf(restored)) == originalNames, "cross-bend codec identities");
     flange.radius.set(1.1);
     document.recompute();
     check(cut.sheet().bend(bend.id).cutTools().length == 1, "rebuild derives cuts once from current stock geometry");
     near(cut.sheet().bend(bend.id).radius, 1.1, "cross-bend cut consumes staged bend radius");
-    check(names(cut.currentShape()) == originalNames, "cross-bend names survive radius edit");
+    check(names(SheetMetalSmoke.shapeOf(cut)) == originalNames, "cross-bend names survive radius edit");
     check(document.undo(), "undo upstream bend radius");
     document.recompute();
-    near(cut.currentShape().volume(1e-10), originalVolume, "undo cross-bend material geometry");
+    near(SheetMetalSmoke.shapeOf(cut).volume(1e-10), originalVolume, "undo cross-bend material geometry");
     check(document.redo(), "redo upstream bend radius");
     document.recompute();
     base.thickness.set(1.8);
     document.recompute();
     check(cut.sheet().bend(bend.id).cutTools().length == 1, "thickness rebuild does not accumulate cut tools");
-    var committedVolume = cut.currentShape().volume(1e-10);
+    var committedVolume = SheetMetalSmoke.shapeOf(cut).volume(1e-10);
     hole.dimension("radius").set(100);
     var refused = false;
     try {
@@ -274,7 +277,8 @@ class SheetBendCutSmoke {
       }
     }
     check(refused, "invalid cross-bend cut names the consumed wall");
-    near(cut.currentShape().volume(1e-10), committedVolume, "invalid cross-bend edit retains committed solid");
+    near(SheetMetalSmoke.shapeOf(cut).volume(1e-10), committedVolume,
+      "invalid cross-bend edit retains committed solid");
     check(cut.sheet().bend(bend.id).cutTools().length == 1, "invalid cross-bend edit retains committed graph");
     loaded.close();
     document.close();

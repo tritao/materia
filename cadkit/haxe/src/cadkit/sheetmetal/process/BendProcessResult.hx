@@ -4,7 +4,6 @@ package cadkit.sheetmetal.process;
 typedef BendProcessResult = {
   final innerRadius:Float;
   final loadedRadius:Float;
-  final bendAllowance:Float;
   final targetAngle:Float;
   final loadedAngle:Float;
   final overbend:Float;

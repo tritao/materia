@@ -8,4 +8,8 @@ enum SheetCheckKind {
   MissingRelief;
   SmallRadius;
   AlongGrain;
+  /** An air bend's authored radius differs from the radius its process produces. */
+  ProcessRadius;
+  /** The process refuses the bend on the machine: tool angle, contact or calculation range. */
+  ProcessLimit;
 }

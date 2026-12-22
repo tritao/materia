@@ -1,35 +1,32 @@
 package cadkit.sheetmetal;
 
-import cadkit.Shape;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
-import cadkit.parametric.TopologyFingerprint;
 
 /** Hem features derive the circular bend and straight return from typed authored dimensions. */
-class SheetHemFeature extends SheetEdgeFeature {
+class SheetHemFeature extends SheetEdgeFeature implements SheetGraphEvaluator {
   public final type:HemType;
   public final side:SheetSide;
-  public final length:Parameter;
+  public var length(get, never):Parameter;
   public final gap:Null<Parameter>;
   public final radius:Null<Parameter>;
+  private var _length:Null<Parameter> = null;
   public function new(source:SheetFeature,
-      selectedFaces:Null<Array<Shape>>,
+      edges:Array<SheetEdgeReference>,
       spec:HemSpec,
       lengthValue:Float,
       side:SheetSide = A,
-      ?savedFingerprints:Array<TopologyFingerprint>,
       ?savedWallIds:Array<Int>,
-      ?savedBendIds:Array<Int>,
-      ?namedEdges:Array<SheetEdgeFeature.SheetSelectedEdge>) {
-    super(source, selectedFaces, savedFingerprints, savedWallIds, savedBendIds, namedEdges);
+      ?savedBendIds:Array<Int>) {
+    super(source, edges, savedWallIds, savedBendIds);
     this.side = side;
     type = switch (spec) {
       case Closed: HemType.Closed;
       case Open(_): HemType.Open;
       case Teardrop(_, _): HemType.Teardrop;
     };
-    length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
+    _length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
     gap = switch (spec) {
       case Closed:
         null;
@@ -48,6 +45,12 @@ class SheetHemFeature extends SheetEdgeFeature {
           1e300,
           ParameterKind.Length);
     };
+    setEvaluator(this);
+  }
+  function get_length():Parameter {
+    var value = _length;
+    if (value == null) throw "uninitialized parameter: sheet.hem.length";
+    return value;
   }
   public function gapValue():Float {
     var value = gap;
@@ -70,23 +73,23 @@ class SheetHemFeature extends SheetEdgeFeature {
   override public function serializationType():String {
     return "sheet-hem";
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
-    var selected = selectedEdges(context, graph);
+    var selected = edges();
     var walls = wallIds();
     var bends = bendIds();
     for (i in 0...selected.length) {
       var edge = selected[i];
       graph = SheetHem.add(graph,
         edge.wall,
-        SheetEdgeFeature.attachment(graph, edge),
+        edge.resolve(graph),
+        walls[i],
+        bends[i],
         type,
         length.value,
         gapValue(),
         side,
-        radiusValue(),
-        walls[i],
-        bends[i]);
+        radiusValue());
     }
     return graph;
   }

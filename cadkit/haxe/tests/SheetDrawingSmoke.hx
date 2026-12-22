@@ -5,7 +5,7 @@ import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
@@ -210,14 +210,16 @@ class SheetDrawingSmoke {
     check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
     compare(annotated, read(Dxf.write(annotated)));
     var stock = SheetDemoParts.materialA();
-    var grained = new Sheet(new SheetMaterial(stock.id,
+    var part = new SheetBuilder(new SheetMaterial(stock.id,
       stock.thickness,
-      stock.bendRule,
+      stock.kFactors,
+      stock.process,
       stock.mechanical,
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
       Math.PI / 4));
-    var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
+    var grained = part.sheet;
+    var wall = part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
       2,
       0,
       -2 * Math.PI)]));

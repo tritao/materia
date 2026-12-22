@@ -1,6 +1,8 @@
 package cadkit.sheetmetal.process;
 
 import cadkit.sheetmetal.SheetDiagnosis;
+import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
+import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecords;
 
 /** Tool contact dimensions in millimetres; included tool angles are radians. */
 class ProcessTooling {
@@ -19,12 +21,16 @@ class ProcessTooling {
       vWidth:Float,
       dieAngle:Float,
       shoulderRadius:Float) {
-    if (punchId == null || punchId.length == 0 || dieId == null || dieId.length == 0
-      || !Math.isFinite(punchRadius) || punchRadius < 0 || !Math.isFinite(shoulderRadius) || shoulderRadius < 0
-      || !Math.isFinite(vWidth) || vWidth <= 0 || !Math.isFinite(punchAngle) || punchAngle <= 0 || punchAngle >= Math.PI
-      || !Math.isFinite(dieAngle) || dieAngle <= 0
-      || dieAngle >= Math.PI) throw new SheetDiagnosis("sheet.invalid-process-tooling",
-      "Tool identities, positive opening and valid contact dimensions are required");
+    var error = ProcessToolingRecords.invalid({
+      punchId: punchId,
+      dieId: dieId,
+      punchRadius: punchRadius,
+      punchAngle: punchAngle,
+      vWidth: vWidth,
+      dieAngle: dieAngle,
+      shoulderRadius: shoulderRadius
+    });
+    if (error != null) throw new SheetDiagnosis("sheet.invalid-process-tooling", error);
     this.punchId = punchId;
     this.dieId = dieId;
     this.punchRadius = punchRadius;
@@ -33,4 +39,24 @@ class ProcessTooling {
     this.dieAngle = dieAngle;
     this.shoulderRadius = shoulderRadius;
   }
+
+  /** Portable contact dimensions are shared by material rules and installed press stations. */
+  public function record():ProcessToolingRecord return {
+    punchId: punchId,
+    dieId: dieId,
+    punchRadius: punchRadius,
+    punchAngle: punchAngle,
+    vWidth: vWidth,
+    dieAngle: dieAngle,
+    shoulderRadius: shoulderRadius
+  };
+
+  public static function fromRecord(record:ProcessToolingRecord):ProcessTooling
+    return new ProcessTooling(record.punchId,
+      record.dieId,
+      record.punchRadius,
+      record.punchAngle,
+      record.vWidth,
+      record.dieAngle,
+      record.shoulderRadius);
 }

@@ -1,5 +1,6 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact parent attachment and child outline; end gaps and extensions do not alter bend width implicitly. */

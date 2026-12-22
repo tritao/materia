@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.BendRadialCuts.RadialCutEvent;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis. */

@@ -11,17 +11,10 @@ class BendDimensions {
       "Bend angle must be finite and below one full turn");
   }
 
-  public static function allowance(material:SheetMaterial, radius:Float, angle:Float, length:Float = 1):Float {
-    var thickness = material.thickness;
-    var rule = material.bendRule;
-    validate(thickness, radius, angle);
-    if (rule == null) throw new SheetDiagnosis("sheet.no-bend-rule", "Choose a bend rule before developing a sheet");
-    return switch (rule) {
-      case KFactor(table):
-        Math.abs(angle) * (radius + table.at(radius / thickness) * thickness);
-      case Process(setup):
-        setup.allowance(material, radius, angle, length);
-    };
+  /** `BA = |θ|·(R + K(R/T)·T)`, the neutral length of every bend whatever made its radius (SM-D3). */
+  public static function allowance(material:SheetMaterial, radius:Float, angle:Float):Float {
+    validate(material.thickness, radius, angle);
+    return Math.abs(angle) * (radius + material.neutralOffset(radius));
   }
 
   public static function outsideSetback(thickness:Float, radius:Float, angle:Float):Float {
@@ -30,8 +23,14 @@ class BendDimensions {
     return (radius + thickness) * Math.tan(Math.abs(angle) / 2);
   }
 
-  public static function deduction(material:SheetMaterial, radius:Float, angle:Float, length:Float = 1):Float {
-    return 2 * outsideSetback(material.thickness, radius, angle) - allowance(material, radius, angle, length);
+  public static function insideSetback(thickness:Float, radius:Float, angle:Float):Float {
+    validate(thickness, radius, angle);
+    sharpAngle(angle);
+    return radius * Math.tan(Math.abs(angle) / 2);
+  }
+
+  public static function deduction(material:SheetMaterial, radius:Float, angle:Float):Float {
+    return 2 * outsideSetback(material.thickness, radius, angle) - allowance(material, radius, angle);
   }
 
   public static function leg(dimension:Float, spec:LengthSpec, thickness:Float, radius:Float, angle:Float):Float {
@@ -44,8 +43,7 @@ class BendDimensions {
       case OuterSharp:
         outsideSetback(thickness, radius, angle);
       case InnerSharp:
-        sharpAngle(angle);
-        radius * Math.tan(Math.abs(angle) / 2);
+        insideSetback(thickness, radius, angle);
       case Tangential:
         Math.abs(angle) > Math.PI / 2 ? radius + thickness : outsideSetback(thickness, radius, angle);
     };

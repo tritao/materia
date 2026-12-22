@@ -1,18 +1,18 @@
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.FlangeGeometry;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetProfile;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Boundary purpose follows exact material geometry, independently of authored naming and loop order. */
@@ -77,8 +77,8 @@ class SheetBoundaryOriginSmoke {
     for (i in 0...reflectedIds.length) for (j in 0...reflectedIds[i].length) check(originals.get(reflectedIds[i][j])
       == key(reflected.origin(i, j)),
       "normal reversal maps identities and purposes together");
-    var sheet = new Sheet(SheetDemoParts.materialA());
-    var wall = sheet.addWall(relief);
+    var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
+    var wall = sheetPart.wall(relief);
     check(count(FlatPattern.of(sheet).regions()[0], false) == count(relief, false),
       "developed drawing retains relief purpose");
     var adjacent = SheetProfile.transform(stock, new Plane(new Vector(40, 0), Vector.X(), Vector.Z()), Plane.XY());

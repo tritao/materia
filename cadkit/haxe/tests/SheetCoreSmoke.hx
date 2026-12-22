@@ -5,6 +5,7 @@ import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -117,8 +118,8 @@ class SheetCoreSmoke {
     var loops = cut.loops();
     loops[0].pop();
     near(cut.loops()[0].length, 1, "outline owns loop arrays");
-    var curved = new Sheet(SheetDemoParts.materialA());
-    var w = curved.addWall(cut);
+    var curvedPart = new SheetBuilder(SheetDemoParts.materialA()), curved = curvedPart.sheet;
+    var w = curvedPart.wall(cut);
     var bb = curved.evaluate(curved.flat()).bounds();
     near(bb.minX, 1, "arc bounds min x");
     near(bb.maxY, 8, "arc bounds max y");
@@ -251,9 +252,9 @@ class SheetCoreSmoke {
     near(split.bend(original.id).cutTools().length, 1, "copy isolates bend edits");
   }
   static function closure():Void {
-    var sheet = new Sheet(SheetDemoParts.materialA());
-    var walls = [for (i in 0...4) sheet.addWall(WallOutline.rectangle(10, 3))];
-    var bends = [for (i in 0...4) sheet.addBend(walls[i].id,
+    var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
+    var walls = [for (i in 0...4) sheetPart.wall(WallOutline.rectangle(10, 3))];
+    var bends = [for (i in 0...4) sheetPart.bend(walls[i].id,
       new WallEdge(1),
       walls[(i + 1) % 4].id,
       new WallEdge(3),
@@ -280,26 +281,28 @@ class SheetCoreSmoke {
   }
   static function diagnoses():Void {
     var sheet = SheetDemoParts.p1();
-    var extra = sheet.addWall(WallOutline.rectangle(5, 5));
-    near(extra.id, 3, "monotone wall allocation");
+    var extra = sheet.addWall(3, WallOutline.rectangle(5, 5));
+    failure("sheet.duplicate-wall-identity", () -> {
+      var value = sheet.addWall(3, WallOutline.rectangle(5, 5));
+    });
     failure("sheet.disconnected", () -> {
       var value = sheet.evaluate(sheet.flat());
     });
+    failure("sheet.duplicate-bend-identity", () -> {
+      var value = sheet.addBend(1, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
+    });
     failure("sheet.bend-edge-mismatch", () -> {
-      var value = sheet.addBend(1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
+      var value = sheet.addBend(2, 1, new WallEdge(0), 3, new WallEdge(3), 1, 1);
     });
     var part = SheetDemoParts.p1();
     failure("sheet.bend-edge-in-use", () -> {
-      var value = part.addBend(1, new WallEdge(1), 2, new WallEdge(3), 1, 1);
+      var value = part.addBend(2, 1, new WallEdge(1), 2, new WallEdge(3), 1, 1);
     });
     failure("sheet.invalid-state", () -> {
       var value = part.evaluate(new SheetState());
     });
-    failure("sheet.invalid-state", () -> {
-      var value = part.evaluate(new SheetState().set(1, -0.1));
-    });
-    failure("sheet.invalid-state", () -> {
-      var value = part.evaluate(new SheetState().set(1, 2));
+    failure("sheet.angle-full-turn", () -> {
+      var value = part.evaluate(part.flat().set(1, -2 * Math.PI));
     });
     failure("sheet.missing-bend", () -> {
       var value = part.evaluate(part.flat().set(999, 0));
@@ -313,16 +316,16 @@ class SheetCoreSmoke {
     var cut = part.cutHole(1, hole);
     near(cut.outline.area(), 5750 - 4 * Math.PI, "wall cut is graph data");
     near(cut.id, 1, "hole cut preserves wall identity");
-    var absent = new Sheet(new SheetMaterial("unknown", 1));
-    var base = absent.addWall(WallOutline.rectangle(2, 2));
-    failure("sheet.no-bend-rule", () -> {
+    var absentPart = new SheetBuilder(new SheetMaterial("unknown", 1)), absent = absentPart.sheet;
+    var base = absentPart.wall(WallOutline.rectangle(2, 2));
+    failure("sheet.no-k-table", () -> {
       var value = absent.evaluate(absent.flat());
     });
-    var circular = new Sheet(SheetDemoParts.materialA());
-    var round = circular.addWall(new WallOutline([Segment.arc(new Vec2(0, 0), 3, 0, 2 * Math.PI)]));
-    var other = circular.addWall(WallOutline.rectangle(4, 3));
+    var circularPart = new SheetBuilder(SheetDemoParts.materialA()), circular = circularPart.sheet;
+    var round = circularPart.wall(new WallOutline([Segment.arc(new Vec2(0, 0), 3, 0, 2 * Math.PI)]));
+    var other = circularPart.wall(WallOutline.rectangle(4, 3));
     failure("sheet.bend-edge-mismatch", () -> {
-      var value = circular.addBend(round.id, new WallEdge(0), other.id, new WallEdge(3), 1, 1);
+      var value = circularPart.bend(round.id, new WallEdge(0), other.id, new WallEdge(3), 1, 1);
     });
   }
 }

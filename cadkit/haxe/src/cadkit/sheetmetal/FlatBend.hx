@@ -8,6 +8,7 @@ class FlatBend {
   public final allowance:Float;
   public final nominalWidth:Float;
   public final ripped:Bool;
+  public final guide:Segment;
   final segments:Array<Segment>;
   public function new(id:Int,
       angle:Float,
@@ -15,6 +16,7 @@ class FlatBend {
       allowance:Float,
       nominalWidth:Float,
       ripped:Bool,
+      guide:Segment,
       segments:Array<Segment>) {
     this.id = id;
     this.angle = angle;
@@ -22,6 +24,7 @@ class FlatBend {
     this.allowance = allowance;
     this.nominalWidth = nominalWidth;
     this.ripped = ripped;
+    this.guide = guide;
     this.segments = segments.copy();
   }
   public function lines():Array<Segment> {

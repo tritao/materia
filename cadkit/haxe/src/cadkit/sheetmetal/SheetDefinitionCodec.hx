@@ -1,0 +1,103 @@
+package cadkit.sheetmetal;
+
+import cadkit.modeling.Location;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.sheetmetal.SheetDefinition;
+import materia.sheetmetal.SheetDefinition.SheetAttachmentDefinition;
+import materia.sheetmetal.SheetDefinition.SheetDefinitions;
+import materia.sheetmetal.SheetDefinition.SheetOutlineDefinition;
+import materia.sheetmetal.SheetDefinition.SheetPointDefinition;
+import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
+import spatialkit.Vec2;
+
+/** Restore authored seams and cuts exactly; never recover sheet semantics from tessellated faces. */
+class SheetDefinitionCodec {
+  public static function describe(sheet:Sheet):SheetDefinition {
+    var plane = sheet.placement.plane, p = plane.origin;
+    var x = plane.xDirection, y = plane.yDirection, z = plane.normal;
+    return {
+      version: SheetDefinitions.VERSION,
+      thickness: sheet.thickness(),
+      material: SheetStockCodec.describe(sheet.material),
+      placement: AssemblyFrames.fromRotationMatrix(p.x, p.y, p.z,
+        [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]),
+      walls: [for (wall in sheet.walls()) {id: wall.id, outline: outline(wall.outline)}],
+      bends: [for (bend in sheet.bends()) {
+        id: bend.id,
+        wallA: bend.wallA,
+        edgeA: attachment(bend.edgeA),
+        wallB: bend.wallB,
+        edgeB: attachment(bend.edgeB),
+        angle: bend.angle,
+        radius: bend.radius,
+        cuts: [for (cut in bend.cutTools()) {region: outline(cut.region), owner: cut.owner, origin: cut.origin}]
+      }],
+      rips: [for (rip in sheet.rips()) rip.bend]
+    };
+  }
+
+  public static function restore(record:SheetDefinition):Sheet {
+    SheetDefinitions.validateVersion(record);
+    var sheet = new Sheet(SheetStockCodec.restore(record.material, record.thickness), location(record.placement));
+    for (wall in record.walls) {
+      var inserted = sheet.addWall(wall.id, restoreOutline(wall.outline));
+    }
+    for (bend in record.bends) {
+      var cuts = [for (cut in bend.cuts) new BendCut(restoreOutline(cut.region), cut.owner, cut.origin)];
+      var inserted = sheet.insertConnection(new Bend(bend.id, bend.wallA, restoreAttachment(bend.edgeA),
+        bend.wallB, restoreAttachment(bend.edgeB), bend.angle, bend.radius, cuts));
+    }
+    for (rip in record.rips) {
+      var inserted = sheet.rip(rip);
+    }
+    var checked = sheet.evaluate(sheet.flat());
+    return sheet;
+  }
+
+  static function point(value:Vec2):SheetPointDefinition return {x: value.x, y: value.y};
+
+  static function restorePoint(value:SheetPointDefinition):Vec2 return new Vec2(value.x, value.y);
+
+  static function segment(value:Segment):SheetSegmentDefinition
+    return value.isLine() ? Line(point(value.start), point(value.end))
+      : Arc(point(value.arcCenter()), value.radius, value.startAngle, value.sweep);
+
+  static function restoreSegment(value:SheetSegmentDefinition):Segment return switch value {
+    case Line(start, end): Segment.line(restorePoint(start), restorePoint(end));
+    case Arc(center, radius, startAngle, sweep): Segment.arc(restorePoint(center), radius, startAngle, sweep);
+  };
+
+  static function outline(value:WallOutline):SheetOutlineDefinition return {
+    loops: [for (loop in value.loops())[for (edge in loop) segment(edge)]],
+    identities: value.identities(),
+    origins: value.origins()
+  };
+
+  static function restoreOutline(value:SheetOutlineDefinition):WallOutline {
+    if (value.loops.length == 0)
+      throw new SheetDiagnosis("sheet.invalid-outline", "A saved wall region needs an outer loop");
+    var loops = [for (loop in value.loops)[for (edge in loop) restoreSegment(edge)]];
+    return new WallOutline(loops[0], loops.slice(1), value.identities, value.origins);
+  }
+
+  static function attachment(value:BendAttachment):SheetAttachmentDefinition
+    return {identity: value.identity, span: segment(value.span)};
+
+  static function restoreAttachment(value:SheetAttachmentDefinition):BendAttachment
+    return new BendAttachment(value.identity, restoreSegment(value.span));
+
+  static function location(frame:AssemblyFrame):Location {
+    for (value in [frame.x, frame.y, frame.z, frame.qx, frame.qy, frame.qz, frame.qw])
+      if (!Math.isFinite(value))
+        throw new SheetDiagnosis("sheet.invalid-placement", "Saved sheet placement must be finite");
+    var norm = frame.qx * frame.qx + frame.qy * frame.qy + frame.qz * frame.qz + frame.qw * frame.qw;
+    if (Math.abs(norm - 1) > 1e-8)
+      throw new SheetDiagnosis("sheet.invalid-placement", "Saved sheet rotation must be a unit quaternion");
+    var matrix = AssemblyFrames.toRotationMatrix(frame);
+    return new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
+      new Vector(matrix[0], matrix[1], matrix[2]), new Vector(matrix[6], matrix[7], matrix[8])));
+  }
+}

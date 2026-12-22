@@ -1,10 +1,10 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSolid;
@@ -84,10 +84,10 @@ class SheetSolidSmoke {
     return checks;
   }
   static function curvesAndNeutralMidplane():Void {
-    var sheet = new Sheet(SheetDemoParts.materialA());
+    var sheetPart = new SheetBuilder(SheetDemoParts.materialA()), sheet = sheetPart.sheet;
     var outline = new WallOutline([Segment.arc(new Vec2(0, 0), 10, 0, 2 * Math.PI)],
       [[Segment.arc(new Vec2(2, 1), 2, 0, -2 * Math.PI)]]);
-    var wall = sheet.addWall(outline);
+    var wall = sheetPart.wall(outline);
     var curved = SheetSolid.build(sheet, sheet.flat());
     near(curved.volume(), 96 * Math.PI * 1.5, "circular outline and hole volume");
     names(curved);
@@ -101,10 +101,10 @@ class SheetSolidSmoke {
     near(half.volume(), 50 * Math.PI * 1.5, "partial arc outline volume");
     names(half);
     half.close();
-    var centered = new Sheet(new SheetMaterial("neutral-midplane",
-      1.5, BendRule.KFactor(new KFactorTable([0], [0.5]))));
-    var base = centered.addWall(WallOutline.rectangle(30, 20));
-    var flange = SheetDemoParts.flange(centered, base, 1, 15, Math.PI / 2);
+    var centeredPart = new SheetBuilder(new SheetMaterial("neutral-midplane", 1.5, new KFactorTable([0], [0.5]), null)),
+      centered = centeredPart.sheet;
+    var base = centeredPart.wall(WallOutline.rectangle(30, 20));
+    var flange = centeredPart.flange(base, 1, 15, Math.PI / 2);
     var flat = SheetSolid.build(centered, centered.flat());
     var folded = SheetSolid.build(centered, centered.folded());
     near(flat.volume(), folded.volume(), "K=.5 preserves flat and folded volume");

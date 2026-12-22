@@ -4,9 +4,12 @@ import cadkit.sheetmetal.FlangeGeometry.FlangeBoundary;
 
 /** Exact edge flange construction; all dimensions edit a fresh graph, never the source solid. */
 class SheetFlange {
+  /** `wallId` and `bendId` name the new flange wall and its bend; they come from the chain's ledger. */
   public static function add(source:Sheet,
       wall:Int,
       edge:WallEdge,
+      wallId:Int,
+      bendId:Int,
       length:Float,
       angle:Float,
       radius:Float,
@@ -17,8 +20,6 @@ class SheetFlange {
       gap2:Float = 0,
       extend1:Float = 0,
       extend2:Float = 0,
-      wallId:Int = 0,
-      bendId:Int = 0,
       reliefType:ReliefType = None,
       reliefWidth:Float = 0,
       reliefDepth:Float = 0):Sheet {
@@ -28,15 +29,12 @@ class SheetFlange {
       case MaterialInside:
         -BendDimensions.outsideSetback(source.thickness(), radius, angle);
       case MaterialOutside:
-        -radius * Math.tan(Math.abs(angle) / 2);
+        -BendDimensions.insideSetback(source.thickness(), radius, angle);
       case BendOutside:
         0.0;
       case Offset:
         offset;
     };
-    if (position == MaterialOutside
-      && Math.abs(angle) > 179 * Math.PI / 180) throw new SheetDiagnosis("sheet.sharp-length-angle",
-      "Sharp flange alignment is undefined above 179 degrees");
     var original = source.wall(wall).outline;
     var boundary = original.segment(edge.loop, edge.segment);
     if (!boundary.isLine()) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
@@ -69,15 +67,8 @@ class SheetFlange {
       extend2 + relief);
     var result = source.copy();
     var parent = result.updateWall(wall, span.outline);
-    var child = wallId == 0 ? result.addWall(flange.outline) : result.insertWall(wallId, flange.outline);
-    var bend = bendId == 0 ? result.addBend(wall, span.edge, child.id, flange.edge, angle,
-      radius) : result.insertBend(bendId,
-      wall,
-      span.edge,
-      child.id,
-      flange.edge,
-      angle,
-      radius);
+    var child = result.addWall(wallId, flange.outline);
+    var bend = result.addBend(bendId, wall, span.edge, child.id, flange.edge, angle, radius);
     return result;
   }
 }

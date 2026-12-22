@@ -5,19 +5,21 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.RecomputeError;
-import cadkit.parametric.ReferenceState;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetFlange;
+import cadkit.sheetmetal.SheetGraphEvaluator;
+import cadkit.sheetmetal.SheetIdentityLedger;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
@@ -51,15 +53,19 @@ class SheetFlangeSmoke {
   static function rectangle(width:Float, height:Float, rename:Bool = false):ConstrainedSketch {
     return profile([new Vec2(0, 0), new Vec2(width, 0), new Vec2(width, height), new Vec2(0, height)], rename);
   }
-  static function pick(feature:SheetFeature, wall:Int, identity:String):Shape {
+  static function pick(feature:SheetFeature, wall:Int, identity:String):SheetEdgeReference {
+    var face = sideFace(feature, wall, identity), edge = SheetEdgeReference.fromFace(feature.sheet(), face);
+    face.close();
+    return edge;
+  }
+  static function sideFace(feature:SheetFeature, wall:Int, identity:String):Shape {
     var graph = feature.sheet();
-    var shape = feature.currentShape();
+    var shape = SheetMetalSmoke.shapeOf(feature);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var edge = SheetEdgeSelection.identify(graph, face);
-        if (edge.wall == wall && graph.wall(wall).outline.identity(edge.edge.loop,
-          edge.edge.segment) == identity) return face;
+        var edge = SheetEdgeReference.fromFace(graph, face);
+        if (edge.wall == wall && edge.identity == identity) return face;
       } catch (error:Dynamic) {
         if (!(error is SheetDiagnosis)) {
           face.close();
@@ -72,29 +78,23 @@ class SheetFlangeSmoke {
   }
   static function flange(document:Document,
       source:SheetFeature,
-      faces:Array<Shape>,
+      edges:Array<SheetEdgeReference>,
       length:Float,
       angle:Float,
       position:FlangePosition = MaterialInside):SheetEdgeFlangeFeature {
-    try {
-      var result = document.add(new SheetEdgeFlangeFeature(source,
-        faces,
-        length,
-        angle,
-        null,
-        LengthSpec.OuterSharp,
-        position));
-      for (face in faces) face.close();
-      document.setOutput(result);
-      document.recompute();
-      return result;
-    } catch (error:Dynamic) {
-      for (face in faces) face.close();
-      throw error;
-    }
+    var result = document.add(new SheetEdgeFlangeFeature(source,
+      edges,
+      length,
+      angle,
+      null,
+      LengthSpec.OuterSharp,
+      position));
+    document.setOutput(result);
+    document.recompute();
+    return result;
   }
   static function names(feature:SheetFeature):String {
-    var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
     std.Comparison.sort(result);
     return result.join("\n");
   }
@@ -161,7 +161,8 @@ class SheetFlangeSmoke {
         near(a.maxX - a.minX, b.maxX - b.minX, "hat outside width");
         near(a.maxZ - a.minZ, b.maxZ - b.minZ, "hat height");
       }
-      check(CadKit.shapeValidChecked(output.currentShape().borrowHandle()) != 0, "document P1–P5 solid valid");
+      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(output).borrowHandle()) != 0,
+        "document P1–P5 solid valid");
       var encoded = DocumentCodec.encode(document);
       if (part == 0) {
         var malformed = encoded.replace('"8:gap1",0', '"8:gap1","not-a-length"');
@@ -203,34 +204,45 @@ class SheetFlangeSmoke {
         check(document.redo(), "redo flange edit");
         document.recompute();
         near(output.length.value, 45, "redo flange length");
+        // A re-created sketch entity is a different edge: the flange is refused, never moved by geometry.
+        var committed = SheetMetalSmoke.shapeOf(output).volume(), refused = false;
         source.replaceSketch(rectangle(60, 100, true));
-        document.recompute();
-        check(output.faceReferences()[0].isResolved(), "production flange follows a renamed surviving edge");
-        base.thickness.set(3);
-        document.recompute();
-        near(output.sheet().bend(1).radius, 2, "default radius derives from current material thickness");
-        var before = output.currentShape().volume();
-        source.replaceSketch(profile([new Vec2(0, 0), new Vec2(60, 0), new Vec2(0, 100)]));
-        var failed = false;
         try {
           document.recompute();
         } catch (error:Dynamic) {
-          failed = (error is RecomputeError);
+          refused = (error is RecomputeError);
         }
-        check(failed && output.faceReferences()[0].state == ReferenceState.Unresolved,
-          "removed production flange edge fails unresolved");
-        near(output.currentShape().volume(), before, "failed flange chain retains the committed solid");
-        near(output.sheet().bend(1).radius, 2, "failed flange chain retains the committed graph");
+        check(refused, "a flange whose sketch entity was re-created is refused");
+        near(SheetMetalSmoke.shapeOf(output).volume(), committed, "refused flange chain retains the committed solid");
+        source.replaceSketch(rectangle(60, 100));
+        document.recompute();
+        base.thickness.set(3);
+        document.recompute();
+        near(output.sheet().bend(1).radius, 2, "default radius derives from current material thickness");
+        // The same sketch entity moved (e1 is now the hypotenuse): the flange follows its entity.
+        source.replaceSketch(profile([new Vec2(0, 0), new Vec2(60, 0), new Vec2(0, 100)]));
+        document.recompute();
+        var moved = output.sheet().bend(1), at = output.edges()[0].resolve(output.sheet());
+        var hypotenuse = output.sheet().wall(1).outline.segment(at.loop, at.segment);
+        var slope = 60 / Math.sqrt(60 * 60 + 100 * 100);
+        near(Math.abs(hypotenuse.end.x - hypotenuse.start.x) / hypotenuse.length(), slope,
+          "the flange's edge identity now names the hypotenuse");
+        near(Math.abs(moved.edgeA.span.end.x - moved.edgeA.span.start.x) / moved.edgeA.span.length(), slope,
+          "a moved sketch entity carries its flange");
+        near(moved.radius, 2, "the moved flange keeps the stock's default radius");
       }
       loaded.close();
       document.close();
     }
-    var plain = new Sheet(SheetDemoParts.materialA());
-    var parent = plain.addWall(WallOutline.rectangle(60, 100));
+    var plainPart = new SheetBuilder(SheetDemoParts.materialA()), plain = plainPart.sheet;
+    var parent = plainPart.wall(WallOutline.rectangle(60, 100));
+    var flangeWall = plainPart.nextWall(), flangeBend = plainPart.nextBend();
     for (ends in [[0.0, 0.0, 0.0, 0.0], [3.0, 4.0, 0.0, 0.0], [3.0, 4.0, 2.0, 5.0], [0.0, 0.0, 2.0, 5.0]]) {
       var graph = SheetFlange.add(plain,
         1,
         new WallEdge(1),
+        flangeWall,
+        flangeBend,
         40,
         Math.PI / 2,
         1,
@@ -259,16 +271,14 @@ class SheetFlangeSmoke {
     var radius = builder.length("flange.radius", 1);
     var sketch = builder.constrainedSketch(rectangle(60, 100), new Map());
     var base = builder.sheetBase(sketch, SheetDemoParts.materialA());
-    base.document.recompute();
-    var face = pick(base, 1, "sketch:e1");
+    SheetMetalSmoke.docOf(base).recompute();
     var output = builder.sheetEdgeFlange(base,
-      [face],
+      [pick(base, 1, "sketch:e1")],
       length,
       angle,
       radius,
       LengthSpec.OuterSharp,
       FlangePosition.MaterialInside);
-    face.close();
     builder.output(output);
     var built = builder.finish();
     var saved = DocumentCodec.decode(DocumentCodec.encode(built));
@@ -286,7 +296,7 @@ class SheetFlangeSmoke {
     var changingOutput = flange(changingDocument, changingSource, [pick(changingSource, 1, "0:1")], 40, Math.PI / 2);
     var originalWall = changingOutput.wallIds()[0];
     var originalBend = changingOutput.bendIds()[0];
-    var originalTip = pick(changingOutput, originalWall, "flange:tip");
+    var originalTip = sideFace(changingOutput, originalWall, "flange:tip");
     var originalTipName = originalTip.elementName(CadKit.ShapeKind.Face, 0);
     originalTip.close();
     changingSource.enableExtraWall();
@@ -295,7 +305,7 @@ class SheetFlangeSmoke {
       "upstream topology growth cannot renumber a feature's authored output identities");
     check(changingOutput.sheet().walls().length == 3 && changingOutput.sheet().wall(originalWall).id == originalWall,
       "upstream and downstream authored identities remain distinct");
-    var currentTip = pick(changingOutput, originalWall, "flange:tip");
+    var currentTip = sideFace(changingOutput, originalWall, "flange:tip");
     check(currentTip.elementName(CadKit.ShapeKind.Face, 0) == originalTipName,
       "downstream face name survives upstream output-count changes");
     currentTip.close();
@@ -305,13 +315,17 @@ class SheetFlangeSmoke {
 }
 
 /** Test-only authored topology change: its new identities are reserved after the downstream flange already exists. */
-private class SheetVariableTopologySource extends SheetFeature {
+private class SheetVariableTopologySource extends SheetFeature implements SheetGraphEvaluator {
   final extra:Parameter;
+  final rootWall:Int;
   var extraWall:Int = 0;
   var extraBend:Int = 0;
   public function new() {
-    super();
+    var ledger = new SheetIdentityLedger();
+    super(ledger);
+    rootWall = ledger.reserveWalls("test-root", 1)[0];
     extra = new Parameter(this, "extra", 0, -1, true, 1);
+    setEvaluator(this);
   }
   public function enableExtraWall():Void {
     if (extraWall == 0) {
@@ -320,24 +334,17 @@ private class SheetVariableTopologySource extends SheetFeature {
     }
     extra.set(1);
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     var graph = new Sheet(SheetDemoParts.materialA());
-    var root = graph.addWall(WallOutline.rectangle(60, 100));
+    var root = graph.addWall(rootWall, WallOutline.rectangle(60, 100));
     if (extra.value == 1) graph = SheetFlange.add(graph,
       root.id,
       new WallEdge(3),
+      extraWall,
+      extraBend,
       40,
       Math.PI / 2,
-      1,
-      LengthSpec.Leg,
-      FlangePosition.BendOutside,
-      0,
-      0,
-      0,
-      0,
-      0,
-      extraWall,
-      extraBend);
+      1);
     return graph;
   }
 }

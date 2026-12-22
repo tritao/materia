@@ -4,7 +4,7 @@ import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SegmentDistance;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCheckKind;
 import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetCutGeometry;
@@ -35,9 +35,9 @@ class SheetChecksSmoke {
       SheetDemoParts.p5()
     ]) check(SheetChecks.of(part).findings().length == 0,
       "P1-P5 have no manufacturability findings");
-    var short = new Sheet(SheetDemoParts.materialA());
-    var base = short.addWall(WallOutline.rectangle(30, 30));
-    var child = SheetDemoParts.flange(short, base, 1, 2, Math.PI / 2);
+    var shortPart = new SheetBuilder(SheetDemoParts.materialA()), short = shortPart.sheet;
+    var base = shortPart.wall(WallOutline.rectangle(30, 30));
+    var child = shortPart.flange(base, 1, 2, Math.PI / 2);
     var shortReport = SheetChecks.of(short);
     check(shortReport.has(ShortFlange), "short flange finding");
     for (finding in shortReport.findings()) if (finding.kind == ShortFlange) {
@@ -76,10 +76,10 @@ class SheetChecksSmoke {
     near(FlangeDepth.minimum(curvedWall.outline, curvedBend.edgeB), 2, "arc notch minimum uses an analytic extremum");
     check(SheetChecks.of(curved).has(ShortFlange), "arc notch shortens the effective flange");
     var stock = SheetDemoParts.materialA();
-    var ring = new Sheet(stock);
-    var ringWalls = [for (i in 0...4) ring.addWall(WallOutline.rectangle(10, 3))];
+    var ringPart = new SheetBuilder(stock), ring = ringPart.sheet;
+    var ringWalls = [for (i in 0...4) ringPart.wall(WallOutline.rectangle(10, 3))];
     for (i in 0...4) {
-      var joined = ring.addBend(ringWalls[i].id,
+      var joined = ringPart.bend(ringWalls[i].id,
         new WallEdge(1),
         ringWalls[(i + 1) % 4].id,
         new WallEdge(3),
@@ -96,32 +96,38 @@ class SheetChecksSmoke {
         {}
     }
     check(freeStrip, "ripped strip does not borrow the detached wall's return length");
-    var limited = new Sheet(new SheetMaterial(stock.id, stock.thickness, stock.bendRule, stock.mechanical, 2, 1));
-    var root = limited.addWall(WallOutline.rectangle(30, 30));
-    var flange = SheetDemoParts.flange(limited, root, 1, 20, Math.PI / 2, 1);
+    var limitedPart = new SheetBuilder(new SheetMaterial(stock.id, stock.thickness, stock.kFactors, stock.process,
+      stock.mechanical, 2, 1)),
+      limited = limitedPart.sheet;
+    var root = limitedPart.wall(WallOutline.rectangle(30, 30));
+    var flange = limitedPart.flange(root, 1, 20, Math.PI / 2, 1);
     check(SheetChecks.of(limited).has(SmallRadius), "explicit material radius minimum");
     var repaired = limited.updateBend(limited.bends()[0].id, Math.PI / 2, 1.5);
     check(SheetChecks.of(limited).findings().length == 0, "radius equal to the material minimum is accepted");
-    var grained = new Sheet(new SheetMaterial(stock.id,
+    var grainedPart = new SheetBuilder(new SheetMaterial(stock.id,
       stock.thickness,
-      stock.bendRule,
+      stock.kFactors,
+      stock.process,
       stock.mechanical,
       null,
       null,
-      Math.PI / 2));
-    var grainRoot = grained.addWall(WallOutline.rectangle(30, 30));
-    var grainFlange = SheetDemoParts.flange(grained, grainRoot, 1, 20, Math.PI / 2);
+      Math.PI / 2)),
+      grained = grainedPart.sheet;
+    var grainRoot = grainedPart.wall(WallOutline.rectangle(30, 30));
+    var grainFlange = grainedPart.flange(grainRoot, 1, 20, Math.PI / 2);
     check(SheetChecks.of(grained).has(AlongGrain), "parallel grain finding");
     for (offset in [0.0, 0.001]) {
-      var angled = new Sheet(new SheetMaterial(stock.id,
+      var angledPart = new SheetBuilder(new SheetMaterial(stock.id,
         stock.thickness,
-        stock.bendRule,
+        stock.kFactors,
+        stock.process,
         stock.mechanical,
         null,
         null,
-        Math.PI / 2 - Math.PI / 12 - offset));
-      var angledRoot = angled.addWall(WallOutline.rectangle(30, 30));
-      var angledFlange = SheetDemoParts.flange(angled, angledRoot, 1, 20, Math.PI / 2);
+        Math.PI / 2 - Math.PI / 12 - offset)),
+        angled = angledPart.sheet;
+      var angledRoot = angledPart.wall(WallOutline.rectangle(30, 30));
+      var angledFlange = angledPart.flange(angledRoot, 1, 20, Math.PI / 2);
       check(SheetChecks.of(angled).has(AlongGrain) == (offset == 0), "15-degree grain boundary is inclusive");
     }
     var drilled = SheetDemoParts.p1();
@@ -148,14 +154,14 @@ class SheetChecksSmoke {
       new WallOutline([Segment.arc(new Vec2(-1, 50), 2, 0, 2 * Math.PI)]),
       "far-notch");
     check(SheetChecks.of(far).findings().length == 0, "far notch is silent");
-    var relieved = new Sheet(stock);
+    var relievedPart = new SheetBuilder(stock), relieved = relievedPart.sheet;
     var raw = WallOutline.rectangle(30, 30);
-    var reliefRoot = relieved.addWall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
+    var reliefRoot = relievedPart.wall(ReliefGeometry.cut(raw, raw.segment(0, 1), 0, 0, Rectangular, 1, 2, "relief"));
     var selected = -1;
     var identities = reliefRoot.outline.identities()[0];
     for (i in 0...identities.length) if (identities[i] == "0:1") selected = i;
     if (selected < 0) throw "lost authored attachment";
-    var reliefFlange = SheetDemoParts.flange(relieved, reliefRoot, selected, 20, Math.PI / 2);
+    var reliefFlange = relievedPart.flange(reliefRoot, selected, 20, Math.PI / 2);
     check(SheetChecks.of(relieved).findings().length == 0, "explicit relief boundaries are exempt from cut clearance");
     var internal = SheetDemoParts.p1();
     var bend = internal.bends()[0];
@@ -170,10 +176,10 @@ class SheetChecksSmoke {
         new Vec2(-allowance, 0)
       ]));
     check(SheetChecks.of(internal).has(MissingRelief), "fold line terminates inside the developed blank");
-    var overlapping = new Sheet(stock);
-    var overlapRoot = overlapping.addWall(WallOutline.rectangle(20, 20));
+    var overlappingPart = new SheetBuilder(stock), overlapping = overlappingPart.sheet;
+    var overlapRoot = overlappingPart.wall(WallOutline.rectangle(20, 20));
     for (edge in [0, 1]) {
-      var side = SheetDemoParts.flange(overlapping, overlapRoot, edge, 20, Math.PI / 2);
+      var side = overlappingPart.flange(overlapRoot, edge, 20, Math.PI / 2);
       var extended = overlapping.updateWallMaterial(side.id,
         WallOutline.polygon([new Vec2(0, -10), new Vec2(20, -10), new Vec2(20, 30), new Vec2(0, 30)]));
     }

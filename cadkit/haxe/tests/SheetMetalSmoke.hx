@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.LengthSpec;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -32,7 +31,20 @@ class SheetMetalSmoke {
     throw "Expected " + code;
   }
 
-  static function main():Void {
+  public static function shapeOf(feature:cadkit.parametric.Feature):cadkit.Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected evaluated shape";
+    return shape;
+  }
+
+  public static function docOf(feature:cadkit.parametric.Feature):cadkit.parametric.Document {
+    var doc = feature.document;
+    if (doc == null) throw "expected attached document";
+    return doc;
+  }
+
+  static function runCore():Void {
+    assertions = 0;
     var table = new KFactorTable([0, 1, 2], [0.3, 0.38, 0.5]);
     var din = new KFactorTable([0, 1, 2], [0.6, 0.76, 1], true);
     for (ratio in [0.0, 0.5, 1.0, 1.5, 2.0, 5.0]) near(din.at(ratio), table.at(ratio), "DIN input halves to ANSI");
@@ -45,7 +57,7 @@ class SheetMetalSmoke {
     ratios[1] = 4;
     factors[0] = 0;
     near(isolated.at(1), 0.4, "table owns its input values");
-    var rule = BendRule.KFactor(new KFactorTable([0], [0.38]));
+    var rule = new KFactorTable([0], [0.38]);
     // Hand-computed for T=2, R=1.64, K=.38.
     var dimensionStock = new SheetMaterial("dimension-stock", 2, rule);
     var angles = [Math.PI / 6, Math.PI / 2, 3 * Math.PI / 4];
@@ -71,12 +83,12 @@ class SheetMetalSmoke {
       "obtuse sharp length");
     near(BendDimensions.leg(10, LengthSpec.InnerSharp, 2, 1.64, -Math.PI / 2), 8.36, "down inner sharp length");
     near(BendDimensions.leg(10, LengthSpec.Leg, 2, 1.64, Math.PI), 10, "hem straight length");
-    var stock = new SheetMaterial("steel", 1.5, rule, {uts: 400, yield: 250, youngs: 205000});
+    var stock = new SheetMaterial("steel", 1.5, rule, null, {uts: 400, yield: 250, youngs: 205000});
     near(stock.thickness, 1.5, "sheet stock thickness");
     var mechanical = stock.mechanical;
     if (mechanical == null) throw "missing test mechanical data";
     near(mechanical.youngs, 205000, "modulus in MPa");
-    diagnosis("sheet.no-bend-rule", () -> {
+    diagnosis("sheet.no-k-table", () -> {
       var value = BendDimensions.allowance(new SheetMaterial("no-rule", 2), 1, 1);
     });
     diagnosis("sheet.sharp-length-angle", () -> {
@@ -107,15 +119,57 @@ class SheetMetalSmoke {
       var value = table.at(-1);
     });
     diagnosis("sheet.invalid-mechanical-data", () -> {
-      var value = new SheetMaterial("bad", 1, rule, {uts: 200, yield: 300, youngs: 70000});
+      var value = new SheetMaterial("bad", 1, rule, null, {uts: 200, yield: 300, youngs: 70000});
     });
     diagnosis("sheet.invalid-grain", () -> {
-      var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, Math.NaN);
+      var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, null, Math.NaN);
     });
+  }
+
+  public static function runAll():Void {
+    runCore();
+    assertions += SheetCoreSmoke.run();
+    assertions += SheetDefinitionSmoke.run();
+    assertions += SheetSolidSmoke.run();
+    assertions += SheetFeatureStagingSmoke.run();
+    assertions += SheetBaseSmoke.run();
+    assertions += SheetEdgeSmoke.run();
+    assertions += SheetFlangeGeometrySmoke.run();
+    assertions += SheetFlangeSmoke.run();
+    assertions += SheetOutlineBooleanSmoke.run();
+    assertions += SheetReliefSmoke.run();
+    assertions += SheetHemSmoke.run();
+    assertions += SheetRipSmoke.run();
+    assertions += SheetCutSmoke.run();
+    assertions += SheetBendCutSmoke.run();
+    assertions += SheetFlatPatternSmoke.run();
+    assertions += SheetDrawingSmoke.run();
+    assertions += SheetBoundaryOriginSmoke.run();
+    assertions += SheetChecksSmoke.run();
+    assertions += SheetBlankSmoke.run();
+    assertions += SheetAncestorSmoke.run();
+    assertions += SheetProcessSmoke.run();
+    assertions += SheetProcessRuleSmoke.run();
+    assertions += SheetStrokeSmoke.run();
+    assertions += SheetCornerGeometrySmoke.run();
+    assertions += SheetCornerReliefSmoke.run();
+    assertions += SheetCornerSmoke.run();
+    assertions += SheetCornerFeatureSmoke.run();
+    assertions += SheetNamedEdgeSmoke.run();
+    assertions += SheetHolesSmoke.run();
+    trace("Sheet metal smoke passed (" + assertions + " assertions)");
+  }
+
+  static function main():Void {
+    runCore();
     // Each smoke is a group: "-- --only SheetHemSmoke", "-- --list", "-- --keep-going" (std.test.Shards).
     var everything = Shards.run([{name: "SheetCoreSmoke", run: () -> {
       assertions += SheetCoreSmoke.run();
     }
+    },
+      {name: "SheetDefinitionSmoke", run: () -> {
+        assertions += SheetDefinitionSmoke.run();
+      }
     },
       {name: "SheetSolidSmoke", run: () -> {
         assertions += SheetSolidSmoke.run();

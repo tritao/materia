@@ -2,6 +2,7 @@ package cadkit.sheetmetal.process;
 
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
+import materia.sheetmetal.ProcessRuleRecord;
 
 /** Immutable air-bending setup; geometry and allowances follow its current stock and measurements. */
 class ProcessBendRule {
@@ -21,25 +22,13 @@ class ProcessBendRule {
   public function predict(material:SheetMaterial, angle:Float, length:Float):BendProcessResult {
     return process.predict(material, tooling, angle, length, lot);
   }
-  public function allowance(material:SheetMaterial, radius:Float, angle:Float, length:Float):Float {
-    if (angle == 0) return 0;
-    var result = predict(material, angle, length);
-    if (Math.abs(radius - result.innerRadius) > 1e-8) throw new SheetDiagnosis("sheet.process-radius-mismatch",
-      "Authored inner radius " + radius + " differs from the tooling's released radius " + result.innerRadius,
-      [tooling.punchId, tooling.dieId]);
-    return result.bendAllowance;
+  /** Released inner radius this tooling gives an air bend of signed `angle`. */
+  public function innerRadius(material:SheetMaterial, angle:Float):Float {
+    return process.radii(material, tooling, angle, lot).innerRadius;
   }
   public function record():ProcessRuleRecord {
     return {
-      tooling: {
-        punchId: tooling.punchId,
-        dieId: tooling.dieId,
-        punchRadius: tooling.punchRadius,
-        punchAngle: tooling.punchAngle,
-        vWidth: tooling.vWidth,
-        dieAngle: tooling.dieAngle,
-        shoulderRadius: tooling.shoulderRadius
-      },
+      tooling: tooling.record(),
       lot: lot,
       calibration: [for (entry in calibration.entries()) {
         lot: entry.lot, thickness: entry.thickness, punchId: entry.punchId, dieId: entry.dieId,
@@ -49,14 +38,7 @@ class ProcessBendRule {
     };
   }
   public static function fromRecord(record:ProcessRuleRecord):ProcessBendRule {
-    var tools = record.tooling;
-    return new ProcessBendRule(new ProcessTooling(tools.punchId,
-      tools.dieId,
-      tools.punchRadius,
-      tools.punchAngle,
-      tools.vWidth,
-      tools.dieAngle,
-      tools.shoulderRadius),
+    return new ProcessBendRule(ProcessTooling.fromRecord(record.tooling),
       new CalibrationTable([for (entry in record.calibration) new CalibrationEntry(entry.lot,
       entry.thickness,
       entry.punchId,

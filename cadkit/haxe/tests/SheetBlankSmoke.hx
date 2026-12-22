@@ -1,7 +1,7 @@
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBlank;
-import cadkit.sheetmetal.SheetBlankOrder;
+import cadkit.sheetmetal.SheetBlank.SheetBlankOrder;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -48,14 +48,16 @@ class SheetBlankSmoke {
     near(tray.thicknessToleranceMinus, 0.05, "authored thickness tolerance");
     near(tray.widthTolerancePlus, 0.2, "authored width tolerance");
     near(tray.heightToleranceMinus, 0.3, "authored height tolerance");
-    var grained = new Sheet(new SheetMaterial("blank-fixture",
+    var grainedPart = new SheetBuilder(new SheetMaterial("blank-fixture",
       1.5,
-      SheetDemoParts.materialA().bendRule,
+      SheetDemoParts.kFactorsA(),
+      null,
       null,
       null,
       null,
       Math.PI / 4));
-    var wall = grained.addWall(WallOutline.rectangle(20, 10));
+    var grained = grainedPart.sheet;
+    var wall = grainedPart.wall(WallOutline.rectangle(20, 10));
     var requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
     near(requirement.blankWidth, 30 / Math.sqrt(2), "arbitrary grain stock width");
     near(requirement.blankHeight, 30 / Math.sqrt(2), "arbitrary grain stock height");

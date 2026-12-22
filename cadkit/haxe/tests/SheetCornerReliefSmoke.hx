@@ -1,15 +1,15 @@
 import CadKit;
-import cadkit.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.CornerReliefGeometry;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact corner reliefs retain graph datums and material purpose through walls and bend strips. */
@@ -42,10 +42,12 @@ class SheetCornerReliefSmoke {
     diagnosis("sheet.invalid-corner-relief", () -> {
       var invalid = CornerReliefGeometry.tool(center, 1, 0, Round, 0);
     });
-    var base = new Sheet(SheetDemoParts.materialA());
-    var wall = base.addWall(WallOutline.rectangle(80, 100));
-    var first = SheetFlange.add(base, wall.id, new WallEdge(1), 25, Math.PI / 2, 1);
-    var source = SheetFlange.add(first, wall.id, new WallEdge(2), 25, Math.PI / 2, 1);
+    var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet;
+    var wall = basePart.wall(WallOutline.rectangle(80, 100));
+    var first = SheetFlange.add(base, wall.id, new WallEdge(1), basePart.nextWall(), basePart.nextBend(), 25,
+      Math.PI / 2, 1);
+    var source = SheetFlange.add(first, wall.id, new WallEdge(2), basePart.nextWall(), basePart.nextBend(), 25,
+      Math.PI / 2, 1);
     for (type in [CornerRelief.Round, CornerRelief.Square]) {
       var result = CornerReliefGeometry.apply(source, 1, 2, type, 8, "corner-test");
       near(source.wall(1).outline.area(), 8000, "relief leaves source wall unchanged");

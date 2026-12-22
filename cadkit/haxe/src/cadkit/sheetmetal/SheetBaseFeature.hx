@@ -6,53 +6,70 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ConstrainedSketchFeature;
-import materia.project.MaterialDef.MaterialMechanical;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
-class SheetBaseFeature extends SheetFeature {
+class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:ConstrainedSketchFeature;
-  public final thickness:Parameter;
+  public var thickness(get, never):Parameter;
   public final side:SheetSide;
-  public final materialId:String;
-  public final bendRule:Null<BendRule>;
-  public final mechanical:Null<MaterialMechanical>;
-  public final defaultRadiusRatio:Null<Float>;
-  public final minRadiusRatio:Null<Float>;
-  public final grainAngle:Null<Float>;
+  /** Authored stock; its thickness is the `sheet.thickness` parameter below. */
+  final authoredStock:SheetMaterial;
+  var rootWall:Int;
+  final restoreWall:Bool;
+  private var _thickness:Null<Parameter> = null;
+
+  /** A new chain starts its own ledger; a decoded one passes its saved ledger and root wall identity. */
   public function new(source:ConstrainedSketchFeature,
       stock:SheetMaterial,
       side:SheetSide = A,
-      ?identities:SheetIdentityLedger) {
-    super(identities);
+      ?identities:SheetIdentityLedger,
+      ?savedWall:Int) {
+    super(identities == null ? new SheetIdentityLedger() : identities);
+    if ((identities == null) != (savedWall == null))
+      throw new SheetDiagnosis("sheet.invalid-identity-ledger",
+        "A saved sheet ledger and its root wall identity restore together");
+    restoreWall = savedWall != null;
+    rootWall = savedWall == null ? 0 : savedWall;
     this.source = source;
     this.side = side;
-    materialId = stock.id;
-    bendRule = stock.bendRule;
-    mechanical = stock.mechanical;
-    defaultRadiusRatio = stock.defaultRadiusRatio;
-    minRadiusRatio = stock.minRadiusRatio;
-    grainAngle = stock.grainAngle;
-    thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, 1e300, ParameterKind.Length);
+    authoredStock = stock;
+    _thickness = new Parameter(this, "sheet.thickness", stock.thickness, 0, false, 1e300, ParameterKind.Length);
+    setEvaluator(this);
   }
+
+  function get_thickness():Parameter {
+    var value = _thickness;
+    if (value == null) throw "uninitialized parameter: sheet.thickness";
+    return value;
+  }
+
   public function stock():SheetMaterial {
-    return new SheetMaterial(materialId,
-      thickness.value,
-      bendRule,
-      mechanical,
-      defaultRadiusRatio,
-      minRadiusRatio,
-      grainAngle);
+    return authoredStock.withThickness(thickness.value);
   }
+
+  override public function onAttached():Void {
+    var owner = "feature:" + id.toInt();
+    if (restoreWall) identityLedger().claimWalls(owner, [rootWall]);
+    else rootWall = identityLedger().reserveWalls(owner, 1)[0];
+  }
+
+  public function wallId():Int {
+    return rootWall;
+  }
+
   override public function serializationType():String {
     return "sheet-base";
   }
+
   override public function dependencies():Array<FeatureId> {
     return [source.id];
   }
+
   override public function dependencyFeatures():Array<Feature> {
     return [source];
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+
+  public function buildSheet(context:EvaluationContext):Sheet {
     var geometry = source.profileForEvaluation(context);
     var regions = geometry.regions();
     if (regions.length != 1) throw new SheetDiagnosis("sheet.base-region-count",
@@ -60,7 +77,7 @@ class SheetBaseFeature extends SheetFeature {
       ["feature:" + source.id.toInt()]);
     var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
     var graph = new Sheet(stock(), plane.location());
-    var wall = graph.addWall(SheetProfile.region(regions[0], geometry.plane, geometry.plane));
+    var wall = graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));
     return graph;
   }
 }

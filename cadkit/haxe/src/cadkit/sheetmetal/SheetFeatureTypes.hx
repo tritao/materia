@@ -1,25 +1,19 @@
 package cadkit.sheetmetal;
 
-import CadKit;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureCodec;
 import cadkit.parametric.FeatureCodecContext;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetBaseRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetCornerRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetCutRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetEdgeRecord;
-import cadkit.sheetmetal.SheetFeatureRecord.SheetFaceRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetFlangeRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetHemRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetRipRecord;
-import cadkit.sheetmetal.SheetFeatureRecord.SheetSavedBendRule;
-import cadkit.sheetmetal.SheetFeatureRecord.SheetStockRecord;
-import cadkit.sheetmetal.process.ProcessBendRule;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -28,7 +22,7 @@ import std.wire.WireFailure;
  * Each payload is the typed `SheetFeatureRecord`, validated by `JsonWire` before a feature is constructed.
  */
 class SheetFeatureTypes {
-  /** The six sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types. */
+  /** The seven sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types. */
   public static function codecs():Array<FeatureCodec> return [
     new SheetBaseCodec(),
     new SheetEdgeFlangeCodec(),
@@ -50,92 +44,20 @@ class SheetFeatureTypes {
 
   public static function payload(encoded:String):Dynamic return DocumentCodec.parseJson(encoded);
 
-  public static function encodeFace(face:TopologyFingerprint):SheetFaceRecord {
-    if (face.kind != CadKit.ShapeKind.Face || face.surfaceKind != CadKit.SurfaceKind.Plane)
-      throw new ParametricError("sheet flange requires a planar wall-side face fingerprint");
-    return {
-      surface: "plane",
-      curve: "unknown",
-      x: face.x,
-      y: face.y,
-      z: face.z,
-      dx: face.dx,
-      dy: face.dy,
-      dz: face.dz,
-      measure: face.measure,
-      name: face.name,
-      naming: face.name == null ? null : cadkit.Shape.namingScheme()
-    };
-  }
+  public static function encodeEdge(edge:SheetEdgeReference):SheetEdgeRecord
+    return {wall: edge.wall, identity: edge.identity};
 
-  /** Named edges are saved only when the feature chose its edges by name. */
-  public static function encodeEdges(feature:SheetEdgeFeature):Null<Array<SheetEdgeRecord>> {
-    var named = feature.namedEdges();
-    return named.length == 0 ? null : [for (edge in named) {wall: edge.wall, identity: edge.identity}];
-  }
+  public static function encodeEdges(edges:Array<SheetEdgeReference>):Array<SheetEdgeRecord>
+    return [for (edge in edges) encodeEdge(edge)];
 
-  public static function decodeEdges(edges:Null<Array<SheetEdgeRecord>>):Null<Array<SheetEdgeFeature.SheetSelectedEdge>>
-    return edges == null ? null : [for (edge in edges) {wall: edge.wall, identity: edge.identity}];
+  public static function decodeEdge(edge:SheetEdgeRecord):SheetEdgeReference
+    return new SheetEdgeReference(edge.wall, edge.identity);
 
-  public static function decodeFaces(faces:Array<SheetFaceRecord>,
-      edges:Null<Array<SheetEdgeRecord>>):Null<Array<TopologyFingerprint>>
-    return edges == null ? [for (face in faces) decodeFace(face)] : null;
-
-  public static function decodeFace(face:SheetFaceRecord):TopologyFingerprint {
-    if (face.surface != "plane" || face.curve
-      != "unknown") throw new ParametricError("sheet flange requires a planar wall-side face fingerprint");
-    var name = face.naming == cadkit.Shape.namingScheme() ? face.name : null;
-    return TopologyFingerprint.fromData(CadKit.ShapeKind.Face,
-      CadKit.SurfaceKind.Plane,
-      CadKit.CurveKind.Unknown,
-      face.x,
-      face.y,
-      face.z,
-      face.dx,
-      face.dy,
-      face.dz,
-      face.measure,
-      false,
-      name);
-  }
-
-  public static function encodeStock(stock:SheetMaterial):SheetStockRecord {
-    var rule:Null<SheetSavedBendRule> = null;
-    if (stock.bendRule != null) switch (stock.bendRule) {
-      case KFactor(table):
-        rule = SheetSavedBendRule.KFactor(table.rows());
-      case Process(setup):
-        rule = SheetSavedBendRule.Process(setup.record());
-    }
-    return {
-      id: stock.id,
-      rule: rule,
-      mechanical: stock.mechanical,
-      defaultRadiusRatio: stock.defaultRadiusRatio,
-      minRadiusRatio: stock.minRadiusRatio,
-      grainAngle: stock.grainAngle
-    };
-  }
-
-  public static function decodeStock(record:SheetStockRecord, thickness:Float):SheetMaterial {
-    var rule:Null<BendRule> = null;
-    if (record.rule != null) switch (record.rule) {
-      case KFactor(rows):
-        rule = BendRule.KFactor(new KFactorTable([for (row in rows) row.ratio], [for (row in rows) row.k]));
-      case Process(setup):
-        rule = BendRule.Process(ProcessBendRule.fromRecord(setup));
-    }
-    return new SheetMaterial(record.id,
-      thickness,
-      rule,
-      record.mechanical,
-      record.defaultRadiusRatio,
-      record.minRadiusRatio,
-      record.grainAngle);
-  }
+  public static function decodeEdges(edges:Array<SheetEdgeRecord>):Array<SheetEdgeReference>
+    return [for (edge in edges) decodeEdge(edge)];
 }
 
-/** Shared parts of the sheet codecs: no owned references unless the feature stores face fingerprints, rows named by type. */
+/** Shared parts of the sheet codecs: no owned references, rows named by type. */
 private class SheetCodec implements FeatureCodec {
   public function new() {}
 
@@ -162,8 +84,9 @@ private class SheetBaseCodec extends SheetCodec {
       source: context.featureId(base.source),
       thickness: base.thickness.value,
       side: base.side,
-      material: SheetFeatureTypes.encodeStock(base.stock()),
-      identities: {nextWall: base.identityLedger().wallCounter(), nextBend: base.identityLedger().bendCounter()}
+      material: SheetStockCodec.describe(base.stock()),
+      identities: {nextWall: base.identityLedger().wallCounter(), nextBend: base.identityLedger().bendCounter()},
+      wall: base.wallId()
     };
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
@@ -176,9 +99,10 @@ private class SheetBaseCodec extends SheetCodec {
     var source = (cast ConstrainedSketchFeature:Class<ConstrainedSketchFeature>).downcast(context.feature(data.source));
     if (source == null) throw new ParametricError("sheet base source must be a constrained sketch");
     return new SheetBaseFeature(source,
-      SheetFeatureTypes.decodeStock(data.material, data.thickness),
+      SheetStockCodec.restore(data.material, data.thickness),
       data.side,
-      new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend));
+      new SheetIdentityLedger(data.identities.nextWall, data.identities.nextBend),
+      data.wall);
   }
 }
 
@@ -186,12 +110,6 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
   public function new() super();
 
   override public function type():String return "sheet-edge-flange";
-
-  override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var flange = (cast SheetEdgeFeature:Class<SheetEdgeFeature>).downcast(feature);
-    if (flange == null) throw new ParametricError("sheet edge feature has the wrong feature class");
-    return flange.faceReferences();
-  }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var flange = (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(feature);
@@ -210,12 +128,11 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       extend2: flange.extend2.value,
       walls: flange.wallIds(),
       bends: flange.bendIds(),
-      faces: [for (reference in flange.faceReferences()) SheetFeatureTypes.encodeFace(reference.fingerprintData())],
+      edges: SheetFeatureTypes.encodeEdges(flange.edges()),
       reliefType: flange.reliefType,
       reliefSizing: flange.reliefSizing,
       reliefWidth: flange.reliefWidth.value,
-      reliefDepth: flange.reliefDepth.value,
-      edges: SheetFeatureTypes.encodeEdges(flange)
+      reliefDepth: flange.reliefDepth.value
     };
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
@@ -226,7 +143,7 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       case Err(error): throw new WireFailure(error);
     };
     return new SheetEdgeFlangeFeature(SheetFeatureTypes.sheetSource(context, data.source, "flange"),
-      null,
+      SheetFeatureTypes.decodeEdges(data.edges),
       data.length,
       data.angle,
       data.radius,
@@ -237,14 +154,12 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       data.gap2,
       data.extend1,
       data.extend2,
-      SheetFeatureTypes.decodeFaces(data.faces, data.edges),
       data.walls,
       data.bends,
       data.reliefType,
       data.reliefSizing,
       data.reliefWidth,
-      data.reliefDepth,
-      SheetFeatureTypes.decodeEdges(data.edges));
+      data.reliefDepth);
   }
 }
 
@@ -252,12 +167,6 @@ private class SheetHemCodec extends SheetCodec {
   public function new() super();
 
   override public function type():String return "sheet-hem";
-
-  override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var hem = (cast SheetEdgeFeature:Class<SheetEdgeFeature>).downcast(feature);
-    if (hem == null) throw new ParametricError("sheet edge feature has the wrong feature class");
-    return hem.faceReferences();
-  }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var hem = (cast SheetHemFeature:Class<SheetHemFeature>).downcast(feature);
@@ -269,8 +178,7 @@ private class SheetHemCodec extends SheetCodec {
       side: hem.side,
       walls: hem.wallIds(),
       bends: hem.bendIds(),
-      faces: [for (reference in hem.faceReferences()) SheetFeatureTypes.encodeFace(reference.fingerprintData())],
-      edges: SheetFeatureTypes.encodeEdges(hem)
+      edges: SheetFeatureTypes.encodeEdges(hem.edges())
     };
     return SheetFeatureTypes.payload(JsonWire.encode(data));
   }
@@ -281,14 +189,12 @@ private class SheetHemCodec extends SheetCodec {
       case Err(error): throw new WireFailure(error);
     };
     return new SheetHemFeature(SheetFeatureTypes.sheetSource(context, data.source, "hem"),
-      null,
+      SheetFeatureTypes.decodeEdges(data.edges),
       data.spec,
       data.length,
       data.side,
-      SheetFeatureTypes.decodeFaces(data.faces, data.edges),
       data.walls,
-      data.bends,
-      SheetFeatureTypes.decodeEdges(data.edges));
+      data.bends);
   }
 }
 
@@ -323,10 +229,8 @@ private class SheetCornerCodec extends SheetCodec {
     if (corner == null) throw new ParametricError("sheet-corner has the wrong feature class");
     var data:SheetCornerRecord = {
       source: context.featureId(corner.source),
-      firstWall: corner.first.wall,
-      firstEdge: corner.first.identity,
-      secondWall: corner.second.wall,
-      secondEdge: corner.second.identity,
+      first: SheetFeatureTypes.encodeEdge(corner.first),
+      second: SheetFeatureTypes.encodeEdge(corner.second),
       join: corner.join,
       gap: corner.gap.value,
       overlap: corner.overlap.value,
@@ -342,8 +246,8 @@ private class SheetCornerCodec extends SheetCodec {
       case Err(error): throw new WireFailure(error);
     };
     return new SheetCornerFeature(SheetFeatureTypes.sheetSource(context, data.source, "corner"),
-      new SheetCornerEdge(data.firstWall, data.firstEdge),
-      new SheetCornerEdge(data.secondWall, data.secondEdge),
+      SheetFeatureTypes.decodeEdge(data.first),
+      SheetFeatureTypes.decodeEdge(data.second),
       data.join,
       data.gap,
       data.overlap,

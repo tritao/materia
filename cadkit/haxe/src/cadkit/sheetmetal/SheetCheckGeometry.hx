@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Exact finding geometry is expressed in the report's exported flat plane. */

@@ -6,21 +6,19 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 
 /** Sheet cuts consume the staged exact sketch profile on an authored wall and sheet side. */
-class SheetCutFeature extends SheetFeature {
+class SheetCutFeature extends SheetFeature implements SheetGraphEvaluator {
   public final source:SheetFeature;
   public final profile:ConstrainedSketchFeature;
   public final wall:Int;
   public final side:SheetSide;
   public function new(source:SheetFeature, profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A) {
-    super();
+    super(source.identityLedger());
     if (wall <= 0) throw new SheetDiagnosis("sheet.missing-wall", "A sheet cut requires a positive wall identity");
     this.source = source;
     this.profile = profile;
     this.wall = wall;
     this.side = side;
-  }
-  override public function identityLedger():SheetIdentityLedger {
-    return source.identityLedger();
+    setEvaluator(this);
   }
   override public function dependencies():Array<FeatureId> {
     return [source.id, profile.id];
@@ -31,7 +29,7 @@ class SheetCutFeature extends SheetFeature {
   override public function serializationType():String {
     return "sheet-cut";
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
     var geometry = profile.profileForEvaluation(context);
     var placement = graph.evaluate(graph.folded()).wall(wall).plane;

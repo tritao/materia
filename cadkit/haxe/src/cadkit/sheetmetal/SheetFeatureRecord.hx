@@ -1,8 +1,6 @@
 package cadkit.sheetmetal;
 
-import cadkit.sheetmetal.process.ProcessRuleRecord;
-import materia.project.MaterialDef.MaterialKFactorRow;
-import materia.project.MaterialDef.MaterialMechanical;
+import materia.sheetmetal.SheetStockRecord;
 
 /** Typed document payloads; JSON validation ends here before constructing sheet features. */
 @:wire typedef SheetBaseRecord = {
@@ -11,25 +9,12 @@ import materia.project.MaterialDef.MaterialMechanical;
   @:id(3) var side:SheetSide;
   @:id(4) var material:SheetStockRecord;
   @:id(5) var identities:SheetIdentityRecord;
+  @:id(6) var wall:Int;
 }
 
 @:wire typedef SheetIdentityRecord = {
   @:id(1) var nextWall:Int;
   @:id(2) var nextBend:Int;
-}
-
-@:wire typedef SheetStockRecord = {
-  @:id(1) var id:String;
-  @:id(2) var rule:Null<SheetSavedBendRule>;
-  @:id(3) var mechanical:Null<MaterialMechanical>;
-  @:id(4) var defaultRadiusRatio:Null<Float>;
-  @:id(5) var minRadiusRatio:Null<Float>;
-  @:id(6) var grainAngle:Null<Float>;
-}
-
-@:wire enum SheetSavedBendRule {
-  @:id(1) KFactor(rows:Array<MaterialKFactorRow>);
-  @:id(2) Process(setup:ProcessRuleRecord);
 }
 
 @:wire typedef SheetFlangeRecord = {
@@ -46,32 +31,17 @@ import materia.project.MaterialDef.MaterialMechanical;
   @:id(11) var extend2:Float;
   @:id(12) var walls:Array<Int>;
   @:id(13) var bends:Array<Int>;
-  @:id(14) var faces:Array<SheetFaceRecord>;
+  @:id(14) var edges:Array<SheetEdgeRecord>;
   @:id(15) var reliefType:ReliefType;
   @:id(16) var reliefSizing:ReliefSizing;
   @:id(17) var reliefWidth:Float;
   @:id(18) var reliefDepth:Float;
-  @:id(19) var edges:Null<Array<SheetEdgeRecord>>;
 }
 
-/** An edge chosen by name: the wall and the edge's identity in that wall's outline. */
+/** A wall boundary segment by graph identity (`SheetEdgeReference`). */
 @:wire typedef SheetEdgeRecord = {
   @:id(1) var wall:Int;
   @:id(2) var identity:String;
-}
-
-@:wire typedef SheetFaceRecord = {
-  @:id(1) var surface:String;
-  @:id(2) var curve:String;
-  @:id(3) var x:Float;
-  @:id(4) var y:Float;
-  @:id(5) var z:Float;
-  @:id(6) var dx:Float;
-  @:id(7) var dy:Float;
-  @:id(8) var dz:Float;
-  @:id(9) var measure:Float;
-  @:id(10) var name:Null<String>;
-  @:id(11) var naming:Null<Int>;
 }
 
 @:wire typedef SheetHemRecord = {
@@ -81,8 +51,7 @@ import materia.project.MaterialDef.MaterialMechanical;
   @:id(4) var side:SheetSide;
   @:id(5) var walls:Array<Int>;
   @:id(6) var bends:Array<Int>;
-  @:id(7) var faces:Array<SheetFaceRecord>;
-  @:id(8) var edges:Null<Array<SheetEdgeRecord>>;
+  @:id(7) var edges:Array<SheetEdgeRecord>;
 }
 
 @:wire typedef SheetRipRecord = {
@@ -99,13 +68,11 @@ import materia.project.MaterialDef.MaterialMechanical;
 
 @:wire typedef SheetCornerRecord = {
   @:id(1) var source:Int;
-  @:id(2) var firstWall:Int;
-  @:id(3) var firstEdge:String;
-  @:id(4) var secondWall:Int;
-  @:id(5) var secondEdge:String;
-  @:id(6) var join:CornerJoin;
-  @:id(7) var gap:Float;
-  @:id(8) var overlap:Float;
-  @:id(9) var relief:CornerRelief;
-  @:id(10) var reliefSize:Float;
+  @:id(2) var first:SheetEdgeRecord;
+  @:id(3) var second:SheetEdgeRecord;
+  @:id(4) var join:CornerJoin;
+  @:id(5) var gap:Float;
+  @:id(6) var overlap:Float;
+  @:id(7) var relief:CornerRelief;
+  @:id(8) var reliefSize:Float;
 }

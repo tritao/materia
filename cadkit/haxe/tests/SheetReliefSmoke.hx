@@ -14,7 +14,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sketch.ConstrainedSketch;
@@ -42,14 +42,19 @@ class SheetReliefSmoke {
     }
     return result;
   }
-  static function pick(base:SheetBaseFeature):Shape {
+  static function pick(base:SheetBaseFeature):SheetEdgeReference {
+    var face = sideFace(base), edge = SheetEdgeReference.fromFace(base.sheet(), face);
+    face.close();
+    return edge;
+  }
+  static function sideFace(base:SheetBaseFeature):Shape {
     var graph = base.sheet();
-    var shape = base.currentShape();
+    var shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       try {
-        var edge = SheetEdgeSelection.identify(graph, face);
-        if (graph.wall(edge.wall).outline.identity(edge.edge.loop, edge.edge.segment) == "sketch:edge0") return face;
+        var edge = SheetEdgeReference.fromFace(graph, face);
+        if (edge.identity == "sketch:edge0") return face;
       } catch (error:Dynamic) {
         if (!(error is SheetDiagnosis)) {
           face.close();
@@ -69,9 +74,8 @@ class SheetReliefSmoke {
       var source = document.add(new ConstrainedSketchFeature(sketch()));
       var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
       document.recompute();
-      var face = pick(base);
       var flange = document.add(new SheetEdgeFlangeFeature(base,
-        [face],
+        [pick(base)],
         10,
         Math.PI / 2,
         null,
@@ -84,12 +88,10 @@ class SheetReliefSmoke {
         0,
         null,
         null,
-        null,
         type,
         sizing,
         sizing == Absolute ? 2 : 1,
         sizing == Absolute ? 3 : 2));
-      face.close();
       document.setOutput(flange);
       document.recompute();
       var graph = flange.sheet();
@@ -102,7 +104,8 @@ class SheetReliefSmoke {
       near(graph.evaluate(graph.folded()).bend(graph.bends()[0].id).width,
         13 - 2 * width,
         "reliefs trim bend ends explicitly");
-      check(CadKit.shapeValidChecked(flange.currentShape().borrowHandle()) != 0, "relieved folded solid is valid");
+      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
+        "relieved folded solid is valid");
       var flat = SheetSolid.build(graph, graph.flat());
       check(CadKit.shapeValidChecked(flat.borrowHandle()) != 0, "relieved flat solid is valid");
       flat.close();
@@ -112,10 +115,10 @@ class SheetReliefSmoke {
       if (restored == null) throw "unexpected restored relief feature";
       check(restored.reliefType == type && restored.reliefSizing == sizing, "typed relief enums round trip");
       near(restored.reliefWidth.value, flange.reliefWidth.value, "authored relief dimension round trips");
-      check(restored.currentShape().elementNames(CadKit.ShapeKind.Face).join("|")
-        == flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|"),
+      check(SheetMetalSmoke.shapeOf(restored).elementNames(CadKit.ShapeKind.Face).join("|")
+        == SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|"),
         "relief native names round trip");
-      var originalNames = flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|");
+      var originalNames = SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|");
       if (sizing == ThicknessRatio) {
         base.thickness.set(3);
         document.recompute();
@@ -123,12 +126,12 @@ class SheetReliefSmoke {
         near(changed.evaluate(changed.folded()).bend(changed.bends()[0].id).width,
           7,
           "ratio relief width follows thickness");
-        check(CadKit.shapeValidChecked(flange.currentShape().borrowHandle()) != 0,
+        check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(flange).borrowHandle()) != 0,
           "thickness-derived relief rebuild remains valid");
-        check(flange.currentShape().elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
+        check(SheetMetalSmoke.shapeOf(flange).elementNames(CadKit.ShapeKind.Face).join("|") == originalNames,
           "relief names survive thickness-derived geometry edits");
       }
-      var volume = flange.currentShape().volume();
+      var volume = SheetMetalSmoke.shapeOf(flange).volume();
       var parentArea = flange.sheet().wall(1).outline.area();
       flange.reliefWidth.set(100);
       var refused = false;
@@ -142,7 +145,7 @@ class SheetReliefSmoke {
         }
       }
       check(refused, "oversized relief has a specific diagnosis");
-      near(flange.currentShape().volume(), volume, "failed relief edit retains the committed solid");
+      near(SheetMetalSmoke.shapeOf(flange).volume(), volume, "failed relief edit retains the committed solid");
       near(flange.sheet().wall(1).outline.area(), parentArea, "failed relief edit retains the committed graph");
       check(document.undo(), "invalid relief edit can be undone");
       document.recompute();
@@ -179,10 +182,9 @@ class SheetReliefSmoke {
     var angle = builder.angle("relief.angle", Math.PI / 2);
     var sourceFeature = builder.constrainedSketch(sketch(), new Map());
     var base = builder.sheetBase(sourceFeature, SheetDemoParts.materialA());
-    base.document.recompute();
-    var face = pick(base);
+    SheetMetalSmoke.docOf(base).recompute();
     var output = builder.sheetEdgeFlange(base,
-      [face],
+      [pick(base)],
       length,
       angle,
       null,
@@ -197,7 +199,6 @@ class SheetReliefSmoke {
       ThicknessRatio,
       1,
       2);
-    face.close();
     builder.output(output);
     var built = builder.finish();
     check(output.reliefType == Obround && output.reliefSizing == ThicknessRatio, "builder keeps typed relief choices");

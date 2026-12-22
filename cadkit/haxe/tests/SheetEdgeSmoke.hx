@@ -2,13 +2,11 @@ import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
-import cadkit.parametric.ReferenceState;
-import cadkit.parametric.TopologyReference;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
@@ -54,38 +52,31 @@ class SheetEdgeSmoke {
     var source = document.add(new ConstrainedSketchFeature(outline([0, 1, 2, 3])));
     var base = document.add(new SheetBaseFeature(source, SheetDemoParts.materialA()));
     document.recompute();
-    var picked = side(base.currentShape(), 10, 3);
-    var selected = SheetEdgeSelection.identify(base.sheet(), picked);
-    check(selected.wall == 1 && base.sheet().wall(1).outline.identity(selected.edge.loop,
-      selected.edge.segment) == "sketch:e1",
-      "a resolved face maps to its authored graph segment");
-    var reference = TopologyReference.fromShape(base, picked, base);
-    var oldName = picked.elementName(CadKit.ShapeKind.Face, 0);
+    var picked = side(SheetMetalSmoke.shapeOf(base), 10, 3);
+    var reference = SheetEdgeReference.fromFace(base.sheet(), picked);
+    picked.close();
+    check(reference.wall == 1 && reference.identity == "sketch:e1", "a picked face maps to its authored graph segment");
     source.replaceSketch(outline([2, 3, 0, 1]));
     document.recompute();
-    var reordered = reference.resolveFor(base.currentShape());
-    check(reordered.elementName(CadKit.ShapeKind.Face, 0) == oldName, "contour reordering preserves the edge name");
-    var center = Vector.fromNative(reordered.center());
-    check(Math.abs(center.x - 10) < 1e-8 && Math.abs(center.y - 3) < 1e-8,
-      "reordered reference stays on the original side");
-    reordered.close();
+    var reordered = base.sheet().wall(1).outline.segment(reference.resolve(base.sheet()).loop,
+      reference.resolve(base.sheet()).segment);
+    var middle = reordered.point(0.5);
+    check(Math.abs(middle.x - 10) < 1e-8 && Math.abs(middle.y - 3) < 1e-8,
+      "contour reordering keeps the reference on its side");
     source.replaceSketch(outline([2, 3, 0, 1], true));
     document.recompute();
-    var renamed = reference.resolveFor(base.currentShape());
-    var renamedEdge = SheetEdgeSelection.identify(base.sheet(), renamed);
-    check(base.sheet().wall(1).outline.identity(renamedEdge.edge.loop, renamedEdge.edge.segment) == "sketch:renamed",
-      "a renamed surviving edge resolves through the existing geometric policy");
-    renamed.close();
+    var renamed = false;
+    try {
+      var gone = reference.resolve(base.sheet());
+    } catch (failure:SheetDiagnosis) renamed = failure.code == "sheet.edge-selection";
+    check(renamed, "a different sketch entity is a different edge, and the reference says so");
     source.replaceSketch(outline([0, 3], false, true));
     document.recompute();
-    var unresolved = false;
+    var removed = false;
     try {
-      var missing = reference.resolveFor(base.currentShape());
-      missing.close();
-    } catch (error:Dynamic) {
-      unresolved = reference.state == ReferenceState.Unresolved;
-    }
-    check(unresolved, "a removed edge never resolves to the segment that replaced its contour index");
+      var gone = reference.resolve(base.sheet());
+    } catch (failure:SheetDiagnosis) removed = failure.code == "sheet.edge-selection";
+    check(removed, "a removed edge never resolves to the segment that replaced its contour index");
     document.close();
     for (sheet in [SheetDemoParts.p1(), SheetDemoParts.p2(), SheetDemoParts.p3()]) {
       var shape = SheetSolid.build(sheet, sheet.folded());
@@ -93,8 +84,8 @@ class SheetEdgeSmoke {
       for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = shape.subshape(CadKit.ShapeKind.Face, i);
         try {
-          var edge = SheetEdgeSelection.identify(sheet, face);
-          check(sheet.wall(edge.wall).outline.segment(edge.edge.loop, edge.edge.segment).isLine(),
+          var edge = SheetEdgeReference.fromFace(sheet, face), at = edge.resolve(sheet);
+          check(sheet.wall(edge.wall).outline.segment(at.loop, at.segment).isLine(),
             "folded side maps to a straight segment");
           sides++;
         } catch (error:Dynamic) {

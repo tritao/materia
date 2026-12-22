@@ -27,7 +27,7 @@ class AssemblyDefinitionCodec {
    */
   public static inline final MAX_CONNECTORS:Int = 4096;
 
-  public static inline var VERSION:Int = 12;
+  public static inline var VERSION:Int = 13;
 
   public static function validateStop(stop:AssemblyJointStop, joint:String):Void {
     if (stop == null
@@ -268,21 +268,23 @@ class AssemblyDefinitionCodec {
       if (boundJoint != null
         && boundJoint.passive == true) throw 'Actuator "${actuator.id}" cannot drive passive joint "${actuator.joint}"';
       actuatorIds.set(actuator.id, true);
-      if (actuator.drive == "hydraulic") {
-        var joint = movable.get(actuator.joint);
-        if (joint == null || joint.type
-          != AssemblyJointType.Prismatic) throw 'Hydraulic actuator "${actuator.id}" needs a prismatic joint';
-        var h = actuator.hydraulic;
-        if (h == null || joint.limits.lower == null
-          || joint.limits.upper == null || Math.abs(joint.limits.upper - joint.limits.lower - h.stroke)
-          > 1e-6) throw 'Hydraulic actuator "${actuator.id}" stroke differs from its guide travel';
-        if (actuator.maxRate < Math.max(h.approachSpeed, Math.max(h.workingSpeed,
-          h.returnSpeed))) throw 'Hydraulic actuator "${actuator.id}" phase speed exceeds its rate ceiling';
+      var cylinder = actuator.cylinder;
+      if (cylinder != null) switch cylinder.control {
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, _):
+          var joint = movable.get(actuator.joint);
+          if (joint == null || joint.type
+            != AssemblyJointType.Prismatic) throw 'Hydraulic actuator "${actuator.id}" needs a prismatic joint';
+          if (joint.limits.lower == null || joint.limits.upper == null
+            || Math.abs(joint.limits.upper - joint.limits.lower - cylinder.stroke)
+            > 1e-6) throw 'Hydraulic actuator "${actuator.id}" stroke differs from its guide travel';
+          if (actuator.maxRate < Math.max(approachSpeed, Math.max(workingSpeed,
+            returnSpeed))) throw 'Hydraulic actuator "${actuator.id}" phase speed exceeds its rate ceiling';
+        case Pneumatic(_, _, _):
       }
       if (actuator.processVelocity != null) {
         var process = actuator.processVelocity;
         var joint = movable.get(actuator.joint);
-        if (actuator.drive != "servo" || actuator.pneumatic != null || actuator.hydraulic != null
+        if (actuator.drive != "servo" || actuator.cylinder != null
           || joint == null || joint.type != AssemblyJointType.Continuous || !validText(process.speedChannel)
           || !validText(process.directionChannel) || process.speedChannel == process.directionChannel
           || !(process.radiansPerSpeedUnit > 0) || !Math.isFinite(process.radiansPerSpeedUnit))
@@ -397,7 +399,7 @@ class AssemblyDefinitionCodec {
         && sensor.kind == "brake_released" && sensor.joint == actuator.joint) contact = true;
       if (!contact) throw 'Brake "${brake.id}" needs its released contact on the motor joint';
       for (other in actuators) {
-        var p = other.pneumatic, v = other.processVelocity;
+        var p = other.cylinder, v = other.processVelocity;
         if ((p != null && (p.channelA == brake.releaseChannel
           || p.channelB == brake.releaseChannel)) || (v != null && (v.speedChannel == brake.releaseChannel
           || v.directionChannel == brake.releaseChannel))) throw 'Brake "${brake.id}" shares another device output';
@@ -594,25 +596,24 @@ class AssemblyDefinitionCodec {
         || brake.applicationDelay < 0 || !Math.isFinite(brake.releaseDelay + brake.applicationDelay)
         || brake.releaseTimeoutMs <= brake.releaseDelay * 1000 || brake.feedbackMaxAgeMs <= 0) return false;
     }
-    if (kind == null) return actuator.pneumatic == null && actuator.hydraulic == null;
-    if (kind == "hydraulic") {
-      var h = actuator.hydraulic;
-      return actuator.pneumatic == null && actuator.processVelocity == null && h != null
-        && h.bore > h.rod && h.rod > 0 && h.stroke > 0 && h.approachSpeed > 0 && h.workingSpeed > 0 && h.returnSpeed > 0
-        && h.changePoint >= 0 && h.changePoint <= h.stroke && h.pressurePa >= 0 && Math.isFinite(h.bore
-        + h.rod + h.stroke + h.approachSpeed + h.workingSpeed + h.returnSpeed + h.changePoint + h.pressurePa)
-        && validText(h.supply) && validText(h.channelA) && validText(h.channelB) && h.channelA != h.channelB
-        && Math.abs(h.extendSign) == 1;
+    if (kind == null) return actuator.cylinder == null;
+    var cylinder = actuator.cylinder;
+    if (kind == "cylinder") {
+      if (cylinder == null || actuator.processVelocity != null || !(cylinder.bore > cylinder.rod && cylinder.rod > 0
+        && cylinder.stroke > 0 && cylinder.pressurePa >= 0) || !Math.isFinite(cylinder.bore + cylinder.rod
+        + cylinder.stroke + cylinder.pressurePa) || !validText(cylinder.supply) || !validText(cylinder.channelA)
+        || (cylinder.channelB != null && !validText(cylinder.channelB))
+        || Math.abs(cylinder.extendSign) != 1) return false;
+      return switch cylinder.control {
+        case Pneumatic(ratedSpeed, _, _): ratedSpeed > 0 && Math.isFinite(ratedSpeed);
+        case Hydraulic(approachSpeed, workingSpeed, returnSpeed, changePoint):
+          cylinder.channelB != null && cylinder.channelA != cylinder.channelB
+            && approachSpeed > 0 && workingSpeed > 0 && returnSpeed > 0 && changePoint >= 0
+            && changePoint <= cylinder.stroke
+            && Math.isFinite(approachSpeed + workingSpeed + returnSpeed + changePoint);
+      };
     }
-    if (actuator.hydraulic != null) return false;
-    if (kind == "pneumatic") {
-      var p = actuator.pneumatic;
-      return p != null && p.bore > p.rod && p.rod > 0 && p.stroke > 0 && p.ratedSpeed > 0
-        && p.pressurePa >= 0 && Math.isFinite(p.bore + p.rod + p.stroke + p.ratedSpeed + p.pressurePa)
-        && validText(p.supply) && validText(p.channelA) && (p.channelB == null || validText(p.channelB))
-        && Math.abs(p.extendSign) == 1;
-    }
-    if (actuator.pneumatic != null) return false;
+    if (cylinder != null) return false;
     if (kind == "stepper") return actuator.fullStepsPerRevolution != null
       && actuator.holdingTorque != null && curve != null && actuator.microsteps != null && actuator.maxStepRate != null;
     if (kind == "servo") return actuator.ratedTorque != null && actuator.peakTorque != null

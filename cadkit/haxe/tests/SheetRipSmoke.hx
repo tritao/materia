@@ -8,8 +8,10 @@ import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetGraphEvaluator;
+import cadkit.sheetmetal.SheetIdentityLedger;
 import cadkit.sheetmetal.SheetRipFeature;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
@@ -37,15 +39,15 @@ class SheetRipSmoke {
     }
     var source = builder.constrainedSketch(sketch, new Map());
     var base = builder.sheetBase(source, SheetDemoParts.materialA());
-    base.document.recompute();
-    var shape = base.currentShape();
+    SheetMetalSmoke.docOf(base).recompute();
+    var shape = SheetMetalSmoke.shapeOf(base);
     var selected:Null<cadkit.Shape> = null;
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       var matches = false;
       try {
-        var edge = SheetEdgeSelection.identify(base.sheet(), face);
-        matches = edge.edge.segment == 1;
+        var edge = SheetEdgeReference.fromFace(base.sheet(), face);
+        matches = edge.identity == "sketch:edge1";
       } catch (error:Dynamic) {
         if (!(error is SheetDiagnosis)) {
           face.close();
@@ -60,8 +62,9 @@ class SheetRipSmoke {
     }
     if (selected == null) throw "missing saved rip source edge";
     var length = builder.length("rip.return", 3);
-    var hem = builder.sheetHem(base, [selected], HemSpec.Closed, length);
+    var edge = SheetEdgeReference.fromFace(base.sheet(), selected);
     selected.close();
+    var hem = builder.sheetHem(base, [edge], HemSpec.Closed, length);
     var inactive = builder.sheetRip(hem, hem.bendIds()[0]);
     inactive.restoreActive(false);
     builder.output(hem);
@@ -115,15 +118,22 @@ class SheetRipSmoke {
   }
 }
 
-private class SheetRipRingSource extends SheetFeature {
+private class SheetRipRingSource extends SheetFeature implements SheetGraphEvaluator {
+  final wallIds:Array<Int>;
+  final bendIds:Array<Int>;
   public function new() {
-    super();
+    var ledger = new SheetIdentityLedger();
+    super(ledger);
+    wallIds = ledger.reserveWalls("test-ring", 4);
+    bendIds = ledger.reserveBends("test-ring", 4);
+    setEvaluator(this);
   }
-  override public function buildSheet(context:EvaluationContext):Sheet {
+  public function buildSheet(context:EvaluationContext):Sheet {
     var graph = new Sheet(SheetDemoParts.materialA());
-    var walls = [for (i in 0...4) graph.addWall(WallOutline.rectangle(10, 3))];
+    var walls = [for (i in 0...4) graph.addWall(wallIds[i], WallOutline.rectangle(10, 3))];
     for (i in 0...4) {
-      var bend = graph.addBend(walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3), Math.PI / 2, 1);
+      var bend = graph.addBend(bendIds[i], walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3),
+        Math.PI / 2, 1);
     }
     return graph;
   }

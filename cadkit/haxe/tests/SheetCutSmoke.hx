@@ -8,7 +8,6 @@ import cadkit.parametric.RecomputeError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
@@ -20,6 +19,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materia.sheetmetal.BoundaryOrigin;
 import spatialkit.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */
@@ -62,7 +62,7 @@ class SheetCutSmoke {
   }
   static function pick(base:SheetBaseFeature, side:SheetSide):Shape {
     var normal = base.sheet().evaluate(base.sheet().folded()).wall(1).plane.normal;
-    var shape = base.currentShape();
+    var shape = SheetMetalSmoke.shapeOf(base);
     for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
       if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
@@ -74,7 +74,7 @@ class SheetCutSmoke {
     throw "missing test wall surface";
   }
   static function names(cut:SheetCutFeature):String {
-    var result = cut.currentShape().elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face);
     std.Comparison.sort(result);
     return result.join("|");
   }
@@ -93,8 +93,8 @@ class SheetCutSmoke {
       document.setOutput(cut);
       document.recompute();
       near(cut.sheet().wall(1).outline.area(), 200 - Math.PI, "exact attached circular cut area");
-      near(cut.currentShape().volume(), (200 - Math.PI) * 1.5, "cut maps onto the rotated wall");
-      check(CadKit.shapeValidChecked(cut.currentShape().borrowHandle()) != 0, "cut native solid is valid");
+      near(SheetMetalSmoke.shapeOf(cut).volume(), (200 - Math.PI) * 1.5, "cut maps onto the rotated wall");
+      check(CadKit.shapeValidChecked(SheetMetalSmoke.shapeOf(cut).borrowHandle()) != 0, "cut native solid is valid");
       var originalPurpose = cut.sheet().wall(1).outline.origin(1, 0);
       check(switch (originalPurpose) {
         case Cut(_):
@@ -123,11 +123,12 @@ class SheetCutSmoke {
       document.recompute();
       base.thickness.set(3);
       document.recompute();
-      near(cut.currentShape().volume(), (200 - 4 * Math.PI) * 3, "attached side follows staged stock thickness");
+      near(SheetMetalSmoke.shapeOf(cut).volume(), (200 - 4 * Math.PI) * 3,
+        "attached side follows staged stock thickness");
       check(names(cut) == originalNames, "cut names survive thickness edits");
       check(purpose(cut.sheet().wall(1).outline.origin(1, 0)) == purpose(originalPurpose),
         "thickness edits retain cut purpose");
-      var volume = cut.currentShape().volume();
+      var volume = SheetMetalSmoke.shapeOf(cut).volume();
       hole.dimension("hole-radius").set(100);
       var refused = false;
       try {
@@ -140,7 +141,7 @@ class SheetCutSmoke {
         }
       }
       check(refused, "cut consuming the wall is diagnosed");
-      near(cut.currentShape().volume(), volume, "failed cut retains committed solid");
+      near(SheetMetalSmoke.shapeOf(cut).volume(), volume, "failed cut retains committed solid");
       near(cut.sheet().wall(1).outline.area(), 200 - 4 * Math.PI, "failed cut retains committed graph");
       loaded.close();
       document.close();
@@ -148,7 +149,7 @@ class SheetCutSmoke {
     var builder = new DocumentBuilder();
     var profile = builder.constrainedSketch(rectangle(Plane.XY()), new Map());
     var base = builder.sheetBase(profile, SheetDemoParts.materialA());
-    base.document.recompute();
+    SheetMetalSmoke.docOf(base).recompute();
     var hole = builder.attachedConstrainedSketch(circle(),
       base,
       new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z()),

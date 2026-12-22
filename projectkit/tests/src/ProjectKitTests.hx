@@ -1,6 +1,6 @@
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
+import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -9,10 +9,15 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyJointStop;
 import materia.project.Appearance.Appearances;
+import materia.project.CabinetKind;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifactSuction.SuctionModels;
 import materia.project.ScrewEntrySearchBounds;
+import materia.sheetmetal.BoundaryOrigin;
+import materia.sheetmetal.SheetDefinition.SheetSegmentDefinition;
+import materia.sheetmetal.SheetDiagnosis;
 import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
@@ -20,6 +25,16 @@ import std.wire.WireFailure;
 
 class ProjectKitTests {
   static var assertions = 0;
+
+  static function rejectsSheet(action:Void->Void, code:String):Void {
+    try {
+      action();
+    } catch (failure:SheetDiagnosis) {
+      check(failure.code == code, "shared named sheet-material diagnosis");
+      return;
+    }
+    throw 'Expected sheet material diagnosis $code';
+  }
   static function check(value:Bool, message:String):Void {
     assertions++;
     if (!value) throw message;
@@ -420,20 +435,19 @@ class ProjectKitTests {
       joint: "hinge",
       maxEffort: 100.0,
       maxRate: 0.1,
-      pneumatic: {
+      cylinder: {
         bore: 25.0,
         rod: 10.0,
         stroke: 20.0,
-        ratedSpeed: 100.0,
         pressurePa: 600000.0,
         channelA: "valve/coilA",
-        normallyToA: true,
         extendSign: 1.0,
+        control: Pneumatic(100.0, true, true),
         supply: "airSupply"
       }
     }];
     rejects(() -> AssemblyDefinitionCodec.encode(model),
-      "a pneumatic block without a pneumatic drive kind is invalid");
+      "a cylinder block without the cylinder drive kind is invalid");
   }
 
   static function homingDependencies():Void {
@@ -554,31 +568,28 @@ class ProjectKitTests {
     model.actuators = [{
       id: "ram",
       joint: "hinge",
-      drive: "hydraulic",
+      drive: "cylinder",
       maxEffort: 201061.92982974676,
       maxRate: 80,
-      hydraulic: {
+      cylinder: {
         bore: 160,
         rod: 100,
         stroke: 100,
-        approachSpeed: 80,
-        workingSpeed: 8,
-        returnSpeed: 70,
-        changePoint: 68.5,
         pressurePa: 10e6,
         channelA: "valve/coilA",
         channelB: "valve/coilB",
         extendSign: 1,
+        control: Hydraulic(80, 8, 70, 68.5),
         supply: "hydraulicSupply"
       }
     }];
     return model;
   }
 
-  static function rejectHydraulic(change:AssemblyHydraulicDrive->Void, message:String):Void {
+  static function rejectHydraulic(change:AssemblyCylinderDrive->Void, message:String):Void {
     var model = hydraulicDefinition();
     var actuators = model.actuators;
-    var hydraulic = actuators == null || actuators.length == 0 ? null : actuators[0].hydraulic;
+    var hydraulic = actuators == null || actuators.length == 0 ? null : actuators[0].cylinder;
     if (hydraulic == null) throw "Missing hydraulic fixture data";
     change(hydraulic);
     rejects(() -> AssemblyDefinitionCodec.encode(model), message);
@@ -590,24 +601,31 @@ class ProjectKitTests {
     var restored = AssemblyDefinitionCodec.decode(encoded);
     var restoredActuators = restored.actuators;
     if (restoredActuators == null || restoredActuators.length == 0) throw "Hydraulic round trip lost actuators";
-    var h = restoredActuators[0].hydraulic;
+    var h = restoredActuators[0].cylinder;
     if (h == null) throw "Hydraulic round trip lost its typed drive";
-    check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restoredActuators[0].drive == "hydraulic",
-      "current hydraulic format");
+    check(restored.schemaVersion == AssemblyDefinitionCodec.VERSION && restoredActuators[0].drive == "cylinder",
+      "current cylinder format");
     near(h.bore, 160, "hydraulic bore round trip");
     near(h.rod, 100, "hydraulic rod round trip");
     near(h.stroke, 100, "hydraulic stroke round trip");
     near(h.pressurePa, 10e6, "hydraulic pressure round trip");
-    near(h.approachSpeed, 80, "hydraulic approach speed round trip");
-    near(h.workingSpeed, 8, "hydraulic working speed round trip");
-    near(h.returnSpeed, 70, "hydraulic return speed round trip");
-    near(h.changePoint, 68.5, "hydraulic change point round trip");
+    switch h.control {
+      case Hydraulic(approach, working, back, change):
+        near(approach, 80, "hydraulic approach speed round trip");
+        near(working, 8, "hydraulic working speed round trip");
+        near(back, 70, "hydraulic return speed round trip");
+        near(change, 68.5, "hydraulic change point round trip");
+      case Pneumatic(_, _, _):
+        throw "Hydraulic round trip changed its control";
+    }
     near(h.extendSign, 1, "hydraulic extension sign round trip");
+    check(h.supply == "hydraulicSupply", "hydraulic supply round trip");
     var copy = AssemblyDefinitionFlattener.copyActuator(restoredActuators[0], "press/ram", "press/hinge", "press/");
-    var copied = copy.hydraulic;
+    var copied = copy.cylinder;
     if (copied == null) throw "Hydraulic copy lost its drive";
-    check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB",
-      "hydraulic channels follow nested member scope");
+    check(copied.channelA == "press/valve/coilA" && copied.channelB == "press/valve/coilB"
+      && copied.supply == "press/hydraulicSupply",
+      "hydraulic channels and supply follow nested member scope");
     copied.pressurePa = 1;
     near(h.pressurePa, 10e6, "hydraulic copies own their data");
     var nested:AssemblyDefinition = {
@@ -630,10 +648,11 @@ class ProjectKitTests {
     var flatActuators = flat.actuators;
     if (flatActuators == null || flatActuators.length == 0) throw "Flattening lost hydraulic actuators";
     check(flatActuators[0].joint == "press/hinge", "nested hydraulic joint scope");
-    var flatDrive = flatActuators[0].hydraulic;
+    var flatDrive = flatActuators[0].cylinder;
     if (flatDrive == null) throw "Flattening lost hydraulic data";
-    check(flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB",
-      "nested hydraulic valve channels scope");
+    check(flatDrive.channelA == "press/valve/coilA" && flatDrive.channelB == "press/valve/coilB"
+      && flatDrive.supply == "press/hydraulicSupply",
+      "nested hydraulic valve channels and supply scope");
     var fixture = "fixtures/hydraulic-assembly.json";
     if (std.process.Environment.variable("PROJECTKIT_WRITE_FIXTURES") == "1") std.fs.Files.writeText(fixture,
       encoded + "\n").unwrap();
@@ -646,13 +665,15 @@ class ProjectKitTests {
       rejects(() -> AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
     rejectHydraulic(h -> h.bore = 100, "hydraulic rod consumes its bore");
-    rejectHydraulic(h -> h.workingSpeed = 0, "zero hydraulic working speed");
-    rejectHydraulic(h -> h.changePoint = 101, "hydraulic change point past stroke");
-    rejectHydraulic(h -> h.changePoint = -1, "negative hydraulic change point");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 0, 70, 68.5), "zero hydraulic working speed");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, 101), "hydraulic change point past stroke");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, 70, -1), "negative hydraulic change point");
     rejectHydraulic(h -> h.pressurePa = -1, "negative hydraulic pressure");
-    rejectHydraulic(h -> h.returnSpeed = Math.NaN, "nonfinite hydraulic return speed");
+    rejectHydraulic(h -> h.control = Hydraulic(80, 8, Math.NaN, 68.5), "nonfinite hydraulic return speed");
+    rejectHydraulic(h -> h.channelB = null, "a hydraulic valve needs both coils");
     rejectHydraulic(h -> h.channelB = h.channelA, "hydraulic coils share a channel");
     rejectHydraulic(h -> h.extendSign = 0, "invalid hydraulic direction");
+    rejectHydraulic(h -> h.supply = "", "missing cylinder supply");
     var passiveRam = hydraulicDefinition();
     passiveRam.joints[0].passive = true;
     rejects(() -> AssemblyDefinitionCodec.encode(passiveRam), "passive ram cannot have a hydraulic actuator");
@@ -1018,6 +1039,78 @@ class ProjectKitTests {
     nestedAssemblies[0].joints[0].parent = "missing";
     rejects(() -> AssemblyDefinitionCodec.validate(nested), "nested views still reject missing joint members");
 
+    var sheetScene = SceneArtifact.decode(encoded);
+    sheetScene.parts[0].id = "body";
+    var sheetDef = definition();
+    sheetDef.joints = [];
+    sheetScene.assemblyDefinition = sheetDef;
+    var sheetProject:materia.project.SceneArtifact.SceneArtifactProject = {dynamicParts: ["arm"], motions: []};
+    sheetScene.project = sheetProject;
+    var points = [{x: 0.0, y: 0.0}, {x: 10.0, y: 0.0}, {x: 10.0, y: 20.0}, {x: 0.0, y: 20.0}];
+    var stock:materia.project.SceneArtifactSheet = {
+      occurrence: "arm",
+      maximumErrorMm: 0.05,
+      initialAngles: [],
+      graph: {
+        version: materia.sheetmetal.SheetDefinition.SheetDefinitions.VERSION,
+        thickness: 1.0,
+        placement: AssemblyFrames.identity(),
+        material: {
+          id: "steel",
+          kFactors: [{ratio: 0.0, k: 0.33}],
+          process: null,
+          mechanical: {uts: 400, yield: 250, youngs: 205000},
+          defaultRadiusRatio: null,
+          minRadiusRatio: null,
+          grainAngle: null
+        },
+        walls: [{
+          id: 1,
+          outline: {
+            loops: [[for (i in 0...4) SheetSegmentDefinition.Line(points[i], points[(i + 1) % 4])]],
+            identities: [["a", "b", "c", "d"]],
+            origins: [[
+              BoundaryOrigin.Authored,
+              BoundaryOrigin.Authored,
+              BoundaryOrigin.Authored,
+              BoundaryOrigin.Authored
+            ]]
+          }
+        }],
+        bends: [],
+        rips: []
+      }
+    };
+    sheetScene.sheets = [stock];
+    var sheetBytes = SceneArtifact.encode(sheetScene);
+    var sheetCopy = SceneArtifact.decode(sheetBytes), sheetView = SceneArtifact.decodeView(sheetBytes);
+    var copySheets = sheetCopy.sheets, viewSheets = sheetView.sheets;
+    check(copySheets != null && copySheets[0].occurrence == "arm" && copySheets[0].graph.thickness == 1,
+      "typed authored sheet metadata round trips with its occurrence");
+    check(viewSheets != null && copySheets != null && JsonWire.encode(viewSheets) == JsonWire.encode(copySheets),
+      "borrowed scene decoding retains the same typed authored sheet records");
+    sheetScene.sheets = [stock, stock];
+    rejects(() -> SceneArtifact.encode(sheetScene), "duplicate sheet occurrence");
+    sheetScene.sheets = [stock];
+    stock.occurrence = "missing";
+    rejects(() -> SceneArtifact.encode(sheetScene), "unknown sheet occurrence");
+    stock.occurrence = "arm";
+    sheetProject.dynamicParts = [];
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet stock cannot be static");
+    sheetProject.dynamicParts = ["arm"];
+    sheetDef.joints = definition().joints;
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet stock cannot be a joint member");
+    sheetDef.joints = [];
+    stock.maximumErrorMm = Math.NaN;
+    rejects(() -> SceneArtifact.encode(sheetScene), "sheet patch resolution must be finite");
+    stock.maximumErrorMm = 0.05;
+    stock.initialAngles = [{bend: 99, angle: 0.2}];
+    rejects(() -> SceneArtifact.encode(sheetScene), "actual sheet angle must name an authored bend");
+    stock.initialAngles = [];
+    stock.graph.version = 0;
+    rejects(() -> SceneArtifact.encode(sheetScene), "old authored sheet graph format is rejected");
+    stock.graph.version = materia.sheetmetal.SheetDefinition.SheetDefinitions.VERSION;
+
     data.parts.push(data.parts[0]);
     rejects(() -> SceneArtifact.encode(data), "duplicate scene part ID");
     data.parts.pop();
@@ -1145,7 +1238,7 @@ class ProjectKitTests {
       gaugeX: "X",
       topSwitch: "top",
       fingerSwitches: ["left", "right"],
-      steps: [{gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: 78.5, depthTravelMm: 83, withdrawalMm: 20}],
+      steps: [{station: "V12", gaugeXmm: 150, gaugeRmm: 0, clampTravelMm: 78.5, depthTravelMm: 83, withdrawalMm: 20}],
       positionToleranceMm: 0.05,
       requestTimeoutSeconds: 20,
       releaseTravelMm: 0.5,
@@ -1154,7 +1247,30 @@ class ProjectKitTests {
     motion.pressBrake = press;
     var pressSaved = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     if (pressSaved == null || pressSaved.pressBrake == null) throw "Press controller disappeared";
-    near(pressSaved.pressBrake.steps[0].depthTravelMm, 83, "typed press depth round trip");
+    var savedPress = pressSaved.pressBrake;
+    if (savedPress == null) throw "Press controller disappeared";
+    near(savedPress.steps[0].depthTravelMm, 83, "typed press depth round trip");
+    check(savedPress.extraction == null && savedPress.steps[0].holdAfterDecompression != true,
+      "legacy press programs retain full opening without extraction wiring");
+    press.steps[0].holdAfterDecompression = true;
+    rejects(() -> SceneArtifact.encode(data), "hold mode requires measured extraction capability");
+    press.extraction = {stationarySpeedMmPerSecond: 0.1, stationarySeconds: 0.02};
+    var extractionSaved = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
+    if (extractionSaved == null || extractionSaved.pressBrake == null) throw "Extraction program disappeared";
+    var savedExtractionPress = extractionSaved.pressBrake;
+    if (savedExtractionPress == null || savedExtractionPress.extraction == null)
+      throw "Extraction capability disappeared";
+    var savedLimits = savedExtractionPress.extraction;
+    if (savedLimits == null) throw "Extraction limits disappeared";
+    check(savedExtractionPress.steps[0].holdAfterDecompression == true,
+      "press-owned extraction mode and measured standstill capability round trip");
+    near(savedLimits.stationarySeconds, 0.02, "standstill duration round trip");
+    press.extraction = {stationarySpeedMmPerSecond: 0, stationarySeconds: 0.02};
+    rejects(() -> SceneArtifact.encode(data), "extraction speed tolerance must be positive");
+    press.extraction = {stationarySpeedMmPerSecond: 0.1, stationarySeconds: -1};
+    rejects(() -> SceneArtifact.encode(data), "extraction dwell must be positive");
+    press.extraction = null;
+    press.steps[0].holdAfterDecompression = false;
     press.fingerSwitches[1] = "left";
     rejects(() -> SceneArtifact.encode(data), "press needs independent registration switches");
     press.fingerSwitches[1] = "right";
@@ -1167,6 +1283,40 @@ class ProjectKitTests {
     press.steps[0].gaugeRmm = 1;
     rejects(() -> SceneArtifact.encode(data), "press cannot program an absent R axis");
     press.steps[0].gaugeRmm = 0;
+    pressAssembly.occurrences.push({id: "R", definition: "body", initialPose: frame});
+    pressAssembly.joints.push({
+      id: "R",
+      type: AssemblyJointType.Prismatic,
+      role: AssemblyJointRole.Tree,
+      parent: "base",
+      parentConnector: "pin",
+      child: "R",
+      childConnector: "pin",
+      axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null},
+      defaultValue: 0.0
+    });
+    press.gaugeR = "R";
+    press.steps[0].gaugeRmm = -18.5;
+    rejects(() -> SceneArtifact.encode(data), "negative gauge R needs its tooling clearance datum");
+    press.gaugeClearanceRmm = 4.5;
+    var lowMotion = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
+    if (lowMotion == null || lowMotion.pressBrake == null) throw "Press R axis disappeared";
+    var lowGauge = lowMotion.pressBrake;
+    check(lowGauge.gaugeClearanceRmm == 4.5 && lowGauge.steps[0].gaugeRmm == -18.5,
+      "below-datum gauge registration and safe clearance survive round trip");
+    press.steps[0].gaugeRmm = -25.1;
+    rejects(() -> SceneArtifact.encode(data), "negative gauge R respects the physical lower stop");
+    press.steps[0].gaugeRmm = -18.5;
+    press.gaugeClearanceRmm = 120.1;
+    rejects(() -> SceneArtifact.encode(data), "gauge clearance respects the physical upper stop");
+    press.gaugeClearanceRmm = Math.NaN;
+    rejects(() -> SceneArtifact.encode(data), "gauge clearance must be finite");
+    press.gaugeClearanceRmm = null;
+    press.gaugeR = null;
+    press.steps[0].gaugeRmm = 0;
+    pressAssembly.joints.pop();
+    pressAssembly.occurrences.pop();
     motion.digitalProgram = digital;
     rejects(() -> SceneArtifact.encode(data), "press cannot share hydraulic output authority");
     motion.digitalProgram = null;
@@ -1179,19 +1329,33 @@ class ProjectKitTests {
     press.controllerId = "press";
     data.controllers = [{
       id: "press",
-      kind: "cnc",
+      kind: CabinetKind.PressBrake,
       joints: ["hinge", "depth", "X"],
       sensors: ["top", "left", "right"],
-      channels: []
+      channels: [],
+      analogChannels: []
     }];
     data.signals = [];
+    var pressCtrls = data.controllers;
+    if (pressCtrls != null) {
+      pressCtrls[0].kind = CabinetKind.Cnc;
+      rejects(() -> SceneArtifact.encode(data), "press program requires its press-brake cabinet kind");
+      pressCtrls[0].kind = CabinetKind.PressBrake;
+    }
     var cabinetPress = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
     check(cabinetPress != null && cabinetPress.pressBrake != null && cabinetPress.pressBrake.controllerId == "press",
       "press controller ownership round trip");
     var pressControllers = data.controllers;
     if (pressControllers != null) {
       pressControllers[0].joints = ["hinge", "depth"];
-      pressControllers.push({id: "robot", kind: "robot", joints: ["X"], sensors: [], channels: []});
+      pressControllers.push({
+        id: "robot",
+        kind: CabinetKind.Robot,
+        joints: ["X"],
+        sensors: [],
+        channels: [],
+        analogChannels: []
+      });
     }
     rejects(() -> SceneArtifact.encode(data), "press cannot drive another cabinet's gauge axis");
   }
@@ -1348,7 +1512,20 @@ class ProjectKitTests {
       at: {occurrence: "mast", connector: "pin"},
       joints: jointTargets
     };
-    data.missions = [{steps: [jointStep]}];
+    var prediction:materia.project.SceneArtifact.SceneArtifactMission = {
+      steps: [jointStep],
+      expectedDurationSeconds: 12.5
+    };
+    data.missions = [prediction];
+    var timedMissions = SceneArtifact.decode(SceneArtifact.encode(data)).missions;
+    var timedMission = timedMissions == null ? null : timedMissions[0];
+    check(timedMission != null && timedMission.expectedDurationSeconds == 12.5,
+      "mission prediction survives artifact round trip");
+    for (invalid in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
+      prediction.expectedDurationSeconds = invalid;
+      rejects(() -> SceneArtifact.encode(data), "mission rejects an invalid duration prediction");
+    }
+    prediction.expectedDurationSeconds = null;
     var jointBackMissions = SceneArtifact.decode(SceneArtifact.encode(data)).missions;
     var jointBack = jointBackMissions == null ? null : jointBackMissions[0];
     var jointBackJoints = jointBack == null ? null : jointBack.steps[0].joints;
@@ -1410,7 +1587,9 @@ class ProjectKitTests {
     var robotTools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = [{
       kind: "suction",
       members: ["chassis"],
+      suction: SuctionModels.standard(),
       contact: {occurrence: "chassis", connector: "pin"},
+      suctionContacts: [{occurrence: "chassis", connector: "pin"}],
       channel: "tool/cup.enable",
       sensor: "tool/sensor.pressureSignal"
     }];
@@ -1424,10 +1603,49 @@ class ProjectKitTests {
       && picking.steps[2].toolYaw == Math.PI / 2 && tools.length == 1 && tools[0].channel == "tool/cup.enable"
       && tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal",
       "picking mission and tool round trip");
+    var model = robotTools[0].suction;
+    if (model == null) throw "suction fixture lost its ideal pressure model";
+    model.sealedVacuumKpa = 60.0;
+    model.pickupPressDepthMetres = 0.0;
+    mission.steps[2].yaw = null;
+    mission.steps[2].toolYaw = null;
+    mission.steps[2].toolRotation = [1.0, 0.0, 0.0, 0.0];
+    mission.steps[2].approachAxis = [0.0, 0.0, -1.0];
+    var oriented = SceneArtifact.decode(SceneArtifact.encode(data));
+    var orientedMissions = oriented.missions, orientedTools = oriented.robotTools;
+    if (orientedMissions == null || orientedTools == null || orientedTools[0].suction == null)
+      throw "oriented handling round trip lost its model";
+    var orientedRot = orientedMissions[0].steps[2].toolRotation;
+    var orientedAxis = orientedMissions[0].steps[2].approachAxis;
+    var orientedSuction = orientedTools[0].suction;
+    check(orientedRot != null && orientedRot[0] == 1.0 && orientedAxis != null && orientedAxis[2] == -1.0
+      && orientedSuction != null && orientedSuction.sealedVacuumKpa == 60.0
+      && orientedSuction.pickupPressDepthMetres == 0.0,
+      "oriented handling retains its explicit seal model and approach");
+    mission.steps[2].toolYaw = 0.0;
+    rejects(() -> SceneArtifact.encode(data), "quaternion handling cannot also override yaw");
+    mission.steps[2].toolYaw = null;
+    mission.steps[2].toolRotation = [0.0, 0.0, 0.0, 2.0];
+    rejects(() -> SceneArtifact.encode(data), "handling quaternion must be unit length");
+    mission.steps[2].toolRotation = [1.0, 0.0, 0.0, 0.0];
+    mission.steps[2].approachAxis = [0.0, 0.0, 0.0];
+    rejects(() -> SceneArtifact.encode(data), "handling approach must be unit length");
+    mission.steps[2].approachAxis = null;
+    mission.steps[2].toolRotation = null;
+    model.graspThresholdKpa = 60.0;
+    rejects(() -> SceneArtifact.encode(data), "grasp threshold must be below sealed pressure");
+    model.graspThresholdKpa = 40.0;
+    model.pickupPressDepthMetres = -0.001;
+    rejects(() -> SceneArtifact.encode(data), "pickup penetration cannot be negative");
+    model.pickupPressDepthMetres = 0.0;
+    mission.steps[2].yaw = 0.3;
+    mission.steps[2].toolYaw = Math.PI / 2;
     robotTools.push({
       kind: "suction",
       members: ["mast"],
+      suction: SuctionModels.standard(),
       contact: {occurrence: "mast", connector: "pin"},
+      suctionContacts: [{occurrence: "mast", connector: "pin"}],
       channel: "tool/cup2.enable"
     });
     mission.steps[2].tool = "tool/cup2.enable";
@@ -1454,7 +1672,9 @@ class ProjectKitTests {
     robotTools.push({
       kind: "suction",
       members: ["mast"],
+      suction: SuctionModels.standard(),
       contact: {occurrence: "mast", connector: "pin"},
+      suctionContacts: [{occurrence: "mast", connector: "pin"}],
       channel: "tool/cup.enable"
     });
     rejects(() -> SceneArtifact.encode(data), "two tools on one channel");
@@ -1612,10 +1832,11 @@ class ProjectKitTests {
     robot.sensors = [{id: "chassis/presence", kind: "presence", occurrence: "chassis", connector: "pin", range: 0.02}];
     data.controllers = [{
       id: "robotController",
-      kind: "robot",
+      kind: CabinetKind.Robot,
       joints: ["wheel_l", "wheel_r", "lift"],
       sensors: ["chassis/presence"],
-      channels: []
+      channels: [],
+      analogChannels: []
     }];
     data.signals = [];
     var localWaitMission:materia.project.SceneArtifact.SceneArtifactMission = {
@@ -1686,17 +1907,33 @@ class ProjectKitTests {
     });
     data.assemblyDefinition = assembly;
     data.controllers = [
-      {id: "handler", kind: "robot", joints: ["hinge"], sensors: [], channels: ["placed"]},
-      {id: "driver", kind: "robot", joints: ["hinge2"], sensors: [], channels: []}
+      {id: "handler", kind: CabinetKind.Robot, joints: ["hinge"], sensors: [], channels: ["placed"],
+        analogChannels: []},
+      {id: "driver", kind: CabinetKind.Robot, joints: ["hinge2"], sensors: [], channels: [], analogChannels: []}
     ];
     data.signals = [{
       name: "placed",
+      analog: false,
       from: {controller: "handler", port: "placed"},
       to: {controller: "driver", port: "placed"}
     }];
     var programTools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = [
-      {kind: "suction", members: ["toolA"], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
-      {kind: "suction", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}
+      {
+        kind: "suction",
+        members: ["toolA"],
+        suction: SuctionModels.standard(),
+        contact: {occurrence: "toolA", connector: "pin"},
+        suctionContacts: [{occurrence: "toolA", connector: "pin"}],
+        channel: "grip-a"
+      },
+      {
+        kind: "suction",
+        members: ["toolB"],
+        suction: SuctionModels.standard(),
+        contact: {occurrence: "toolB", connector: "pin"},
+        suctionContacts: [{occurrence: "toolB", connector: "pin"}],
+        channel: "grip-b"
+      }
     ];
     data.robotTools = programTools;
     materia.project.SceneArtifact.assignToolControllers(data);
@@ -1775,26 +2012,32 @@ class ProjectKitTests {
         kind: "suction",
         controller: "robotController",
         members: ["toolA"],
+        suction: SuctionModels.standard(),
         contact: {occurrence: "toolA", connector: "pin"},
+        suctionContacts: [{occurrence: "toolA", connector: "pin"}],
         channel: "grip-a"
       },
       {
         kind: "suction",
         controller: "robotController",
         members: ["toolB"],
+        suction: SuctionModels.standard(),
         contact: {occurrence: "toolB", connector: "pin"},
+        suctionContacts: [{occurrence: "toolB", connector: "pin"}],
         channel: "grip-b"
       }
     ];
     data.controllers = [{
       id: "robotController",
-      kind: "robot",
+      kind: CabinetKind.Robot,
       joints: ["hinge"],
       sensors: ["changer/locked", "changer/id0", "changer/id1"],
-      channels: ["changer.lock"]
+      channels: ["changer.lock"],
+      analogChannels: []
     }];
     data.signals = [{
       name: "changer.lock",
+      analog: false,
       from: {controller: "robotController", port: "lock"},
       to: {controller: "robotController", port: "lock-command"}
     }];
@@ -1930,7 +2173,14 @@ class ProjectKitTests {
     // A suction tool beside it keeps working, and the torch's channels may not collide with it.
     data.robotTools = [
       torch(),
-      {kind: "suction", members: ["plate"], contact: {occurrence: "plate", connector: "tcp"}, channel: "cup.enable"}
+      {
+        kind: "suction",
+        members: ["plate"],
+        suction: SuctionModels.standard(),
+        contact: {occurrence: "plate", connector: "tcp"},
+        suctionContacts: [{occurrence: "plate", connector: "tcp"}],
+        channel: "cup.enable"
+      }
     ];
     var both = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
     check(both != null && both.length == 2, "torch beside a suction tool");
@@ -1976,7 +2226,9 @@ class ProjectKitTests {
     data.robotTools = [{
       kind: "suction",
       members: ["plate"],
+      suction: SuctionModels.standard(),
       contact: {occurrence: "plate", connector: "tcp"},
+      suctionContacts: [{occurrence: "plate", connector: "tcp"}],
       channel: "cup.enable",
       torch: welder()
     }];
@@ -2258,7 +2510,14 @@ class ProjectKitTests {
       weld: seam()}, {kind: "pick", at: {occurrence: "plate", connector: "tcp"}}]}];
     data.robotTools = [
       torch(),
-      {kind: "suction", members: ["upright"], contact: {occurrence: "upright", connector: "tcp"}, channel: "cup.enable"}
+      {
+        kind: "suction",
+        members: ["upright"],
+        suction: SuctionModels.standard(),
+        contact: {occurrence: "upright", connector: "tcp"},
+        suctionContacts: [{occurrence: "upright", connector: "tcp"}],
+        channel: "cup.enable"
+      }
     ];
     rejects(() -> SceneArtifact.encode(data), "a mission that picks and welds");
     data.missions = [mission(seam())];
@@ -2789,7 +3048,7 @@ class ProjectKitTests {
     near(decodedSheet.kFactorTable[1].k, 0.38, "typed sheet defaults round trip");
     check(decodedSheet.grain, "rolling-direction requirement round trip");
     custom.mechanical = {uts: 200, yield: 300, youngs: 70000};
-    rejects(() -> MaterialLibrary.validateCustom([custom]), "yield above UTS rejected");
+    rejectsSheet(() -> MaterialLibrary.validateCustom([custom]), "sheet.invalid-mechanical-data");
     custom.mechanical = null;
     custom.sheet = {
       kFactorTable: [{ratio: 1, k: 0.4}, {ratio: 1, k: 0.4}],
@@ -2797,11 +3056,11 @@ class ProjectKitTests {
       minRadiusRatio: 0.5,
       grain: false
     };
-    rejects(() -> MaterialLibrary.validateCustom([custom]), "unordered or duplicate K rows rejected");
+    rejectsSheet(() -> MaterialLibrary.validateCustom([custom]), "sheet.invalid-k-table");
     var customSheet = custom.sheet;
     if (customSheet == null) throw "missing custom sheet";
     customSheet.kFactorTable = [{ratio: 0, k: 0.6}];
-    rejects(() -> MaterialLibrary.validateCustom([custom]), "K outside ANSI range rejected");
+    rejectsSheet(() -> MaterialLibrary.validateCustom([custom]), "sheet.invalid-k-table");
     customSheet.kFactorTable = [{ratio: 0, k: 0.4}];
     customSheet.minRadiusRatio = 2;
     rejects(() -> MaterialLibrary.validateCustom([custom]), "default radius below minimum rejected");

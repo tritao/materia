@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materia.sheetmetal.BoundaryOrigin;
+
 /** Exact cut tool in developed bend coordinates, in millimetres, with an authored naming role. */
 class BendCut {
   public final region:WallOutline;

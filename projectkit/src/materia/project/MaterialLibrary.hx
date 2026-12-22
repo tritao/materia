@@ -530,20 +530,19 @@ class MaterialLibrary {
   /** Validate optional structural and development data without assigning defaults. */
   public static function validateSheetProperties(item:MaterialDef):Void {
     var mechanical = item.mechanical;
-    if (mechanical != null && (!Math.isFinite(mechanical.uts) || mechanical.uts <= 0 || !Math.isFinite(mechanical.yield)
-      || mechanical.yield <= 0 || mechanical.yield > mechanical.uts || !Math.isFinite(mechanical.youngs)
-      || mechanical.youngs <= mechanical.yield)) throw "Invalid material mechanical properties";
+    if (mechanical != null) {
+      new materia.sheetmetal.SheetMechanical(mechanical.uts, mechanical.yield, mechanical.youngs);
+    }
     var sheet = item.sheet;
     if (sheet == null) return;
     if (!Math.isFinite(sheet.defaultRadiusRatio) || !Math.isFinite(sheet.minRadiusRatio)
-      || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio
-      || sheet.kFactorTable == null || sheet.kFactorTable.length == 0) throw "Invalid material sheet properties";
-    var previous = -1.0;
-    for (row in sheet.kFactorTable) {
-      if (!Math.isFinite(row.ratio) || row.ratio < 0 || row.ratio <= previous
-        || !Math.isFinite(row.k) || row.k < 0 || row.k > 0.5) throw "Invalid material K-factor table";
-      previous = row.ratio;
-    }
+      || sheet.minRadiusRatio < 0 || sheet.defaultRadiusRatio < sheet.minRadiusRatio)
+      throw new materia.sheetmetal.SheetDiagnosis("sheet.invalid-material-radius",
+        "Radius ratios must be finite and nonnegative, with default no smaller than minimum");
+    if (sheet.kFactorTable == null)
+      throw new materia.sheetmetal.SheetDiagnosis("sheet.invalid-k-table", "A sheet needs a K-factor table");
+    new materia.sheetmetal.KFactorTable([for (row in sheet.kFactorTable) row.ratio],
+      [for (row in sheet.kFactorTable) row.k]);
   }
 
   public static function fromSpec(spec:Null<String>):String {

@@ -50,8 +50,9 @@ class SheetHolesSmoke {
     var sheet = plate(b), drilled = b.sheetHoles(sheet, holes());
     b.output(drilled);
     var document = b.finish();
-    var folded = sheet.currentShape().volume(), flat = FlatPattern.of(sheet.sheet()).area();
-    near(drilled.currentShape().volume(), folded - 2 * (area(6) + area(4)), "both holes cut through their walls");
+    var folded = SheetMetalSmoke.shapeOf(sheet).volume(), flat = FlatPattern.of(sheet.sheet()).area();
+    near(SheetMetalSmoke.shapeOf(drilled).volume(), folded - 2 * (area(6) + area(4)),
+      "both holes cut through their walls");
     near(FlatPattern.of(drilled.sheet()).area(), flat - area(6) - area(4), "the flat pattern carries the holes");
 
     var text = DocumentCodec.encode(document);
@@ -60,7 +61,9 @@ class SheetHolesSmoke {
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
     restored.parameter("thickness").set(3);
     restored.recompute();
-    check(restored.outputFeature().currentShape().volume() > 0, "holes follow a thickness edit");
+    var out = restored.outputFeature();
+    if (out == null) throw "missing output feature";
+    check(SheetMetalSmoke.shapeOf(out).volume() > 0, "holes follow a thickness edit");
     restored.close();
     document.close();
 
