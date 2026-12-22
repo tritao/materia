@@ -31,8 +31,12 @@ must still refer to the intended geometry.
 - [x] Create and resize a fillet or chamfer on one uniquely identifiable line or circle.
 - [x] Place and edit through, blind, counterbored and countersunk holes.
   Verify both position and diameter after a width edit.
-- [ ] Extend persistent planar references to support a recessed face or a
-  plate below a raised boss. Check ambiguous picks and downstream repairs.
+- [x] Use stable feature IDs and named faces for sketches and holes on
+  stepped and recessed surfaces. Reject ambiguous picks and preserve legacy queries.
+- [ ] Add interactive replacement for broken HXD supports. Show candidates,
+  preview downstream changes and persist the replacement as one undoable edit.
+- [ ] Extend named picks to edge treatments and projections, retaining
+  geometric queries for intentional sets of edges.
 - [ ] Extend edge operations to explicit sets with a preview of every resolved edge.
 - [ ] Expose revolve and boolean operations with visible source and tool selection.
 - [ ] Add feature patterns and mirror, then shell, draft, sweep and loft.

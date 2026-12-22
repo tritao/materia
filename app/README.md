@@ -210,13 +210,13 @@ the draft before saving or moving the history marker.
 ### Drilling a hole
 
 At **End**, click the intended centre on a flat face and choose **Hole**.
-The face must be the unique outermost plane in its normal direction. For
-example, a raised boss can prevent selection of the plate below it. The
-supporting solid needs a persistent ID.
+Try the [stepped plate](../cadkit/examples/stepped-plate.part.hxd). You can
+drill the large flat surface below the boss or the bottom of the recess.
+New picks use the same named support as **Sketch on face**.
 
 The initial preview uses a 5 mm plain through hole. Adjust **X** and **Y**
-relative to the face centre in its local workplane. These offsets follow
-the centre when the supporting geometry changes. Bare lengths use the part
+relative to the original face centre in its local workplane. Trimming
+the face later leaves that origin in place. Bare lengths use the part
 unit. You can also type units such as `0.25 in`.
 
 - Choose **Through all** or **Blind**. Blind depth is measured from the face.
@@ -389,10 +389,26 @@ sketch starts empty. Draw a closed profile, then choose **Apply**. The sketch
 appears under **Active sketch**. **Cancel** discards the entire draft, and
 undo after Apply removes the sketch in one step.
 
-The sketch origin follows the face center and its normal points out of the
-solid. Changing the body height moves a sketch on its top face. The support
-needs a persistent feature ID and a uniquely selectable planar face.
-A saved sketch by itself leaves the solid unchanged.
+The sketch normal points out of the solid. Changing the body height moves a
+sketch on its top face. A saved sketch by itself leaves the solid unchanged.
+
+### How sketches and holes stay attached
+
+New picks save the supporting solid's ID, the selected face's CadKit name
+(`face_name`) and its orientation (`face_axis`). The supporting solid and the
+features creating the face need persistent block IDs. Labels can change.
+The workplane follows the original face centre projected onto the current
+surface. A later off-centre cut can change the remaining area without shifting
+the sketch or hole.
+
+For example, the plate top in the stepped example is `hxd-b1:box.+z` even
+though the current solid is `b5`. Treat the name as opaque. A missing,
+ambiguous or reversed support stops regeneration. Undo the upstream change
+or correct the reference in HXD. Interactive replacement is still planned.
+
+Existing files with `face_axis` and no `face_name` retain their geometric
+selection and current-face centre. Use `face_position` for a geometric
+query only. Combining it with `face_name` is an error.
 
 ### Adding a pad or cutting a pocket
 

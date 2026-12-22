@@ -1109,6 +1109,77 @@ part "Mini Block" #c001 {
     }
   }
 
+  static function namedSupports(root:String):Void {
+    final fixture = root + "/cadkit/examples/stepped-plate.part.hxd";
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    for (floor in [false, true]) {
+      session.open(fixture);
+      final scene = session.scene;
+      final part = scene.part ?? throw new Exception("Missing stepped plate");
+      final x = floor ? -0.015 : 0.0;
+      final z = floor ? 6.0 : 10.0;
+      final model = part.current.partDocument ?? throw new Exception("Missing stepped model");
+      final initial = model.result().volume();
+      scene.selectAtRay(x, 0, 1, 0, 0, -1);
+      final pick = scene.pickedFace ?? throw new Exception("Missing stepped face");
+      final name = pick.name ?? throw new Exception("Missing topology name");
+      check(part.beginHole(), "pick the plate below the boss or the recess floor " + part.sketchMessage);
+      check(part.applyFeature().unwrap(), "commit the through hole");
+      final cut = part.current.partDocument ?? throw new Exception("Missing drilled plate");
+      near(cut.result().volume(), initial - z * Math.PI * 6.25, "through hole starts at the selected level");
+      check(part.current.source.contains('face_name = "$name"'), "save the picked identity");
+      final tool = cut.holeByBlockId("b6") ?? throw new Exception("Missing drill");
+      near(tool.x.value, 0, "offset uses the original face centre", 0.001);
+      final roundTrip = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(cut.document));
+      defer roundTrip.close();
+      near(roundTrip.result().volume(), cut.result().volume(), "named hole through the native document codec");
+      check(session.document.undo() && !session.document.canUndo, "undo named hole");
+      scene.selectAtRay(x, 0, 1, 0, 0, -1);
+      check(scene.createFaceSketch(), "sketch on a stepped face " + part.sketchMessage);
+      near((scene.sketchSpace() ?? throw new Exception("Missing draft plane")).plane.origin.z, z, "correct picked level");
+      drawProfile(part, "circle", 0, 0, 2, 0, true);
+      publishSketch(part);
+      final saved = part.current.source;
+      check(saved.contains('face_name = "$name"'), "sketch and hole use the same persistent reference");
+      final shifted = saved.replace('block "Plate"', 'block "Unrelated" #cc { x = 1mm y = 1mm z = 1mm }\n  block "Renamed"')
+        .replace("radius = 6mm", "radius = 9mm")
+        .replace("to = 18mm", "to = 25mm").replace("from = 6mm", "from = 4mm");
+      final reopened = cadkit.parametric.DocumentHxd.parse(shifted).unwrap();
+      defer reopened.close();
+      final sketch:cadkit.parametric.features.ConstrainedSketchFeature = cast reopened.featureByBlockId("f1");
+      near(sketch.workplane().origin.z, floor ? 4 : 10, "identity survives insertion, rename and height edits");
+      near(sketch.workplane().origin.x, floor ? -15 : 0, "asymmetric trim cannot shift the sketch", 0.001);
+      final next = reopened.editField("b4", "from", Units.lengthMm(5)).unwrap();
+      defer next.close();
+      final moved:cadkit.parametric.features.ConstrainedSketchFeature = cast next.featureByBlockId("f1");
+      near(moved.workplane().origin.z, floor ? 5 : 10, "incremental recompute uses the staged support");
+      final decoded = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(next.document));
+      defer decoded.close();
+      // The part's explicit output is the solid. Find the sketch by its tag.
+      final restoredStep = decoded.featureByTag("hxd-f1") ?? throw new Exception("Missing decoded sketch");
+      final restoredSketch:cadkit.parametric.features.ConstrainedSketchFeature = cast restoredStep;
+      near(restoredSketch.workplane().origin.z, floor ? 5 : 10, "sketch reference survives the document codec");
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace(name, "hxd-dead:box.+z")).isErr(),
+        "missing identity never falls back to highest face");
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_name =", 'face_position = "max" face_name =')).isErr(),
+        "reject competing face selectors");
+      check(cadkit.parametric.DocumentHxd.parse(saved.replace("face_axis = [0, 0, 1]", "face_axis = [0, 0, -1]")).isErr(),
+        "reject a reversed workplane");
+      if (!floor) {
+        final split = saved.replace('support = "b5"', 'support = "e2"').replace('constrained "Face sketch',
+          'block "Slot" #e1 { x = 2mm y = 50mm z = 10mm }
+  boolean "Split" #e2 { first = "b5" second = "e1" operation = "cut" }
+  constrained "Face sketch');
+        switch cadkit.parametric.DocumentHxd.parse(split) {
+          case Err(message): check(message.contains("ambiguous"), "diagnose a split support " + message);
+          case Ok(unexpected): unexpected.close(); throw new Exception("A split face needs repair");
+        }
+      }
+    }
+    trace("Stepped and recessed HXD supports passed");
+  }
+
   static function faceSketch(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -2208,6 +2279,7 @@ part "Mini Block" #c001 {
     holeFeatures();
     faceExtrusions(root);
     faceSketch(root);
+    namedSupports(root);
     pickProjectedFace(root);
     projectedEdges(root);
     patternsAndSplit(root);

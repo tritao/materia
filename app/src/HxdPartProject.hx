@@ -2,6 +2,7 @@ package app;
 
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.FaceWorkplane;
+import cadkit.parametric.HxdFaceSupport;
 import cadkit.parametric.DocumentHxd.HxdTimelineStep;
 import cadkit.parametric.DocumentHxd.HxdFaceIndex;
 import cadkit.modeling.Vector;
@@ -336,23 +337,15 @@ class HxdPartProject implements std.Observable {
     if (doc == null || rolledBack || editingFeature || index < 0) return false;
     try {
       final output = doc.document.outputFeature();
-      final shape = doc.result();
-      if (index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new Exception("Select a face again");
       final node = current.sceneTree().find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
       if (node == null) throw new Exception("Give the supporting solid a persistent ID first");
-      final face = shape.subshape(CadKit.ShapeKind.Face, index);
-      defer face.close();
-      if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new Exception("Select a flat face");
-      final normal = Vector.fromNative(face.faceNormal()).normalized();
-      if (FaceWorkplane.selectionForFace(shape, face, normal) == null)
-        throw new Exception("The face cannot be identified uniquely. Select another flat face.");
-      final plane = FaceWorkplane.fromFace(face, FaceWorkplane.xForNormal(normal));
+      final support = new HxdFaceSupport(doc, index, FaceWorkplane.xForNormal);
       var number = 1;
       while (doc.blockById("f" + number) != null || current.sceneTree().find(n -> n.label == "Face sketch " + number) != null)
         number++;
       final id = "f" + number;
-      final block = 'constrained "Face sketch $number" #$id {\n  support = "${node.id}"\n  face_axis = [${normal.x}, ${normal.y}, ${normal.z}]\n}';
-      final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(plane), doc.part.length_unit, revision, true);
+      final block = 'constrained "Face sketch $number" #$id {\n  support = "${node.id}"\n  ${support.fields()}\n}';
+      final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(support.plane), doc.part.length_unit, revision, true);
       return openDraft(new HxdSketchDraft(this, view, block, node.id));
     } catch (problem:Exception) {
       report(problem.message);
@@ -492,17 +485,10 @@ class HxdPartProject implements std.Observable {
     if (doc == null || editingFeature || rolledBack || pick == null || point == null || scene.selectedId != objectId) return false;
     try {
       final shape = doc.result();
-      if (pick.index < 0 || pick.index >= shape.subshapeCount(CadKit.ShapeKind.Face)) throw new Exception("Select a face again");
-      final face = shape.subshape(CadKit.ShapeKind.Face, pick.index);
-      defer face.close();
-      if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw new Exception("Select a flat face");
-      final normal = Vector.fromNative(face.faceNormal()).normalized();
-      if (FaceWorkplane.selectionForFace(shape, face, normal) == null)
-        throw new Exception("The face cannot be identified uniquely. Select another flat face.");
-      final plane = FaceWorkplane.fromFace(face, cadkit.parametric.DocumentHxd.holeXDirection(normal));
+      final support = new HxdFaceSupport(doc, pick.index, cadkit.parametric.DocumentHxd.holeXDirection);
       final mm = doc.document.metresPerUnit * 1000;
       final center = meshCenter(shape);
-      final local = plane.toLocal(new Vector(center[0] + point[0]/mm, center[1] + point[1]/mm, center[2] + point[2]/mm));
+      final local = support.plane.toLocal(new Vector(center[0] + point[0]/mm, center[1] + point[1]/mm, center[2] + point[2]/mm));
       final nodes = current.sceneTree();
       final output = doc.document.outputFeature();
       final node = nodes.find(n -> n.hasExplicitId && doc.featureByBlockId(n.id) == output);
@@ -512,9 +498,9 @@ class HxdPartProject implements std.Observable {
       final id = "b" + number;
       final target = node.id;
       final original:cadkit.parametric.DocumentHxd = doc;
-      final axis = '[${normal.x}, ${normal.y}, ${normal.z}]';
+      final attachment = support.fields();
       final hole = new PartHoleDraft(current, id, fields -> {
-        final block = 'hole "Hole $number" #$id { target = "$target" face_axis = $axis $fields }';
+        final block = 'hole "Hole $number" #$id { target = "$target" $attachment $fields }';
         return appendOutput(original, id, block);
       }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
       focusStep(-1);
