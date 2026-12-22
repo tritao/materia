@@ -8,6 +8,7 @@ nullSafety = "strict"
 name = "projectkit"
 
 [dependencies]
+materialkit = { path = "../materialkit" }
 haxeon-document = { path = "../haxeon/packages/document" }
 haxeon-expression = { path = "../haxeon/packages/expression" }
 haxeon-schema = { path = "../haxeon/packages/schema" }

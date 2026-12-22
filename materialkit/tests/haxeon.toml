@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+scopeSourceRoots = false
+
+[package]
+name = "materialkit-tests"
+
+[dependencies]
+"materialkit" = { path = ".." }
