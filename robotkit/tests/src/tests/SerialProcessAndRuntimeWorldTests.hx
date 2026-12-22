@@ -515,57 +515,53 @@ import tests.RobotWorldTestSupport.throws;
     var restored = savedDrive == null ? null : savedDrive.pneumatic();
     check(restored != null && restored.loadHolding, "Model roundtrip retains the actual load checks");
     var ordinary = new SimulationHarness(), held = new SimulationHarness();
-    try {
-      var plain = ordinary.simulation.addRobot(RobotRuntimeCompiler.compile(model(false),
-        new robotkit.profile.RobotProfile()));
-      var retained = held.simulation.addRobot(RobotRuntimeCompiler.compile(checkedModel,
-        new robotkit.profile.RobotProfile()));
-      function set(runtime:robotkit.runtime.RobotRuntime, toA:Bool):Void {
-        runtime.writeDigitalOutput("valve/a", toA);
-        runtime.writeDigitalOutput("valve/b", !toA);
-      }
-      for (direction in [true, false, true]) {
-        set(plain, direction);
-        set(retained, direction);
-        ordinary.step();
-        held.step();
-        check(Math.abs(plain.snapshot().effort.get(0) - retained.snapshot().effort.get(0)) < 1e-9,
-          "Healthy pilot checks preserve the directional valve's pressure force");
-      }
-      var charged = retained.snapshot().effort.get(0);
-      check(Math.abs(charged - 600000 * Math.PI * 0.016 * 0.016) < 1e-6,
-        "Charged clamp force is independent pressure times area");
-      ordinary.simulation.setCylinderPressureRatio(0, 0, 0);
-      held.simulation.setCylinderPressureRatio(0, 0, 0);
-      ordinary.step();
-      held.step();
-      check(Math.abs(plain.snapshot().effort.get(0)) < 1e-9
-        && Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
-        "Supply loss removes ordinary force but leaves pressure behind the load check");
-      set(retained, false);
-      held.step();
-      check(Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
-        "Reversing an unpressurized spool cannot release the trapped clamp");
-      held.simulation.setCylinderPressureRatio(0, 0, 0.25);
-      held.step();
-      check(retained.snapshot().effort.get(0) > 0,
-        "Insufficient reverse pilot pressure cannot release the charged side");
-      held.simulation.setCylinderPressureRatio(0, 0, 0.34);
-      held.step();
-      var released = retained.snapshot().effort.get(0);
-      check(released < -100, "204 kPa reverse pilot opens a 600 kPa loaded side at the declared 3:1 area ratio");
-      held.simulation.setCylinderPressureRatio(0, 0, 0);
-      retained.submitStop(1, true);
-      held.step();
-      check(Math.abs(retained.snapshot().effort.get(0) - released) < 1e-9,
-        "The opposite port also retains pressure when supply and coils drop");
-    } catch (error:Exception) {
+    defer {
       ordinary.dispose();
       held.dispose();
-      throw error;
     }
-    ordinary.dispose();
-    held.dispose();
+    var plain = ordinary.simulation.addRobot(RobotRuntimeCompiler.compile(model(false),
+      new robotkit.profile.RobotProfile()));
+    var retained = held.simulation.addRobot(RobotRuntimeCompiler.compile(checkedModel,
+      new robotkit.profile.RobotProfile()));
+    function set(runtime:robotkit.runtime.RobotRuntime, toA:Bool):Void {
+      runtime.writeDigitalOutput("valve/a", toA);
+      runtime.writeDigitalOutput("valve/b", !toA);
+    }
+    for (direction in [true, false, true]) {
+      set(plain, direction);
+      set(retained, direction);
+      ordinary.step();
+      held.step();
+      check(Math.abs(plain.snapshot().effort.get(0) - retained.snapshot().effort.get(0)) < 1e-9,
+        "Healthy pilot checks preserve the directional valve's pressure force");
+    }
+    var charged = retained.snapshot().effort.get(0);
+    check(Math.abs(charged - 600000 * Math.PI * 0.016 * 0.016) < 1e-6,
+      "Charged clamp force is independent pressure times area");
+    ordinary.simulation.setCylinderPressureRatio(0, 0, 0);
+    held.simulation.setCylinderPressureRatio(0, 0, 0);
+    ordinary.step();
+    held.step();
+    check(Math.abs(plain.snapshot().effort.get(0)) < 1e-9
+      && Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
+      "Supply loss removes ordinary force but leaves pressure behind the load check");
+    set(retained, false);
+    held.step();
+    check(Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
+      "Reversing an unpressurized spool cannot release the trapped clamp");
+    held.simulation.setCylinderPressureRatio(0, 0, 0.25);
+    held.step();
+    check(retained.snapshot().effort.get(0) > 0,
+      "Insufficient reverse pilot pressure cannot release the charged side");
+    held.simulation.setCylinderPressureRatio(0, 0, 0.34);
+    held.step();
+    var released = retained.snapshot().effort.get(0);
+    check(released < -100, "204 kPa reverse pilot opens a 600 kPa loaded side at the declared 3:1 area ratio");
+    held.simulation.setCylinderPressureRatio(0, 0, 0);
+    retained.submitStop(1, true);
+    held.step();
+    check(Math.abs(retained.snapshot().effort.get(0) - released) < 1e-9,
+      "The opposite port also retains pressure when supply and coils drop");
   }
 
   static function testVirtualDeviceSimulation():Void {
@@ -1076,20 +1072,15 @@ import tests.RobotWorldTestSupport.throws;
     actuator.drive = drive;
     result.addActuator(actuator);
     var overload = new SimulationHarness(0.001, 1, robotkit.simulation.SimulationSpace.MUJOCO);
-    try {
-      var runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
-        new robotkit.profile.RobotProfile()));
-      runtime.writeDigitalOutput("valve/a", true);
-      runtime.writeDigitalOutput("valve/b", false);
-      overload.step();
-      overload.simulation.setCylinderPressureRatio(0, 0, 0);
-      for (_ in 0...250) overload.step();
-      check(overload.simulation.jointSample(0, 0).get_position() < -0.001,
-        "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added");
-    } catch (error:Exception) {
-      overload.dispose();
-      throw error;
-    }
-    overload.dispose();
+    defer overload.dispose();
+    var runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
+      new robotkit.profile.RobotProfile()));
+    runtime.writeDigitalOutput("valve/a", true);
+    runtime.writeDigitalOutput("valve/b", false);
+    overload.step();
+    overload.simulation.setCylinderPressureRatio(0, 0, 0);
+    for (_ in 0...250) overload.step();
+    check(overload.simulation.jointSample(0, 0).get_position() < -0.001,
+      "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added");
   }
 }

@@ -273,7 +273,8 @@ import std.Int64;
     var v = [0.04, 0.04, 0.04], a = [1.0, 1.0, 1.0], j = [10.0, 10.0, 10.0];
     var r = motors.publicationScale([0, 0, 0], [0.04, 0.04, 0], v, a, j, limits, settings);
     var motion = motors.move([0, 0, 0], [0.04, 0.04, 0], v, a, j, r);
-    try {
+    {
+      defer motion.dispose();
       for (segment in motion.segments()) {
         var row = [for (k in 0...segment.coefficients[0].length) segment.coefficients[0][k]
           + segment.coefficients[1][k]];
@@ -302,11 +303,7 @@ import std.Int64;
         for (k in 0...row.length) check(segment.coefficients[0][k] - segment.coefficients[1][k] == 0,
           "stationary CoreXY difference row needs no invented derivative ratings");
       }
-    } catch (error:Exception) {
-      motion.dispose();
-      throw error;
     }
-    motion.dispose();
     var refused = false;
     try motors.publicationScale([0, 0, 0], [0.04, 0.02, 0], v, a, j, limits, settings);
     catch (_:Exception) refused = true;

@@ -24,16 +24,13 @@ class ClosureDesignTests {
     for (i in 1...5) {
       check(seen.exists('plate-screw$i') && seen.exists('cover-screw$i'), "Both closure phases need all four screws");
       var component = product.member('cover-boss$i').component, part = component.geometry();
-      try {
+      {
+        defer part.close();
         var thread = Threads.of(part);
         check(thread.length == 1 && Math.abs(thread[0].length - 10) < 1e-6,
           "A long cover boss must expose only its top 10 mm as thread");
         check(Math.abs(part.volume() - Math.PI * (16 - 1.25 * 1.25) * 118) < 1e-5,
           "Boss CAD must keep its full through bore and agree with collision material");
-        part.close();
-      } catch (error:Exception) {
-        part.close();
-        throw error;
       }
       check(CollisionHullFacet.of(component) != null,
         "Cover boss must retain authored bore-preserving collision solids");

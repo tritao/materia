@@ -26,19 +26,14 @@ class ToppraPathTiming implements StreamingPathTimingBackend {
       ?loweringTolerances:Array<Float>):PathTimingStream {
     validate(path, limits);
     var nativePath = new NativeJointPath(path);
-    try {
-      var stream = nativePath.prepareTimingStream(limits,
-        PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances),
-        maxPendingWindows);
-      stream.windowObserver = windows -> {
-        if (windows > 1) windowedPaths++;
-      };
-      nativePath.dispose();
-      return stream;
-    } catch (error:Exception) {
-      nativePath.dispose();
-      throw error;
-    }
+    defer nativePath.dispose();
+    var stream = nativePath.prepareTimingStream(limits,
+      PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances),
+      maxPendingWindows);
+    stream.windowObserver = windows -> {
+      if (windows > 1) windowedPaths++;
+    };
+    return stream;
   }
 
   public function loweringJointTolerances(jointCount:Int):Array<Float> {

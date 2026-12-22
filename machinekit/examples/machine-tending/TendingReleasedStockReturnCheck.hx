@@ -140,40 +140,35 @@ class TendingReleasedStockReturnCheck {
       "physical stock at measured release pose");
     bodies.declare();
     var world = new NativeCollisionWorld();
-    try {
-      var build = description.build(world);
-      if (build.overlapsAtReference != 0) throw "Released-stock recheck cannot inherit overlap exemptions";
-      var space = new CollisionPlannerSpace(description, build, bodies, description.margins), checked = 0;
-      function full(q:Array<Float>):Array<Float> {
-        if (q.length != 6) throw "Return edge needs six arm coordinates";
-        var value = [for (i in 0...kinematic.dofCount()) reference.q[i]];
-        for (i in 0...6) {
-          if (armDofs[i] < 0) throw "Return arm DOF is missing";
-          value[armDofs[i]] = q[i];
-        }
-        return value;
+    defer world.dispose();
+    var build = description.build(world);
+    if (build.overlapsAtReference != 0) throw "Released-stock recheck cannot inherit overlap exemptions";
+    var space = new CollisionPlannerSpace(description, build, bodies, description.margins), checked = 0;
+    function full(q:Array<Float>):Array<Float> {
+      if (q.length != 6) throw "Return edge needs six arm coordinates";
+      var value = [for (i in 0...kinematic.dofCount()) reference.q[i]];
+      for (i in 0...6) {
+        if (armDofs[i] < 0) throw "Return arm DOF is missing";
+        value[armDofs[i]] = q[i];
       }
-      for (edge in edges) {
-        var a = full(cast edge.from), b = full(cast edge.to);
-        if (!space.edgesClear(a.concat(b),
-          1)[0]) throw "Measured released-stock return edge is blocked or unproven: " + checked;
-        checked++;
-      }
-      var result = {
-        passed: true,
-        edgesChecked: checked,
-        stockPose: released,
-        pointReserveMm: RESERVE * 1000,
-        maximumCarrierMismatchMm: maxMismatch * 1000,
-        continuous: true,
-        scope: "measured released stock versus robot, observed tool and retained payloads; remaining pairs use reviewed routes and live guards"
-      };
-      world.dispose();
-      return result;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
+      return value;
     }
+    for (edge in edges) {
+      var a = full(cast edge.from), b = full(cast edge.to);
+      if (!space.edgesClear(a.concat(b),
+        1)[0]) throw "Measured released-stock return edge is blocked or unproven: " + checked;
+      checked++;
+    }
+    var result = {
+      passed: true,
+      edgesChecked: checked,
+      stockPose: released,
+      pointReserveMm: RESERVE * 1000,
+      maximumCarrierMismatchMm: maxMismatch * 1000,
+      continuous: true,
+      scope: "measured released stock versus robot, observed tool and retained payloads; remaining pairs use reviewed routes and live guards"
+    };
+    return result;
   }
   /** Positive and deliberately overlapping QUERY controls; never move a physical object. */
   public static function controls(scene:TendingElectricSimScene, sim:Simulation, stock:SimObject):Dynamic {

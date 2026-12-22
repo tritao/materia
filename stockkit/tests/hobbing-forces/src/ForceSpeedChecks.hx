@@ -72,59 +72,54 @@ class ForceSpeedChecks {
         spec.form.pressureAngle(),
         1);
     var history = new HobbingForceHistory(), started = std.time.Clock.unixTime();
-    try {
-      for (p in passes) {
-        sweep.cutPass(stock, motion.axesAt, p, tol / 16);
-        history.add(loads.afterPass(p, motion.axesAt(p.start), motion.axesAt(p.end), 16));
-      }
-      var elapsed = std.time.Clock.unixTime() - started,
-        stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
-      var text = new StringBuilder(), loadValues:Array<Float> = [];
-      for (s in history.samples) {
-        text.append('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
-        for (value in [
-          s.removedVolume,
-          s.radialForce,
-          s.tangentialForce,
-          s.power,
-          s.hobTorque,
-          s.tableTorqueBound,
-          s.energy
-        ]) loadValues.push(value);
-      }
-      var geometry = signature(stock);
-      var result:ForceSpeedResult = {
-        summary: {
-          peakTangentialN: loads.maxTangential,
-          meanRadialN: stats.radialMeanN,
-          peakRadialN: loads.maxRadial,
-          radialStdDevN: stats.radialStdDevN,
-          perPassRadialMaxStepN: stats.perPassRadialMaxStepN,
-          perPassRadialRmsStepN: stats.perPassRadialRmsStepN,
-          volumeMm3: loads.volume,
-          toleranceMm: tol,
-          pathToleranceMm: tol / 16,
-          threads: threads,
-          windows: passes.length,
-          wallSeconds: elapsed
-        },
-        stockHash: geometry.hash,
-        stockValues: geometry.values,
-        stockSources: geometry.sources,
-        loadValues: loadValues,
-        loadHash: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text.toString())).toHex(),
-        seconds: elapsed
-      };
+    defer {
       loads.dispose();
       sweep.dispose();
       stock.dispose();
-      return result;
-    } catch (e:Exception) {
-      loads.dispose();
-      sweep.dispose();
-      stock.dispose();
-      throw e;
     }
+    for (p in passes) {
+      sweep.cutPass(stock, motion.axesAt, p, tol / 16);
+      history.add(loads.afterPass(p, motion.axesAt(p.start), motion.axesAt(p.end), 16));
+    }
+    var elapsed = std.time.Clock.unixTime() - started,
+      stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
+    var text = new StringBuilder(), loadValues:Array<Float> = [];
+    for (s in history.samples) {
+      text.append('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
+      for (value in [
+        s.removedVolume,
+        s.radialForce,
+        s.tangentialForce,
+        s.power,
+        s.hobTorque,
+        s.tableTorqueBound,
+        s.energy
+      ]) loadValues.push(value);
+    }
+    var geometry = signature(stock);
+    var result:ForceSpeedResult = {
+      summary: {
+        peakTangentialN: loads.maxTangential,
+        meanRadialN: stats.radialMeanN,
+        peakRadialN: loads.maxRadial,
+        radialStdDevN: stats.radialStdDevN,
+        perPassRadialMaxStepN: stats.perPassRadialMaxStepN,
+        perPassRadialRmsStepN: stats.perPassRadialRmsStepN,
+        volumeMm3: loads.volume,
+        toleranceMm: tol,
+        pathToleranceMm: tol / 16,
+        threads: threads,
+        windows: passes.length,
+        wallSeconds: elapsed
+      },
+      stockHash: geometry.hash,
+      stockValues: geometry.values,
+      stockSources: geometry.sources,
+      loadValues: loadValues,
+      loadHash: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text.toString())).toHex(),
+      seconds: elapsed
+    };
+    return result;
   }
   static function sameFloats(a:Array<Float>, b:Array<Float>):Bool {
     if (a.length != b.length) return false;

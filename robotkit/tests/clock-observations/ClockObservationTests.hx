@@ -30,33 +30,28 @@ class ClockObservationTests {
     model.addSensor(sensor);
     model.addSwitch(new robotkit.model.JointSwitch("home", "axis", "home-frame", "home", -1, -0.01, 0, 0));
     var harness = new SimulationHarness(0.01);
-    try {
-      var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model,
-        new robotkit.profile.RobotProfile()));
-      var robot = new SimulatedRobot("switch-clock-test", runtime, "switch-clock-test", ["base", "tool"], ["axis"]);
-      var previousClock = "";
-      for (epoch in 0...3) {
-        for (_ in 0...30) harness.step();
-        var snapshot = robot.snapshot();
-        check(snapshot.sourceClockId != previousClock, "Trip switch reset creates a fresh joint clock epoch");
-        var observed:Null<robotkit.core.SensorFrame> = null;
-        for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
-          == "home") observed = snapshot.sensors.get(index);
-        check(observed != null, "The physical trip switch publishes an observation");
-        if (observed == null) throw "Missing physical trip switch observation";
-        check(observed.sourceClockId == snapshot.sourceClockId, "Trip switch follows its endpoint clock after reset");
-        check(observed.sourceTimestampNs == snapshot.sourceTimestampNs,
-          "Trip switch and joint observations share source time");
-        previousClock = snapshot.sourceClockId;
-        if (epoch == 0) harness.reset();
-        else if (epoch == 1) harness.resetRobot(0);
-      }
-      robot.close();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
+    defer harness.dispose();
+    var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(model,
+      new robotkit.profile.RobotProfile()));
+    var robot = new SimulatedRobot("switch-clock-test", runtime, "switch-clock-test", ["base", "tool"], ["axis"]);
+    var previousClock = "";
+    for (epoch in 0...3) {
+      for (_ in 0...30) harness.step();
+      var snapshot = robot.snapshot();
+      check(snapshot.sourceClockId != previousClock, "Trip switch reset creates a fresh joint clock epoch");
+      var observed:Null<robotkit.core.SensorFrame> = null;
+      for (index in 0...snapshot.sensors.length) if (snapshot.sensors.get(index).sensorId
+        == "home") observed = snapshot.sensors.get(index);
+      check(observed != null, "The physical trip switch publishes an observation");
+      if (observed == null) throw "Missing physical trip switch observation";
+      check(observed.sourceClockId == snapshot.sourceClockId, "Trip switch follows its endpoint clock after reset");
+      check(observed.sourceTimestampNs == snapshot.sourceTimestampNs,
+        "Trip switch and joint observations share source time");
+      previousClock = snapshot.sourceClockId;
+      if (epoch == 0) harness.reset();
+      else if (epoch == 1) harness.resetRobot(0);
     }
-    harness.dispose();
+    robot.close();
   }
 
   static function exercise(device:Bool):Void {

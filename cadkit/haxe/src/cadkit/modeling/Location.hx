@@ -73,14 +73,9 @@ class Location {
   public function apply(shape:Shape):Shape {
     if (shape.faceAttributes().length > 0) {
       var operation = applyOperation(shape);
-      try {
-        var result = operation.resultShape();
-        operation.close();
-        return result;
-      } catch (error:Exception) {
-        operation.close();
-        throw error;
-      }
+      defer operation.close();
+      var result = operation.resultShape();
+      return result;
     }
     var result = Shape.fromOwnedHandle(CadKit.shapePlaceChecked(shape.borrowHandle(),
       plane.origin.native(),

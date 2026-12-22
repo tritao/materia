@@ -73,11 +73,10 @@ class EndEffectorBridge {
       if (endEffector.collisionExcluded(member.id)) continue;
       var part = member.component.geometry(Envelope);
       var bounds:CadKit.Bounds;
-      try bounds = part.shape.bounds() catch (error:Exception) {
-        part.close();
-        throw error;
+      {
+        defer part.close();
+        bounds = part.shape.bounds();
       }
-      part.close();
       var min = bounds.get_min(), max = bounds.get_max();
       var pose = solved.poses.get(member.id);
       if (pose == null) throw 'Missing solved pose for "${member.id}"';

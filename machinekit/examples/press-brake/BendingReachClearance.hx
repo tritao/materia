@@ -106,12 +106,10 @@ class BendingReachClearance {
   public function checkMotion(plan:motionkit.trajectory.ExecutionPlan, velocity:Array<Float>):Void {
     var motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var clear:Bool, reason = "";
-    try clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value)
-    catch (failure:Exception) {
-      motion.dispose();
-      throw failure;
+    {
+      defer motion.dispose();
+      clear = motionkit.robot.JointPathTiming.certified(space, motion, velocity, 16, value -> reason = value);
     }
-    motion.dispose();
     if (!clear) throw "Handling trajectory cannot be certified clear of the cell fixtures: " + reason;
   }
 

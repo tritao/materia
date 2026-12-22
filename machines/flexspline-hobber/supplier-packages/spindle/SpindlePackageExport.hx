@@ -25,7 +25,8 @@ class SpindlePackageExport {
       bought:Array<Dynamic> = [],
       posed:Array<cadkit.Shape> = [],
       members:Array<Dynamic> = [];
-    try {
+    {
+      defer cache.close();
       for (m in spindle.components()) {
         var part = cache.local(m.component);
         var pose = poses.get(m.id);
@@ -73,11 +74,7 @@ class SpindlePackageExport {
         quantity: line.quantity,
         material: line.material
       });
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
     var motor = spindle.motor.rating;
     var data = {
       source: "materia machinekit/haxe/src/machinekit/hobbing/HobSpindle.hx (HobSpindle, as FlexsplineHobber installs it)",

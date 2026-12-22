@@ -68,14 +68,9 @@ class Parallel {
    */
   public static function serialized<T>(work:() -> T):T {
     serialLock.acquire();
-    try {
-      var result = work();
-      serialLock.release();
-      return result;
-    } catch (error:Exception) {
-      serialLock.release();
-      throw error;
-    }
+    defer serialLock.release();
+    var result = work();
+    return result;
   }
 
   /** Every task's result, in task order. */

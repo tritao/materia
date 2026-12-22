@@ -84,72 +84,67 @@ class CastingAggregateReview {
 
   static function aft(plan:CastingMoldPlan, frame:BenchMillFrame, dir:String):Void {
     var scope = new Scope();
-    try {
-      var layout = frame.layout;
-      var region:Box3 = {
-        x: -layout.baseWidth / 2,
-        y: layout.columnFront - layout.baseCentreY,
-        z: 0,
-        width: layout.baseWidth,
-        depth: layout.rear - layout.columnFront,
-        height: layout.baseHeight
-      };
-      var molded = scope.own(CastingMoldCad.source(plan)), inverse = F.inverse(plan.document.setup.sourceToMold);
-      var source = scope.own(machinekit.assembly.PosedParts.moved(molded, inverse));
-      var clip = scope.own(machinekit.tooling.ToolingBlock.placedBox(region)),
-        actual = scope.own(source.intersect(clip));
-      var cuts:Array<Box3> = [];
-      for (obstacle in CastingWallReview.sourceObstacles(plan, scope)) {
-        var b = obstacle.box;
-        cuts.push(materia.tooling.casting.CastingMoldPlanner.box(b.width,
-          b.depth,
-          b.height,
-          F.compose(inverse, F.translation(b.x + b.width / 2, b.y + b.depth / 2, b.z))));
-      }
-      // Obstacle bounds only propose a conservative inner certificate. A native
-      // Boolean proves it is contained in the actual aft region before credit.
-      var cells = BoxAlgebra.coalesce(BoxAlgebra.subtract([region], cuts)), best:Null<Box3> = null, lower = 0.0;
-      for (cell in cells) {
-        var diameter = Math.min(cell.width, Math.min(cell.depth, cell.height));
-        if (diameter > lower) {
-          lower = diameter;
-          best = cell;
-        }
-      }
-      var difference = 0.0;
-      if (best != null) {
-        var inner = scope.own(machinekit.tooling.ToolingBlock.placedBox(best)),
-          outside = scope.own(inner.subtract(actual));
-        difference = outside.volume();
-        if (difference > 1e-5) throw "Aft section inner certificate is outside the actual casting";
-      }
-      var bounds = actual.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-      var upper = Math.min(high.get_x() - low.get_x(),
-        Math.min(high.get_y() - low.get_y(), high.get_z() - low.get_z()));
-      var spec = CastingShopRecipe.process(plan.document.recipe, "aft-section-review");
-      var decision = CastingProcessAnalysis.sectionLimit(lower, upper, spec.compound.thickness);
-      var check = materia.tooling.process.FillAnalysis.check("process.compound.aft-section",
-        [plan.document.input.id],
-        decision.status,
-        "Certified aft inscribed-diameter interval " + lower + ".." + upper + " mm. " + decision.message,
-        []);
-      var record = {
-        sourceFingerprint: materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
-        sourceRegion: region,
-        actualVolumeMm3: actual.volume(),
-        diameterLowerMm: lower,
-        diameterUpperMm: upper,
-        innerBox: best,
-        innerBoxOutsideVolumeMm3: difference,
-        limit: materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(spec.compound.thickness),
-        validation: check,
-        method: "Contained box supplies an inscribed-sphere lower bound; exact outer extents supply its upper bound. No non-box orthogonal/junction result is claimed."
-      };
-      std.fs.Files.writeText(dir + "/mill-base-aft-section.json", ToolingCodec.canonical(record) + "\n").unwrap();
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var layout = frame.layout;
+    var region:Box3 = {
+      x: -layout.baseWidth / 2,
+      y: layout.columnFront - layout.baseCentreY,
+      z: 0,
+      width: layout.baseWidth,
+      depth: layout.rear - layout.columnFront,
+      height: layout.baseHeight
+    };
+    var molded = scope.own(CastingMoldCad.source(plan)), inverse = F.inverse(plan.document.setup.sourceToMold);
+    var source = scope.own(machinekit.assembly.PosedParts.moved(molded, inverse));
+    var clip = scope.own(machinekit.tooling.ToolingBlock.placedBox(region)),
+      actual = scope.own(source.intersect(clip));
+    var cuts:Array<Box3> = [];
+    for (obstacle in CastingWallReview.sourceObstacles(plan, scope)) {
+      var b = obstacle.box;
+      cuts.push(materia.tooling.casting.CastingMoldPlanner.box(b.width,
+        b.depth,
+        b.height,
+        F.compose(inverse, F.translation(b.x + b.width / 2, b.y + b.depth / 2, b.z))));
     }
+    // Obstacle bounds only propose a conservative inner certificate. A native
+    // Boolean proves it is contained in the actual aft region before credit.
+    var cells = BoxAlgebra.coalesce(BoxAlgebra.subtract([region], cuts)), best:Null<Box3> = null, lower = 0.0;
+    for (cell in cells) {
+      var diameter = Math.min(cell.width, Math.min(cell.depth, cell.height));
+      if (diameter > lower) {
+        lower = diameter;
+        best = cell;
+      }
+    }
+    var difference = 0.0;
+    if (best != null) {
+      var inner = scope.own(machinekit.tooling.ToolingBlock.placedBox(best)),
+        outside = scope.own(inner.subtract(actual));
+      difference = outside.volume();
+      if (difference > 1e-5) throw "Aft section inner certificate is outside the actual casting";
+    }
+    var bounds = actual.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
+    var upper = Math.min(high.get_x() - low.get_x(),
+      Math.min(high.get_y() - low.get_y(), high.get_z() - low.get_z()));
+    var spec = CastingShopRecipe.process(plan.document.recipe, "aft-section-review");
+    var decision = CastingProcessAnalysis.sectionLimit(lower, upper, spec.compound.thickness);
+    var check = materia.tooling.process.FillAnalysis.check("process.compound.aft-section",
+      [plan.document.input.id],
+      decision.status,
+      "Certified aft inscribed-diameter interval " + lower + ".." + upper + " mm. " + decision.message,
+      []);
+    var record = {
+      sourceFingerprint: materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
+      sourceRegion: region,
+      actualVolumeMm3: actual.volume(),
+      diameterLowerMm: lower,
+      diameterUpperMm: upper,
+      innerBox: best,
+      innerBoxOutsideVolumeMm3: difference,
+      limit: materia.tooling.process.CastingProcessSpec.ProcessSpecs.thicknessRecord(spec.compound.thickness),
+      validation: check,
+      method: "Contained box supplies an inscribed-sphere lower bound; exact outer extents supply its upper bound. No non-box orthogonal/junction result is claimed."
+    };
+    std.fs.Files.writeText(dir + "/mill-base-aft-section.json", ToolingCodec.canonical(record) + "\n").unwrap();
   }
 }

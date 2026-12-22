@@ -87,20 +87,18 @@ class BendingVacuumToolChecks {
       if (Math.abs(relative.y) > 1e-9) throw "Four cup contacts must share the central TCP contact plane";
     }
     var pieces:Array<Shape> = [], names:Array<String> = [];
-    try {
+    {
+      defer {
+        for (piece in pieces) piece.close();
+      }
       for (member in tool.components()) {
         if (!member.component.hasGeometry()) continue;
         var pose = solved.get(member.id);
         if (pose == null) throw 'Bending tool lost component ${member.id}';
         var part = member.component.geometry();
-        try {
-          pieces.push(location(pose).apply(part.shape));
-          names.push(member.id);
-        } catch (error:Exception) {
-          part.close();
-          throw error;
-        }
-        part.close();
+        defer part.close();
+        pieces.push(location(pose).apply(part.shape));
+        names.push(member.id);
       }
       for (a in 0...pieces.length) for (b in a + 1...pieces.length) {
         var intersection = pieces[a].common(pieces[b]);
@@ -108,11 +106,7 @@ class BendingVacuumToolChecks {
         intersection.close();
         if (volume > 1e-5) throw 'Bending tool components ${names[a]}/${names[b]} overlap by $volume mm3';
       }
-    } catch (error:Exception) {
-      for (piece in pieces) piece.close();
-      throw error;
     }
-    for (piece in pieces) piece.close();
     println('Bending vacuum tool: four physical cups, one controlled suction group, no component volume overlap');
   }
 

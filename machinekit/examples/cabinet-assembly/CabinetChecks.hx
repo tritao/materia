@@ -146,17 +146,15 @@ class CabinetChecks {
       near(harness.z, endpoint.z, connection.id + " to z");
     }
     var preview = product.plate.geometry(), envelope = product.plate.geometry(ComponentDetail.Envelope);
-    try {
+    {
+      defer {
+        preview.close();
+        envelope.close();
+      }
       require(preview.volume() < envelope.volume(), "Backplate clearance holes must remove physical material");
       near(preview.volume(), 340 * 300 * 3 - (4 * Math.PI * 1.7 * 1.7 + 12 * Math.PI * 1.25 * 1.25) * 3,
         "Backplate hole volume");
-    } catch (error:Exception) {
-      preview.close();
-      envelope.close();
-      throw error;
     }
-    preview.close();
-    envelope.close();
     // Use the shared CAD discovery path, including its named thread and solid
     // clearance checks; nominal hole diameter alone cannot create a fastening.
     var fasteningMap = machinekit.screwdriving.Fastenings.find(product.controllerMountingAssembly()).require();
@@ -187,15 +185,9 @@ class CabinetChecks {
       require(support.thread.internal && support.thread.matches(connection.thread),
         "Support thread must mate with the discovered screw");
       var supportPart = support.geometry();
-      try {
-        near(supportPart.volume(), Math.PI * (4 * 4 - 1.25 * 1.25) * 10,
-          "Named support thread preserves the physical bore");
-      }
-        catch (error:Exception) {
-        supportPart.close();
-        throw error;
-      }
-      supportPart.close();
+      defer supportPart.close();
+      near(supportPart.volume(), Math.PI * (4 * 4 - 1.25 * 1.25) * 10,
+        "Named support thread preserves the physical bore");
     }
     println("Controller mounting CAD: two named M3 connections, 9 mm engagement and derived entry frames passed.");
     var total = 0;

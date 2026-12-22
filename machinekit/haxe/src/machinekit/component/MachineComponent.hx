@@ -560,18 +560,17 @@ class MachineComponent {
       try part = geometry(basis) catch (_:NoGeometry) throw 'Component "$designation" has no geometry or declared mass';
     }
     var result:MassProperties;
-    try {
+    {
+      defer {
+        if (owned) part.close();
+      }
       var physical = part.massProperties();
       var density = effective == null ? MaterialLibrary.require(materialId).physical.density : effective;
       result = new MassProperties(physical.volume * 1e-9 * density,
         physical.centerOfMass,
         effective != null ? EffectiveDensity(effective) : modelled != null ? Modelled : Computed(basis),
         physical.inertiaAtDensity(density * 1e-9));
-    } catch (error:Exception) {
-      if (owned) part.close();
-      throw error;
     }
-    if (owned) part.close();
     return result;
   }
 

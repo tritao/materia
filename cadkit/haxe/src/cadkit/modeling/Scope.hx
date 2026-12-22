@@ -37,14 +37,9 @@ class Scope {
 
   public static function run<T:Model>(callback:Scope->T):T {
     var scope = new Scope();
-    try {
-      var result = callback(scope);
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var result = callback(scope);
+    scope.release(result);
+    return result;
   }
 }

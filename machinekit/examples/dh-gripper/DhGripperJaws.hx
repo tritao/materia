@@ -59,24 +59,20 @@ class DhGripperJaws {
       var r = right.translate(new Vector(travel, 0, 0).native());
       var pl = padLeft.translate(new Vector(-travel, 0, 0).native());
       var pr = padRight.translate(new Vector(travel, 0, 0).native());
-      try {
+      {
+        defer {
+          l.close();
+          r.close();
+          pl.close();
+          pr.close();
+        }
         near(pr.bounds().get_min().get_x() - pl.bounds().get_max().get_x(), opening, "Pad gap");
         near(pl.distance(pr), opening, "Exact pad distance");
         var overlap = l.common(r);
         var volume = overlap.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : overlap.volume();
         overlap.close();
         if (volume > 0.001) throw 'Jaw interference at $opening mm: $volume mm3';
-      } catch (error:Exception) {
-        l.close();
-        r.close();
-        pl.close();
-        pr.close();
-        throw error;
       }
-      l.close();
-      r.close();
-      pl.close();
-      pr.close();
       var fixed = state.worldPose("pgc-140-50");
       near(fixed.x, 0, "Housing movement");
       var cable = state.worldPose("electrical-cable");

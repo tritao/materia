@@ -55,13 +55,12 @@ class FoundationToolingTests {
       .MineralCasting(values.copy().setToken("features",
       CastingPatterns.encode(companions.concat([feature]))));
     var casting = source(), shape = casting.geometry();
-    try near(shape.volume(),
-      100 * 80 * 100 - Math.PI * 4 * 4 * 20,
-      "cylindrical cut is intersected with the body exactly") catch (error:Exception) {
-      shape.close();
-      throw error;
+    {
+      defer shape.close();
+      near(shape.volume(),
+        100 * 80 * 100 - Math.PI * 4 * 4 * 20,
+        "cylindrical cut is intersected with the body exactly");
     }
-    shape.close();
     check(casting.collisionHullQualification.status
       == machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported,
       "round cavity never receives a box collision hull");
@@ -93,13 +92,12 @@ class FoundationToolingTests {
       0,
       40)];
     var viaPassage = source().geometry();
-    try near(viaPassage.volume(),
-      100 * 80 * 100 - 20 * 20 * 60,
-      "round port may open through a declared existing cavity") catch (error:Exception) {
-      viaPassage.close();
-      throw error;
+    {
+      defer viaPassage.close();
+      near(viaPassage.volume(),
+        100 * 80 * 100 - 20 * 20 * 60,
+        "round port may open through a declared existing cavity");
     }
-    viaPassage.close();
     companions[0].geometry.pose.x = 30;
     rejectsCavity(() -> {
       var p = source().geometry();
@@ -133,13 +131,12 @@ class FoundationToolingTests {
     check(!machinekit.structural.FoundationIntegrity.check(foundation).hasErrors(),
       "round insert participates in foundation plane checks");
     var shape = foundation.body.geometry();
-    try near(shape.volume(),
-      100 * 80 * 100 - Math.PI * 4 * 4 * 40,
-      "foundation recess uses the exact source cylinder") catch (error:Exception) {
-      shape.close();
-      throw error;
+    {
+      defer shape.close();
+      near(shape.volume(),
+        100 * 80 * 100 - Math.PI * 4 * 4 * 40,
+        "foundation recess uses the exact source cylinder");
     }
-    shape.close();
     var support = materia.tooling.casting.CastingBoxSupport.check(input, "round-box-support");
     check(support.length == 1 && support[0].status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported
       && support[0].affectedIds[0] == "insert-round",
@@ -176,27 +173,16 @@ class FoundationToolingTests {
         false;
     }, "unverified product geometry is declared in source provenance");
     var solid = socket.geometry();
-    try {
+    {
+      defer solid.close();
       check(solid.valid() && solid.solidCount() == 1, "nominal purchased socket remains one valid steel solid");
       var cap = Part.cylinderSpan(6.2 / 2, 40 - 25 - hole.limits.minBack, 40 - 25);
-      try {
-        var missing = cap.subtractAll([solid]);
-        try near(missing.volume(),
-          0, "closed socket end satisfies its declared geometric cap budget") catch (error:Exception) {
-          missing.close();
-          throw error;
-        }
-        missing.close();
-      } catch (error:Exception) {
-        cap.close();
-        throw error;
-      }
-      cap.close();
-    } catch (error:Exception) {
-      solid.close();
-      throw error;
+      defer cap.close();
+      var missing = cap.subtractAll([solid]);
+      defer missing.close();
+      near(missing.volume(),
+        0, "closed socket end satisfies its declared geometric cap budget");
     }
-    solid.close();
     var rebuilt:CastInsert = cast CastInsert.recipeType().create(socket.values());
     check(CastInsert.recipeType().key(rebuilt.values()) == CastInsert.recipeType().key(socket.values()),
       "socket roundtrips through the shared component recipe");
@@ -269,29 +255,19 @@ class FoundationToolingTests {
       && fixtureReview.releaseBeforeTranslation.indexOf(plate.sites[0].id) >= 0,
       "shared carrier checks its complete tooling graph against stationary socket and casting after thread release");
     var detached = machinekit.tooling.ToolingSourceCasting.fromInput(input).geometry();
-    try {
+    {
+      defer detached.close();
       var sourceBody = foundation.body.geometry();
-      try {
-        var missing = sourceBody.subtract(detached), added = detached.subtract(sourceBody);
-        try near(missing.volume() + added.volume(),
-          0,
-          "detached neutral casting exactly reconstructs source socket cavities") catch (error:Exception) {
-          missing.close();
-          added.close();
-          throw error;
-        }
+      defer sourceBody.close();
+      var missing = sourceBody.subtract(detached), added = detached.subtract(sourceBody);
+      defer {
         missing.close();
         added.close();
-      } catch (error:Exception) {
-        sourceBody.close();
-        throw error;
       }
-      sourceBody.close();
-    } catch (error:Exception) {
-      detached.close();
-      throw error;
+      near(missing.volume() + added.volume(),
+        0,
+        "detached neutral casting exactly reconstructs source socket cavities");
     }
-    detached.close();
     var removal = machinekit.tooling.PanelKit.check(plate.assembly);
     check(removal.removalOrder.length == 2, "carrier plate removal order derives from exact native blocking checks");
     rejectsCavity(() -> machinekit.design.ThreadedHolePolicy
@@ -303,35 +279,22 @@ class FoundationToolingTests {
   static function insertBodyGeometry():Void {
     var box = machinekit.structural.CastingSolids.part(materia.casting.CastingSolid.Box(20, 30, 40));
     var cylinder = machinekit.structural.CastingSolids.part(materia.casting.CastingSolid.Cylinder(8, 40));
-    try {
-      near(box.volume(), 20 * 30 * 40, "neutral box body CAD volume");
-      near(cylinder.volume(), Math.PI * 4 * 4 * 40, "neutral cylinder body CAD volume");
-      var blank = Part.box(1, 1, 10);
-      var corner:Part;
-      try corner = blank.translated(new Vector(3.5, 3.5, 10)) catch (error:Exception) {
-        blank.close();
-        throw error;
-      }
-      blank.close();
-      try {
-        var common = new Part(cylinder.shape.common(corner.shape));
-        try near(common.volume(), 0, "cylindrical insert does not fill bounding-box corners") catch (error:Exception) {
-          common.close();
-          throw error;
-        }
-        common.close();
-      } catch (error:Exception) {
-        corner.close();
-        throw error;
-      }
-      corner.close();
-    } catch (error:Exception) {
+    defer {
       box.close();
       cylinder.close();
-      throw error;
     }
-    box.close();
-    cylinder.close();
+    near(box.volume(), 20 * 30 * 40, "neutral box body CAD volume");
+    near(cylinder.volume(), Math.PI * 4 * 4 * 40, "neutral cylinder body CAD volume");
+    var blank = Part.box(1, 1, 10);
+    var corner:Part;
+    {
+      defer blank.close();
+      corner = blank.translated(new Vector(3.5, 3.5, 10));
+    }
+    defer corner.close();
+    var common = new Part(cylinder.shape.common(corner.shape));
+    defer common.close();
+    near(common.volume(), 0, "cylindrical insert does not fill bounding-box corners");
   }
 
   static function relievedHoleGeometry():Void {
@@ -348,18 +311,15 @@ class FoundationToolingTests {
       InsertRole.GenericMount).setToken("holes",
       machinekit.structural.InsertHoles.fromNeutral(holes)));
     var part = insert.geometry();
-    try {
+    {
+      defer part.close();
       near(part.volume(),
         30 * 30 * 40 - Math.PI * (2.5 * 2.5 * 6 + 3.1 * 3.1 * 19),
         "source hole CAD distinguishes thread bore from enlarged relief");
       var analytic = materia.casting.InsertHoleGeometry.massProperties(30, 30, 40, holes);
       near(analytic.volume, part.volume(), "relieved insert mass geometry agrees with CAD");
       near(analytic.center.z, part.massProperties().centerOfMass.z, "relieved insert centroid agrees with CAD");
-    } catch (error:Exception) {
-      part.close();
-      throw error;
     }
-    part.close();
     var copied = insert.insertSpec().holes[0];
     check(copied.threadDepth == 6 && copied.relief != null && copied.relief.start == 6 && copied.relief.diameter == 6.2,
       "authoritative design interfaces preserve the relieved thread geometry");
@@ -418,26 +378,18 @@ class FoundationToolingTests {
       throw error;
     }
 
-    try {
-      var missing = moved.subtractAll([exterior]);
-      try near(missing.volume(), 0, "neutral socket exterior has no missing crimp geometry") catch (error:Exception) {
-        missing.close();
-        throw error;
-      }
-      missing.close();
-      var excess = exterior.subtractAll([moved]);
-      try near(excess.volume(), 0, "neutral socket exterior has no added bounding cylinder") catch (error:Exception) {
-        excess.close();
-        throw error;
-      }
-      excess.close();
-    } catch (error:Exception) {
+    defer {
       moved.close();
       exterior.close();
-      throw error;
     }
-    moved.close();
-    exterior.close();
+    var missing = moved.subtractAll([exterior]);
+    {
+      defer missing.close();
+      near(missing.volume(), 0, "neutral socket exterior has no missing crimp geometry");
+    }
+    var excess = exterior.subtractAll([moved]);
+    defer excess.close();
+    near(excess.volume(), 0, "neutral socket exterior has no added bounding cylinder");
   }
 
   static function rebuild(input:CastingToolingInput):Part // Exercise the production neutral reader, including embedded anchor
@@ -553,28 +505,22 @@ class FoundationToolingTests {
     };
     input = ToolingCodec.decode(ToolingCodec.encode(document)).input;
     var original = foundation.body.asCastGeometry(), reconstructed = rebuild(input);
-    try {
+    {
+      defer {
+        original.close();
+        reconstructed.close();
+      }
       check(reconstructed.valid(), '$label rebuilt shape is valid');
       near(original.volume(), reconstructed.volume(), '$label volume');
       var missing = original.subtractAll([reconstructed]);
-      try near(missing.volume(), 0, '$label no missing material') catch (e:Exception) {
-        missing.close();
-        throw e;
+      {
+        defer missing.close();
+        near(missing.volume(), 0, '$label no missing material');
       }
-      missing.close();
       var excess = reconstructed.subtractAll([original]);
-      try near(excess.volume(), 0, '$label no excess material') catch (e:Exception) {
-        excess.close();
-        throw e;
-      }
-      excess.close();
-    } catch (e:Exception) {
-      original.close();
-      reconstructed.close();
-      throw e;
+      defer excess.close();
+      near(excess.volume(), 0, '$label no excess material');
     }
-    original.close();
-    reconstructed.close();
     check(input.inserts.length == foundation.insertLocations().length, '$label insert count');
     check(input.features.filter(f -> f.kind == "insert-recess").length == input.inserts.length,
       '$label insert recesses classified separately');

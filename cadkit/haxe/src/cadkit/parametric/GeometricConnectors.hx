@@ -183,15 +183,10 @@ class GeometricConnectors {
   public static function capture(name:String,
       shape:Shape, kind:CadKit.ShapeKind, index:Int, flip:Bool = false):GeometricConnector {
     var subshape = shape.subshape(kind, index);
-    try {
-      var feature = describe(subshape); // refuses what offers no frame before it is persisted
-      var fingerprint = TopologyFingerprint.capture(subshape);
-      subshape.close();
-      return new GeometricConnector(name, fingerprint, feature.kind, feature.direction, feature.radius, flip);
-    } catch (error:Exception) {
-      subshape.close();
-      throw error;
-    }
+    defer subshape.close();
+    var feature = describe(subshape); // refuses what offers no frame before it is persisted
+    var fingerprint = TopologyFingerprint.capture(subshape);
+    return new GeometricConnector(name, fingerprint, feature.kind, feature.direction, feature.radius, flip);
   }
 
   /** `geometric` as an assembly connector: framed in `shape`, with the reference that frames it again. */

@@ -170,7 +170,10 @@ class WorkPatchPlanner {
             collisionChecker = new CollisionClearance(manipulator, scene, seed, cast makeWorld);
           }
           var result:ReachabilityChecker.ReachabilityResult;
-          try {
+          {
+            defer {
+              if (collisionChecker != null) collisionChecker.world.dispose();
+            }
             result = ReachabilityChecker.check(manipulator,
               patchToolpath,
               base_T_work,
@@ -183,11 +186,7 @@ class WorkPatchPlanner {
               toolJointStep,
               maxToolStep,
               checkApproach);
-          } catch (error:Exception) {
-            if (collisionChecker != null) collisionChecker.world.dispose();
-            throw error;
           }
-          if (collisionChecker != null) collisionChecker.world.dispose();
 
           if (best == null || result.reachableFraction > best.reachableFraction) {
             best = result;

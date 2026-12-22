@@ -160,15 +160,12 @@ class PressFrame extends MachineComponent {
   /** Check every declared weld against the actual plate geometry. */
   public function seams():WeldmentSeams {
     var parts:Map<String, Part> = [];
-    try {
-      for (plate in plates) parts.set(plate.name, part(plate));
-      var result = weldment().find(parts);
+    defer {
       for (part in parts) part.close();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (plate in plates) parts.set(plate.name, part(plate));
+    var result = weldment().find(parts);
+    return result;
   }
 
   override public function hasGeometry():Bool return true;

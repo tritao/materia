@@ -133,19 +133,14 @@ class CellCollisionTests {
       prismHull(-10, 10, 10, 50, 0, 10)
     ];
     var cell = cadbridge.CadKinematicCell.build(cellDef, 0.001, new NativeCollisionWorld(), [], 0.0);
-    try {
-      cell.add("gauge", Transform3.fromTranslation(0.2, 0, 0.005), null, false,
-        [{pose: Transform3.identity(), geometry: CollisionGeometry.Sphere(0.005)}]);
-      cell.check();
-      cell.observe("gauge", Transform3.fromTranslation(0.217, 0, 0.005));
-      var hit = false;
-      try cell.check() catch (_:Exception) hit = true;
-      check(hit, "CadKinematicCell enforces collisions against authored CAD solid pieces");
-      cell.dispose();
-    } catch (error:Exception) {
-      cell.dispose();
-      throw error;
-    }
+    defer cell.dispose();
+    cell.add("gauge", Transform3.fromTranslation(0.2, 0, 0.005), null, false,
+      [{pose: Transform3.identity(), geometry: CollisionGeometry.Sphere(0.005)}]);
+    cell.check();
+    cell.observe("gauge", Transform3.fromTranslation(0.217, 0, 0.005));
+    var hit = false;
+    try cell.check() catch (_:Exception) hit = true;
+    check(hit, "CadKinematicCell enforces collisions against authored CAD solid pieces");
   }
 
   /** Base -> shoulder (z) -> upper -> elbow (z, x = 1) -> fore; a flange frame at the forearm's tip (x = 1). */

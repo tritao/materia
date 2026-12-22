@@ -44,7 +44,8 @@ class StraightBoundaryReview {
     var builder = new CollisionSceneBuilder(arm, [for (_ in 0...6) 0.0], "arm", config.marginMm / 1000);
     var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
     var scans:Array<Dynamic> = [], queries = 0;
-    try {
+    {
+      defer clearance.world.dispose();
       var definitions:Array<Dynamic> = config.scans;
       for (scan in definitions) {
         var seed:Array<Float> = scan.seedRad, pairs:Array<Array<String>> = scan.pairs, index:Int = scan.joint;
@@ -92,11 +93,7 @@ class StraightBoundaryReview {
         println('Hull slice ${scan.id}: ${boundaries.length} clearance transitions');
         _ = std.io.Stdio.stdout().flush();
       }
-    } catch (error:Exception) {
-      clearance.world.dispose();
-      throw error;
     }
-    clearance.world.dispose();
     var report = {
       status: "conditional_slices_checked",
       method: "enclosing_visual_hulls",

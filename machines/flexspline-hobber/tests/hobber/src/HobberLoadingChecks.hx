@@ -64,53 +64,49 @@ class HobberLoadingChecks {
           b.minZ,
           b.maxZ + HobberSkeleton.reference().frontLift));
       }
-      try {
-        for (a in [-Math.PI / 12, 0.0, Math.PI / 12]) {
-          state.setJoint(FlexsplineHobber.A, a);
-          state.forwardKinematics();
-          // A conservative occupied volume encloses BOTH transfer and seating,
-          // so no gap between gripper path samples can conceal an obstruction.
-          var gripperPose = F.compose(hobber.HobberSkeleton.reference().workFrame(), F.translation(0, 0, 363));
-          var jaws = [for (jaw in sweptJaws) PosedParts.moved(jaw,
-            gripperPose)],
-            jawBoxes = [for (jaw in jaws) PosedParts.boxOf(jaw)];
-          for (m in members) if (m.id != "blank") {
-            var neighbourBox = cache.box(m.component, state.worldPose(m.id));
-            for (i in 0...jaws.length) {
-              count++;
-              if (PosedParts.apart(jawBoxes[i], neighbourBox)) continue;
-              var neighbour = cache.posed(m.component, state.worldPose(m.id)),
-                v = PosedParts.sharedVolume(jaws[i],
-                  neighbour);
-              neighbour.close();
-              if (v > 0.001) {
-                for (jaw in jaws) jaw.close();
-                throw 'front gripper corridor OD${2*radius} hits ${m.id}: $v mm3';
-              }
-            }
-          }
-          for (jaw in jaws) jaw.close();
-          for (sample in samples) {
-            var pose = F.compose(hobber.HobberSkeleton.reference().workFrame(),
-              F.translation(sample.x, 0, 363 + sample.lift));
-            for (m in members) if (m.id != "blank") {
-              var volume = cache.overlap(cup.component, pose, m.component, state.worldPose(m.id));
-              count++;
-              if (volume
-                > 0.001) throw 'front cup path OD${2*radius} X${sample.x} lift${sample.lift} hits ${m.id}: $volume mm3';
+      defer {
+        for (p in gripper.concat(sweptJaws)) p.close();
+        cache.close();
+      }
+      for (a in [-Math.PI / 12, 0.0, Math.PI / 12]) {
+        state.setJoint(FlexsplineHobber.A, a);
+        state.forwardKinematics();
+        // A conservative occupied volume encloses BOTH transfer and seating,
+        // so no gap between gripper path samples can conceal an obstruction.
+        var gripperPose = F.compose(hobber.HobberSkeleton.reference().workFrame(), F.translation(0, 0, 363));
+        var jaws = [for (jaw in sweptJaws) PosedParts.moved(jaw,
+          gripperPose)],
+          jawBoxes = [for (jaw in jaws) PosedParts.boxOf(jaw)];
+        for (m in members) if (m.id != "blank") {
+          var neighbourBox = cache.box(m.component, state.worldPose(m.id));
+          for (i in 0...jaws.length) {
+            count++;
+            if (PosedParts.apart(jawBoxes[i], neighbourBox)) continue;
+            var neighbour = cache.posed(m.component, state.worldPose(m.id)),
+              v = PosedParts.sharedVolume(jaws[i],
+                neighbour);
+            neighbour.close();
+            if (v > 0.001) {
+              for (jaw in jaws) jaw.close();
+              throw 'front gripper corridor OD${2*radius} hits ${m.id}: $v mm3';
             }
           }
         }
-        var shape = cup.component.geometry();
-        if (shape.solidCount() != 1) throw "cup blank must be one continuous solid";
-        shape.close();
-      } catch (e:Exception) {
-        for (p in gripper.concat(sweptJaws)) p.close();
-        cache.close();
-        throw e;
+        for (jaw in jaws) jaw.close();
+        for (sample in samples) {
+          var pose = F.compose(hobber.HobberSkeleton.reference().workFrame(),
+            F.translation(sample.x, 0, 363 + sample.lift));
+          for (m in members) if (m.id != "blank") {
+            var volume = cache.overlap(cup.component, pose, m.component, state.worldPose(m.id));
+            count++;
+            if (volume
+              > 0.001) throw 'front cup path OD${2*radius} X${sample.x} lift${sample.lift} hits ${m.id}: $volume mm3';
+          }
+        }
       }
-      for (p in gripper.concat(sweptJaws)) p.close();
-      cache.close();
+      var shape = cup.component.geometry();
+      if (shape.solidCount() != 1) throw "cup blank must be one continuous solid";
+      shape.close();
     }
     println('HOBBER_LOADING_PASS $count exact front cup/gripper/neighbour checks; OD25/140 face20; X110, 35 mm final vertical move; rim support and closed-end clearance passed');
   }

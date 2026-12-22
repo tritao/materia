@@ -57,11 +57,8 @@ class FlangeBearingHousing extends MachineComponent {
     // A single convex hull would fill the bearing bore and all four bolt
     // clearances, making seated screws collide with the housing in simulation.
     var collision = machinekit.component.PartRecordings.evaluate(b -> drawing(b, Preview));
-    try addFacet(machinekit.component.CollisionHullFacet.fromExtrusion(collision, 0, depth)) catch (error:Exception) {
-      collision.close();
-      throw error;
-    }
-    collision.close();
+    defer collision.close();
+    addFacet(machinekit.component.CollisionHullFacet.fromExtrusion(collision, 0, depth));
   }
 
   /** Bolt centres on the mounting face, counter-clockwise from (+,+). */

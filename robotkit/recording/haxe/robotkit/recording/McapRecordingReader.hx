@@ -111,17 +111,14 @@ class McapRecordingReader {
   public static function load(path:String, ?channels:RecordingChannels, ?strict:Bool = false):RobotRecording {
     var reader = new McapRecordingReader(path, channels, strict);
     var recording = new RobotRecording();
-    try {
+    {
+      defer reader.close();
       while (true) {
         var entry = reader.next();
         if (entry == null) break;
         recording.ingest(entry);
       }
-    } catch (error:Exception) {
-      reader.close();
-      throw error;
     }
-    reader.close();
     return recording;
   }
 

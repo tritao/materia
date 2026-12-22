@@ -79,13 +79,8 @@ class ExtrudeFeature extends Feature {
     var delta = direction.scale(amount.value * sign);
     if (!symmetric) return EvaluationResult.fromOperation(context.shape(source).extrudeOperation(delta.native()));
     var centered = context.shape(source).translate(delta.scale(-0.5).native());
-    try {
-      var result = EvaluationResult.fromOperation(centered.extrudeOperation(delta.native()));
-      centered.close();
-      return result;
-    } catch (error:Exception) {
-      centered.close();
-      throw error;
-    }
+    defer centered.close();
+    var result = EvaluationResult.fromOperation(centered.extrudeOperation(delta.native()));
+    return result;
   }
 }

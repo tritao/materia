@@ -34,26 +34,21 @@ class SupplierExtrusions {
       for (wire in wires) wire.close();
       for (curve in curves) curve.close();
     }
-    try {
-      for (loop in SupplierSectionData.loops(id)) {
-        var segments:Array<Curve> = [];
-        for (segment in loop) {
-          var start = new Vector(segment[0], segment[1]);
-          var curve = segment.length == 4
-            ? Curve.line(start, new Vector(segment[2], segment[3]))
-            : Curve.arc(start, new Vector(segment[2], segment[3]), new Vector(segment[4], segment[5]));
-          curves.push(curve);
-          segments.push(curve);
-        }
-        wires.push(Curve.wire(segments));
+    defer close();
+    for (loop in SupplierSectionData.loops(id)) {
+      var segments:Array<Curve> = [];
+      for (segment in loop) {
+        var start = new Vector(segment[0], segment[1]);
+        var curve = segment.length == 4
+          ? Curve.line(start, new Vector(segment[2], segment[3]))
+          : Curve.arc(start, new Vector(segment[2], segment[3]), new Vector(segment[4], segment[5]));
+        curves.push(curve);
+        segments.push(curve);
       }
-      sketch = Sketch.face(wires[0], wires.slice(1));
-      var result = sketch.extrude(length);
-      close();
-      return result;
-    } catch (failure:Exception) {
-      close();
-      throw failure;
+      wires.push(Curve.wire(segments));
     }
+    sketch = Sketch.face(wires[0], wires.slice(1));
+    var result = sketch.extrude(length);
+    return result;
   }
 }

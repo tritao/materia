@@ -15,14 +15,11 @@ class HotWireTestParts {
     return Curve.polyline([for (point in points) new Vector(point.x, y, point.z)], true);
 
   static function ruled(sections:Array<Curve>):Part {
-    try {
-      var part = Part.loft(sections, true);
+    defer {
       for (section in sections) section.close();
-      return part;
-    } catch (error:Exception) {
-      for (section in sections) section.close();
-      throw error;
     }
+    var part = Part.loft(sections, true);
+    return part;
   }
 
   /** The outline of a star with `tips` points, `outer` and `inner` radii, centred at (0, `outer`) so it stands on z = 0. */

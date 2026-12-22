@@ -76,7 +76,8 @@ class RackMountServiceChecks {
           var atTool = movingMember == null ? pose : state.worldPose(movingMember);
           var occupied = PosedParts.moved(shape, atTool), box = PosedParts.boxOf(occupied), clashes:Array<Dynamic> = [];
           tools++;
-          try {
+          {
+            defer occupied.close();
             for (m in members) {
               var at = state.worldPose(m.id);
               var chain:Part = null, chainBox:PartBox = null;
@@ -108,25 +109,18 @@ class RackMountServiceChecks {
                 intersectionMm3: volume
               });
             }
-          } catch (e:Exception) {
-            occupied.close();
-            throw e;
           }
-          occupied.close();
           return clashes;
         }
         for (m in members) if ((m.component is RectTubeMember)) {
           var tube:RectTubeMember = cast m.component;
           for (h in tube.drilling) if (h.id.endsWith("-cassette-entry")) {
             var raw = Part.cylinderSpan(11.82, -100, 0.2);
-            try rows = rows.concat(tool(h.id,
+            defer raw.close();
+            rows = rows.concat(tool(h.id,
               raw,
               F.compose(machine.zeroPose(m.id), h.frame),
-              h.id.startsWith("rackMountX") ? "x" : "y")) catch (e:Exception) {
-                raw.close();
-                throw e;
-              }
-            raw.close();
+              h.id.startsWith("rackMountX") ? "x" : "y"));
           }
         }
         for (m in members) {
@@ -154,11 +148,10 @@ class RackMountServiceChecks {
               1,
               bend),
             positive:Array<Dynamic>;
-          try positive = tool(m.id + "-key-positive", first, machine.zeroPose(m.id), axis, moving) catch (e:Exception) {
-            first.close();
-            throw e;
+          {
+            defer first.close();
+            positive = tool(m.id + "-key-positive", first, machine.zeroPose(m.id), axis, moving);
           }
-          first.close();
           if (positive.length == 0) {
             selected.push({
               id: m.id,
@@ -170,12 +163,11 @@ class RackMountServiceChecks {
             continue;
           }
           var second = key(radius, driveTop, maximum, -1, bend), negative:Array<Dynamic>;
-          try negative = tool(m.id + "-key-negative", second, machine.zeroPose(m.id), axis,
-            moving) catch (e:Exception) {
-              second.close();
-              throw e;
-            }
-          second.close();
+          {
+            defer second.close();
+            negative = tool(m.id + "-key-negative", second, machine.zeroPose(m.id), axis,
+              moving);
+          }
           if (negative.length == 0) selected.push({
             id: m.id,
             handleDirection: -1,

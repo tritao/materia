@@ -79,25 +79,20 @@ class ProbeMotionPlanner {
   /** Check actual time-law samples and their short swept edges, not just the requested endpoints. */
   function inspect(program:MotionProgram, start:Array<Float>, contact:Bool):Array<Float> {
     var compiled:CompiledProgram = compiler.compile(program, start, Int64.ofInt(1));
-    try {
-      var last = start.copy();
-      if (violation(last, contact) != null) throw "Probe motion starts in collision";
-      for (block in compiled.blocks) for (trajectory in block.plans) {
-        var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
-        for (sample in 0...samples + 1) {
-          var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
-          var hit = sweep(last, q, contact);
-          if (hit
-            != null) throw 'Probe motion collision: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
-          last = q.copy();
-        }
+    defer compiled.dispose();
+    var last = start.copy();
+    if (violation(last, contact) != null) throw "Probe motion starts in collision";
+    for (block in compiled.blocks) for (trajectory in block.plans) {
+      var samples = Math.max(1.0, Math.ceil(trajectory.durationSeconds / interval)).toInt();
+      for (sample in 0...samples + 1) {
+        var q = trajectory.evaluate(trajectory.durationSeconds * sample / samples).positions;
+        var hit = sweep(last, q, contact);
+        if (hit
+          != null) throw 'Probe motion collision: ${hit.a} against ${hit.b}, ${hit.distance} m < ${hit.required} m';
+        last = q.copy();
       }
-      compiled.dispose();
-      return last;
-    } catch (error:Exception) {
-      compiled.dispose();
-      throw error;
     }
+    return last;
   }
 
   function edge(from:Array<Float>, to:Array<Float>):Bool {

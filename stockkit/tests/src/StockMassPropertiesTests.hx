@@ -15,7 +15,8 @@ class StockMassPropertiesTests {
       0.01,
       0.02,
       0.03);
-    try {
+    {
+      defer stock.dispose();
       var revisions = stock.tileRevisions().join(","), volume = stock.volume(), history = stock.history.length;
       var props = stock.massProperties(20), mass = 20 * 0.02 * 0.04 * 0.06;
       Assert.near(props.mass, mass, "SI density produces kilograms of remaining foam", 1e-15);
@@ -50,11 +51,7 @@ class StockMassPropertiesTests {
       Assert.near(retained.center.z, 0.0155, "A retained component carries its actual centroid", 1e-15);
       Assert.near(retained.inertia[0], retained.mass * (0.04 * 0.04 + 0.029 * 0.029) / 12,
         "Offcut inertia comes from its remaining shape", 1e-18);
-    } catch (error:Exception) {
-      stock.dispose();
-      throw error;
     }
-    stock.dispose();
     var empty = Stock.empty(new StockLattice(0, 0, 0, 0.001, 2, 2, 2));
     var props = empty.massProperties(20);
     empty.dispose();

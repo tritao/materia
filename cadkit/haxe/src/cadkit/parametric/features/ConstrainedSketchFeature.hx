@@ -157,14 +157,9 @@ class ConstrainedSketchFeature extends Feature {
       solvedFrom = candidate;
     }
     var geometry = SketchGeometry.build(solvedFrom, cast solved);
-    try {
-      var found = geometry.regions();
-      geometry.close();
-      return found;
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
-    }
+    defer geometry.close();
+    var found = geometry.regions();
+    return found;
   }
 
   public function sketch():ConstrainedSketch {
@@ -200,14 +195,9 @@ class ConstrainedSketchFeature extends Feature {
         supportOffset, supportFlipped);
     }
     var face = faceRef.resolveFor(supportShape);
-    try {
-      var result = FaceWorkplane.fromFace(face, xDir, supportOffset, supportFlipped);
-      face.close();
-      return result;
-    } catch (error:Exception) {
-      face.close();
-      throw error;
-    }
+    defer face.close();
+    var result = FaceWorkplane.fromFace(face, xDir, supportOffset, supportFlipped);
+    return result;
   }
 
   /** Resolve an explicitly picked planar face on this sketch's support feature. */
@@ -244,16 +234,11 @@ class ConstrainedSketchFeature extends Feature {
     var beforeFingerprint = reference.fingerprintData();
     var beforeState = reference.state;
     var afterFingerprint = TopologyFingerprint.capture(replacement);
-    try {
-      reference.rebind(replacement);
-      markDirty();
-      doc.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,
-        afterFingerprint));
-    } catch (error:Exception) {
-      replacement.close();
-      throw error;
-    }
-    replacement.close();
+    defer replacement.close();
+    reference.rebind(replacement);
+    markDirty();
+    doc.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,
+      afterFingerprint));
   }
 
   /** Restore one side of a support-face change without recording nested history. */
@@ -264,15 +249,13 @@ class ConstrainedSketchFeature extends Feature {
     var replacement:Null<Shape> = null;
     if (state == ReferenceState.Resolved || state == ReferenceState.Remapped)
       replacement = resolveSupportFace(fingerprint);
-    try {
+    {
+      defer {
+        if (replacement != null)
+          replacement.close();
+      }
       reference.restore(replacement, fingerprint, state);
-    } catch (error:Exception) {
-      if (replacement != null)
-        replacement.close();
-      throw error;
     }
-    if (replacement != null)
-      replacement.close();
     markDirty();
   }
 
@@ -625,13 +608,8 @@ class ConstrainedSketchFeature extends Feature {
       var selection = supportSelection;
       if (faceRef != null) {
         var selectedFace = faceRef.resolveFor(context.shape(supportFeature));
-        try {
-          plane = FaceWorkplane.fromFace(selectedFace, xDir, supportOffset, supportFlipped);
-          selectedFace.close();
-        } catch (error:Exception) {
-          selectedFace.close();
-          throw error;
-        }
+        defer selectedFace.close();
+        plane = FaceWorkplane.fromFace(selectedFace, xDir, supportOffset, supportFlipped);
       } else if (selection != null) {
         plane = FaceWorkplane.resolve(context.shape(supportFeature), selection, xDir,
           supportOffset, supportFlipped);
@@ -973,14 +951,9 @@ class ConstrainedSketchFeature extends Feature {
             if (reference == null || source == null)
               throw new ParametricError("the link to the model is detached");
             var element = reference.resolveFor(context.shape(source));
-            try {
-              projected = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
-                factor) : ExternalProjection.edge(element, plane, factor);
-              element.close();
-            } catch (error:Exception) {
-              element.close();
-              throw error;
-            }
+            defer element.close();
+            projected = external.kind == "vertex" ? ExternalProjection.vertex(element, plane,
+              factor) : ExternalProjection.edge(element, plane, factor);
         }
         var found:ProjectedCurve = cast projected;
         if (found.shape != external.shape)
@@ -1007,12 +980,9 @@ class ConstrainedSketchFeature extends Feature {
       names:Array<String>):cadkit.modeling.Sketch {
     var geometry = SketchGeometry.build(candidate, solved);
     var regions:Array<SketchRegion>;
-    try {
+    {
+      defer geometry.close();
       regions = geometry.regions();
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
     }
     var chosen:Array<SketchRegion> = [];
     for (name in names) {

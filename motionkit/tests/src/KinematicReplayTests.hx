@@ -178,7 +178,8 @@ class KinematicReplayTests {
     ], []);
     var replay = new KinematicProgramReplay(ProgramPlanner.fromCompiled(compiled, Int64.ofInt(1)), [0]);
     var samples = 0, events = 0;
-    try {
+    {
+      defer replay.dispose();
       while (replay.barrier == null || switch replay.barrier {
         case Dwell(_): true;
         case _: false;
@@ -228,11 +229,7 @@ class KinematicReplayTests {
       check(held != null && same(held.elapsedNs, ns("123456789")) && held.state.velocities[0] == 0,
         "explicit observation emits elapsed held geometry");
       check(replay.next(step) == null && replay.completed, "replay completes after the input barrier");
-    } catch (error:Exception) {
-      replay.dispose();
-      throw error;
     }
-    replay.dispose();
 
     var jump = plan(2, 3, 1, duration);
     var invalid = new KinematicProgramReplay(ProgramPlanner.fromCompiled(new CompiledProgram([new ProgramBlock([jump],

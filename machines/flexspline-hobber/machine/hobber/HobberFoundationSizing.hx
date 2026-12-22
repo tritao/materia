@@ -103,20 +103,15 @@ class HobberFoundationSizing {
       // The adjacent rail's rear flange heads also bound the land. Use
       // their placed solids, only where they overlap the lifting plate height.
       var scope = new cadkit.modeling.Scope();
-      try {
-        for (hardware in machinekit.tooling.InsertAnchorGeometry.components(rail.part.insertSpec())) {
-          var local = scope.own(hardware.part.geometry());
-          local.shape.setThreadedFaces([]);
-          var solid = scope.own(machinekit.assembly.PosedParts.moved(local,
-            F.compose(rail.pose, hardware.pose)));
-          var b = machinekit.assembly.PosedParts.boxOf(solid);
-          if (b.maxZ > d[2] - LIFT_THICKNESS_MM && b.minZ < d[2]) topY = Math.min(topY, b.minY - cover);
-        }
-      } catch (error:Exception) {
-        scope.close();
-        throw error;
+      defer scope.close();
+      for (hardware in machinekit.tooling.InsertAnchorGeometry.components(rail.part.insertSpec())) {
+        var local = scope.own(hardware.part.geometry());
+        local.shape.setThreadedFaces([]);
+        var solid = scope.own(machinekit.assembly.PosedParts.moved(local,
+          F.compose(rail.pose, hardware.pose)));
+        var b = machinekit.assembly.PosedParts.boxOf(solid);
+        if (b.maxZ > d[2] - LIFT_THICKNESS_MM && b.minZ < d[2]) topY = Math.min(topY, b.minY - cover);
       }
-      scope.close();
     }
     var bottomY = -d[1] / 2 + cover, centreY = (topY + bottomY) / 2;
     var width = x1 - x0, depth = topY - bottomY;

@@ -30,17 +30,14 @@ class Details {
     var index = Threads.namedIndex(shape, name);
     var face = shape.subshape(CadKit.ShapeKind.Face, index);
     var minimum = 0.0;
-    try {
+    {
+      defer face.close();
       switch detail {
         case Display(_):
           if (face.surfaceKind() != CadKit.SurfaceKind.Plane) throw 'Display on $name needs a planar face';
         case _:
           minimum = Threads.extent(face).minimum;
       }
-      face.close();
-    } catch (error:Exception) {
-      face.close();
-      throw error;
     }
     var attributes = shape.faceAttributes();
     attributes.push(ThreadedFace.decoration(name, detail, minimum, 1, null));

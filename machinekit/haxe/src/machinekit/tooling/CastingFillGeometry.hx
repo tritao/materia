@@ -44,16 +44,11 @@ class CastingFillGeometry {
   public function heightInterval():Array<Float> {
     ensureOpen();
     var scope = new Scope();
-    try {
-      var lower = low.z - padding, upper = high.z + padding;
-      var bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
-      var result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var lower = low.z - padding, upper = high.z + padding;
+    var bottom = scope.own(plane(lower)), top = scope.own(plane(upper));
+    var result = [lower + source.shape.distance(bottom.shape), upper - source.shape.distance(top.shape)];
+    return result;
   }
 
   /** The complete height extrema of each conic/straight boundary edge, plus
@@ -186,14 +181,9 @@ class CastingFillGeometry {
     var vertices:Array<Array<Float>> = [];
     for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
       var vertex = part.shape.subshape(CadKit.ShapeKind.Vertex, index);
-      try {
-        var point = vertex.position();
-        vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) Math.fround(value * 1e6) / 1e6]);
-        vertex.close();
-      } catch (error:Exception) {
-        vertex.close();
-        throw error;
-      }
+      defer vertex.close();
+      var point = vertex.position();
+      vertices.push([for (value in [point.get_x(), point.get_y(), point.get_z()]) Math.fround(value * 1e6) / 1e6]);
     }
     // Canonical strings determine the existing order; compute each once,
     // rather than allocating two JSON trees on every sort comparison.
@@ -215,24 +205,19 @@ class CastingFillGeometry {
     ensureOpen();
     var heights = criticalHeights(), height = heights[heights.length - 1];
     var scope = new Scope();
-    try {
-      var cap = scope.own(plane(height));
-      var common = scope.own(new Model(source.shape.common(cap.shape)));
-      var points:Array<Vector> = [];
-      for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
-        var vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
-        points.push(Vector.fromNative(vertex.shape.position()));
-      }
-      points.sort((a, b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : std.Comparison.compare(a.y, b.y));
-      if (points.length == 0
-        || Math.abs(points[0].z - height) > 1e-5) throw "Unsupported exact fill ceiling point: " + sourceId;
-      var result = points[0];
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var cap = scope.own(plane(height));
+    var common = scope.own(new Model(source.shape.common(cap.shape)));
+    var points:Array<Vector> = [];
+    for (index in 0...common.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
+      var vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
+      points.push(Vector.fromNative(vertex.shape.position()));
     }
+    points.sort((a, b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : std.Comparison.compare(a.y, b.y));
+    if (points.length == 0
+      || Math.abs(points[0].z - height) > 1e-5) throw "Unsupported exact fill ceiling point: " + sourceId;
+    var result = points[0];
+    return result;
   }
 
   /** Project all tooling at/above the fill plane, including a contacting face.

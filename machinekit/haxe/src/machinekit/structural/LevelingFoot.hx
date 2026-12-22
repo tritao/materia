@@ -172,14 +172,9 @@ class LevelingFoot extends AssumedCatalogComponent {
 
   static function threadedCylinder(radius:Float, bottom:Float, top:Float, thread:ThreadSpec):Part {
     var raw = Solids.named(Part.cylinderSpan(radius, bottom, top), "thread");
-    try {
-      var result = new Part(Threads.attach(raw.shape, "thread:cyl.side", thread, AxisMinimum));
-      raw.close();
-      return result;
-    } catch (error:Exception) {
-      raw.close();
-      throw error;
-    }
+    defer raw.close();
+    var result = new Part(Threads.attach(raw.shape, "thread:cyl.side", thread, AxisMinimum));
+    return result;
   }
 
   override public function geometry(detail:ComponentDetail = Preview):Part return switch spec {

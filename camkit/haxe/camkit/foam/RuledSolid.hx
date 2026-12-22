@@ -35,13 +35,10 @@ class RuledSolid {
     var local = frame.location().inverse().apply(part.shape);
     var a:FoamProfile;
     var b:FoamProfile;
-    try {
+    {
+      defer local.close();
       a = FoamProfile.section(local, stationA, tolerance / 8, maxSamples);
       b = FoamProfile.section(local, stationB, tolerance / 8, maxSamples);
-      local.close();
-    } catch (error:Exception) {
-      local.close();
-      throw error;
     }
     if (b.segments.length > maxCandidates) {
       throw 'Solid profile correspondence budget exhausted: ${b.segments.length} candidates need ranking (budget $maxCandidates)';

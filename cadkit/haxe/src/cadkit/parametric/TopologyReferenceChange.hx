@@ -39,13 +39,12 @@ class TopologyReferenceChange implements DocumentChange {
         topology = shape.subshape(reference.kind, resolution.index);
       else target = ReferenceState.Unresolved;
     }
-    try {
+    {
+      defer {
+        if (topology != null) topology.close();
+      }
       reference.restore(topology, fingerprint, target);
-    } catch (error:Exception) {
-      if (topology != null) topology.close();
-      throw error;
     }
-    if (topology != null) topology.close();
     reference.feature.markDirty();
   }
 }

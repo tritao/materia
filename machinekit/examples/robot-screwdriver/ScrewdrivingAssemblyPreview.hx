@@ -192,16 +192,15 @@ class ScrewdrivingAssemblyPreview {
     var parts = new machinekit.assembly.PosedParts();
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
     var mission:machinekit.process.screwdriving.ScrewdrivingMission;
-    try mission = ScrewdrivingMission.generate(found,
-      (fastening) -> {
-        var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];
-        if (candidates.length != 1) throw "Whole screw cell lost a qualified connection";
-        return candidates[0];
-      }, access, twoStage ? (_) -> 2 : null) catch (error:Exception) {
-      parts.close();
-      throw error;
+    {
+      defer parts.close();
+      mission = ScrewdrivingMission.generate(found,
+        (fastening) -> {
+          var candidates = [for (job in jobs) if (job.fastening == fastening.name()) job];
+          if (candidates.length != 1) throw "Whole screw cell lost a qualified connection";
+          return candidates[0];
+        }, access, twoStage ? (_) -> 2 : null);
     }
-    parts.close();
     ScrewdrivingExecution.stage(scene, staging);
     scene.missions = [{steps: mission.require()}];
     if (bowlFed || blowFed) {
@@ -368,12 +367,13 @@ class ScrewdrivingAssemblyPreview {
       parts.set(name, placed);
     }
     var faces:Array<materia.project.SceneContactRegistration.SceneContactFace>;
-    try faces = machinekit.welding.WeldProbeGeometry.of(parts,
-      ["work/plate", "fixtureLeft", "fixtureRight"]).contactFaces(scene.metresPerUnit) catch (error:Exception) {
+    {
+      defer {
         for (part in parts) part.close();
-        throw error;
       }
-    for (part in parts) part.close();
+      faces = machinekit.welding.WeldProbeGeometry.of(parts,
+        ["work/plate", "fixtureLeft", "fixtureRight"]).contactFaces(scene.metresPerUnit);
+    }
     var pose = state.worldPose(frame), scale = scene.metresPerUnit;
     var measurementError = 0.00001;
     return {

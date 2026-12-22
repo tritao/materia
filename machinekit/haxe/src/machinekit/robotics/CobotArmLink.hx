@@ -130,16 +130,11 @@ class CobotArmLink extends MachineComponent {
   /** Consume a solid in the service-cover frame. */
   public function atService(part:Part):Part {
     var m = AssemblyFrames.toRotationMatrix(serviceFrame);
-    try {
-      var out = part.placed(new Location(new Plane(new Vector(serviceFrame.x, serviceFrame.y, serviceFrame.z),
-        new Vector(m[0], m[3], m[6]),
-        new Vector(m[2], m[5], m[8]))));
-      part.close();
-      return out;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var out = part.placed(new Location(new Plane(new Vector(serviceFrame.x, serviceFrame.y, serviceFrame.z),
+      new Vector(m[0], m[3], m[6]),
+      new Vector(m[2], m[5], m[8]))));
+    return out;
   }
 
   function flattenTop(part:Part, y:Float):Part {
@@ -161,16 +156,11 @@ class CobotArmLink extends MachineComponent {
       {r: outputRadius - 0.5 - inset + slope * overlap, z: bridgeLength + 2 * overlap},
       {r: 0.0, z: bridgeLength + 2 * overlap}
     ]);
-    try {
-      var result = taper.placed(new Location(new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)),
-        Vector.Y(),
-        bridgeAxis)));
-      taper.close();
-      return flattenTop(result, faceY - inset);
-    } catch (error:Exception) {
-      taper.close();
-      throw error;
-    }
+    defer taper.close();
+    var result = taper.placed(new Location(new Plane(bridgeStart.subtract(bridgeAxis.scale(overlap)),
+      Vector.Y(),
+      bridgeAxis)));
+    return flattenTop(result, faceY - inset);
   }
 
   function endPieces(inset:Float):Array<Part> {
@@ -230,14 +220,9 @@ class CobotArmLink extends MachineComponent {
       x * (length / 2 - radius),
       y * (width / 2 - radius)));
     var plate = joined(parts);
-    try {
-      var placed = plate.translated(new Vector(0, 0, z));
-      plate.close();
-      return placed;
-    } catch (error:Exception) {
-      plate.close();
-      throw error;
-    }
+    defer plate.close();
+    var placed = plate.translated(new Vector(0, 0, z));
+    return placed;
   }
 
   /** Convex construction pieces cover every added feature before holes are cut. */
@@ -263,7 +248,10 @@ class CobotArmLink extends MachineComponent {
       0,
       p.x,
       p.y)));
-    try {
+    {
+      defer {
+        for (piece in pieces) piece.close();
+      }
       for (index in 0...pieces.length) {
         var mesh = pieces[index].shape.tessellate(0.03), vertices = mesh.vertices;
         // A world-axis DOP around a long oblique taper can fill tens of mm
@@ -290,11 +278,7 @@ class CobotArmLink extends MachineComponent {
         }
         hulls.push(hull);
       }
-    } catch (error:Exception) {
-      for (piece in pieces) piece.close();
-      throw error;
     }
-    for (piece in pieces) piece.close();
     return hulls;
   }
 

@@ -31,11 +31,10 @@ class HobberMadePart extends MachineComponent {
     }
     if (collision) {
       var parts = pieces();
-      try addFacet(ExtrusionCollision.pieces(parts)) catch (e:Exception) {
+      defer {
         for (p in parts) p.close();
-        throw e;
       }
-      for (p in parts) p.close();
+      addFacet(ExtrusionCollision.pieces(parts));
     }
   }
   override public function hasGeometry():Bool return true;

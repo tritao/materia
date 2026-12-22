@@ -96,30 +96,22 @@ class EditableMountingPlate {
 
   static function main():Int {
     var model = new EditableMountingPlate();
-    try {
-      model.resize(100, 60, 70, 40);
-      std.fs.Files.writeText("editable-mounting-plate.json", DocumentCodec.encode(model.document)).unwrap();
-      var finishShape = model.finish.currentShape();
-      if (finishShape == null) throw new ParametricError("mounting plate finish feature did not produce a shape");
-      finishShape.exportStep("editable-mounting-plate.step");
-      model.document.undo();
-      model.document.recompute();
-      model.document.redo();
-      model.document.recompute();
-      var loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
-      try {
-        var loadedShape = loaded.featureAt(loaded.featureCount() - 1).currentShape();
-        if (loadedShape == null) throw new ParametricError("reloaded mounting plate did not produce a shape");
-        loadedShape.exportStep("editable-mounting-plate-reloaded.step");
-        loaded.close();
-      } catch (error:Exception) {
-        loaded.close();
-        throw error;
-      }
-      model.close();
-    } catch (error:Exception) {
-      model.close();
-      throw error;
+    defer model.close();
+    model.resize(100, 60, 70, 40);
+    std.fs.Files.writeText("editable-mounting-plate.json", DocumentCodec.encode(model.document)).unwrap();
+    var finishShape = model.finish.currentShape();
+    if (finishShape == null) throw new ParametricError("mounting plate finish feature did not produce a shape");
+    finishShape.exportStep("editable-mounting-plate.step");
+    model.document.undo();
+    model.document.recompute();
+    model.document.redo();
+    model.document.recompute();
+    var loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
+    {
+      defer loaded.close();
+      var loadedShape = loaded.featureAt(loaded.featureCount() - 1).currentShape();
+      if (loadedShape == null) throw new ParametricError("reloaded mounting plate did not produce a shape");
+      loadedShape.exportStep("editable-mounting-plate-reloaded.step");
     }
     return 0;
   }

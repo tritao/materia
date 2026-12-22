@@ -427,21 +427,17 @@ class Stock implements std.Disposable {
     var pieces = components();
     var saved = snapshot();
     var copy = Stock.empty(lattice);
-    try {
-      var result:Array<{piece:StockPiece, mesh:StockMesh}> = [];
-      for (piece in pieces) {
-        copy.restore(saved);
-        copy.retainComponent(piece.id);
-        result.push({piece: piece, mesh: copy.contour(0, 0, copy.tilesX(), copy.tilesY(), coloring)});
-      }
+    defer {
       copy.dispose();
       saved.dispose();
-      return result;
-    } catch (error:Exception) {
-      copy.dispose();
-      saved.dispose();
-      throw error;
     }
+    var result:Array<{piece:StockPiece, mesh:StockMesh}> = [];
+    for (piece in pieces) {
+      copy.restore(saved);
+      copy.retainComponent(piece.id);
+      result.push({piece: piece, mesh: copy.contour(0, 0, copy.tilesX(), copy.tilesY(), coloring)});
+    }
+    return result;
   }
 
   function meshWith(flags:Int,
@@ -457,46 +453,41 @@ class Stock implements std.Disposable {
     var created = StockKitNative.sk_stock_mesh(owner.borrow(), tileX, tileY, tilesWide, tilesHigh, flags);
     check(created.status, "stock.mesh");
     var native = created.out_mesh;
-    try {
-      var handle = native.borrow();
-      switch deviation {
-        case ByDeviation(target, tolerance, onTarget, leftover, gouge):
-          check(StockKitNative.sk_mesh_color_by_deviation(handle,
-            target.owner.borrow(),
-            tolerance,
-            onTarget,
-            leftover,
-            gouge),
-            "mesh.colorByDeviation");
-        case _:
-      }
-      if (rayColors != null) check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
-        rayColors),
-        "mesh.colorByRay");
-      else if (palette != null) check(StockKitNative.sk_mesh_color_by_source(handle, palette, original, original),
-        "mesh.colorBySource");
-      var info = StockKitNative.sk_mesh_get_info(handle);
-      check(info.status, "mesh.info");
-      var positions = StockKitNative.sk_mesh_copy_positions(handle);
-      var normals = StockKitNative.sk_mesh_copy_normals(handle);
-      var indices = StockKitNative.sk_mesh_copy_indices(handle);
-      var colors = StockKitNative.sk_mesh_copy_colors(handle);
-      var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
-      for (status in [positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
-        "mesh.copy");
-      var result = new StockMesh(info.out_info.get_vertex_count(),
-        info.out_info.get_triangle_count(),
-        positions.output,
-        normals.output,
-        indices.output,
-        colors.output,
-        sources.output);
-      native.close();
-      return result;
-    } catch (error:Exception) {
-      native.close();
-      throw error;
+    defer native.close();
+    var handle = native.borrow();
+    switch deviation {
+      case ByDeviation(target, tolerance, onTarget, leftover, gouge):
+        check(StockKitNative.sk_mesh_color_by_deviation(handle,
+          target.owner.borrow(),
+          tolerance,
+          onTarget,
+          leftover,
+          gouge),
+          "mesh.colorByDeviation");
+      case _:
     }
+    if (rayColors != null) check(StockKitNative.sk_mesh_color_by_ray(handle, StockKitNativeConstants.SK_AXIS_Z,
+      rayColors),
+      "mesh.colorByRay");
+    else if (palette != null) check(StockKitNative.sk_mesh_color_by_source(handle, palette, original, original),
+      "mesh.colorBySource");
+    var info = StockKitNative.sk_mesh_get_info(handle);
+    check(info.status, "mesh.info");
+    var positions = StockKitNative.sk_mesh_copy_positions(handle);
+    var normals = StockKitNative.sk_mesh_copy_normals(handle);
+    var indices = StockKitNative.sk_mesh_copy_indices(handle);
+    var colors = StockKitNative.sk_mesh_copy_colors(handle);
+    var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
+    for (status in [positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
+      "mesh.copy");
+    var result = new StockMesh(info.out_info.get_vertex_count(),
+      info.out_info.get_triangle_count(),
+      positions.output,
+      normals.output,
+      indices.output,
+      colors.output,
+      sources.output);
+    return result;
   }
 
   /**
@@ -621,17 +612,12 @@ class Stock implements std.Disposable {
   public static function sweepMotion(tool:Tool,
       motion:CutMotion, axis:StockAxis, u:Float, v:Float):Array<StockInterval> {
     var cutting = new NativeTool(tool);
-    try {
-      var move = nativeMove(new CutMove(tool, motion, Cut, 0, new toolpathkit.path.Provenance(1, 1, 0)), 0);
-      var read = StockKitNative.sk_sweep_ray(cutting.borrow(), move, nativeAxis(axis), u, v);
-      check(read.status, "sweep");
-      var result = [for (native in read.out_intervals) interval(native)];
-      cutting.dispose();
-      return result;
-    } catch (error:Exception) {
-      cutting.dispose();
-      throw error;
-    }
+    defer cutting.dispose();
+    var move = nativeMove(new CutMove(tool, motion, Cut, 0, new toolpathkit.path.Provenance(1, 1, 0)), 0);
+    var read = StockKitNative.sk_sweep_ray(cutting.borrow(), move, nativeAxis(axis), u, v);
+    check(read.status, "sweep");
+    var result = [for (native in read.out_intervals) interval(native)];
+    return result;
   }
 
   function toolFor(tool:Tool):NativeTool {

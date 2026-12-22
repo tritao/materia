@@ -46,7 +46,11 @@ class HobberTrayClearanceStudy {
       exact = 0,
       verified:Map<String, Bool> = [];
     var conflicts:Array<Dynamic> = [];
-    try {
+    {
+      defer {
+        cache.close();
+        posed.close();
+      }
       var ranges = [for (t in machine.travel)[t.lower, t.upper]];
       for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in [-Math.PI / 12, 0.0, Math.PI / 12])
         {
@@ -69,12 +73,6 @@ class HobberTrayClearanceStudy {
         }
         samples++;
       }
-      cache.close();
-      posed.close();
-    } catch (error:Exception) {
-      cache.close();
-      posed.close();
-      throw error;
     }
     std.fs.Files.writeText(folder + "/studies/data/tray-clearance-screen.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

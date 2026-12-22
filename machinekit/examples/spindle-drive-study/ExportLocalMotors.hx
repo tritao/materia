@@ -5,19 +5,14 @@ import machinekit.motion.LeadshineServo;
 /** Export analysis inputs from executable MachineKit models, without a second motor table. */
 class ExportLocalMotors {
   static function bounds(part:Part):Dynamic {
-    try {
-      var box = part.shape.bounds(), lo = box.get_min(), hi = box.get_max();
-      var result = {
-        width_mm: hi.get_x() - lo.get_x(),
-        depth_mm: hi.get_y() - lo.get_y(),
-        height_mm: hi.get_z() - lo.get_z()
-      };
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var box = part.shape.bounds(), lo = box.get_min(), hi = box.get_max();
+    var result = {
+      width_mm: hi.get_x() - lo.get_x(),
+      depth_mm: hi.get_y() - lo.get_y(),
+      height_mm: hi.get_z() - lo.get_z()
+    };
+    return result;
   }
   public static function main():Void {
     var path = std.process.Environment.variable("LOCAL_MOTOR_CATALOG_OUTPUT");

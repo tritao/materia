@@ -44,7 +44,12 @@ class HobberFootChecks {
       raw.close();
       return p;
     }
-    try {
+    {
+      defer {
+        plateShape.close();
+        body.close();
+        cache.close();
+      }
       for (i in 0...feet.length) {
         var p = feet[i];
         var roof = box(MineralCastBed.FOOT_PLATE_WIDTH,
@@ -105,15 +110,7 @@ class HobberFootChecks {
           || m.id == "footNut" + i || m.id == "footLocknut" + i || m.id == "foot" + i).length == 4,
           "four separate physical components per foot");
       }
-    } catch (e:Exception) {
-      plateShape.close();
-      body.close();
-      cache.close();
-      throw e;
     }
-    plateShape.close();
-    body.close();
-    cache.close();
     var base = FlexsplineHobberBaseReport.measure(machine);
     check(base.feet != null && base.feet.worstReactionN != null,
       "gravity reactions are reported independently of beam support");

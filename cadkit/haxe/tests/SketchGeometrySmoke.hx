@@ -32,13 +32,8 @@ class SketchGeometrySmoke {
       .addConstraint(SketchConstraint.radius("bowl-radius", "bowl", 4));
     var solved = sketch.solve();
     var geometry = SketchGeometry.build(sketch, solved);
-    try {
-      check(geometry);
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
-    }
+    defer geometry.close();
+    check(geometry);
   }
 
   static function check(geometry:SketchGeometry):Void {

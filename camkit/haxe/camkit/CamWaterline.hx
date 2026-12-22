@@ -205,7 +205,8 @@ class CamWaterline {
     var fixtureShadow:Float->Null<PlanarRegion> = fixture == null ? (_ -> null) : shadows(fixture, top, levels,
       sampling, owned);
     var result:Array<CamLevel> = [], prior = top;
-    try {
+    {
+      defer close(owned);
       for (level in levels) {
         var section = PlanarRegion.section(stock, level + ABOVE);
         owned.push(section);
@@ -236,11 +237,7 @@ class CamWaterline {
         result.push({z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths});
         prior = level;
       }
-    } catch (error:Exception) {
-      close(owned);
-      throw error;
     }
-    close(owned);
     return result;
   }
 

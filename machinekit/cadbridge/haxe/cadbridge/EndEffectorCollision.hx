@@ -60,11 +60,10 @@ class EndEffectorCollision {
       var relative = AssemblyFrames.compose(inverse, pose);
       var part = member.component.geometry(Envelope);
       var mesh:cadkit.Mesh;
-      try mesh = part.shape.tessellateRelative() catch (error:Exception) {
-        part.close();
-        throw error;
+      {
+        defer part.close();
+        mesh = part.shape.tessellateRelative();
       }
-      part.close();
       var hull = ConvexHullVertices.enclosingFromMesh(mesh.vertices,
         mesh.vertexCount,
         0.1,

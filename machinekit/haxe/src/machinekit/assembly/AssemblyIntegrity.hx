@@ -698,14 +698,9 @@ class AssemblyIntegrity {
     for (push in PUSHES) {
       var moved = need(parts, child).translated(new Vector(push[0] * CONTACT_PROBE, push[1] * CONTACT_PROBE,
         push[2] * CONTACT_PROBE));
-      try {
-        var shared = PosedParts.commonVolume(moved, PosedParts.boxOf(moved), need(parts, parent), need(boxes, parent));
-        total += shared / Math.max(CONTACT_PROBE - gap, 1e-6);
-      } catch (error:Exception) {
-        moved.close();
-        throw error;
-      }
-      moved.close();
+      defer moved.close();
+      var shared = PosedParts.commonVolume(moved, PosedParts.boxOf(moved), need(parts, parent), need(boxes, parent));
+      total += shared / Math.max(CONTACT_PROBE - gap, 1e-6);
     }
     return total;
   }
@@ -807,26 +802,21 @@ class AssemblyIntegrity {
         var tool = PosedParts.moved(local, frame);
         local.close();
         var box = PosedParts.boxOf(tool);
-        try {
-          for (id => part in parts) {
-            if (reported.exists(volume.name + "|" + id)) continue;
-            if (volume.access && (group.get(id) != group.get(joint.clampedMember) || removable.exists(id)
-              || installedLater(id, joint))) continue;
-            var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
-            if (shared <= overlapLimit) continue;
-            reported.set(volume.name + "|" + id, true);
-            diagnostics.error(volume.code,
-              joint.id,
-              '${joint.id}: the ${joint.size} x ${Math.round(joint.length)} fastener\'s ${volume.name} '
-              + (volume.access
-              ? 'cannot be reached: $id stands in its ${Math.round(volume.to - volume.from)} mm access' : 'meets $id')
-              + ' (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
-          }
-        } catch (error:Exception) {
-          tool.close();
-          throw error;
+        defer tool.close();
+        for (id => part in parts) {
+          if (reported.exists(volume.name + "|" + id)) continue;
+          if (volume.access && (group.get(id) != group.get(joint.clampedMember) || removable.exists(id)
+            || installedLater(id, joint))) continue;
+          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
+          if (shared <= overlapLimit) continue;
+          reported.set(volume.name + "|" + id, true);
+          diagnostics.error(volume.code,
+            joint.id,
+            '${joint.id}: the ${joint.size} x ${Math.round(joint.length)} fastener\'s ${volume.name} '
+            + (volume.access
+            ? 'cannot be reached: $id stands in its ${Math.round(volume.to - volume.from)} mm access' : 'meets $id')
+            + ' (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
         }
-        tool.close();
       }
     }
   }
@@ -859,21 +849,16 @@ class AssemblyIntegrity {
         var tool = PosedParts.moved(local, frame);
         local.close();
         var box = PosedParts.boxOf(tool);
-        try {
-          for (id => part in parts) {
-            // The two parts the pin joins hold it in their own holes (a catalogue foot's is reamed at assembly and not modelled).
-            if (id == joint.memberA || id == joint.memberB) continue;
-            var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
-            if (shared <= overlapLimit) continue;
-            diagnostics.error(volume.code,
-              joint.id,
-              '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
-          }
-        } catch (error:Exception) {
-          tool.close();
-          throw error;
+        defer tool.close();
+        for (id => part in parts) {
+          // The two parts the pin joins hold it in their own holes (a catalogue foot's is reamed at assembly and not modelled).
+          if (id == joint.memberA || id == joint.memberB) continue;
+          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
+          if (shared <= overlapLimit) continue;
+          diagnostics.error(volume.code,
+            joint.id,
+            '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
         }
-        tool.close();
       }
     }
   }

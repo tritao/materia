@@ -17,14 +17,9 @@ import machinekit.structural.TSlotTable.TableTopMount;
 class TSlotTableParts {
   public static function threadBore(radius:Float, from:Float, to:Float, thread:ThreadSpec):Part {
     var raw = Solids.named(Part.cylinderSpan(radius, from, to), "bore");
-    try {
-      var result = new Part(Threads.attach(raw.shape, "bore:cyl.side", thread, AxisMinimum));
-      raw.close();
-      return result;
-    } catch (error:Exception) {
-      raw.close();
-      throw error;
-    }
+    defer raw.close();
+    var result = new Part(Threads.attach(raw.shape, "bore:cyl.side", thread, AxisMinimum));
+    return result;
   }
 }
 

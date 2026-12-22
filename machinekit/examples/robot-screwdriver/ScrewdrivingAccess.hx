@@ -251,21 +251,16 @@ class ScrewdrivingAccess implements ScrewAccess {
           if (target.held) {
             var payload = parts.posed(source[0],
               AssemblyFrames.compose(socket, AssemblyFrames.inverse(screw.driveFrame())));
-            try {
-              var box = PosedParts.boxOf(payload);
-              var others = obstacles.concat([for (id in moving)
-                if (bodyGroups[state.model.kinematics.model.bodyIndex(id)] != carrierGroup) id]);
-              for (id in others) if (!target.threaded || id != job.frame) {
-                var obstacle = parts.member(cell, state, "Screwdriving access", id);
-                var volume = PosedParts.commonVolume(payload, box, obstacle, PosedParts.boxOf(obstacle));
-                obstacle.close();
-                if (volume > 1e-3) throw '$label: held ${job.screw} hits $id ($volume mm³)';
-              }
-            } catch (error:Exception) {
-              payload.close();
-              throw error;
+            defer payload.close();
+            var box = PosedParts.boxOf(payload);
+            var others = obstacles.concat([for (id in moving)
+              if (bodyGroups[state.model.kinematics.model.bodyIndex(id)] != carrierGroup) id]);
+            for (id in others) if (!target.threaded || id != job.frame) {
+              var obstacle = parts.member(cell, state, "Screwdriving access", id);
+              var volume = PosedParts.commonVolume(payload, box, obstacle, PosedParts.boxOf(obstacle));
+              obstacle.close();
+              if (volume > 1e-3) throw '$label: held ${job.screw} hits $id ($volume mm³)';
             }
-            payload.close();
           }
           current = q;
           found = true;

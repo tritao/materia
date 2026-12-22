@@ -30,14 +30,9 @@ class CastingFillAnalysis {
 
   static function commonMeasure(a:Model, b:Model, volume:Bool):Float {
     var common = new Model(a.shape.common(b.shape));
-    try {
-      var result = volume ? common.shape.volume() : common.shape.area();
-      common.close();
-      return result;
-    } catch (error:Exception) {
-      common.close();
-      throw error;
-    }
+    defer common.close();
+    var result = volume ? common.shape.volume() : common.shape.area();
+    return result;
   }
 
   static function unique(values:Array<Float>):Array<Float> {
@@ -59,23 +54,18 @@ class CastingFillAnalysis {
     if (hi.get_x() < otherLo.get_x() || otherHi.get_x() < lo.get_x() || hi.get_y() < otherLo.get_y()
       || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) return 0;
     var scope = new cadkit.modeling.Scope();
-    try {
-      function faces(part:Model):Model {
-        var shapes:Array<cadkit.Shape> = [];
-        for (index in 0
-          ...part.shape.subshapeCount(CadKit.ShapeKind.Face))
-          shapes.push(scope.own(new Model(part.shape.subshape(CadKit.ShapeKind.Face,
-            index))).shape);
-        return scope.own(new Model(cadkit.Shape.compound(shapes)));
-      }
-      var left = faces(a), right = faces(b);
-      var common = scope.own(new Model(left.shape.common(right.shape))), area = common.shape.area();
-      scope.close();
-      return area;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    function faces(part:Model):Model {
+      var shapes:Array<cadkit.Shape> = [];
+      for (index in 0
+        ...part.shape.subshapeCount(CadKit.ShapeKind.Face))
+        shapes.push(scope.own(new Model(part.shape.subshape(CadKit.ShapeKind.Face,
+          index))).shape);
+      return scope.own(new Model(cadkit.Shape.compound(shapes)));
     }
+    var left = faces(a), right = faces(b);
+    var common = scope.own(new Model(left.shape.common(right.shape))), area = common.shape.area();
+    return area;
   }
 
   static function boundaryIds(part:Model, boundaries:Null<Array<NativeFillPart>>, sourceId:String):Array<String> {
@@ -171,196 +161,187 @@ class CastingFillAnalysis {
       && (!Math.isFinite(settings.maximumAirEscapeWidthMm) || settings.maximumAirEscapeWidthMm <= 0)
       || settings.extraLevels.length > 4096) throw "Invalid fill analysis inputs";
     var resources:Array<Model> = [], geometries:Array<CastingFillGeometry> = [];
-    try {
-      var geometry = new CastingFillGeometry(sourceId, source);
-      geometries.push(geometry);
-      var critical = geometry.criticalHeights(), floor = critical[0];
-      if (critical[critical.length - 1] > fillHeight + EPS) throw "Invalid fill geometry or insufficient fill height";
-      critical = unique(critical.concat([fillHeight]));
-      var open = own(resources, geometry.section(fillHeight));
-      var actualBlockers = blockers == null ? [] : blockers.copy();
-      if (blockers == null) {
-        var footprints = settings.fillObstructions.copy();
-        footprints.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
-        for (index in 0...footprints.length) {
-          var box = footprints[index];
-          actualBlockers.push({
-            id: "fill-blocker-" + index,
-            part: own(resources,
-              ToolingBlock.placedBox({x: box.x, y: box.y, z: fillHeight, width: box.width, depth: box.depth,
-              height: 1}))
-          });
-        }
-      }
-      actualBlockers.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      var blockerIds = new Map<String, Bool>();
-      for (blocker in actualBlockers) {
-        ToolingIds.validate(blocker.id);
-        if (blockerIds.exists(blocker.id)) throw "Duplicate fill blocker ID";
-        blockerIds.set(blocker.id, true);
-        var context = new CastingFillGeometry(blocker.id, blocker.part);
-        try {
-          var footprint = own(resources, context.projectedOpening(fillHeight));
-          open = own(resources, new Model(open.shape.cut(footprint.shape)));
-          context.close();
-        } catch (error:Exception) {
-          context.close();
-          throw error;
-        }
-      }
-      var openArea = open.shape.area();
-      if (openArea <= EPS) throw "Fill face has zero open area";
-      var pockets:Array<AirPocket> = [], trapped:Array<Part> = [];
-      for (height in critical) {
-        var components = geometry.airComponents(height), keys = new Map<String, Bool>();
-        for (part in components) own(resources, part);
-        for (part in components) {
-          var vented = commonMeasure(part, open, false) > EPS;
-          var known = false;
-          for (previous in trapped) if (commonMeasure(part, previous, true) > EPS) known = true;
-          if (vented || known) {
-            resources.remove(part);
-            part.close();
-            continue;
-          }
-          // Only newly trapped pockets need a persistent identity. Vented and
-          // previously recorded regions are proven by exact geometry above.
-          var key = CastingFillGeometry.componentKey(part);
-          if (keys.exists(key)) throw "Ambiguous exact fill components: " + sourceId;
-          keys.set(key, true);
-          var ceiling = new CastingFillGeometry(sourceId, part);
-          geometries.push(ceiling);
-          var point = ceiling.highestPoint(), ids = boundaryIds(part, boundaries, sourceId);
-          pockets.push({
-            id: "air-" + ToolingCodec.digest({heightMm: height,
-              componentKey: key}).substr(0,
-              16),
-            sealedAtMm: height,
-            volumeMm3: part.volume(),
-            geometry: CadAirAbove(height, key),
-            sourceIds: ids,
-            proposedVentPoint: {x: point.x, y: point.y, z: point.z}
-          });
-          trapped.push(part);
-        }
-      }
-      pockets.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      var fluid = own(resources, source.subtractAll(trapped));
-      var fluidGeometry = new CastingFillGeometry(sourceId, fluid);
-      geometries.push(fluidGeometry);
-      var actualCores = coreParts == null ? [] : coreParts.copy();
-      if (coreParts == null) for (core in settings.cores) {
-        actualCores.push({id: core.id,
-          part: own(resources, machinekit.structural.CastingRegionCad.part(core.geometry))});
-      }
-      actualCores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      var coreGeometries:Array<{id:String, geometry:CastingFillGeometry}> = [];
-      var outputs = critical.copy(), coreIds = new Map<String, Bool>();
-      for (core in actualCores) {
-        ToolingIds.validate(core.id);
-        if (coreIds.exists(core.id)) throw "Duplicate fill core ID";
-        coreIds.set(core.id, true);
-        var context = new CastingFillGeometry(core.id, core.part);
-        geometries.push(context);
-        outputs = outputs.concat(context.criticalHeights());
-        coreGeometries.push({id: core.id, geometry: context});
-      }
-      for (height in settings.extraLevels) {
-        if (!Math.isFinite(height)
-          || height < floor - EPS || height > fillHeight + EPS) throw "Invalid extra fill height";
-        outputs.push(height);
-      }
-      var panels = settings.panels.copy();
-      panels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-      var levels:Array<FillLevel> = [];
-      for (height in unique(outputs)) if (height >= floor - EPS && height <= fillHeight + EPS) {
-        var below = fluidGeometry.below(height), volume = below.volume();
-        below.close();
-        var cores = [];
-        for (core in coreGeometries) {
-          var submerged = core.geometry.below(height), displaced = submerged.volume();
-          submerged.close();
-          cores.push({
-            id: core.id,
-            submergedVolumeMm3: displaced,
-            grossUpliftN: displaced * settings.densityKgM3 * settings.gravityMps2 * 1e-9
-          });
-        }
-        levels.push({
-          heightMm: height,
-          mixVolumeMm3: volume,
-          mixMassKg: volume * settings.densityKgM3 * 1e-9,
-          timeSeconds: settings.pourRateMm3PerSecond == null ? null : volume / settings.pourRateMm3PerSecond,
-          maximumHeadPa: Math.max(0,
-            height - floor) * settings.densityKgM3 * settings.gravityMps2 * 0.001,
-          panelHeads: [for (panel in panels) {
-            id: panel.id,
-            headPa: Math.max(0, height - panel.bottomMm) * settings.densityKgM3 * settings.gravityMps2 * 0.001
-          }],
-          cores: cores
+    defer {
+      for (context in geometries) context.close();
+      for (resource in resources) resource.close();
+    }
+    var geometry = new CastingFillGeometry(sourceId, source);
+    geometries.push(geometry);
+    var critical = geometry.criticalHeights(), floor = critical[0];
+    if (critical[critical.length - 1] > fillHeight + EPS) throw "Invalid fill geometry or insufficient fill height";
+    critical = unique(critical.concat([fillHeight]));
+    var open = own(resources, geometry.section(fillHeight));
+    var actualBlockers = blockers == null ? [] : blockers.copy();
+    if (blockers == null) {
+      var footprints = settings.fillObstructions.copy();
+      footprints.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+      for (index in 0...footprints.length) {
+        var box = footprints[index];
+        actualBlockers.push({
+          id: "fill-blocker-" + index,
+          part: own(resources,
+            ToolingBlock.placedBox({x: box.x, y: box.y, z: fillHeight, width: box.width, depth: box.depth,
+            height: 1}))
         });
       }
-      var checks:Array<ToolingValidation> = [FillAnalysis.check("process.fill.geometry",
-        [sourceId],
-        Pass,
-        "Exact BREP sections and connected solids at critical levels; no box approximation.",
-        [settings.sourceFingerprint])];
-      if (pockets.length == 0) checks.push(FillAnalysis.check("process.fill.connected-air",
-        [sourceId],
-        Pass,
-        "Every air component reaches the open fill plane at every critical height.",
-        [settings.sourceFingerprint]));
-      for (pocket in pockets) checks.push(FillAnalysis.check("process.fill.trap." + pocket.id,
-        pocket.sourceIds,
-        Fail,
-        "Air pocket closes at Z=" + pocket.sealedAtMm + " mm; limiting trapped volume=" + pocket.volumeMm3 + " mm3.",
-        [settings.sourceFingerprint]));
-      if (settings.maximumAirEscapeWidthMm == null) checks.push(FillAnalysis.check("process.fill.air-escape-width",
-        [sourceId],
-        Pending,
-        "No recipe air-escape-width limit declared.",
-        []));
-      else {
-        var widthLimit:Float = cast settings.maximumAirEscapeWidthMm;
-        try {
-          var ceilings = geometry.ceilingWidths(open), offending:Array<String> = [];
-          for (ceiling in ceilings) own(resources, ceiling.face);
-          for (ceiling in ceilings) if (ceiling.widthMm > widthLimit + 1e-6) {
-            var ids = boundaryIds(ceiling.face, boundaries, sourceId);
-            for (id in ids) if (offending.indexOf(id) < 0) offending.push(id);
-          }
-          std.Comparison.sort(offending);
-          checks.push(FillAnalysis.check("process.fill.air-escape-width",
-            offending.length == 0 ? [sourceId] : offending,
-            offending.length == 0 ? Pass : Fail,
-            "Conservative projected ceiling widths compared with the declared limit after same-domain face merging; non-axial curved patches use their full projection.",
-            [settings.processFingerprint]));
-        } catch (error:Exception) {
-          var message = '$error';
-          if (!message.startsWith("Unsupported fill ceiling surface:")) throw error;
-          checks.push(FillAnalysis.check("process.fill.air-escape-width", [sourceId], Unsupported, message, []));
-        }
-      }
-      var report:FillReport = {
-        sourceFingerprint: settings.sourceFingerprint,
-        processFingerprint: settings.processFingerprint,
-        model: Brep,
-        criticalHeightsMm: critical,
-        totalMixVolumeMm3: fluid.volume(),
-        geometricResinVolumeMm3: source.volume(),
-        openFillAreaMm2: openArea,
-        openFillGeometry: CadOpening(fillHeight, [for (blocker in actualBlockers) blocker.id]),
-        levels: levels,
-        trappedPockets: pockets,
-        validation: checks
-      };
-      for (context in geometries) context.close();
-      for (resource in resources) resource.close();
-      return report;
-    } catch (error:Exception) {
-      for (context in geometries) context.close();
-      for (resource in resources) resource.close();
-      throw error;
     }
+    actualBlockers.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    var blockerIds = new Map<String, Bool>();
+    for (blocker in actualBlockers) {
+      ToolingIds.validate(blocker.id);
+      if (blockerIds.exists(blocker.id)) throw "Duplicate fill blocker ID";
+      blockerIds.set(blocker.id, true);
+      var context = new CastingFillGeometry(blocker.id, blocker.part);
+      defer context.close();
+      var footprint = own(resources, context.projectedOpening(fillHeight));
+      open = own(resources, new Model(open.shape.cut(footprint.shape)));
+    }
+    var openArea = open.shape.area();
+    if (openArea <= EPS) throw "Fill face has zero open area";
+    var pockets:Array<AirPocket> = [], trapped:Array<Part> = [];
+    for (height in critical) {
+      var components = geometry.airComponents(height), keys = new Map<String, Bool>();
+      for (part in components) own(resources, part);
+      for (part in components) {
+        var vented = commonMeasure(part, open, false) > EPS;
+        var known = false;
+        for (previous in trapped) if (commonMeasure(part, previous, true) > EPS) known = true;
+        if (vented || known) {
+          resources.remove(part);
+          part.close();
+          continue;
+        }
+        // Only newly trapped pockets need a persistent identity. Vented and
+        // previously recorded regions are proven by exact geometry above.
+        var key = CastingFillGeometry.componentKey(part);
+        if (keys.exists(key)) throw "Ambiguous exact fill components: " + sourceId;
+        keys.set(key, true);
+        var ceiling = new CastingFillGeometry(sourceId, part);
+        geometries.push(ceiling);
+        var point = ceiling.highestPoint(), ids = boundaryIds(part, boundaries, sourceId);
+        pockets.push({
+          id: "air-" + ToolingCodec.digest({heightMm: height,
+            componentKey: key}).substr(0,
+            16),
+          sealedAtMm: height,
+          volumeMm3: part.volume(),
+          geometry: CadAirAbove(height, key),
+          sourceIds: ids,
+          proposedVentPoint: {x: point.x, y: point.y, z: point.z}
+        });
+        trapped.push(part);
+      }
+    }
+    pockets.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    var fluid = own(resources, source.subtractAll(trapped));
+    var fluidGeometry = new CastingFillGeometry(sourceId, fluid);
+    geometries.push(fluidGeometry);
+    var actualCores = coreParts == null ? [] : coreParts.copy();
+    if (coreParts == null) for (core in settings.cores) {
+      actualCores.push({id: core.id,
+        part: own(resources, machinekit.structural.CastingRegionCad.part(core.geometry))});
+    }
+    actualCores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    var coreGeometries:Array<{id:String, geometry:CastingFillGeometry}> = [];
+    var outputs = critical.copy(), coreIds = new Map<String, Bool>();
+    for (core in actualCores) {
+      ToolingIds.validate(core.id);
+      if (coreIds.exists(core.id)) throw "Duplicate fill core ID";
+      coreIds.set(core.id, true);
+      var context = new CastingFillGeometry(core.id, core.part);
+      geometries.push(context);
+      outputs = outputs.concat(context.criticalHeights());
+      coreGeometries.push({id: core.id, geometry: context});
+    }
+    for (height in settings.extraLevels) {
+      if (!Math.isFinite(height)
+        || height < floor - EPS || height > fillHeight + EPS) throw "Invalid extra fill height";
+      outputs.push(height);
+    }
+    var panels = settings.panels.copy();
+    panels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    var levels:Array<FillLevel> = [];
+    for (height in unique(outputs)) if (height >= floor - EPS && height <= fillHeight + EPS) {
+      var below = fluidGeometry.below(height), volume = below.volume();
+      below.close();
+      var cores = [];
+      for (core in coreGeometries) {
+        var submerged = core.geometry.below(height), displaced = submerged.volume();
+        submerged.close();
+        cores.push({
+          id: core.id,
+          submergedVolumeMm3: displaced,
+          grossUpliftN: displaced * settings.densityKgM3 * settings.gravityMps2 * 1e-9
+        });
+      }
+      levels.push({
+        heightMm: height,
+        mixVolumeMm3: volume,
+        mixMassKg: volume * settings.densityKgM3 * 1e-9,
+        timeSeconds: settings.pourRateMm3PerSecond == null ? null : volume / settings.pourRateMm3PerSecond,
+        maximumHeadPa: Math.max(0,
+          height - floor) * settings.densityKgM3 * settings.gravityMps2 * 0.001,
+        panelHeads: [for (panel in panels) {
+          id: panel.id,
+          headPa: Math.max(0, height - panel.bottomMm) * settings.densityKgM3 * settings.gravityMps2 * 0.001
+        }],
+        cores: cores
+      });
+    }
+    var checks:Array<ToolingValidation> = [FillAnalysis.check("process.fill.geometry",
+      [sourceId],
+      Pass,
+      "Exact BREP sections and connected solids at critical levels; no box approximation.",
+      [settings.sourceFingerprint])];
+    if (pockets.length == 0) checks.push(FillAnalysis.check("process.fill.connected-air",
+      [sourceId],
+      Pass,
+      "Every air component reaches the open fill plane at every critical height.",
+      [settings.sourceFingerprint]));
+    for (pocket in pockets) checks.push(FillAnalysis.check("process.fill.trap." + pocket.id,
+      pocket.sourceIds,
+      Fail,
+      "Air pocket closes at Z=" + pocket.sealedAtMm + " mm; limiting trapped volume=" + pocket.volumeMm3 + " mm3.",
+      [settings.sourceFingerprint]));
+    if (settings.maximumAirEscapeWidthMm == null) checks.push(FillAnalysis.check("process.fill.air-escape-width",
+      [sourceId],
+      Pending,
+      "No recipe air-escape-width limit declared.",
+      []));
+    else {
+      var widthLimit:Float = cast settings.maximumAirEscapeWidthMm;
+      try {
+        var ceilings = geometry.ceilingWidths(open), offending:Array<String> = [];
+        for (ceiling in ceilings) own(resources, ceiling.face);
+        for (ceiling in ceilings) if (ceiling.widthMm > widthLimit + 1e-6) {
+          var ids = boundaryIds(ceiling.face, boundaries, sourceId);
+          for (id in ids) if (offending.indexOf(id) < 0) offending.push(id);
+        }
+        std.Comparison.sort(offending);
+        checks.push(FillAnalysis.check("process.fill.air-escape-width",
+          offending.length == 0 ? [sourceId] : offending,
+          offending.length == 0 ? Pass : Fail,
+          "Conservative projected ceiling widths compared with the declared limit after same-domain face merging; non-axial curved patches use their full projection.",
+          [settings.processFingerprint]));
+      } catch (error:Exception) {
+        var message = '$error';
+        if (!message.startsWith("Unsupported fill ceiling surface:")) throw error;
+        checks.push(FillAnalysis.check("process.fill.air-escape-width", [sourceId], Unsupported, message, []));
+      }
+    }
+    var report:FillReport = {
+      sourceFingerprint: settings.sourceFingerprint,
+      processFingerprint: settings.processFingerprint,
+      model: Brep,
+      criticalHeightsMm: critical,
+      totalMixVolumeMm3: fluid.volume(),
+      geometricResinVolumeMm3: source.volume(),
+      openFillAreaMm2: openArea,
+      openFillGeometry: CadOpening(fillHeight, [for (blocker in actualBlockers) blocker.id]),
+      levels: levels,
+      trappedPockets: pockets,
+      validation: checks
+    };
+    return report;
   }
 }

@@ -238,7 +238,10 @@ class InsertStageTests {
     check(rawSchedule,
       "raw manufacturing drawing gives the extended machining entry and depth, not only service dimensions");
     var owned:Array<Part> = [];
-    try {
+    {
+      defer {
+        for (part in owned) part.close();
+      }
       var rawStock = unfinished.geometry();
       owned.push(rawStock);
       var finishedSteel = finished.geometry();
@@ -292,11 +295,7 @@ class InsertStageTests {
       near(postRaw.volume(), postWitness.volume(), "future bore is solid steel during casting at its actual location");
       near(postService.volume(), 0, "future bore exists after drilling in service");
       near(preRaw.volume(), 0, "declared pre-cast bore already exists at its own location");
-    } catch (error:Exception) {
-      for (part in owned) part.close();
-      throw error;
     }
-    for (part in owned) part.close();
     var foundation = new machinekit.structural.MineralFoundation(new ComponentValues().setNumber("width",
       100).setNumber("depth", 80).setNumber("height", 100),
       [{

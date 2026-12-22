@@ -154,7 +154,8 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     var path = driven(new PosePath("work", [line(0, 0, 0.1, 0), line(0.1, 0, 0.1, 0.1)]));
     var sections = ProgramCompiler.timingSections(path);
     var compiled = compiler().compile(program(path), START, Int64.ofInt(1));
-    try {
+    {
+      defer compiled.dispose();
       var plans = compiled.blocks[0].plans;
       check(plans.length == 2, "a geometric corner remains two stopped process sections");
       var origin = START[4];
@@ -181,11 +182,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
           1e-9);
       }
       near(origin, 202, "both sections preserve total feed despite large authored process increments", 1e-9);
-    } catch (error:Exception) {
-      compiled.dispose();
-      throw error;
     }
-    compiled.dispose();
     fails(() -> compiler(null, true, 50).compile(program(path), START, Int64.ofInt(2)), "joint limit 4");
     fails(() -> compiler().compile(program(driven(new PosePath("work", [line(0, 0, 0.1, 0)]), 5)), START,
       Int64.ofInt(3)),
@@ -200,7 +197,8 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
     var planner = new ProcessGeometryPlanner(new PlanarSolver());
     var path = driven(new PosePath("work", [line(0.02, 0, 0.12, 0)]));
     var compiled = compiler(planner, false).compile(program(path), START, Int64.ofInt(10));
-    try {
+    {
+      defer compiled.dispose();
       var plans = compiled.blocks[0].plans;
       check(plans.length == 3, "free path entry and retreat remain separate from deposition");
       check(planner.checkedUpdatedCurve, "clearance checks updated process columns with the old proof invalidated");
@@ -212,11 +210,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
         0,
         "retreat still reaches its geometric target",
         1e-9);
-    } catch (error:Exception) {
-      compiled.dispose();
-      throw error;
     }
-    compiled.dispose();
     var blocked = new ProcessGeometryPlanner(new PlanarSolver(), true);
     fails(() -> compiler(blocked, false).compile(program(path), START, Int64.ofInt(11)), "Updated process motion hits");
   }

@@ -121,14 +121,9 @@ class SimulationHarness implements std.Disposable {
   /** Reads an environment body's latest physics pose. */
   public function objectPose(object:SimObject):{position:Array<Float>, rotation:Array<Float>} {
     var frame = space.session.capture();
-    try {
-      var pose = frame.objectPose(object);
-      frame.dispose();
-      return {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
-    } catch (error:Exception) {
-      frame.dispose();
-      throw error;
-    }
+    defer frame.dispose();
+    var pose = frame.objectPose(object);
+    return {position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]};
   }
 
   public function dispose():Void {

@@ -285,110 +285,102 @@ class InsertAnchorTests {
     check(restored.billOfMaterials().quantity(anchors[0].screw.partNumber) == 2,
       "source assembly round trip preserves actual anchor hardware");
     var owned:Array<cadkit.modeling.Part> = [];
-    try {
-      var mold:materia.tooling.casting.CastingMoldPlan = cast assessment.plan;
-      var resin = machinekit.tooling.CastingMoldCad.source(mold);
-      owned.push(resin);
-      check(Math.abs(materia.tooling.casting.CastHandling.resinVolume(mold.document) - resin.volume()) < 1e-6,
-        "effort resin volume subtracts real exposed anchors from the shared source cavities");
-      var effort = materia.tooling.export.ToolingFabrication.effort(mold, FabricationTests.spec());
-      check(Math.abs(effort.mixMassKg - resin.volume() * mold.document.recipe.mixDensityKgM3 * 1e-9) < 1e-6,
-        "anchored orientation mix mass agrees with actual foundation CAD");
-      var reconstructed = machinekit.tooling.CastingMoldCad.reconstructed(mold);
-      owned.push(reconstructed);
-      var missing = resin.subtract(reconstructed);
-      owned.push(missing);
-      var added = reconstructed.subtract(resin);
-      owned.push(added);
-      check(missing.volume() + added.volume() < 1e-6, "panel reconstruction includes exact anchor occupancy");
-      var metal = machinekit.tooling.CastingMoldCad.steel(mold, "seat");
-      owned.push(metal);
-      var nominalMass = (resin.volume()
-        * mold.document.recipe.mixDensityKgM3 + metal.volume() * mold.document.recipe.steelDensityKgM3) * 1e-9;
-      check(Math.abs(nominalMass - mold.handling.castingMassKg) < 1e-6,
-        "source anchor moments agree with exact nominal metal/resin mass");
-      var composite = foundation.asCastCompositeGeometry();
-      owned.push(composite);
-      var backing = machinekit.tooling.ToolingBlock.placedBox({
-        x: -30.0,
-        y: -25.0,
-        z: 30.0,
-        width: 60.0,
-        depth: 50.0,
-        height: 30.0
-      });
-      owned.push(backing);
-      var nominalResin = foundation.body.asCastGeometry();
-      owned.push(nominalResin);
-      var resinGap = backing.subtract(nominalResin), compositeGap = backing.subtract(composite);
-      owned.push(resinGap);
-      owned.push(compositeGap);
-      check(resinGap.volume() > 100 && compositeGap.volume() < 1e-6,
-        "Permanent steel anchors fill their real backing occupancy; they are not air voids or extra resin");
-      var cut = materia.casting.CastingPatterns.box("test-void",
-        materia.casting.CastingFeature.CastingFeatureKind.Lightening,
-        [materia.casting.CastingPatterns.face("body.z-min")],
-        20,
-        20,
-        20,
-        45,
-        0,
-        0);
-      var hollow = new machinekit.structural.MineralFoundation(new machinekit.component.ComponentValues()
-        .setNumber("width", 120).setNumber("depth", 100).setNumber("height",
-        80).setToken("features",
-        materia.casting.CastingPatterns.encode([cut])),
-        foundation.insertLocations());
-      var hollowComposite = hollow.asCastCompositeGeometry();
-      owned.push(hollowComposite);
-      var probe = machinekit.tooling.ToolingBlock.placedBox({
-        x: 40.0,
-        y: -5.0,
-        z: 0.0,
-        width: 10.0,
-        depth: 10.0,
-        height: 10.0
-      });
-      owned.push(probe);
-      var realGap = probe.subtract(hollowComposite);
-      owned.push(realGap);
-      check(Math.abs(realGap.volume() - 1000) < 1e-6, "Composite backing checks still expose genuine source cavities");
-      var actual = foundation.body.geometry();
-      owned.push(actual);
-      var baseline =
-        new machinekit.structural.MineralCasting(foundation.body.values().copy().setToken("embeddedAnchors",
-        "[]")).geometry();
-      owned.push(baseline);
-      check(baseline.volume() - actual.volume() > 100,
-        "embedded hardware removes real resin volume beyond the insert recess");
-      var detached = machinekit.tooling.ToolingSourceCasting.fromInput(input).geometry();
-      owned.push(detached);
-      var a = actual.subtractAll([detached]);
-      owned.push(a);
-      var b = detached.subtractAll([actual]);
-      owned.push(b);
-      check(a.volume() + b.volume() < 1e-6,
-        "detached source resin matches foundation CAD by symmetric difference with real anchor voids");
-      var cache = new machinekit.assembly.PosedParts();
-      try {
-        for (hardware in InsertAnchorGeometry.components(spec)) {
-          var part = cache.posed(hardware.part, F.compose(F.translation(0, 0, 60), hardware.pose));
-          owned.push(part);
-          part.shape.setThreadedFaces([]);
-          var common = new cadkit.modeling.Part(actual.shape.common(part.shape));
-          owned.push(common);
-          check(common.volume() < 1e-6, "casting resin excludes actual " + hardware.kind + " hardware");
-        }
-      } catch (error:Exception) {
-        cache.close();
-        throw error;
-      }
-      cache.close();
-    } catch (error:Exception) {
+    defer {
       for (part in owned) part.close();
-      throw error;
     }
-    for (part in owned) part.close();
+    var mold:materia.tooling.casting.CastingMoldPlan = cast assessment.plan;
+    var resin = machinekit.tooling.CastingMoldCad.source(mold);
+    owned.push(resin);
+    check(Math.abs(materia.tooling.casting.CastHandling.resinVolume(mold.document) - resin.volume()) < 1e-6,
+      "effort resin volume subtracts real exposed anchors from the shared source cavities");
+    var effort = materia.tooling.export.ToolingFabrication.effort(mold, FabricationTests.spec());
+    check(Math.abs(effort.mixMassKg - resin.volume() * mold.document.recipe.mixDensityKgM3 * 1e-9) < 1e-6,
+      "anchored orientation mix mass agrees with actual foundation CAD");
+    var reconstructed = machinekit.tooling.CastingMoldCad.reconstructed(mold);
+    owned.push(reconstructed);
+    var missing = resin.subtract(reconstructed);
+    owned.push(missing);
+    var added = reconstructed.subtract(resin);
+    owned.push(added);
+    check(missing.volume() + added.volume() < 1e-6, "panel reconstruction includes exact anchor occupancy");
+    var metal = machinekit.tooling.CastingMoldCad.steel(mold, "seat");
+    owned.push(metal);
+    var nominalMass = (resin.volume()
+      * mold.document.recipe.mixDensityKgM3 + metal.volume() * mold.document.recipe.steelDensityKgM3) * 1e-9;
+    check(Math.abs(nominalMass - mold.handling.castingMassKg) < 1e-6,
+      "source anchor moments agree with exact nominal metal/resin mass");
+    var composite = foundation.asCastCompositeGeometry();
+    owned.push(composite);
+    var backing = machinekit.tooling.ToolingBlock.placedBox({
+      x: -30.0,
+      y: -25.0,
+      z: 30.0,
+      width: 60.0,
+      depth: 50.0,
+      height: 30.0
+    });
+    owned.push(backing);
+    var nominalResin = foundation.body.asCastGeometry();
+    owned.push(nominalResin);
+    var resinGap = backing.subtract(nominalResin), compositeGap = backing.subtract(composite);
+    owned.push(resinGap);
+    owned.push(compositeGap);
+    check(resinGap.volume() > 100 && compositeGap.volume() < 1e-6,
+      "Permanent steel anchors fill their real backing occupancy; they are not air voids or extra resin");
+    var cut = materia.casting.CastingPatterns.box("test-void",
+      materia.casting.CastingFeature.CastingFeatureKind.Lightening,
+      [materia.casting.CastingPatterns.face("body.z-min")],
+      20,
+      20,
+      20,
+      45,
+      0,
+      0);
+    var hollow = new machinekit.structural.MineralFoundation(new machinekit.component.ComponentValues()
+      .setNumber("width", 120).setNumber("depth", 100).setNumber("height",
+      80).setToken("features",
+      materia.casting.CastingPatterns.encode([cut])),
+      foundation.insertLocations());
+    var hollowComposite = hollow.asCastCompositeGeometry();
+    owned.push(hollowComposite);
+    var probe = machinekit.tooling.ToolingBlock.placedBox({
+      x: 40.0,
+      y: -5.0,
+      z: 0.0,
+      width: 10.0,
+      depth: 10.0,
+      height: 10.0
+    });
+    owned.push(probe);
+    var realGap = probe.subtract(hollowComposite);
+    owned.push(realGap);
+    check(Math.abs(realGap.volume() - 1000) < 1e-6, "Composite backing checks still expose genuine source cavities");
+    var actual = foundation.body.geometry();
+    owned.push(actual);
+    var baseline =
+      new machinekit.structural.MineralCasting(foundation.body.values().copy().setToken("embeddedAnchors",
+      "[]")).geometry();
+    owned.push(baseline);
+    check(baseline.volume() - actual.volume() > 100,
+      "embedded hardware removes real resin volume beyond the insert recess");
+    var detached = machinekit.tooling.ToolingSourceCasting.fromInput(input).geometry();
+    owned.push(detached);
+    var a = actual.subtractAll([detached]);
+    owned.push(a);
+    var b = detached.subtractAll([actual]);
+    owned.push(b);
+    check(a.volume() + b.volume() < 1e-6,
+      "detached source resin matches foundation CAD by symmetric difference with real anchor voids");
+    var cache = new machinekit.assembly.PosedParts();
+    defer cache.close();
+    for (hardware in InsertAnchorGeometry.components(spec)) {
+      var part = cache.posed(hardware.part, F.compose(F.translation(0, 0, 60), hardware.pose));
+      owned.push(part);
+      part.shape.setThreadedFaces([]);
+      var common = new cadkit.modeling.Part(actual.shape.common(part.shape));
+      owned.push(common);
+      check(common.volume() < 1e-6, "casting resin excludes actual " + hardware.kind + " hardware");
+    }
   }
 
   static function sourcePattern():Void {
@@ -549,23 +541,20 @@ class InsertAnchorTests {
       owned.push(part);
       return part;
     }
-    try {
-      var body = keep(cadkit.modeling.Part.box(400, 400, 400));
-      var cylinder = keep(cadkit.modeling.Part.cylinderSpan(10, 0, 400));
-      var cut = keep(machinekit.assembly.PosedParts.moved(cylinder, F.translation(150, 150, 0)));
-      var drilled = keep(body.subtract(cut));
-      check(drilled.volume() < body.volume() - 100000, "control casting contains a real remote cylindrical opening");
-      var pose = F.translation(0, 0, 380);
-      var plain = InsertAnchorGeometry.derive("plain-window", source, rule, Casting(body, pose, null), 0);
-      var curved = InsertAnchorGeometry.derive("curved-window", source, rule, Casting(drilled, pose, null), 0);
-      check(materia.tooling.ToolingCodec.canonical(C.record(plain.insertSpec().anchorage))
-        == materia.tooling.ToolingCodec.canonical(C.record(curved.insertSpec().anchorage)),
-        "a remote curved boundary leaves the exact selected anchor pattern unchanged");
-    } catch (error:Exception) {
+    defer {
       for (part in owned) part.close();
-      throw error;
     }
-    for (part in owned) part.close();
+    var body = keep(cadkit.modeling.Part.box(400, 400, 400));
+    var cylinder = keep(cadkit.modeling.Part.cylinderSpan(10, 0, 400));
+    var cut = keep(machinekit.assembly.PosedParts.moved(cylinder, F.translation(150, 150, 0)));
+    var drilled = keep(body.subtract(cut));
+    check(drilled.volume() < body.volume() - 100000, "control casting contains a real remote cylindrical opening");
+    var pose = F.translation(0, 0, 380);
+    var plain = InsertAnchorGeometry.derive("plain-window", source, rule, Casting(body, pose, null), 0);
+    var curved = InsertAnchorGeometry.derive("curved-window", source, rule, Casting(drilled, pose, null), 0);
+    check(materia.tooling.ToolingCodec.canonical(C.record(plain.insertSpec().anchorage))
+      == materia.tooling.ToolingCodec.canonical(C.record(curved.insertSpec().anchorage)),
+      "a remote curved boundary leaves the exact selected anchor pattern unchanged");
   }
 
   static function commonCastingThread():Void {
@@ -650,12 +639,11 @@ class InsertAnchorTests {
     rejects(() -> InsertAnchorGeometry.components(copy), "Anchor hardware differs from selected standard components");
     var parts = InsertAnchorGeometry.components(spec);
     var screwGeometry = parts[0].part.geometry();
-    try check(screwGeometry.shape.threadedFaces().length == 1,
-      "real anchor component retains its external thread metadata") catch (error:Exception) {
-      screwGeometry.close();
-      throw error;
+    {
+      defer screwGeometry.close();
+      check(screwGeometry.shape.threadedFaces().length == 1,
+        "real anchor component retains its external thread metadata");
     }
-    screwGeometry.close();
     check(parts.length == 2, "two real flange bolts, with no separate washer");
     check(parts.filter(p -> (p.part is machinekit.standard.HexFlangeBolt)).length == 2,
       "anchors use standard BOM components");

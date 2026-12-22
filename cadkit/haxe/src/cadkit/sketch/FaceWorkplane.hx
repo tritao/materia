@@ -19,14 +19,9 @@ class FaceWorkplane {
     if (!Math.isFinite(offset)) throw new ParametricError("attached sketch offset must be finite");
     var matches = selection.resolve(shape);
     var face = matches[0];
-    try {
-      var result = fromFace(face, xDirection, offset, flip);
-      face.close();
-      return result;
-    } catch (error:Exception) {
-      face.close();
-      throw error;
-    }
+    defer face.close();
+    var result = fromFace(face, xDirection, offset, flip);
+    return result;
   }
 
   /** Derive a workplane from one already-resolved face without taking its ownership. */

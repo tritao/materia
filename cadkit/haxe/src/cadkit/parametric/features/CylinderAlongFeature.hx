@@ -53,14 +53,9 @@ class CylinderAlongFeature extends Feature {
     if (!(radius.value > 0 && length > 0))
       throw new ParametricError('cylinder needs a positive radius and to > from: r ${radius.value}, $length');
     var cylinder = Shape.cylinder(radius.value, length);
-    try {
-      var start = origin.add(axis.scale(from.value));
-      var placed = new Location(new Plane(start, crossAxis(), axis)).apply(cylinder);
-      cylinder.close();
-      return EvaluationResult.fromShape(placed);
-    } catch (error:Exception) {
-      cylinder.close();
-      throw error;
-    }
+    defer cylinder.close();
+    var start = origin.add(axis.scale(from.value));
+    var placed = new Location(new Plane(start, crossAxis(), axis)).apply(cylinder);
+    return EvaluationResult.fromShape(placed);
   }
 }

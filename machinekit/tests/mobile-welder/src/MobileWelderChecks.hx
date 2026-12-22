@@ -48,7 +48,11 @@ class MobileWelderChecks {
     var poses = carrier.solvedPoses();
     var parts = new PosedParts();
     var placed:Array<{id:String, part:Part, box:machinekit.assembly.PosedParts.PartBox}> = [];
-    try {
+    {
+      defer {
+        for (entry in placed) entry.part.close();
+        parts.close();
+      }
       for (member in carrier.components()) {
         var part = parts.posed(member.component, poses.get(member.id));
         placed.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
@@ -63,13 +67,7 @@ class MobileWelderChecks {
           other.part,
           other.box) > 1) throw 'Equipment ${equipment.id} intersects ${other.id}';
       }
-    } catch (error:Exception) {
-      for (entry in placed) entry.part.close();
-      parts.close();
-      throw error;
     }
-    for (entry in placed) entry.part.close();
-    parts.close();
     var mass = carrier.massProperties();
     if (mass.unaccounted.length != 0
       || mass.mass < 230 + 55 + 45 + 75) throw "Carried equipment mass is not accounted for";

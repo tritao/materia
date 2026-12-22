@@ -47,14 +47,9 @@ class PartRecordings {
   public static function content(component:MachineComponent, detail:ComponentDetail):Null<RecordedContent> {
     var builder = recorder(component, detail, KEYED);
     if (builder == null) return null;
-    try {
-      var key = builder.digest(), datums = datumFrames(component, builder);
-      builder.close();
-      return {key: key, datums: datums};
-    } catch (error:Exception) {
-      builder.close();
-      throw error;
-    }
+    defer builder.close();
+    var key = builder.digest(), datums = datumFrames(component, builder);
+    return {key: key, datums: datums};
   }
 
   /** The named datum frames `builder` declares, in the part's own frame: a datum's normal is the frame's +Z, its x direction +X. */
@@ -115,26 +110,16 @@ class PartRecordings {
 
   /** A new solid of `document`'s result, which it closes. Its faces keep the recording's face numbering. */
   public static function solid(document:Document):Part {
-    try {
-      var part = new Part(document.result().cloneShape());
-      document.close();
-      return part;
-    } catch (error:Exception) {
-      document.close();
-      throw error;
-    }
+    defer document.close();
+    var part = new Part(document.result().cloneShape());
+    return part;
   }
 
   /** `document` saved, as a scene history carries it; closes it. */
   public static function encoded(document:Document):String {
-    try {
-      var text = DocumentCodec.encode(document);
-      document.close();
-      return text;
-    } catch (error:Exception) {
-      document.close();
-      throw error;
-    }
+    defer document.close();
+    var text = DocumentCodec.encode(document);
+    return text;
   }
 
   /**

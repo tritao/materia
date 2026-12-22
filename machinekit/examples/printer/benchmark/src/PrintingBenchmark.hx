@@ -985,13 +985,10 @@ class PrintingBenchmark {
     }
     var sink = new StreamClockSink(), began = std.time.Clock.unixTime(), cpu = std.time.Clock.processCpuTime();
     var work = machine.binding.compiler.begin(program, machine.start, Int64.ofInt(1), 0, sink);
-    try {
+    {
+      defer work.dispose();
       while (work.step()) {}
-    } catch (error:Exception) {
-      work.dispose();
-      throw error;
     }
-    work.dispose();
     println("PRINTING_STREAM_ACCEPTANCE " + materia.project.CanonicalJson.write({
       load: std.process.Environment.variable("PRINTING_BENCHMARK_ONLY"),
       scale: scale,

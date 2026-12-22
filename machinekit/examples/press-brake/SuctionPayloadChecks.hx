@@ -41,27 +41,22 @@ class SuctionPayloadChecks {
   static function checkContactFaces():Void {
     for (side in [false, true]) {
       var harness = new SimulationHarness(0.001, 5, 1), simulation = harness.simulation;
-      try {
-        var vertices = [for (i in 0...8) for (axis in 0...3)
-          axis == 2 ? ((i & 4) == 0 ? 0.0 : 0.02) : ((i & (1 << axis)) == 0 ? -0.01 : 0.01)];
-        var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null,
-          null, null, ToolGeometry.convex([vertices], 0.004), 0);
-        var object = side ? harness.spawnBox([0.0136, 0, 1.005], [0.001, 0.004, 0.002], true, 0.01)
-          : harness.spawnBox([0, 0, 1.022], [0.01, 0.01, 0.001], true, 0.01);
-        var face = Transform3.from(new Vec3(0, 0, 0.02), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI / 2));
-        var tool = new SimulatedSuctionTool(simulation, runtime, 0, 0, null, [new TestSuctionPayload(object, [object])],
-          80, null, [{linkIndex: 0, linkFromContact: face}]);
-        simulation.addStepObserver(tool);
-        tool.actuate(true);
-        harness.step(Int64.ofInt(1000000));
-        check(side ? tool.held == null : tool.held == object,
-          side ? "A nearby side contact cannot seal the declared cup face"
-          : "A contact at the declared cup face must seal");
-        harness.dispose();
-      } catch (failure:Exception) {
-        harness.dispose();
-        throw failure;
-      }
+      defer harness.dispose();
+      var vertices = [for (i in 0...8) for (axis in 0...3)
+        axis == 2 ? ((i & 4) == 0 ? 0.0 : 0.02) : ((i & (1 << axis)) == 0 ? -0.01 : 0.01)];
+      var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null,
+        null, null, ToolGeometry.convex([vertices], 0.004), 0);
+      var object = side ? harness.spawnBox([0.0136, 0, 1.005], [0.001, 0.004, 0.002], true, 0.01)
+        : harness.spawnBox([0, 0, 1.022], [0.01, 0.01, 0.001], true, 0.01);
+      var face = Transform3.from(new Vec3(0, 0, 0.02), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI / 2));
+      var tool = new SimulatedSuctionTool(simulation, runtime, 0, 0, null, [new TestSuctionPayload(object, [object])],
+        80, null, [{linkIndex: 0, linkFromContact: face}]);
+      simulation.addStepObserver(tool);
+      tool.actuate(true);
+      harness.step(Int64.ofInt(1000000));
+      check(side ? tool.held == null : tool.held == object,
+        side ? "A nearby side contact cannot seal the declared cup face"
+        : "A contact at the declared cup face must seal");
     }
   }
 
@@ -69,7 +64,8 @@ class SuctionPayloadChecks {
     checks = 0;
     checkContactFaces();
     var harness = new SimulationHarness(0.001, 5, 1), simulation = harness.simulation;
-    try {
+    {
+      defer harness.dispose();
       var vertices = [for (i in 0...8) for (axis in 0...3)
         axis == 2 ? ((i & 4) == 0 ? 0.0 : 0.02) : ((i & (1 << axis)) == 0 ? -0.01 : 0.01)];
       var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0, 0, 1], [0, 0, 0, 1], null, null,
@@ -134,11 +130,7 @@ class SuctionPayloadChecks {
         "Valve-off must forget the seal without releasing the press-owned root");
       harness.stop();
       joint.dispose();
-    } catch (failure:Exception) {
-      harness.dispose();
-      throw failure;
     }
-    harness.dispose();
     return checks;
   }
 }

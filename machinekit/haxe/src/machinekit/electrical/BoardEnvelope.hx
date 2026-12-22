@@ -229,12 +229,11 @@ class BoardEnvelope {
         ]));
       fields.set("holes", JObject(holes));
       var footprint = PlanarRegion.section(solid.shape, (box.minZ + box.maxZ) / 2);
-      try fields.set("zones",
-        zones(posed, components, poses, toBoard, box, footprint, spec, rect)) catch (error:Exception) {
-        footprint.shape.close();
-        throw error;
+      {
+        defer footprint.shape.close();
+        fields.set("zones",
+          zones(posed, components, poses, toBoard, box, footprint, spec, rect));
       }
-      footprint.shape.close();
       fields.set("connections", connections(assembly, components, poses, toBoard, spec, bx, by));
       result = JObject(fields);
     });
@@ -249,33 +248,28 @@ class BoardEnvelope {
 
   static function outlinePoints(solid:Part, z:Float, spec:BoardEnvelopeSpec):Array<{x:Float, y:Float}> {
     var region = PlanarRegion.section(solid.shape, z);
-    try {
-      var loops = region.loops();
-      var outer = [for (l in loops) if (l.outer) l];
-      if (outer.length
-        != 1) throw 'BoardEnvelope: the board solid has ${outer.length} pieces at mid-thickness, not one';
-      for (l in loops) if (!l.outer && !isDeclaredHole(l,
-        spec)) throw "BoardEnvelope: the board has an interior cut-out that is "
-        + "not a declared mounting hole; pcbkit's outline is one simple polygon, so open it to an edge or declare the hole";
-      var points:Array<{x:Float, y:Float}> = [];
-      for (s in outer[0].segments) {
-        if (!s.arc) {
-          points.push({x: s.x0, y: s.y0});
-          continue;
-        }
-        var step = s.radius > spec.chord ? 2 * Math.acos(1 - spec.chord / s.radius) : Math.PI / 4;
-        var n = Math.max(1, Math.ceil(Math.abs(s.sweep) / step)).toInt();
-        for (i in 0...n) {
-          var a = s.startAngle + s.sweep * i / n;
-          points.push({x: s.cx + s.radius * Math.cos(a), y: s.cy + s.radius * Math.sin(a)});
-        }
+    defer region.shape.close();
+    var loops = region.loops();
+    var outer = [for (l in loops) if (l.outer) l];
+    if (outer.length
+      != 1) throw 'BoardEnvelope: the board solid has ${outer.length} pieces at mid-thickness, not one';
+    for (l in loops) if (!l.outer && !isDeclaredHole(l,
+      spec)) throw "BoardEnvelope: the board has an interior cut-out that is "
+      + "not a declared mounting hole; pcbkit's outline is one simple polygon, so open it to an edge or declare the hole";
+    var points:Array<{x:Float, y:Float}> = [];
+    for (s in outer[0].segments) {
+      if (!s.arc) {
+        points.push({x: s.x0, y: s.y0});
+        continue;
       }
-      region.shape.close();
-      return points;
-    } catch (error:Exception) {
-      region.shape.close();
-      throw error;
+      var step = s.radius > spec.chord ? 2 * Math.acos(1 - spec.chord / s.radius) : Math.PI / 4;
+      var n = Math.max(1, Math.ceil(Math.abs(s.sweep) / step)).toInt();
+      for (i in 0...n) {
+        var a = s.startAngle + s.sweep * i / n;
+        points.push({x: s.cx + s.radius * Math.cos(a), y: s.cy + s.radius * Math.sin(a)});
+      }
     }
+    return points;
   }
 
   static function isDeclaredHole(loop:cadkit.PlanarRegion.PlanarLoop, spec:BoardEnvelopeSpec):Bool {

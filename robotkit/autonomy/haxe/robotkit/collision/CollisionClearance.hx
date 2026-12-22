@@ -73,17 +73,12 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       1, false, Transform3.fromTranslation(position.x, position.y, position.z));
     scene.addObject("placement probe", body, Transform3.identity(), Sphere(1e-12));
     var world = makeWorld();
-    try {
-      scene.build(world);
-      var groups = 1;
-      for (body in scene.bodies) groups = Math.max(groups, body.group + 1).toInt();
-      var clear = world.violation(new collisionkit.CollisionMargins(groups, clearance)) == null;
-      world.dispose();
-      return clear;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
-    }
+    defer world.dispose();
+    scene.build(world);
+    var groups = 1;
+    for (body in scene.bodies) groups = Math.max(groups, body.group + 1).toInt();
+    var clear = world.violation(new collisionkit.CollisionMargins(groups, clearance)) == null;
+    return clear;
   }
 
   /** Combines scene fragments; geometry and role information stay in the description. */

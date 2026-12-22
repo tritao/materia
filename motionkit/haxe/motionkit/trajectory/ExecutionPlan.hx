@@ -312,15 +312,10 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     if (positions == null) throw "Plan position output must not be null";
     if (isClosed()) throw "Native plan has been disposed";
     var state = TrajectoryStateBuffer.acquire();
-    try {
-      check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
-        "plan.evaluate");
-      TrajectoryStateBuffer.copyPositionsInto(positions);
-      TrajectoryStateBuffer.release();
-    } catch (error:Exception) {
-      TrajectoryStateBuffer.release();
-      throw error;
-    }
+    defer TrajectoryStateBuffer.release();
+    check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
+      "plan.evaluate");
+    TrajectoryStateBuffer.copyPositionsInto(positions);
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
@@ -333,27 +328,17 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     if (isClosed()) throw "Native plan has been disposed";
     if (Int64.compare(timeNs, Int64.ofInt(0)) < 0) throw "Negative native plan time";
     var state = TrajectoryStateBuffer.acquire();
-    try {
-      check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), timeNs, state), "plan.evaluate");
-      var result = TrajectoryStateBuffer.copyOut();
-      TrajectoryStateBuffer.release();
-      return result;
-    } catch (error:Exception) {
-      TrajectoryStateBuffer.release();
-      throw error;
-    }
+    defer TrajectoryStateBuffer.release();
+    check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), timeNs, state), "plan.evaluate");
+    var result = TrajectoryStateBuffer.copyOut();
+    return result;
   }
 
   override function release():Void {
     var previous = context;
     context = null;
-    try {
-      if (previous != null) previous.dispose();
-    } catch (error:Exception) {
-      owner.close();
-      throw error;
-    }
-    owner.close();
+    defer owner.close();
+    if (previous != null) previous.dispose();
   }
 
   static function check(status:Int, operation:String):Void {

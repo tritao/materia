@@ -79,94 +79,89 @@ class HobberEnclosureFit {
       plinth:Null<PartBox> = null,
       samples = 0,
       radiusBound = 0.0;
-    try {
-      var ranges = [for (t in machine.travel)[t.lower, t.upper]];
-      var aj = [for (j in definition.joints) if (j.id == FlexsplineHobber.A) j][0];
-      if (aj.limits.lower == null || aj.limits.upper == null) throw "Enclosure needs bounded swivel travel";
-      var lower:Float = aj.limits.lower,
-        upper:Float = aj.limits.upper,
-        steps = Math.ceil((upper - lower) / (Math.PI / 180));
-      if (steps < 1) throw "Enclosure needs nonzero swivel travel";
-      var step = (upper - lower) / steps;
-      for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in 0...steps + 1) {
-        state.setJoint("X", x);
-        state.setJoint(FlexsplineHobber.Y, y);
-        state.setJoint("Z", z);
-        state.setJoint(FlexsplineHobber.A, lower + a * step);
-        state.forwardKinematics();
-        var pivot = state.worldConnector(aj.parent, aj.parentConnector);
-        for (m in members) if (!external(m.id)) {
-          var pose = state.worldPose(m.id);
-          var box = (m.component is machinekit.structural.MineralCasting)
-            ? castingBox(cast(m.component, machinekit.structural.MineralCasting), pose)
-            : cache.box(m.component, pose);
-          var r = rotor(m.id);
-          if (r != null) {
-            var j = [for (j in definition.joints) if (j.id == r) j][0],
-              p = state.worldConnector(j.parent,
-                j.parentConnector),
-              rr = radius(box,
-                p.x,
-                p.y,
-                p.z);
-            box = {
-              minX: p.x - rr,
-              minY: p.y - rr,
-              minZ: p.z - rr,
-              maxX: p.x + rr,
-              maxY: p.y + rr,
-              maxZ: p.z + rr
-            };
-          }
-          radiusBound = Math.max(radiusBound, radius(box, pivot.x, pivot.y, pivot.z));
-          swept = swept == null ? box : union(swept, box);
-          if (m.id == "bed/casting") plinth = box;
+    defer cache.close();
+    var ranges = [for (t in machine.travel)[t.lower, t.upper]];
+    var aj = [for (j in definition.joints) if (j.id == FlexsplineHobber.A) j][0];
+    if (aj.limits.lower == null || aj.limits.upper == null) throw "Enclosure needs bounded swivel travel";
+    var lower:Float = aj.limits.lower,
+      upper:Float = aj.limits.upper,
+      steps = Math.ceil((upper - lower) / (Math.PI / 180));
+    if (steps < 1) throw "Enclosure needs nonzero swivel travel";
+    var step = (upper - lower) / steps;
+    for (x in ranges[0]) for (y in ranges[1]) for (z in ranges[2]) for (a in 0...steps + 1) {
+      state.setJoint("X", x);
+      state.setJoint(FlexsplineHobber.Y, y);
+      state.setJoint("Z", z);
+      state.setJoint(FlexsplineHobber.A, lower + a * step);
+      state.forwardKinematics();
+      var pivot = state.worldConnector(aj.parent, aj.parentConnector);
+      for (m in members) if (!external(m.id)) {
+        var pose = state.worldPose(m.id);
+        var box = (m.component is machinekit.structural.MineralCasting)
+          ? castingBox(cast(m.component, machinekit.structural.MineralCasting), pose)
+          : cache.box(m.component, pose);
+        var r = rotor(m.id);
+        if (r != null) {
+          var j = [for (j in definition.joints) if (j.id == r) j][0],
+            p = state.worldConnector(j.parent,
+              j.parentConnector),
+            rr = radius(box,
+              p.x,
+              p.y,
+              p.z);
+          box = {
+            minX: p.x - rr,
+            minY: p.y - rr,
+            minZ: p.z - rr,
+            maxX: p.x + rr,
+            maxY: p.y + rr,
+            maxZ: p.z + rr
+          };
         }
-        samples++;
+        radiusBound = Math.max(radiusBound, radius(box, pivot.x, pivot.y, pivot.z));
+        swept = swept == null ? box : union(swept, box);
+        if (m.id == "bed/casting") plinth = box;
       }
-      if (swept == null || plinth == null) throw "Missing machine/plinth envelope";
-      var padding = radiusBound * step / 2;
-      swept = grow(swept, padding);
-      // OD140 side-jaw reservation matches HobberLoadingChecks; the robot itself is not modeled.
-      var r = Math.max(70, machine.spec.tipRadius()), origin = machine.workOrigin;
-      var loading:PartBox = {
-        minX: origin.x - r - 25,
-        maxX: origin.x + r + 25,
-        minY: Math.min(origin.y - machine.skeleton.frontApproach - r - 80, swept.minY - 225),
-        maxY: origin.y + 15,
-        minZ: origin.z - 60,
-        maxZ: origin.z + 80 + machine.skeleton.frontLift
-      };
-      // Tray overlaps the casting perimeter by the rebate width.
-      var a = machinekit.enclosure.TraySeat.WIDTH;
-      var opening:PartBox = {
-        minX: plinth.minX + a,
-        minY: plinth.minY + a,
-        minZ: plinth.minZ,
-        maxX: plinth.maxX - a,
-        maxY: plinth.maxY - a,
-        maxZ: plinth.maxZ
-      };
-      var floor = plinth.maxZ;
-      var result = {
-        layout: new EnclosureLayout({
-          swept: swept,
-          loading: loading,
-          plinth: opening,
-          floorZ: floor,
-          margin: 75,
-          openingWidth: 400,
-          opposedDoors: true
-        }),
-        samples: samples,
-        paddingMm: padding,
-        excluded: [for (m in members) if (external(m.id)) m.id]
-      };
-      cache.close();
-      return result;
-    } catch (error:Exception) {
-      cache.close();
-      throw error;
+      samples++;
     }
+    if (swept == null || plinth == null) throw "Missing machine/plinth envelope";
+    var padding = radiusBound * step / 2;
+    swept = grow(swept, padding);
+    // OD140 side-jaw reservation matches HobberLoadingChecks; the robot itself is not modeled.
+    var r = Math.max(70, machine.spec.tipRadius()), origin = machine.workOrigin;
+    var loading:PartBox = {
+      minX: origin.x - r - 25,
+      maxX: origin.x + r + 25,
+      minY: Math.min(origin.y - machine.skeleton.frontApproach - r - 80, swept.minY - 225),
+      maxY: origin.y + 15,
+      minZ: origin.z - 60,
+      maxZ: origin.z + 80 + machine.skeleton.frontLift
+    };
+    // Tray overlaps the casting perimeter by the rebate width.
+    var a = machinekit.enclosure.TraySeat.WIDTH;
+    var opening:PartBox = {
+      minX: plinth.minX + a,
+      minY: plinth.minY + a,
+      minZ: plinth.minZ,
+      maxX: plinth.maxX - a,
+      maxY: plinth.maxY - a,
+      maxZ: plinth.maxZ
+    };
+    var floor = plinth.maxZ;
+    var result = {
+      layout: new EnclosureLayout({
+        swept: swept,
+        loading: loading,
+        plinth: opening,
+        floorZ: floor,
+        margin: 75,
+        openingWidth: 400,
+        opposedDoors: true
+      }),
+      samples: samples,
+      paddingMm: padding,
+      excluded: [for (m in members) if (external(m.id)) m.id]
+    };
+    return result;
   }
 }

@@ -104,7 +104,11 @@ class InsertFixtureCad {
     var cache = new machinekit.assembly.PosedParts(), owned:Array<cadkit.modeling.Part> = [];
     var moving:Array<SweptRemoval.RemovalMember> = [], fixed:Array<{id:String, part:cadkit.modeling.Part}> = [];
     var report:SweptRemoval.RemovalReport;
-    try {
+    {
+      defer {
+        for (part in owned) part.close();
+        cache.close();
+      }
       var min = new cadkit.modeling.Vector(1e30, 1e30, 1e30), max = new cadkit.modeling.Vector(-1e30, -1e30, -1e30);
       for (row in assembly.components()) {
         var rowPose = poses.get(row.id);
@@ -129,27 +133,17 @@ class InsertFixtureCad {
       var travel = max.subtract(min).length() + 1;
       for (member in moving) {
         var swept = SweptRemoval.sweep(member.part, member.direction.scale(travel));
-        try for (obstacle in fixed)
+        defer swept.close();
+        for (obstacle in fixed)
           // Thread engagement is released by the declared unscrewing operation.
           // Its source thread/coaxial entry and depth budget were validated above;
           // the tap-drill B-rep is not a helical thread-clearance model.
           if (threadMates.get(member.id) != obstacle.id && SweptRemoval.intersectionVolume(swept,
-          obstacle.part) > report.contactVolumeToleranceMm3) throw "Fixture tooling trapped by stationary source: "
-          + member.id + " / " + obstacle.id;
-        catch (error:Exception) {
-          swept.close();
-          throw error;
-        }
-        swept.close();
+            obstacle.part) > report.contactVolumeToleranceMm3) throw "Fixture tooling trapped by stationary source: "
+            + member.id + " / " + obstacle.id;
       }
       report.travelMm = Math.max(report.travelMm, travel);
-    } catch (error:Exception) {
-      for (part in owned) part.close();
-      cache.close();
-      throw error;
     }
-    for (part in owned) part.close();
-    cache.close();
     std.Comparison.sort(release);
     var ids = [for (id in directions.keys()) id];
     std.Comparison.sort(ids);

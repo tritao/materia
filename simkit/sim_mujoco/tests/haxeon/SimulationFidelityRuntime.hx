@@ -74,14 +74,9 @@ class SimulationFidelityRuntime {
 
   static function ownedWorld(level:SimulationFidelity):Void {
     var scene = Scene.create();
-    try {
-      var world = MujocoSimWorld.create(scene, {fidelity: level});
-      world.dispose();
-    } catch (error:Exception) {
-      scene.dispose();
-      throw error;
-    }
-    scene.dispose();
+    defer scene.dispose();
+    var world = MujocoSimWorld.create(scene, {fidelity: level});
+    world.dispose();
   }
 
   static function inWorker(body:Void->Void):Void {

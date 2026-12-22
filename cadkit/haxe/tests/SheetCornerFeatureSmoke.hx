@@ -85,64 +85,56 @@ class SheetCornerFeatureSmoke {
       var corner = builder.sheetCorner(second, targetA, targetB, gap, relief, size, join, overlap);
       builder.output(corner);
       var document = builder.finish();
-      try {
-        check(corner.serializationType() == "sheet-corner", "corner is a production feature");
-        var savedNames = names(corner);
-        var originalArea = FlatPattern.of(corner.sheet()).area();
-        var saved = DocumentCodec.encode(document);
-        var loaded = DocumentCodec.decode(saved);
-        try {
-          var restored =
-            (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(loaded.featureById(corner.id.toInt()));
-          if (restored == null) throw "Wrong restored corner feature type";
-          check(restored.join == join && restored.relief == relief,
-            "wire enums retain corner arrangement and relief shape");
-          check(restored.first.wall == targetA.wall && restored.first.identity == targetA.identity
-            && restored.second.wall == targetB.wall && restored.second.identity == targetB.identity,
-            "saved corner picks retain authored identities");
-          near(FlatPattern.of(restored.sheet()).area(), originalArea, "saved corner derives the same developed blank");
-          check(names(restored) == savedNames, "saved corner derives the same native face names");
-          check(DocumentCodec.encode(loaded) == saved, "current corner document round trip is byte identical");
-        } catch (failure:Exception) {
-          loaded.close();
-          throw failure;
-        }
-        loaded.close();
-        gap.set(0.75);
-        document.recompute();
-        near(corner.gap.value, 0.75, "named gap binds to the corner parameter");
-        check(names(corner) == savedNames, "gap edit retains native face identities");
-        check(document.undo(), "gap edit is undoable");
-        document.recompute();
-        near(FlatPattern.of(corner.sheet()).area(), originalArea, "undo restores exact corner development");
-        check(document.redo(), "gap edit is redoable");
-        document.recompute();
-        near(corner.gap.value, 0.75, "redo restores corner gap");
-        leg.set(26);
-        document.recompute();
-        check(corner.sheet().walls().length == 3 && corner.sheet().bends().length == 2,
-          "upstream flange edit retains corner graph identities");
-        check(names(corner) == savedNames, "upstream flange edit retains corner native names");
-        var published = corner.currentShape();
-        var beforeArea = FlatPattern.of(corner.sheet()).area();
-        gap.set(-1);
-        var refused = false;
-        try {
-          document.recompute();
-        } catch (failure:RecomputeError) {
-          var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
-          refused = diagnosis != null && diagnosis.code == "sheet.invalid-corner-dimension";
-        }
-        check(refused, "invalid gap names its failed corner dimension");
-        check(corner.currentShape() == published, "failed corner edit retains the committed solid");
-        near(FlatPattern.of(corner.sheet()).area(), beforeArea, "failed corner edit retains the committed graph");
-        check(document.undo(), "failed corner edit remains undoable");
-        document.recompute();
-      } catch (failure:Exception) {
-        document.close();
-        throw failure;
+      defer document.close();
+      check(corner.serializationType() == "sheet-corner", "corner is a production feature");
+      var savedNames = names(corner);
+      var originalArea = FlatPattern.of(corner.sheet()).area();
+      var saved = DocumentCodec.encode(document);
+      var loaded = DocumentCodec.decode(saved);
+      {
+        defer loaded.close();
+        var restored =
+          (cast SheetCornerFeature:Class<SheetCornerFeature>).downcast(loaded.featureById(corner.id.toInt()));
+        if (restored == null) throw "Wrong restored corner feature type";
+        check(restored.join == join && restored.relief == relief,
+          "wire enums retain corner arrangement and relief shape");
+        check(restored.first.wall == targetA.wall && restored.first.identity == targetA.identity
+          && restored.second.wall == targetB.wall && restored.second.identity == targetB.identity,
+          "saved corner picks retain authored identities");
+        near(FlatPattern.of(restored.sheet()).area(), originalArea, "saved corner derives the same developed blank");
+        check(names(restored) == savedNames, "saved corner derives the same native face names");
+        check(DocumentCodec.encode(loaded) == saved, "current corner document round trip is byte identical");
       }
-      document.close();
+      gap.set(0.75);
+      document.recompute();
+      near(corner.gap.value, 0.75, "named gap binds to the corner parameter");
+      check(names(corner) == savedNames, "gap edit retains native face identities");
+      check(document.undo(), "gap edit is undoable");
+      document.recompute();
+      near(FlatPattern.of(corner.sheet()).area(), originalArea, "undo restores exact corner development");
+      check(document.redo(), "gap edit is redoable");
+      document.recompute();
+      near(corner.gap.value, 0.75, "redo restores corner gap");
+      leg.set(26);
+      document.recompute();
+      check(corner.sheet().walls().length == 3 && corner.sheet().bends().length == 2,
+        "upstream flange edit retains corner graph identities");
+      check(names(corner) == savedNames, "upstream flange edit retains corner native names");
+      var published = corner.currentShape();
+      var beforeArea = FlatPattern.of(corner.sheet()).area();
+      gap.set(-1);
+      var refused = false;
+      try {
+        document.recompute();
+      } catch (failure:RecomputeError) {
+        var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(failure.cause);
+        refused = diagnosis != null && diagnosis.code == "sheet.invalid-corner-dimension";
+      }
+      check(refused, "invalid gap names its failed corner dimension");
+      check(corner.currentShape() == published, "failed corner edit retains the committed solid");
+      near(FlatPattern.of(corner.sheet()).area(), beforeArea, "failed corner edit retains the committed graph");
+      check(document.undo(), "failed corner edit remains undoable");
+      document.recompute();
     }
     return checks;
   }

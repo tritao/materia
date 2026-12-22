@@ -1417,18 +1417,13 @@ class ProgramTests extends MotionKitTestSupport {
       var single = compiler.compile(new MotionProgram([MotionOp.MoveJ(target, new MotionOptions(), Blend.ExactStop)]),
         start,
         Int64.ofInt(100));
-      try {
-        var plan = single.blocks[0].plans[0];
-        var end = plan.evaluate(plan.durationSeconds).positions;
-        for (joint in 0...6) near(end[joint],
-          goal[joint],
-          "uncoupled single-coordinate move preserves the other joints",
-          1e-6);
-      } catch (error:Exception) {
-        single.dispose();
-        throw error;
-      }
-      single.dispose();
+      defer single.dispose();
+      var plan = single.blocks[0].plans[0];
+      var end = plan.evaluate(plan.durationSeconds).positions;
+      for (joint in 0...6) near(end[joint],
+        goal[joint],
+        "uncoupled single-coordinate move preserves the other joints",
+        1e-6);
     }
 
     var outputBeforeWait = compiler.compile(new MotionProgram([

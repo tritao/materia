@@ -19,14 +19,9 @@ class SketchRegionsSmoke {
 
   static function regionsOf(sketch:ConstrainedSketch):Array<SketchRegion> {
     var geometry = SketchGeometry.build(sketch, sketch.solve());
-    try {
-      var result = geometry.regions();
-      geometry.close();
-      return result;
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
-    }
+    defer geometry.close();
+    var result = geometry.regions();
+    return result;
   }
 
   static function box(s:SketchBuilder, x0:Float, y0:Float, x1:Float, y1:Float):Void

@@ -61,30 +61,27 @@ class ProfileGeometry {
   }
   function wire(data:Array<ProfileCurve>):Curve {
     var parts:Array<Curve> = [];
-    try {
-      for (curve in data) {
-        var part:Curve;
-        var through = curve.through;
-        if (through != null) part = Curve.spline([for (point in through) plane.toWorld(point)]);
-        else if (curve.center == null) part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
-        else {
-          var center = curve.arcCenter();
-          if (Math.abs(curve.sweep) == 2 * Math.PI) part = Curve.circle(curve.radius,
-            new Plane(plane.toWorld(center), plane.xDirection, plane.normal));
-          else {
-            var a = curve.startAngle + curve.sweep / 2;
-            var middle = new Vector(center.x + curve.radius * Math.cos(a), center.y + curve.radius * Math.sin(a));
-            part = Curve.arc(plane.toWorld(curve.start), plane.toWorld(middle), plane.toWorld(curve.end));
-          }
-        }
-        parts.push(Curve.named(part, "e." + curve.entityId));
-      }
-      var result = Curve.wire(parts);
+    defer {
       for (part in parts) part.close();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (curve in data) {
+      var part:Curve;
+      var through = curve.through;
+      if (through != null) part = Curve.spline([for (point in through) plane.toWorld(point)]);
+      else if (curve.center == null) part = Curve.line(plane.toWorld(curve.start), plane.toWorld(curve.end));
+      else {
+        var center = curve.arcCenter();
+        if (Math.abs(curve.sweep) == 2 * Math.PI) part = Curve.circle(curve.radius,
+          new Plane(plane.toWorld(center), plane.xDirection, plane.normal));
+        else {
+          var a = curve.startAngle + curve.sweep / 2;
+          var middle = new Vector(center.x + curve.radius * Math.cos(a), center.y + curve.radius * Math.sin(a));
+          part = Curve.arc(plane.toWorld(curve.start), plane.toWorld(middle), plane.toWorld(curve.end));
+        }
+      }
+      parts.push(Curve.named(part, "e." + curve.entityId));
+    }
+    var result = Curve.wire(parts);
+    return result;
   }
 }

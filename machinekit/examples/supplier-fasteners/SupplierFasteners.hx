@@ -43,29 +43,23 @@ class SupplierFasteners {
       var part = screw.geometry();
       var filename = screw.designation + ".step";
       var digest:Null<String> = null;
-      try {
+      {
+        defer part.close();
         if (!part.valid() || part.volume() <= 0) throw "Invalid generated fastener";
         if (exportStep) {
           part.exportStep(directory + "/" + filename);
           var roundtrip = new Part(Shape.importStep(directory + "/" + filename));
-          try {
+          {
+            defer roundtrip.close();
             if (!roundtrip.valid()
               || Math.abs(roundtrip.volume() - part.volume()) > 0.0001) throw "STEP roundtrip changed fastener volume";
-          } catch (error:Exception) {
-            roundtrip.close();
-            throw error;
           }
-          roundtrip.close();
           var bytes = std.crypto.Sha256.digest(std.fs.Files.read(directory + "/" + filename).unwrap());
           var hex = new StringBuilder();
           for (j in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(j), 2));
           digest = hex.toString();
         }
-      } catch (error:Exception) {
-        part.close();
-        throw error;
       }
-      part.close();
       // Two occurrences demonstrate supplier-independent BOM aggregation.
       assembly.addComponent('screw-$i-a', screw, AssemblyFrames.translation(i * 25, 0, 0));
       assembly.addComponent('screw-$i-b', screw, AssemblyFrames.translation(i * 25, 25, 0));

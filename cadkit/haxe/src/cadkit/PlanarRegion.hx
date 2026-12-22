@@ -125,14 +125,9 @@ class PlanarRegion {
 	 */
   public static function section(solid:Shape, height:Float):PlanarRegion {
     var cut = solid.section(Geometry.vec3(0.0, 0.0, height), Geometry.vec3(0.0, 0.0, 1.0));
-    try {
-      var level = cut.translate(Geometry.vec3(0.0, 0.0, -height));
-      cut.close();
-      return new PlanarRegion(level);
-    } catch (error:Exception) {
-      cut.close();
-      throw error;
-    }
+    defer cut.close();
+    var level = cut.translate(Geometry.vec3(0.0, 0.0, -height));
+    return new PlanarRegion(level);
   }
 
   public function faceCount():Int return shape.subshapeCount(CadKit.ShapeKind.Face);

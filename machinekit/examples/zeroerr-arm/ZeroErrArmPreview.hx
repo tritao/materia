@@ -322,7 +322,10 @@ class ZeroErrArmPreview {
         var poses = [for (e in entries) state.worldPose(e.id)];
         var boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
         var placed:Array<Null<Part>> = [for (_ in entries) null];
-        try {
+        {
+          defer {
+            for (p in placed) if (p != null) p.close();
+          }
           for (i in 0...entries.length) for (j in i + 1...entries.length) {
             if (coversOnly && !entries[i].id.endsWith("-cover") && !entries[j].id.endsWith("-cover")) continue;
             var key = entries[i].id + "/" + entries[j].id;
@@ -343,13 +346,8 @@ class ZeroErrArmPreview {
             var v:Float;
             try {
               var common = first.shape.common(second.shape);
-              try {
-                v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
-                common.close();
-              } catch (error:Exception) {
-                common.close();
-                throw error;
-              }
+              defer common.close();
+              v = common.subshapeCount(CadKit.ShapeKind.Solid) == 0 ? 0 : common.volume(1e-8);
             } catch (error:Exception) {
               indeterminate.push({a: entries[i].id, b: entries[j].id, error: '$error'});
               continue;
@@ -357,11 +355,7 @@ class ZeroErrArmPreview {
             if (fixedPair) fixedVolumes.set(key, v);
             if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
           }
-        } catch (error:Exception) {
-          for (p in placed) if (p != null) p.close();
-          throw error;
         }
-        for (p in placed) if (p != null) p.close();
         report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
         // Preserve completed observations even if a subsequent pose fails.
         std.fs.Files.writeText(reportPath,
@@ -543,20 +537,13 @@ class ZeroErrArmPreview {
     println("Loading pinned ZeroErr reference CAD");
     _ = std.io.Stdio.stdout().flush();
     var arm = make();
-    try {
-      // Cover-only regressions reuse separately audited, identical source CAD.
-      // The normal export still validates every solid and independent FK.
-      if (std.process.Environment.arguments().indexOf("--cover-regression") < 0
-        || std.process.Environment.arguments().indexOf("--export") >= 0) check(arm);
-      if (std.process.Environment.arguments().indexOf("--clearance") >= 0) clearance(arm);
-      if (std.process.Environment.arguments().indexOf("--engineering") >= 0) engineering(arm);
-      if (std.process.Environment.arguments().indexOf("--export") >= 0) export(arm);
-      if (std.process.Environment.arguments().indexOf("--motion-screen") >= 0) clearance(arm, true);
-      arm.close();
-    } catch (error:Exception) {
-      arm.close();
-      throw error;
-    }
+    defer arm.close();
+    if (std.process.Environment.arguments().indexOf("--cover-regression") < 0
+      || std.process.Environment.arguments().indexOf("--export") >= 0) check(arm);
+    if (std.process.Environment.arguments().indexOf("--clearance") >= 0) clearance(arm);
+    if (std.process.Environment.arguments().indexOf("--engineering") >= 0) engineering(arm);
+    if (std.process.Environment.arguments().indexOf("--export") >= 0) export(arm);
+    if (std.process.Environment.arguments().indexOf("--motion-screen") >= 0) clearance(arm, true);
   }
 }
 

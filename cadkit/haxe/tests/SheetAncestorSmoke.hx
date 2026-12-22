@@ -35,34 +35,25 @@ class SheetAncestorSmoke {
     }
     var cylinder = Shape.cylinder(2, 5);
     var seams = 0;
-    try {
+    {
+      defer cylinder.close();
       for (index in 0...cylinder.subshapeCount(CadKit.ShapeKind.Edge)) {
         var member = cylinder.subshape(CadKit.ShapeKind.Edge, index);
-        try {
-          var faces = cylinder.ancestors(member, CadKit.ShapeKind.Face);
-          try {
-            if (member.curveKind() == CadKit.CurveKind.Line) {
-              seams++;
-              check(faces.length == 1, "a twice-used periodic seam has one unique ancestor");
-              check(faces[0].surfaceKind() == CadKit.SurfaceKind.Cylinder,
-                "periodic seam belongs to the cylinder skin");
-            } else check(faces.length == 2, "cylinder cap edge joins two faces");
-          } catch (error:Exception) {
+        defer member.close();
+        var faces = cylinder.ancestors(member, CadKit.ShapeKind.Face);
+        {
+          defer {
             for (face in faces) face.close();
-            throw error;
           }
-          for (face in faces) face.close();
-          member.close();
-        } catch (error:Exception) {
-          member.close();
-          throw error;
+          if (member.curveKind() == CadKit.CurveKind.Line) {
+            seams++;
+            check(faces.length == 1, "a twice-used periodic seam has one unique ancestor");
+            check(faces[0].surfaceKind() == CadKit.SurfaceKind.Cylinder,
+              "periodic seam belongs to the cylinder skin");
+          } else check(faces.length == 2, "cylinder cap edge joins two faces");
         }
       }
       check(seams == 1, "cylinder exposes one periodic seam");
-      cylinder.close();
-    } catch (error:Exception) {
-      cylinder.close();
-      throw error;
     }
     return checks;
   }

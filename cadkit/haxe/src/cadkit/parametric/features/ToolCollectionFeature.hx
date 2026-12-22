@@ -35,14 +35,11 @@ class ToolCollectionFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var copies:Array<Shape> = [];
-    try {
-      for (tool in tools) copies.push(context.shape(tool).cloneShape());
-      var result = EvaluationResult.fromShape(Shape.compound(copies));
+    defer {
       for (copy in copies) copy.close();
-      return result;
-    } catch (error:Exception) {
-      for (copy in copies) copy.close();
-      throw error;
     }
+    for (tool in tools) copies.push(context.shape(tool).cloneShape());
+    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    return result;
   }
 }

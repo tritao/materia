@@ -53,7 +53,8 @@ class BendingCarriedClearanceChecks {
       CollisionGeometry.Box(0.005, 0.005, 0.005), 1);
     var stock = [box(1, root), box(2, branch)];
     var carried = BendingReachClearance.carrying(arm, start, Transform3.identity(), [], stock, fixture);
-    try {
+    {
+      defer carried.dispose();
       check(carried.violation(start) == null, "complete stock clears the extraction start");
       check(carried.violation(finish) == null, "complete stock clears the extraction end");
       var hit = carried.violation(middle);
@@ -61,33 +62,23 @@ class BendingCarriedClearanceChecks {
         "a non-root sheet wall hits while the mounted arm and tool remain clear");
       check(!carried.edgeClear(start, finish),
         "continuous certification rejects the carried-wall crossing between clear endpoints");
-    } catch (error:Exception) {
-      carried.dispose();
-      throw error;
     }
-    carried.dispose();
     var fixed = new BendingReachClearance(arm, start, Transform3.identity(), [], stock, fixture);
-    try check(fixed.edgeClear(start, finish), "a fixture-held sheet stays fixed for released-tool checks")
-    catch (error:Exception) {
-      fixed.dispose();
-      throw error;
+    {
+      defer fixed.dispose();
+      check(fixed.edgeClear(start, finish), "a fixture-held sheet stays fixed for released-tool checks");
     }
-    fixed.dispose();
     var missingWall = BendingReachClearance.carrying(arm, start, Transform3.identity(), [], [stock[0]], fixture);
-    try check(missingWall.edgeClear(start, finish),
-      "the obstruction is on the other wall, so checking only the root misses it")
-    catch (error:Exception) {
-      missingWall.dispose();
-      throw error;
+    {
+      defer missingWall.dispose();
+      check(missingWall.edgeClear(start, finish),
+        "the obstruction is on the other wall, so checking only the root misses it");
     }
-    missingWall.dispose();
     var free = BendingReachClearance.carrying(arm, start, Transform3.identity(), [], stock);
-    try check(free.edgeClear(start, finish), "complete carried material certifies when the obstacle is removed")
-    catch (error:Exception) {
-      free.dispose();
-      throw error;
+    {
+      defer free.dispose();
+      check(free.edgeClear(start, finish), "complete carried material certifies when the obstacle is removed");
     }
-    free.dispose();
     var blocked = new CollisionDescription();
     blocked.addFixed("material-overlap", new Transform3(branch.x, branch.y, branch.z),
       CollisionGeometry.Box(0.005, 0.005, 0.005), 1);

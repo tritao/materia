@@ -41,11 +41,10 @@ class ToothOutline {
       throw "A tooth outline must end where it starts";
     }
     var wire:Curve;
-    try wire = Curve.wire(pieces) catch (error:Exception) {
-      dispose();
-      throw error;
+    {
+      defer dispose();
+      wire = Curve.wire(pieces);
     }
-    dispose();
     return wire;
   }
 

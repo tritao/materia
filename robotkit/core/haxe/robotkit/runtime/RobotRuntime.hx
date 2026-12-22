@@ -226,36 +226,31 @@ class RobotRuntime implements std.Disposable {
     if (plan == null) throw "Execution plan is required";
     var events = [for (event in plan.events) nativeEvent(event)];
     scratchMutex.acquire();
-    try {
-      var header = planHeader(plan, sequence);
-      var arrays = plan.arrays;
-      var status = if (arrays != null) {
-        jointMapScratch.reset();
-        var map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
-        for (joint in 0...arrays.jointMap.length) map.offset(joint).store(arrays.jointMap[joint]);
-        endpoint.submitPlanSpan(header,
-          arrays.starts,
-          arrays.durations,
-          arrays.degrees,
-          arrays.coefficients,
-          new NativeSpan<Int>(map, arrays.jointMap.length),
-          events);
-      } else {
-        var values = SegmentValues.of(plan.segments);
-        endpoint.submitPlanArrays(header,
-          values.starts,
-          values.durations,
-          values.degrees,
-          values.coefficients,
-          [for (joint in 0...plan.startPosition.length) joint],
-          events);
-      }
-      check(status, "runtime.submitPlan");
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
+    defer scratchMutex.release();
+    var header = planHeader(plan, sequence);
+    var arrays = plan.arrays;
+    var status = if (arrays != null) {
+      jointMapScratch.reset();
+      var map:RawPtr<Int> = jointMapScratch.alloc(arrays.jointMap.length);
+      for (joint in 0...arrays.jointMap.length) map.offset(joint).store(arrays.jointMap[joint]);
+      endpoint.submitPlanSpan(header,
+        arrays.starts,
+        arrays.durations,
+        arrays.degrees,
+        arrays.coefficients,
+        new NativeSpan<Int>(map, arrays.jointMap.length),
+        events);
+    } else {
+      var values = SegmentValues.of(plan.segments);
+      endpoint.submitPlanArrays(header,
+        values.starts,
+        values.durations,
+        values.degrees,
+        values.coefficients,
+        [for (joint in 0...plan.startPosition.length) joint],
+        events);
     }
-    scratchMutex.release();
+    check(status, "runtime.submitPlan");
   }
 
   /** The plan's identity and start state, written into the shared header; call under scratchMutex. */
@@ -324,7 +319,8 @@ class RobotRuntime implements std.Disposable {
     var result:Array<FiredProcessEvent> = [];
     var overflow = false;
     scratchMutex.acquire();
-    try {
+    {
+      defer scratchMutex.release();
       eventBatchScratch.set_struct_size(rk_event_record_batch.byteSize());
       check(endpoint.pollEvents(eventBatchScratch), "runtime.pollEvents");
       for (index in 0...eventBatchScratch.get_count()) {
@@ -337,11 +333,7 @@ class RobotRuntime implements std.Disposable {
           record.get_cause()));
       }
       overflow = eventBatchScratch.get_overflow() != 0;
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
     return {events: result, overflow: overflow};
   }
 
@@ -495,23 +487,18 @@ class RobotRuntime implements std.Disposable {
   public function latchHome(switchId:String, counterPosition:Float, leaderCounterPosition:Null<Float> = null):Void {
     ensureLive();
     referenceMutex.acquire();
-    try {
-      var candidate = references.copy();
-      candidate.latch(switchId, counterPosition, leaderCounterPosition);
-      var joint = candidate.homeJoint(switchId);
-      var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
-      check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
-      // Publish the new reference and its shared-switch pull-off allowance
-      // together with respect to concurrent switch-frame aggregation.
-      externalMutex.acquire();
-      limits.allowHomeRelease(switchId);
-      references = candidate;
-      externalMutex.release();
-    } catch (error:Exception) {
-      referenceMutex.release();
-      throw error;
-    }
-    referenceMutex.release();
+    defer referenceMutex.release();
+    var candidate = references.copy();
+    candidate.latch(switchId, counterPosition, leaderCounterPosition);
+    var joint = candidate.homeJoint(switchId);
+    var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
+    check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
+    // Publish the new reference and its shared-switch pull-off allowance
+    // together with respect to concurrent switch-frame aggregation.
+    externalMutex.acquire();
+    limits.allowHomeRelease(switchId);
+    references = candidate;
+    externalMutex.release();
   }
 
   /** Apply fresh side latches as one atomic endpoint counter-origin transaction. */
@@ -554,57 +541,37 @@ class RobotRuntime implements std.Disposable {
   public function homeDriveOffset(switchId:String):Float {
     ensureLive();
     referenceMutex.acquire();
-    try {
-      var zero = references.homeDriveOffset(switchId);
-      referenceMutex.release();
-      return zero;
-    } catch (error:Exception) {
-      referenceMutex.release();
-      throw error;
-    }
+    defer referenceMutex.release();
+    var zero = references.homeDriveOffset(switchId);
+    return zero;
   }
 
   public function isReferenced(joint:Int):Bool {
     ensureLive();
     referenceMutex.acquire();
-    try {
-      var ready = references.isReferenced(joint);
-      referenceMutex.release();
-      return ready;
-    } catch (error:Exception) {
-      referenceMutex.release();
-      throw error;
-    }
+    defer referenceMutex.release();
+    var ready = references.isReferenced(joint);
+    return ready;
   }
 
   /** Coordinate translation used to convert endpoint edge captures after latch. */
   public function referenceOffset(joint:Int):Float {
     ensureLive();
     referenceMutex.acquire();
-    try {
-      var zero = references.offset(joint);
-      referenceMutex.release();
-      return zero;
-    } catch (error:Exception) {
-      referenceMutex.release();
-      throw error;
-    }
+    defer referenceMutex.release();
+    var zero = references.offset(joint);
+    return zero;
   }
 
   /** Actual endpoint coordinates for physical switch synthesis, unaffected by coordinate zeros. */
   public function physicalPositions():Array<Float> {
     ensureLive();
     scratchMutex.acquire();
-    try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-      var positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
-      scratchMutex.release();
-      return positions;
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
-    }
+    defer scratchMutex.release();
+    snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
+    check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
+    var positions = [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_position(index)];
+    return positions;
   }
 
   /** Actual positions and commanded positions in the same physical endpoint frame, from one observation.
@@ -613,18 +580,15 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     scratchMutex.acquire();
     var result:RuntimeTrackingObservation;
-    try {
+    {
+      defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalTrackingObservation");
       result = new RuntimeTrackingObservation([for (index in 0...snapshotScratch.get_joint_count())
         snapshotScratch.get_position(index)],
         [for (index in 0...snapshotScratch.get_joint_count()) snapshotScratch.get_setpoint_position(index)],
         snapshotScratch.get_source_timestamp_ns());
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
     return result;
   }
 
@@ -633,17 +597,12 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     if (target == null) throw "Physical-position target is required";
     scratchMutex.acquire();
-    try {
-      snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
-      check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
-      var count = snapshotScratch.get_joint_count();
-      if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
-      for (index in 0...count) target[index] = snapshotScratch.get_position(index);
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
-    }
-    scratchMutex.release();
+    defer scratchMutex.release();
+    snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
+    check(endpoint.observeEndpoint(snapshotScratch), "runtime.physicalPositions");
+    var count = snapshotScratch.get_joint_count();
+    if (target.length != count) throw 'Physical-position target has ${target.length} entries; runtime has $count';
+    for (index in 0...count) target[index] = snapshotScratch.get_position(index);
   }
 
   /** Install a device sensor source before exposing the runtime to consumers. */
@@ -658,16 +617,13 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     scratchMutex.acquire();
     var result:RobotStatus;
-    try {
+    {
+      defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.status");
       result = snapshotScratch.get_endpoint() == RobotKitRuntimeConstants.RK_ENDPOINT_FAULT
         || snapshotScratch.get_safety() == RobotKitRuntimeConstants.RK_SAFETY_FAULT ? Fault : Ready;
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
     return result;
   }
 
@@ -676,17 +632,14 @@ class RobotRuntime implements std.Disposable {
     ensureLive();
     scratchMutex.acquire();
     var result:RuntimeJointObservation;
-    try {
+    {
+      defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
       result = new RuntimeJointObservation([for (index in 0...snapshotScratch.get_joint_count())
         snapshotScratch.get_position(index)],
         snapshotScratch.get_source_timestamp_ns());
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
     return result;
   }
 
@@ -696,18 +649,15 @@ class RobotRuntime implements std.Disposable {
     if (target == null) throw "Joint-observation target is required";
     scratchMutex.acquire();
     var sourceTimestampNs:Int64;
-    try {
+    {
+      defer scratchMutex.release();
       snapshotScratch.set_struct_size(rk_robot_snapshot.byteSize());
       check(endpoint.observe(snapshotScratch), "runtime.jointObservation");
       var count = snapshotScratch.get_joint_count();
       if (target.length != count) throw 'Joint-observation target has ${target.length} entries; runtime has $count';
       for (index in 0...count) target[index] = snapshotScratch.get_position(index);
       sourceTimestampNs = snapshotScratch.get_source_timestamp_ns();
-    } catch (error:Exception) {
-      scratchMutex.release();
-      throw error;
     }
-    scratchMutex.release();
     return sourceTimestampNs;
   }
 
@@ -766,11 +716,8 @@ class RobotRuntime implements std.Disposable {
     scratchMutex.release();
     if (poll != null) {
       sensorPollMutex.acquire();
-      try poll(native) catch (error:Exception) {
-        sensorPollMutex.release();
-        throw error;
-      }
-      sensorPollMutex.release();
+      defer sensorPollMutex.release();
+      poll(native);
     }
     if (externalSensorLayout.length == 0) return native;
     var frames = native.sensors.toArray();

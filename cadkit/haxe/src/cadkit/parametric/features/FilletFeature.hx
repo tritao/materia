@@ -96,25 +96,19 @@ class FilletFeature extends Feature {
       var shapes = selection.resolve(sourceShape);
       var edges:Array<Edge> = [];
       for (shape in shapes) edges.push(new Edge(shape));
-      try {
-        operation = sourceShape.filletEdgesOperation(edges, radius.value);
+      defer {
         for (edge in edges) edge.close();
-      } catch (error:Exception) {
-        for (edge in edges) edge.close();
-        throw error;
       }
+      operation = sourceShape.filletEdgesOperation(edges, radius.value);
     } else if (edgeReferences.length == 0) {
       operation = sourceShape.filletOperation(radius.value);
     } else {
       var selected:Array<Edge> = [];
-      try {
-        for (reference in edgeReferences) selected.push(new Edge(reference.resolveFor(sourceShape)));
-        operation = sourceShape.filletEdgesOperation(selected, radius.value);
-      } catch (error:Exception) {
+      defer {
         for (edge in selected) edge.close();
-        throw error;
       }
-      for (edge in selected) edge.close();
+      for (reference in edgeReferences) selected.push(new Edge(reference.resolveFor(sourceShape)));
+      operation = sourceShape.filletEdgesOperation(selected, radius.value);
     }
     return EvaluationResult.fromOperation(operation);
   }

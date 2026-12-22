@@ -204,32 +204,27 @@ class SupportedSfu20Axis extends MachineAssembly {
       layout.travel - 0.625,
       layout.travel
     ];
-    try {
-      for (travel in stops) if (travel >= 0 && travel <= layout.travel) {
-        setTravel(state, travel);
-        var poses = solvedPoses(state);
-        for (i in 0...parts.length) for (j in i + 1...parts.length) {
-          var a = parts[i], b = parts[j];
-          if (threadedPairs.indexOf(pair(a.id, b.id)) >= 0) continue;
-          var pa = poses.get(a.id), pb = poses.get(b.id);
-          if (pa == null || pb == null) throw "Missing SFU20 pose";
-          var relative = F.compose(F.inverse(pa),
-            pb),
-            key = pair(a.id, b.id) + ":" + rounded(relative),
-            volume = memo.get(key);
-          if (volume == null) {
-            volume = cache.overlap(a.component, pa, b.component, pb);
-            memo.set(key, volume);
-          }
-          rows.push({travel: travel, a: a.id, b: b.id, intersectionMm3: volume});
+    defer cache.close();
+    for (travel in stops) if (travel >= 0 && travel <= layout.travel) {
+      setTravel(state, travel);
+      var poses = solvedPoses(state);
+      for (i in 0...parts.length) for (j in i + 1...parts.length) {
+        var a = parts[i], b = parts[j];
+        if (threadedPairs.indexOf(pair(a.id, b.id)) >= 0) continue;
+        var pa = poses.get(a.id), pb = poses.get(b.id);
+        if (pa == null || pb == null) throw "Missing SFU20 pose";
+        var relative = F.compose(F.inverse(pa),
+          pb),
+          key = pair(a.id, b.id) + ":" + rounded(relative),
+          volume = memo.get(key);
+        if (volume == null) {
+          volume = cache.overlap(a.component, pa, b.component, pb);
+          memo.set(key, volume);
         }
+        rows.push({travel: travel, a: a.id, b: b.id, intersectionMm3: volume});
       }
-      cache.close();
-      return rows;
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
+    return rows;
   }
   static function rounded(p:AssemblyFrame):String return [p.x,
     p.y, p.z, p.qx, p.qy, p.qz, p.qw].map(v -> '${Math.ffloor(v * 1000000 + 0.5)}').join(",");

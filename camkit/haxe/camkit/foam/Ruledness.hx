@@ -71,7 +71,8 @@ class Ruledness {
     var worst = 0.0;
     var bound = 0.0;
     var worstStation = stationA;
-    try {
+    {
+      defer local.close();
       for (i in 1...intermediatePlanes + 1) {
         var fraction = i / (intermediatePlanes + 1);
         var station = stationA + (stationB - stationA) * fraction;
@@ -96,10 +97,6 @@ class Ruledness {
           worstStation = station;
         }
       }
-      local.close();
-    } catch (error:Exception) {
-      local.close();
-      throw error;
     }
     return new RulednessReport(worst, bound, worstStation, tolerance, intermediatePlanes, budget.used);
   }

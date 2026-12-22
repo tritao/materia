@@ -40,14 +40,9 @@ class GripperIntegrityTests {
     for (entry in effector.components()) if ((entry.component is ParallelGripperJaw))
       for (detail in [ComponentDetail.Envelope, ComponentDetail.Preview]) {
       var part = entry.component.geometry(detail);
-      try {
-        if (!part.valid() || part.solidCount() != 1)
-          throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
-      } catch (error:Exception) {
-        part.close();
-        throw error;
-      }
-      part.close();
+      defer part.close();
+      if (!part.valid() || part.solidCount() != 1)
+        throw '$label: ${entry.id} $detail must be one connected carriage and guide tongue';
     }
     var supplied = new MachineAssembly();
     supplied.include("tool", effector);

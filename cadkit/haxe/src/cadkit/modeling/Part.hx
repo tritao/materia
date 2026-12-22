@@ -36,16 +36,11 @@ class Part extends Model {
       alignY:Align = Center,
       alignZ:Align = Min):Part {
     var shape = Shape.box(width, depth, height);
-    try {
-      var placed = shape.translate(new Vector(Model.alignment(width, alignX),
-        Model.alignment(depth, alignY),
-        Model.alignment(height, alignZ)).native());
-      shape.close();
-      return new Part(placed);
-    } catch (error:Exception) {
-      shape.close();
-      throw error;
-    }
+    defer shape.close();
+    var placed = shape.translate(new Vector(Model.alignment(width, alignX),
+      Model.alignment(depth, alignY),
+      Model.alignment(height, alignZ)).native());
+    return new Part(placed);
   }
 
   /** A cylinder from z=0 with the given height. */
@@ -55,42 +50,27 @@ class Part extends Model {
   public static function cylinderSpan(radius:Float, z0:Float, z1:Float, x:Float = 0, y:Float = 0):Part {
     if (!(radius > 0) || !(z1 > z0)) throw "Cylinder needs a positive radius and length";
     var base = new Part(Shape.cylinder(radius, z1 - z0));
-    try {
-      var result = base.translated(new Vector(x, y, z0));
-      base.close();
-      return result;
-    } catch (error:Exception) {
-      base.close();
-      throw error;
-    }
+    defer base.close();
+    var result = base.translated(new Vector(x, y, z0));
+    return result;
   }
 
   /** Revolve a closed (radius, z) half-section about +Z. */
   public static function revolve(section:Array<{r:Float, z:Float}>, angle:Float = Math.PI * 2):Part {
     var sketch = Sketch.polygon([for (point in section) new Vector(point.r, point.z)], Plane.XZ());
-    try {
-      var result = sketch.revolve(Axis.Z(), angle);
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = sketch.revolve(Axis.Z(), angle);
+    return result;
   }
 
   /** Cylinder along +Y, spanning `y0..y1`. */
   public static function cylinderAlongY(radius:Float, y0:Float, y1:Float, x:Float = 0, z:Float = 0):Part {
     if (!(radius > 0) || !(y1 > y0)) throw "Cylinder needs a positive radius and length";
     var base = Part.cylinder(radius, y1 - y0);
-    try {
-      var placement = Location.translation(new Vector(x, y0, z)).compose(Location.rotation(Axis.X(), -Math.PI / 2));
-      var result = base.placed(placement);
-      base.close();
-      return result;
-    } catch (error:Exception) {
-      base.close();
-      throw error;
-    }
+    defer base.close();
+    var placement = Location.translation(new Vector(x, y0, z)).compose(Location.rotation(Axis.X(), -Math.PI / 2));
+    var result = base.placed(placement);
+    return result;
   }
 
   /** Cylinder starting at `origin` along a finite direction. */
@@ -101,27 +81,17 @@ class Part extends Model {
     var reference = Math.abs(axis.z) < 0.9 ? Vector.Z() : Vector.X();
     var xDirection = reference.subtract(axis.scale(reference.dot(axis))).normalized();
     var base = Part.cylinder(radius, length);
-    try {
-      var result = base.placed(new Location(new Plane(origin, xDirection, axis)));
-      base.close();
-      return result;
-    } catch (error:Exception) {
-      base.close();
-      throw error;
-    }
+    defer base.close();
+    var result = base.placed(new Location(new Plane(origin, xDirection, axis)));
+    return result;
   }
 
   /** Extrude a borrowed local XY polygon from `z0` to `z1`. */
   public static function prism(points:Array<Vector>, z0:Float, z1:Float):Part {
     var sketch = Sketch.polygon(points, Plane.XY().offset(z0));
-    try {
-      var result = sketch.extrude(z1 - z0);
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = sketch.extrude(z1 - z0);
+    return result;
   }
 
   /**
@@ -197,23 +167,20 @@ class Part extends Model {
   public static function loft(sections:Array<Curve>, ruled:Bool = false):Part {
     var wires:Array<Curve> = [];
     var shapes:Array<Shape> = [];
-    try {
-      for (section in sections) {
-        var wire = section.asWire();
-        wires.push(wire);
-        shapes.push(wire.shape);
-      }
-      // A loft is a function of its ordered sections and its ruled flag: keyed when every section is.
-      var result = fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
-        shapes,
-        ShapeKey.op("loft", ruled ? "ruled" : "smooth", shapes),
-        "loft"));
+    defer {
       for (wire in wires) wire.close();
-      return result;
-    } catch (error:Exception) {
-      for (wire in wires) wire.close();
-      throw error;
     }
+    for (section in sections) {
+      var wire = section.asWire();
+      wires.push(wire);
+      shapes.push(wire.shape);
+    }
+    // A loft is a function of its ordered sections and its ruled flag: keyed when every section is.
+    var result = fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1, ruled ? 1 : 0),
+      shapes,
+      ShapeKey.op("loft", ruled ? "ruled" : "smooth", shapes),
+      "loft"));
+    return result;
   }
 
   /**
@@ -293,14 +260,9 @@ class Part extends Model {
       }
     }
     var tool = Part.fuseAll(tools);
-    try {
-      var result = joined(this, tool, Subtract);
-      tool.close();
-      return result;
-    } catch (error:Exception) {
-      tool.close();
-      throw error;
-    }
+    defer tool.close();
+    var result = joined(this, tool, Subtract);
+    return result;
   }
 
   /** Verify mode: the one-cut result must be the solid that fusing the tools first gives (same volume, solids and faces). */
@@ -324,26 +286,20 @@ class Part extends Model {
 
   public function fillet(selection:Selection, radius:Float):Part {
     var edges = selection.edgeValues();
-    try {
-      var result = fromOperation(shape.filletEdgesOperation(edges, radius));
+    defer {
       for (edge in edges) edge.close();
-      return result;
-    } catch (error:Exception) {
-      for (edge in edges) edge.close();
-      throw error;
     }
+    var result = fromOperation(shape.filletEdgesOperation(edges, radius));
+    return result;
   }
 
   public function chamfer(selection:Selection, distance:Float):Part {
     var edges = selection.edgeValues();
-    try {
-      var result = fromOperation(shape.chamferEdgesOperation(edges, distance));
+    defer {
       for (edge in edges) edge.close();
-      return result;
-    } catch (error:Exception) {
-      for (edge in edges) edge.close();
-      throw error;
     }
+    var result = fromOperation(shape.chamferEdgesOperation(edges, distance));
+    return result;
   }
 
   public function shell(faces:Selection, thickness:Float):Part {

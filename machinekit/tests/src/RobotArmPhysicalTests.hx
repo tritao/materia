@@ -119,17 +119,12 @@ class RobotArmPhysicalTests {
           0,
           1);
       var source = component.geometry();
-      try {
-        var result = source.placed(new cadkit.modeling
-          .Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
-          new cadkit.modeling.Vector(x.x, x.y, x.z),
-          new cadkit.modeling.Vector(z.x, z.y, z.z))));
-        source.close();
-        return result;
-      } catch (error:Exception) {
-        source.close();
-        throw error;
-      }
+      defer source.close();
+      var result = source.placed(new cadkit.modeling
+        .Location(new cadkit.modeling.Plane(new cadkit.modeling.Vector(frame.x, frame.y, frame.z),
+        new cadkit.modeling.Vector(x.x, x.y, x.z),
+        new cadkit.modeling.Vector(z.x, z.y, z.z))));
+      return result;
     }
     var worst = [for (_ in 0...6) 0.0], violations:Array<String> = [];
     for (pose in poses) {
@@ -138,16 +133,14 @@ class RobotArmPhysicalTests {
         for (index in 0...6) state.setJoint(authored.specs[index].id, pose.q[index] + authored.specs[index].initial);
         state.forwardKinematics();
         var a = placed(failure.a), b = placed(failure.b), overlap = 0.0;
-        try {
+        {
+          defer {
+            a.close();
+            b.close();
+          }
           var common = a.intersect(b);
           overlap = common.shape.volume();
           common.close();
-          a.close();
-          b.close();
-        } catch (error:Exception) {
-          a.close();
-          b.close();
-          throw error;
         }
         violations.push('${pose.name}: ${failure.a}/${failure.b}, ${failure.distance*1000} mm, exact overlap=$overlap mm3');
       }

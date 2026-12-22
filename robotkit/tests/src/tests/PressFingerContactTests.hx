@@ -85,51 +85,46 @@ class PressFingerContactTests {
     var restTicks = (1.0 / timestep).toInt();
     var advanceTicks = (0.02 / timestep).toInt();
     var tick = 0;
-    try {
-      var runtime = harness.simulation.addRobotAtPose(blueprint,
-        [0, 0, 0],
-        [0, 0, 0, 1],
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        true);
-      var substeps:Int = @:privateAccess harness.space.requiredSubsteps;
-      println('Finger integration hull=$useHull tick=$timestep substeps=$substeps');
-      for (_ in 0...restTicks) {
-        harness.step(Int64.ofInt(++tick * periodNs));
-        requireHealthy(runtime.snapshot(), 'gravity, tick=$timestep step=$tick');
-      }
-      var resting = runtime.snapshot();
-      check(resting.q.get(0) < -0.006 && signal(resting) == 0,
-        'gravity opens the contact switch: tick=$timestep q=${resting.q.get(0)} fault=${resting.faultCode} safety=${resting.safety}');
-      var sheet = harness.spawnBox([0, -0.052, 1.02075], [0.020, 0.050, 0.00075]);
-      for (advance in 0...20) {
-        var tip = -0.002 + 0.002 * (advance + 1) / 20;
-        harness.teleportObject(sheet, [0, tip - 0.050, 1.02075]);
-        for (_ in 0...advanceTicks) {
-          harness.step(Int64.ofInt(++tick * periodNs));
-          requireHealthy(runtime.snapshot(), 'stock contact, tick=$timestep step=$tick');
-        }
-      }
-      var loaded = runtime.snapshot();
-      println('Finger contact hull=$useHull tick=$timestep: resting=${resting.q.get(0)} loaded=${loaded.q.get(0)} switch=${signal(loaded)}');
-      check(loaded.q.get(0) > -0.001 && signal(loaded) == 1, "sheet contact raises the finger and closes its switch");
-      harness.removeObject(sheet);
-      for (_ in 0...restTicks) {
-        harness.step(Int64.fromFloat(++tick * (periodNs * 1.0)));
-        requireHealthy(runtime.snapshot(), 'gravity return, tick=$timestep step=$tick');
-      }
-      var released = runtime.snapshot();
-      check(released.q.get(0) < -0.006 && signal(released) == 0, "removing stock lets gravity reset the switch");
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
+    defer harness.dispose();
+    var runtime = harness.simulation.addRobotAtPose(blueprint,
+      [0, 0, 0],
+      [0, 0, 0, 1],
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      true);
+    var substeps:Int = @:privateAccess harness.space.requiredSubsteps;
+    println('Finger integration hull=$useHull tick=$timestep substeps=$substeps');
+    for (_ in 0...restTicks) {
+      harness.step(Int64.ofInt(++tick * periodNs));
+      requireHealthy(runtime.snapshot(), 'gravity, tick=$timestep step=$tick');
     }
+    var resting = runtime.snapshot();
+    check(resting.q.get(0) < -0.006 && signal(resting) == 0,
+      'gravity opens the contact switch: tick=$timestep q=${resting.q.get(0)} fault=${resting.faultCode} safety=${resting.safety}');
+    var sheet = harness.spawnBox([0, -0.052, 1.02075], [0.020, 0.050, 0.00075]);
+    for (advance in 0...20) {
+      var tip = -0.002 + 0.002 * (advance + 1) / 20;
+      harness.teleportObject(sheet, [0, tip - 0.050, 1.02075]);
+      for (_ in 0...advanceTicks) {
+        harness.step(Int64.ofInt(++tick * periodNs));
+        requireHealthy(runtime.snapshot(), 'stock contact, tick=$timestep step=$tick');
+      }
+    }
+    var loaded = runtime.snapshot();
+    println('Finger contact hull=$useHull tick=$timestep: resting=${resting.q.get(0)} loaded=${loaded.q.get(0)} switch=${signal(loaded)}');
+    check(loaded.q.get(0) > -0.001 && signal(loaded) == 1, "sheet contact raises the finger and closes its switch");
+    harness.removeObject(sheet);
+    for (_ in 0...restTicks) {
+      harness.step(Int64.fromFloat(++tick * (periodNs * 1.0)));
+      requireHealthy(runtime.snapshot(), 'gravity return, tick=$timestep step=$tick');
+    }
+    var released = runtime.snapshot();
+    check(released.q.get(0) < -0.006 && signal(released) == 0, "removing stock lets gravity reset the switch");
   }
   static function requireHealthy(snapshot:RobotSnapshot, phase:String):Void {
     check(snapshot.faultCode == 0 && snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,

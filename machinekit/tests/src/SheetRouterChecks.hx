@@ -28,26 +28,22 @@ class SheetRouterChecks {
     var pinion = wheel.geometry(), bar = rack.geometry();
     var placedRack = machinekit.assembly.PosedParts.moved(bar, location.pose);
     bar.close();
-    try {
-      for (step in 0...11) {
-        state.setJoint("x", step * 0.5);
-        state.forwardKinematics();
-        var placed = machinekit.assembly.PosedParts.moved(pinion,
-          state.worldPose("pinionX")),
-          common = placed.intersect(placedRack);
-        var volume = common.volume();
-        common.close();
-        placed.close();
-        println("SR3 tooth sweep " + step + ": " + volume + " mm3");
-        _ = std.io.Stdio.stdout().flush();
-        check(volume < 0.05, "helical tooth clearance over one pitch: " + volume);
-      }
+    defer {
       pinion.close();
       placedRack.close();
-    } catch (error:Exception) {
-      pinion.close();
-      placedRack.close();
-      throw error;
+    }
+    for (step in 0...11) {
+      state.setJoint("x", step * 0.5);
+      state.forwardKinematics();
+      var placed = machinekit.assembly.PosedParts.moved(pinion,
+        state.worldPose("pinionX")),
+        common = placed.intersect(placedRack);
+      var volume = common.volume();
+      common.close();
+      placed.close();
+      println("SR3 tooth sweep " + step + ": " + volume + " mm3");
+      _ = std.io.Stdio.stdout().flush();
+      check(volume < 0.05, "helical tooth clearance over one pitch: " + volume);
     }
   }
   public static function run():Void {
@@ -141,23 +137,18 @@ class SheetRouterChecks {
         var clearance = new GantryClearanceChecks(machine,
           compiled,
           [{a: "shoeLiftCylinder", b: "shoeLiftRod"}, {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"}]);
-        try {
-          for (q in samples) {
-            if (std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") == "1") {
-              println("SR3 clearance " + length + " " + q.join(","));
-              _ = std.io.Stdio.stdout().flush();
-            }
-            state.setJoint('x', q[0]);
-            state.setJoint('y', q[1]);
-            state.setJoint('z', q[2]);
-            state.forwardKinematics();
-            clearance.check(state);
-            assertions++;
+        defer clearance.close();
+        for (q in samples) {
+          if (std.process.Environment.variable("MACHINEKIT_PREVIEW_TRACE") == "1") {
+            println("SR3 clearance " + length + " " + q.join(","));
+            _ = std.io.Stdio.stdout().flush();
           }
-          clearance.close();
-        } catch (error:Exception) {
-          clearance.close();
-          throw error;
+          state.setJoint('x', q[0]);
+          state.setJoint('y', q[1]);
+          state.setJoint('z', q[2]);
+          state.forwardKinematics();
+          clearance.check(state);
+          assertions++;
         }
       }
       var mass = machine.massProperties(state);

@@ -49,13 +49,8 @@ class SketchFeature extends Feature {
     }
       else if (profile == "circle") sketch = Sketch.circle(width.value, plane);
     else sketch = Sketch.slot(width.value, height.value, plane);
-    try {
-      var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
+    return result;
   }
 }

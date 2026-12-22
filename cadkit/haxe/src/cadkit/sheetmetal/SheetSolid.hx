@@ -23,34 +23,21 @@ class SheetSolid {
     try {
       for (wall in sheet.walls()) {
         var local = wallSolid(wall, sheet.thickness());
-        try {
-          pieces.push(evaluation.wall(wall.id).apply(local));
-          local.close();
-        } catch (error:Exception) {
-          local.close();
-          throw error;
-        }
+        defer local.close();
+        pieces.push(evaluation.wall(wall.id).apply(local));
       }
       for (bend in sheet.bends()) {
         var zone = evaluation.bend(bend.id);
         var collapsed = bend.hasCuts() && zone.angle != 0 && zone.curvedInnerRadius() == 0;
         var local = bendSolid(bend, zone, collapsed);
-        try {
+        {
+          defer local.close();
           pieces.push(zone.frame.apply(local));
-          local.close();
-        } catch (error:Exception) {
-          local.close();
-          throw error;
         }
         if (collapsed) for (region in BendRadialCuts.regions(bend, zone.allowance)) {
           var cutter = bendRegionSolid(bend, zone, region, true);
-          try {
-            radialCuts.push(zone.frame.apply(cutter));
-            cutter.close();
-          } catch (error:Exception) {
-            cutter.close();
-            throw error;
-          }
+          defer cutter.close();
+          radialCuts.push(zone.frame.apply(cutter));
         }
       }
       var current:Shape = pieces[0].cloneShape();
@@ -127,19 +114,14 @@ class SheetSolid {
       var ids = [for (_ in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) ""];
       for (i in 0...ids.length) {
         var face = raw.subshape(CadKit.ShapeKind.Face, i);
-        try {
-          if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-            var normal = Vector.fromNative(face.faceNormal());
-            var center = Vector.fromNative(face.center());
-            if (Math.abs(normal.z) > 1 - 1e-9) {
-              if (Math.abs(center.z) < 1e-7) ids[i] = "wall:" + wall.id + ":a";
-              else if (Math.abs(center.z + thickness) < 1e-7) ids[i] = "wall:" + wall.id + ":b";
-            }
+        defer face.close();
+        if (face.surfaceKind() == CadKit.SurfaceKind.Plane) {
+          var normal = Vector.fromNative(face.faceNormal());
+          var center = Vector.fromNative(face.center());
+          if (Math.abs(normal.z) > 1 - 1e-9) {
+            if (Math.abs(center.z) < 1e-7) ids[i] = "wall:" + wall.id + ":a";
+            else if (Math.abs(center.z + thickness) < 1e-7) ids[i] = "wall:" + wall.id + ":b";
           }
-          face.close();
-        } catch (error:Exception) {
-          face.close();
-          throw error;
         }
       }
       var op = part.operation;
@@ -149,17 +131,13 @@ class SheetSolid {
       for (i in 0...op.historyCount(CadKit.HistoryRelation.Generated)) {
         var source = op.historySourceAt(CadKit.HistoryRelation.Generated, i);
         var target = op.historyTargetAt(CadKit.HistoryRelation.Generated, i);
-        try {
-          if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
-            var id = sourceId(source, sketch.shape, sources);
-            if (id != null) assignTarget(raw, target, ids, id);
-          }
+        defer {
           source.close();
           target.close();
-        } catch (error:Exception) {
-          source.close();
-          target.close();
-          throw error;
+        }
+        if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
+          var id = sourceId(source, sketch.shape, sources);
+          if (id != null) assignTarget(raw, target, ids, id);
         }
       }
       var result = seeded(raw, ids, "wall:" + wall.id);
@@ -192,12 +170,9 @@ class SheetSolid {
     for (i in 0...ids.length) {
       var candidate = raw.subshape(CadKit.ShapeKind.Face, i);
       var matches:Bool;
-      try {
+      {
+        defer candidate.close();
         matches = candidate.sameAs(target);
-        candidate.close();
-      } catch (error:Exception) {
-        candidate.close();
-        throw error;
       }
       if (matches) {
         if (ids[i] != "" && ids[i] != id) throw new SheetDiagnosis("sheet.solid-naming",
@@ -236,14 +211,9 @@ class SheetSolid {
       var ids:Array<String> = [];
       for (i in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = raw.subshape(CadKit.ShapeKind.Face, i);
-        try {
-          var role = bendRole(face, bend, zone);
-          ids.push("bend:" + bend.id + ":" + role);
-          face.close();
-        } catch (error:Exception) {
-          face.close();
-          throw error;
-        }
+        defer face.close();
+        var role = bendRole(face, bend, zone);
+        ids.push("bend:" + bend.id + ":" + role);
       }
       var result = seeded(raw, ids, "bend:" + bend.id);
       part.close();
@@ -307,45 +277,36 @@ class SheetSolid {
       }
       for (i in 0...ids.length) {
         var face = raw.subshape(CadKit.ShapeKind.Face, i);
-        try {
-          var role:Null<String> = null;
-          if (zone.angle == 0 && face.surfaceKind() == CadKit.SurfaceKind.Plane) {
-            var normal = Vector.fromNative(face.faceNormal());
-            var center = Vector.fromNative(face.center());
-            if (Math.abs(normal.z) > 1 - 1e-9) {
-              if (Math.abs(center.z) < 1e-7) role = bend.angle > 0 ? "inner" : "outer";
-              else if (Math.abs(center.z + zone.thickness) < 1e-7) role = bend.angle > 0 ? "outer" : "inner";
-            }
-          } else if (zone.angle != 0 && face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
-            var radius = face.faceAxis().get_radius();
-            var inner = zone.curvedInnerRadius();
-            if (Math.abs(radius - inner) < 1e-7) role = "inner";
-            else if (Math.abs(radius - inner - zone.thickness) < 1e-7) role = "outer";
+        defer face.close();
+        var role:Null<String> = null;
+        if (zone.angle == 0 && face.surfaceKind() == CadKit.SurfaceKind.Plane) {
+          var normal = Vector.fromNative(face.faceNormal());
+          var center = Vector.fromNative(face.center());
+          if (Math.abs(normal.z) > 1 - 1e-9) {
+            if (Math.abs(center.z) < 1e-7) role = bend.angle > 0 ? "inner" : "outer";
+            else if (Math.abs(center.z + zone.thickness) < 1e-7) role = bend.angle > 0 ? "outer" : "inner";
           }
-          if (role != null) ids[i] = prefix + ":" + role + suffix;
-          face.close();
-        } catch (error:Exception) {
-          face.close();
-          throw error;
+        } else if (zone.angle != 0 && face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
+          var radius = face.faceAxis().get_radius();
+          var inner = zone.curvedInnerRadius();
+          if (Math.abs(radius - inner) < 1e-7) role = "inner";
+          else if (Math.abs(radius - inner - zone.thickness) < 1e-7) role = "outer";
         }
+        if (role != null) ids[i] = prefix + ":" + role + suffix;
       }
       for (i in 0...operation.historyCount(CadKit.HistoryRelation.Generated)) {
         var source = operation.historySourceAt(CadKit.HistoryRelation.Generated, i);
         var target = operation.historyTargetAt(CadKit.HistoryRelation.Generated, i);
-        try {
-          if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
-            var identity = sourceId(source, sketch.shape, sources);
-            if (identity == null) throw new SheetDiagnosis("sheet.solid-naming",
-              "Mapped bend boundary lost its authored identity",
-              [prefix]);
-            assignTarget(raw, target, ids, identity);
-          }
+        defer {
           source.close();
           target.close();
-        } catch (error:Exception) {
-          source.close();
-          target.close();
-          throw error;
+        }
+        if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
+          var identity = sourceId(source, sketch.shape, sources);
+          if (identity == null) throw new SheetDiagnosis("sheet.solid-naming",
+            "Mapped bend boundary lost its authored identity",
+            [prefix]);
+          assignTarget(raw, target, ids, identity);
         }
       }
       var named = seeded(raw, ids, prefix);
@@ -388,13 +349,8 @@ class SheetSolid {
       "Native history left a face unnamed",
       [prefix]);
     var faces = raw.withElementNames(CadKit.ShapeKind.Face, ids);
-    try {
-      var result = faces.withElementNames(CadKit.ShapeKind.Solid, [prefix + ":solid"]);
-      faces.close();
-      return result;
-    } catch (error:Exception) {
-      faces.close();
-      throw error;
-    }
+    defer faces.close();
+    var result = faces.withElementNames(CadKit.ShapeKind.Solid, [prefix + ":solid"]);
+    return result;
   }
 }

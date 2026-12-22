@@ -28,22 +28,17 @@ class BendingSupportClearanceChecks {
         CollisionGeometry.Box(0.02, 0.02, 0.001), 1);
       if (test.working) BendingSupportClearance.describe(scene, "stand/top", [cup]);
       var world = new NativeCollisionWorld(), build = scene.build(world);
-      try {
-        var hit = world.violation(new CollisionMargins(2, 0.005));
-        if (test.expected == "clear") {
-          if (hit != null) throw "Declared cup working above its support top must clear";
-        } else {
-          var wanted = test.expected == "bar" ? build.objects[bar] : build.objects[cup];
-          var margin = test.expected == "bar" || test.column || !test.working ? 0.005
-            : robotkit.collision.CollisionClearance.CONTACT_MARGIN;
-          if (hit == null || (hit.a != wanted && hit.b != wanted) || hit.required != margin)
-            throw 'Support working policy lost its selected member or margin: cupGap=${test.cupGap} column=${test.column} barGap=${test.barGap} working=${test.working} expected=${test.expected}';
-        }
-      } catch (error:Exception) {
-        world.dispose();
-        throw error;
+      defer world.dispose();
+      var hit = world.violation(new CollisionMargins(2, 0.005));
+      if (test.expected == "clear") {
+        if (hit != null) throw "Declared cup working above its support top must clear";
+      } else {
+        var wanted = test.expected == "bar" ? build.objects[bar] : build.objects[cup];
+        var margin = test.expected == "bar" || test.column || !test.working ? 0.005
+          : robotkit.collision.CollisionClearance.CONTACT_MARGIN;
+        if (hit == null || (hit.a != wanted && hit.b != wanted) || hit.required != margin)
+          throw 'Support working policy lost its selected member or margin: cupGap=${test.cupGap} column=${test.column} barGap=${test.barGap} working=${test.working} expected=${test.expected}';
       }
-      world.dispose();
     }
     println("Support working-contact checks passed: selected cup/top only; bars, columns, air and real interference retained");
   }

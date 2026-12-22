@@ -43,7 +43,10 @@ class LinearMountAccessTests {
       var common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
     }
-    try {
+    {
+      defer {
+        for (p in parts) p.close();
+      }
       var cutters:Array<Part> = [];
       for (c in element.connectors) {
         var p = F.compose(railPose, c.frame);
@@ -184,11 +187,7 @@ class LinearMountAccessTests {
           }),
           "  ")).unwrap();
       }
-    } catch (error:Exception) {
-      for (p in parts) p.close();
-      throw error;
     }
-    for (p in parts) p.close();
     println('LinearMountAccessTests: $checks assertions passed');
   }
 }

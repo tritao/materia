@@ -333,14 +333,9 @@ class FrameAssembly {
   static function mitreTool(length:Float, startOffset:Float, bounds:SectionBounds, atStart:Bool, setback:Float):Part {
     var tool = mitre(length, startOffset, bounds, atStart, setback);
     var sketch = Sketch.polygon(tool.points, tool.plane);
-    try {
-      var result = sketch.extrude(tool.depth);
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = sketch.extrude(tool.depth);
+    return result;
   }
 
   /** The prism a mitre keeps of the stock: a polygon in `plane`, extruded `depth` along its normal. */
@@ -416,15 +411,11 @@ class FrameAssembly {
   };
 
   static function intersectClosing(base:Part, tool:Part):Part {
-    try {
-      var result = base.intersect(tool);
+    defer {
       base.close();
       tool.close();
-      return result;
-    } catch (error:Exception) {
-      base.close();
-      tool.close();
-      throw error;
     }
+    var result = base.intersect(tool);
+    return result;
   }
 }

@@ -70,20 +70,10 @@ class SheetDefinitionSmoke {
         vector(a.normal, b.normal, "Folded wall normal");
       }
       var a = SheetSolid.build(source, state);
-      try {
-        var b = SheetSolid.build(copy, state);
-        try {
-          near(a.volume(), b.volume(), "Actual solid material survives graph persistence");
-        } catch (error:Exception) {
-          b.close();
-          throw error;
-        }
-        b.close();
-      } catch (error:Exception) {
-        a.close();
-        throw error;
-      }
-      a.close();
+      defer a.close();
+      var b = SheetSolid.build(copy, state);
+      defer b.close();
+      near(a.volume(), b.volume(), "Actual solid material survives graph persistence");
     }
     for (bend in source.bends()) {
       check(copy.isRipped(bend.id) == source.isRipped(bend.id), "Rip connectivity survives");

@@ -109,21 +109,18 @@ class DrawingExtrusionProfile implements StructuralProfile {
   /** The closed outline of `vertices`, each edge named by its loop and place (`L0.e3`), so the faces extruded from it are strong. */
   static function loop(vertices:Array<Dynamic>, index:Int):Curve {
     var edges:Array<Curve> = [];
-    try {
-      for (i in 0...vertices.length) {
-        var a:Array<Float> = vertices[i], b:Array<Float> = vertices[(i + 1) % vertices.length];
-        var start = new Vector(a[0], a[1]), end = new Vector(b[0], b[1]);
-        edges.push(Curve.named(Math.abs(a[2]) < 1e-12 ? Curve.line(start, end) : Curve.arc(start,
-          new Vector((a[0] + b[0]) / 2 + (b[1] - a[1]) * a[2] / 2, (a[1] + b[1]) / 2 - (b[0] - a[0]) * a[2] / 2),
-          end), 'L$index.e$i'));
-      }
-      var wire = Curve.wire(edges);
+    defer {
       for (edge in edges) edge.close();
-      return wire;
-    } catch (error:Exception) {
-      for (edge in edges) edge.close();
-      throw error;
     }
+    for (i in 0...vertices.length) {
+      var a:Array<Float> = vertices[i], b:Array<Float> = vertices[(i + 1) % vertices.length];
+      var start = new Vector(a[0], a[1]), end = new Vector(b[0], b[1]);
+      edges.push(Curve.named(Math.abs(a[2]) < 1e-12 ? Curve.line(start, end) : Curve.arc(start,
+        new Vector((a[0] + b[0]) / 2 + (b[1] - a[1]) * a[2] / 2, (a[1] + b[1]) / 2 - (b[0] - a[0]) * a[2] / 2),
+        end), 'L$index.e$i'));
+    }
+    var wire = Curve.wire(edges);
+    return wire;
   }
 
   public function geometry(length:Float):Part {
@@ -136,11 +133,10 @@ class DrawingExtrusionProfile implements StructuralProfile {
         new Plane(new Vector(circle.x, circle.y), Vector.X(), Vector.Z().scale(-1))), 'C$k'));
       var face = Sketch.face(wires[0], wires.slice(1));
       var part:Part;
-      try part = face.extrude(length) catch (error:Exception) {
-        face.close();
-        throw error;
+      {
+        defer face.close();
+        part = face.extrude(length);
       }
-      face.close();
       for (wire in wires) wire.close();
       wires = [];
       var bounds = part.shape.bounds(), dimensions:Array<Float> = section.dimensions_mm;

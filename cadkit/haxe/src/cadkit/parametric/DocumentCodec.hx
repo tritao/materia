@@ -279,9 +279,12 @@ class DocumentCodec {
 
   public static function decode(text:String, clone:Bool = false, evaluate:Bool = true):Document {
     AssemblyMemberEvaluator.register();
+    var root = switch Json.parse(text) {
+      case Ok(value): value.asObject();
+      case Err(error): throw new ParametricError('invalid document JSON: $error');
+    };
     var document:Null<Document> = null;
     try {
-      var root = Json.parse(text).unwrap().asObject();
       if (root == null) throw new ParametricError("document root must be an object");
       if (stringField(root, "format") != FORMAT) throw new ParametricError("unsupported document format");
       var version = intField(root, "version");

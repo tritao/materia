@@ -246,7 +246,10 @@ class ToolingProcessExport {
         != ToolingCodec.inputFingerprint(p.document.input)) throw "Process CAD foundation differs from source revision";
       var resources:Array<cadkit.modeling.Part> = [];
       var difference = 0.0;
-      try {
+      {
+        defer {
+          for (part in resources) part.close();
+        }
         var local = foundation.body.asCastGeometry();
         resources.push(local);
         var actual = machinekit.assembly.PosedParts.moved(local, p.document.setup.sourceToMold);
@@ -262,11 +265,7 @@ class ToolingProcessExport {
         difference = missing.volume() + extra.volume();
         if (!Math.isFinite(difference) || difference > Math.max(1e-5,
           actual.volume() * 1e-9)) throw "Fill-region/actual foundation symmetric difference: " + difference;
-      } catch (error:Exception) {
-        for (part in resources) part.close();
-        throw error;
       }
-      for (part in resources) part.close();
       std.fs.Files.writeText(dir + "/fill-foundation-cad-check.json",
         ToolingCodec.canonical({
           sourceFingerprint: sourceFingerprint,

@@ -37,7 +37,8 @@ class OriginalArmReview {
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
       var observations:Array<Dynamic> = [];
       var loadObservations:Array<Dynamic> = [];
-      try {
+      {
+        defer clearance.world.dispose();
         for (q in probes) {
           var witness = clearance.violation(q);
           observations.push({joints: q, clear: witness == null, witness: witness});
@@ -46,11 +47,7 @@ class OriginalArmReview {
           var witness = clearance.violation(q);
           loadObservations.push({joints: q, clear: witness == null, witness: witness});
         }
-      } catch (error:Exception) {
-        clearance.world.dispose();
-        throw error;
       }
-      clearance.world.dispose();
       reports.push({
         model: id,
         sourceFingerprint: fingerprint,

@@ -129,13 +129,10 @@ class MountingHoles {
   public static function tool(holes:Array<HoleSpec>):Part {
     var tools = cadkit.parametric.features.HolesFeature.tools(holes);
     if (tools.length == 1) return tools[0];
-    try {
-      var fused = Part.fuseAll(tools);
+    defer {
       for (part in tools) part.close();
-      return fused;
-    } catch (error:Exception) {
-      for (part in tools) part.close();
-      throw error;
     }
+    var fused = Part.fuseAll(tools);
+    return fused;
   }
 }

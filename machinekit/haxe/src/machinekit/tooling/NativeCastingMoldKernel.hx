@@ -24,38 +24,30 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
 
   public function bounds(region:CastingRegion, affectedId:String):materia.casting.Box3 {
     var scope = new Scope();
-    try {
-      var source = scope.own(machinekit.structural.CastingRegionCad.part(region));
-      var intervals:Array<Array<Float>> = [];
-      for (axis in 0...3) {
-        var frame = CastingSectionContours.normalFrame({
-          x: axis == 0 ? 1 : 0,
-          y: axis == 1 ? 1 : 0,
-          z: axis == 2 ? 1 : 0
-        },
-          affectedId);
-        var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
-        var geometry = new CastingFillGeometry(affectedId, local);
-        try intervals.push(geometry.heightInterval()) catch (error:Exception) {
-          geometry.close();
-          throw error;
-        }
-        geometry.close();
-      }
-      var result = {
-        x: intervals[0][0],
-        y: intervals[1][0],
-        z: intervals[2][0],
-        width: intervals[0][1] - intervals[0][0],
-        depth: intervals[1][1] - intervals[1][0],
-        height: intervals[2][1] - intervals[2][0]
-      };
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var source = scope.own(machinekit.structural.CastingRegionCad.part(region));
+    var intervals:Array<Array<Float>> = [];
+    for (axis in 0...3) {
+      var frame = CastingSectionContours.normalFrame({
+        x: axis == 0 ? 1 : 0,
+        y: axis == 1 ? 1 : 0,
+        z: axis == 2 ? 1 : 0
+      },
+        affectedId);
+      var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
+      var geometry = new CastingFillGeometry(affectedId, local);
+      defer geometry.close();
+      intervals.push(geometry.heightInterval());
     }
+    var result = {
+      x: intervals[0][0],
+      y: intervals[1][0],
+      z: intervals[2][0],
+      width: intervals[0][1] - intervals[0][0],
+      depth: intervals[1][1] - intervals[1][0],
+      height: intervals[2][1] - intervals[2][0]
+    };
+    return result;
   }
 
   public function moments(region:CastingRegion):CastingRegionMoments {
@@ -64,11 +56,10 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     if (cached != null) return copy(cached);
     var part = machinekit.structural.CastingRegionCad.part(region);
     var result:CastingRegionMoments;
-    try result = measure(part) catch (error:Exception) {
-      part.close();
-      throw error;
+    {
+      defer part.close();
+      result = measure(part);
     }
-    part.close();
     if (regionKeys.length >= CACHE_LIMIT) {
       var oldest = regionKeys.shift();
       if (oldest != null) regionCache.remove(oldest);
@@ -81,14 +72,9 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   public function section(region:CastingRegion, plane:materia.assembly.AssemblyRecord.AssemblyFrame,
       affectedId:String):Array<materia.casting.CastingSection.CastingSectionContour> {
     var source = machinekit.structural.CastingRegionCad.part(region);
-    try {
-      var result = CastingSectionContours.section(source, plane, affectedId);
-      source.close();
-      return result;
-    } catch (error:Exception) {
-      source.close();
-      throw error;
-    }
+    defer source.close();
+    var result = CastingSectionContours.section(source, plane, affectedId);
+    return result;
   }
 
   public function prismaticSection(region:CastingRegion,
@@ -105,11 +91,10 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       }
       var local = scope.own(machinekit.assembly.PosedParts.moved(source, F.inverse(frame)));
       var geometry = new CastingFillGeometry(affectedId, local), interval:Array<Float>;
-      try interval = geometry.heightInterval() catch (error:Exception) {
-        geometry.close();
-        throw error;
+      {
+        defer geometry.close();
+        interval = geometry.heightInterval();
       }
-      geometry.close();
       var depth = interval[1] - interval[0];
       if (depth <= 0) {
         scope.close();
@@ -150,22 +135,13 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       width:Float, depth:Float, height:Float, id:String):Array<materia.casting.CastingSection.CastingSectionBand> {
     var source = machinekit.structural.CastingRegionCad.part(region);
     var levels:Array<Float> = [];
-    try {
-      // Every depth transition of a line/arc 2.5D prism has a vertex.
-      // The whole-band prism proof below rejects curved/hidden variations;
-      // these levels never approximate a non-prismatic surface.
+    {
+      defer source.close();
       for (index in 0...source.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
         var vertex = source.shape.subshape(CadKit.ShapeKind.Vertex, index);
-        try levels.push(vertex.position().get_z()) catch (error:Exception) {
-          vertex.close();
-          throw error;
-        }
-        vertex.close();
+        defer vertex.close();
+        levels.push(vertex.position().get_z());
       }
-      source.close();
-    } catch (error:Exception) {
-      source.close();
-      throw error;
     }
     std.Comparison.sort(levels);
     var unique:Array<Float> = [];
@@ -220,7 +196,8 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     if (cached != null) return copyMass(cached);
     var scope = new Scope();
     var total = {mass: 0.0, x: 0.0, y: 0.0, z: 0.0};
-    try {
+    {
+      defer scope.close();
       var resin = scope.own(ToolingSourceCasting.fromInput(d.input).geometry());
       contribution(total, measure(resin), d.setup.sourceToMold, d.recipe.mixDensityKgM3);
       for (insert in d.input.inserts) {
@@ -242,10 +219,6 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
         var steel = scope.own(Part.fuseAll(parts));
         contribution(total, measure(steel), F.compose(d.setup.sourceToMold, insert.pose), d.recipe.steelDensityKgM3);
       }
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     if (!Math.isFinite(total.mass + total.x + total.y + total.z)
       || total.mass <= 0) throw "Invalid native casting mass: " + d.input.id;
@@ -265,38 +238,28 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   public function resinIntersections(document:ToolingDocument, regions:Array<CastingRegion>):Array<Float> {
     if (regions.length == 0) return [];
     var d = ToolingCodec.copy(document), scope = new Scope();
-    try {
-      var local = scope.own(ToolingSourceCasting.fromInput(d.input).geometry());
-      var resin = scope.own(machinekit.assembly.PosedParts.moved(local, d.setup.sourceToMold));
-      var bounds = resin.shape.bounds();
-      var low = cadkit.modeling.Vector.fromNative(bounds.get_min()),
-        high = cadkit.modeling.Vector.fromNative(bounds.get_max());
-      var height = Math.min(high.z, d.setup.fillHeightMm) - low.z;
-      var volumes:Array<Float> = [];
-      if (height > 0) {
-        var blank = scope.own(Part.box(high.x - low.x, high.y - low.y, height));
-        var clip = scope.own(blank.translated(new cadkit.modeling.Vector((low.x + high.x) / 2,
-          (low.y + high.y) / 2,
-          low.z)));
-        var filled = scope.own(resin.intersect(clip));
-        for (region in regions) {
-          var query = new Scope();
-          try {
-            var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
-            volumes.push(measure(query.own(filled.intersect(candidate))).volumeMm3);
-            query.close();
-          } catch (error:Exception) {
-            query.close();
-            throw error;
-          }
-        }
-      } else for (region in regions) volumes.push(0);
-      scope.close();
-      return volumes;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var local = scope.own(ToolingSourceCasting.fromInput(d.input).geometry());
+    var resin = scope.own(machinekit.assembly.PosedParts.moved(local, d.setup.sourceToMold));
+    var bounds = resin.shape.bounds();
+    var low = cadkit.modeling.Vector.fromNative(bounds.get_min()),
+      high = cadkit.modeling.Vector.fromNative(bounds.get_max());
+    var height = Math.min(high.z, d.setup.fillHeightMm) - low.z;
+    var volumes:Array<Float> = [];
+    if (height > 0) {
+      var blank = scope.own(Part.box(high.x - low.x, high.y - low.y, height));
+      var clip = scope.own(blank.translated(new cadkit.modeling.Vector((low.x + high.x) / 2,
+        (low.y + high.y) / 2,
+        low.z)));
+      var filled = scope.own(resin.intersect(clip));
+      for (region in regions) {
+        var query = new Scope();
+        defer query.close();
+        var candidate = query.own(machinekit.structural.CastingRegionCad.part(region));
+        volumes.push(measure(query.own(filled.intersect(candidate))).volumeMm3);
+      }
+    } else for (region in regions) volumes.push(0);
+    return volumes;
   }
 
   static function copyMass(value:CastingMassProperties):CastingMassProperties return {

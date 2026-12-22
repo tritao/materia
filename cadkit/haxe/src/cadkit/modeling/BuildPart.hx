@@ -30,13 +30,8 @@ class BuildPart {
   }
 
   private function temporary(part:Part, mode:Mode):Void {
-    try {
-      add(part, mode);
-      part.close();
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    add(part, mode);
   }
 
   public function box(width:Float, depth:Float, height:Float, mode:Mode = Add):Void {
@@ -111,14 +106,9 @@ class BuildPart {
 
   public static function build(callback:BuildPart->Void):Part {
     var builder = new BuildPart();
-    try {
-      callback(builder);
-      var result = builder.finish();
-      builder.close();
-      return result;
-    } catch (error:Exception) {
-      builder.close();
-      throw error;
-    }
+    defer builder.close();
+    callback(builder);
+    var result = builder.finish();
+    return result;
   }
 }

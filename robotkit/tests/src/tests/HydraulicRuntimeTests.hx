@@ -45,7 +45,8 @@ class HydraulicRuntimeTests {
     model.addActuator(actuator);
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     var harness = new SimulationHarness(0.001, 1, backend);
-    try {
+    {
+      defer harness.dispose();
       var runtime = harness.simulation.addRobot(blueprint);
       var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(1000000000), [[0.0]]);
       runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1401),
@@ -68,10 +69,6 @@ class HydraulicRuntimeTests {
       step(harness, 1, 1001);
       near(position(runtime), 0, 1e-6, 'zero pressure cannot drive the ram backend $backend');
       near(runtime.snapshot().effort.get(0), 0, 1e-6, 'zero pressure supplies no effort backend $backend');
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
     }
     return assertions - firstAssertion;
   }
@@ -96,7 +93,8 @@ class HydraulicRuntimeTests {
     model.addActuator(actuator);
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     var harness = new SimulationHarness(0.001, 1, backend);
-    try {
+    {
+      defer harness.dispose();
       var runtime = harness.simulation.addRobot(blueprint);
       var segment = new TrajectorySegment(Int64.ofInt(0), Int64.ofInt(2000000000), [[0.0]]);
       runtime.submitPlan(new ExecutionPlanSubmission(Int64.ofInt(1400),
@@ -141,10 +139,6 @@ class HydraulicRuntimeTests {
       var emergency = position(runtime);
       step(harness, 2001, 2101);
       near(position(runtime), emergency, 0.0003, 'safe coils close valve backend $backend');
-      harness.dispose();
-    } catch (error:Exception) {
-      harness.dispose();
-      throw error;
     }
     return assertions - firstAssertion;
   }

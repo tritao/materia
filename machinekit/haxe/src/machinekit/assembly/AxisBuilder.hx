@@ -955,31 +955,21 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
   /** World bounds of `component` at `pose`, from its geometry. */
   static function posedBounds(component:MachineComponent, pose:AssemblyFrame):{min:Array<Float>, max:Array<Float>} {
     var posed = new PosedParts();
-    try {
-      var part = posed.posed(component, pose);
-      var box = PosedParts.boxOf(part);
-      part.close();
-      posed.close();
-      return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
-    } catch (error:Exception) {
-      posed.close();
-      throw error;
-    }
+    defer posed.close();
+    var part = posed.posed(component, pose);
+    var box = PosedParts.boxOf(part);
+    part.close();
+    return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
   }
 
   /** World bounds of member `id` at the zero pose, from its geometry. */
   public function memberBounds(id:String):{min:Array<Float>, max:Array<Float>} {
     var posed = new PosedParts();
-    try {
-      var part = posed.posed(component(id), zeroPose(id));
-      var box = PosedParts.boxOf(part);
-      part.close();
-      posed.close();
-      return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
-    } catch (error:Exception) {
-      posed.close();
-      throw error;
-    }
+    defer posed.close();
+    var part = posed.posed(component(id), zeroPose(id));
+    var box = PosedParts.boxOf(part);
+    part.close();
+    return {min: [box.minX, box.minY, box.minZ], max: [box.maxX, box.maxY, box.maxZ]};
   }
 
   static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

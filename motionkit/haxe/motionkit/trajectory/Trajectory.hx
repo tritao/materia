@@ -396,16 +396,11 @@ import std.Int64;
   public function evaluatePositions(timeSeconds:Float):Array<Float> {
     ensureLive();
     var state = TrajectoryStateBuffer.acquire();
-    try {
-      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
-        "trajectory.evaluate");
-      var result = TrajectoryStateBuffer.copyPositions();
-      TrajectoryStateBuffer.release();
-      return result;
-    } catch (error:Exception) {
-      TrajectoryStateBuffer.release();
-      throw error;
-    }
+    defer TrajectoryStateBuffer.release();
+    check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
+      "trajectory.evaluate");
+    var result = TrajectoryStateBuffer.copyPositions();
+    return result;
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {
@@ -416,15 +411,10 @@ import std.Int64;
   public function evaluateNanoseconds(timeNs:Int64):TrajectoryState {
     ensureLive();
     var state = TrajectoryStateBuffer.acquire();
-    try {
-      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), timeNs, state), "trajectory.evaluate");
-      var result = TrajectoryStateBuffer.copyOut();
-      TrajectoryStateBuffer.release();
-      return result;
-    } catch (error:Exception) {
-      TrajectoryStateBuffer.release();
-      throw error;
-    }
+    defer TrajectoryStateBuffer.release();
+    check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), timeNs, state), "trajectory.evaluate");
+    var result = TrajectoryStateBuffer.copyOut();
+    return result;
   }
 
   /** Degree-1 uses chord differences; degree 0 and degree >= 2 use analytic derivatives. */

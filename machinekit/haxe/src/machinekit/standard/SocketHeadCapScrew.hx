@@ -285,12 +285,11 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     // The head ring round the socket, drawn on its own: the part's recording asks for its recipe, which builds a sample screw.
     var part = machinekit.component.PartRecordings
       .evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));
-    try pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(part,
-      floor, spec.headHeight).hulls) catch (error:Exception) {
-        part.close();
-        throw error;
-      }
-    part.close();
+    {
+      defer part.close();
+      pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(part,
+        floor, spec.headHeight).hulls);
+    }
     addFacet(new machinekit.component.CollisionHullFacet(pieces));
   }
 

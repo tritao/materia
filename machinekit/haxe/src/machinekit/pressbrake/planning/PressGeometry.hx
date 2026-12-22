@@ -212,14 +212,9 @@ class PressGeometry {
     }
     if (pieces.length > 0) return pieces;
     var part = component.geometry();
-    try {
-      var bounds = PressEnvelope.of(part, AssemblyFrames.identity());
-      part.close();
-      return PressCollisionGeometry.box(MachineMember(id), id, bounds, new Vector()).pieces();
-    } catch (failure:Exception) {
-      part.close();
-      throw failure;
-    }
+    defer part.close();
+    var bounds = PressEnvelope.of(part, AssemblyFrames.identity());
+    return PressCollisionGeometry.box(MachineMember(id), id, bounds, new Vector()).pieces();
   }
 
   /** Preserve authored box pieces without filling the clear space between a carriage's uprights. */
@@ -264,14 +259,9 @@ class PressGeometry {
   static function envelope(assembly:MachineAssembly, state:AssemblyState, id:String):PressEnvelope {
     for (entry in assembly.components()) if (entry.id == id) {
       var part = entry.component.geometry();
-      try {
-        var result = PressEnvelope.of(part, state.worldPose(id));
-        part.close();
-        return result;
-      } catch (error:Exception) {
-        part.close();
-        throw error;
-      }
+      defer part.close();
+      var result = PressEnvelope.of(part, state.worldPose(id));
+      return result;
     }
     throw 'Press geometry has no member "$id"';
   }

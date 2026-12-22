@@ -12,14 +12,9 @@ class HzMotionChecks {
   }
   static function overlap(a:Part, b:Part):Float {
     var common = a.intersect(b);
-    try {
-      var volume = common.volume();
-      common.close();
-      return volume;
-    } catch (e:Exception) {
-      common.close();
-      throw e;
-    }
+    defer common.close();
+    var volume = common.volume();
+    return volume;
   }
   public static function main():Void {
     var registry = MachineKitComponents.standard(), rows:Array<Dynamic> = [];

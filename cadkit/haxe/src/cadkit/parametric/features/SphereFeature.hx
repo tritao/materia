@@ -30,13 +30,8 @@ class SphereFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     if (!(radius.value > 0)) throw new ParametricError('a sphere needs a positive radius: ${radius.value}');
     var sphere = Shape.sphere(radius.value);
-    try {
-      var placed = new Location(new Plane(centre, Vector.X(), Vector.Z())).apply(sphere);
-      sphere.close();
-      return EvaluationResult.fromShape(placed);
-    } catch (error:Exception) {
-      sphere.close();
-      throw error;
-    }
+    defer sphere.close();
+    var placed = new Location(new Plane(centre, Vector.X(), Vector.Z())).apply(sphere);
+    return EvaluationResult.fromShape(placed);
   }
 }

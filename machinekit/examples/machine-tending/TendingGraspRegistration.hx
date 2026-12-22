@@ -85,24 +85,19 @@ class TendingGraspRegistration {
   /** Uninflated closest hull distance at observed poses, with no simulation mutation. */
   public static function observedGapMm(sim:Simulation, a:SimObject, b:SimObject):Float {
     var world = new NativeCollisionWorld();
-    try {
-      var ba = world.addBody(0), bb = world.addBody(1), identity = new Transform3(0, 0, 0, 0, 0, 0, 1);
-      world.setBodyPose(ba, pose(objectFrame(sim, a)));
-      world.setBodyPose(bb, pose(objectFrame(sim, b)));
-      var aa = [for (vertices in pieces(a)) world.add(ba, identity, Convex(vertices))];
-      var ab = [for (vertices in pieces(b)) world.add(bb, identity, Convex(vertices))];
-      var pairs = [for (i in aa) for (j in ab) new collisionkit.CollisionPair(i, j, ba, bb)], minimum = 1e100;
-      if (pairs.length == 0) throw "Stop-gap query needs both physical hulls";
-      for (row in world.pairDistances(pairs)) {
-        if (!Math.isFinite(row.distance)) throw "Stop-gap query is unproven";
-        minimum = Math.min(minimum, row.distance * 1000);
-      }
-      world.dispose();
-      return minimum;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
+    defer world.dispose();
+    var ba = world.addBody(0), bb = world.addBody(1), identity = new Transform3(0, 0, 0, 0, 0, 0, 1);
+    world.setBodyPose(ba, pose(objectFrame(sim, a)));
+    world.setBodyPose(bb, pose(objectFrame(sim, b)));
+    var aa = [for (vertices in pieces(a)) world.add(ba, identity, Convex(vertices))];
+    var ab = [for (vertices in pieces(b)) world.add(bb, identity, Convex(vertices))];
+    var pairs = [for (i in aa) for (j in ab) new collisionkit.CollisionPair(i, j, ba, bb)], minimum = 1e100;
+    if (pairs.length == 0) throw "Stop-gap query needs both physical hulls";
+    for (row in world.pairDistances(pairs)) {
+      if (!Math.isFinite(row.distance)) throw "Stop-gap query is unproven";
+      minimum = Math.min(minimum, row.distance * 1000);
     }
+    return minimum;
   }
   public static function solveWrist(scene:TendingElectricSimScene,
       sim:Simulation,
@@ -353,36 +348,31 @@ class TendingGraspRegistration {
     }
     bodies.declare();
     var world = new NativeCollisionWorld();
-    try {
-      var build = description.build(world);
-      if (build.overlapsAtReference != 0) throw "Observed grasp checking cannot inherit reference-overlap exemptions";
-      var space = new CollisionPlannerSpace(description, build, bodies, description.margins);
-      function full(q:Array<Float>):Array<Float> {
-        var value = reference.q.copy();
-        for (i in 0...6) value[armDofs[i]] = q[i];
-        return value;
-      }
-      var packed:Array<Float> = [];
-      for (i in 1...route.length) for (q in [route[i - 1], route[i]]) for (v in full(q)) packed.push(v);
-      var checks = space.edgesClear(packed, route.length - 1);
-      for (i in 0...checks.length) if (!checks[i]) throw "Observed grasp edge is blocked or unproven: "
-        + i + "; " + space.invalid(full(route[i + 1]));
-      var result = {
-        passed: true,
-        continuous: true,
-        edgesChecked: route.length - 1,
-        maximumPointMotionBoundMm: maximumMotion * 1000,
-        maximumFKMismatchMm: maximumMismatch * 1000,
-        pointReserveMm: RESERVE * 1000,
-        fixtureCommandContacts: fixtureCommandContacts.copy(),
-        scope: "observed robot, constant jaw geometry, retained grasps and all cell fixture/stock hulls; live contacts unchanged"
-      };
-      world.dispose();
-      return result;
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
+    defer world.dispose();
+    var build = description.build(world);
+    if (build.overlapsAtReference != 0) throw "Observed grasp checking cannot inherit reference-overlap exemptions";
+    var space = new CollisionPlannerSpace(description, build, bodies, description.margins);
+    function full(q:Array<Float>):Array<Float> {
+      var value = reference.q.copy();
+      for (i in 0...6) value[armDofs[i]] = q[i];
+      return value;
     }
+    var packed:Array<Float> = [];
+    for (i in 1...route.length) for (q in [route[i - 1], route[i]]) for (v in full(q)) packed.push(v);
+    var checks = space.edgesClear(packed, route.length - 1);
+    for (i in 0...checks.length) if (!checks[i]) throw "Observed grasp edge is blocked or unproven: "
+      + i + "; " + space.invalid(full(route[i + 1]));
+    var result = {
+      passed: true,
+      continuous: true,
+      edgesChecked: route.length - 1,
+      maximumPointMotionBoundMm: maximumMotion * 1000,
+      maximumFKMismatchMm: maximumMismatch * 1000,
+      pointReserveMm: RESERVE * 1000,
+      fixtureCommandContacts: fixtureCommandContacts.copy(),
+      scope: "observed robot, constant jaw geometry, retained grasps and all cell fixture/stock hulls; live contacts unchanged"
+    };
+    return result;
   }
   public static function controls(scene:TendingElectricSimScene,
       sim:Simulation,

@@ -47,18 +47,14 @@ class MillFemReference {
             physical = member.component.massProperties(),
             c = physical.centreOfMass;
           var shape = cache.posed(member.component, world);
-          try parts.push({
+          defer shape.close();
+          parts.push({
             id: member.id,
             volumeMm3: shape.volume(),
             massKg: physical.mass,
             centreOfMassMm: F.transformPoint(world, c.x, c.y, c.z),
             boundsMm: PosedParts.boxOf(shape)
           });
-          catch (error:Exception) {
-            shape.close();
-            throw error;
-          }
-          shape.close();
         }
         var table = state.worldConnector("xyStage/table", "top");
         var offset = F.transformVector(state.worldPose("xyStage/table"), 0, 0, 50);

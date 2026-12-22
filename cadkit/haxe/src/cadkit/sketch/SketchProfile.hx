@@ -245,14 +245,11 @@ class SketchProfile {
   private static function fromFilledRegions(authored:ConstrainedSketch, solved:SolvedSketch):Sketch {
     var geometry = SketchGeometry.build(authored, solved);
     var chosen:Array<SketchRegion> = [];
-    try {
+    {
+      defer geometry.close();
       for (region in geometry.regions())
         if (region.filled())
           chosen.push(region);
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
     }
     if (chosen.length == 0)
       throw new ProfileError("empty", [], "the sketch encloses no region");
@@ -279,7 +276,11 @@ class SketchProfile {
       return Curve.named(Curve.circle(radius * factor, localPlane), "e." + piece.token);
     }
     var parts:Array<Curve> = [];
-    try {
+    {
+      defer {
+        for (part in parts)
+          part.close();
+      }
       for (piece in loop) {
         var part:Curve;
         if (piece.kind == SketchRegionPiece.LINE) {
@@ -321,13 +322,7 @@ class SketchProfile {
         parts.push(Curve.named(part, "e." + piece.token));
       }
       var wire = Curve.wire(parts);
-      for (part in parts)
-        part.close();
       return wire;
-    } catch (error:Exception) {
-      for (part in parts)
-        part.close();
-      throw error;
     }
   }
 
@@ -479,7 +474,11 @@ class SketchProfile {
     if (segments == null)
       throw new ProfileError("invalid", boundary.entityIds, "profile boundary has no segments");
     var parts:Array<Curve> = [];
-    try {
+    {
+      defer {
+        for (part in parts)
+          part.close();
+      }
       for (segment in segments) {
         if (segment.entity.kind == "line") {
           parts.push(Curve.named(Curve.line(world(plane, segment.start), world(plane, segment.end)),
@@ -500,13 +499,7 @@ class SketchProfile {
           world(plane, segment.end)), "e." + entity.id));
       }
       var wire = Curve.wire(parts);
-      for (part in parts)
-        part.close();
       return wire;
-    } catch (error:Exception) {
-      for (part in parts)
-        part.close();
-      throw error;
     }
   }
 

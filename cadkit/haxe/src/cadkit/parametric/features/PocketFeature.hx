@@ -75,14 +75,9 @@ class PocketFeature extends Feature {
     var faces = shape.faces();
     if (faces.count() == 0) throw new ParametricError("pocket profile must contain at least one planar face");
     var first = faces.at(0);
-    try {
-      var normal = Vector.fromNative(first.normal()).normalized();
-      first.close();
-      return normal;
-    } catch (error:Exception) {
-      first.close();
-      throw error;
-    }
+    defer first.close();
+    var normal = Vector.fromNative(first.normal()).normalized();
+    return normal;
   }
 
   private static function projectedSpan(shape:Shape, direction:Vector):Float {

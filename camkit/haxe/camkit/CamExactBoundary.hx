@@ -16,24 +16,21 @@ class CamExactBoundary {
     var source = contour.exactBoundary;
     if (source == null) throw "Exact CAM offset needs a boundary";
     var curves:Array<Curve> = [];
-    try {
-      var boundary = source.copy(), reverse = contour.signedArea < 0;
-      if (reverse) boundary.reverse();
-      for (s in boundary) {
-        var a = reverse ? s.end : s.start, b = reverse ? s.start : s.end, mid = s.point(0.5);
-        var start = new Vector(LengthUnit.metresToMm(a.x), LengthUnit.metresToMm(a.y), 0),
-          end = new Vector(LengthUnit.metresToMm(b.x), LengthUnit.metresToMm(b.y), 0);
-        curves.push(s.isLine() ? Curve.line(start, end) : Curve.arc(start,
-          new Vector(LengthUnit.metresToMm(mid.x), LengthUnit.metresToMm(mid.y), 0),
-          end));
-      }
-      var result = Curve.wire(curves);
+    defer {
       for (c in curves) c.close();
-      return result;
-    } catch (e:Exception) {
-      for (c in curves) c.close();
-      throw e;
     }
+    var boundary = source.copy(), reverse = contour.signedArea < 0;
+    if (reverse) boundary.reverse();
+    for (s in boundary) {
+      var a = reverse ? s.end : s.start, b = reverse ? s.start : s.end, mid = s.point(0.5);
+      var start = new Vector(LengthUnit.metresToMm(a.x), LengthUnit.metresToMm(a.y), 0),
+        end = new Vector(LengthUnit.metresToMm(b.x), LengthUnit.metresToMm(b.y), 0);
+      curves.push(s.isLine() ? Curve.line(start, end) : Curve.arc(start,
+        new Vector(LengthUnit.metresToMm(mid.x), LengthUnit.metresToMm(mid.y), 0),
+        end));
+    }
+    var result = Curve.wire(curves);
+    return result;
   }
 
   /** Matched-radius relief centres may be isolated points discarded by regular offsets.
@@ -104,33 +101,28 @@ class CamExactBoundary {
       var result:Array<PathGeometry> = [];
       for (edge in owned) {
         var shape = edge.cloneShape();
-        try {
-          var kind = shape.curveKind();
-          var a = shape.positionAt(0), b = shape.positionAt(1);
-          if (Math.abs(a.get_z()) > 1e-7
-            || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
-          if (kind == CadKit.CurveKind.Line) {
-            result.push(Line(new Vec3(LengthUnit.mmToMetres(a.get_x()), LengthUnit.mmToMetres(a.get_y()), depth),
-              new Vec3(LengthUnit.mmToMetres(b.get_x()), LengthUnit.mmToMetres(b.get_y()), depth)));
-          } else if (kind == CadKit.CurveKind.Circle) {
-            var axis = shape.edgeAxis(), center = axis.get_origin(), radius = axis.get_radius();
-            if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
-              || radius <= 0) throw "CAM exact offset circle is outside its work plane";
-            // positionAt follows increasing curve parameters; edge topology
-            // can reverse tangentAt, so the axis determines the arc sign.
-            var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
-            result.push(Arc(new Vec3(LengthUnit.mmToMetres(center.get_x()),
-              LengthUnit.mmToMetres(center.get_y()),
-              depth),
-              LengthUnit.mmToMetres(radius),
-              Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
-              sign * shape.edgeLength() / radius));
-          } else throw "CAM exact offset needs planar lines and arcs";
-          shape.close();
-        } catch (error:Exception) {
-          shape.close();
-          throw error;
-        }
+        defer shape.close();
+        var kind = shape.curveKind();
+        var a = shape.positionAt(0), b = shape.positionAt(1);
+        if (Math.abs(a.get_z()) > 1e-7
+          || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
+        if (kind == CadKit.CurveKind.Line) {
+          result.push(Line(new Vec3(LengthUnit.mmToMetres(a.get_x()), LengthUnit.mmToMetres(a.get_y()), depth),
+            new Vec3(LengthUnit.mmToMetres(b.get_x()), LengthUnit.mmToMetres(b.get_y()), depth)));
+        } else if (kind == CadKit.CurveKind.Circle) {
+          var axis = shape.edgeAxis(), center = axis.get_origin(), radius = axis.get_radius();
+          if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
+            || radius <= 0) throw "CAM exact offset circle is outside its work plane";
+          // positionAt follows increasing curve parameters; edge topology
+          // can reverse tangentAt, so the axis determines the arc sign.
+          var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
+          result.push(Arc(new Vec3(LengthUnit.mmToMetres(center.get_x()),
+            LengthUnit.mmToMetres(center.get_y()),
+            depth),
+            LengthUnit.mmToMetres(radius),
+            Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
+            sign * shape.edgeLength() / radius));
+        } else throw "CAM exact offset needs planar lines and arcs";
       }
       result = connect(result);
       for (e in owned) e.close();

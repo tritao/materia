@@ -183,33 +183,29 @@ class WeldProbeGeometry {
     var members = weldment.members.copy();
     if (obstacles != null) for (id in obstacles) if (members.indexOf(id) < 0) members.push(id);
     var parts:Map<String, Part> = new Map();
-    try {
-      for (entry in assembly.components()) if (members.indexOf(entry.id) >= 0 && entry.component.hasGeometry()) {
-        var pose = poses.get(entry.id);
-        if (pose == null) throw 'Probe geometry has no pose for "${entry.id}"';
-        var relative = AssemblyFrames.compose(inverse, pose);
-        var x = AssemblyFrames.transformVector(relative,
-          1, 0, 0),
-          z = AssemblyFrames.transformVector(relative, 0, 0, 1);
-        var local = entry.component.geometry(ComponentDetail.Preview);
-        var placed:Part;
-        try placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
-          new Vector(x.x, x.y, x.z),
-          new Vector(z.x, z.y, z.z)))) catch (error:Exception) {
-            local.close();
-            throw error;
-          }
-        local.close();
-        parts.set(entry.id, placed);
-      }
-      for (member in members) if (!parts.exists(member)) throw 'Probe geometry has no solid for "$member"';
-      var result = of(parts, weldment.members);
+    defer {
       for (part in parts) part.close();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (entry in assembly.components()) if (members.indexOf(entry.id) >= 0 && entry.component.hasGeometry()) {
+      var pose = poses.get(entry.id);
+      if (pose == null) throw 'Probe geometry has no pose for "${entry.id}"';
+      var relative = AssemblyFrames.compose(inverse, pose);
+      var x = AssemblyFrames.transformVector(relative,
+        1, 0, 0),
+        z = AssemblyFrames.transformVector(relative, 0, 0, 1);
+      var local = entry.component.geometry(ComponentDetail.Preview);
+      var placed:Part;
+      {
+        defer local.close();
+        placed = local.placed(new Location(new Plane(new Vector(relative.x, relative.y, relative.z),
+          new Vector(x.x, x.y, x.z),
+          new Vector(z.x, z.y, z.z))));
+      }
+      parts.set(entry.id, placed);
+    }
+    for (member in members) if (!parts.exists(member)) throw 'Probe geometry has no solid for "$member"';
+    var result = of(parts, weldment.members);
+    return result;
   }
 
   /** Conservative obstruction mask over a full uncertain approach prism, rather than its centre ray. */

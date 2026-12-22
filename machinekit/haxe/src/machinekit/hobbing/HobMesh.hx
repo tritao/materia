@@ -23,14 +23,9 @@ class HobMesh {
 
   static function compute(hob:Hob):ComponentDisplayMeshData {
     var solid = HobSolid.build(hob);
-    try {
-      var result = fromShape(solid.shape, hob.parameterNumber("surfaceTolerance"));
-      solid.close();
-      return result;
-    } catch (error:Exception) {
-      solid.close();
-      throw error;
-    }
+    defer solid.close();
+    var result = fromShape(solid.shape, hob.parameterNumber("surfaceTolerance"));
+    return result;
   }
 
   /** Keep CAD face normals at sharp edges. Coincident boundary positions are

@@ -637,11 +637,8 @@ class ToolingFabricationExport {
       drawing(dir, panel.id, new Drawing2D(entities));
       text(dir, panel.id + ".panel.json", PanelCodec.encode(panel));
       var part = ToolingPanel.fromPlan(panel).geometry();
-      try part.shape.exportStep(dir + "/" + panel.id + ".step") catch (e:Exception) {
-        part.close();
-        throw e;
-      }
-      part.close();
+      defer part.close();
+      part.shape.exportStep(dir + "/" + panel.id + ".step");
     }
     var sheets = [for (v in f.blankPlacements) v.sheet];
     var count = 0;

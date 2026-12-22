@@ -58,7 +58,10 @@ class LinearMountContactTests {
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var bolts:Array<Dynamic> = [], contacts:Array<Dynamic> = [];
     var minimumClearance = 1e30;
-    try {
+    {
+      defer {
+        for (p in parts) p.close();
+      }
       var receiver = own(member.geometry());
       var registry = machinekit.component.MachineKitComponents.standard();
       var recipe = machinekit.structural.LinearMountSteel.recipeType();
@@ -243,11 +246,7 @@ class LinearMountContactTests {
           }),
           "  ")).unwrap();
       }
-    } catch (error:Exception) {
-      for (p in parts) p.close();
-      throw error;
     }
-    for (p in parts) p.close();
     println('LinearMountContactTests: $count assertions passed; minimum pinion/receiver clearance $minimumClearance mm');
   }
 }

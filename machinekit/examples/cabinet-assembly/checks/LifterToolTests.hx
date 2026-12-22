@@ -30,37 +30,32 @@ class LifterToolTests {
     var assets = CabinetToolExchange.prepare(CabinetScrewdrivingCell.scene(false, true, new CabinetProduct().modules),
       CabinetToolSet.cabinetTools());
     var owner = new CabinetToolExchange(assets);
-    try {
-      owner.select("lifter");
-      check(owner.active == "lifter" && owner.cell.parent("lifter/half") == "arm/tool/robot/master",
-        "Actual certified dock transfer must mount the lifter on the same arm");
-      var target = Transform3.from(new Vec3(0, -0.5, 0.30), new Quat(1, 0, 0, 0));
-      owner.moveTool(target);
-      var actual = owner.activeToolFrame();
-      check(actual.translation().sub(target.translation()).norm() < 0.000005
-        && actual.rotation().angularDistance(target.rotation()) < 0.00005,
-        "Full-arm FK must reach the panel approach with the actual lifter calibration");
-      // Explicit installed-route fixture, independent of the tool's commanded
-      // pose. This check includes the completed harness volume, not bare modules.
-      var product = new CabinetProduct(),
-        harnesses = new CabinetHarnessPlan(product),
-        at = harnesses.target(owner.worldPose("work/backplate"));
-      for (c in product.connections) {
-        var member = "work/" + c.harness;
-        owner.addProcessPart({id: member, pose: at, hulls: harnesses.solids(c.id)});
-        owner.cell.attach(member, "work/backplate", Transform3.identity(),
-          owner.worldPose("work/backplate").inverse().compose(at), 0.0005, 0.02);
-      }
-      var q = owner.planner.coordinates();
-      check(owner.planner.certify(q, q),
-        "Actual arm/lifter at the approach must also clear all installed harness CAD: " + owner.planner.failure);
-      check(owner.cell.timeSeconds == owner.planner.timeSeconds && owner.cell.timeSeconds > 0,
-        "Dock and approach must preserve the continuous planning clock");
-      println('Lifter actual tool: four cup frames, typed vacuum/control/feedback, certified dock transfer, full-arm panel approach and populated harness clearance passed at ${owner.cell.timeSeconds} planning seconds.');
-      owner.dispose();
-    } catch (error:Exception) {
-      owner.dispose();
-      throw error;
+    defer owner.dispose();
+    owner.select("lifter");
+    check(owner.active == "lifter" && owner.cell.parent("lifter/half") == "arm/tool/robot/master",
+      "Actual certified dock transfer must mount the lifter on the same arm");
+    var target = Transform3.from(new Vec3(0, -0.5, 0.30), new Quat(1, 0, 0, 0));
+    owner.moveTool(target);
+    var actual = owner.activeToolFrame();
+    check(actual.translation().sub(target.translation()).norm() < 0.000005
+      && actual.rotation().angularDistance(target.rotation()) < 0.00005,
+      "Full-arm FK must reach the panel approach with the actual lifter calibration");
+    // Explicit installed-route fixture, independent of the tool's commanded
+    // pose. This check includes the completed harness volume, not bare modules.
+    var product = new CabinetProduct(),
+      harnesses = new CabinetHarnessPlan(product),
+      at = harnesses.target(owner.worldPose("work/backplate"));
+    for (c in product.connections) {
+      var member = "work/" + c.harness;
+      owner.addProcessPart({id: member, pose: at, hulls: harnesses.solids(c.id)});
+      owner.cell.attach(member, "work/backplate", Transform3.identity(),
+        owner.worldPose("work/backplate").inverse().compose(at), 0.0005, 0.02);
     }
+    var q = owner.planner.coordinates();
+    check(owner.planner.certify(q, q),
+      "Actual arm/lifter at the approach must also clear all installed harness CAD: " + owner.planner.failure);
+    check(owner.cell.timeSeconds == owner.planner.timeSeconds && owner.cell.timeSeconds > 0,
+      "Dock and approach must preserve the continuous planning clock");
+    println('Lifter actual tool: four cup frames, typed vacuum/control/feedback, certified dock transfer, full-arm panel approach and populated harness clearance passed at ${owner.cell.timeSeconds} planning seconds.');
   }
 }

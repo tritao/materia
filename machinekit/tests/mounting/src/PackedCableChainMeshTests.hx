@@ -26,7 +26,8 @@ class PackedCableChainMeshTests {
       }
       check(volume > 0, "closed hollow mesh has outward winding");
       var body = chain.geometryAt(position);
-      try {
+      {
+        defer body.close();
         var bounds = body.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
         near(mesh.minimum[0], lo.get_x(), "native X min");
         near(mesh.maximum[0], hi.get_x(), "native X max");
@@ -36,11 +37,7 @@ class PackedCableChainMeshTests {
         near(mesh.maximum[2], hi.get_z(), "native Z max");
         // 32 chordal bend facets approximate the native loft; account for that discretization.
         check(Math.abs(volume / body.volume() - 1) < 0.015, "native hollow volume agrees within bend discretization");
-      } catch (e:Exception) {
-        body.close();
-        throw e;
       }
-      body.close();
       var path = chain.path(position), end = chain.movingFrame(position);
       near(path[path.length - 1].y, end.y, "moving centreline end follows source connector");
       near(path[path.length - 1].z, end.z, "moving centreline height follows source connector");

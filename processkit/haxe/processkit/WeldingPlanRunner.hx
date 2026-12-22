@@ -652,18 +652,13 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       from:Array<Float>,
       to:Array<Float>):Null<ClearanceViolation> {
     var entry = compiler.generateEntry(from, to);
-    try {
-      var violation = clearance == null ? null : motionkit.robot.TrajectoryClearance.violation(clearance,
-        entry,
-        false,
-        0.01,
-        q -> problem.contact(compiler.solver.forward(q)));
-      entry.dispose();
-      return violation;
-    } catch (error:Exception) {
-      entry.dispose();
-      throw error;
-    }
+    defer entry.dispose();
+    var violation = clearance == null ? null : motionkit.robot.TrajectoryClearance.violation(clearance,
+      entry,
+      false,
+      0.01,
+      q -> problem.contact(compiler.solver.forward(q)));
+    return violation;
   }
 
   function prepareWeld(prepared:WeldPlan, path:PosePath, exitPose:Transform3):Void {

@@ -66,7 +66,8 @@ class FlexsplineHobberLayoutReport {
       "mandrel"
     ];
     var row = 0;
-    try {
+    {
+      defer cache.close();
       for (id in ids) {
         var member = machine.components().filter(m -> m.id == id)[0];
         var pose = F.compose(work, poses.get(id)), b = cache.box(member.component, pose);
@@ -96,11 +97,7 @@ class FlexsplineHobberLayoutReport {
           + ' mm</text>');
         row++;
       }
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
     // Projected column cheek joins the off-axis rail insert to the central rear wall.
     lines.push('<rect x="' + px(186) + '" y="' + py(427) + '" width="' + (100 * 1.2) + '" height="' + (500 * 1.05)
       + '" fill="none" stroke="#667788" stroke-dasharray="6 4"/><text x="740" y="565">Dashed column cheek: Y-offset projection</text>');
@@ -195,7 +192,8 @@ class FlexsplineHobberLayoutReport {
     }
     var cache = new machinekit.assembly.PosedParts(), loX = 1e30, hiX = -1e30, loY = 1e30, hiY = -1e30;
     var canonical = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    try {
+    {
+      defer cache.close();
       for (m in members) {
         var b = cache.box(m.component, F.compose(canonical, poses.get(m.id)));
         loX = Math.min(loX, b.minX);
@@ -203,11 +201,7 @@ class FlexsplineHobberLayoutReport {
         loY = Math.min(loY, b.minY);
         hiY = Math.max(hiY, b.maxY);
       }
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
     return {
       collisionShapes: {authoredPlusDefaultTotal: collisionTotal, parts: collisionPieces},
       installedPoseEnvelopeMm: {

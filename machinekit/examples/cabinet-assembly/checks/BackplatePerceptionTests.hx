@@ -45,49 +45,44 @@ class BackplatePerceptionTests {
   public static function main():Void {
     var assets = CabinetToolExchange.prepare(CabinetBackplateCell.scene(), CabinetToolSet.backplateTools());
     var assembly = new CabinetBackplateAssembly(assets);
-    try {
-      var owner = assembly.owner,
-        clock = owner.cell.timeSeconds,
-        start = owner.cell.pose("work/power"),
-        q = owner.planner.coordinates();
-      for (fault in ["missing", "stale", "uncertain", "frame", "clock", "target", "target-clock"]) {
-        var input = faulty(assembly, fault);
-        assembly.observeWith(input);
-        var refused = false;
-        try assembly.place("power") catch (_:Exception) refused = true;
-        check(refused && input.used().length == 0, "Invalid observation must refuse before placement: " + fault);
-        check(owner.cell.timeSeconds == clock && owner.cell.parent("work/power") == null
-          && owner.cell.pose("work/power").translation().sub(start.translation()).norm() < 1e-12
-          && assembly.recipe.run.completed().length == 8,
-          "Refused pose inputs must preserve time, ownership, module pose and recipe");
-        var after = owner.planner.coordinates();
-        for (i in 0...q.length) check(q[i] == after[i], "Refused pose input moved the arm");
-      }
-      // Independent kit displacement is visible only to the synthetic producer.
-      // Add a smaller observation error so capture/seating checks still have
-      // their own truth and cannot pass by copying the commanded target.
-      var shifted = Transform3.from(start.translation().add(new Vec3(0.0001, 0, 0)), start.rotation());
-      owner.cell.observe("work/power", shifted);
-      owner.planner.observationsChanged();
-      var bias = Transform3.from(new Vec3(0.000002, 0, 0), Quat.identity());
-      var source = CabinetPoseInput.reference(owner.worldPose, _ -> bias);
-      assembly.observeWith(source);
-      assembly.place("power");
-      var used = source.used();
-      check(used.length == 2, "Placement must use both module and fixture observations");
-      var part = [for (value in used) if (value.member == "work/power") value][0];
-      check(part != null && part.pose.translation().sub(shifted.translation()).norm() > 0.000001
-        && part.pose.translation().sub(shifted.translation()).norm() <= part.positionErrorM,
-        "Placement must consume the biased observation while retaining independent truth");
-      check(owner.cell.parent("work/power") == "work/backplate" && owner.cell.timeSeconds > clock
-        && assembly.recipe.run.completed().indexOf("place-power") >= 0,
-        "Observed placement must complete actual capture, seating and recipe");
-      owner.requireSeatedModule("work/power");
-      println("Backplate perception: seven input faults preserve state; displaced kit and biased 3D observations drive real CAD capture and seating.");
-      assembly.dispose();
-    } catch (error:Exception) {
-      assembly.dispose();
-      throw error;
+    defer assembly.dispose();
+    var owner = assembly.owner,
+      clock = owner.cell.timeSeconds,
+      start = owner.cell.pose("work/power"),
+      q = owner.planner.coordinates();
+    for (fault in ["missing", "stale", "uncertain", "frame", "clock", "target", "target-clock"]) {
+      var input = faulty(assembly, fault);
+      assembly.observeWith(input);
+      var refused = false;
+      try assembly.place("power") catch (_:Exception) refused = true;
+      check(refused && input.used().length == 0, "Invalid observation must refuse before placement: " + fault);
+      check(owner.cell.timeSeconds == clock && owner.cell.parent("work/power") == null
+        && owner.cell.pose("work/power").translation().sub(start.translation()).norm() < 1e-12
+        && assembly.recipe.run.completed().length == 8,
+        "Refused pose inputs must preserve time, ownership, module pose and recipe");
+      var after = owner.planner.coordinates();
+      for (i in 0...q.length) check(q[i] == after[i], "Refused pose input moved the arm");
     }
+    // Independent kit displacement is visible only to the synthetic producer.
+    // Add a smaller observation error so capture/seating checks still have
+    // their own truth and cannot pass by copying the commanded target.
+    var shifted = Transform3.from(start.translation().add(new Vec3(0.0001, 0, 0)), start.rotation());
+    owner.cell.observe("work/power", shifted);
+    owner.planner.observationsChanged();
+    var bias = Transform3.from(new Vec3(0.000002, 0, 0), Quat.identity());
+    var source = CabinetPoseInput.reference(owner.worldPose, _ -> bias);
+    assembly.observeWith(source);
+    assembly.place("power");
+    var used = source.used();
+    check(used.length == 2, "Placement must use both module and fixture observations");
+    var part = [for (value in used) if (value.member == "work/power") value][0];
+    check(part != null && part.pose.translation().sub(shifted.translation()).norm() > 0.000001
+      && part.pose.translation().sub(shifted.translation()).norm() <= part.positionErrorM,
+      "Placement must consume the biased observation while retaining independent truth");
+    check(owner.cell.parent("work/power") == "work/backplate" && owner.cell.timeSeconds > clock
+      && assembly.recipe.run.completed().indexOf("place-power") >= 0,
+      "Observed placement must complete actual capture, seating and recipe");
+    owner.requireSeatedModule("work/power");
+    println("Backplate perception: seven input faults preserve state; displaced kit and biased 3D observations drive real CAD capture and seating.");
   }
 }

@@ -72,15 +72,12 @@ class HobbingCamTests {
       [job.axialFeed / 1000],
       [0.2],
       [5]);
-    try {
+    {
+      defer planned.dispose();
       plannedSeconds = planned.durationSeconds();
       check(Math.abs(plannedSeconds / pass.seconds - 1) < 0.01,
         "MotionKit planned cutting cycle agrees within one percent");
-    } catch (e:Exception) {
-      planned.dispose();
-      throw e;
     }
-    planned.dispose();
     var s = new HobbingSettings();
     s.climb = false;
     var reverse = new HobbingJob(spec, hob, 40, s);
@@ -202,7 +199,8 @@ class HobbingCamTests {
       motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
     var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
     var cuttingOpIndex = -1, cuttingChunks = 0, cuttingSeconds = 0.0, cuttingFinalEndsAtRest = false;
-    try {
+    {
+      defer compiled.dispose();
       for (block in compiled.blocks) for (i in 0...block.plans.length) {
         var plan = block.plans[i];
         var opIndex = block.opIndices[i];
@@ -224,11 +222,7 @@ class HobbingCamTests {
       check(cuttingFinalEndsAtRest, "final cutting chunk ends at rest");
       check(Math.abs(cuttingSeconds / pass.seconds - 1) < 0.01,
         "complete lowered cut plans to nominal work-revolution time");
-    } catch (e:Exception) {
-      compiled.dispose();
-      throw e;
     }
-    compiled.dispose();
     var crownError = 0.0;
     for (op in crowned.program.ops) switch op {
       case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z - b.z) > 1e-15):

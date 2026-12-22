@@ -314,13 +314,8 @@ class Fastenings {
         radius = 1e300;
         for (edgeIndex in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
           var edge = face.subshape(CadKit.ShapeKind.Edge, edgeIndex);
-          try {
-            if (edge.curveKind() == CadKit.CurveKind.Circle) radius = Math.min(radius, edge.edgeAxis().get_radius());
-            edge.close();
-          } catch (error:Exception) {
-            edge.close();
-            throw error;
-          }
+          defer edge.close();
+          if (edge.curveKind() == CadKit.CurveKind.Circle) radius = Math.min(radius, edge.edgeAxis().get_radius());
         }
         if (radius == 1e300 || radius
           <= 0)
@@ -345,31 +340,21 @@ class Fastenings {
   /** Normals only distinguish a bore from an outside cylinder; they never select a thread. */
   static function inward(shape:Shape, index:Int):Bool {
     var face = shape.subshape(CadKit.ShapeKind.Face, index);
-    try {
-      var axis = face.faceAxis(), mesh = face.tessellate();
-      var point = new Vector(mesh.vertices.getDouble(0), mesh.vertices.getDouble(8), mesh.vertices.getDouble(16));
-      var normal = new Vector(mesh.normals.getDouble(0), mesh.normals.getDouble(8), mesh.normals.getDouble(16));
-      var delta = point.subtract(Vector.fromNative(axis.get_origin())),
-        direction = Vector.fromNative(axis.get_direction());
-      var result = normal.dot(delta.subtract(direction.scale(delta.dot(direction)))) < 0;
-      face.close();
-      return result;
-    } catch (error:Exception) {
-      face.close();
-      throw error;
-    }
+    defer face.close();
+    var axis = face.faceAxis(), mesh = face.tessellate();
+    var point = new Vector(mesh.vertices.getDouble(0), mesh.vertices.getDouble(8), mesh.vertices.getDouble(16));
+    var normal = new Vector(mesh.normals.getDouble(0), mesh.normals.getDouble(8), mesh.normals.getDouble(16));
+    var delta = point.subtract(Vector.fromNative(axis.get_origin())),
+      direction = Vector.fromNative(axis.get_direction());
+    var result = normal.dot(delta.subtract(direction.scale(delta.dot(direction)))) < 0;
+    return result;
   }
   /** Tip depth comes from the current solid in the screw-axis frame, not a nominal length cache. */
   static function axialEnd(part:Part, origin:Vector, x:Vector, axis:Vector):Float {
     var local = new Location(new Plane(origin, x, axis)).inverse().apply(part.shape);
-    try {
-      var end = local.bounds().get_max().get_z();
-      local.close();
-      return end;
-    } catch (error:Exception) {
-      local.close();
-      throw error;
-    }
+    defer local.close();
+    var end = local.bounds().get_max().get_z();
+    return end;
   }
   static function bottoms(part:Part, bore:Bore, origin:Vector, axis:Vector, tip:Float):Bool {
     return occupied(part, origin, axis, bore.maximum, tip, bore.radius);
@@ -384,30 +369,21 @@ class Fastenings {
     probe.close();
     var solid = part.shape.cloneShape();
     solid.setThreadedFaces([]);
-    try {
-      var overlap = solid.common(placed.shape);
-      var result = overlap.volume() > 1e-8;
-      overlap.close();
+    defer {
       solid.close();
       placed.close();
-      return result;
-    } catch (error:Exception) {
-      solid.close();
-      placed.close();
-      throw error;
     }
+    var overlap = solid.common(placed.shape);
+    var result = overlap.volume() > 1e-8;
+    overlap.close();
+    return result;
   }
   static function posed(local:Part, pose:AssemblyFrame):Part {
-    try {
-      var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
-      var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
-        new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z))));
-      local.close();
-      return result;
-    } catch (error:Exception) {
-      local.close();
-      throw error;
-    }
+    defer local.close();
+    var x = AssemblyFrames.transformVector(pose, 1, 0, 0), z = AssemblyFrames.transformVector(pose, 0, 0, 1);
+    var result = local.placed(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
+      new Vector(x.x, x.y, x.z),
+      new Vector(z.x, z.y, z.z))));
+    return result;
   }
 }

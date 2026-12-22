@@ -31,11 +31,10 @@ class SourceSteel {
   /** A neighbour placed after construction, such as a lifting insert just chosen. */
   public function add(row:CastInsertPlacement):Void {
     var blank = machinekit.structural.InsertBodies.part(row.part.bodySpec()), own:PosedParts.PartBox;
-    try own = PosedParts.carried(PosedParts.boxOf(blank), row.pose) catch (error:Exception) {
-      blank.close();
-      throw error;
+    {
+      defer blank.close();
+      own = PosedParts.carried(PosedParts.boxOf(blank), row.pose);
     }
-    blank.close();
     for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
       var screw = screws.box(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose));
       own = {
@@ -59,7 +58,10 @@ class SourceSteel {
       return part;
     }
     var placed:Part;
-    try {
+    {
+      defer {
+        for (part in owned) part.close();
+      }
       var blanks = [own(machinekit.structural.InsertBodies.part(row.part.bodySpec()))];
       for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
         var screw = own(screws.posed(hardware.part, hardware.pose));
@@ -68,11 +70,7 @@ class SourceSteel {
       }
       var blank = own(Part.fuseAll(blanks));
       placed = PosedParts.moved(blank, row.pose);
-    } catch (error:Exception) {
-      for (part in owned) part.close();
-      throw error;
     }
-    for (part in owned) part.close();
     return placed;
   }
 

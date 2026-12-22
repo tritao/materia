@@ -30,19 +30,14 @@ class PinnedAssets {
   public static function shape(library:String, sha256:String):Shape {
     var file = path(library, sha256);
     lock.acquire();
-    try {
-      var shape = loaded.get(file);
-      if (shape == null) {
-        shape = read(file, sha256);
-        loaded.set(file, shape);
-      }
-      var copy = shape.cloneShape();
-      lock.release();
-      return copy;
-    } catch (error:Exception) {
-      lock.release();
-      throw error;
+    defer lock.release();
+    var shape = loaded.get(file);
+    if (shape == null) {
+      shape = read(file, sha256);
+      loaded.set(file, shape);
     }
+    var copy = shape.cloneShape();
+    return copy;
   }
 
   static function read(file:String, sha256:String):Shape {

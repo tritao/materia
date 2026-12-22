@@ -201,17 +201,17 @@ import materia.assembly.AssemblyFrames as F;
           resin,
           HobberSkeleton.reference().foundationDimensions("column"),
           cover) catch (error:Exception) message = '$error';
-        try machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site,
-          neighbours,
-          resin,
-          HobberSkeleton.reference().foundationDimensions("column"),
-          cover) catch (error:Exception) {
-          neighbours.close();
-          resin.close();
-          throw error;
+        {
+          defer {
+            neighbours.close();
+            resin.close();
+          }
+          machinekit.tooling.InsertAnchorGeometry.checkSourceClearance(site,
+            neighbours,
+            resin,
+            HobberSkeleton.reference().foundationDimensions("column"),
+            cover);
         }
-        neighbours.close();
-        resin.close();
         check(message.indexOf("Lifting blank lacks casting cover to source anchor:") >= 0
           && message.indexOf("rail") >= 0,
           "Moving a merged plate 1 mm toward the rails is rejected against their real anchor heads, not only the rail blanks");

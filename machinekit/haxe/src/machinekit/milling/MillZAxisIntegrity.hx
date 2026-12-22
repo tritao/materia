@@ -20,11 +20,10 @@ class MillZAxisIntegrity {
     var result:Diagnostics;
     if (!Math.isFinite(overtravel)
       || overtravel < 0 || overtravel > axis.layout.overtravel) throw "Z audit overtravel exceeds the guide reserve";
-    try result = run(axis, frame, owned, overtravel) catch (error:Exception) {
-      close(owned);
-      throw error;
+    {
+      defer close(owned);
+      result = run(axis, frame, owned, overtravel);
     }
-    close(owned);
     return result;
   }
   static function run(axis:MillZAxis, frame:MillFrame, owned:Array<Part>, margin:Float):Diagnostics {
@@ -145,11 +144,10 @@ class MillZAxisIntegrity {
 
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
     var common = a.intersect(b), volume:Float;
-    try volume = common.volume() catch (error:Exception) {
-      common.close();
-      throw error;
+    {
+      defer common.close();
+      volume = common.volume();
     }
-    common.close();
     if (volume > 1e-5) out.error("mill-z.full-stroke-collision",
       subject,
       'Swept envelope intersects $subject ($volume mm3)');

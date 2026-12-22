@@ -82,13 +82,8 @@ class SheetCornerSmoke {
         var changedAngle = partial.set(1, Math.PI / 4);
         for (state in [closed.folded(), closed.flat(), partial]) {
           var solid = SheetSolid.build(closed, state);
-          try {
-            check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "closed corner has valid native geometry");
-          } catch (failure:Exception) {
-            solid.close();
-            throw failure;
-          }
-          solid.close();
+          defer solid.close();
+          check(CadKit.shapeValidChecked(solid.borrowHandle()) != 0, "closed corner has valid native geometry");
         }
       }
     }

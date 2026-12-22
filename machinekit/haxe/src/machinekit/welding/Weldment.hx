@@ -142,21 +142,18 @@ class Weldment {
 	 */
   public function findIn(assembly:MachineAssembly, poses:Map<String, AssemblyFrame>):WeldmentSeams {
     var parts:Map<String, Part> = new Map();
-    try {
-      for (entry in assembly.components()) if (members.indexOf(entry.id) >= 0) {
-        var pose = poses.get(entry.id);
-        if (pose == null) throw 'No pose for weldment member "${entry.id}"';
-        parts.set(entry.id, posed(entry.component.geometry(ComponentDetail.Preview), pose));
-      }
-      var reference = poses.get(this.reference);
-      if (reference == null) throw 'No pose for weldment reference "${this.reference}"';
-      var result = find(parts, reference);
+    defer {
       for (part in parts) part.close();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (entry in assembly.components()) if (members.indexOf(entry.id) >= 0) {
+      var pose = poses.get(entry.id);
+      if (pose == null) throw 'No pose for weldment member "${entry.id}"';
+      parts.set(entry.id, posed(entry.component.geometry(ComponentDetail.Preview), pose));
+    }
+    var reference = poses.get(this.reference);
+    if (reference == null) throw 'No pose for weldment reference "${this.reference}"';
+    var result = find(parts, reference);
+    return result;
   }
 
   /** The distance between the two parts' bounding boxes, 0 when they overlap. */

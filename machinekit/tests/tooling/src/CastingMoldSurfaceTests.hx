@@ -25,7 +25,8 @@ import materia.tooling.panel.PanelContours;
     });
     plan.cores[0].cavity = Union([MoldRegions.box({x: 30, y: 30, z: 10, width: 40, depth: 40, height: 20}), neck]);
     var scope = new cadkit.modeling.Scope();
-    try {
+    {
+      defer scope.close();
       var raw = scope.own(CastingMoldCad.unrefinedReconstruction(plan));
       var finished = scope.own(CastingMoldCad.reconstructed(plan));
       check(raw.shape.subshapeCount(CadKit.ShapeKind.Face) > finished.shape.subshapeCount(CadKit.ShapeKind.Face),
@@ -43,10 +44,6 @@ import materia.tooling.panel.PanelContours;
           && Math.abs(bounds.get_max().get_z() - 30) < 1e-6) topFaces++;
       }
       check(topFaces == 1, "The face around the opening highlights as one face, without four dark discs");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     println('Casting mold surfaces: $assertions assertions passed');
   }

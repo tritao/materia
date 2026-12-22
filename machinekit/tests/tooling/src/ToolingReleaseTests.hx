@@ -26,7 +26,8 @@ class ToolingReleaseTests {
     message + ": " + a + " vs " + b);
   public static function main():Void {
     var scope = new Scope();
-    try {
+    {
+      defer scope.close();
       var blank = scope.own(box(0, 0, 0, 10, 10, 10));
       var insert = scope.own(box(4, 4, -1, 2, 2, 5));
       var cylinder = scope.own(Part.cylinder(0.5, 4));
@@ -93,10 +94,6 @@ class ToolingReleaseTests {
         "Unsafe agent fails against every actual EPS-contact face");
       for (face in epsFaces) check(unsafe.affectedIds.indexOf(face.id) >= 0,
         "Unsafe diagnostics identify the physical EPS face");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     var document = SinglePocketSetup.document();
     var mold = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(document);

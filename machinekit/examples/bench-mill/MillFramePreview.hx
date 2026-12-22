@@ -205,17 +205,15 @@ class MillFramePreview {
     machinekit.milling.MillSpindleIntegrity.checkPayload(assembly, layout).throwIfErrors();
     var poses:Map<String, AssemblyFrame> = assembly.solvedPoses(), cache = new machinekit.assembly.PosedParts();
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
-    try for (member in assembly.components()) if (member.id == "zAxis/head"
-      || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
-      || member.id.startsWith("spindle/")) parts.push(AssemblyPreview.part(member.id,
-      member.component.description,
-      cache.posed(member.component, poses.get(member.id)),
-      member.component.materialId));
-    catch (e:Exception) {
-      cache.close();
-      throw e;
+    {
+      defer cache.close();
+      for (member in assembly.components()) if (member.id == "zAxis/head"
+        || member.id == "zAxis/carriage" || member.id == "frame/column/casting"
+        || member.id.startsWith("spindle/")) parts.push(AssemblyPreview.part(member.id,
+        member.component.description,
+        cache.posed(member.component, poses.get(member.id)),
+        member.component.materialId));
     }
-    cache.close();
     // This static inspection scene carries no physics. CAD clearance is checked above and by the axis audits.
     var model = new cadkit.modeling.AssemblyModel("mm");
     for (part in parts) model.add(part.id);

@@ -48,17 +48,14 @@ class GridFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var copies:Array<Shape> = [];
-    try {
-      for (row in 0...rows) for (column in 0...columns) copies.push(Shape.instance(context.shape(source)
-        .translate(new Vector((column - (columns - 1) / 2) * spacingX.value,
-        (row - (rows - 1) / 2) * spacingY.value).native()),
-        "i" + column + "." + row));
-      var result = EvaluationResult.fromShape(Shape.compound(copies));
+    defer {
       for (copy in copies) copy.close();
-      return result;
-    } catch (error:Exception) {
-      for (copy in copies) copy.close();
-      throw error;
     }
+    for (row in 0...rows) for (column in 0...columns) copies.push(Shape.instance(context.shape(source)
+      .translate(new Vector((column - (columns - 1) / 2) * spacingX.value,
+      (row - (rows - 1) / 2) * spacingY.value).native()),
+      "i" + column + "." + row));
+    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    return result;
   }
 }

@@ -83,109 +83,97 @@ class HobberDriveSupportChecks {
     var n = 0,
       measureOnly = std.process.Environment.arguments().indexOf("measure-only") >= 0,
       probes:Array<Dynamic> = [];
-    try {
-      n++;
-      if (!measureOnly
-        && missingVolume > 0.001) throw 'X drive seat lacks 50 mm full-footprint casting backing: $missingVolume mm3';
-      for (p in ribProbes(body)) {
-        n++;
-        probes.push(p);
-        if (!measureOnly && p.missingMm3 > 0.001) throw 'Missing casting support ${p.label}: ${p.missingMm3} mm3';
-      }
-      n++;
-      if (body.solidCount() != 1) throw "Bed casting is disconnected";
-      n++;
-      if (Math.abs(BoxAlgebra.volume(cells) - intermediate.volume())
-        > intermediate.volume() * 1e-9) throw "Box intermediate disagrees with its exact CAD";
-      var compact = BoxAlgebra.compact(cells), cuts = cavities.filter(cavity -> CastingCavities.supportsBoxes(cavity));
-      n++;
-      if (Math.abs(BoxAlgebra.volume(compact) - intermediate.volume())
-        > intermediate.volume() * 1e-9) throw "Compaction changes the box intermediate";
-      for (cell in compact) {
-        var b = BoxAlgebra.limits(cell);
-        n++;
-        if (b[0] < -source.parameterNumber("width") / 2 || b[3] > source.parameterNumber("width") / 2 || b[1] < -400
-          || b[4] > 400 || b[2] < 0 || b[5] > 800) throw "Intermediate collision box leaves casting envelope";
-        for (cut in cuts) for (piece in CastingCavities.boxes(cut)) {
-          var c = BoxAlgebra.limits(piece), v = 1.0;
-          for (a in 0...3) v *= Math.max(0, Math.min(b[a + 3], c[a + 3]) - Math.max(b[a], c[a]));
-          n++;
-          if (v > 0.001) throw "Compacted intermediate box fills casting void " + cut.featureId;
-        }
-      }
-      var reconstructed = machinekit.component.Solids.building([new Part(intermediate.shape.cloneShape())],
-        parts -> {
-          for (cavity in nonbox) parts.push(machinekit.structural.CastingCavityCad.part(cavity));
-          for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
-            parts.push(anchor);
-          return machinekit.component.Solids.cut(parts[0], parts.slice(1));
-        });
-      try {
-        var added = reconstructed.subtract(body), removed = body.subtract(reconstructed);
-        try {
-          n++;
-          if (added.volume() + removed.volume() > 0.001) throw "Round-cavity subtraction changes the actual casting";
-        } catch (error:Exception) {
-          added.close();
-          removed.close();
-          throw error;
-        }
-        added.close();
-        removed.close();
-      } catch (error:Exception) {
-        reconstructed.close();
-        throw error;
-      }
-      reconstructed.close();
-      n++;
-      if (nonbox.length != 12 || source.collisionHullQualification.status
-        != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus
-        .Unsupported) throw "Final box-only hull must identify the twelve source socket recesses";
-      var unsupported = "";
-      try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
-        HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Exception) unsupported = '$error';
-      n++;
-      if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
-        || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)
-        < 0).length > 0) throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
-      var output = std.process.Environment.variable("HOBBER_DRIVE_SUPPORT_EVIDENCE");
-      if (output != null) {
-        section(output + "-box-intermediate-motor-flange.svg",
-          [for (b in cells) BoxAlgebra.limits(b)],
-          HobberSkeleton.reference().xNominal().motorFace - 10);
-        section(output + "-box-intermediate-under-motor.svg",
-          [for (b in cells) BoxAlgebra.limits(b)],
-          (HobberSkeleton.reference().xNominal().motorFace + HobberSkeleton.reference().xNominal().motorRear) / 2);
-      }
-      var result = {
-        assertions: n,
-        boxIntermediate: {before: cells.length, after: compact.length, volumeMm3: intermediate.volume()},
-        finalBoxHull: {
-          status: "unsupported",
-          features: [for (cavity in nonbox) cavity.featureId],
-          anchorOwners: [for (anchor in source.embeddedAnchors()) anchor.owner]
-        },
-        finalSection: {status: "unsupported", message: unsupported},
-        exactFinalReconstruction: true,
-        driveSeatRequiredBackingMm3: required,
-        driveSeatMissingBackingMm3: missingVolume,
-        backingDepthMm: 50,
-        probes: probes,
-        solidCount: body.solidCount(),
-        castingMassKg: machine.bed.castingByWeight().kg,
-        scope: "Exact native support continuity and box-intermediate regression; final round-cavity and anchor occupancy box hull/stiffness unsupported. Not structural qualification."
-      };
-      if (output != null) std.fs.Files.writeText(output + ".json",
-        materia.project.CanonicalJson.write(result)).unwrap();
-      println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
-    } catch (error:Exception) {
+    defer {
       intermediate.close();
       composite.close();
       body.close();
-      throw error;
     }
-    intermediate.close();
-    composite.close();
-    body.close();
+    n++;
+    if (!measureOnly
+      && missingVolume > 0.001) throw 'X drive seat lacks 50 mm full-footprint casting backing: $missingVolume mm3';
+    for (p in ribProbes(body)) {
+      n++;
+      probes.push(p);
+      if (!measureOnly && p.missingMm3 > 0.001) throw 'Missing casting support ${p.label}: ${p.missingMm3} mm3';
+    }
+    n++;
+    if (body.solidCount() != 1) throw "Bed casting is disconnected";
+    n++;
+    if (Math.abs(BoxAlgebra.volume(cells) - intermediate.volume())
+      > intermediate.volume() * 1e-9) throw "Box intermediate disagrees with its exact CAD";
+    var compact = BoxAlgebra.compact(cells), cuts = cavities.filter(cavity -> CastingCavities.supportsBoxes(cavity));
+    n++;
+    if (Math.abs(BoxAlgebra.volume(compact) - intermediate.volume())
+      > intermediate.volume() * 1e-9) throw "Compaction changes the box intermediate";
+    for (cell in compact) {
+      var b = BoxAlgebra.limits(cell);
+      n++;
+      if (b[0] < -source.parameterNumber("width") / 2 || b[3] > source.parameterNumber("width") / 2 || b[1] < -400
+        || b[4] > 400 || b[2] < 0 || b[5] > 800) throw "Intermediate collision box leaves casting envelope";
+      for (cut in cuts) for (piece in CastingCavities.boxes(cut)) {
+        var c = BoxAlgebra.limits(piece), v = 1.0;
+        for (a in 0...3) v *= Math.max(0, Math.min(b[a + 3], c[a + 3]) - Math.max(b[a], c[a]));
+        n++;
+        if (v > 0.001) throw "Compacted intermediate box fills casting void " + cut.featureId;
+      }
+    }
+    var reconstructed = machinekit.component.Solids.building([new Part(intermediate.shape.cloneShape())],
+      parts -> {
+        for (cavity in nonbox) parts.push(machinekit.structural.CastingCavityCad.part(cavity));
+        for (anchor in machinekit.tooling.InsertAnchorGeometry.embeddedParts(source.embeddedAnchors()))
+          parts.push(anchor);
+        return machinekit.component.Solids.cut(parts[0], parts.slice(1));
+      });
+    {
+      defer reconstructed.close();
+      var added = reconstructed.subtract(body), removed = body.subtract(reconstructed);
+      defer {
+        added.close();
+        removed.close();
+      }
+      n++;
+      if (added.volume() + removed.volume() > 0.001) throw "Round-cavity subtraction changes the actual casting";
+    }
+    n++;
+    if (nonbox.length != 12 || source.collisionHullQualification.status
+      != machinekit.structural.CastingCollisionQualification.CastingCollisionStatus
+      .Unsupported) throw "Final box-only hull must identify the twelve source socket recesses";
+    var unsupported = "";
+    try source.minimumSectionIy(-HobberSkeleton.reference().xNominal().footSpan / 2,
+      HobberSkeleton.reference().xNominal().footSpan / 2) catch (error:Exception) unsupported = '$error';
+    n++;
+    if (unsupported.indexOf("Unsupported non-box anchor material for inserts: ") != 0
+      || source.embeddedAnchors().filter(anchor -> unsupported.indexOf(anchor.owner)
+      < 0).length > 0) throw "Final box-only section screen must name its unsupported anchor owners: " + unsupported;
+    var output = std.process.Environment.variable("HOBBER_DRIVE_SUPPORT_EVIDENCE");
+    if (output != null) {
+      section(output + "-box-intermediate-motor-flange.svg",
+        [for (b in cells) BoxAlgebra.limits(b)],
+        HobberSkeleton.reference().xNominal().motorFace - 10);
+      section(output + "-box-intermediate-under-motor.svg",
+        [for (b in cells) BoxAlgebra.limits(b)],
+        (HobberSkeleton.reference().xNominal().motorFace + HobberSkeleton.reference().xNominal().motorRear) / 2);
+    }
+    var result = {
+      assertions: n,
+      boxIntermediate: {before: cells.length, after: compact.length, volumeMm3: intermediate.volume()},
+      finalBoxHull: {
+        status: "unsupported",
+        features: [for (cavity in nonbox) cavity.featureId],
+        anchorOwners: [for (anchor in source.embeddedAnchors()) anchor.owner]
+      },
+      finalSection: {status: "unsupported", message: unsupported},
+      exactFinalReconstruction: true,
+      driveSeatRequiredBackingMm3: required,
+      driveSeatMissingBackingMm3: missingVolume,
+      backingDepthMm: 50,
+      probes: probes,
+      solidCount: body.solidCount(),
+      castingMassKg: machine.bed.castingByWeight().kg,
+      scope: "Exact native support continuity and box-intermediate regression; final round-cavity and anchor occupancy box hull/stiffness unsupported. Not structural qualification."
+    };
+    if (output != null) std.fs.Files.writeText(output + ".json",
+      materia.project.CanonicalJson.write(result)).unwrap();
+    println("HOBBER_DRIVE_SUPPORT " + materia.project.CanonicalJson.write(result));
   }
 }

@@ -100,14 +100,9 @@ class ZppComponent extends MachineComponent {
       0,
       (role == "plate" || role == "plate96") ? 0 : VISE_BOTTOM,
       [0, 0, 1, 1, 0, 0, 0, 1, 0]);
-    try {
-      var result = machinekit.assembly.PosedParts.moved(group, pose);
-      group.close();
-      return detail == Envelope ? Solids.envelope(result) : result;
-    } catch (e:Exception) {
-      group.close();
-      throw e;
-    }
+    defer group.close();
+    var result = machinekit.assembly.PosedParts.moved(group, pose);
+    return detail == Envelope ? Solids.envelope(result) : result;
   }
 
   /** This member's solids taken from the supplier STEP, as it places them. */
@@ -143,18 +138,14 @@ class ZppComponent extends MachineComponent {
     var expected = role.startsWith("ar-") ? 7 : (role == "plate96" || role == "stud96" || role == "stud") ? 1 : role
       == "plate" ? 5 : 99;
     var pieces:Array<Shape> = [];
-    try {
-      if (raw.subshapeCount(CadKit.ShapeKind.Solid) != expected) throw "ZPP solid layout changed";
-      for (i in indices) pieces.push(raw.subshape(CadKit.ShapeKind.Solid, i));
-      var group = new Part(Shape.compound(pieces));
+    defer {
       for (p in pieces) p.close();
       raw.close();
-      return group;
-    } catch (e:Exception) {
-      for (p in pieces) p.close();
-      raw.close();
-      throw e;
     }
+    if (raw.subshapeCount(CadKit.ShapeKind.Solid) != expected) throw "ZPP solid layout changed";
+    for (i in indices) pieces.push(raw.subshape(CadKit.ShapeKind.Solid, i));
+    var group = new Part(Shape.compound(pieces));
+    return group;
   }
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.milling.zpp-supplier-member",

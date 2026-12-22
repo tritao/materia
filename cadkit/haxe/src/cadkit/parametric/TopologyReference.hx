@@ -264,13 +264,8 @@ class TopologyReference {
     var captured:Array<TopologyFingerprint> = [];
     for (index in resolution.candidates) {
       var element = result.subshape(kind, index);
-      try {
-        captured.push(TopologyFingerprint.capture(element));
-      } catch (error:Exception) {
-        element.close();
-        throw error;
-      }
-      element.close();
+      defer element.close();
+      captured.push(TopologyFingerprint.capture(element));
     }
     return captured;
   }

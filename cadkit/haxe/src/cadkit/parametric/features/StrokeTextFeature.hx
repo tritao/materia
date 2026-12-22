@@ -51,13 +51,8 @@ class StrokeTextFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var part = StrokeText.solid(text, height.value, stroke.value, z0.value, z1.value, mirror, x.value, y.value,
       rotation.value);
-    try {
-      var shape = part.shape.cloneShape();
-      part.close();
-      return EvaluationResult.fromShape(shape);
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var shape = part.shape.cloneShape();
+    return EvaluationResult.fromShape(shape);
   }
 }

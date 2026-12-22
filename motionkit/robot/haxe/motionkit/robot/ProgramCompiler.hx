@@ -783,14 +783,9 @@ class ProgramCompiler {
     }]);
     var generated = freeMove(from, to, maxVelocity, maxAcceleration, maxJerk);
     if (projection != null) {
-      try {
-        var projected = projectCouplings(generated);
-        generated.dispose();
-        return projected;
-      } catch (error:Exception) {
-        generated.dispose();
-        throw error;
-      }
+      defer generated.dispose();
+      var projected = projectCouplings(generated);
+      return projected;
     }
     return generated;
   }
@@ -871,14 +866,9 @@ class ProgramCompiler {
           }, destination == null ? null : {final exitDestination = destination;
         from -> {
           var generated = generateEntry(from, exitDestination);
-          try {
-            var failure = structured.checkMotion(generated);
-            generated.dispose();
-            return failure;
-          } catch (error:Exception) {
-            generated.dispose();
-            throw error;
-          }
+          defer generated.dispose();
+          var failure = structured.checkMotion(generated);
+          return failure;
         };
         });
         // Subtracting a global prefix can change a local distance by an ulp.

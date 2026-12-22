@@ -32,31 +32,24 @@ class ControllerPlanningTests {
       assembly = product.controllerMountingAssembly([]),
       definition = assembly.definition();
     var cell = CadKinematicCell.build(definition, 0.001, new NativeCollisionWorld(), [], 0);
-    try {
-      // The actual first controller hole is x=-130 mm, y=65 mm. A 1 mm
-      // square gauge passes through flange, support bore and backplate bore.
+    {
+      defer cell.dispose();
       cell.add("gauge", point(-0.13, 0.065, 0.04), box(0.0005));
       cell.translate("gauge", point(-0.13, 0.065, 0.01), 1, 0.00025);
       check(Math.abs(cell.pose("gauge").translation().z - 0.01) < 1e-12,
         "Actual CAD holes must remain open in the planning scene");
-      cell.dispose();
-    } catch (error:Exception) {
-      cell.dispose();
-      throw error;
     }
     var blocked = CadKinematicCell.build(definition, 0.001, new NativeCollisionWorld(), [], 0);
-    try {
+    {
+      defer blocked.dispose();
       blocked.add("gauge", point(-0.127, 0.065, 0.04), box(0.0005));
       rejects(() -> blocked.translate("gauge", point(-0.127, 0.065, 0.01), 1, 0.00025),
         "An offset gauge must hit actual flange/support material");
       check(blocked.pose("gauge").translation().z > 0.01, "Blocked geometry must stop before the target");
-      blocked.dispose();
-    } catch (error:Exception) {
-      blocked.dispose();
-      throw error;
     }
     var moving = CadKinematicCell.build(definition, 0.001, new NativeCollisionWorld(), ["controller"], 0);
-    try {
+    {
+      defer moving.dispose();
       moving.allowInterface("controller", "controller-support1");
       moving.allowInterface("controller", "controller-support2");
       var before = moving.pose("controller");
@@ -64,10 +57,6 @@ class ControllerPlanningTests {
         1, 0.001);
       check(moving.timeSeconds > 0.99 && Math.abs(moving.pose("controller-support1").translation().z - 0.015) < 1e-12,
         "Moving module must preserve the actual prepared supports and continuous clock");
-      moving.dispose();
-    } catch (error:Exception) {
-      moving.dispose();
-      throw error;
     }
     checkDriverReach(product);
     ToolSetPlanningTests.run();
@@ -81,7 +70,11 @@ class ControllerPlanningTests {
     owner.run();
     owner.approachFastening();
     var sequence = new CabinetControllerSequence(owner);
-    try {
+    {
+      defer {
+        sequence.dispose();
+        owner.dispose();
+      }
       sequence.run();
       check(sequence.results.length == 2 && sequence.modeledSeconds > 0,
         "Both actual screws must complete their shared runner and clocked process");
@@ -100,12 +93,6 @@ class ControllerPlanningTests {
 
       }
       println('Controller continuous shared runner: both screws attached; ${sequence.planner.timeSeconds} planning seconds, ${sequence.modeledSeconds} modeled seconds.');
-      sequence.dispose();
-      owner.dispose();
-    } catch (error:Exception) {
-      sequence.dispose();
-      owner.dispose();
-      throw error;
     }
     var missions = scene.missions;
     if (missions == null || missions.length == 0) throw "Fault sequence lost its mission";
@@ -116,21 +103,17 @@ class ControllerPlanningTests {
     faultOwner.run();
     faultOwner.approachFastening();
     var missing = new CabinetControllerSequence(faultOwner, second.screw);
-    try {
-      var message:Null<String> = null;
-      try missing.run() catch (error:Exception) message = '${error}';
-      check(message != null && message.indexOf("no screw") >= 0,
-        'An absent second screw must fail through the shared runner presence gate: $message');
-      check(missing.results.length == 1 && missing.attached(first) && !missing.present(second.screw),
-        "Missing second screw must preserve the completed first attachment in the same scene");
-      println("Controller continuous fault: absent second screw refused, first attachment preserved.");
+    defer {
       missing.dispose();
       faultOwner.dispose();
-    } catch (error:Exception) {
-      missing.dispose();
-      faultOwner.dispose();
-      throw error;
     }
+    var message:Null<String> = null;
+    try missing.run() catch (error:Exception) message = '${error}';
+    check(message != null && message.indexOf("no screw") >= 0,
+      'An absent second screw must fail through the shared runner presence gate: $message');
+    check(missing.results.length == 1 && missing.attached(first) && !missing.present(second.screw),
+      "Missing second screw must preserve the completed first attachment in the same scene");
+    println("Controller continuous fault: absent second screw refused, first attachment preserved.");
   }
   static function checkDriverReach(product:CabinetProduct):Void {
     var robot = new CabinetPlanningRobot();

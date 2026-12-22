@@ -49,14 +49,9 @@ class BuildLine {
 
   public static function build(callback:BuildLine->Void, ?plane:Plane):Curve {
     var builder = new BuildLine(plane);
-    try {
-      callback(builder);
-      var result = builder.finish();
-      builder.close();
-      return result;
-    } catch (error:Exception) {
-      builder.close();
-      throw error;
-    }
+    defer builder.close();
+    callback(builder);
+    var result = builder.finish();
+    return result;
   }
 }

@@ -37,14 +37,9 @@ class Selection {
     try {
       for (i in 0...operation.historyCount(relation)) {
         var target = operation.historyTargetAt(relation, i);
-        try {
-          if (target.kind() == kind) result.appendOwned(target.cloneShape());
-          else for (j in 0...target.subshapeCount(kind)) result.appendOwned(target.subshape(kind, j));
-          target.close();
-        } catch (error:Exception) {
-          target.close();
-          throw error;
-        }
+        defer target.close();
+        if (target.kind() == kind) result.appendOwned(target.cloneShape());
+        else for (j in 0...target.subshapeCount(kind)) result.appendOwned(target.subshape(kind, j));
       }
       return result;
     } catch (error:Exception) {

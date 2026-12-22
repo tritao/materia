@@ -60,23 +60,18 @@ class AffinePathTiming implements StreamingPathTimingBackend {
     if (path == null || limits == null || limits.maxJerk.length
       != path.jointCount) throw "Affine timing requires stated per-joint jerk limits and provenance";
     var native = new NativeJointPath(path);
-    try {
-      var tolerances = PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances);
-      var stream = native.prepareTimingStream(limits,
-        tolerances,
-        maxPendingWindows,
-        MotionKitNativeConstants.MK_PATH_TIMING_AFFINE_JERK);
-      if (distanceShaper != null) try stream.shapeDistance(distanceShaper, shapingStageBudget, shapingRefinementPasses);
-      catch (error:Exception) {
-        stream.dispose();
-        throw error;
-      }
-      native.dispose();
-      return stream;
-    } catch (error:Exception) {
-      native.dispose();
+    defer native.dispose();
+    var tolerances = PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances);
+    var stream = native.prepareTimingStream(limits,
+      tolerances,
+      maxPendingWindows,
+      MotionKitNativeConstants.MK_PATH_TIMING_AFFINE_JERK);
+    if (distanceShaper != null) try stream.shapeDistance(distanceShaper, shapingStageBudget, shapingRefinementPasses);
+    catch (error:Exception) {
+      stream.dispose();
       throw error;
     }
+    return stream;
   }
   public function time(path:JointPathSamples, limits:PathTimingLimits):TimedPath return prepareStream(path,
     limits,

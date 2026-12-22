@@ -32,18 +32,14 @@ class CutAllFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var body = new Part(context.shape(target).cloneShape());
     var cutters:Array<Part> = [];
-    try {
-      for (tool in tools) cutters.push(new Part(context.shape(tool).cloneShape()));
-      var cut = body.subtractAll(cutters);
-      var shape = cut.shape.cloneShape();
-      cut.close();
+    defer {
       body.close();
       for (c in cutters) c.close();
-      return EvaluationResult.fromShape(shape);
-    } catch (error:Exception) {
-      body.close();
-      for (c in cutters) c.close();
-      throw error;
     }
+    for (tool in tools) cutters.push(new Part(context.shape(tool).cloneShape()));
+    var cut = body.subtractAll(cutters);
+    var shape = cut.shape.cloneShape();
+    cut.close();
+    return EvaluationResult.fromShape(shape);
   }
 }

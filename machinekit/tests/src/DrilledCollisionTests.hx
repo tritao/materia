@@ -57,45 +57,35 @@ class DrilledCollisionTests {
       radius:Float,
       shift:Float):Void {
     var world = new NativeCollisionWorld();
-    try {
-      for (hull in pieces) world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
-      var body = world.addBody(0);
-      world.add(body, Transform3.identity(), Sphere(radius * 0.001));
-      world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, z * 0.001));
-      check(world.colliding(0).length == 0, "Gauge must pass through the authored bore/cavity");
-      world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
-      check(world.colliding(0).length > 0, "Gauge moved into surrounding material must collide");
-      world.dispose();
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
-    }
+    defer world.dispose();
+    for (hull in pieces) world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
+    var body = world.addBody(0);
+    world.add(body, Transform3.identity(), Sphere(radius * 0.001));
+    world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, z * 0.001));
+    check(world.colliding(0).length == 0, "Gauge must pass through the authored bore/cavity");
+    world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
+    check(world.colliding(0).length > 0, "Gauge moved into surrounding material must collide");
   }
 
   static function materialGrid(bores:Array<machinekit.component.DrilledCollision.CollisionBore>):Void {
     var world = new NativeCollisionWorld();
-    try {
-      for (hull in DrilledCollision.plate(20, 12, 0, 3, bores))
-        world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
-      var body = world.addBody(0);
-      world.add(body, Transform3.identity(), Sphere(0.000005));
-      for (ix in 0...53) for (iy in 0...29) {
-        var x = -9.62 + ix * 0.37, y = -5.74 + iy * 0.41, empty = false, uncertain = false;
-        for (bore in bores) {
-          var dx = x - bore.x, dy = y - bore.y, distance = Math.sqrt(dx * dx + dy * dy);
-          if (distance < bore.radius - 0.02) empty = true;
-          if (Math.abs(distance - bore.radius) <= 0.02) uncertain = true;
-        }
-        if (uncertain) continue;
-        world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, 0.0015));
-        var hits = world.colliding(0).length;
-        check((hits > 0) != empty,
-          'Partition must preserve drilled material at ($x,$y): empty=$empty hits=$hits bores=${materia.project.CanonicalJson.write(bores)}');
+    defer world.dispose();
+    for (hull in DrilledCollision.plate(20, 12, 0, 3, bores))
+      world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
+    var body = world.addBody(0);
+    world.add(body, Transform3.identity(), Sphere(0.000005));
+    for (ix in 0...53) for (iy in 0...29) {
+      var x = -9.62 + ix * 0.37, y = -5.74 + iy * 0.41, empty = false, uncertain = false;
+      for (bore in bores) {
+        var dx = x - bore.x, dy = y - bore.y, distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < bore.radius - 0.02) empty = true;
+        if (Math.abs(distance - bore.radius) <= 0.02) uncertain = true;
       }
-      world.dispose();
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
+      if (uncertain) continue;
+      world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, 0.0015));
+      var hits = world.colliding(0).length;
+      check((hits > 0) != empty,
+        'Partition must preserve drilled material at ($x,$y): empty=$empty hits=$hits bores=${materia.project.CanonicalJson.write(bores)}');
     }
   }
 

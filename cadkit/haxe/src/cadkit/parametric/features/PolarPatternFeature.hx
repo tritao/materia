@@ -71,21 +71,18 @@ class PolarPatternFeature extends Feature {
     var fullCircle = Math.abs(Math.abs(span) - 2 * Math.PI) < 1e-10;
     var divisor = fullCircle ? instanceCount : (instanceCount > 1 ? instanceCount - 1 : 1);
     var axis = new Axis(axisOrigin, axisDirection);
-    try {
-      for (index in 0...instanceCount) {
-        var angle = startAngle.value + span * index / divisor;
-        var rotatedRadial = rotateVector(radialDirection, axisDirection, angle).scale(radius.value);
-        var placement = Location.translation(rotatedRadial);
-        if (orientInstances) placement = placement.compose(Location.rotation(axis, angle));
-        copies.push(Shape.instance(placement.apply(context.shape(source)), "i" + index));
-      }
-      var result = EvaluationResult.fromShape(Shape.compound(copies));
+    defer {
       for (copy in copies) copy.close();
-      return result;
-    } catch (error:Exception) {
-      for (copy in copies) copy.close();
-      throw error;
     }
+    for (index in 0...instanceCount) {
+      var angle = startAngle.value + span * index / divisor;
+      var rotatedRadial = rotateVector(radialDirection, axisDirection, angle).scale(radius.value);
+      var placement = Location.translation(rotatedRadial);
+      if (orientInstances) placement = placement.compose(Location.rotation(axis, angle));
+      copies.push(Shape.instance(placement.apply(context.shape(source)), "i" + index));
+    }
+    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    return result;
   }
 
   private static function normalized(value:Vector, label:String):Vector {

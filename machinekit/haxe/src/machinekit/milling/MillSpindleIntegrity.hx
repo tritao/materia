@@ -49,27 +49,22 @@ class MillSpindleIntegrity {
     var envelope = PosedParts.moved(local, motorPose);
     local.close();
     var sweep:SpindleAuditSolid = {id: "motor removal", part: envelope, bounds: PosedParts.boxOf(envelope)};
-    try {
+    {
+      defer {
+        envelope.close();
+        cache.close();
+      }
       for (member in assembly.components()) {
         var id = member.id;
         if (id.startsWith("spindle/") && removedMember(id.substr(8), removed)) continue;
         var pose = poses.get(id);
         if (pose == null) throw 'Missing solved pose for "$id"';
         var part = cache.posed(member.component, pose);
-        try noOverlap(out,
-          sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id') catch (e:Exception) {
-          part.close();
-          throw e;
-        }
-        part.close();
+        defer part.close();
+        noOverlap(out,
+          sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id');
       }
-    } catch (e:Exception) {
-      envelope.close();
-      cache.close();
-      throw e;
     }
-    envelope.close();
-    cache.close();
     return out;
   }
 
@@ -176,11 +171,10 @@ class MillSpindleIntegrity {
     if (x.maxX <= y.minX
       || y.maxX <= x.minX || x.maxY <= y.minY || y.maxY <= x.minY || x.maxZ <= y.minZ || y.maxZ <= x.minZ) return;
     var common = a.part.intersect(b.part), volume:Float;
-    try volume = common.volume() catch (error:Exception) {
-      common.close();
-      throw error;
+    {
+      defer common.close();
+      volume = common.volume();
     }
-    common.close();
     if (volume > 1e-5) out.error("mill-spindle.interference", label, '$label intersects ($volume mm3)');
   }
 }

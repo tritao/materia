@@ -250,26 +250,21 @@ class StreamingPathMotion implements std.Disposable {
       return Int64.compare(clock, inputEnd) > 0 ? inputEnd : clock;
     }
     var clocks = timingSnapshot(covered(Int64.sub(candidate.startNs, lag)), covered(Int64.sub(candidate.endNs, lag)));
-    try {
-      var result = PathExecutionContext.capture(clocks,
-        candidate.startNs,
-        candidate.endNs,
-        lag,
-        path,
-        prepared.jointPath,
-        offset,
-        feed,
-        index,
-        candidate.shaped,
-        referencePolyline,
-        blendTolerance,
-        retimingBudget);
-      clocks.dispose();
-      return result;
-    } catch (error:Exception) {
-      clocks.dispose();
-      throw error;
-    }
+    defer clocks.dispose();
+    var result = PathExecutionContext.capture(clocks,
+      candidate.startNs,
+      candidate.endNs,
+      lag,
+      path,
+      prepared.jointPath,
+      offset,
+      feed,
+      index,
+      candidate.shaped,
+      referencePolyline,
+      blendTolerance,
+      retimingBudget);
+    return result;
   }
 
   function accept(plan:ExecutionPlan):Void {

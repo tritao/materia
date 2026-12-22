@@ -134,14 +134,9 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
   public function compare(target:GearSpec):RingComparison {
     alive();
     var reference = RingGearTarget.create(grid, target);
-    try {
-      var result = compareStock(reference);
-      reference.dispose();
-      return result;
-    } catch (error:Exception) {
-      reference.dispose();
-      throw error;
-    }
+    defer reference.dispose();
+    var result = compareStock(reference);
+    return result;
   }
   /** Boundary of the piecewise-cell solid. Angular chords only affect display.
       Streams use mm; convert to metres when passing to the existing app scene. */
@@ -150,30 +145,25 @@ class RingStock implements gearkit.GearRings implements std.Disposable {
     var created = StockKitNative.sk_ring_stock_contour(owner.borrow(), maxAngle);
     check(created.status, "contour");
     var mesh = created.out_mesh;
-    try {
-      var handle = mesh.borrow();
-      var info = StockKitNative.sk_mesh_get_info(handle);
-      var positions = StockKitNative.sk_mesh_copy_positions(handle);
-      var normals = StockKitNative.sk_mesh_copy_normals(handle);
-      var indices = StockKitNative.sk_mesh_copy_indices(handle);
-      var colors = StockKitNative.sk_mesh_copy_colors(handle);
-      var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
-      for (status in [info.status,
-        positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
-        "contour streams");
-      var result = new StockMesh(info.out_info.get_vertex_count(),
-        info.out_info.get_triangle_count(),
-        positions.output,
-        normals.output,
-        indices.output,
-        colors.output,
-        sources.output);
-      mesh.close();
-      return result;
-    } catch (error:Exception) {
-      mesh.close();
-      throw error;
-    }
+    defer mesh.close();
+    var handle = mesh.borrow();
+    var info = StockKitNative.sk_mesh_get_info(handle);
+    var positions = StockKitNative.sk_mesh_copy_positions(handle);
+    var normals = StockKitNative.sk_mesh_copy_normals(handle);
+    var indices = StockKitNative.sk_mesh_copy_indices(handle);
+    var colors = StockKitNative.sk_mesh_copy_colors(handle);
+    var sources = StockKitNative.sk_mesh_copy_triangle_sources(handle);
+    for (status in [info.status,
+      positions.status, normals.status, indices.status, colors.status, sources.status]) check(status,
+      "contour streams");
+    var result = new StockMesh(info.out_info.get_vertex_count(),
+      info.out_info.get_triangle_count(),
+      positions.output,
+      normals.output,
+      indices.output,
+      colors.output,
+      sources.output);
+    return result;
   }
   @:allow(stockkit.hobbing.HobbingSweep) function borrowForSweep():sk_ring_stock_handle {
     alive();

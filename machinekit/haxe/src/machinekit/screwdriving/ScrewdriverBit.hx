@@ -113,28 +113,23 @@ class ScrewdriverBit extends MachineComponent {
       machinekit.component.CollisionHullFacet.cylinder(sleeveRadius, 0, SLEEVE_FLOOR)
     ];
     var sleeve = sleeveGeometry(), tip = tipGeometry();
-    try {
+    {
+      defer {
+        sleeve.close();
+        tip.close();
+      }
       pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(sleeve,
         SLEEVE_FLOOR,
         length - TIP_LENGTH).hulls);
       pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(tip,
         length - TIP_LENGTH, length).hulls);
-    } catch (error:Exception) {
-      sleeve.close();
-      tip.close();
-      throw error;
     }
-    sleeve.close();
-    tip.close();
     if (noseBoreRadius != null) {
       var nose = noseGeometry();
-      try pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(nose,
+      defer nose.close();
+      pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(nose,
         length - TIP_LENGTH,
-        sleeveEnd).hulls) catch (error:Exception) {
-          nose.close();
-          throw error;
-        }
-      nose.close();
+        sleeveEnd).hulls);
     }
     addFacet(new machinekit.component.CollisionHullFacet(pieces));
   }

@@ -272,39 +272,34 @@ class SheetRouterAtcChecks {
           {a: "rackCoverLiftCylinder", b: "rackCoverLiftRod"},
           {a: "longestTool", b: "setter"}
         ]);
-      try {
-        state.setJoint("x", 0);
-        state.setJoint("y", 0);
-        state.setJoint("z", 0);
-        state.setJoint("shoeLift", 0);
-        for (i in 0...13) {
-          state.setJoint("rackCoverLift", i * 50);
-          state.forwardKinematics();
-          clearance.check(state);
-          assertions++;
-        }
-        state.setJoint("rackCoverLift", 0);
-        var trigger = state.worldConnector("setter", "trigger");
-        var target = machine.gaugeCoordinates(F.translation(trigger.x,
-          trigger.y,
-          trigger.z + machine.routerSpec.longestTool));
-        if (target[0] < 0 || target[0] > 1600 || target[1] < 0
-          || target[1] > bed + 300 || target[2] < 0 || target[2] > 200) throw 'Unreachable setter on $bed';
-        state.setJoint("x", target[0]);
-        state.setJoint("y", target[1]);
-        for (i in 0...21) {
-          state.setJoint("z", target[2] * i / 20);
-          state.forwardKinematics();
-          clearance.check(state);
-          assertions++;
-        }
-        println('SR7 cover/setter Y=$bed: 34 native poses pass');
-        _ = std.io.Stdio.stdout().flush();
-        clearance.close();
-      } catch (error:Exception) {
-        clearance.close();
-        throw error;
+      defer clearance.close();
+      state.setJoint("x", 0);
+      state.setJoint("y", 0);
+      state.setJoint("z", 0);
+      state.setJoint("shoeLift", 0);
+      for (i in 0...13) {
+        state.setJoint("rackCoverLift", i * 50);
+        state.forwardKinematics();
+        clearance.check(state);
+        assertions++;
       }
+      state.setJoint("rackCoverLift", 0);
+      var trigger = state.worldConnector("setter", "trigger");
+      var target = machine.gaugeCoordinates(F.translation(trigger.x,
+        trigger.y,
+        trigger.z + machine.routerSpec.longestTool));
+      if (target[0] < 0 || target[0] > 1600 || target[1] < 0
+        || target[1] > bed + 300 || target[2] < 0 || target[2] > 200) throw 'Unreachable setter on $bed';
+      state.setJoint("x", target[0]);
+      state.setJoint("y", target[1]);
+      for (i in 0...21) {
+        state.setJoint("z", target[2] * i / 20);
+        state.forwardKinematics();
+        clearance.check(state);
+        assertions++;
+      }
+      println('SR7 cover/setter Y=$bed: 34 native poses pass');
+      _ = std.io.Stdio.stdout().flush();
     }
     println('SR7 cover/setter: $assertions assertions pass');
   }

@@ -84,7 +84,8 @@ class SheetProcessRuleSmoke {
       case _: false;
     }, "explicit incompatible radius is reported with the tooling's radius");
     var document = new Document();
-    try {
+    {
+      defer document.close();
       var source = document.add(new ConstrainedSketchFeature(rectangle()));
       var base = document.add(new SheetBaseFeature(source, stock));
       document.recompute();
@@ -98,7 +99,8 @@ class SheetProcessRuleSmoke {
         "flat pattern uses process radius and K table");
       var encoded = DocumentCodec.encode(document);
       var loaded = DocumentCodec.decode(encoded);
-      try {
+      {
+        defer loaded.close();
         var restored =
           (cast SheetEdgeFlangeFeature:Class<SheetEdgeFlangeFeature>).downcast(loaded.featureById(flange.id.toInt()));
         if (restored == null) throw "Wrong restored process feature type";
@@ -107,11 +109,7 @@ class SheetProcessRuleSmoke {
         near(FlatPattern.of(restored.sheet()).bends()[0].allowance,
           Math.PI / 2 * 2.57,
           "saved process develops the same blank");
-      } catch (error:Exception) {
-        loaded.close();
-        throw error;
       }
-      loaded.close();
       base.thickness.set(2);
       document.recompute();
       near(flange.sheet().bends()[0].radius,
@@ -131,11 +129,7 @@ class SheetProcessRuleSmoke {
       check(document.undo(), "undo stock change");
       document.recompute();
       near(flange.sheet().bends()[0].radius, 2, "undo restores calibrated graph");
-    } catch (error:Exception) {
-      document.close();
-      throw error;
     }
-    document.close();
     return checks;
   }
   static function main():Void {

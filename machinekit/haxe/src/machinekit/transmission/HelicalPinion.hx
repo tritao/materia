@@ -61,17 +61,14 @@ class HelicalPinion extends AssumedCatalogComponent {
       // A smooth loft through the twisted sections makes each flank one helical face.
       var wire = toothOutline().close();
       var count = 7;
-      try {
+      {
+        defer wire.close();
         for (i in 0...count) {
           var z = n("faceWidth") * i / (count - 1),
             a = handSign() * 2 * z * Math.tan(n("helixAngle")) / pitchDiameter();
           sections.push(wire.placed(ToothOutline.at(z, a)));
         }
-      } catch (error:Exception) {
-        wire.close();
-        throw error;
       }
-      wire.close();
       var tooth = Part.loft(sections, false);
       for (section in sections) section.close();
       sections = [];

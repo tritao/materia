@@ -65,7 +65,11 @@ class UniformContactTests {
         "Private interface rows must preserve every original/unrelated air and contact margin");
     }
     var a = new NativeCollisionWorld(), b = new NativeCollisionWorld();
-    try {
+    {
+      defer {
+        a.dispose();
+        b.dispose();
+      }
       var first = compact.build(a), second = dense.build(b);
       for (i in 0...source.objects.length) for (j in i + 1...source.objects.length) {
         check(a.pairStatus(first.objects[i], first.objects[j]) == b.pairStatus(second.objects[i], second.objects[j]),
@@ -74,12 +78,6 @@ class UniformContactTests {
       var av = a.violation(compact.margins), bv = b.violation(dense.margins);
       check(av != null && bv != null && av.a == bv.a && av.b == bv.b && av.required == bv.required,
         "Uniform defaults and authored overrides must yield identical native violations");
-      a.dispose();
-      b.dispose();
-    } catch (error:Exception) {
-      a.dispose();
-      b.dispose();
-      throw error;
     }
     println("Uniform query contacts: compound compression, shared-body fallback and unchanged unrelated native rules/margins passed.");
   }

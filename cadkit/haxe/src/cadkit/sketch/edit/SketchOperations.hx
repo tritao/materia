@@ -184,7 +184,8 @@ class SketchOperations {
     specs.push(carrier);
     var geometry = SketchGeometry.fromSpecs(specs);
     var chosen:Null<Cut> = null;
-    try {
+    {
+      defer geometry.close();
       var travel = entity.kind == "arc" ? (entity.clockwise == pick.atEnd ? -1.0 : 1.0) : 1.0;
       var from = entity.kind == "arc" ? Math.atan2(end[1] - solved.viewPoint(entity.first)[1],
         end[0] - solved.viewPoint(entity.first)[0]) : 0.0;
@@ -210,10 +211,6 @@ class SketchOperations {
           chosen = new Cut(0, hit.x, hit.y, other);
         }
       }
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
     }
     if (chosen == null)
       return SketchActionResult.failure("nothing in the way to extend to");
@@ -499,21 +496,17 @@ class SketchOperations {
   private static function curveAt(draft:ConstrainedSketch, solved:SolvedSketch, x:Float, y:Float,
       pixel:Float):Null<Found> {
     var geometry = SketchGeometry.build(draft, solved);
-    try {
-      var near = geometry.nearest(x, y, REACH_PIXELS * pixel);
-      geometry.close();
-      return near == null ? null : new Found(near.entity, near.x, near.y, near.t);
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
-    }
+    defer geometry.close();
+    var near = geometry.nearest(x, y, REACH_PIXELS * pixel);
+    return near == null ? null : new Found(near.entity, near.x, near.y, near.t);
   }
 
   /** Where other curves cross the entity, by place along it (a curve that only touches an end of a line or arc is not a cut). */
   private static function cutsOf(draft:ConstrainedSketch, solved:SolvedSketch, id:String, circle:Bool):Array<Cut> {
     var geometry = SketchGeometry.build(draft, solved);
     var cuts:Array<Cut> = [];
-    try {
+    {
+      defer geometry.close();
       for (hit in geometry.intersections()) {
         if (hit.overlap || (hit.first != id && hit.second != id))
           continue;
@@ -527,10 +520,6 @@ class SketchOperations {
         if (!duplicate)
           cuts.push(new Cut(t, hit.x, hit.y, other));
       }
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
     }
     cuts.sort((a, b) -> a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
     return cuts;

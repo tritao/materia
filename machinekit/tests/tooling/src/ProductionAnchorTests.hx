@@ -34,45 +34,42 @@ class ProductionAnchorTests {
       parts.push(part);
       return part;
     }
-    try {
-      var local = own(machinekit.structural.InsertBodies.part(row.part.insertSpec().body));
-      var placed = own(machinekit.assembly.PosedParts.moved(local, row.pose));
-      var features = foundation.body.castingFeatures(),
-        minimum = Math.POSITIVE_INFINITY,
-        nearest = "",
-        overlap = 0.0,
-        conflict = "";
-      for (cavity in foundation.body.finishedCavities()) {
-        var feature = features.filter(f -> f.id == cavity.featureId)[0];
-        if (feature.owner == row.id) continue;
-        var other = machinekit.structural.CastingCavityCad.part(cavity), common:cadkit.modeling.Part = null;
-        try {
-          common = placed.intersect(other);
-          var volume = common.volume(), distance = placed.shape.distance(other.shape);
-          if (volume > overlap) {
-            overlap = volume;
-            conflict = cavity.featureId;
-          }
-          if (distance < minimum) {
-            minimum = distance;
-            nearest = cavity.featureId;
-          }
-        } catch (error:Exception) {
-          if (common != null) common.close();
-          other.close();
-          throw error;
-        }
-        common.close();
-        other.close();
-      }
-      check(overlap < 1e-6,
-        "enlarged source insert " + row.id + " intersects neighbouring feature " + conflict + ": " + overlap + " mm3");
-      println("INSERT-NEIGHBOUR " + row.id + " minimum " + minimum + " mm to " + nearest);
-    } catch (error:Exception) {
+    defer {
       for (part in parts) part.close();
-      throw error;
     }
-    for (part in parts) part.close();
+    var local = own(machinekit.structural.InsertBodies.part(row.part.insertSpec().body));
+    var placed = own(machinekit.assembly.PosedParts.moved(local, row.pose));
+    var features = foundation.body.castingFeatures(),
+      minimum = Math.POSITIVE_INFINITY,
+      nearest = "",
+      overlap = 0.0,
+      conflict = "";
+    for (cavity in foundation.body.finishedCavities()) {
+      var feature = features.filter(f -> f.id == cavity.featureId)[0];
+      if (feature.owner == row.id) continue;
+      var other = machinekit.structural.CastingCavityCad.part(cavity), common:cadkit.modeling.Part = null;
+      try {
+        common = placed.intersect(other);
+        var volume = common.volume(), distance = placed.shape.distance(other.shape);
+        if (volume > overlap) {
+          overlap = volume;
+          conflict = cavity.featureId;
+        }
+        if (distance < minimum) {
+          minimum = distance;
+          nearest = cavity.featureId;
+        }
+      } catch (error:Exception) {
+        if (common != null) common.close();
+        other.close();
+        throw error;
+      }
+      common.close();
+      other.close();
+    }
+    check(overlap < 1e-6,
+      "enlarged source insert " + row.id + " intersects neighbouring feature " + conflict + ": " + overlap + " mm3");
+    println("INSERT-NEIGHBOUR " + row.id + " minimum " + minimum + " mm to " + nearest);
   }
 
   public static function main():Void {

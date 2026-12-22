@@ -122,19 +122,14 @@ class ArcEndpointsSmoke {
     near(solved.x("to"), 0, "the end moved onto the vertical");
     near(solved.y("to"), 5, "the end stays on the circle");
     var geometry = SketchGeometry.build(sketch, solved);
-    try {
-      var meetings = geometry.intersections();
-      expect(meetings.length == 1 && meetings[0].first == "arc" && meetings[0].second == "rise",
-        "arc and line meet once");
-      near(meetings[0].x, 0, "meeting x");
-      near(meetings[0].y, 5, "meeting y");
-      near(meetings[0].firstT, 1, "at the arc's end");
-      near(meetings[0].secondT, 0, "at the line's start");
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
-    }
+    defer geometry.close();
+    var meetings = geometry.intersections();
+    expect(meetings.length == 1 && meetings[0].first == "arc" && meetings[0].second == "rise",
+      "arc and line meet once");
+    near(meetings[0].x, 0, "meeting x");
+    near(meetings[0].y, 5, "meeting y");
+    near(meetings[0].firstT, 1, "at the arc's end");
+    near(meetings[0].secondT, 0, "at the line's start");
   }
 
   /** A capsule with endpoint arcs saves and loads unchanged. */

@@ -15,14 +15,9 @@ import spatialkit.Vec3;
 class HobSolid {
   /** `part` without names, closing `part`. */
   static function unnamed(part:Part):Part {
-    try {
-      var result = part.withoutNames();
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var result = part.withoutNames();
+    return result;
   }
 
   public static function retained(points:Array<Vec3>, tolerance:Float):Array<Int> {
@@ -136,16 +131,10 @@ class HobSolid {
           0,
           d.lead * g / d.gashes,
           [Math.cos(phase), -Math.sin(phase), 0.0, Math.sin(phase), Math.cos(phase), 0.0, 0, 0, 1]));
-        try {
-          // The clipped land only feeds the fuse below, so its history is not needed and the cached boolean serves.
-          var clipped = moved.combineKept(blankPart, cadkit.modeling.Mode.Intersect);
-          parts.push(clipped);
-          trace("gash " + g + " clipped");
-        } catch (e:Exception) {
-          moved.close();
-          throw e;
-        }
-        moved.close();
+        defer moved.close();
+        var clipped = moved.combineKept(blankPart, cadkit.modeling.Mode.Intersect);
+        parts.push(clipped);
+        trace("gash " + g + " clipped");
       }
       basePart.close();
       base = null;

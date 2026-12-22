@@ -81,32 +81,27 @@ class TrackWelderCollisionFixture {
       processkit.WeldPathPlanner.AIR_MARGIN,
       robotkit.collision.CollisionClearance.CONTACT_MARGIN);
     var build = scene.build(new NativeCollisionWorld());
-    try {
-      for (fixture in interfaces) {
-        var first = scene.memberObjects([fixture.first]), second = scene.memberObjects([fixture.second]);
-        if (first.length == 0 || second.length == 0) throw "Track-welder corpus lost a physical interface member";
-        var pairs:Array<collisionkit.CollisionPair> = [];
-        for (a in first) for (b in second) pairs.push(new collisionkit.CollisionPair(build.objects[a],
-          build.objects[b],
-          build.bodies[scene.description.objects[a].body],
-          build.bodies[scene.description.objects[b].body]));
-        var nearest = Math.POSITIVE_INFINITY;
-        for (distance in build.world.pairDistances(pairs)) nearest = Math.min(nearest, distance.distance);
-        check(Math.abs(nearest - fixture.distance) < 1e-7,
-          "the real track welder retains its 9 mm mechanical interface geometry");
-        for (a in first) for (b in second) check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
-          "the real installed interface retains the welding policy's 3 mm margin");
-        println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
-      }
-      var clearance = scene.clearance(() -> new NativeCollisionWorld());
-      var hit = clearance.violation(reference);
-      clearance.world.dispose();
-      check((hit == null) == interfaces[0].clear,
-        'the shipped track-welder ready pose clears under the shared policy: $hit');
-    } catch (error:Exception) {
-      build.world.dispose();
-      throw error;
+    defer build.world.dispose();
+    for (fixture in interfaces) {
+      var first = scene.memberObjects([fixture.first]), second = scene.memberObjects([fixture.second]);
+      if (first.length == 0 || second.length == 0) throw "Track-welder corpus lost a physical interface member";
+      var pairs:Array<collisionkit.CollisionPair> = [];
+      for (a in first) for (b in second) pairs.push(new collisionkit.CollisionPair(build.objects[a],
+        build.objects[b],
+        build.bodies[scene.description.objects[a].body],
+        build.bodies[scene.description.objects[b].body]));
+      var nearest = Math.POSITIVE_INFINITY;
+      for (distance in build.world.pairDistances(pairs)) nearest = Math.min(nearest, distance.distance);
+      check(Math.abs(nearest - fixture.distance) < 1e-7,
+        "the real track welder retains its 9 mm mechanical interface geometry");
+      for (a in first) for (b in second) check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
+        "the real installed interface retains the welding policy's 3 mm margin");
+      println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');
     }
-    build.world.dispose();
+    var clearance = scene.clearance(() -> new NativeCollisionWorld());
+    var hit = clearance.violation(reference);
+    clearance.world.dispose();
+    check((hit == null) == interfaces[0].clear,
+      'the shipped track-welder ready pose clears under the shared policy: $hit');
   }
 }

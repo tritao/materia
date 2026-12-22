@@ -100,19 +100,14 @@ class HobMeshTests {
       println('Hob mesh build: gashes=${item.gashes} rake=${item.rake}');
       _ = std.io.Stdio.stdout().flush();
       var shape = HobSolid.build(hob);
-      try {
-        check(shape.solidCount() == 1, "mesh source must be a single fused solid");
-        var mesh = HobMesh.fromShape(shape.shape, hob.parameterNumber("surfaceTolerance")), volume = validate(mesh);
-        check(Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
-          "mesh volume differs from CAD by more than 0.5 percent");
-        for (i in 0...(mesh.positions.length / 3).toInt()) check(mesh.positions[i * 3 + 2] >= -1e-7
-          && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
-          "mesh crosses an end face");
-      } catch (error:Exception) {
-        shape.close();
-        throw error;
-      }
-      shape.close();
+      defer shape.close();
+      check(shape.solidCount() == 1, "mesh source must be a single fused solid");
+      var mesh = HobMesh.fromShape(shape.shape, hob.parameterNumber("surfaceTolerance")), volume = validate(mesh);
+      check(Math.abs(volume - shape.volume()) / shape.volume() < 0.005,
+        "mesh volume differs from CAD by more than 0.5 percent");
+      for (i in 0...(mesh.positions.length / 3).toInt()) check(mesh.positions[i * 3 + 2] >= -1e-7
+        && mesh.positions[i * 3 + 2] <= 4 + 1e-7,
+        "mesh crosses an end face");
     }
     if (!reference) {
       // A fine hob's teeth are a run of alike faces, each bounded by the next; naming tells them apart without folding one

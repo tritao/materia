@@ -77,14 +77,11 @@ class RingPreviewWorker implements std.Disposable {
           continue;
         }
         var mesh:StockMesh;
-        try {
+        {
+          defer snapshot.dispose();
           display.restore(snapshot);
           mesh = display.contour();
-        } catch (e:Exception) {
-          snapshot.dispose();
-          throw e;
         }
-        snapshot.dispose();
         condition.acquire();
         result = mesh;
         busy = false;

@@ -85,7 +85,8 @@ class CorePackageTests {
     joint.limits.setJerk(10000, "Core-only publication clock fixture derivative envelope");
     var blueprint = RobotRuntimeCompiler.compile(model, new RobotProfile());
     var runtime = RobotRuntime.create(blueprint);
-    try {
+    {
+      defer runtime.dispose();
       var duration = Int64.ofInt(1000000000);
       var plan = new ExecutionPlanSubmission(Int64.ofInt(1),
         Int64.ofInt(blueprint.revision),
@@ -122,11 +123,7 @@ class CorePackageTests {
         Int64.ofInt(0)) != 0 || snapshot.q.get(0)
         != 0) throw "Publication clock policy did not reach the native owner or HOLD initiated motion";
       runtime.stop();
-    } catch (error:Exception) {
-      runtime.dispose();
-      throw error;
     }
-    runtime.dispose();
     println("Published clock Haxe/native owner test passed");
   }
 }

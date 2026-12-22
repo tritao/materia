@@ -245,7 +245,10 @@ class WeldPlanningTests {
       [for (_ in measured) 0.2],
       [for (_ in measured) 3.0]);
     var freeCurves:Array<motionkit.planner.JointPathSamples>;
-    try {
+    {
+      defer {
+        if (acceptedEntry != null) acceptedEntry.dispose();
+      }
       freeCurves = problem.select(fixture.arm, freeRequest, null, world, (from, to) -> {
         entryChecks++;
         var previousEntry = acceptedEntry;
@@ -277,11 +280,7 @@ class WeldPlanningTests {
         "accepted free-entry motion reaches the globally selected approach start");
       check(freeCurves.length == 4, "free entry choice covers the complete approach, weld, burnback and retreat");
       check(fixture.arm.numericSolveCount() == before, "free-start weld selection needs no numeric pose IK");
-    } catch (error:Exception) {
-      if (acceptedEntry != null) acceptedEntry.dispose();
-      throw error;
     }
-    if (acceptedEntry != null) acceptedEntry.dispose();
     var offline = processkit.WeldingPlanRunner.planning(fixture.arm, 2.0, world);
     var offlineSelection = offline.checked(requested, measured);
     check(offlineSelection.curves.length == offlineSelection.problem.sections.length,
@@ -322,21 +321,16 @@ class WeldPlanningTests {
       recoveryRequest, null, world, (from, to) -> {
         recoveryEntries++;
         var entry = compiler.generateEntry(from, to);
-        try {
-          var violation = motionkit.robot.TrajectoryClearance.violation(world,
-            entry,
-            false,
-            0.01,
-            q -> recoveryProblem.contact(solver.forward(q)));
-          entry.dispose();
-          return recoveryEntries == 1 ? {
-            a: "entry", b: "blocked test route", distance: 0.0, required: 0.003
-          }
-            : violation;
-        } catch (error:Exception) {
-          entry.dispose();
-          throw error;
+        defer entry.dispose();
+        var violation = motionkit.robot.TrajectoryClearance.violation(world,
+          entry,
+          false,
+          0.01,
+          q -> recoveryProblem.contact(solver.forward(q)));
+        return recoveryEntries == 1 ? {
+          a: "entry", b: "blocked test route", distance: 0.0, required: 0.003
         }
+          : violation;
       });
     check(recoveryEntries > 1, "recovery ladder retries after rejecting a generated entry motion");
     var recoveryProgram = new processkit.WeldPathProgram(recoveryProblem,
@@ -344,7 +338,8 @@ class WeldPlanningTests {
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"},
       0.039);
     var recoveryCompiled = recoveryProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(701), world);
-    try {
+    {
+      defer recoveryCompiled.dispose();
       var dwells = 0, maintenance = false, restored = false;
       for (block in recoveryCompiled.blocks) {
         switch block.barrier {
@@ -373,18 +368,15 @@ class WeldPlanningTests {
       check(maintenance && restored, "recovery maintains arc across overlap then restores deposition");
       var done = recoveryProgram.progress(recoveryCompiled, new motionkit.robot.ManipulatorProgress(0, -1, 0), true);
       near(done.seamDistance, problem.seamLength, 0, "recovery completion reaches original seam extent");
-    } catch (error:Exception) {
-      recoveryCompiled.dispose();
-      throw error;
     }
-    recoveryCompiled.dispose();
     check(fixture.arm.numericSolveCount() == before,
       "sliced recovery selection and retained compilation use analytic kinematics");
     var selectedProgram = new processkit.WeldPathProgram(problem,
       freeCurves,
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
     var compiled = selectedProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(801), world);
-    try {
+    {
+      defer compiled.dispose();
       var sectionsFound = 0, waits = 0, dwells = 0, quantity = 0.0, arcEnds = 0;
       for (block in compiled.blocks) {
         switch block.barrier {
@@ -468,11 +460,7 @@ class WeldPlanningTests {
       check(finished.phase == processkit.WeldPathProgram.WeldExecutionPhase.Complete
         && finished.seamDistance == problem.seamLength,
         "only confirmed execution completion closes the deposited seam");
-    } catch (error:Exception) {
-      compiled.dispose();
-      throw error;
     }
-    compiled.dispose();
     var harness = new robotkit.simulation.SimulationHarness(0.01);
     var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(fixture.arm.robot,
       new robotkit.profile.RobotProfile());

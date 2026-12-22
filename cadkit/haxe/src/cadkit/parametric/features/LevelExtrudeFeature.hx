@@ -40,13 +40,8 @@ class LevelExtrudeFeature extends Feature {
     var high = context.owner().levelElevation(top) + topOffset.value;
     if (high <= low) throw new ParametricError("top level must be above base level");
     var moved = context.shape(source).translate(Geometry.vec3(0, 0, low));
-    try {
-      var result = EvaluationResult.fromOperation(moved.extrudeOperation(Geometry.vec3(0, 0, high - low)));
-      moved.close();
-      return result;
-    } catch (e:Exception) {
-      moved.close();
-      throw e;
-    }
+    defer moved.close();
+    var result = EvaluationResult.fromOperation(moved.extrudeOperation(Geometry.vec3(0, 0, high - low)));
+    return result;
   }
 }

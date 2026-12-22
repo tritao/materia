@@ -25,13 +25,8 @@ class PolygonFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var sketch = Sketch.polygon(points, plane);
-    try {
-      var face = sketch.shape.cloneShape();
-      sketch.close();
-      return EvaluationResult.fromShape(face);
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var face = sketch.shape.cloneShape();
+    return EvaluationResult.fromShape(face);
   }
 }

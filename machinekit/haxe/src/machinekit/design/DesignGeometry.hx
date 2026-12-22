@@ -25,14 +25,9 @@ class DesignGeometry {
         if (mouth <= 0 || mouth >= r || end <= a || end >= b) throw "Invalid coupler mouth";
         Solids.cut(Part.cylinderSpan(r, a, b), [Part.cylinderSpan(mouth, a - 1, end)]);
     };
-    try {
-      var result = PosedParts.moved(local, e.frame);
-      local.close();
-      return result;
-    } catch (error:Exception) {
-      local.close();
-      throw error;
-    }
+    defer local.close();
+    var result = PosedParts.moved(local, e.frame);
+    return result;
   }
   static function finite(values:Array<Float>):Void {
     for (v in values) if (!Math.isFinite(v)) throw "Non-finite design envelope";

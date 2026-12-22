@@ -70,28 +70,24 @@ class FormerManufacturingTests {
     var target = stockkit.Stock.fromTriangles(lattice, positions, indices);
     var actual = stockkit.Stock.box(lattice, 0, 0, base, width, depth, base + height);
     actual.setThreads(1);
-    try {
-      for (program in programs) {
-        var code = cnckit.CncWriter.write(program.program,
-          new cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
-        check(code.indexOf("G54") >= 0, "former programs export with the declared controller work offset");
-        var report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
-        check(report.rapidContacts().length == 0, "former CAM never rapids through uncut material");
-        check(report.collisions().length == 0, "former CAM keeps non-cutting tool zones clear");
-      }
-      for (axis in actual.compareAll(target)) {
-        check(axis.deepestGouge() <= record.toleranceMm * 0.001,
-          "former gouge stays within declared tolerance: " + axis.deepestGouge());
-        check(axis.thickestLeftover() <= record.toleranceMm * 0.001,
-          "former leftover stays within declared tolerance: " + axis.thickestLeftover());
-      }
-    } catch (error:Exception) {
+    defer {
       target.dispose();
       actual.dispose();
-      throw error;
     }
-    target.dispose();
-    actual.dispose();
+    for (program in programs) {
+      var code = cnckit.CncWriter.write(program.program,
+        new cnckit.CncController(cnckit.CncDialect.LinuxCnc, program.program.tools));
+      check(code.indexOf("G54") >= 0, "former programs export with the declared controller work offset");
+      var report = actual.cut(stockkit.CutMoves.fromProgram(program.program));
+      check(report.rapidContacts().length == 0, "former CAM never rapids through uncut material");
+      check(report.collisions().length == 0, "former CAM keeps non-cutting tool zones clear");
+    }
+    for (axis in actual.compareAll(target)) {
+      check(axis.deepestGouge() <= record.toleranceMm * 0.001,
+        "former gouge stays within declared tolerance: " + axis.deepestGouge());
+      check(axis.thickestLeftover() <= record.toleranceMm * 0.001,
+        "former leftover stays within declared tolerance: " + axis.thickestLeftover());
+    }
   }
 
   public static function main():Void {

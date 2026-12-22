@@ -2558,17 +2558,14 @@ class TendingReach {
       description.setObjectRule(door, part, CollisionPairRule.Check, CollisionPairStatus.Checked);
     var world = new NativeCollisionWorld();
     var problem:Null<String> = null;
-    try {
+    {
+      defer world.dispose();
       var build = description.build(world);
       var hit = world.violation(new CollisionMargins(2, CollisionClearance.MARGIN));
       if (hit != null) problem = 'Cell fixture intersects the door sweep: '
         + description.objects[build.objectOf(hit.a)].name + "/" + description.objects[build.objectOf(hit.b)].name
         + ' (${hit.distance} m, needs ${hit.required} m)';
-    } catch (error:Exception) {
-      world.dispose();
-      throw error;
     }
-    world.dispose();
     if (problem != null) throw problem;
   }
 

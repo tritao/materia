@@ -101,7 +101,8 @@ class CamContour {
       if (edge == null) throw "CAM edge must not be null";
       var shape = edge.cloneShape();
       var sampled:Array<Vec3> = [];
-      try {
+      {
+        defer shape.close();
         function sample(parameter:Float):Vec3 {
           var position = shape.positionAt(parameter);
           return new Vec3(position.get_x() * scale, position.get_y() * scale, position.get_z() * scale);
@@ -118,11 +119,7 @@ class CamContour {
         var start = sample(0.0), end = sample(1.0);
         sampled.push(start);
         subdivide(0.0, 1.0, start, end, 0);
-      } catch (error:Exception) {
-        shape.close();
-        throw error;
       }
-      shape.close();
       segments.push(sampled);
     }
     return connect(segments);
@@ -139,34 +136,25 @@ class CamContour {
       ?unit:String = "mm", ?chordToleranceMetres:Float = 0.00005):Array<CamContour> {
     if (face == null) throw "CAM needs a face";
     var shape = face.cloneShape(), result:Array<CamContour> = [];
-    try {
-      for (wireIndex in 0...shape.subshapeCount(CadKit.ShapeKind.Wire)) {
-        var wire = shape.subshape(CadKit.ShapeKind.Wire, wireIndex);
-        var edges:Array<Edge> = [];
-        try {
-          for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge))
-            edges.push(new Edge(wire.subshape(CadKit.ShapeKind.Edge,
-              edgeIndex)));
-          result.push(fromEdges(edges, unit, chordToleranceMetres));
-        } catch (error:Exception) {
-          for (edge in edges) edge.close();
-          wire.close();
-          throw error;
-        }
+    defer shape.close();
+    for (wireIndex in 0...shape.subshapeCount(CadKit.ShapeKind.Wire)) {
+      var wire = shape.subshape(CadKit.ShapeKind.Wire, wireIndex);
+      var edges:Array<Edge> = [];
+      defer {
         for (edge in edges) edge.close();
         wire.close();
       }
-      if (result.length == 0) throw "CAD face has no boundaries";
-      result.sort((a, b) -> {
-        var first = Math.abs(a.signedArea), second = Math.abs(b.signedArea);
-        return first > second ? -1 : (first < second ? 1 : 0);
-      });
-      shape.close();
-      return result;
-    } catch (error:Exception) {
-      shape.close();
-      throw error;
+      for (edgeIndex in 0...wire.subshapeCount(CadKit.ShapeKind.Edge))
+        edges.push(new Edge(wire.subshape(CadKit.ShapeKind.Edge,
+          edgeIndex)));
+      result.push(fromEdges(edges, unit, chordToleranceMetres));
     }
+    if (result.length == 0) throw "CAD face has no boundaries";
+    result.sort((a, b) -> {
+      var first = Math.abs(a.signedArea), second = Math.abs(b.signedArea);
+      return first > second ? -1 : (first < second ? 1 : 0);
+    });
+    return result;
   }
 
   /** Positive inset moves toward the polygon interior; negative moves outward. */

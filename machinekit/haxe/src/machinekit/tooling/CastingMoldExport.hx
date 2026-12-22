@@ -17,11 +17,8 @@ import spatialkit.Vec2;
 /** Review outputs only. Existing CadKit writers render the exact panel operations. */
 class CastingMoldExport {
   static function step(path:String, part:cadkit.modeling.Part):Void {
-    try part.shape.exportStep(path) catch (e:Exception) {
-      part.close();
-      throw e;
-    }
-    part.close();
+    defer part.close();
+    part.shape.exportStep(path);
   }
 
   static function text(path:String, value:String):Void std.fs.Files.writeText(path, value).unwrap();

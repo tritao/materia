@@ -31,11 +31,10 @@ class InsertGeometry {
       }
     var local = InsertBodies.part(physicalBody);
     var placed:Part;
-    try placed = machinekit.assembly.PosedParts.moved(local, pose) catch (error:Exception) {
-      local.close();
-      throw error;
+    {
+      defer local.close();
+      placed = machinekit.assembly.PosedParts.moved(local, pose);
     }
-    local.close();
     var body = Solids.named(placed, "insert");
     return Solids.building([body], owned -> {
       var tools = drilling.drillingTools();

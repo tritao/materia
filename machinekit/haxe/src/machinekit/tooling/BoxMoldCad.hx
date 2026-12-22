@@ -73,13 +73,8 @@ class BoxMoldCad {
       for (c in materia.casting.CastingCavities.derive(p.document.input.envelope,
         p.document.input.features)) for (piece in materia.casting.CastingCavities.prisms(c)) {
         var local = Part.prism([for (v in piece.profile) new Vector(v.x, v.y)], 0, piece.height);
-        try items.push(PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, piece.pose)))
-        catch (e:Exception)
-          {
-          local.close();
-          throw e;
-        }
-        local.close();
+        defer local.close();
+        items.push(PosedParts.moved(local, F.compose(p.document.setup.sourceToMold, piece.pose)));
       }
       return Solids.cut(items[0], items.slice(1));
     });
@@ -211,39 +206,29 @@ class BoxMoldCad {
   public static function penetrations(p:CastingMoldPlan):Void {
     CastingMoldPlanner.validate(p);
     var envelope = placedBox(p.cavity);
-    try {
-      for (record in MoldOpenings.records(p)) {
-        var cut = cutVolume(p, record.panelId, record.operationId);
-        try {
-          if (record.kind == OutsideCasting) {
-            var overlap = cut.intersect(envelope), v = overlap.volume();
-            overlap.close();
-            if (v > 1e-5) throw "Outside-casting cut enters cavity: " + record.operationId;
-          } else if (record.kind == CoreSealed) {
-            var core = p.cores.filter(c -> c.id == record.coreId)[0], foot = core.support.foot;
-            if (foot == null || core.support.kind != CoreSupportKind.RoutedSocket) throw "Missing bed locating foot";
-            var bounds = cut.shape.bounds(),
-              lo = Vector.fromNative(bounds.get_min()),
-              hi = Vector.fromNative(bounds.get_max()),
-              cb = MoldCores.singleBox(core.cavity,
-                core.id);
-            if (record.panelId != "bed" || core.support.socketOperationId != record.operationId || lo.x < cb.x
-              + record.sealMargin || hi.x > cb.x + cb.width - record.sealMargin || lo.y < cb.y + record.sealMargin
-              || hi.y > cb.y + cb.depth - record.sealMargin || Math.abs(hi.z - p.cavity.z) > 1e-7 || Math.abs(lo.z
-              - p.cavity.z + core.support.embedDepth) > 1e-7) throw "Core socket escapes sealing footprint";
-          } else {
-            materia.tooling.casting.DatumFixtures.validatePanelSeal(p, record);
-          }
-          cut.close();
-        } catch (e:Exception) {
-          cut.close();
-          throw e;
-        }
+    defer envelope.close();
+    for (record in MoldOpenings.records(p)) {
+      var cut = cutVolume(p, record.panelId, record.operationId);
+      defer cut.close();
+      if (record.kind == OutsideCasting) {
+        var overlap = cut.intersect(envelope), v = overlap.volume();
+        overlap.close();
+        if (v > 1e-5) throw "Outside-casting cut enters cavity: " + record.operationId;
+      } else if (record.kind == CoreSealed) {
+        var core = p.cores.filter(c -> c.id == record.coreId)[0], foot = core.support.foot;
+        if (foot == null || core.support.kind != CoreSupportKind.RoutedSocket) throw "Missing bed locating foot";
+        var bounds = cut.shape.bounds(),
+          lo = Vector.fromNative(bounds.get_min()),
+          hi = Vector.fromNative(bounds.get_max()),
+          cb = MoldCores.singleBox(core.cavity,
+            core.id);
+        if (record.panelId != "bed" || core.support.socketOperationId != record.operationId || lo.x < cb.x
+          + record.sealMargin || hi.x > cb.x + cb.width - record.sealMargin || lo.y < cb.y + record.sealMargin
+          || hi.y > cb.y + cb.depth - record.sealMargin || Math.abs(hi.z - p.cavity.z) > 1e-7 || Math.abs(lo.z
+          - p.cavity.z + core.support.embedDepth) > 1e-7) throw "Core socket escapes sealing footprint";
+      } else {
+        materia.tooling.casting.DatumFixtures.validatePanelSeal(p, record);
       }
-      envelope.close();
-    } catch (e:Exception) {
-      envelope.close();
-      throw e;
     }
   }
 
@@ -260,50 +245,50 @@ class BoxMoldCad {
     ];
     for (k in 0...slabs.length) {
       var slab = placedBox(slabs[k]), tools = panels.copy(), seals:Array<Part> = [];
-      try {
-        if (k == 4) {
-          var insert = CastingMoldPlanner.insertBox(p.document, p.fixtures[0].insertId);
-          var seal = placedBox({
-            x: insert.x,
-            y: insert.y,
-            z: b.z - s,
-            width: insert.width,
-            depth: insert.depth,
-            height: s
-          });
-          seals.push(seal);
-          tools.push(seal);
-          for (core in p.cores) if (core.support.kind == CoreSupportKind.RoutedSocket) {
-            var cb = MoldCores.singleBox(core.cavity, core.id),
-              coreSeal = placedBox({
-                x: cb.x,
-                y: cb.y,
-                z: b.z - s,
-                width: cb.width,
-                depth: cb.depth,
-                height: s
-              });
-            seals.push(coreSeal);
-            tools.push(coreSeal);
-          }
-        }
-        var missing = slab.subtractAll(tools), volume = missing.volume();
-        missing.close();
-        if (volume > 1e-5) throw "Uncovered mold boundary face " + k;
+      defer {
         for (seal in seals) seal.close();
         slab.close();
-      } catch (e:Exception) {
-        for (seal in seals) seal.close();
-        slab.close();
-        throw e;
       }
+      if (k == 4) {
+        var insert = CastingMoldPlanner.insertBox(p.document, p.fixtures[0].insertId);
+        var seal = placedBox({
+          x: insert.x,
+          y: insert.y,
+          z: b.z - s,
+          width: insert.width,
+          depth: insert.depth,
+          height: s
+        });
+        seals.push(seal);
+        tools.push(seal);
+        for (core in p.cores) if (core.support.kind == CoreSupportKind.RoutedSocket) {
+          var cb = MoldCores.singleBox(core.cavity, core.id),
+            coreSeal = placedBox({
+              x: cb.x,
+              y: cb.y,
+              z: b.z - s,
+              width: cb.width,
+              depth: cb.depth,
+              height: s
+            });
+          seals.push(coreSeal);
+          tools.push(coreSeal);
+        }
+      }
+      var missing = slab.subtractAll(tools), volume = missing.volume();
+      missing.close();
+      if (volume > 1e-5) throw "Uncovered mold boundary face " + k;
     }
   }
 
   static function analyze(p:CastingMoldPlan):BoxMoldAnalysis {
     penetrations(p);
     var original = source(p), rebuilt = reconstructed(p), difference = 0.0, sourceVolume = 0.0, rebuiltVolume = 0.0;
-    try {
+    {
+      defer {
+        original.close();
+        rebuilt.close();
+      }
       sourceVolume = original.volume();
       rebuiltVolume = rebuilt.volume();
       var missing = original.subtractAll([rebuilt]), excess = rebuilt.subtractAll([original]);
@@ -311,12 +296,6 @@ class BoxMoldCad {
       missing.close();
       excess.close();
       if (difference > 1e-5) throw "Reconstructed casting differs from source";
-      original.close();
-      rebuilt.close();
-    } catch (e:Exception) {
-      original.close();
-      rebuilt.close();
-      throw e;
     }
     var parts:Array<Part> = [], members:Array<RemovalMember> = [];
     try {

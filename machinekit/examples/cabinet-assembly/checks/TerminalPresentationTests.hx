@@ -25,33 +25,28 @@ class TerminalPresentationTests {
     var assets = CabinetToolExchange.prepare(scene, CabinetToolSet.cabinetTools()),
       assembly = new CabinetBackplateAssembly(assets),
       owner = assembly.owner;
-    try {
-      for (id in product.modules) if (id != "controller" && id != "terminals") {
-        owner.cell.attach("work/" + id, "work/backplate", owner.metricConnector("work/" + id, "mount"),
-          owner.metricConnector("work/backplate", id), 0.0005, 0.02);
-        assembly.recipe.placed(id);
-      }
-      assembly.observeWith(CabinetPoseInput.reference(owner.worldPose));
-      owner.select("terminals");
-      assembly.place("terminals");
-      owner.requireSeatedModule("work/terminals");
-      var q = owner.planner.coordinates();
-      check(owner.planner.certify(q, q), "Actual small-gripper placement must retain full-cell CAD clearance");
-      check(owner.cell.parent("work/terminals") == "work/backplate"
-        && assembly.recipe.run.completed().indexOf("place-terminals") >= 0,
-        "Terminal must leave its independently staged tray and complete its actual placement receipt");
-      if (returnDriver) {
-        owner.select("driver");
-        owner.approachFastening();
-        q = owner.planner.coordinates();
-        check(owner.planner.certify(q, q), "Driver return must remain collision-free in the populated cell");
-        println("Terminal driver return: actual dock exchange and first-presenter approach passed.");
-      }
-      println("Terminal presentation: actual small-gripper exchange, pickup/capture and placement clear the empty preceding trays in the full cabinet source.");
-      assembly.dispose();
-    } catch (error:Exception) {
-      assembly.dispose();
-      throw error;
+    defer assembly.dispose();
+    for (id in product.modules) if (id != "controller" && id != "terminals") {
+      owner.cell.attach("work/" + id, "work/backplate", owner.metricConnector("work/" + id, "mount"),
+        owner.metricConnector("work/backplate", id), 0.0005, 0.02);
+      assembly.recipe.placed(id);
     }
+    assembly.observeWith(CabinetPoseInput.reference(owner.worldPose));
+    owner.select("terminals");
+    assembly.place("terminals");
+    owner.requireSeatedModule("work/terminals");
+    var q = owner.planner.coordinates();
+    check(owner.planner.certify(q, q), "Actual small-gripper placement must retain full-cell CAD clearance");
+    check(owner.cell.parent("work/terminals") == "work/backplate"
+      && assembly.recipe.run.completed().indexOf("place-terminals") >= 0,
+      "Terminal must leave its independently staged tray and complete its actual placement receipt");
+    if (returnDriver) {
+      owner.select("driver");
+      owner.approachFastening();
+      q = owner.planner.coordinates();
+      check(owner.planner.certify(q, q), "Driver return must remain collision-free in the populated cell");
+      println("Terminal driver return: actual dock exchange and first-presenter approach passed.");
+    }
+    println("Terminal presentation: actual small-gripper exchange, pickup/capture and placement clear the empty preceding trays in the full cabinet source.");
   }
 }

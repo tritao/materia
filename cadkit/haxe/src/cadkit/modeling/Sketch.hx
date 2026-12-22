@@ -19,16 +19,11 @@ class Sketch extends Model {
       if (shape.subshapeCount(CadKit.ShapeKind.Solid) > 0) throw "sketch cannot contain solids";
       for (i in 0...count) {
         var face = shape.subshape(CadKit.ShapeKind.Face, i);
-        try {
-          if (face.surfaceKind() != CadKit.SurfaceKind.Plane
-            || Math.abs(Math.abs(Vector.fromNative(face.faceNormal()).dot(plane.normal)) - 1) > 1e-10
-            || Math.abs(Vector.fromNative(face.center()).subtract(plane.origin).dot(plane.normal))
-            > 1e-7) throw "sketch faces must lie on its workplane";
-          face.close();
-        } catch (error:Exception) {
-          face.close();
-          throw error;
-        }
+        defer face.close();
+        if (face.surfaceKind() != CadKit.SurfaceKind.Plane
+          || Math.abs(Math.abs(Vector.fromNative(face.faceNormal()).dot(plane.normal)) - 1) > 1e-10
+          || Math.abs(Vector.fromNative(face.center()).subtract(plane.origin).dot(plane.normal))
+          > 1e-7) throw "sketch faces must lie on its workplane";
       }
     } catch (error:Exception) {
       close();
@@ -38,42 +33,34 @@ class Sketch extends Model {
 
   /** `sketch`, a single face, with that face named `id` (a sketch region). Takes ownership of `sketch`. */
   public static function named(sketch:Sketch, id:String):Sketch {
-    try {
-      var result = new Sketch(sketch.shape.withElementNames(CadKit.ShapeKind.Face, [id]), sketch.plane);
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = new Sketch(sketch.shape.withElementNames(CadKit.ShapeKind.Face, [id]), sketch.plane);
+    return result;
   }
 
   public static function face(outer:Curve, ?holes:Array<Curve>, ?plane:Plane):Sketch {
     if (holes == null) holes = [];
     if (plane == null) plane = Plane.XY();
     var wires:Array<Curve> = [];
-    try {
-      var boundary = outer.asWire();
-      wires.push(boundary);
-      var holeShapes:Array<Shape> = [];
-      for (hole in holes) {
-        var wire = hole.asWire();
-        wires.push(wire);
-        holeShapes.push(wire.shape);
-      }
-      var faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(),
-        Model.refs(holeShapes)));
-      // The face is a function of its boundary wire and its hole wires; the plane only validates it.
-      var faceKey = ShapeKey.op("planar-face", "", [boundary.shape].concat(holeShapes));
-      faceShape.key = faceKey;
-      faceShape.gap = faceKey == null ? ShapeKey.gapOf("planar-face", [boundary.shape].concat(holeShapes)) : null;
-      var result = new Sketch(faceShape, plane);
+    defer {
       for (wire in wires) wire.close();
-      return result;
-    } catch (error:Exception) {
-      for (wire in wires) wire.close();
-      throw error;
     }
+    var boundary = outer.asWire();
+    wires.push(boundary);
+    var holeShapes:Array<Shape> = [];
+    for (hole in holes) {
+      var wire = hole.asWire();
+      wires.push(wire);
+      holeShapes.push(wire.shape);
+    }
+    var faceShape = Shape.fromOwnedHandle(CadKit.planarFaceChecked(boundary.shape.borrowHandle(),
+      Model.refs(holeShapes)));
+    // The face is a function of its boundary wire and its hole wires; the plane only validates it.
+    var faceKey = ShapeKey.op("planar-face", "", [boundary.shape].concat(holeShapes));
+    faceShape.key = faceKey;
+    faceShape.gap = faceKey == null ? ShapeKey.gapOf("planar-face", [boundary.shape].concat(holeShapes)) : null;
+    var result = new Sketch(faceShape, plane);
+    return result;
   }
 
   public static function polygon(points:Array<Vector>, ?plane:Plane):Sketch {
@@ -84,14 +71,9 @@ class Sketch extends Model {
       world.push(plane.toWorld(point));
     }
     var wire = Curve.polyline(world, true);
-    try {
-      var result = face(wire, [], plane);
-      wire.close();
-      return result;
-    } catch (error:Exception) {
-      wire.close();
-      throw error;
-    }
+    defer wire.close();
+    var result = face(wire, [], plane);
+    return result;
   }
 
   public static function rectangle(width:Float,
@@ -156,14 +138,9 @@ class Sketch extends Model {
   public static function circle(radius:Float, ?plane:Plane):Sketch {
     if (plane == null) plane = Plane.XY();
     var curve = Curve.named(Curve.circle(radius, plane), "circle");
-    try {
-      var result = face(curve, [], plane);
-      curve.close();
-      return result;
-    } catch (error:Exception) {
-      curve.close();
-      throw error;
-    }
+    defer curve.close();
+    var result = face(curve, [], plane);
+    return result;
   }
 
   /** Horizontal capsule, length includes the round ends. */
@@ -243,14 +220,9 @@ class Sketch extends Model {
 
   public function sweep(path:Curve):Part {
     var wire = path.asWire();
-    try {
-      var result = Part.fromOperation(new Operation(CadKit.sweepOperationChecked(shape.borrowHandle(),
-        wire.shape.borrowHandle()), null, null, "sweep"));
-      wire.close();
-      return result;
-    } catch (error:Exception) {
-      wire.close();
-      throw error;
-    }
+    defer wire.close();
+    var result = Part.fromOperation(new Operation(CadKit.sweepOperationChecked(shape.borrowHandle(),
+      wire.shape.borrowHandle()), null, null, "sweep"));
+    return result;
   }
 }

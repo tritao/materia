@@ -91,7 +91,8 @@ class SketchCheck {
     }
     // Curves on top of each other, from the native geometry.
     var geometry = SketchGeometry.build(sketch, solved);
-    try {
+    {
+      defer geometry.close();
       var seen = new Map<String, Bool>();
       for (hit in geometry.intersections())
         if (hit.overlap && !isConstruction(sketch, hit.first) && !isConstruction(sketch, hit.second)
@@ -105,10 +106,6 @@ class SketchCheck {
       if (geometry.regions().length == 0)
         issues.push(new SketchIssue("empty", "the sketch encloses nothing", [], [], (low[0] + high[0]) / 2,
           (low[1] + high[1]) / 2));
-      geometry.close();
-    } catch (error:Exception) {
-      geometry.close();
-      throw error;
     }
     return issues;
   }

@@ -122,16 +122,12 @@ class GantryClearanceChecks {
     function overlap(a:String, b:String):Float {
       var first = at(a), second = at(b);
       var common = first.intersect(second);
-      try {
-        var volume = common.volume();
-        common.close();
-        return volume;
-      } catch (error:Exception) {
-        common.close();
-        throw error;
-      }
+      defer common.close();
+      var volume = common.volume();
+      return volume;
     }
-    try {
+    {
+      defer dispose();
       for (binding in chains) {
         var position = state.joint(binding.axis);
         if (chainPositions.get(binding.id) != position) {
@@ -204,10 +200,6 @@ class GantryClearanceChecks {
         if (volume <= 0.05) clearMeshPhases.set(key, true);
         if (volume > 0.05) throw 'Rack/pinion tooth interference ${pair.pinion}: $volume mm³';
       }
-      dispose();
-    } catch (error:Exception) {
-      dispose();
-      throw error;
     }
   }
 }

@@ -40,37 +40,32 @@ class Mesh {
 
   public static function fromShape(shape:CadKit.ShapeHandle, options:CadKit.MeshOptions, linearDeflection:Float):Mesh {
     var native = CadKit.shapeTessellateChecked(shape, options);
-    try {
-      var vertices = CadKit.meshCopyVerticesBytesChecked(native.borrow());
-      var normals = CadKit.meshCopyNormalsBytesChecked(native.borrow());
-      var indices = CadKit.meshCopyIndicesBytesChecked(native.borrow());
-      var edgeSegments = CadKit.meshCopyEdgeSegmentsBytesChecked(native.borrow());
-      var edgeIds = CadKit.meshCopyEdgeIdsBytesChecked(native.borrow());
-      var vertexCount = CadKit.meshVertexCountChecked(native.borrow());
-      var indexCount = CadKit.meshIndexCountChecked(native.borrow());
-      var faceRangeCount = CadKit.meshFaceRangeCountChecked(native.borrow());
-      var faceRanges:Array<cadkit.MeshFaceRange> = [];
-      for (index in 0...faceRangeCount) {
-        var nativeRange = CadKit.meshFaceRangeAtChecked(native.borrow(), index);
-        faceRanges.push(new cadkit.MeshFaceRange(nativeRange.get_faceIndex(),
-          nativeRange.get_firstIndex(),
-          nativeRange.get_indexCount()));
-      }
-      var result = new Mesh(vertices,
-        normals,
-        indices,
-        edgeSegments,
-        edgeIds,
-        vertexCount,
-        indexCount,
-        faceRanges,
-        linearDeflection);
-      native.close();
-      return result;
-    } catch (error:Exception) {
-      native.close();
-      throw error;
+    defer native.close();
+    var vertices = CadKit.meshCopyVerticesBytesChecked(native.borrow());
+    var normals = CadKit.meshCopyNormalsBytesChecked(native.borrow());
+    var indices = CadKit.meshCopyIndicesBytesChecked(native.borrow());
+    var edgeSegments = CadKit.meshCopyEdgeSegmentsBytesChecked(native.borrow());
+    var edgeIds = CadKit.meshCopyEdgeIdsBytesChecked(native.borrow());
+    var vertexCount = CadKit.meshVertexCountChecked(native.borrow());
+    var indexCount = CadKit.meshIndexCountChecked(native.borrow());
+    var faceRangeCount = CadKit.meshFaceRangeCountChecked(native.borrow());
+    var faceRanges:Array<cadkit.MeshFaceRange> = [];
+    for (index in 0...faceRangeCount) {
+      var nativeRange = CadKit.meshFaceRangeAtChecked(native.borrow(), index);
+      faceRanges.push(new cadkit.MeshFaceRange(nativeRange.get_faceIndex(),
+        nativeRange.get_firstIndex(),
+        nativeRange.get_indexCount()));
     }
+    var result = new Mesh(vertices,
+      normals,
+      indices,
+      edgeSegments,
+      edgeIds,
+      vertexCount,
+      indexCount,
+      faceRanges,
+      linearDeflection);
+    return result;
   }
 
   static inline final FORMAT = 0x4d455301;

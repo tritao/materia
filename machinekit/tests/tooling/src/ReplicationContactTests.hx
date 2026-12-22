@@ -81,12 +81,11 @@ class ReplicationContactTests {
     check(checks.length == 1 && checks[0].status == ToolingCheckStatus.Pass,
       "source-derived replication layer has exact finite CAD contact coverage");
     var steel = insert.geometry();
-    try near(steel.volume(),
-      40 * 30 * 20, "replication layer is not silently added to the steel") catch (error:Exception) {
-      steel.close();
-      throw error;
+    {
+      defer steel.close();
+      near(steel.volume(),
+        40 * 30 * 20, "replication layer is not silently added to the steel");
     }
-    steel.close();
     jigs[0].masters[0].body = materia.casting.CastingSolid.Box(25, 40, 2);
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Fail,
       "undersized master fails coverage of the actual layer region");
@@ -147,7 +146,10 @@ class ReplicationContactTests {
       parts.push(part);
       return part;
     }
-    try {
+    {
+      defer {
+        for (part in parts) part.close();
+      }
       var master = own(Part.box(10, 10, 2));
       var small = own(Part.box(8, 8, 2)), target = own(small.translated(new Vector(0, 0, -2)));
       var report = machinekit.tooling.PlanarContactCad.coverage(master, F.identity(), target, F.identity());
@@ -215,11 +217,7 @@ class ReplicationContactTests {
         "invalid reference frames are rejected before native contact operations");
       check(master.valid() && target.valid(), "coverage borrows and preserves its source solids");
       near(master.volume(), 200, "borrowed master remains usable after repeated checks");
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
-    for (part in parts) part.close();
     replicatedLayer();
     println('ReplicationContactTests: $assertions assertions passed');
   }

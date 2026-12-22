@@ -18,7 +18,8 @@ class StockMaterialBoxesTests {
       0.01,
       0.02,
       0.03);
-    try {
+    {
+      defer stock.dispose();
       var revisions = stock.tileRevisions().join(","), volume = stock.volume();
       var shape = stock.materialBoxes();
       Assert.check(shape.boxes.length == 1 && shape.axialMargin == 0,
@@ -52,30 +53,21 @@ class StockMaterialBoxesTests {
       try stock.materialBoxes(-1) catch (_:Exception) refused = true;
       Assert.check(refused, "Negative collision expansion refuses");
       var tilted = Stock.box(stock.lattice, -0.01, -0.02, -0.03, 0.01, 0.02, 0.03);
-      try {
-        var moving = new WireSweep(new Vec3(-0.02, -0.03, -0.000002),
-          new Vec3(-0.02, 0.03, 0),
-          new Vec3(0.02, -0.03, 0),
-          new Vec3(0.02, 0.03, 0.000002),
-          0.00001);
-        tilted.cut([new CutMove(new Tool(0, 0, 0.001), Wire(moving), Cut, 0, Provenance.cam(0))]);
-        var packed = tilted.materialBoxes(0.01), intervals = tilted.ray(1, 1);
-        Assert.check(packed.boxes.length == 2 && intervals.length == 2,
-          "A varying sub-grid gap compresses to two solids within its own clearance budget");
-        Assert.check(packed.axialMargin > 0 && packed.axialMargin <= 0.000005,
-          "Narrow-gap growth respects a quarter of the original gap");
-        Assert.check(packed.boxes[1].min.z - packed.boxes[0].max.z >= (intervals[1].lo - intervals[0].hi) / 2,
-          "The compressed varying gap retains at least half its original clearance");
-      } catch (error:Exception) {
-        tilted.dispose();
-        throw error;
-      }
-      tilted.dispose();
-    } catch (error:Exception) {
-      stock.dispose();
-      throw error;
+      defer tilted.dispose();
+      var moving = new WireSweep(new Vec3(-0.02, -0.03, -0.000002),
+        new Vec3(-0.02, 0.03, 0),
+        new Vec3(0.02, -0.03, 0),
+        new Vec3(0.02, 0.03, 0.000002),
+        0.00001);
+      tilted.cut([new CutMove(new Tool(0, 0, 0.001), Wire(moving), Cut, 0, Provenance.cam(0))]);
+      var packed = tilted.materialBoxes(0.01), intervals = tilted.ray(1, 1);
+      Assert.check(packed.boxes.length == 2 && intervals.length == 2,
+        "A varying sub-grid gap compresses to two solids within its own clearance budget");
+      Assert.check(packed.axialMargin > 0 && packed.axialMargin <= 0.000005,
+        "Narrow-gap growth respects a quarter of the original gap");
+      Assert.check(packed.boxes[1].min.z - packed.boxes[0].max.z >= (intervals[1].lo - intervals[0].hi) / 2,
+        "The compressed varying gap retains at least half its original clearance");
     }
-    stock.dispose();
     println("Stock material boxes: bounded column enclosure, reserved narrow gaps and read-only geometry passed");
   }
 }

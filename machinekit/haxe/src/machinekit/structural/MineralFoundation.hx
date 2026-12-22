@@ -183,32 +183,27 @@ class MineralFoundation extends MachineAssembly {
       || top.z > 0 || bottom.z <= 0 || bottom.z >= hole.depth
       || diameter >= hole.diameter) throw "Bonded insert does not fit its declared receiver: " + row.id;
     var scope = new cadkit.modeling.Scope();
-    try {
-      var raw = new MineralCasting(body.values().copy().setToken("buildStage",
-        materia.casting.InsertStages.InsertStage.BeforeCasting));
-      var casting = scope.own(raw.geometry());
-      var tool = scope.own(CastingCavityCad.receiver(hole));
-      var common = scope.own(casting.intersect(tool));
-      if (Math.abs(common.volume() - tool.volume())
-        > 1e-6) throw "Post-cure receiver breaks into a cavity or outside the casting: " + row.id;
-      // The declared back-wall rule is physical source geometry, not evidence.
-      var back = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
-      back.depth += hole.limits.minBack;
-      var backTool = scope.own(CastingCavityCad.receiver(back));
-      var backCommon = scope.own(casting.intersect(backTool));
-      if (Math.abs(backCommon.volume() - backTool.volume())
-        > 1e-6) throw "Post-cure receiver lacks its declared back wall: " + row.id;
-      var wall = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
-      wall.diameter += 2 * hole.limits.minWall;
-      var wallTool = scope.own(CastingCavityCad.receiver(wall));
-      var wallCommon = scope.own(casting.intersect(wallTool));
-      if (Math.abs(wallCommon.volume() - wallTool.volume())
-        > 1e-6) throw "Post-cure receiver lacks its declared radial wall: " + row.id;
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var raw = new MineralCasting(body.values().copy().setToken("buildStage",
+      materia.casting.InsertStages.InsertStage.BeforeCasting));
+    var casting = scope.own(raw.geometry());
+    var tool = scope.own(CastingCavityCad.receiver(hole));
+    var common = scope.own(casting.intersect(tool));
+    if (Math.abs(common.volume() - tool.volume())
+      > 1e-6) throw "Post-cure receiver breaks into a cavity or outside the casting: " + row.id;
+    // The declared back-wall rule is physical source geometry, not evidence.
+    var back = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    back.depth += hole.limits.minBack;
+    var backTool = scope.own(CastingCavityCad.receiver(back));
+    var backCommon = scope.own(casting.intersect(backTool));
+    if (Math.abs(backCommon.volume() - backTool.volume())
+      > 1e-6) throw "Post-cure receiver lacks its declared back wall: " + row.id;
+    var wall = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    wall.diameter += 2 * hole.limits.minWall;
+    var wallTool = scope.own(CastingCavityCad.receiver(wall));
+    var wallCommon = scope.own(casting.intersect(wallTool));
+    if (Math.abs(wallCommon.volume() - wallTool.volume())
+      > 1e-6) throw "Post-cure receiver lacks its declared radial wall: " + row.id;
   }
 
   public function postCureLocations():Array<PostCureInsertPlacement> return [for (row in bonded) {
@@ -284,11 +279,10 @@ class MineralFoundation extends MachineAssembly {
           throw 'Missing solved pose for "${member.id}"';
         }
         var placed:cadkit.modeling.Part;
-        try placed = machinekit.assembly.PosedParts.moved(local, memberPose) catch (error:Exception) {
-          local.close();
-          throw error;
+        {
+          defer local.close();
+          placed = machinekit.assembly.PosedParts.moved(local, memberPose);
         }
-        local.close();
         owned.push(placed);
         placed.shape.setThreadedFaces([]);
       }

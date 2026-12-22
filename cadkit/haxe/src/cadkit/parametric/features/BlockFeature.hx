@@ -53,14 +53,9 @@ class BlockFeature extends Feature {
     if (!(x.value > 0 && y.value > 0 && z.value > 0))
       throw new ParametricError('block needs positive sizes: ${x.value} x ${y.value} x ${z.value}');
     var box = Shape.box(x.value, y.value, z.value);
-    try {
-      var corner = new Vector(start(x.value, align[0]), start(y.value, align[1]), start(z.value, align[2]));
-      var placed = new Location(new Plane(corner, Vector.X(), Vector.Z())).apply(box);
-      box.close();
-      return EvaluationResult.fromShape(placed);
-    } catch (error:Exception) {
-      box.close();
-      throw error;
-    }
+    defer box.close();
+    var corner = new Vector(start(x.value, align[0]), start(y.value, align[1]), start(z.value, align[2]));
+    var placed = new Location(new Plane(corner, Vector.X(), Vector.Z())).apply(box);
+    return EvaluationResult.fromShape(placed);
   }
 }

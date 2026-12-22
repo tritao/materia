@@ -62,29 +62,25 @@ class StockComponentsChecks {
     var stock = Stock.box(lattice, 0, 0, 0, 0.4, 0.4, 0.018);
     stock.setThreads(1);
     var snapshot = stock.snapshot();
-    try {
-      check(StockComponents.measure(stock).length == 1, "native initial sheet is connected");
-      contour(stock, -0.001);
-      var parts = StockComponents.measure(stock);
-      check(parts.length == 2, "native 50 mm through-cut part separates");
-      parts.sort((a, b) -> a.supportArea < b.supportArea ? -1 : 1);
-      check(Math.abs(parts[0].supportArea - 0.0025) < 1e-9, "native part has a 50 x 50 mm support footprint");
-      var volume = 0.0;
-      for (part in parts) volume += part.volume;
-      check(Math.abs(volume - stock.volume()) < 1e-11, "component volumes conserve the native stock volume");
-      var repeat = StockComponents.measure(stock);
-      check(repeat[0].seedRay < repeat[1].seedRay, "repeat scan has stable seed order");
-      stock.restore(snapshot);
-      check(StockComponents.measure(stock).length == 1, "restored snapshot restores connectivity");
-      contour(stock, 0.0005);
-      check(StockComponents.measure(stock).length == 1, "native 0.5 mm onion skin retains the part");
+    defer {
       stock.dispose();
       snapshot.dispose();
-    } catch (error:Exception) {
-      stock.dispose();
-      snapshot.dispose();
-      throw error;
     }
+    check(StockComponents.measure(stock).length == 1, "native initial sheet is connected");
+    contour(stock, -0.001);
+    var parts = StockComponents.measure(stock);
+    check(parts.length == 2, "native 50 mm through-cut part separates");
+    parts.sort((a, b) -> a.supportArea < b.supportArea ? -1 : 1);
+    check(Math.abs(parts[0].supportArea - 0.0025) < 1e-9, "native part has a 50 x 50 mm support footprint");
+    var volume = 0.0;
+    for (part in parts) volume += part.volume;
+    check(Math.abs(volume - stock.volume()) < 1e-11, "component volumes conserve the native stock volume");
+    var repeat = StockComponents.measure(stock);
+    check(repeat[0].seedRay < repeat[1].seedRay, "repeat scan has stable seed order");
+    stock.restore(snapshot);
+    check(StockComponents.measure(stock).length == 1, "restored snapshot restores connectivity");
+    contour(stock, 0.0005);
+    check(StockComponents.measure(stock).length == 1, "native 0.5 mm onion skin retains the part");
   }
   public static function main():Void {
     synthetic();

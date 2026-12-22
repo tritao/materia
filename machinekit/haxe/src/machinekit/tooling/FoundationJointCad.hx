@@ -32,28 +32,24 @@ class FoundationJointCad {
       }
       return PosedParts.moved(part, pose(id));
     }
-    try {
+    {
+      defer {
+        for (part in locals) part.close();
+      }
       for (jack in joint.jacks) {
         var fastener = J.screw(source, jack.screw), frame = J.plane(source, jack.bearing);
         var tip = F.compose(fastener.bearingFrame, F.translation(0, 0, fastener.shankLength));
         var parts:Array<Part> = [];
-        try {
-          var support = at(jack.bearing.member);
-          parts.push(support);
-          var screw = at(jack.screw);
-          parts.push(screw);
-          result.push({id: jack.id, report: PlanarContactCad.coverage(support, frame, screw, tip)});
-        } catch (error:Exception) {
+        defer {
           for (part in parts) part.close();
-          throw error;
         }
-        for (part in parts) part.close();
+        var support = at(jack.bearing.member);
+        parts.push(support);
+        var screw = at(jack.screw);
+        parts.push(screw);
+        result.push({id: jack.id, report: PlanarContactCad.coverage(support, frame, screw, tip)});
       }
-    } catch (error:Exception) {
-      for (part in locals) part.close();
-      throw error;
     }
-    for (part in locals) part.close();
     return result;
   }
 

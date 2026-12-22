@@ -28,11 +28,8 @@ class MoldSceneSources {
             var area = 0.0;
             for (i in 0...common.subshapeCount(CadKit.ShapeKind.Face)) {
               var patch = common.subshape(CadKit.ShapeKind.Face, i);
-              try area += patch.faceArea() catch (error:Exception) {
-                patch.close();
-                throw error;
-              }
-              patch.close();
+              defer patch.close();
+              area += patch.faceArea();
             }
             if (area > 1e-8) indices.push(index);
           } catch (error:Exception) {

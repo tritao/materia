@@ -649,7 +649,8 @@ class Simulation implements std.Disposable {
     check(capture.status, "simulation.robotContacts");
     var contacts:Array<RobotContact> = [];
     var list = capture.out_list;
-    try {
+    {
+      defer list.close();
       var countResult = RobotKitSimKit.rk_robot_contact_list_count(list.borrow());
       check(countResult.status, "simulation.robotContacts.count");
       var stepResult = RobotKitSimKit.rk_robot_contact_list_step_index(list.borrow());
@@ -679,11 +680,7 @@ class Simulation implements std.Disposable {
           otherLink: value.get_other_link()
         });
       }
-    } catch (error:Exception) {
-      list.close();
-      throw error;
     }
-    list.close();
     return contacts;
   }
 
@@ -1262,14 +1259,9 @@ class Simulation implements std.Disposable {
   public function objectPose(object:nativekit.sim.SimObject):Transform3 {
     ensureLive();
     var frame = session.capture();
-    try {
-      var pose = frame.objectPose(object);
-      frame.dispose();
-      return pose;
-    } catch (failure:Exception) {
-      frame.dispose();
-      throw failure;
-    }
+    defer frame.dispose();
+    var pose = frame.objectPose(object);
+    return pose;
   }
 
   /** Carries a session object on a robot link at `relative`, its pose in the link's frame, until released. */

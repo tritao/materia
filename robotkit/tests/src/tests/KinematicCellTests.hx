@@ -31,7 +31,8 @@ class KinematicCellTests {
 
   public static function run():Void {
     var cell = new KinematicCell(new NativeCollisionWorld(), 0.001);
-    try {
+    {
+      defer cell.dispose();
       cell.add("master", pose(0, 0, 0.3));
       cell.add("gripper", pose(0, 0, 0.3), box(0.02, 0.02, 0.02));
       cell.add("gripper-dock", pose(0.1, 0, 0.3), null, true);
@@ -86,13 +87,10 @@ class KinematicCellTests {
       rejects(() -> cell.attach("master", "driver", Transform3.identity(), Transform3.identity(), 1, 1),
         "Attachment cycles must be refused");
       cell.check();
-      cell.dispose();
-    } catch (error:Exception) {
-      cell.dispose();
-      throw error;
     }
     var blocked = new KinematicCell(new NativeCollisionWorld(), 0);
-    try {
+    {
+      defer blocked.dispose();
       blocked.add("moving", pose(-1, 0, 0), box(0.01, 0.01, 0.01));
       blocked.add("thin-wall", pose(0, 0, 0), box(0.0001, 0.1, 0.1), true);
       rejects(() -> blocked.translate("moving", pose(1, 0, 0), 1, 3),
@@ -101,13 +99,10 @@ class KinematicCellTests {
         "A refused first edge must not advance the scene");
       rejects(() -> blocked.translate("moving", Transform3.from(new Vec3(1, 0, 0), new Quat(0, 0, 1, 0)), 1, 0.1),
         "Uncertified attitude changes must be refused");
-      blocked.dispose();
-    } catch (error:Exception) {
-      blocked.dispose();
-      throw error;
     }
     var observed = new KinematicCell(new NativeCollisionWorld(), 0);
-    try {
+    {
+      defer observed.dispose();
       observed.add("master", pose(-1, 0, 0));
       observed.add("held", pose(-1, 0, 0), box(0.01, 0.01, 0.01));
       observed.add("obstacle", pose(0, 0, 0), box(0.1, 0.1, 0.1), true);
@@ -126,13 +121,10 @@ class KinematicCellTests {
         "Swept queries must remain conservative after deferred observations");
       check(observed.pose("held").x == 1 && observed.timeSeconds == 0,
         "A refused sweep after observation must preserve accepted pose and clock");
-      observed.dispose();
-    } catch (error:Exception) {
-      observed.dispose();
-      throw error;
     }
     var cable = new KinematicCell(new NativeCollisionWorld(), 0);
-    try {
+    {
+      defer cable.dispose();
       rejects(() -> cable.add("route", pose(0, 0, 0), null, false,
         [{pose: Transform3.identity(), geometry: Capsule(-0.01, 0.1)}]),
         "Invalid capsule dimensions must refuse before reserving the identity");
@@ -145,10 +137,6 @@ class KinematicCellTests {
       cable.check();
       check(cable.pose("route").x == 0.1 && cable.timeSeconds == 0,
         "Analytic route geometry follows its canonical attachment");
-      cable.dispose();
-    } catch (error:Exception) {
-      cable.dispose();
-      throw error;
     }
     println("Kinematic cell: continuous tool exchange, capture/cycle refusals and swept collision passed.");
   }

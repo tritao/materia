@@ -87,13 +87,8 @@ class SheetCornerReliefSmoke {
       check(flat.regions().length == 1 && flat.bends().length == 2, "relief leaves one blank with both bend guides");
       for (state in [result.folded(), result.flat()]) {
         var shape = SheetSolid.build(result, state);
-        try {
-          check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "relieved corner builds valid native geometry");
-        } catch (failure:Exception) {
-          shape.close();
-          throw failure;
-        }
-        shape.close();
+        defer shape.close();
+        check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "relieved corner builds valid native geometry");
       }
     }
     diagnosis("sheet.corner-adjacency", () -> {

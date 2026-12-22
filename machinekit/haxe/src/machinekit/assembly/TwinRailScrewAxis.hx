@@ -267,31 +267,26 @@ class TwinRailScrewAxis extends MachineAssembly {
       if (h.interfacePair == "bf12/base") pairs.push(["bf12", h.id]);
     }
     var result:Array<AxisClearance> = [];
-    try {
-      for (travel in [0.0, layout.travel / 2, layout.travel]) {
-        setTravel(state, travel);
-        var poses = solvedPoses(state);
-        for (pair in pairs) {
-          var a = entries.get(pair[0]),
-            poseA = poses.get(pair[0]),
-            b = entries.get(pair[1]),
-            poseB = poses.get(pair[1]);
-          if (a == null || poseA == null || b == null || poseB == null)
-            throw 'Missing clearance entry for ${pair[0]}/${pair[1]}';
-          result.push({
-            travel: travel,
-            a: pair[0],
-            b: pair[1],
-            intersectionMm3: cache.overlap(a, poseA, b, poseB)
-          });
-        }
+    defer cache.close();
+    for (travel in [0.0, layout.travel / 2, layout.travel]) {
+      setTravel(state, travel);
+      var poses = solvedPoses(state);
+      for (pair in pairs) {
+        var a = entries.get(pair[0]),
+          poseA = poses.get(pair[0]),
+          b = entries.get(pair[1]),
+          poseB = poses.get(pair[1]);
+        if (a == null || poseA == null || b == null || poseB == null)
+          throw 'Missing clearance entry for ${pair[0]}/${pair[1]}';
+        result.push({
+          travel: travel,
+          a: pair[0],
+          b: pair[1],
+          intersectionMm3: cache.overlap(a, poseA, b, poseB)
+        });
       }
-      cache.close();
-      return result;
-    } catch (error:Exception) {
-      cache.close();
-      throw error;
     }
+    return result;
   }
   public function validateInstallation():Void {
     validate();

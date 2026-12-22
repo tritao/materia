@@ -27,36 +27,32 @@ class SheetRouterAtcMass {
           c = mass.centreOfMass;
         var cache = new PosedParts();
         var part = cache.posed(component, pose);
-        try {
-          var physical = part.massProperties(),
-            inertia = mass.inertia
-              == null ? physical.inertiaAtDensity(mass.mass / physical.volume) : mass.inertia.rotated(pose.qx,
-              pose.qy,
-              pose.qz,
-              pose.qw);
-          rows.push({
-            id: id,
-            parentId: parents.get(id),
-            materialId: component.materialId,
-            representation: "mass-only",
-            poseMm: pose,
-            massKg: mass.mass,
-            massSource: "CAD/declared",
-            centreOfMassMm: F.transformPoint(pose, c.x, c.y, c.z),
-            volumeMm3: physical.volume,
-            centroidalInertiaKgMm2World: inertia,
-            inertiaSource: "CAD distribution scaled to component mass",
-            boundsMm: PosedParts.boxOf(part),
-            stepFile: null,
-            stepSha256: null
-          });
+        defer {
           part.close();
           cache.close();
-        } catch (error:Exception) {
-          part.close();
-          cache.close();
-          throw error;
         }
+        var physical = part.massProperties(),
+          inertia = mass.inertia
+            == null ? physical.inertiaAtDensity(mass.mass / physical.volume) : mass.inertia.rotated(pose.qx,
+            pose.qy,
+            pose.qz,
+            pose.qw);
+        rows.push({
+          id: id,
+          parentId: parents.get(id),
+          materialId: component.materialId,
+          representation: "mass-only",
+          poseMm: pose,
+          massKg: mass.mass,
+          massSource: "CAD/declared",
+          centreOfMassMm: F.transformPoint(pose, c.x, c.y, c.z),
+          volumeMm3: physical.volume,
+          centroidalInertiaKgMm2World: inertia,
+          inertiaSource: "CAD distribution scaled to component mass",
+          boundsMm: PosedParts.boxOf(part),
+          stepFile: null,
+          stepSha256: null
+        });
       }
       std.fs.Files.writeText('build/sheet-router-work/sr7/mass-y${bed.toInt()}.json',
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({workY: bed, parts: rows, guideAllowanceKg: 3}),

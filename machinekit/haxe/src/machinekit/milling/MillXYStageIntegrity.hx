@@ -17,13 +17,13 @@ class MillXYStageIntegrity {
   public static function check(axis:MillXYStage, frame:MillFrame):Diagnostics {
     if (axis == null || frame == null || axis.layout.frame != frame.layout) throw "XY audit needs matching datums";
     var owned:Array<Part> = [], cache = new PosedParts(), out:Diagnostics;
-    try out = run(axis, frame, owned, cache) catch (e:Exception) {
-      dispose(owned);
-      cache.close();
-      throw e;
+    {
+      defer {
+        dispose(owned);
+        cache.close();
+      }
+      out = run(axis, frame, owned, cache);
     }
-    dispose(owned);
-    cache.close();
     return out;
   }
 
@@ -199,15 +199,13 @@ class MillXYStageIntegrity {
       materia.assembly.AssemblyFrames.translation(0, 0, relative.z - 100)));
     raw.close();
     var detailed = cache.posed(block, blockPose);
-    try {
+    {
+      defer {
+        detailed.close();
+        uniform.close();
+      }
       noOverlap(out, detailed, uniform, 'Continuous running section $blockId/$railId');
-    } catch (e:Exception) {
-      detailed.close();
-      uniform.close();
-      throw e;
     }
-    detailed.close();
-    uniform.close();
     return true;
   }
 
@@ -225,11 +223,10 @@ class MillXYStageIntegrity {
   static function noOverlap(out:Diagnostics, a:Part, b:Part, subject:String):Void {
     if (PosedParts.apart(PosedParts.boxOf(a), PosedParts.boxOf(b))) return;
     var common = a.intersect(b), volume:Float;
-    try volume = common.volume() catch (e:Exception) {
-      common.close();
-      throw e;
+    {
+      defer common.close();
+      volume = common.volume();
     }
-    common.close();
     if (volume > 1e-5) out.error("mill-xy.full-stroke-collision", subject, '$subject intersects ($volume mm3)');
   }
 

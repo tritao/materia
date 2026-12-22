@@ -47,13 +47,8 @@ class BoxBetweenFeature extends Feature {
     if (!(dx > 0 && dy > 0 && dz > 0))
       throw new ParametricError('box needs each upper bound above its lower: $dx x $dy x $dz');
     var box = Shape.box(dx, dy, dz);
-    try {
-      var placed = new Location(new Plane(new Vector(x0.value, y0.value, z0.value), Vector.X(), Vector.Z())).apply(box);
-      box.close();
-      return EvaluationResult.fromShape(placed);
-    } catch (error:Exception) {
-      box.close();
-      throw error;
-    }
+    defer box.close();
+    var placed = new Location(new Plane(new Vector(x0.value, y0.value, z0.value), Vector.X(), Vector.Z())).apply(box);
+    return EvaluationResult.fromShape(placed);
   }
 }

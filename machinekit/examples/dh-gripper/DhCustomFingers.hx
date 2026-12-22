@@ -114,34 +114,31 @@ class DhCustomFingers {
     }
     for (sleeve in sleeves) sleeve.close();
     var stock = blank();
-    try {
+    {
+      defer stock.close();
       for (gap in [60.0, 65.0, 70.0, 76.0]) {
         var travel = (gap - MIN_GAP) / 2;
         var l = left.translate(new Vector(-travel, 0, 0).native());
         var r = right.translate(new Vector(travel, 0, 0).native());
-        try {
-          for (finger in [l, r]) {
-            if (volumeOverlap(finger, stock.shape) > 0.001) throw 'Finger intrudes into blank at $gap mm gap';
-            if (gap == 60) {
-              var leftSide = finger == l;
-              var area = bearingArea(finger,
-                stock.shape,
-                new Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
-                Vector.X(),
-                leftSide ? -1 : 1);
-              println('Blank contact patch $area mm2 (zero penetration)');
-              if (Math.abs(area - 400) > 0.1) throw "Wrong blank contact patch";
-            }
-            if (Math.abs(finger.distance(stock.shape) - (gap - 60) / 2)
-              > 0.001) throw 'Wrong blank clearance at $gap mm gap';
-          }
-        } catch (error:Exception) {
+        defer {
           l.close();
           r.close();
-          throw error;
         }
-        l.close();
-        r.close();
+        for (finger in [l, r]) {
+          if (volumeOverlap(finger, stock.shape) > 0.001) throw 'Finger intrudes into blank at $gap mm gap';
+          if (gap == 60) {
+            var leftSide = finger == l;
+            var area = bearingArea(finger,
+              stock.shape,
+              new Vector(CENTRE_X + (leftSide ? -30 : 30), 0, 0),
+              Vector.X(),
+              leftSide ? -1 : 1);
+            println('Blank contact patch $area mm2 (zero penetration)');
+            if (Math.abs(area - 400) > 0.1) throw "Wrong blank contact patch";
+          }
+          if (Math.abs(finger.distance(stock.shape) - (gap - 60) / 2)
+            > 0.001) throw 'Wrong blank clearance at $gap mm gap';
+        }
       }
       var mass = stock.shape.volume() * 2700e-9;
       var requiredPerJaw = 3 * mass * (9.81 + 10) / (2 * 0.1);
@@ -153,10 +150,6 @@ class DhCustomFingers {
       println('Custom fingers: 26–76 mm gap; 60 mm grip at 17 mm/jaw; blank $mass kg; required $requiredPerJaw N/jaw (mu=0.1, a=10 m/s2, factor=3)');
       println('Planning only: 80 N/jaw gives ${commanded*lever/1000} Nm at the mount; manufacturer finger-force derating remains unverified');
       println("Custom finger checks passed: mount contact, screw bearing seats, driver access, and blank grip/approach at four gaps");
-    } catch (error:Exception) {
-      stock.close();
-      throw error;
     }
-    stock.close();
   }
 }

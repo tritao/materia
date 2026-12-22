@@ -70,19 +70,14 @@ class SimulationIntegrationLevelTests {
         0.01,
         3,
         {fidelity: level});
-      try {
-        space.requireDrives(blueprint);
-        space.requireStops(blueprint);
-        var expected = level == SimulationFidelity.Test ? 3 : stopSteps;
-        if (level == SimulationFidelity.Physical) expected = Math.max(40, expected).toInt();
-        if (space.requiredSubsteps != expected)
-          throw 'Level $level requires ${space.requiredSubsteps} steps, expected $expected';
-        if (space.session.fidelity != level) throw "Selecting integration must not change the session's fidelity";
-      } catch (error:Exception) {
-        space.dispose();
-        throw error;
-      }
-      space.dispose();
+      defer space.dispose();
+      space.requireDrives(blueprint);
+      space.requireStops(blueprint);
+      var expected = level == SimulationFidelity.Test ? 3 : stopSteps;
+      if (level == SimulationFidelity.Physical) expected = Math.max(40, expected).toInt();
+      if (space.requiredSubsteps != expected)
+        throw 'Level $level requires ${space.requiredSubsteps} steps, expected $expected';
+      if (space.session.fidelity != level) throw "Selecting integration must not change the session's fidelity";
     }
   }
 }

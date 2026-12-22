@@ -72,14 +72,9 @@ class FoamProfile {
       throw "Foam section needs finite geometry and positive tolerance/budget";
     }
     var region = PlanarRegion.section(local, station * 1000);
-    try {
-      var result = fromRegion(region, station, chordTolerance, maxSegments);
-      region.close();
-      return result;
-    } catch (error:Exception) {
-      region.close();
-      throw error;
-    }
+    defer region.close();
+    var result = fromRegion(region, station, chordTolerance, maxSegments);
+    return result;
   }
 
   /** Borrow a CAD planar region in mm and restore its profile at station (m).

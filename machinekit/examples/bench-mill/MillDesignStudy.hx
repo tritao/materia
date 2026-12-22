@@ -159,16 +159,15 @@ class MillDesignStudy {
     ];
     var poses:Map<String, AssemblyFrame> = assembly.solvedPoses(), cache = new PosedParts();
     var bounds:Array<Dynamic> = [];
-    try for (id in ids) {
-      var m = assembly.components().filter(row -> row.id == id)[0];
-      var local = cache.local(m.component), box = PosedParts.boxOf(local);
-      local.shape.exportStep(folder + "/" + id.replace("/", "-") + ".step");
-      bounds.push({member: id, localBoundsMm: box});
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
+    {
+      defer cache.close();
+      for (id in ids) {
+        var m = assembly.components().filter(row -> row.id == id)[0];
+        var local = cache.local(m.component), box = PosedParts.boxOf(local);
+        local.shape.exportStep(folder + "/" + id.replace("/", "-") + ".step");
+        bounds.push({member: id, localBoundsMm: box});
+      }
     }
-    cache.close();
     // Section-only comparison of the actual deck depth and two 34x48 ribs.
     var xy:machinekit.milling.MillXYStageLayout = frame.xyAxis;
     var zLayout:MillZAxisLayout = frame.zAxis;

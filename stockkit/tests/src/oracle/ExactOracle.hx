@@ -26,14 +26,9 @@ class ExactOracle {
   /** The tool as a solid with its tip at `tip`. */
   public static function toolSolid(profile:CutterProfile, tip:Vec3):Part {
     var section = sectionFace(profile, new Vector(tip.x, tip.y, tip.z), Vector.X(), 0.0, true);
-    try {
-      var result = section.revolve(new Axis(new Vector(tip.x, tip.y, tip.z), Vector.Z()));
-      section.close();
-      return result;
-    } catch (error:Exception) {
-      section.close();
-      throw error;
-    }
+    defer section.close();
+    var result = section.revolve(new Axis(new Vector(tip.x, tip.y, tip.z), Vector.Z()));
+    return result;
   }
 
   /**
@@ -192,13 +187,10 @@ class ExactOracle {
       parts.push(halfTool(profile, a, side, true));
       parts.push(halfTool(profile, b, side, false));
       var section = sectionFace(profile, a, side, 0.0, false);
-      try {
+      {
+        defer section.close();
         parts.push(Part.fromOperation(section.shape.extrudeOperation(along.native())));
-      } catch (error:Exception) {
-        section.close();
-        throw error;
       }
-      section.close();
       return fuse(parts);
     } catch (error:Exception) {
       for (part in parts) part.close();
@@ -215,14 +207,9 @@ class ExactOracle {
   **/
   static function halfTool(profile:CutterProfile, tip:Vector, side:Vector, counterClockwise:Bool):Part {
     var section = sectionFace(profile, tip, side, 0.0, true);
-    try {
-      var result = section.revolve(new Axis(tip, counterClockwise ? Vector.Z() : Vector.Z().scale(-1)), Math.PI);
-      section.close();
-      return result;
-    } catch (error:Exception) {
-      section.close();
-      throw error;
-    }
+    defer section.close();
+    var result = section.revolve(new Axis(tip, counterClockwise ? Vector.Z() : Vector.Z().scale(-1)), Math.PI);
+    return result;
   }
 
   /**
@@ -269,15 +256,12 @@ class ExactOracle {
     var parts:Array<Part> = [];
     try {
       var section = sectionFace(profile, c, u, radius, false);
-      try {
+      {
+        defer section.close();
         var full = Math.abs(sweep) >= 2 * Math.PI - 1e-12;
         parts.push(section.revolve(new Axis(c, sweep > 0 ? Vector.Z() : Vector.Z().scale(-1)),
           full ? 2 * Math.PI : Math.abs(sweep)));
-      } catch (error:Exception) {
-        section.close();
-        throw error;
       }
-      section.close();
       if (Math.abs(sweep) < 2 * Math.PI - 1e-12) {
         // Radial directions at the ends; the caps lie outside the swept angle.
         var endAngle = startAngle + sweep;
@@ -334,14 +318,9 @@ class ExactOracle {
       var wire = Curve.wire(curves);
       for (curve in curves) curve.close();
       curves = [];
-      try {
-        var face = Sketch.face(wire, [], new Plane(origin, side, side.cross(up).normalized()));
-        wire.close();
-        return face;
-      } catch (error:Exception) {
-        wire.close();
-        throw error;
-      }
+      defer wire.close();
+      var face = Sketch.face(wire, [], new Plane(origin, side, side.cross(up).normalized()));
+      return face;
     } catch (error:Exception) {
       for (curve in curves) curve.close();
       throw error;

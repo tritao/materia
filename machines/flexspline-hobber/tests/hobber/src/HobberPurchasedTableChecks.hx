@@ -120,7 +120,11 @@ class HobberPurchasedTableChecks {
       cylinder = machinekit.assembly.PosedParts.moved(raw,
         hobber.HobberSkeleton.reference().workFrame());
     raw.close();
-    try {
+    {
+      defer {
+        cylinder.close();
+        cache.close();
+      }
       for (member in m.components()) if (member.id.startsWith("table/") || member.id == "bed/casting"
         || member.id == "bed/tablePlate" || member.id == "mandrel") {
         var shape = cache.posed(member.component,
@@ -130,13 +134,7 @@ class HobberPurchasedTableChecks {
         shape.close();
         check(v < 0.001, '40 mm union access blocked by ${member.id}');
       }
-    } catch (e:Exception) {
-      cylinder.close();
-      cache.close();
-      throw e;
     }
-    cylinder.close();
-    cache.close();
     var ring = new RingCompliance(m.spec.rootRadius() - 0.3,
       0.6,
       m.spec.faceWidth,

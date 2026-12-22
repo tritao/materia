@@ -153,15 +153,10 @@ class MachineKitRecipes {
   } {
     register();
     var fresh = decode(freshText);
-    try {
-      var changed = reconcileDocument(fresh, savedText, diagnostics);
-      var text = DocumentCodec.encode(fresh);
-      fresh.close();
-      return {text: text, changed: changed};
-    } catch (error:Exception) {
-      fresh.close();
-      throw error;
-    }
+    defer fresh.close();
+    var changed = reconcileDocument(fresh, savedText, diagnostics);
+    var text = DocumentCodec.encode(fresh);
+    return {text: text, changed: changed};
   }
 
   /** Reconcile in place when the caller already owns a fresh generated document. */
@@ -177,145 +172,140 @@ class MachineKitRecipes {
     }
     var saved:cadkit.parametric.Document;
     saved = decode(savedText);
-    try {
-      var freshInstances = recipeInstances(fresh);
-      var savedInstances = recipeInstances(saved);
-      var originalValues:Map<String, String> = new Map();
-      for (id in freshInstances.keys()) originalValues.set(id, resolvedInputSignature(freshInstances.get(id)));
-      var entries:Array<RecipeReconcileEntry> = [];
-      for (id in savedInstances.keys()) {
-        var prior = savedInstances.get(id);
-        var current = freshInstances.get(id);
-        if (current == null) {
-          diagnostics.push('Saved recipe occurrence "$id" no longer exists in source');
-          continue;
-        }
-        var oldDefinition = saved.definition(prior.definitionId);
-        var definition = fresh.definition(current.definitionId);
-        if (oldDefinition.recipe != definition.recipe) {
-          diagnostics.push('Saved recipe occurrence "$id" changed type in source');
-          continue;
-        }
-        entries.push({id: id,
-          prior: prior, current: current, oldDefinition: oldDefinition, freshDefinition: definition});
+    defer saved.close();
+    var freshInstances = recipeInstances(fresh);
+    var savedInstances = recipeInstances(saved);
+    var originalValues:Map<String, String> = new Map();
+    for (id in freshInstances.keys()) originalValues.set(id, resolvedInputSignature(freshInstances.get(id)));
+    var entries:Array<RecipeReconcileEntry> = [];
+    for (id in savedInstances.keys()) {
+      var prior = savedInstances.get(id);
+      var current = freshInstances.get(id);
+      if (current == null) {
+        diagnostics.push('Saved recipe occurrence "$id" no longer exists in source');
+        continue;
       }
+      var oldDefinition = saved.definition(prior.definitionId);
+      var definition = fresh.definition(current.definitionId);
+      if (oldDefinition.recipe != definition.recipe) {
+        diagnostics.push('Saved recipe occurrence "$id" changed type in source');
+        continue;
+      }
+      entries.push({id: id,
+        prior: prior, current: current, oldDefinition: oldDefinition, freshDefinition: definition});
+    }
 
-      // Keep the largest saved group on the source definition. Any saved groups
-      // split off with makeUnique() get their own fresh definition as well.
-      var groups:Map<String, Array<RecipeReconcileEntry>> = new Map();
-      var groupsByFreshDefinition:Map<String, Array<String>> = new Map();
-      var freshOccurrenceCounts:Map<String, Int> = new Map();
-      for (instance in freshInstances) freshOccurrenceCounts.set(instance.definitionId.value,
-        (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
-      for (entry in entries) {
-        var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
+    // Keep the largest saved group on the source definition. Any saved groups
+    // split off with makeUnique() get their own fresh definition as well.
+    var groups:Map<String, Array<RecipeReconcileEntry>> = new Map();
+    var groupsByFreshDefinition:Map<String, Array<String>> = new Map();
+    var freshOccurrenceCounts:Map<String, Int> = new Map();
+    for (instance in freshInstances) freshOccurrenceCounts.set(instance.definitionId.value,
+      (freshOccurrenceCounts.get(instance.definitionId.value) ?? 0) + 1);
+    for (entry in entries) {
+      var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
+      var group = groups.get(groupKey);
+      if (group == null) {
+        group = [];
+        groups.set(groupKey, group);
+        var freshGroups = groupsByFreshDefinition.get(entry.freshDefinition.id.value);
+        if (freshGroups == null) {
+          freshGroups = [];
+          groupsByFreshDefinition.set(entry.freshDefinition.id.value, freshGroups);
+        }
+        freshGroups.push(groupKey);
+      }
+      group.push(entry);
+    }
+
+    var targetDefinitions:Map<String, Definition> = new Map();
+    for (freshDefinitionId => freshGroups in groupsByFreshDefinition) {
+      var retainedGroup:Null<String> = null, retainedSize = -1;
+      var matchedCount = 0;
+      for (groupKey in freshGroups) {
+        var matchedGroup = groups.get(groupKey);
+        if (matchedGroup == null) continue;
+        var size = matchedGroup.length;
+        matchedCount += size;
+        if (size > retainedSize) {
+          retainedSize = size;
+          retainedGroup = groupKey;
+        }
+      }
+      if (matchedCount != freshOccurrenceCounts.get(freshDefinitionId)) retainedGroup = null;
+      for (groupKey in freshGroups) {
         var group = groups.get(groupKey);
-        if (group == null) {
-          group = [];
-          groups.set(groupKey, group);
-          var freshGroups = groupsByFreshDefinition.get(entry.freshDefinition.id.value);
-          if (freshGroups == null) {
-            freshGroups = [];
-            groupsByFreshDefinition.set(entry.freshDefinition.id.value, freshGroups);
-          }
-          freshGroups.push(groupKey);
+        if (group == null || group.length == 0) continue;
+        var target = group[0].freshDefinition;
+        if (groupKey != retainedGroup) {
+          target = group[0].current.makeUnique(group[0].current.name + " saved definition");
+          for (index in 1...group.length) fresh.restoreInstanceDefinition(group[index].current, target.id);
         }
-        group.push(entry);
+        targetDefinitions.set(groupKey, target);
       }
+    }
 
-      var targetDefinitions:Map<String, Definition> = new Map();
-      for (freshDefinitionId => freshGroups in groupsByFreshDefinition) {
-        var retainedGroup:Null<String> = null, retainedSize = -1;
-        var matchedCount = 0;
-        for (groupKey in freshGroups) {
-          var matchedGroup = groups.get(groupKey);
-          if (matchedGroup == null) continue;
-          var size = matchedGroup.length;
-          matchedCount += size;
-          if (size > retainedSize) {
-            retainedSize = size;
-            retainedGroup = groupKey;
-          }
-        }
-        if (matchedCount != freshOccurrenceCounts.get(freshDefinitionId)) retainedGroup = null;
-        for (groupKey in freshGroups) {
-          var group = groups.get(groupKey);
-          if (group == null || group.length == 0) continue;
-          var target = group[0].freshDefinition;
-          if (groupKey != retainedGroup) {
-            target = group[0].current.makeUnique(group[0].current.name + " saved definition");
-            for (index in 1...group.length) fresh.restoreInstanceDefinition(group[index].current, target.id);
-          }
-          targetDefinitions.set(groupKey, target);
-        }
-      }
+    var processedDefaults:Map<String, Bool> = new Map();
+    for (entry in entries) {
+      var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
+      var definition = targetDefinitions.get(groupKey);
+      if (definition == null) continue;
+      var freshInputs:Map<String, DefinitionInput> = new Map();
+      for (input in definition.inputs()) freshInputs.set(input.name, input);
 
-      var processedDefaults:Map<String, Bool> = new Map();
-      for (entry in entries) {
-        var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
-        var definition = targetDefinitions.get(groupKey);
-        if (definition == null) continue;
-        var freshInputs:Map<String, DefinitionInput> = new Map();
-        for (input in definition.inputs()) freshInputs.set(input.name, input);
-
-        if (!processedDefaults.exists(groupKey)) {
-          processedDefaults.set(groupKey, true);
-          var oldInputs:Map<String, DefinitionInput> = new Map();
-          for (input in entry.oldDefinition.inputs()) oldInputs.set(input.name, input);
-          for (input in definition.inputs()) {
-            var oldInput = oldInputs.get(input.name);
-            if (oldInput == null) {
-              diagnostics.push('Saved recipe definition for "${entry.id}" has new input "${input.name}" in source; using its new default');
-              continue;
-            }
-            if (oldInput.kind != input.kind) {
-              diagnostics.push('Saved input "${input.name}" on "${entry.id}" changed type in source');
-              continue;
-            }
-            var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
-              input.kind, input.unit) : oldInput.defaultValue;
-            var normalized:Dynamic;
-            try normalized = input.normalize(value, input.unit) catch (error:Exception) {
-              diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
-              continue;
-            }
-            if (oldInput.editedByUser) definition.setUserEditedTypedDefault(input.name, value);
-          }
-          for (oldInput in entry.oldDefinition.inputs()) if (!freshInputs.exists(oldInput.name))
-            diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
-        }
-
-        for (name in entry.prior.overrideNames()) {
-          if (!freshInputs.exists(name)) {
-            diagnostics.push('Saved override "$name" on "${entry.id}" was removed from source');
+      if (!processedDefaults.exists(groupKey)) {
+        processedDefaults.set(groupKey, true);
+        var oldInputs:Map<String, DefinitionInput> = new Map();
+        for (input in entry.oldDefinition.inputs()) oldInputs.set(input.name, input);
+        for (input in definition.inputs()) {
+          var oldInput = oldInputs.get(input.name);
+          if (oldInput == null) {
+            diagnostics.push('Saved recipe definition for "${entry.id}" has new input "${input.name}" in source; using its new default');
             continue;
           }
-          var input = freshInputs.get(name);
-          var oldInput = entry.oldDefinition.input(name);
           if (oldInput.kind != input.kind) {
-            diagnostics.push('Saved override "$name" on "${entry.id}" changed type in source');
+            diagnostics.push('Saved input "${input.name}" on "${entry.id}" changed type in source');
             continue;
           }
-          var value = entry.prior.typedOverrideValue(name);
-          if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
+          var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
+            input.kind, input.unit) : oldInput.defaultValue;
           var normalized:Dynamic;
           try normalized = input.normalize(value, input.unit) catch (error:Exception) {
-            diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
+            diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
             continue;
           }
-          if (entry.current.typedOverrideValue(name) == normalized) continue;
-          entry.current.setTypedOverride(name, value);
+          if (oldInput.editedByUser) definition.setUserEditedTypedDefault(input.name, value);
         }
+        for (oldInput in entry.oldDefinition.inputs()) if (!freshInputs.exists(oldInput.name))
+          diagnostics.push('Saved input "${oldInput.name}" on "${entry.id}" was removed from source');
       }
 
-      var changed = false;
-      for (entry in entries) if (originalValues.get(entry.id) != resolvedInputSignature(entry.current)) changed = true;
-      saved.close();
-      return changed;
-    } catch (error:Exception) {
-      saved.close();
-      throw error;
+      for (name in entry.prior.overrideNames()) {
+        if (!freshInputs.exists(name)) {
+          diagnostics.push('Saved override "$name" on "${entry.id}" was removed from source');
+          continue;
+        }
+        var input = freshInputs.get(name);
+        var oldInput = entry.oldDefinition.input(name);
+        if (oldInput.kind != input.kind) {
+          diagnostics.push('Saved override "$name" on "${entry.id}" changed type in source');
+          continue;
+        }
+        var value = entry.prior.typedOverrideValue(name);
+        if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
+        var normalized:Dynamic;
+        try normalized = input.normalize(value, input.unit) catch (error:Exception) {
+          diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
+          continue;
+        }
+        if (entry.current.typedOverrideValue(name) == normalized) continue;
+        entry.current.setTypedOverride(name, value);
+      }
     }
+
+    var changed = false;
+    for (entry in entries) if (originalValues.get(entry.id) != resolvedInputSignature(entry.current)) changed = true;
+    return changed;
   }
 
   static function recipeInstances(document:cadkit.parametric.Document):Map<String, InstanceElement> {

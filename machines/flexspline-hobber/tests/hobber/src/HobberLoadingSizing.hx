@@ -99,7 +99,8 @@ class HobberLoadingSizing {
       }
     }
     var radius = machine.spec.tipRadius(), answers:Array<Dynamic> = [];
-    try {
+    {
+      defer cache.close();
       for (top in [false, true]) {
         var volumes = corridor(radius, top, CLEARANCE + angularPad), last = "", calls = 0;
         function clear(x:Float):Bool {
@@ -138,11 +139,7 @@ class HobberLoadingSizing {
         });
         for (v in volumes) v.close();
       }
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
     return {
       outsideMm: 2 * radius,
       faceMm: machine.spec.faceWidth,

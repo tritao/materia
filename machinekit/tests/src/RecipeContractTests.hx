@@ -192,25 +192,15 @@ class RecipeContractTests {
     && a.material == b.material && a.typeId == b.typeId && a.valuesKey == b.valuesKey && a.quantity == b.quantity;
 
   static function checkSolid(part:Part, label:String):Void {
-    try {
-      check(part.valid(), '$label: invalid shape');
-      check(part.solidCount() == 1, '$label: expected one solid, got ${part.solidCount()}');
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
-    part.close();
+    defer part.close();
+    check(part.valid(), '$label: invalid shape');
+    check(part.solidCount() == 1, '$label: expected one solid, got ${part.solidCount()}');
   }
 
   static function checkValid(part:Part, label:String):Void {
-    try {
-      check(part.valid(), '$label: invalid shape');
-      check(part.solidCount() > 0, '$label: expected at least one solid');
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
-    part.close();
+    defer part.close();
+    check(part.valid(), '$label: invalid shape');
+    check(part.solidCount() > 0, '$label: expected at least one solid');
   }
 
   static function check(condition:Bool, message:String):Void {

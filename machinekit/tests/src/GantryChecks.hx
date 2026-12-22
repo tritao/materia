@@ -67,14 +67,12 @@ class GantryChecks {
     near(rebuilt.boreDiameter, 6.35, "shaft bore survives recipe reconstruction");
     check(bored.designation != blank.designation, "bored and blank gears do not share geometry or BOM identity");
     var before = blank.geometry(), after = bored.geometry();
-    try {
+    {
+      defer {
+        before.close();
+        after.close();
+      }
       near(before.volume() - after.volume(), Math.PI * 6.35 * 6.35 / 4 * 8, "OCCT removes the shaft bore volume", 1e-3);
-      before.close();
-      after.close();
-    } catch (error:Exception) {
-      before.close();
-      after.close();
-      throw error;
     }
     var rejected = false;
     try {
@@ -120,7 +118,8 @@ class GantryChecks {
     var clearance = new GantryClearanceChecks(gantry, definition);
     var expectedFace = AssemblyFrames.compose(gantry.flangeZero, gantry.component("flange").connector("face").frame);
     var expectedRotation = AssemblyFrames.toRotationMatrix(expectedFace);
-    try {
+    {
+      defer clearance.close();
       for (includeOvertravel in [false, true]) {
         if (includeOvertravel) {
           // CAD state enforces soft bounds; consume only the declared guide allowance
@@ -161,11 +160,7 @@ class GantryChecks {
           checkShaftTips(gantry, definition, state);
         }
       }
-    } catch (error:Exception) {
-      clearance.close();
-      throw error;
     }
-    clearance.close();
     for (axis in gantry.axes) check(gantry.axisOvertravel(axis.id) > 0,
       "each guide leaves room beyond both travel ends");
     var couplings = definition.couplings;

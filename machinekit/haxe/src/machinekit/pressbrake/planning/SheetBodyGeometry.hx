@@ -45,12 +45,9 @@ class SheetBodyGeometry {
     this.slice = slice;
     var shape = SheetSolid.wallSolid(new Wall(wall, outline), thickness);
     var measured:PhysicalProperties;
-    try {
+    {
+      defer shape.close();
       measured = shape.massProperties();
-      shape.close();
-    } catch (failure:Exception) {
-      shape.close();
-      throw failure;
     }
     properties = measured;
     if (Math.abs(measured.volume - outline.area() * thickness) > Math.max(1e-8,

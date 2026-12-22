@@ -44,44 +44,37 @@ class SelectionRecipe {
   /** Returns owned shapes; throws on changed cardinality, preserving ambiguity. */
   public function resolve(shape:Shape):Array<Shape> {
     var selection = Selection.from(shape, kind == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face);
-    try {
-      if (geometry == "line") selection.curve(CadKit.CurveKind.Line);
-      if (geometry == "circle") selection.curve(CadKit.CurveKind.Circle);
-      if (geometry == "plane") selection.surface(CadKit.SurfaceKind.Plane);
-      if (parallel != null) selection.parallel(new Axis(new Vector(), parallel));
-      var direction = new Axis(new Vector(), axis);
-      if (position == "min" || position == "max") selection.extreme(direction, position == "max", tolerance);
-      if (position == "ends" && selection.count() > 0) {
-        selection.sortByAxis(direction);
-        var first = selection.at(0);
-        var last = selection.at(selection.count() - 1);
-        var lo = 0.0;
-        var hi = 0.0;
-        try {
-          lo = Selection.center(first).dot(axis);
-          hi = Selection.center(last).dot(axis);
+    defer selection.close();
+    if (geometry == "line") selection.curve(CadKit.CurveKind.Line);
+    if (geometry == "circle") selection.curve(CadKit.CurveKind.Circle);
+    if (geometry == "plane") selection.surface(CadKit.SurfaceKind.Plane);
+    if (parallel != null) selection.parallel(new Axis(new Vector(), parallel));
+    var direction = new Axis(new Vector(), axis);
+    if (position == "min" || position == "max") selection.extreme(direction, position == "max", tolerance);
+    if (position == "ends" && selection.count() > 0) {
+      selection.sortByAxis(direction);
+      var first = selection.at(0);
+      var last = selection.at(selection.count() - 1);
+      var lo = 0.0;
+      var hi = 0.0;
+      {
+        defer {
           first.close();
           last.close();
-        } catch (error:Exception) {
-          first.close();
-          last.close();
-          throw error;
         }
-        selection.filter(s -> {
-          var value = Selection.center(s).dot(axis);
-          return Math.abs(value - lo) <= tolerance || Math.abs(value - hi) <= tolerance;
-        });
+        lo = Selection.center(first).dot(axis);
+        hi = Selection.center(last).dot(axis);
       }
-      var count = selection.count();
-      if (count != expectedCount)
-        throw new ParametricError("selection expected " + expectedCount + " " + kind + " elements, matched " + count,
-          count == 0 ? ReferenceState.Unresolved : ReferenceState.Ambiguous);
-      var result = selection.all();
-      selection.close();
-      return result;
-    } catch (error:Exception) {
-      selection.close();
-      throw error;
+      selection.filter(s -> {
+        var value = Selection.center(s).dot(axis);
+        return Math.abs(value - lo) <= tolerance || Math.abs(value - hi) <= tolerance;
+      });
     }
+    var count = selection.count();
+    if (count != expectedCount)
+      throw new ParametricError("selection expected " + expectedCount + " " + kind + " elements, matched " + count,
+        count == 0 ? ReferenceState.Unresolved : ReferenceState.Ambiguous);
+    var result = selection.all();
+    return result;
   }
 }

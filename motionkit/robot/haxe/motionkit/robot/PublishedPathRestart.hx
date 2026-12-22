@@ -71,19 +71,15 @@ class PublishedPathRestart {
         budgets.push(context.retimingBudget);
         var begin = index == 0 ? sourceNs : Int64.ofInt(0);
         var full = plan.copyTrajectory();
-        try geometry.push(full.sliceTicks(begin, full.durationNanoseconds()));
-        catch (error:Exception) {
-          full.dispose();
-          throw error;
+        {
+          defer full.dispose();
+          geometry.push(full.sliceTicks(begin, full.durationNanoseconds()));
         }
-        full.dispose();
         var distance = context.copyDistance();
-        try distances.push(distance.sliceTicks(begin, distance.durationNanoseconds()));
-        catch (error:Exception) {
-          distance.dispose();
-          throw error;
+        {
+          defer distance.dispose();
+          distances.push(distance.sliceTicks(begin, distance.durationNanoseconds()));
         }
-        distance.dispose();
         for (event in plan.events) if (index > 0 || Int64.compare(event.timeNs, begin) > 0) sourceEvents.push({
           at: sourceSeconds + Int64.toFloat(Int64.sub(event.timeNs, begin)) * 1e-9,
           event: event

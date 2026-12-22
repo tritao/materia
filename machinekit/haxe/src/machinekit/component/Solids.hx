@@ -6,20 +6,15 @@ import cadkit.modeling.Part;
 class Solids {
   /** Return a single conservative bounding solid and close the supplied part. */
   public static function envelope(part:Part):Part {
-    try {
-      var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-      var result = Part.prism([
-        new cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
-        new cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
-        new cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
-        new cadkit.modeling.Vector(lo.get_x(), hi.get_y())
-      ], lo.get_z(), hi.get_z());
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+    var result = Part.prism([
+      new cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
+      new cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
+      new cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
+      new cadkit.modeling.Vector(lo.get_x(), hi.get_y())
+    ], lo.get_z(), hi.get_z());
+    return result;
   }
 
   /** Build a result while tracking temporary parts. If the callback throws, every still-open
@@ -45,14 +40,9 @@ class Solids {
 		that shifts when an optional body comes or goes.
 	**/
   public static function named(part:Part, tag:String):Part {
-    try {
-      var result = part.named(tag);
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var result = part.named(tag);
+    return result;
   }
 
   /** Fuse all parts and close each input. */

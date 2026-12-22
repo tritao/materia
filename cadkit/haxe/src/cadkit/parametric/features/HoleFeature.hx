@@ -224,16 +224,11 @@ class HoleFeature extends Feature {
     var bore = Shape.instance(cylinderAt(plane, diameter.value / 2, boreLength, margin), "bore");
     if (style == "tapped") {
       var spec:ThreadSpec = cast thread;
-      try {
-        if (diameter.value >= spec.majorDiameter || (mode == "blind" && threadDepth.value > depth.value))
-          throw new ParametricError("tap drill must be below major diameter and thread depth must fit the bore");
-        var threaded = Threads.attach(bore, "bore:cyl.side", spec, AxisMinimum, threadDepth.value + margin);
-        bore.close();
-        return EvaluationResult.fromShape(threaded);
-      } catch (error:Exception) {
-        bore.close();
-        throw error;
-      }
+      defer bore.close();
+      if (diameter.value >= spec.majorDiameter || (mode == "blind" && threadDepth.value > depth.value))
+        throw new ParametricError("tap drill must be below major diameter and thread depth must fit the bore");
+      var threaded = Threads.attach(bore, "bore:cyl.side", spec, AxisMinimum, threadDepth.value + margin);
+      return EvaluationResult.fromShape(threaded);
     }
     if (style == "plain") return EvaluationResult.fromShape(bore);
     if (style == "countersink") {
@@ -308,14 +303,9 @@ class HoleFeature extends Feature {
   private function cylinderAt(plane:Plane, radius:Float, length:Float, margin:Float):Shape {
     var localOrigin = plane.toWorld(new Vector(x.value, y.value, 0)).add(plane.normal.scale(margin));
     var cylinder = Shape.cylinder(radius, length);
-    try {
-      var placed = new Location(new Plane(localOrigin, plane.xDirection, plane.normal.scale(-1))).apply(cylinder);
-      cylinder.close();
-      return placed;
-    } catch (error:Exception) {
-      cylinder.close();
-      throw error;
-    }
+    defer cylinder.close();
+    var placed = new Location(new Plane(localOrigin, plane.xDirection, plane.normal.scale(-1))).apply(cylinder);
+    return placed;
   }
 
   private static function projectedSpan(shape:Shape, direction:Vector):Float {

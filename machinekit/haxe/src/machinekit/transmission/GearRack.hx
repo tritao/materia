@@ -110,14 +110,9 @@ class GearRack extends MachineComponent {
     "right"));
   static function bore(radius:Float, start:Float, end:Float, y:Float, z:Float):Part {
     var raw = Part.cylinder(radius, end - start);
-    try {
-      var result = PosedParts.moved(raw, AxisBuilder.orient(start, y, z, [0.0, 1, 0], [1.0, 0, 0]));
-      raw.close();
-      return result;
-    } catch (e:Exception) {
-      raw.close();
-      throw e;
-    }
+    defer raw.close();
+    var result = PosedParts.moved(raw, AxisBuilder.orient(start, y, z, [0.0, 1, 0], [1.0, 0, 0]));
+    return result;
   }
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var body = nominalRack().geometry(detail), tools:Array<Part> = [];

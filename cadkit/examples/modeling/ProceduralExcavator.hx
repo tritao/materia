@@ -90,27 +90,22 @@ class ProceduralExcavator {
 
   static function buildBase():Part {
     var scope = new Scope();
-    try {
-      var pieces:Array<Part> = [];
-      pieces.push(scope.own(boxAt(52, 96, 16, 0, 0, 10)));
-      pieces.push(scope.own(boxAt(42, 42, 80, -5, 0, 26)));
-      // Track rails and their end drums make the undercarriage read as a
-      // tracked vehicle instead of a plain support block.
-      for (side in [-1, 1]) {
-        var y = side * 54.0;
-        pieces.push(scope.own(boxAt(88, 12, 10, 0, y, 0)));
-        for (x in [-30.0, 0.0, 30.0]) pieces.push(scope.own(cylinderBetween(new Vector(x, y + 6, 8),
-          new Vector(x, y - 6, 8),
-          6.5)));
-      }
-      var result = fuseAll(scope, pieces);
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var pieces:Array<Part> = [];
+    pieces.push(scope.own(boxAt(52, 96, 16, 0, 0, 10)));
+    pieces.push(scope.own(boxAt(42, 42, 80, -5, 0, 26)));
+    // Track rails and their end drums make the undercarriage read as a
+    // tracked vehicle instead of a plain support block.
+    for (side in [-1, 1]) {
+      var y = side * 54.0;
+      pieces.push(scope.own(boxAt(88, 12, 10, 0, y, 0)));
+      for (x in [-30.0, 0.0, 30.0]) pieces.push(scope.own(cylinderBetween(new Vector(x, y + 6, 8),
+        new Vector(x, y - 6, 8),
+        6.5)));
     }
+    var result = fuseAll(scope, pieces);
+    scope.release(result);
+    return result;
   }
 
   static function buildBasePin():Part {
@@ -180,29 +175,24 @@ class ProceduralExcavator {
       scaleX,
       scaleZ);
     var scope = new Scope();
-    try {
-      var plate = scope.own(profilePlate(32,
-        outline,
-        [
-          hole(anchorX, anchorZ, 9.75),
-          hole(mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).x,
-            mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).z,
-            9.75),
-          hole(mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).x,
-            mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).z,
-            6.3),
-          hole(320, 108, 5),
-          hole(290, 116, 4)
-        ]));
-      var eye = scope.own(pinEye(anchorX, anchorZ, 16.5, 9.75, 32));
-      var result = scope.own(plate.combine(eye));
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var plate = scope.own(profilePlate(32,
+      outline,
+      [
+        hole(anchorX, anchorZ, 9.75),
+        hole(mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).x,
+          mapProfilePoint(144, 124, anchorX, anchorZ, scaleX, scaleZ).z,
+          9.75),
+        hole(mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).x,
+          mapProfilePoint(85, 157, anchorX, anchorZ, scaleX, scaleZ).z,
+          6.3),
+        hole(320, 108, 5),
+        hole(290, 116, 4)
+      ]));
+    var eye = scope.own(pinEye(anchorX, anchorZ, 16.5, 9.75, 32));
+    var result = scope.own(plate.combine(eye));
+    scope.release(result);
+    return result;
   }
 
   static function buildBucket():Part {
@@ -228,47 +218,42 @@ class ProceduralExcavator {
       1.75,
       1.46);
     var scope = new Scope();
-    try {
-      var leftCheek = scope.own(profilePlate(2, outline, []));
-      var leftPlaced = scope.own(leftCheek.translated(new Vector(0, -48, 0)));
-      var rightCheek = scope.own(profilePlate(2, outline, []));
-      var rightPlaced = scope.own(rightCheek.translated(new Vector(0, 48, 0)));
-      var pieces:Array<Part> = [leftPlaced, rightPlaced];
-      var barrelOuter = scope.own(cylinderBetween(new Vector(anchorX, 51.7, anchorZ),
-        new Vector(anchorX, -51.7, anchorZ),
-        9));
-      var barrelInner = scope.own(cylinderBetween(new Vector(anchorX, 52.7, anchorZ),
-        new Vector(anchorX, -52.7, anchorZ),
-        6));
-      pieces.push(scope.own(barrelOuter.subtract(barrelInner)));
-      pieces.push(scope.own(boxAt(18, 100, 9, 202, 0, 29)));
-      pieces.push(scope.own(boxAt(18, 98, 2, 198, 0, 42)));
-      for (y in [-36.0, -18.0, 0.0, 18.0, 36.0]) pieces.push(scope.own(boxAt(13, 10, 22, 211, y, 10)));
-      var result = fuseAll(scope, pieces);
-      // Re-cut the pivot bores after joining the cheek, barrel, shell, and lip.
-      var secondPin = mapProfilePoint(165, 91, anchorX, anchorZ, 1.75, 1.46);
-      var boreA = scope.own(cylinderBetween(new Vector(anchorX, 51, anchorZ), new Vector(anchorX, -51, anchorZ), 6));
-      var boreB = scope.own(cylinderBetween(new Vector(secondPin.x, 51, secondPin.z),
-        new Vector(secondPin.x, -51, secondPin.z),
-        5.2));
-      var cutA = scope.own(result.subtract(boreA));
-      var cutB = scope.own(cutA.subtract(boreB));
-      var cutC = scope.own(cutB.subtract(scope.own(cylinderBetween(new Vector(165, 51, 68),
-        new Vector(165, -51, 68),
-        3.2))));
-      var cutD = scope.own(cutC.subtract(scope.own(cylinderBetween(new Vector(183, 51, 52),
-        new Vector(183, -51, 52),
-        3.2))));
-      var cutE = scope.own(cutD.subtract(scope.own(cylinderBetween(new Vector(150, 51, 96),
-        new Vector(150, -51, 96),
-        3.2))));
-      scope.release(cutE);
-      scope.close();
-      return cutE;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var leftCheek = scope.own(profilePlate(2, outline, []));
+    var leftPlaced = scope.own(leftCheek.translated(new Vector(0, -48, 0)));
+    var rightCheek = scope.own(profilePlate(2, outline, []));
+    var rightPlaced = scope.own(rightCheek.translated(new Vector(0, 48, 0)));
+    var pieces:Array<Part> = [leftPlaced, rightPlaced];
+    var barrelOuter = scope.own(cylinderBetween(new Vector(anchorX, 51.7, anchorZ),
+      new Vector(anchorX, -51.7, anchorZ),
+      9));
+    var barrelInner = scope.own(cylinderBetween(new Vector(anchorX, 52.7, anchorZ),
+      new Vector(anchorX, -52.7, anchorZ),
+      6));
+    pieces.push(scope.own(barrelOuter.subtract(barrelInner)));
+    pieces.push(scope.own(boxAt(18, 100, 9, 202, 0, 29)));
+    pieces.push(scope.own(boxAt(18, 98, 2, 198, 0, 42)));
+    for (y in [-36.0, -18.0, 0.0, 18.0, 36.0]) pieces.push(scope.own(boxAt(13, 10, 22, 211, y, 10)));
+    var result = fuseAll(scope, pieces);
+    // Re-cut the pivot bores after joining the cheek, barrel, shell, and lip.
+    var secondPin = mapProfilePoint(165, 91, anchorX, anchorZ, 1.75, 1.46);
+    var boreA = scope.own(cylinderBetween(new Vector(anchorX, 51, anchorZ), new Vector(anchorX, -51, anchorZ), 6));
+    var boreB = scope.own(cylinderBetween(new Vector(secondPin.x, 51, secondPin.z),
+      new Vector(secondPin.x, -51, secondPin.z),
+      5.2));
+    var cutA = scope.own(result.subtract(boreA));
+    var cutB = scope.own(cutA.subtract(boreB));
+    var cutC = scope.own(cutB.subtract(scope.own(cylinderBetween(new Vector(165, 51, 68),
+      new Vector(165, -51, 68),
+      3.2))));
+    var cutD = scope.own(cutC.subtract(scope.own(cylinderBetween(new Vector(183, 51, 52),
+      new Vector(183, -51, 52),
+      3.2))));
+    var cutE = scope.own(cutD.subtract(scope.own(cylinderBetween(new Vector(150, 51, 96),
+      new Vector(150, -51, 96),
+      3.2))));
+    scope.release(cutE);
+    return cutE;
   }
 
   static function buildBucketLink(first:Bool):Part {
@@ -328,23 +313,18 @@ class ProceduralExcavator {
   static function buildCylinderOuter(start:Vector,
       end:Vector, outerRadius:Float, boreRadius:Float, eyeWidth:Float):Part {
     var scope = new Scope();
-    try {
-      var outer = scope.own(cylinderBetween(start, end, outerRadius));
-      var inner = scope.own(cylinderBetween(start, end, boreRadius));
-      var tube = scope.own(outer.subtract(inner));
-      var eye = scope.own(pinEye(start.x, start.z, outerRadius * 1.35, Math.min(boreRadius, 4.5), eyeWidth));
-      var withEye = scope.own(tube.combine(eye));
-      var bore = scope.own(cylinderBetween(new Vector(start.x, eyeWidth / 2 + 2, start.z),
-        new Vector(start.x, -eyeWidth / 2 - 2, start.z),
-        Math.min(boreRadius, 4.5)));
-      var result = scope.own(withEye.subtract(bore));
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var outer = scope.own(cylinderBetween(start, end, outerRadius));
+    var inner = scope.own(cylinderBetween(start, end, boreRadius));
+    var tube = scope.own(outer.subtract(inner));
+    var eye = scope.own(pinEye(start.x, start.z, outerRadius * 1.35, Math.min(boreRadius, 4.5), eyeWidth));
+    var withEye = scope.own(tube.combine(eye));
+    var bore = scope.own(cylinderBetween(new Vector(start.x, eyeWidth / 2 + 2, start.z),
+      new Vector(start.x, -eyeWidth / 2 - 2, start.z),
+      Math.min(boreRadius, 4.5)));
+    var result = scope.own(withEye.subtract(bore));
+    scope.release(result);
+    return result;
   }
 
   static function buildCylinderInner(start:Vector, end:Vector, rodRadius:Float, eyeRadius:Float, eyeWidth:Float):Part {
@@ -352,21 +332,16 @@ class ProceduralExcavator {
     var rodStart = start.subtract(direction.scale(2));
     var rodEnd = end.add(direction.scale(5));
     var scope = new Scope();
-    try {
-      var rod = scope.own(cylinderBetween(rodStart, rodEnd, rodRadius));
-      var eye = scope.own(pinEye(end.x, end.z, eyeRadius, Math.min(rodRadius * 0.75, 3.2), eyeWidth));
-      var withEye = scope.own(rod.combine(eye));
-      var bore = scope.own(cylinderBetween(new Vector(end.x, eyeWidth / 2 + 2, end.z),
-        new Vector(end.x, -eyeWidth / 2 - 2, end.z),
-        Math.min(rodRadius * 0.75, 3.2)));
-      var result = scope.own(withEye.subtract(bore));
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var rod = scope.own(cylinderBetween(rodStart, rodEnd, rodRadius));
+    var eye = scope.own(pinEye(end.x, end.z, eyeRadius, Math.min(rodRadius * 0.75, 3.2), eyeWidth));
+    var withEye = scope.own(rod.combine(eye));
+    var bore = scope.own(cylinderBetween(new Vector(end.x, eyeWidth / 2 + 2, end.z),
+      new Vector(end.x, -eyeWidth / 2 - 2, end.z),
+      Math.min(rodRadius * 0.75, 3.2)));
+    var result = scope.own(withEye.subtract(bore));
+    scope.release(result);
+    return result;
   }
 
   static function profilePlate(thickness:Float, outline:Array<Vector>, holes:Array<ExcavatorHole>):Part {
@@ -413,27 +388,22 @@ class ProceduralExcavator {
       bossLength:Float,
       holes:Array<ExcavatorHole>):Part {
     var scope = new Scope();
-    try {
-      var parts:Array<Part> = [scope.own(plate)];
-      for (boss in bosses) parts.push(scope.own(cylinderBetween(new Vector(boss.x, bossLength / 2, boss.z),
-        new Vector(boss.x, -bossLength / 2, boss.z),
-        boss.radius)));
-      var withBosses = fuseAll(scope, parts);
-      var result = withBosses;
-      for (item in holes) {
-        var cutter = scope.own(cylinderBetween(new Vector(item.x, bossLength / 2 + 1, item.z),
-          new Vector(item.x, -bossLength / 2 - 1, item.z),
-          item.radius));
-        var cut = scope.own(result.subtract(cutter));
-        result = cut;
-      }
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var parts:Array<Part> = [scope.own(plate)];
+    for (boss in bosses) parts.push(scope.own(cylinderBetween(new Vector(boss.x, bossLength / 2, boss.z),
+      new Vector(boss.x, -bossLength / 2, boss.z),
+      boss.radius)));
+    var withBosses = fuseAll(scope, parts);
+    var result = withBosses;
+    for (item in holes) {
+      var cutter = scope.own(cylinderBetween(new Vector(item.x, bossLength / 2 + 1, item.z),
+        new Vector(item.x, -bossLength / 2 - 1, item.z),
+        item.radius));
+      var cut = scope.own(result.subtract(cutter));
+      result = cut;
     }
+    scope.release(result);
+    return result;
   }
 
   static function fuseAll(scope:Scope, parts:Array<Part>):Part {
@@ -447,14 +417,9 @@ class ProceduralExcavator {
 
   static function boxAt(width:Float, depth:Float, height:Float, x:Float, y:Float, bottom:Float):Part {
     var box = Part.box(width, depth, height);
-    try {
-      var moved = box.translated(new Vector(x, y, bottom));
-      box.close();
-      return moved;
-    } catch (error:Exception) {
-      box.close();
-      throw error;
-    }
+    defer box.close();
+    var moved = box.translated(new Vector(x, y, bottom));
+    return moved;
   }
 
   static function cylinderBetween(start:Vector, end:Vector, radius:Float):Part {
@@ -464,29 +429,19 @@ class ProceduralExcavator {
     var referenceAxis = Math.abs(direction.dot(Vector.Y())) < 0.9 ? Vector.Y() : Vector.X();
     var reference = direction.cross(referenceAxis).normalized();
     var cylinder = Part.cylinder(radius, length);
-    try {
-      var result = cylinder.placed(new Location(new Plane(start, reference, direction)));
-      cylinder.close();
-      return result;
-    } catch (error:Exception) {
-      cylinder.close();
-      throw error;
-    }
+    defer cylinder.close();
+    var result = cylinder.placed(new Location(new Plane(start, reference, direction)));
+    return result;
   }
 
   static function pinEye(x:Float, z:Float, outside:Float, inside:Float, width:Float):Part {
     var scope = new Scope();
-    try {
-      var outer = scope.own(cylinderBetween(new Vector(x, width / 2, z), new Vector(x, -width / 2, z), outside));
-      var inner = scope.own(cylinderBetween(new Vector(x, width / 2 + 1, z), new Vector(x, -width / 2 - 1, z), inside));
-      var result = scope.own(outer.subtract(inner));
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var outer = scope.own(cylinderBetween(new Vector(x, width / 2, z), new Vector(x, -width / 2, z), outside));
+    var inner = scope.own(cylinderBetween(new Vector(x, width / 2 + 1, z), new Vector(x, -width / 2 - 1, z), inside));
+    var result = scope.own(outer.subtract(inner));
+    scope.release(result);
+    return result;
   }
 
   static function hole(x:Float, z:Float, radius:Float):ExcavatorHole return {x: x, z: z, radius: radius};
@@ -497,41 +452,38 @@ class ProceduralExcavator {
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var components = build();
     var metrics:Array<std.json.JsonValue> = [];
-    try {
-      for (component in components) {
-        var shape = component.part.shape;
-        var physical = component.part.massProperties();
-        var bounds = shape.bounds();
-        var minimum = bounds.get_min();
-        var maximum = bounds.get_max();
-        metrics.push(std.json.JsonValue.Object(std.json.JsonObject.of([
-          new std.json.JsonField("name", std.json.JsonValue.Text(component.name)),
-          new std.json.JsonField("solids", std.json.JsonValue.Integer(std.Int64.ofInt(component.part.solidCount()))),
-          new std.json.JsonField("faces",
-            std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Face)))),
-          new std.json.JsonField("edges",
-            std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Edge)))),
-          new std.json.JsonField("volume", std.json.JsonValue.Number(physical.volume)),
-          new std.json.JsonField("surfaceArea", std.json.JsonValue.Number(physical.surfaceArea)),
-          new std.json.JsonField("bounds", std.json.JsonValue.List([
-            std.json.JsonValue.Number(minimum.get_x()),
-            std.json.JsonValue.Number(minimum.get_y()),
-            std.json.JsonValue.Number(minimum.get_z()),
-            std.json.JsonValue.Number(maximum.get_x()),
-            std.json.JsonValue.Number(maximum.get_y()),
-            std.json.JsonValue.Number(maximum.get_z())
-          ]))
-        ])));
-        component.part.exportStep(output + "/" + component.name + ".step");
-      }
-      println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("componentCount", std.json.JsonValue.Integer(std.Int64.ofInt(components.length))),
-        new std.json.JsonField("components", std.json.JsonValue.List(metrics))
-      ])), "  "));
-    } catch (error:Exception) {
+    defer {
       for (component in components) component.close();
-      throw error;
     }
-    for (component in components) component.close();
+    for (component in components) {
+      var shape = component.part.shape;
+      var physical = component.part.massProperties();
+      var bounds = shape.bounds();
+      var minimum = bounds.get_min();
+      var maximum = bounds.get_max();
+      metrics.push(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("name", std.json.JsonValue.Text(component.name)),
+        new std.json.JsonField("solids", std.json.JsonValue.Integer(std.Int64.ofInt(component.part.solidCount()))),
+        new std.json.JsonField("faces",
+          std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Face)))),
+        new std.json.JsonField("edges",
+          std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Edge)))),
+        new std.json.JsonField("volume", std.json.JsonValue.Number(physical.volume)),
+        new std.json.JsonField("surfaceArea", std.json.JsonValue.Number(physical.surfaceArea)),
+        new std.json.JsonField("bounds", std.json.JsonValue.List([
+          std.json.JsonValue.Number(minimum.get_x()),
+          std.json.JsonValue.Number(minimum.get_y()),
+          std.json.JsonValue.Number(minimum.get_z()),
+          std.json.JsonValue.Number(maximum.get_x()),
+          std.json.JsonValue.Number(maximum.get_y()),
+          std.json.JsonValue.Number(maximum.get_z())
+        ]))
+      ])));
+      component.part.exportStep(output + "/" + component.name + ".step");
+    }
+    println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("componentCount", std.json.JsonValue.Integer(std.Int64.ofInt(components.length))),
+      new std.json.JsonField("components", std.json.JsonValue.List(metrics))
+    ])), "  "));
   }
 }

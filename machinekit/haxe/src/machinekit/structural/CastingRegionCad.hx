@@ -13,15 +13,10 @@ import materia.casting.CastingRegion.CastingRegionCodec;
 class CastingRegionCad {
   public static function part(region:CastingRegion):Part {
     var expression = CastingRegionCodec.copy(region), scope = new Scope();
-    try {
-      var result = build(scope, expression);
-      scope.release(result);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var result = build(scope, expression);
+    scope.release(result);
+    return result;
   }
 
   static function build(scope:Scope, expression:CastingRegion):Part {

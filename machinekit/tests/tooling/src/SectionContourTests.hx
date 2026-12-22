@@ -14,7 +14,8 @@ class SectionContourTests {
     message + ": " + value + " vs " + expected);
   public static function main():Void {
     var scope = new Scope();
-    try {
+    {
+      defer scope.close();
       var outer = scope.own(Part.cylinder(20, 40)), inner = scope.own(Part.cylinder(10, 40));
       var ring = scope.own(outer.subtractAll([inner]));
       var section = S.section(ring, F.translation(0, 0, 20), "annulus");
@@ -113,10 +114,6 @@ class SectionContourTests {
       try S.section(outer, tilted, "elliptical-cut") catch (error:Exception) failure = '$error';
       check(failure.indexOf("elliptical-cut") >= 0 && failure.indexOf("Unsupported section curve") >= 0,
         "an elliptical section is reported by source ID instead of polygonized");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     println("SectionContourTests: " + assertions + " assertions passed");
   }

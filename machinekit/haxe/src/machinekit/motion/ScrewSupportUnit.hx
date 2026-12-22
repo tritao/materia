@@ -286,16 +286,11 @@ class ScrewSupportUnit extends MachineComponent {
         return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
       }
       var preview = geometry(Preview);
-      try {
-        var bounds = preview.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
-        var feature = b.label(b.boxBetween(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z()),
-          "Envelope");
-        preview.close();
-        return feature;
-      } catch (error:Exception) {
-        preview.close();
-        throw error;
-      }
+      defer preview.close();
+      var bounds = preview.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+      var feature = b.label(b.boxBetween(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z()),
+        "Envelope");
+      return feature;
     }
     if (drawing == NOMINAL) return spec.base ? footDrawing(b) : flangeDrawing(b);
     var source = drawingSource(), pose = source.cadPose, sha = source.cadSha256;

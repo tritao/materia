@@ -50,13 +50,8 @@ class HobbingForces implements std.Disposable {
   }
   function save():Void {
     var snapshot = stock.snapshot();
-    try {
-      previous.restore(snapshot);
-    } catch (e:Exception) {
-      snapshot.dispose();
-      throw e;
-    }
-    snapshot.dispose();
+    defer snapshot.dispose();
+    previous.restore(snapshot);
   }
   public function afterPass(pass:GashPass, start:HobbingAxes, end:HobbingAxes, hobRadius:Float):HobbingForceSample {
     if (disposed) throw "force observer disposed";

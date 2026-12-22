@@ -57,15 +57,10 @@ class Slicer {
     var began = std.time.Clock.unixTime();
     var machine = profile == null ? PrinterProfile.bed220() : profile;
     var run = new SliceRun(part, settings, machine, objectName);
-    try {
-      var program = run.run();
-      run.report.seconds = std.time.Clock.unixTime() - began;
-      run.close();
-      return new SliceResult(program, run.report);
-    } catch (error:Exception) {
-      run.close();
-      throw error;
-    }
+    defer run.close();
+    var program = run.run();
+    run.report.seconds = std.time.Clock.unixTime() - began;
+    return new SliceResult(program, run.report);
   }
 }
 

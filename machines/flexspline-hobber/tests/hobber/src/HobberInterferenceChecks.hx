@@ -85,7 +85,8 @@ class HobberInterferenceChecks {
         seconds: std.time.Clock.unixTime() - began,
         overlaps: overlaps
       })).unwrap();
-    try {
+    {
+      defer cache.close();
       for (index in 0...samples.length) {
         var s = samples[index];
         state.setJoint("X", s.x);
@@ -152,11 +153,7 @@ class HobberInterferenceChecks {
       }
       save();
       println('HOBBER_INTERFERENCE_COMPLETE checked=$checked unexpected=$unexpected seconds=${std.time.Clock.unixTime()-began}');
-    } catch (error:Exception) {
-      cache.close();
-      throw error;
     }
-    cache.close();
     if (unexpected > 0) throw 'hobber has $unexpected unintended solid intersections';
   }
 }

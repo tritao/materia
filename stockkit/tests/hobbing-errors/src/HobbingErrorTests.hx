@@ -81,16 +81,14 @@ class HobbingErrorTests {
     stock.setThreads(4);
     var passes = ideal.schedule(stock.grid), sweep = new HobbingSweep(hob, -6, 6, 0.0001);
     var direct:GearMeasurement;
-    try {
+    {
+      defer {
+        sweep.dispose();
+        stock.dispose();
+      }
       for (pass in passes) sweep.cutPass(stock, t -> source.apply(t, ideal.axesAt(t)), pass, 0.0001 / 16, 0.001, knots);
       direct = GearMeasurement.fromRings(stock, spec, inspection);
-    } catch (e:Exception) {
-      sweep.dispose();
-      stock.dispose();
-      throw e;
     }
-    sweep.dispose();
-    stock.dispose();
     var job = new HobbingErrorJob(spec,
       hob,
       ideal.axesAt,
@@ -207,25 +205,21 @@ class HobbingErrorTests {
         var a = motion.axesAt(t);
         return new HobbingAxes(a.x + 0.02, a.y, a.z, a.a, a.b, a.c, a.offset);
       }
-      try {
-        for (pass in passes) {
-          if (excess) {
-            sweep.cutPassMany(covered.stocks.slice(0, covered.stocks.length - 1), motion.axesAt, pass, 0.000025 / 16);
-            sweep.cutPass(covered.stocks[covered.stocks.length - 1], endMotion, pass, 0.000025 / 16);
-          } else sweep.cutPassMany(covered.stocks, motion.axesAt, pass, 0.000025 / 16);
-        }
-        legacy.push(GearMeasurement.fromRings(interior, spec, cfg));
-        var report = GearMeasurement.fromRings(covered, spec, cfg);
-        reports.push(report);
-        check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
-          "real endpoint cuts resolve face coverage warning");
-      } catch (e:Exception) {
+      defer {
         sweep.dispose();
         for (part in covered.stocks) part.dispose();
-        throw e;
       }
-      sweep.dispose();
-      for (part in covered.stocks) part.dispose();
+      for (pass in passes) {
+        if (excess) {
+          sweep.cutPassMany(covered.stocks.slice(0, covered.stocks.length - 1), motion.axesAt, pass, 0.000025 / 16);
+          sweep.cutPass(covered.stocks[covered.stocks.length - 1], endMotion, pass, 0.000025 / 16);
+        } else sweep.cutPassMany(covered.stocks, motion.axesAt, pass, 0.000025 / 16);
+      }
+      legacy.push(GearMeasurement.fromRings(interior, spec, cfg));
+      var report = GearMeasurement.fromRings(covered, spec, cfg);
+      reports.push(report);
+      check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
+        "real endpoint cuts resolve face coverage warning");
     }
     println('FACE_END_FIXTURE ' + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
       new std.json.JsonField("baselineFbeta", std.json.JsonValue.Number(reports[0].value("Fbeta"))),

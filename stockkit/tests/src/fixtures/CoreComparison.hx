@@ -50,7 +50,8 @@ class CoreComparison {
       maxZ:Float,
       label:String):Void {
     var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
-    try {
+    {
+      defer stock.dispose();
       var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
       eachRay(stock, (axis,
         u, v, actual) -> {
@@ -70,10 +71,6 @@ class CoreComparison {
           }
           raysCompared++;
         });
-      stock.dispose();
-    } catch (error:Exception) {
-      stock.dispose();
-      throw error;
     }
     contourAgainstOracle(oracle, moves, minX, minY, minZ, maxX, maxY, maxZ, label);
   }
@@ -145,27 +142,22 @@ class CoreComparison {
       samples:Int,
       label:String):Void {
     var stock = cutBox(moves, minX, minY, minZ, maxX, maxY, maxZ);
-    try {
-      var reference = SampledReference.fromCutMoves(moves);
-      var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
-      eachRay(stock, (axis, u, v, actual) -> {
-        var along = index(axis);
-        var bounds = SampledReference.remainingAlong(referenceAxis(axis),
-          [{lo: min[along], hi: max[along]}],
-          reference,
-          u,
-          v,
-          samples);
-        Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
-          '$label: core $axis ray at ($u, $v) is ${describe(actual)}, outside the sampled bounds '
-          + '${describe(bounds.inner)} .. ${describe(bounds.outer)}');
-        raysCompared++;
-      });
-      stock.dispose();
-    } catch (error:Exception) {
-      stock.dispose();
-      throw error;
-    }
+    defer stock.dispose();
+    var reference = SampledReference.fromCutMoves(moves);
+    var min = [minX, minY, minZ], max = [maxX, maxY, maxZ];
+    eachRay(stock, (axis, u, v, actual) -> {
+      var along = index(axis);
+      var bounds = SampledReference.remainingAlong(referenceAxis(axis),
+        [{lo: min[along], hi: max[along]}],
+        reference,
+        u,
+        v,
+        samples);
+      Assert.check(SampledReference.contains(bounds.inner, actual, bounds.outer, 1e-12),
+        '$label: core $axis ray at ($u, $v) is ${describe(actual)}, outside the sampled bounds '
+        + '${describe(bounds.inner)} .. ${describe(bounds.outer)}');
+      raysCompared++;
+    });
   }
 
   /** Calls `visit` with every ray of every grid of `stock`: its axis, (u, v) and intervals. */

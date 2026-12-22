@@ -207,7 +207,11 @@ class FlexsplineHobberChecks {
       "wall support assumption stays in budget provenance");
     var forceStock = stockkit.ring.RingStock.annulus(new stockkit.ring.RingGrid(29, 30, 0, 1, 1, 1));
     var forces = new stockkit.hobbing.forces.HobbingForces(forceStock, 30, 20 * Math.PI / 180, 1);
-    try {
+    {
+      defer {
+        forces.dispose();
+        forceStock.dispose();
+      }
       forceStock.cutRegion([new stockkit.ring.RingCut(0, 0, 1, 0, 0.001, 0, 0)]);
       forces.afterPass(new stockkit.hobbing.GashPass(0, 0, 0, 0.5, 1),
         new HobbingAxes(46, 0, 0, 0, 0, 0),
@@ -226,18 +230,13 @@ class FlexsplineHobberChecks {
         16);
       check(!FlexsplineHobberLoads.fits(machine,
         cam, forces), "HB10 installed ratings reject heavy measured chip load");
-    } catch (e:Exception) {
-      forces.dispose();
-      forceStock.dispose();
-      throw e;
     }
-    forces.dispose();
-    forceStock.dispose();
     var model = new AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState();
     var parts = new PosedParts();
-    try {
+    {
+      defer parts.close();
       for (x in [machine.travel[0].lower,
         machine.travel[0].upper]) for (y in [-10.0, 10]) for (z in [-10.0, 190]) for (a in [
           -Math.PI / 12,
@@ -262,27 +261,15 @@ class FlexsplineHobberChecks {
           near(v.z, expected.get_rotation(6 + j), 1e-8, "mechanical rotation Z");
         }
         var cutter = parts.posed(machine.hob, state.worldPose("hob"));
-        try {
-          for (id in ["mandrel", "table/platen"]) {
-            var p = machine.components().filter(m -> m.id == id)[0].component;
-            var fixture = parts.posed(p, state.worldPose(id));
-            try {
-              // The integral flange is wider than the sleeve but below the tool.
-              // Check the actual solids rather than a whole-fixture radial AABB.
-              var volume = PosedParts.sharedVolume(cutter, fixture), gap = cutter.distance(fixture);
-              check(volume < 1e-6, 'hob intersects $id at travel corner: $volume mm3');
-              check(gap > 0.05, 'hob clearance from $id at travel corner: $gap mm');
-            } catch (e:Exception) {
-              fixture.close();
-              throw e;
-            }
-            fixture.close();
-          }
-        } catch (e:Exception) {
-          cutter.close();
-          throw e;
+        defer cutter.close();
+        for (id in ["mandrel", "table/platen"]) {
+          var p = machine.components().filter(m -> m.id == id)[0].component;
+          var fixture = parts.posed(p, state.worldPose(id));
+          defer fixture.close();
+          var volume = PosedParts.sharedVolume(cutter, fixture), gap = cutter.distance(fixture);
+          check(volume < 1e-6, 'hob intersects $id at travel corner: $volume mm3');
+          check(gap > 0.05, 'hob clearance from $id at travel corner: $gap mm');
         }
-        cutter.close();
       }
       var joint = model.definition("hobber").joints;
       check(joint.filter(j -> j.id == FlexsplineHobber.C).length == 1, "independent table C joint");
@@ -318,11 +305,7 @@ class FlexsplineHobberChecks {
       check(aDrive.brake != null, "A has a spring-applied static clamp with release feedback");
       check(machine.billOfMaterials().lines().length > 30, "machine BOM contains mechanical and drive hardware");
       check(machine.encode().length > 0, "complete mechanical description serializes");
-    } catch (e:Exception) {
-      parts.close();
-      throw e;
     }
-    parts.close();
     for (s in [
       new GearSpec(1, 40, 10, new Involute(20 * Math.PI / 180)),
       new GearSpec(0.5, 100, 15, new Involute(20 * Math.PI / 180))

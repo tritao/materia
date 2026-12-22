@@ -103,14 +103,9 @@ class Rack extends MachineComponent {
     points.push(new Vector(-b, length));
     points.push(new Vector(bottom, length));
     var sketch = Sketch.polygon(points, Plane.YZ());
-    try {
-      var result = sketch.extrude(faceWidth);
-      sketch.close();
-      return result;
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    var result = sketch.extrude(faceWidth);
+    return result;
   }
 
   private static final recipeTypeCache = new machinekit.cache.Once<ComponentType>();

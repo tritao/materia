@@ -22,45 +22,41 @@ class LevelingFootTests {
   }
   static function equivalent(label:String, spec:LevelingFootSpec, expected:Part):Void {
     var part = LevelingFoot.of(spec), actual = part.geometry();
-    try {
-      check(actual.valid(), label + " valid");
-      check(actual.solidCount() == 1, label + " one connected nominal body");
-      var threads = cadkit.threads.Threads.of(actual);
-      switch spec {
-        case Foot(_, _, thread, _, top, mount, _, _):
-          check(threads.length > 0, label + " source thread reaches CAD");
-          for (t in threads) check(t.attribute.spec.matches(thread) && !t.attribute.spec.internal,
-            label + " external thread matches source");
-          check(part.connector("mount").frame.z == mount && part.connector("top").frame.z == top,
-            label + " mounting datum distinct from stem top");
-        case Screw(thread, _, _):
-          check(threads.length == 1 && threads[0].attribute.spec.matches(thread) && !threads[0].attribute.spec.internal,
-            label + " screw thread identity");
-        case Nut(_, _, thread):
-          check(threads.length == 1 && threads[0].attribute.spec.matches(thread) && threads[0].attribute.spec.internal,
-            label + " internal nut thread identity");
-        case Pad(_, _), Plate(_, _, _, _):
-          check(threads.length == 0, label + " clearance hardware unthreaded");
-      }
-      var missing = expected.subtract(actual), extra = actual.subtract(expected);
-      var difference = missing.volume() + extra.volume();
-      missing.close();
-      extra.close();
-      check(difference < 1e-5, label + " zero symmetric difference: " + difference);
-      var saved = LevelingFootCodec.encode(spec);
-      check(LevelingFootCodec.encode(LevelingFootCodec.decode(saved)) == saved, label + " strict round trip");
-      var assembly = new MachineAssembly();
-      assembly.addComponent("part", part);
-      var copy = MachineAssembly.decode(assembly.encode(), MachineKitComponents.standard());
-      check(copy.components()[0].component.values().token("part") == saved, label + " assembly source preserved");
-      check(part.ratingsBasis == Assumed, label + " no supplier qualification inferred");
-    } catch (error:Exception) {
+    defer {
       actual.close();
       expected.close();
-      throw error;
     }
-    actual.close();
-    expected.close();
+    check(actual.valid(), label + " valid");
+    check(actual.solidCount() == 1, label + " one connected nominal body");
+    var threads = cadkit.threads.Threads.of(actual);
+    switch spec {
+      case Foot(_, _, thread, _, top, mount, _, _):
+        check(threads.length > 0, label + " source thread reaches CAD");
+        for (t in threads) check(t.attribute.spec.matches(thread) && !t.attribute.spec.internal,
+          label + " external thread matches source");
+        check(part.connector("mount").frame.z == mount && part.connector("top").frame.z == top,
+          label + " mounting datum distinct from stem top");
+      case Screw(thread, _, _):
+        check(threads.length == 1 && threads[0].attribute.spec.matches(thread) && !threads[0].attribute.spec.internal,
+          label + " screw thread identity");
+      case Nut(_, _, thread):
+        check(threads.length == 1 && threads[0].attribute.spec.matches(thread) && threads[0].attribute.spec.internal,
+          label + " internal nut thread identity");
+      case Pad(_, _), Plate(_, _, _, _):
+        check(threads.length == 0, label + " clearance hardware unthreaded");
+    }
+    var missing = expected.subtract(actual), extra = actual.subtract(expected);
+    var difference = missing.volume() + extra.volume();
+    missing.close();
+    extra.close();
+    check(difference < 1e-5, label + " zero symmetric difference: " + difference);
+    var saved = LevelingFootCodec.encode(spec);
+    check(LevelingFootCodec.encode(LevelingFootCodec.decode(saved)) == saved, label + " strict round trip");
+    var assembly = new MachineAssembly();
+    assembly.addComponent("part", part);
+    var copy = MachineAssembly.decode(assembly.encode(), MachineKitComponents.standard());
+    check(copy.components()[0].component.values().token("part") == saved, label + " assembly source preserved");
+    check(part.ratingsBasis == Assumed, label + " no supplier qualification inferred");
   }
   static function installedMillFeet():Void {
     var layout = new machinekit.milling.MillFrameLayout({
@@ -97,19 +93,15 @@ class LevelingFootTests {
         Part.cylinderSpan(casting.levelingPadDiameter / 2, -casting.footGroundClearance, padTop, pose.x, pose.y),
         Part.cylinderSpan(casting.levelingThread.majorDiameter / 2, padTop, stemTop, pose.x, pose.y)
       ]);
-      try {
-        var a = actual.subtract(old), b = old.subtract(actual);
-        var difference = a.volume() + b.volume();
-        a.close();
-        b.close();
-        check(difference < 1e-5, "installed foot zero symmetric difference " + row.id);
-      } catch (error:Exception) {
+      defer {
         actual.close();
         old.close();
-        throw error;
       }
-      actual.close();
-      old.close();
+      var a = actual.subtract(old), b = old.subtract(actual);
+      var difference = a.volume() + b.volume();
+      a.close();
+      b.close();
+      check(difference < 1e-5, "installed foot zero symmetric difference " + row.id);
     }
   }
   public static function main():Void {

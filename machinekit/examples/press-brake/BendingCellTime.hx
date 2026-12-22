@@ -116,17 +116,12 @@ class BendingCellTime {
 
   function compile(ops:Array<MotionOp>, ?checkMotion:motionkit.trajectory.ExecutionPlan->Void):Void {
     var program = compiler.compile(new MotionProgram(ops), position, Int64.ofInt(1));
-    try {
-      for (block in program.blocks) for (plan in block.plans) {
-        if (checkMotion != null) checkMotion(plan);
-        seconds += plan.durationSeconds;
-        position = plan.evaluate(plan.durationSeconds).positions;
-      }
-    } catch (failure:Exception) {
-      program.dispose();
-      throw failure;
+    defer program.dispose();
+    for (block in program.blocks) for (plan in block.plans) {
+      if (checkMotion != null) checkMotion(plan);
+      seconds += plan.durationSeconds;
+      position = plan.evaluate(plan.durationSeconds).positions;
     }
-    program.dispose();
   }
 
   static function pose(value:Transform3):Transform3 return value;

@@ -1026,18 +1026,15 @@ class KinematicsTests extends MotionKitTestSupport {
       freeCompiler.compile(new MotionProgram([MotionOp.FollowPath(freeOrientationPath, "task", 0.1, [])]),
       start,
       Int64.ofInt(810));
-    try {
+    {
+      defer freeCompiled.dispose();
       check(freeCompiled.blocks[0].plans.length > 0, "full-free serial path reaches native validated timing");
       var nativePath = freeCompiled.blocks[0].plans[0];
       for (j in 0...start.length) near(nativePath.evaluate(0).positions[j],
         start[j],
         "compiled full-free path preserves the pinned configuration",
         1e-12);
-    } catch (error:Exception) {
-      freeCompiled.dispose();
-      throw error;
     }
-    freeCompiled.dispose();
     var flippedFreeWaypoints = [for (p in request.poses) {
       var rotation = new Quat(p.qx, p.qy, p.qz, p.qw).multiply(Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI));
       new PoseWaypoint(new Transform3(p.x, p.y, p.z, rotation.x, rotation.y, rotation.z, rotation.w), 1e-6,
@@ -1098,14 +1095,11 @@ class KinematicsTests extends MotionKitTestSupport {
       freeCompiler.compile(new MotionProgram([MotionOp.FollowPath(flippedFreePath, "task", 0.1, [])]),
       start,
       Int64.ofInt(820));
-    try {
+    {
+      defer flippedCompiled.dispose();
       check(flippedCompiled.blocks[0].plans.length > 0,
         "antipodal authored free orientation passes final native and task-space checks");
-    } catch (error:Exception) {
-      flippedCompiled.dispose();
-      throw error;
     }
-    flippedCompiled.dispose();
     var bounded = new motionkit.robot.CandidateProblem(fixture.arm, request);
     var unboundedCount = bounded.samples[1].candidates.length;
     bounded.pruneUnreachableBounds();
@@ -2568,24 +2562,19 @@ class KinematicsTests extends MotionKitTestSupport {
       var execution = (worker ? retainedCompiler.forWorker() : retainedCompiler).compile(retainedProgram,
         policyFrom,
         Int64.ofInt(939));
-      try {
-        var selectedPlans = [for (block in execution.blocks) for (plan in block.plans) plan];
-        check(selectedPlans.length == 2, "selected process sections compile into separately stopped paths");
-        for (section in 0...2) {
-          var trajectory = selectedPlans[section];
-          var from = trajectory.evaluate(0), to = trajectory.evaluate(trajectory.durationSeconds);
-          for (j in 0...4) {
-            near(from.positions[j], joinedCurves[section].q[0][j], "execution retains selected section start", 1e-8);
-            near(to.positions[j], joinedCurves[section].q[2][j], "execution retains selected section end", 1e-8);
-            near(from.velocities[j], 0, "retained section starts stopped", 1e-7);
-            near(to.velocities[j], 0, "retained section ends stopped", 1e-7);
-          }
+      defer execution.dispose();
+      var selectedPlans = [for (block in execution.blocks) for (plan in block.plans) plan];
+      check(selectedPlans.length == 2, "selected process sections compile into separately stopped paths");
+      for (section in 0...2) {
+        var trajectory = selectedPlans[section];
+        var from = trajectory.evaluate(0), to = trajectory.evaluate(trajectory.durationSeconds);
+        for (j in 0...4) {
+          near(from.positions[j], joinedCurves[section].q[0][j], "execution retains selected section start", 1e-8);
+          near(to.positions[j], joinedCurves[section].q[2][j], "execution retains selected section end", 1e-8);
+          near(from.velocities[j], 0, "retained section starts stopped", 1e-7);
+          near(to.velocities[j], 0, "retained section ends stopped", 1e-7);
         }
-      } catch (error:Exception) {
-        execution.dispose();
-        throw error;
       }
-      execution.dispose();
     }
     check(reselections[0] == 0, "main and worker execution reuse curves without candidate reselection");
     var farthestSample = [-1];
@@ -2627,7 +2616,8 @@ class KinematicsTests extends MotionKitTestSupport {
         new motionkit.event.PathEvent(0.08, "end-marker", motionkit.event.EventValue.Digital(true))
       ])]);
     var cornerCompiled = cornerCompiler.compile(cornerProgram, policyFrom, Int64.ofInt(940));
-    try {
+    {
+      defer cornerCompiled.dispose();
       check(cornerCompiled.blocks[0].plans.length == 2, "global selection retains two sharp-corner timing stops");
       check(farthestSample[0] == 8, "compiler costs all sections on one global ladder sample index");
       var beforeCorner = cornerCompiled.blocks[0].plans[0], afterCorner = cornerCompiled.blocks[0].plans[1];
@@ -2640,21 +2630,14 @@ class KinematicsTests extends MotionKitTestSupport {
         near(arrival.velocities[j], 0, "global corner stops arriving motion", 1e-7);
         near(departure.velocities[j], 0, "global corner starts departing motion from rest", 1e-7);
       }
-    } catch (error:Exception) {
-      cornerCompiled.dispose();
-      throw error;
     }
-    cornerCompiled.dispose();
     farthestSample[0] = -1;
     var cornerWorkerPlan = cornerCompiler.forWorker().compile(cornerProgram, policyFrom, Int64.ofInt(942));
-    try {
+    {
+      defer cornerWorkerPlan.dispose();
       check(cornerWorkerPlan.blocks[0].plans.length == 2 && farthestSample[0] == 8,
         "worker compiler uses the same whole-route selection and timing stops");
-    } catch (error:Exception) {
-      cornerWorkerPlan.dispose();
-      throw error;
     }
-    cornerWorkerPlan.dispose();
     var mixedCurve = mixedPlanner.plan(mixedPath, mixedRequest);
     check(mixedCurve.q.length == 5, "lazy route and refinement accept mixed air/contact margins");
     throws(() -> airInteriorPlanner.plan(mixedPath, mixedRequest),
@@ -4532,21 +4515,16 @@ class KinematicsTests extends MotionKitTestSupport {
       [])]);
     for (scheduledCompiler in [axisCompiler, axisCompiler.forWorker()]) {
       var compiled = scheduledCompiler.compile(scheduledProgram, q, Int64.ofInt(400));
-      try {
-        var event = compiled.blocks[0].plans[0].events[0];
-        check(event.channel == "timed-dose",
-          "final timing callback reaches the native execution plan and its worker copy");
-        switch event.value {
-          case Analog(seconds):
-            near(Int64.toFloat(event.timeNs) * 1e-9, seconds, "scheduled output uses the actual section clock", 1e-9);
-          case _:
-            throw "Expected timed analog output";
-        }
-      } catch (error:Exception) {
-        compiled.dispose();
-        throw error;
+      defer compiled.dispose();
+      var event = compiled.blocks[0].plans[0].events[0];
+      check(event.channel == "timed-dose",
+        "final timing callback reaches the native execution plan and its worker copy");
+      switch event.value {
+        case Analog(seconds):
+          near(Int64.toFloat(event.timeNs) * 1e-9, seconds, "scheduled output uses the actual section clock", 1e-9);
+        case _:
+          throw "Expected timed analog output";
       }
-      compiled.dispose();
     }
     axisCompiler.pathEventSchedule = null;
     var measured = q.copy();

@@ -42,24 +42,19 @@ class ShellFeature extends Feature {
     var shape = context.shape(source);
     var faces = selection.resolve(shape);
     var solid:Null<Shape> = null;
-    try {
-      // Boolean results commonly wrap their single solid in a compound.
-      if (shape.kind() != CadKit.ShapeKind.Solid) {
-        if (shape.subshapeCount(CadKit.ShapeKind.Solid)
-          != 1) throw new ParametricError("shell requires exactly one solid");
-        solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
-        shape = solid;
-      }
-      var result = EvaluationResult.fromOperation(new Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
-        Model.refs(faces), thickness.value),
-        [context.shape(source)]));
+    defer {
       if (solid != null) solid.close();
       for (face in faces) face.close();
-      return result;
-    } catch (error:Exception) {
-      if (solid != null) solid.close();
-      for (face in faces) face.close();
-      throw error;
     }
+    if (shape.kind() != CadKit.ShapeKind.Solid) {
+      if (shape.subshapeCount(CadKit.ShapeKind.Solid)
+        != 1) throw new ParametricError("shell requires exactly one solid");
+      solid = shape.subshape(CadKit.ShapeKind.Solid, 0);
+      shape = solid;
+    }
+    var result = EvaluationResult.fromOperation(new Operation(CadKit.shellOperationChecked(shape.borrowHandle(),
+      Model.refs(faces), thickness.value),
+      [context.shape(source)]));
+    return result;
   }
 }

@@ -66,36 +66,33 @@ class MillMoldChecks {
       boundaries);
     check(report.converged, "actual mill junction diameter reaches its declared numerical tolerance");
     var owned:Array<cadkit.modeling.Part> = [];
-    try {
-      var local = frame.base.body.geometry();
-      owned.push(local);
-      var source = PosedParts.moved(local, p.document.setup.sourceToMold);
-      owned.push(source);
-      var area = 0.0;
-      for (face in report.faces) {
-        var b = face.region;
-        area += face.axis
-          == SectionAxis.X ? b.depth * b.height : face.axis == SectionAxis.Y ? b.width * b.height : b.width * b.depth;
-      }
-      check(Math.abs(area - source.shape.area()) < 1e-3,
-        "mill exposed rectangles agree with actual foundation BREP area");
-      for (extra in [-1e-5, 0.05]) {
-        var ball = new cadkit.modeling.Part(cadkit.Shape.sphere((extra
-          < 0 ? report.lowerDiameterMm : report.upperDiameterMm) / 2 + extra));
-        owned.push(ball);
-        var placed = ball.translated(new Vector(report.witness.x, report.witness.y, report.witness.z));
-        owned.push(placed);
-        var outside = placed.subtract(source);
-        owned.push(outside);
-        check(extra < 0 ? outside.volume() < 1e-3 : outside.volume() > 1e-3,
-          extra < 0 ? "mill witness sphere lies inside actual foundation CAD"
-          : "enlarged mill witness crosses actual foundation CAD");
-      }
-    } catch (error:Exception) {
+    defer {
       for (part in owned) if (!part.shape.isClosed()) part.close();
-      throw error;
     }
-    for (part in owned) if (!part.shape.isClosed()) part.close();
+    var local = frame.base.body.geometry();
+    owned.push(local);
+    var source = PosedParts.moved(local, p.document.setup.sourceToMold);
+    owned.push(source);
+    var area = 0.0;
+    for (face in report.faces) {
+      var b = face.region;
+      area += face.axis
+        == SectionAxis.X ? b.depth * b.height : face.axis == SectionAxis.Y ? b.width * b.height : b.width * b.depth;
+    }
+    check(Math.abs(area - source.shape.area()) < 1e-3,
+      "mill exposed rectangles agree with actual foundation BREP area");
+    for (extra in [-1e-5, 0.05]) {
+      var ball = new cadkit.modeling.Part(cadkit.Shape.sphere((extra
+        < 0 ? report.lowerDiameterMm : report.upperDiameterMm) / 2 + extra));
+      owned.push(ball);
+      var placed = ball.translated(new Vector(report.witness.x, report.witness.y, report.witness.z));
+      owned.push(placed);
+      var outside = placed.subtract(source);
+      owned.push(outside);
+      check(extra < 0 ? outside.volume() < 1e-3 : outside.volume() > 1e-3,
+        extra < 0 ? "mill witness sphere lies inside actual foundation CAD"
+        : "enlarged mill witness crosses actual foundation CAD");
+    }
   }
 
   /** Real column source on the shared planner, without a kit export. */

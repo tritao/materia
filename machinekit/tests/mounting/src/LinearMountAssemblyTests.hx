@@ -134,7 +134,10 @@ class LinearMountAssemblyTests {
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var selected:Array<Dynamic> = [];
-    try {
+    {
+      defer {
+        for (p in parts) p.close();
+      }
       var receiverBody = placed(member,
         F.identity()),
         rackBody = placed(rack, rackPose),
@@ -272,11 +275,7 @@ class LinearMountAssemblyTests {
           }),
           "  ")).unwrap();
       }
-    } catch (e:Exception) {
-      for (p in parts) p.close();
-      throw e;
     }
-    for (p in parts) p.close();
     println('LinearMountAssemblyTests: $checks assertions passed');
   }
 }

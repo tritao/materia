@@ -23,17 +23,12 @@ class Once<T> {
     var existing = slot;
     if (existing != null) return existing.value;
     lock.acquire();
-    try {
-      var current = slot;
-      if (current == null) {
-        current = {value: make()};
-        slot = current;
-      }
-      lock.release();
-      return current.value;
-    } catch (error:Exception) {
-      lock.release();
-      throw error;
+    defer lock.release();
+    var current = slot;
+    if (current == null) {
+      current = {value: make()};
+      slot = current;
     }
+    return current.value;
   }
 }

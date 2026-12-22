@@ -419,7 +419,11 @@ class FlexsplineHobberBudget {
       stock.setThreads(threads);
       var sweep = new HobbingSweep(machine.hob.design, -24, 24, tolerance), started = std.time.Clock.unixTime();
       var pilotKnots = [for (t in knots) if (t >= 0 && t <= passes[99].end) t];
-      try {
+      {
+        defer {
+          sweep.dispose();
+          stock.dispose();
+        }
         for (pass in passes.slice(0, 100)) sweep.cutPass(stock, motion.axesAt, pass, tolerance / 16, 0.001, pilotKnots);
         println("REFERENCE_BUDGET_PILOT " + materia.project.CanonicalJson.write({
           windows: 100,
@@ -427,13 +431,7 @@ class FlexsplineHobberBudget {
           wallSeconds: std.time.Clock.unixTime() - started,
           scope: "timing only; entry windows; no acceptance or full-run extrapolation"
         }));
-      } catch (e:Exception) {
-        sweep.dispose();
-        stock.dispose();
-        throw e;
       }
-      sweep.dispose();
-      stock.dispose();
       return;
     }
     var span = Math.ceil(machine.hob.parameterNumber("height") / (2 * machine.hob.design.axialPitch)) + 2;

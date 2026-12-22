@@ -69,33 +69,25 @@ class CableHarness {
   /** Independently owned compound with one solid per wire and connector envelope. */
   public function geometry():Part {
     var parts:Array<Part> = [];
-    try {
-      var wires:Array<Dynamic> = plan.wires, ends:Array<Dynamic> = plan.ends;
-      for (wire in wires) {
-        var route:Array<Dynamic> = wire.route;
-        var start = point(route[0]), delta = point(route[route.length - 1]).subtract(start);
-        parts.push(Part.cylinderAlong(wire.diameter_mm / 2, start, delta, delta.length()));
-      }
-      for (end in ends) {
-        var dimensions:Array<Float> = end.dimensions_mm;
-        var exit = point(end.exit_direction), up = point(end.up), right = exit.cross(up);
-        // Local +Y is exit direction; housing extends behind the rear-face datum.
-        var centre = point(end.origin).subtract(exit.scale(dimensions[1] / 2));
-        var blank = Part.box(dimensions[0], dimensions[1], dimensions[2], Center, Center, Center);
-        try {
-          parts.push(blank.placed(new Location(new Plane(centre, right, up))));
-        } catch (error:Exception) {
-          blank.close();
-          throw error;
-        }
-        blank.close();
-      }
-      var result = new Part(Shape.compound([for (part in parts) part.shape]));
+    defer {
       for (part in parts) part.close();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    var wires:Array<Dynamic> = plan.wires, ends:Array<Dynamic> = plan.ends;
+    for (wire in wires) {
+      var route:Array<Dynamic> = wire.route;
+      var start = point(route[0]), delta = point(route[route.length - 1]).subtract(start);
+      parts.push(Part.cylinderAlong(wire.diameter_mm / 2, start, delta, delta.length()));
+    }
+    for (end in ends) {
+      var dimensions:Array<Float> = end.dimensions_mm;
+      var exit = point(end.exit_direction), up = point(end.up), right = exit.cross(up);
+      // Local +Y is exit direction; housing extends behind the rear-face datum.
+      var centre = point(end.origin).subtract(exit.scale(dimensions[1] / 2));
+      var blank = Part.box(dimensions[0], dimensions[1], dimensions[2], Center, Center, Center);
+      defer blank.close();
+      parts.push(blank.placed(new Location(new Plane(centre, right, up))));
+    }
+    var result = new Part(Shape.compound([for (part in parts) part.shape]));
+    return result;
   }
 }

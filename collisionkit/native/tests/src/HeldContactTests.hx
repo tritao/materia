@@ -40,26 +40,22 @@ class HeldContactTests {
       check(sparse.objectRules.length <= 152,
         "Held contact policy must stay proportional to authored/contact pairs, not every hull pair");
       var a = new NativeCollisionWorld(), b = new NativeCollisionWorld();
-      try {
-        var first = sparse.build(a), second = reference.build(b);
-        for (i in inside) for (j in outside) {
-          check(a.pairStatus(first.objects[i], first.objects[j]) == b.pairStatus(second.objects[i], second.objects[j]),
-            "Sparse held rules must revoke authored structural/process exemptions exactly like dense rules");
-          check(sparse.marginBetweenObjects(i, j) == reference.marginBetweenObjects(i, j)
-            && sparse.marginBetweenObjects(i, j, true) == reference.marginBetweenObjects(i, j, true),
-            "Replacing contacts must restore authored air/contact margins, including duplicate contact ids");
-        }
-        var av = a.colliding(0.02), bv = b.colliding(0.02);
-        check(av.length == bv.length, "Sparse and dense held policies must return identical native collision sets");
-        for (i in 0...av.length) check(av[i].a == bv[i].a && av[i].b == bv[i].b,
-          "Sparse/dense native object identities must agree");
+      defer {
         a.dispose();
         b.dispose();
-      } catch (error:Exception) {
-        a.dispose();
-        b.dispose();
-        throw error;
       }
+      var first = sparse.build(a), second = reference.build(b);
+      for (i in inside) for (j in outside) {
+        check(a.pairStatus(first.objects[i], first.objects[j]) == b.pairStatus(second.objects[i], second.objects[j]),
+          "Sparse held rules must revoke authored structural/process exemptions exactly like dense rules");
+        check(sparse.marginBetweenObjects(i, j) == reference.marginBetweenObjects(i, j)
+          && sparse.marginBetweenObjects(i, j, true) == reference.marginBetweenObjects(i, j, true),
+          "Replacing contacts must restore authored air/contact margins, including duplicate contact ids");
+      }
+      var av = a.colliding(0.02), bv = b.colliding(0.02);
+      check(av.length == bv.length, "Sparse and dense held policies must return identical native collision sets");
+      for (i in 0...av.length) check(av[i].a == bv[i].a && av[i].b == bv[i].b,
+        "Sparse/dense native object identities must agree");
     }
     println("Held contact policy: compact compound rules match dense native statuses, collisions and replaced/duplicate contact margins.");
   }

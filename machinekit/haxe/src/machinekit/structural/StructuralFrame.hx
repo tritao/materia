@@ -87,15 +87,12 @@ class StructuralFrame extends MachineComponent {
   /** The seams of every welded joint, found in the members' geometry, in the frame's coordinates. */
   public function seams():WeldmentSeams {
     var parts = new Map<String, Part>();
-    try {
-      for (name in members) parts.set(name, frame.geometry(name));
-      var found = weldment().find(parts);
+    defer {
       for (part in parts) part.close();
-      return found;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (name in members) parts.set(name, frame.geometry(name));
+    var found = weldment().find(parts);
+    return found;
   }
 
   /** Throws for a weld whose seam is not there or a bolted joint whose members do not touch (within `contact` mm). */

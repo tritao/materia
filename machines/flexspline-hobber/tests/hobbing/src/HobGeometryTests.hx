@@ -11,16 +11,11 @@ class HobGeometryTests {
   static function probeVolume(shape:cadkit.modeling.Part, x:Float, y:Float, z:Float):Float {
     var raw = cadkit.modeling.Part.sphere(0.01), probe = raw.translated(new cadkit.modeling.Vector(x, y, z));
     raw.close();
-    try {
-      var common = shape.combine(probe, cadkit.modeling.Mode.Intersect);
-      var volume = common.volume();
-      common.close();
-      probe.close();
-      return volume;
-    } catch (e:Exception) {
-      probe.close();
-      throw e;
-    }
+    defer probe.close();
+    var common = shape.combine(probe, cadkit.modeling.Mode.Intersect);
+    var volume = common.volume();
+    common.close();
+    return volume;
   }
   public static function run():Void {
     var reference = std.process.Environment.arguments().indexOf("reference") >= 0,
@@ -45,100 +40,92 @@ class HobGeometryTests {
     var input = std.process.Environment.variable("HOB_DETAIL_INPUT_STEP");
     var shape = input == null ? hob.geometry(Preview) : new cadkit.modeling.Part(cadkit.Shape.importStep(input)),
       edgeError = 0.0;
-    try {
-      var envelope = hob.geometry(Envelope), volume = shape.volume(), bounds = shape.shape.bounds();
-      check(shape.solidCount() == 1, "detailed hob must be one connected solid");
-      check(volume > 0 && volume < envelope.volume(), "teeth and gashes must remove stock from the blank");
-      envelope.close();
-      check(Math.abs(bounds.get_min().get_z()) < 1e-5
-        && Math.abs(bounds.get_max().get_z() - hob.parameterNumber("height")) < 1e-5,
-        "hob end faces must be clipped at mounting datums");
-      check(probeVolume(shape, 0, 0, hob.parameterNumber("height") / 2) < 1e-10, "actual axial bore is open");
-      if (hob.parameterNumber("keywayWidth") > 0) {
-        check(probeVolume(shape,
-          0,
-          hob.parameterNumber("bore") / 2 + hob.parameterNumber("keywayDepth") / 2,
-          hob.parameterNumber("height") / 2) < 1e-10,
-          "actual keyway clears the key crown");
-        check(probeVolume(shape,
-          hob.parameterNumber("keywayWidth") / 2 + 1,
-          hob.parameterNumber("bore") / 2 + 0.2,
-          hob.parameterNumber("height") / 2) > 4.18e-6,
-          "keyway leaves adjacent hub material");
-      }
-      var land = 2 * Math.PI / design.gashes * hob.parameterNumber("landFraction"),
-        back = design.relievedFaceRegion(0,
-          0,
-          0,
-          land / 2,
-          0),
-        tip = back[0];
-      for (p in back) if (p.x * p.x + p.y * p.y > tip.x * tip.x + tip.y * tip.y) tip = p;
-      check(probeVolume(shape, tip.x, tip.y, tip.z + hob.parameterNumber("height") / 2) < 1e-10,
-        "back of land actually clears the unrelieved cutting surface");
-      if (short) {
-        var edges:Array<cadkit.Shape> = [];
-        for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge))
-          edges.push(shape.shape.subshape(CadKit.ShapeKind.Edge,
-            i));
-        var boundary = cadkit.Shape.compound(edges);
-        for (edge in edges) edge.close();
-        try {
-          for (g in 0...2) {
-            var expected = design.rakeFaceRegion(g);
-            for (sample in 0...8) {
-              var p = expected[(sample * (expected.length - 1) / 8).toInt()];
-              var line = cadkit.modeling.Curve.line(new cadkit.modeling.Vector(p.x, p.y,
-                p.z + hob.parameterNumber("height") / 2),
-                new cadkit.modeling.Vector(p.x, p.y, p.z + hob.parameterNumber("height") / 2 + 1));
-              var vertex = line.shape.subshape(CadKit.ShapeKind.Vertex, 0);
-              line.close();
-              var distance = vertex.distance(boundary);
-              vertex.close();
-              edgeError = Math.max(edgeError, distance);
-              check(distance <= hob.parameterNumber("edgeTolerance") * 1.1 + 1e-6,
-                'CAD edge differs from cutting edge by $distance mm');
-            }
-          }
-        } catch (e:Exception) {
-          boundary.close();
-          throw e;
-        }
-        boundary.close();
-      }
-      var report = {
-        reference: reference,
-        short: short,
-        seconds: std.time.Clock.unixTime() - started,
-        volumeMm3: volume,
-        maxSampledCadEdgeErrorMm: edgeError,
-        assertions: checks,
-        importedStep: input
-      };
-      println("HOB_DETAIL_PASS " + materia.project.CanonicalJson.write(report));
-      _ = std.io.Stdio.stdout().flush();
-      var out = std.process.Environment.variable("HOB_DETAIL_EVIDENCE");
-      if (out != null) {
-        std.fs.Files.writeText(out + "/result.json", materia.project.CanonicalJson.write(report)).unwrap();
-        if (input == null) shape.shape.exportStep(out + "/hob.step");
-        if (std.process.Environment.variable("HOB_DETAIL_EXPORT_MESH") == "1") {
-          println("HOB_DETAIL_MESH_START");
-          _ = std.io.Stdio.stdout().flush();
-          var rendered = machinekit.assembly.AssemblyPreview.part("hob",
-            "Detailed conjugate-rack hob",
-            shape,
-            hob.materialId,
-            0.01);
-          shape = null;
-          std.fs.Files.write(out + "/hob.mtrg",
-            materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();
-        }
-      }
-      println("HOB_DETAIL_COMPLETE seconds=" + (std.time.Clock.unixTime() - started));
-    } catch (e:Exception) {
+    defer {
       if (shape != null) shape.close();
-      throw e;
     }
-    if (shape != null) shape.close();
+    var envelope = hob.geometry(Envelope), volume = shape.volume(), bounds = shape.shape.bounds();
+    check(shape.solidCount() == 1, "detailed hob must be one connected solid");
+    check(volume > 0 && volume < envelope.volume(), "teeth and gashes must remove stock from the blank");
+    envelope.close();
+    check(Math.abs(bounds.get_min().get_z()) < 1e-5
+      && Math.abs(bounds.get_max().get_z() - hob.parameterNumber("height")) < 1e-5,
+      "hob end faces must be clipped at mounting datums");
+    check(probeVolume(shape, 0, 0, hob.parameterNumber("height") / 2) < 1e-10, "actual axial bore is open");
+    if (hob.parameterNumber("keywayWidth") > 0) {
+      check(probeVolume(shape,
+        0,
+        hob.parameterNumber("bore") / 2 + hob.parameterNumber("keywayDepth") / 2,
+        hob.parameterNumber("height") / 2) < 1e-10,
+        "actual keyway clears the key crown");
+      check(probeVolume(shape,
+        hob.parameterNumber("keywayWidth") / 2 + 1,
+        hob.parameterNumber("bore") / 2 + 0.2,
+        hob.parameterNumber("height") / 2) > 4.18e-6,
+        "keyway leaves adjacent hub material");
+    }
+    var land = 2 * Math.PI / design.gashes * hob.parameterNumber("landFraction"),
+      back = design.relievedFaceRegion(0,
+        0,
+        0,
+        land / 2,
+        0),
+      tip = back[0];
+    for (p in back) if (p.x * p.x + p.y * p.y > tip.x * tip.x + tip.y * tip.y) tip = p;
+    check(probeVolume(shape, tip.x, tip.y, tip.z + hob.parameterNumber("height") / 2) < 1e-10,
+      "back of land actually clears the unrelieved cutting surface");
+    if (short) {
+      var edges:Array<cadkit.Shape> = [];
+      for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge))
+        edges.push(shape.shape.subshape(CadKit.ShapeKind.Edge,
+          i));
+      var boundary = cadkit.Shape.compound(edges);
+      for (edge in edges) edge.close();
+      defer boundary.close();
+      for (g in 0...2) {
+        var expected = design.rakeFaceRegion(g);
+        for (sample in 0...8) {
+          var p = expected[(sample * (expected.length - 1) / 8).toInt()];
+          var line = cadkit.modeling.Curve.line(new cadkit.modeling.Vector(p.x, p.y,
+            p.z + hob.parameterNumber("height") / 2),
+            new cadkit.modeling.Vector(p.x, p.y, p.z + hob.parameterNumber("height") / 2 + 1));
+          var vertex = line.shape.subshape(CadKit.ShapeKind.Vertex, 0);
+          line.close();
+          var distance = vertex.distance(boundary);
+          vertex.close();
+          edgeError = Math.max(edgeError, distance);
+          check(distance <= hob.parameterNumber("edgeTolerance") * 1.1 + 1e-6,
+            'CAD edge differs from cutting edge by $distance mm');
+        }
+      }
+    }
+    var report = {
+      reference: reference,
+      short: short,
+      seconds: std.time.Clock.unixTime() - started,
+      volumeMm3: volume,
+      maxSampledCadEdgeErrorMm: edgeError,
+      assertions: checks,
+      importedStep: input
+    };
+    println("HOB_DETAIL_PASS " + materia.project.CanonicalJson.write(report));
+    _ = std.io.Stdio.stdout().flush();
+    var out = std.process.Environment.variable("HOB_DETAIL_EVIDENCE");
+    if (out != null) {
+      std.fs.Files.writeText(out + "/result.json", materia.project.CanonicalJson.write(report)).unwrap();
+      if (input == null) shape.shape.exportStep(out + "/hob.step");
+      if (std.process.Environment.variable("HOB_DETAIL_EXPORT_MESH") == "1") {
+        println("HOB_DETAIL_MESH_START");
+        _ = std.io.Stdio.stdout().flush();
+        var rendered = machinekit.assembly.AssemblyPreview.part("hob",
+          "Detailed conjugate-rack hob",
+          shape,
+          hob.materialId,
+          0.01);
+        shape = null;
+        std.fs.Files.write(out + "/hob.mtrg",
+          materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();
+      }
+    }
+    println("HOB_DETAIL_COMPLETE seconds=" + (std.time.Clock.unixTime() - started));
   }
 }

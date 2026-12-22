@@ -30,15 +30,10 @@ class BendingHandlingReach {
       if (authored != null) hulls = authored.hulls;
       else {
         var part = member.component.geometry();
-        try {
-          var mesh = part.shape.tessellate(0.1);
-          hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
-            mesh.linearDeflection).vertices);
-        } catch (failure:Exception) {
-          part.close();
-          throw failure;
-        }
-        part.close();
+        defer part.close();
+        var mesh = part.shape.tessellate(0.1);
+        hulls.push(cadkit.ConvexHullVertices.enclosingFromMesh(mesh.vertices, mesh.vertexCount, 0.1,
+          mesh.linearDeflection).vertices);
       }
       for (i in 0...hulls.length) result.addFixed(hulls.length == 1 ? member.id : member.id + '/piece-$i', pose,
         collisionkit.CollisionGeometry.Convex([for (value in hulls[i]) value * 0.001]), 1, 0.0,
@@ -71,7 +66,10 @@ class BendingHandlingReach {
     var options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
     var chosen:Null<Array<Float>> = null, distance = Math.POSITIVE_INFINITY;
     var minimumPosition = Math.POSITIVE_INFINITY, correspondingAngle = Math.POSITIVE_INFINITY, converged = 0;
-    try {
+    {
+      defer {
+        if (clearance != null) clearance.dispose();
+      }
       for (seed in starts) {
         var result = arm.solve(target, seed, options);
         if (result.positionError < minimumPosition) {
@@ -111,11 +109,7 @@ class BendingHandlingReach {
           distance = cost;
         }
       }
-    } catch (failure:Exception) {
-      if (clearance != null) clearance.dispose();
-      throw failure;
     }
-    if (clearance != null) clearance.dispose();
     if (chosen == null) {
       if (converged == 0)
         throw new SheetDiagnosis("press.handling-reach",

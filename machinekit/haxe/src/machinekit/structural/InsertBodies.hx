@@ -39,7 +39,10 @@ class InsertBodies {
     var span = tail.length;
     var sections:Array<Curve> = [];
     var formed:Part;
-    try {
+    {
+      defer {
+        for (section in sections) section.close();
+      }
       for (s in [
         [0.0, wide, thin, 0.0],
         [span * 0.25, wide, thin, tail.wave],
@@ -53,11 +56,7 @@ class InsertBodies {
         }], true));
       }
       formed = Part.loft(sections, true);
-    } catch (error:Exception) {
-      for (section in sections) section.close();
-      throw error;
     }
-    for (section in sections) section.close();
     return Solids.building([formed], owned -> {
       owned.push(Part.cylinderSpan(radius, span, height));
       return Solids.union(owned);

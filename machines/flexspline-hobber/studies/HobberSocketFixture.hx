@@ -89,7 +89,11 @@ class HobberSocketFixture {
     var retainedScrewVolume = 0.0;
     var castingRow = parts.filter(row -> row.id == "cured-casting")[0];
     var castShape = cache.posed(castingRow.component, poses.get(castingRow.id));
-    try {
+    {
+      defer {
+        castShape.close();
+        cache.close();
+      }
       for (i in 0...parts.length) for (j in i + 1...parts.length) {
         var a = parts[i], b = parts[j];
         if (threadPair(plan, a.id, b.id)) continue; // Declared thread engagement, released before translation.
@@ -100,14 +104,12 @@ class HobberSocketFixture {
           second = cache.posed(b.component, poses.get(b.id));
         first.shape.setThreadedFaces([]);
         second.shape.setThreadedFaces([]);
-        try check(SweptRemoval.intersectionVolume(first,
-          second) < 0.001, 'Initial overlap ${a.id}/${b.id}') catch (error:Exception) {
+        defer {
           first.close();
           second.close();
-          throw error;
         }
-        first.close();
-        second.close();
+        check(SweptRemoval.intersectionVolume(first,
+          second) < 0.001, 'Initial overlap ${a.id}/${b.id}');
       }
       var excludedVolume = 0.0;
       for (site in plan.sites) {
@@ -125,15 +127,12 @@ class HobberSocketFixture {
         var exterior = InsertBodies.part(source.body);
         var at = PosedParts.moved(exterior, F.compose(plan.document.setup.sourceToMold, source.pose));
         exterior.close();
-        try {
+        {
+          defer at.close();
           check(SweptRemoval.intersectionVolume(castShape, at) < 0.001,
             "Casting excludes the full exterior and protected blind bore");
           excludedVolume += at.volume();
-        } catch (error:Exception) {
-          at.close();
-          throw error;
         }
-        at.close();
         var screw:machinekit.standard.SocketHeadCapScrew = cast parts.filter(row -> row.id
           == site.id)[0].component;
         var t = plan.document.recipe.panel.measuredThickness;
@@ -142,25 +141,17 @@ class HobberSocketFixture {
           cavity.z - 2 * t - 45,
           cavity.z - t - site.washerThickness - screw.spec.headHeight - 0.1);
         var driver:Part;
-        try driver = PosedParts.moved(key, F.translation(site.entry.x, site.entry.y, 0)) catch (error:Exception) {
-          key.close();
-          throw error;
+        {
+          defer key.close();
+          driver = PosedParts.moved(key, F.translation(site.entry.x, site.entry.y, 0));
         }
-        key.close();
-        try for (id in [plan.assembly.members[0].panel.id, plan.assembly.members[1].panel.id, "cured-casting"])
-          {
+        defer driver.close();
+        for (id in [plan.assembly.members[0].panel.id, plan.assembly.members[1].panel.id, "cured-casting"]) {
           var row = parts.filter(row -> row.id == id)[0], body = cache.posed(row.component, poses.get(id));
-          try check(SweptRemoval.intersectionVolume(driver,
-            body) < 0.001, "Driver approach blocked by " + id) catch (error:Exception) {
-            body.close();
-            throw error;
-          }
-          body.close();
-        } catch (error:Exception) {
-          driver.close();
-          throw error;
+          defer body.close();
+          check(SweptRemoval.intersectionVolume(driver,
+            body) < 0.001, "Driver approach blocked by " + id);
         }
-        driver.close();
       }
       check(Math.abs(castShape.volume() + excludedVolume - cavity.width * cavity.depth * cavity.height) < 0.01,
         "Exact source exterior subtraction leaves no rectangular pocket around a crimped tail");
@@ -170,35 +161,27 @@ class HobberSocketFixture {
           new Vector(0, 0, -removal.removal.travelMm));
       plate.close();
       var heldVolume = 0.0;
-      try for (site in plan.sites) {
-        var screw = parts.filter(part -> part.id == site.id)[0],
-          held = cache.posed(screw.component,
-            poses.get(screw.id));
-        held.shape.setThreadedFaces([]);
-        try heldVolume += SweptRemoval.intersectionVolume(sweep, held) catch (error:Exception) {
-          held.close();
-          throw error;
+      {
+        defer sweep.close();
+        for (site in plan.sites) {
+          var screw = parts.filter(part -> part.id == site.id)[0],
+            held = cache.posed(screw.component,
+              poses.get(screw.id));
+          held.shape.setThreadedFaces([]);
+          {
+            defer held.close();
+            heldVolume += SweptRemoval.intersectionVolume(sweep, held);
+          }
+          check(removal.releaseBeforeTranslation.indexOf(site.id) >= 0,
+            "Source fixing screw must be released before withdrawal");
         }
-        held.close();
-        check(removal.releaseBeforeTranslation.indexOf(site.id) >= 0,
-          "Source fixing screw must be released before withdrawal");
-      } catch (error:Exception) {
-        sweep.close();
-        throw error;
       }
-      sweep.close();
       retainedScrewVolume = heldVolume;
       check(heldVolume > 1, "Negative control: retained positioning screw heads block plate withdrawal");
       for (id in ["south-wall", "north-wall", "west-wall", "east-wall"])
         check(removal.removal.removalOrder.indexOf(id) >= 0,
           "Wall withdrawal belongs to the exact graph");
-    } catch (error:Exception) {
-      castShape.close();
-      cache.close();
-      throw error;
     }
-    castShape.close();
-    cache.close();
     var reusable = new Bom(), permanent = new Bom();
     for (row in parts) {
       if (plan.document.input.inserts.filter(insert -> row.id

@@ -93,66 +93,61 @@ class HB4BoundaryProbe {
     var stock = RingStock.annulus(grid), sweep = new HobbingSweep(hob, -28, 28, 0.00005), initial = stock.snapshot();
     stock.setThreads(4);
     var results:Array<JsonValue> = [], previous:Null<RingInterval> = null, began = std.time.Clock.unixTime();
-    try {
-      for (level in 0...6) {
-        stock.restore(initial);
-        var poses = 0, step = 0.00005 / (4 * Math.pow(4, level)), started = std.time.Clock.unixTime();
-        for (pass in passes) poses += sweep.cutPass(stock, motion.axesAt, pass, step, 0.001);
-        var interval:Null<RingInterval> = null;
-        for (candidate in stock.circle(0,
-          0)) if (candidate.lo <= input.targetAngle && candidate.hi >= input.targetAngle) {
-          interval = candidate;
-          break;
-        }
-        if (interval == null) throw "target tooth interval missing";
-        // Require exact endpoints and source provenance at both completed full-stroke levels.
-        if (level < input.expected.length) {
-          var expected = input.expected[level];
-          if (interval.lo != expected.lo
-            || interval.hi != expected.hi || interval.loPass != expected.loPass || interval.hiPass
-            != expected.hiPass) throw 'localized window does not reproduce full stroke at level $level';
-        }
-        var row = Object(JsonObject.of([
-          new JsonField("level", Integer(Int64.ofInt(level))),
-          new JsonField("passes", Integer(Int64.ofInt(passes.length))),
-          new JsonField("poses", Integer(Int64.ofInt(poses))),
-          new JsonField("pathToleranceMm", Number(step)),
-          new JsonField("seconds", Number(std.time.Clock.unixTime() - started)),
-          new JsonField("interval", intervalJson(interval)),
-          new JsonField("maximumEndpointShiftMm",
-            previous == null ? Null : Number(Math.max(Math.abs(interval.lo - previous.lo),
-            Math.abs(interval.hi - previous.hi)) * input.radius)),
-          new JsonField("sumEndpointShiftsMm",
-            previous == null ? Null : Number((Math.abs(interval.lo - previous.lo)
-            + Math.abs(interval.hi - previous.hi)) * input.radius)),
-          new JsonField("fullStrokeEndpointValidated", Bool(level < input.expected.length))
-        ]));
-        results.push(row);
-        std.fs.Files.writeText(output + "/levels.json", Json.print(List(results))).unwrap();
-        println("HB4_BOUNDARY " + Json.print(row));
-        _ = std.io.Stdio.stdout().flush();
-        previous = interval;
-      }
-      std.fs.Files.writeText(output + "/result.json",
-        Json.print(Object(JsonObject.of([
-          new JsonField("levels", List(results)),
-          new JsonField("seconds", Number(std.time.Clock.unixTime() - began)),
-          new JsonField("radius", Number(input.radius)),
-          new JsonField("z", Number(input.z)),
-          new JsonField("threads", Integer(Int64.ofInt(4))),
-          new JsonField("sweepToleranceMm", Number(0.00005)),
-          new JsonField("source", Text(input.source)),
-          new JsonField("scope",
-            Text("one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"))
-        ])))).unwrap();
-    } catch (error:Exception) {
+    defer {
       initial.dispose();
       stock.dispose();
       sweep.dispose();
-      throw error;
     }
-    initial.dispose();
-    stock.dispose();
-    sweep.dispose();
+    for (level in 0...6) {
+      stock.restore(initial);
+      var poses = 0, step = 0.00005 / (4 * Math.pow(4, level)), started = std.time.Clock.unixTime();
+      for (pass in passes) poses += sweep.cutPass(stock, motion.axesAt, pass, step, 0.001);
+      var interval:Null<RingInterval> = null;
+      for (candidate in stock.circle(0,
+        0)) if (candidate.lo <= input.targetAngle && candidate.hi >= input.targetAngle) {
+        interval = candidate;
+        break;
+      }
+      if (interval == null) throw "target tooth interval missing";
+      // Require exact endpoints and source provenance at both completed full-stroke levels.
+      if (level < input.expected.length) {
+        var expected = input.expected[level];
+        if (interval.lo != expected.lo
+          || interval.hi != expected.hi || interval.loPass != expected.loPass || interval.hiPass
+          != expected.hiPass) throw 'localized window does not reproduce full stroke at level $level';
+      }
+      var row = Object(JsonObject.of([
+        new JsonField("level", Integer(Int64.ofInt(level))),
+        new JsonField("passes", Integer(Int64.ofInt(passes.length))),
+        new JsonField("poses", Integer(Int64.ofInt(poses))),
+        new JsonField("pathToleranceMm", Number(step)),
+        new JsonField("seconds", Number(std.time.Clock.unixTime() - started)),
+        new JsonField("interval", intervalJson(interval)),
+        new JsonField("maximumEndpointShiftMm",
+          previous == null ? Null : Number(Math.max(Math.abs(interval.lo - previous.lo),
+          Math.abs(interval.hi - previous.hi)) * input.radius)),
+        new JsonField("sumEndpointShiftsMm",
+          previous == null ? Null : Number((Math.abs(interval.lo - previous.lo)
+          + Math.abs(interval.hi - previous.hi)) * input.radius)),
+        new JsonField("fullStrokeEndpointValidated", Bool(level < input.expected.length))
+      ]));
+      results.push(row);
+      std.fs.Files.writeText(output + "/levels.json", Json.print(List(results))).unwrap();
+      println("HB4_BOUNDARY " + Json.print(row));
+      _ = std.io.Stdio.stdout().flush();
+      previous = interval;
+    }
+    std.fs.Files.writeText(output + "/result.json",
+      Json.print(Object(JsonObject.of([
+        new JsonField("levels", List(results)),
+        new JsonField("seconds", Number(std.time.Clock.unixTime() - began)),
+        new JsonField("radius", Number(input.radius)),
+        new JsonField("z", Number(input.z)),
+        new JsonField("threads", Integer(Int64.ofInt(4))),
+        new JsonField("sweepToleranceMm", Number(0.00005)),
+        new JsonField("source", Text(input.source)),
+        new JsonField("scope",
+          Text("one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"))
+      ])))).unwrap();
   }
 }

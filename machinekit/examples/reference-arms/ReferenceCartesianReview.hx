@@ -66,7 +66,8 @@ class ReferenceCartesianReview {
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, initial, id, 0.0005);
     var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
     var violations:Array<{sample:Int, a:String, b:String, distance:Float, required:Float}> = [];
-    try {
+    {
+      defer clearance.world.dispose();
       for (i in 0...samples.length) {
         var violation = clearance.violation(samples[i]);
         if (violation != null) violations.push({
@@ -77,11 +78,7 @@ class ReferenceCartesianReview {
           required: violation.required
         });
       }
-    } catch (error:Exception) {
-      clearance.world.dispose();
-      throw error;
     }
-    clearance.world.dispose();
     var report = {
       model: id,
       task: "common 20 mm line, fixed downward TCP orientation",

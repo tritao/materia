@@ -33,13 +33,8 @@ class BuildSketch {
   }
 
   private function temporary(sketch:Sketch, mode:Mode):Void {
-    try {
-      add(sketch, mode);
-      sketch.close();
-    } catch (error:Exception) {
-      sketch.close();
-      throw error;
-    }
+    defer sketch.close();
+    add(sketch, mode);
   }
 
   public function rectangle(width:Float, height:Float, mode:Mode = Add):Void {
@@ -80,14 +75,9 @@ class BuildSketch {
 
   public static function build(callback:BuildSketch->Void, ?plane:Plane):Sketch {
     var builder = new BuildSketch(plane);
-    try {
-      callback(builder);
-      var result = builder.finish();
-      builder.close();
-      return result;
-    } catch (error:Exception) {
-      builder.close();
-      throw error;
-    }
+    defer builder.close();
+    callback(builder);
+    var result = builder.finish();
+    return result;
   }
 }

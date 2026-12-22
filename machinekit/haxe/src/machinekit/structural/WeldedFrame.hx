@@ -78,15 +78,12 @@ class WeldedFrame extends MachineComponent {
   /** The seams of every declared weld, found in the members' geometry, in the frame's coordinates. */
   public function seams():WeldmentSeams {
     var parts = new Map<String, Part>();
-    try {
-      for (name in members) parts.set(name, frame.geometry(name));
-      var found = weldment().find(parts);
+    defer {
       for (part in parts) part.close();
-      return found;
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
+    for (name in members) parts.set(name, frame.geometry(name));
+    var found = weldment().find(parts);
+    return found;
   }
 
   /** The box of member `name`, in the frame's coordinates: the part of the frame something is bolted to. */

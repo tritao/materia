@@ -44,38 +44,25 @@ class SweptRemoval {
         var pose = F.fromRotationMatrix(origin.x, origin.y, origin.z, [u.x, d.x, w.x, u.y, d.y, w.y, u.z, d.z, w.z]);
         var box = Part.box(length, 2 * length, 2 * length);
         var local:Part;
-        try local = box.translated(new Vector(sign * length / 2, 0, -length)) catch (e:Exception) {
-          box.close();
-          throw e;
+        {
+          defer box.close();
+          local = box.translated(new Vector(sign * length / 2, 0, -length));
         }
-        box.close();
         var clip:Part;
-        try clip = PosedParts.moved(local, pose) catch (e:Exception) {
-          local.close();
-          throw e;
+        {
+          defer local.close();
+          clip = PosedParts.moved(local, pose);
         }
-        local.close();
         var half:Shape;
-        try half = face.common(clip.shape) catch (e:Exception) {
-          clip.close();
-          throw e;
+        {
+          defer clip.close();
+          half = face.common(clip.shape);
         }
-        clip.close();
-        try {
-          for (j in 0...half.subshapeCount(CadKit.ShapeKind.Face)) {
-            var sub = half.subshape(CadKit.ShapeKind.Face, j);
-            try {
-              prism(sub, delta, pieces);
-              sub.close();
-            } catch (e:Exception) {
-              sub.close();
-              throw e;
-            }
-          }
-          half.close();
-        } catch (e:Exception) {
-          half.close();
-          throw e;
+        defer half.close();
+        for (j in 0...half.subshapeCount(CadKit.ShapeKind.Face)) {
+          var sub = half.subshape(CadKit.ShapeKind.Face, j);
+          defer sub.close();
+          prism(sub, delta, pieces);
         }
       }
     }
@@ -131,14 +118,9 @@ class SweptRemoval {
 
   public static function intersectionVolume(a:Part, b:Part):Float {
     var common = a.intersect(b);
-    try {
-      var volume = common.volume();
-      common.close();
-      return volume;
-    } catch (e:Exception) {
-      common.close();
-      throw e;
-    }
+    defer common.close();
+    var volume = common.volume();
+    return volume;
   }
 
   /** Full-set diagonal clears every possible projected bound along a unit direction. */
@@ -199,32 +181,25 @@ class SweptRemoval {
       try swept = boundarySweep(a.part,
         delta, false) catch (error:Exception) throw 'Removal sweep ${a.id}: ' + '$error';
       var outer:Null<Part> = null;
-      try {
-        if (!swept.complete) {
-          var size = outerHi.subtract(outerLo);
-          var box = Part.box(size.x, size.y, size.z);
-          try outer = box.translated(new Vector((outerLo.x + outerHi.x) / 2,
-            (outerLo.y + outerHi.y) / 2, outerLo.z)) catch (e:Exception) {
-              box.close();
-              throw e;
-            }
-          box.close();
-        }
-        for (b in candidates) {
-          // The partial sweep is a subset; the enclosing box is a superset.
-          // Either bound can prove the predicate. An unresolved pair stays unsupported.
-          if (outer != null && intersectionVolume(outer, b.part) <= contactVolumeToleranceMm3) continue;
-          var volume = intersectionVolume(swept.part, b.part);
-          if (volume > contactVolumeToleranceMm3) blocking.push({movingId: a.id, blockerId: b.id});
-          else if (!swept.complete)
-            throw 'Unsupported removal relation ${a.id}/${b.id}: unsupported boundary surface prevents certification';
-        }
+      defer {
         swept.part.close();
         if (outer != null) outer.close();
-      } catch (e:Exception) {
-        swept.part.close();
-        if (outer != null) outer.close();
-        throw e;
+      }
+      if (!swept.complete) {
+        var size = outerHi.subtract(outerLo);
+        var box = Part.box(size.x, size.y, size.z);
+        defer box.close();
+        outer = box.translated(new Vector((outerLo.x + outerHi.x) / 2,
+          (outerLo.y + outerHi.y) / 2, outerLo.z));
+      }
+      for (b in candidates) {
+        // The partial sweep is a subset; the enclosing box is a superset.
+        // Either bound can prove the predicate. An unresolved pair stays unsupported.
+        if (outer != null && intersectionVolume(outer, b.part) <= contactVolumeToleranceMm3) continue;
+        var volume = intersectionVolume(swept.part, b.part);
+        if (volume > contactVolumeToleranceMm3) blocking.push({movingId: a.id, blockerId: b.id});
+        else if (!swept.complete)
+          throw 'Unsupported removal relation ${a.id}/${b.id}: unsupported boundary surface prevents certification';
       }
     }
     blocking.sort((a, b) -> {

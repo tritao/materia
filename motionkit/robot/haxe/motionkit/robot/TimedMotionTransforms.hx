@@ -78,12 +78,9 @@ class TimedMotionTransforms {
       if (settings.mergeSeconds > 0.0) {
         var runs = settings.mergeRuns(pending.trajectory, 1.0);
         if (projection == null) merged = runs;
-        else try {
+        else {
+          defer runs.dispose();
           merged = projection.trajectory(runs);
-          runs.dispose();
-        } catch (error:Exception) {
-          runs.dispose();
-          throw error;
         }
       }
       mark("segmentMerge");
@@ -137,15 +134,14 @@ class TimedMotionTransforms {
         }
         mark("preShapeMerge");
         var cut:Trajectory;
-        try {
+        {
+          defer {
+            if (coarse != null) coarse.dispose();
+          }
           cut = (coarse != null ? coarse
             : (projected == null ? pending.trajectory : projected)).shape([for (joint in impulses) joint.delays],
             [for (joint in impulses) joint.amplitudes]);
-        } catch (error:Exception) {
-          if (coarse != null) coarse.dispose();
-          throw error;
         }
-        if (coarse != null) coarse.dispose();
         mark("shapeConvolution");
         if (projection != null) {
           shaped = project(cut);

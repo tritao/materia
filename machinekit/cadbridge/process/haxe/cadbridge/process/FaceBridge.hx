@@ -105,20 +105,15 @@ class FaceBridge {
     var ends:Array<Vec3> = [];
     for (i in 0...edgeCount) {
       var edgeShape = wireShape.subshape(CadKit.ShapeKind.Edge, i);
-      try {
-        if (edgeShape.subshapeCount(CadKit.ShapeKind.Vertex)
-          != 2) throw "Face bridge requires two endpoints for every wire edge";
-        var startShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 0);
-        var endShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 1);
-        starts.push(toVec3(startShape.position(), scale));
-        ends.push(toVec3(endShape.position(), scale));
-        startShape.close();
-        endShape.close();
-      } catch (error:Exception) {
-        edgeShape.close();
-        throw error;
-      }
-      edgeShape.close();
+      defer edgeShape.close();
+      if (edgeShape.subshapeCount(CadKit.ShapeKind.Vertex)
+        != 2) throw "Face bridge requires two endpoints for every wire edge";
+      var startShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 0);
+      var endShape = edgeShape.subshape(CadKit.ShapeKind.Vertex, 1);
+      starts.push(toVec3(startShape.position(), scale));
+      ends.push(toVec3(endShape.position(), scale));
+      startShape.close();
+      endShape.close();
     }
 
     var tolerance = 1e-7 * Math.max(1.0, scale);

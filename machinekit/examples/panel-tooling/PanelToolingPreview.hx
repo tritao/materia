@@ -46,11 +46,8 @@ class PanelToolingPreview {
     std.fs.Files.writeText(dir + "/" + p.id + ".dxf", Dxf.write(drawing)).unwrap();
     std.fs.Files.writeText(dir + "/" + p.id + ".panel.json", PanelCodec.encode(p)).unwrap();
     var shape = ToolingPanel.fromPlan(p).geometry();
-    try shape.shape.exportStep(dir + "/" + p.id + ".step") catch (e:Exception) {
-      shape.close();
-      throw e;
-    }
-    shape.close();
+    defer shape.close();
+    shape.shape.exportStep(dir + "/" + p.id + ".step");
   }
   static function hardware(a:MachineAssembly,
       root:String,
@@ -142,15 +139,12 @@ class PanelToolingPreview {
         var worldDriver = PosedParts.moved(driver, base), worldWrench = PosedParts.moved(wrench, base);
         driver.close();
         wrench.close();
-        try PanelKit.checkToolAccess(plan,
-          [{id: "bolt-driver", clearance: worldDriver}, {id: "nut-wrench", clearance: worldWrench}]) catch (e:Exception)
-          {
+        defer {
           worldDriver.close();
           worldWrench.close();
-          throw e;
         }
-        worldDriver.close();
-        worldWrench.close();
+        PanelKit.checkToolAccess(plan,
+          [{id: "bolt-driver", clearance: worldDriver}, {id: "nut-wrench", clearance: worldWrench}]);
       }
       assembled.include(pair.joint.id, kit);
       writePanel(dir, pair.fixed);

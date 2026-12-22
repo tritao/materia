@@ -74,12 +74,9 @@ class Threads {
     var aligned = new Location(new Plane(origin,
       Vector.fromNative(axis.get_reference()), direction)).inverse().apply(face);
     var bounds:CadKit.Bounds;
-    try {
+    {
+      defer aligned.close();
       bounds = aligned.bounds();
-      aligned.close();
-    } catch (error:Exception) {
-      aligned.close();
-      throw error;
     }
     var minimum = bounds.get_min().get_z(), maximum = bounds.get_max().get_z();
     if (!Math.isFinite(minimum) || maximum <= minimum) throw "Thread face has no axial extent";
@@ -121,20 +118,15 @@ class Threads {
     var pieces:Array<{name:String, origin:Vector, direction:Vector, minimum:Float, maximum:Float}> = [];
     for (index in indices) {
       var face = shape.subshape(CadKit.ShapeKind.Face, index);
-      try {
-        var axis = face.faceAxis(), span = extent(face);
-        pieces.push({
-          name: indices.length == 1 ? name : shape.elementName(CadKit.ShapeKind.Face, index),
-          origin: Vector.fromNative(axis.get_origin()),
-          direction: Vector.fromNative(axis.get_direction()),
-          minimum: span.minimum,
-          maximum: span.maximum
-        });
-        face.close();
-      } catch (error:Exception) {
-        face.close();
-        throw error;
-      }
+      defer face.close();
+      var axis = face.faceAxis(), span = extent(face);
+      pieces.push({
+        name: indices.length == 1 ? name : shape.elementName(CadKit.ShapeKind.Face, index),
+        origin: Vector.fromNative(axis.get_origin()),
+        direction: Vector.fromNative(axis.get_direction()),
+        minimum: span.minimum,
+        maximum: span.maximum
+      });
     }
     // The whole face's span along the first piece's axis; every piece must lie on that axis.
     var axis = pieces[0], low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
@@ -171,14 +163,9 @@ class Threads {
     var base = Part.cylinderSpan(tapDrill / 2, -depth, 0);
     var named = base.named("bore");
     base.close();
-    try {
-      var result = new Part(attach(named.shape, "bore:cyl.side", spec, AxisMaximum, depth));
-      named.close();
-      return result;
-    } catch (error:Exception) {
-      named.close();
-      throw error;
-    }
+    defer named.close();
+    var result = new Part(attach(named.shape, "bore:cyl.side", spec, AxisMaximum, depth));
+    return result;
   }
 
   /** Portable display data is derived on every mesh rebuild, alongside its face ranges. */

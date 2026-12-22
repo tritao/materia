@@ -57,12 +57,8 @@ class BendingSupportPlacement {
       ?lift:Vec3, ?supportContact:String):Void {
     var clearance = new BendingReachClearance(arm, reference, Transform3.identity(), [], [], fixtures, supportContact);
     var velocity = motionkit.robot.PlanningLimits.ofGroup(arm, null, BendingCellMotion.ARM_ACCELERATION).velocity;
-    try timing.handling(target, hold, axis, lift, plan -> clearance.checkMotion(plan, velocity))
-    catch (failure:Exception) {
-      clearance.dispose();
-      throw failure;
-    }
-    clearance.dispose();
+    defer clearance.dispose();
+    timing.handling(target, hold, axis, lift, plan -> clearance.checkMotion(plan, velocity));
   }
 
   public function rejection(evaluation:SheetEvaluation, held:SheetGrip, next:SheetGrip):Null<String> {
@@ -115,11 +111,10 @@ class BendingSupportPlacement {
           var ready = cell.arm.ready();
           var clearance = new BendingReachClearance(arm, ready, cell.baseFromPress, [], fixedStock, fixtures);
           var violation:Null<String>;
-          try violation = clearance.violation(ready) catch (failure:Exception) {
-            clearance.dispose();
-            throw failure;
+          {
+            defer clearance.dispose();
+            violation = clearance.violation(ready);
           }
-          clearance.dispose();
           if (violation != null) throw "Regrip ready waypoint is obstructed: " + violation;
           nextAbove = BendingHandlingReach.solveFixed(arm, ready,
             Transform3.from(pickup.translation().add(axis.scale(BendingMission.APPROACH_METRES)), pickup.rotation()),
@@ -177,11 +172,10 @@ class BendingSupportPlacement {
     }
     var solid = new cadkit.modeling.Part(cadkit.sheetmetal.SheetSolid.build(sheet, material));
     var centre:Vector;
-    try centre = solid.massProperties().centerOfMass catch (failure:Exception) {
-      solid.close();
-      throw failure;
+    {
+      defer solid.close();
+      centre = solid.massProperties().centerOfMass;
     }
-    solid.close();
     var original = [for (body in PressCollisionGeometry.placed(sheet, evaluation, new Location(Plane.XY()),
       BendingCell.SHEET_ERROR_MM)) for (piece in body.pieces()) piece];
     var result:Array<SupportCandidate> = [];

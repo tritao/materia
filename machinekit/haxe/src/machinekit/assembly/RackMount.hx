@@ -69,17 +69,13 @@ class RackMount {
         var pa = link.first == "$rack" ? pose : builder.zeroPose(link.first);
         var pb = link.second == "$rack" ? pose : builder.zeroPose(link.second);
         var first = cache.posed(a, pa), second = cache.posed(b, pb);
-        try {
-          var gap = first.distance(second);
-          if (!Math.isFinite(gap) || gap < 0 || gap > AssemblyIntegrity.CONTACT_TOLERANCE)
-            throw 'Missing rack support contact ${link.first} -> ${link.second}: $gap mm';
+        defer {
           first.close();
           second.close();
-        } catch (e:Exception) {
-          first.close();
-          second.close();
-          throw e;
         }
+        var gap = first.distance(second);
+        if (!Math.isFinite(gap) || gap < 0 || gap > AssemblyIntegrity.CONTACT_TOLERANCE)
+          throw 'Missing rack support contact ${link.first} -> ${link.second}: $gap mm';
       }
     });
   }

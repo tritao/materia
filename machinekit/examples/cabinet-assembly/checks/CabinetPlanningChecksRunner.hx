@@ -16,19 +16,14 @@ class CabinetPlanningChecksRunner {
         radius:Float,
         shift:Float):Void {
       var world = new NativeCollisionWorld();
-      try {
-        for (hull in pieces) world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
-        var body = world.addBody(0);
-        world.add(body, Transform3.identity(), Sphere(radius * 0.001));
-        world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, z * 0.001));
-        if (world.colliding(0).length != 0) throw "Gauge must pass through the authored cabinet bore/cavity";
-        world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
-        if (world.colliding(0).length == 0) throw "Gauge moved into cabinet material must collide";
-        world.dispose();
-      } catch (error:Exception) {
-        world.dispose();
-        throw error;
-      }
+      defer world.dispose();
+      for (hull in pieces) world.add(-1, Transform3.identity(), Convex([for (value in hull) value * 0.001]));
+      var body = world.addBody(0);
+      world.add(body, Transform3.identity(), Sphere(radius * 0.001));
+      world.setBodyPose(body, Transform3.fromTranslation(x * 0.001, y * 0.001, z * 0.001));
+      if (world.colliding(0).length != 0) throw "Gauge must pass through the authored cabinet bore/cavity";
+      world.setBodyPose(body, Transform3.fromTranslation((x + shift) * 0.001, y * 0.001, z * 0.001));
+      if (world.colliding(0).length == 0) throw "Gauge moved into cabinet material must collide";
     }
     var product = new CabinetProduct();
     var module = CollisionHullFacet.of(product.member("controller").component);

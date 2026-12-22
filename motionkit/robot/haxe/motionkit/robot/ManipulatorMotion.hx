@@ -552,17 +552,12 @@ class ManipulatorMotion {
       return null;
     }
     var context:PathExecutionContext = cast owned;
-    try {
-      var distance = context.distanceOffset
-        + context.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(Math.min(source.durationSeconds,
-        elapsed)));
-      var result = new ManipulatorProgress(completedBlockCount, context.opIndex, distance, source.guarantees());
-      context.dispose();
-      return result;
-    } catch (error:Exception) {
-      context.dispose();
-      throw error;
-    }
+    defer context.dispose();
+    var distance = context.distanceOffset
+      + context.distanceAt(motionkit.trajectory.Trajectory.nanoseconds(Math.min(source.durationSeconds,
+      elapsed)));
+    var result = new ManipulatorProgress(completedBlockCount, context.opIndex, distance, source.guarantees());
+    return result;
   }
 
   public function progress():ManipulatorProgress {

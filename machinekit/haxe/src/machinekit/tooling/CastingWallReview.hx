@@ -64,27 +64,22 @@ class CastingWallReview {
   }
   public static function fromPlan(plan:CastingMoldPlan, limits:CastabilityLimits):AggregateReport {
     var scope = new Scope();
-    try {
-      var source = scope.own(CastingMoldCad.source(plan));
-      var obstacles = sourceObstacles(plan, scope);
-      var bodyParts =
-        [for (prism in plan.document.input.envelope) scope.own(machinekit.structural.CastingCavityCad.prism(prism))];
-      var bodyLocal = scope.own(Part.fuseAll(bodyParts));
-      var body = scope.own(machinekit.assembly.PosedParts.moved(bodyLocal, plan.document.setup.sourceToMold));
-      var coverage:Array<materia.tooling.ToolingValidation> = [];
-      var gaps = measure(plan.document.input.id, source, obstacles, limits, scope, body, coverage);
-      var report = AggregateGate.evaluate(plan.document.input.id,
-        materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
-        limits,
-        gaps,
-        null,
-        coverage);
-      scope.close();
-      return report;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var source = scope.own(CastingMoldCad.source(plan));
+    var obstacles = sourceObstacles(plan, scope);
+    var bodyParts =
+      [for (prism in plan.document.input.envelope) scope.own(machinekit.structural.CastingCavityCad.prism(prism))];
+    var bodyLocal = scope.own(Part.fuseAll(bodyParts));
+    var body = scope.own(machinekit.assembly.PosedParts.moved(bodyLocal, plan.document.setup.sourceToMold));
+    var coverage:Array<materia.tooling.ToolingValidation> = [];
+    var gaps = measure(plan.document.input.id, source, obstacles, limits, scope, body, coverage);
+    var report = AggregateGate.evaluate(plan.document.input.id,
+      materia.tooling.casting.CastingMoldPlanner.fingerprint(plan),
+      limits,
+      gaps,
+      null,
+      coverage);
+    return report;
   }
   public static function sourceObstacles(plan:CastingMoldPlan, scope:Scope):Array<WallObstacle> {
     var obstacles:Array<WallObstacle> = [];
@@ -142,14 +137,9 @@ class CastingWallReview {
       var keys = new Map<String, Bool>();
       for (vertexIndex in 0...face.shape.subshapeCount(CadKit.ShapeKind.Vertex)) {
         var vertex = face.shape.subshape(CadKit.ShapeKind.Vertex, vertexIndex);
-        try {
-          var point = vertex.position();
-          keys.set(ToolingCodec.canonical([point.get_x(), point.get_y(), point.get_z()]), true);
-        } catch (error:Exception) {
-          vertex.close();
-          throw error;
-        }
-        vertex.close();
+        defer vertex.close();
+        var point = vertex.position();
+        keys.set(ToolingCodec.canonical([point.get_x(), point.get_y(), point.get_z()]), true);
       }
       vertexKeys.push(keys);
     }
@@ -162,11 +152,10 @@ class CastingWallReview {
         if (point) matches = contact.shape.distance(obstacle.part.shape) <= EPS;
         else {
           var common = new Model(contact.shape.common(obstacle.part.shape)), area:Float;
-          try area = common.shape.area() catch (error:Exception) {
-            common.close();
-            throw error;
+          {
+            defer common.close();
+            area = common.shape.area();
           }
-          common.close();
           matches = area > EPS;
         }
         if (!matches) continue;
@@ -222,11 +211,8 @@ class CastingWallReview {
       var result = 0.0;
       for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
-        try result += edge.edgeLength() catch (error:Exception) {
-          edge.close();
-          throw error;
-        }
-        edge.close();
+        defer edge.close();
+        result += edge.edgeLength();
       }
       return result;
     }
@@ -338,33 +324,26 @@ class CastingWallReview {
         b.box) > EPS) continue;
       if (a.part.shape.distance(b.part.shape) > EPS) continue;
       var local = new Scope();
-      try {
-        // Solid/solid common omits a shared boundary with no volume.
-        // Intersect each boundary face instead, retaining the exact contact.
-        for (faceIndex in 0...a.part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
-          var face = local.own(new Model(a.part.shape.subshape(CadKit.ShapeKind.Face, faceIndex)));
-          var shared = local.own(new Model(face.shape.common(b.part.shape)));
-          var contact = local.own(new Model(shared.shape.common(body.shape)));
-          if (contact.shape.subshapeCount(CadKit.ShapeKind.Vertex) + contact.shape.subshapeCount(CadKit.ShapeKind.Edge)
-            + contact.shape.subshapeCount(CadKit.ShapeKind.Face) > 0) add({
-              ids: a.ids,
-              featureIds: a.featureIds,
-              assemblyIds: a.assemblyIds,
-              insert: true,
-              tooling: false
-            },
-            {ids: b.ids, featureIds: b.featureIds, assemblyIds: b.assemblyIds, insert: true, tooling: false},
-            0,
-            bounds(contact),
-            "Exact contact between separate steel assemblies inside the casting envelope",
-            null,
-            null,
-            true);
-        }
-        local.close();
-      } catch (error:Exception) {
-        local.close();
-        throw error;
+      defer local.close();
+      for (faceIndex in 0...a.part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
+        var face = local.own(new Model(a.part.shape.subshape(CadKit.ShapeKind.Face, faceIndex)));
+        var shared = local.own(new Model(face.shape.common(b.part.shape)));
+        var contact = local.own(new Model(shared.shape.common(body.shape)));
+        if (contact.shape.subshapeCount(CadKit.ShapeKind.Vertex) + contact.shape.subshapeCount(CadKit.ShapeKind.Edge)
+          + contact.shape.subshapeCount(CadKit.ShapeKind.Face) > 0) add({
+            ids: a.ids,
+            featureIds: a.featureIds,
+            assemblyIds: a.assemblyIds,
+            insert: true,
+            tooling: false
+          },
+          {ids: b.ids, featureIds: b.featureIds, assemblyIds: b.assemblyIds, insert: true, tooling: false},
+          0,
+          bounds(contact),
+          "Exact contact between separate steel assemblies inside the casting envelope",
+          null,
+          null,
+          true);
       }
     }
     var planeByIndex = new Map<Int, WallPlane>();
@@ -414,36 +393,31 @@ class CastingWallReview {
           var start = Vector.fromNative(pair.get_first()),
             end = Vector.fromNative(pair.get_second()),
             local = new Scope();
-          try {
-            var segment = local.own(cadkit.modeling.Curve.line(start, end));
-            var clear = true;
-            for (outside in outsideParts(segment, local)) if (length(outside.shape) > EPS) {
-              clear = false;
-              break;
+          defer local.close();
+          var segment = local.own(cadkit.modeling.Curve.line(start, end));
+          var clear = true;
+          for (outside in outsideParts(segment, local)) if (length(outside.shape) > EPS) {
+            clear = false;
+            break;
+          }
+          if (clear) {
+            var box = bounds(segment);
+            var nearby = [for (index in 0...faces.length) if (separation(box,
+              faceBoxes[index]) <= EPS) faces[index].shape];
+            var localBoundary = local.own(new Model(cadkit.Shape.compound(nearby)));
+            var contact = local.own(new Model(segment.shape.common(localBoundary.shape)));
+            // A path running along any free-surface interval is not a material wall. The whole
+            // segment is checked by BREP Booleans; no point/pose samples are used.
+            if (length(contact.shape) <= EPS) {
+              var firstVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
+              var secondVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
+              add(ownership(firstVertex, true),
+                ownership(secondVertex, true),
+                pair.get_distance(),
+                bounds(segment),
+                "Exact closest segment inside resin",
+                {first: {x: start.x, y: start.y, z: start.z}, second: {x: end.x, y: end.y, z: end.z}});
             }
-            if (clear) {
-              var box = bounds(segment);
-              var nearby = [for (index in 0...faces.length) if (separation(box,
-                faceBoxes[index]) <= EPS) faces[index].shape];
-              var localBoundary = local.own(new Model(cadkit.Shape.compound(nearby)));
-              var contact = local.own(new Model(segment.shape.common(localBoundary.shape)));
-              // A path running along any free-surface interval is not a material wall. The whole
-              // segment is checked by BREP Booleans; no point/pose samples are used.
-              if (length(contact.shape) <= EPS) {
-                var firstVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 0)));
-                var secondVertex = local.own(new Model(segment.shape.subshape(CadKit.ShapeKind.Vertex, 1)));
-                add(ownership(firstVertex, true),
-                  ownership(secondVertex, true),
-                  pair.get_distance(),
-                  bounds(segment),
-                  "Exact closest segment inside resin",
-                  {first: {x: start.x, y: start.y, z: start.z}, second: {x: end.x, y: end.y, z: end.z}});
-              }
-            }
-            local.close();
-          } catch (error:Exception) {
-            local.close();
-            throw error;
           }
         }
       }

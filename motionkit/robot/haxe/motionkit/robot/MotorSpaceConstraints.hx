@@ -277,19 +277,14 @@ class MotorSpaceConstraints {
     var speed = bounds.velocity * sourceScale, accel = (bounds.acceleration * sourceScale) * sourceScale;
     var jolt = ((bounds.jerk * sourceScale) * sourceScale) * sourceScale;
     var progress = Trajectory.generateStateToState([0.0], [0.0], [0.0], [1.0], [speed], [accel], [jolt]);
-    try {
-      var segments = [for (segment in progress.segments()) {
-        timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
-        coefficients: [for (i in 0...start.length)[for (p in 0...segment.coefficients[0].length)(p
-          == 0 ? start[i] : 0.0) + delta[i] * segment.coefficients[0][p]]]
-      }];
-      var result = Trajectory.fromSegments(segments);
-      progress.dispose();
-      return result;
-    } catch (error:Exception) {
-      progress.dispose();
-      throw error;
-    }
+    defer progress.dispose();
+    var segments = [for (segment in progress.segments()) {
+      timeFromStartNs: segment.timeFromStartNs, durationNs: segment.durationNs,
+      coefficients: [for (i in 0...start.length)[for (p in 0...segment.coefficients[0].length)(p
+        == 0 ? start[i] : 0.0) + delta[i] * segment.coefficients[0][p]]]
+    }];
+    var result = Trajectory.fromSegments(segments);
+    return result;
   }
 
   /** Time the axes and linear motor coordinates together; return only the authored joints. */
@@ -360,19 +355,14 @@ class MotorSpaceConstraints {
       coefficients: [for (row in rows)[for (power in 0...segment.coefficients[0].length) dot(row,
         [for (joint in segment.coefficients) joint[power]])]]
     }]);
-    try {
-      var limits = new ValidationLimits(rows.length, Int64.ofInt(1), Int64.ofInt(0));
-      for (i in 0...rows.length) {
-        limits.velocity(i, rates[i]);
-        var a = accelerations[i], j = jerks[i];
-        if (a != null) limits.acceleration(i, a);
-        if (j != null) limits.jerk(i, j);
-      }
-      if (motors.validate(limits).hasFailure()) throw "Motor-space derivative limit exceeded";
-      motors.dispose();
-    } catch (error:Exception) {
-      motors.dispose();
-      throw error;
+    defer motors.dispose();
+    var limits = new ValidationLimits(rows.length, Int64.ofInt(1), Int64.ofInt(0));
+    for (i in 0...rows.length) {
+      limits.velocity(i, rates[i]);
+      var a = accelerations[i], j = jerks[i];
+      if (a != null) limits.acceleration(i, a);
+      if (j != null) limits.jerk(i, j);
     }
+    if (motors.validate(limits).hasFailure()) throw "Motor-space derivative limit exceeded";
   }
 }

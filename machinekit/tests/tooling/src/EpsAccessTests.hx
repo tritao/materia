@@ -370,20 +370,15 @@ import materia.tooling.casting.MoldRegions;
 
   static function transverseBore():Void {
     var scope = new cadkit.modeling.Scope();
-    try {
-      var outer = scope.own(cadkit.modeling.Part.cylinder(5, 8)), hole = scope.own(cadkit.modeling.Part.cylinder(3, 8));
-      var tube = scope.own(outer.subtractAll([hole])), delta = new cadkit.modeling.Vector(20, 0, 0);
-      var swept = scope.own(machinekit.tooling.SweptRemoval.sweep(tube, delta));
-      var expected = scope.own(machinekit.tooling.SweptRemoval.sweep(outer, delta));
-      var missing = scope.own(expected.subtractAll([swept])), excess = scope.own(swept.subtractAll([expected]));
-      check(missing.volume() + excess.volume() < 1e-5,
-        "Long transverse bore sweep agrees with the filled exterior sweep");
-      check(tube.valid(), "A transverse bore sweep keeps the borrowed source valid");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var outer = scope.own(cadkit.modeling.Part.cylinder(5, 8)), hole = scope.own(cadkit.modeling.Part.cylinder(3, 8));
+    var tube = scope.own(outer.subtractAll([hole])), delta = new cadkit.modeling.Vector(20, 0, 0);
+    var swept = scope.own(machinekit.tooling.SweptRemoval.sweep(tube, delta));
+    var expected = scope.own(machinekit.tooling.SweptRemoval.sweep(outer, delta));
+    var missing = scope.own(expected.subtractAll([swept])), excess = scope.own(swept.subtractAll([expected]));
+    check(missing.volume() + excess.volume() < 1e-5,
+      "Long transverse bore sweep agrees with the filled exterior sweep");
+    check(tube.valid(), "A transverse bore sweep keeps the borrowed source valid");
   }
 
   static function elevatedThroughMask():Void {
@@ -409,7 +404,8 @@ import materia.tooling.casting.MoldRegions;
     var direction = machinekit.tooling.CastingMoldCad.maskAssemblyDirection(hole, protection, support);
     check(direction.z == 1, "A plain through mask enters from the open far end above its bed datum");
     var scope = new cadkit.modeling.Scope();
-    try {
+    {
+      defer scope.close();
       var bed = scope.own(cadkit.modeling.Part.box(100, 100, 18));
       bed = scope.own(bed.translated(new cadkit.modeling.Vector(0, 0, -18)));
       var datum = scope.own(cadkit.modeling.Part.box(40, 40, 40));
@@ -435,10 +431,6 @@ import materia.tooling.casting.MoldRegions;
       std.Comparison.sort(edges);
       check(edges.join(",") == "datum->bed,mask->bed,mask->datum",
         "After cure the bed and datum release before the entry-side mask");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     hole.counterbore = {diameter: 10, depth: 2};
     check(machinekit.tooling.CastingMoldCad.maskAssemblyDirection(hole, protection, support).z == -1,

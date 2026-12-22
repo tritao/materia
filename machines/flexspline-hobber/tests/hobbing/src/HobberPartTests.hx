@@ -444,43 +444,33 @@ class HobberPartTests {
   static function geometry():Void {
     for (p in members()) {
       var shape = p.geometry(Preview);
-      try {
-        check(shape.volume() > 0 && Math.isFinite(shape.volume()), 'finite solid volume ${p.designation}');
-        check(shape.solidCount() == 1, 'single valid envelope ${p.designation}');
-        var bounds = shape.shape.bounds();
-        check(bounds.get_max().get_z() > bounds.get_min().get_z(), 'nondegenerate envelope ${p.designation}');
-        if ((p is MineralCasting)) near(p.massProperties().mass,
-          shape.volume() * 1e-9 * 2400,
-          1e-9,
-          "mineral cast uses declared reference density");
-        println('${p.designation}: volume_mm3=${shape.volume()}');
-      } catch (e:Exception) {
-        shape.close();
-        throw e;
-      }
-      shape.close();
+      defer shape.close();
+      check(shape.volume() > 0 && Math.isFinite(shape.volume()), 'finite solid volume ${p.designation}');
+      check(shape.solidCount() == 1, 'single valid envelope ${p.designation}');
+      var bounds = shape.shape.bounds();
+      check(bounds.get_max().get_z() > bounds.get_min().get_z(), 'nondegenerate envelope ${p.designation}');
+      if ((p is MineralCasting)) near(p.massProperties().mass,
+        shape.volume() * 1e-9 * 2400,
+        1e-9,
+        "mineral cast uses declared reference density");
+      println('${p.designation}: volume_mm3=${shape.volume()}');
     }
     var assemblies:Array<MachineAssembly> = [new RotaryTable(), new HobSpindle(), new SwivelHead()];
     for (assembly in assemblies) {
       var poses = assembly.solvedPoses(), members = assembly.components(), cache = new machinekit.assembly.PosedParts();
       var housing = members.filter(m -> m.id == "housing")[0];
-      try {
-        for (m in members) if (m.id != "housing") near(cache.overlap(housing.component, poses.get("housing"),
-          m.component, poses.get(m.id)),
-          0,
-          1e-6,
-          'housing seat clears ${m.id}');
-        if ((assembly is HobSpindle)) for (i in 0...members.length) for (j in i + 1...members.length)
-          near(cache.overlap(members[i].component, poses.get(members[i].id), members[j].component,
-          poses.get(members[j].id)),
-          0,
-          1e-6,
-          "cartridge parts do not penetrate: " + members[i].id + " / " + members[j].id);
-      } catch (e:Exception) {
-        cache.close();
-        throw e;
-      }
-      cache.close();
+      defer cache.close();
+      for (m in members) if (m.id != "housing") near(cache.overlap(housing.component, poses.get("housing"),
+        m.component, poses.get(m.id)),
+        0,
+        1e-6,
+        'housing seat clears ${m.id}');
+      if ((assembly is HobSpindle)) for (i in 0...members.length) for (j in i + 1...members.length)
+        near(cache.overlap(members[i].component, poses.get(members[i].id), members[j].component,
+        poses.get(members[j].id)),
+        0,
+        1e-6,
+        "cartridge parts do not penetrate: " + members[i].id + " / " + members[j].id);
     }
     println('Hobber geometry: $assertions assertions passed');
   }

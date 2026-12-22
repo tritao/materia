@@ -60,44 +60,39 @@ class RigidCollisionQueryTests {
       mapping.declare();
       var query = RigidCollisionQuery.project(source, mapping), live = mapping.copyForDescription(query);
       var world = new NativeCollisionWorld();
-      try {
-        var build = query.build(world), space = new CollisionPlannerSpace(query, build, live, query.margins);
-        check(source.objects[first].body != source.objects[second].body,
-          "Projection must preserve the original transfer-capable description");
-        check((query.objects[first].body == query.objects[second].body) == (scenario != "groups"),
-          "Only equivalent margins may share a rigid query body");
-        check(query.objects[first].member == source.objects[first].member,
-          "Projection must retain physical member identity");
-        if (scenario == "compound-external") check(query.objects[first].body != query.objects[carrierObject].body
-          && query.objectRules.length == 0,
-          "A qualified compound must stay distinct from colliding carrier material without dense shape exceptions");
-        if (scenario == "overlap" || scenario == "margin" || scenario == "compound-override"
-          || scenario == "compound-external") {
-          check(space.invalid([-0.5]) != null, "Rigid internal/external penetration must still refuse a point");
-          check(space.lastViolation != null, "Invalid point must record lastViolation");
-        } else {
-          check(space.invalid([-0.5]) == null, "Valid rigid reference must remain clear");
-          var clear = space.edgesClear([-0.5, 0.5], 1)[0];
-          check(clear == (scenario != "wall" && scenario != "world-rule"),
-            "Projection must preserve swept external obstacle refusal");
-          if (!clear) check(space.blockedState != null && space.lastViolation != null,
-            "Blocked edge must record blockedState and lastViolation");
-          if (scenario == "clear") {
-            check(space.queries == 1, "Rigid internal clearance must not force global-motion subdivision");
-            check(world.pairStatus(build.objects[first], build.objects[second]) == CollisionPairStatus.Checked,
-              "Rigid internal clearance must remain checked, not exempted");
-          }
-          if (scenario == "rigid-compound") check(world.pairStatus(build.objects[first],
-            build.objects[second]) == CollisionPairStatus.Rigid,
-            "Qualified fixed payload children must retain their rigid policy after projection");
-          if (scenario == "rule") check(world.pairStatus(build.objects[first],
-            build.objects[second]) == CollisionPairStatus.ProcessContact,
-            "Authored process-contact status must survive projection");
+      defer world.dispose();
+      var build = query.build(world), space = new CollisionPlannerSpace(query, build, live, query.margins);
+      check(source.objects[first].body != source.objects[second].body,
+        "Projection must preserve the original transfer-capable description");
+      check((query.objects[first].body == query.objects[second].body) == (scenario != "groups"),
+        "Only equivalent margins may share a rigid query body");
+      check(query.objects[first].member == source.objects[first].member,
+        "Projection must retain physical member identity");
+      if (scenario == "compound-external") check(query.objects[first].body != query.objects[carrierObject].body
+        && query.objectRules.length == 0,
+        "A qualified compound must stay distinct from colliding carrier material without dense shape exceptions");
+      if (scenario == "overlap" || scenario == "margin" || scenario == "compound-override"
+        || scenario == "compound-external") {
+        check(space.invalid([-0.5]) != null, "Rigid internal/external penetration must still refuse a point");
+        check(space.lastViolation != null, "Invalid point must record lastViolation");
+      } else {
+        check(space.invalid([-0.5]) == null, "Valid rigid reference must remain clear");
+        var clear = space.edgesClear([-0.5, 0.5], 1)[0];
+        check(clear == (scenario != "wall" && scenario != "world-rule"),
+          "Projection must preserve swept external obstacle refusal");
+        if (!clear) check(space.blockedState != null && space.lastViolation != null,
+          "Blocked edge must record blockedState and lastViolation");
+        if (scenario == "clear") {
+          check(space.queries == 1, "Rigid internal clearance must not force global-motion subdivision");
+          check(world.pairStatus(build.objects[first], build.objects[second]) == CollisionPairStatus.Checked,
+            "Rigid internal clearance must remain checked, not exempted");
         }
-        world.dispose();
-      } catch (error:Exception) {
-        world.dispose();
-        throw error;
+        if (scenario == "rigid-compound") check(world.pairStatus(build.objects[first],
+          build.objects[second]) == CollisionPairStatus.Rigid,
+          "Qualified fixed payload children must retain their rigid policy after projection");
+        if (scenario == "rule") check(world.pairStatus(build.objects[first],
+          build.objects[second]) == CollisionPairStatus.ProcessContact,
+          "Authored process-contact status must survive projection");
       }
     }
     println("Rigid collision projection: internal checks, external sweep refusal and authored rules/margins passed.");

@@ -176,11 +176,8 @@ class Shape {
     var faces = 0;
     for (index in 0...count) {
       var solid = subshape(CadKit.ShapeKind.Solid, index);
-      try faces += solid.subshapeCount(CadKit.ShapeKind.Face) catch (error:Exception) {
-        solid.close();
-        throw error;
-      }
-      solid.close();
+      defer solid.close();
+      faces += solid.subshapeCount(CadKit.ShapeKind.Face);
     }
     return faces == subshapeCount(CadKit.ShapeKind.Face);
   }
@@ -316,14 +313,9 @@ class Shape {
 		mirror's `m`), so the copies stay distinguishable. Takes ownership of `copy`.
 	**/
   public static function instance(copy:Shape, tag:String):Shape {
-    try {
-      var result = copy.stamped(tag, []);
-      copy.close();
-      return result;
-    } catch (error:Exception) {
-      copy.close();
-      throw error;
-    }
+    defer copy.close();
+    var result = copy.stamped(tag, []);
+    return result;
   }
 
   /** The version text of the OCCT this CadKit was built against (the same text shape bytes carry). */
@@ -408,16 +400,11 @@ class Shape {
 
   private function meshOfCopy(linearDeflection:Float, angularDeflection:Float):Mesh {
     var copy = CadKit.shapeTranslateChecked(native.borrow(), Geometry.vec3(0, 0, 0));
-    try {
-      var mesh = Mesh.fromShape(copy.borrow(),
-        Geometry.meshOptions(linearDeflection, angularDeflection),
-        linearDeflection);
-      copy.close();
-      return mesh;
-    } catch (error:Exception) {
-      copy.close();
-      throw error;
-    }
+    defer copy.close();
+    var mesh = Mesh.fromShape(copy.borrow(),
+      Geometry.meshOptions(linearDeflection, angularDeflection),
+      linearDeflection);
+    return mesh;
   }
 
   /** Tessellate with a linear deflection relative to this shape's size. */
@@ -928,14 +915,9 @@ class Shape {
   }
 
   private static function operationShape(operation:Operation):Shape {
-    try {
-      var result = operation.resultShape();
-      operation.close();
-      return result;
-    } catch (error:Exception) {
-      operation.close();
-      throw error;
-    }
+    defer operation.close();
+    var result = operation.resultShape();
+    return result;
   }
 
   private static function edgeRefs(edges:Array<Edge>):Array<CadKit.ShapeRef> {

@@ -52,41 +52,38 @@ class ReplicationContactCad {
           parts.push(part);
           return part;
         }
-        try {
-          switch sources[0] {
-            case Axis(_, _, _):
-              checks.push(result(rule,
-                ids,
-                ToolingCheckStatus.Unsupported,
-                "A plane master has no finite source-axis contact boundary."));
-            case Precision(owner, requirement, pose):
-              switch requirement.geometry {
-                case Line(_):
-                  checks.push(result(rule,
-                    ids,
-                    ToolingCheckStatus.Unsupported,
-                    "Native reference-edge contact geometry is not implemented: " + key));
-                case Plane(_):
-                  switch target(input, owner, requirement, parts) {
-                    case ContactUnsupported(reason):
-                      checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
-                    case RealizedContact(contact):
-                      var masterPose = F.compose(jig.pose, master.pose);
-                      var body = own(PosedParts.moved(own(machinekit.structural.CastingSolids.part(master.body)),
-                        masterPose));
-                      var report = PlanarContactCad.coverage(body,
-                        F.compose(masterPose, master.reference),
-                        contact,
-                        F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
-                      checks.push(result(rule, ids, report.status, key + ": " + report.message));
-                  }
-              }
-          }
-        } catch (error:Exception) {
+        defer {
           for (part in parts) part.close();
-          throw error;
         }
-        for (part in parts) part.close();
+        switch sources[0] {
+          case Axis(_, _, _):
+            checks.push(result(rule,
+              ids,
+              ToolingCheckStatus.Unsupported,
+              "A plane master has no finite source-axis contact boundary."));
+          case Precision(owner, requirement, pose):
+            switch requirement.geometry {
+              case Line(_):
+                checks.push(result(rule,
+                  ids,
+                  ToolingCheckStatus.Unsupported,
+                  "Native reference-edge contact geometry is not implemented: " + key));
+              case Plane(_):
+                switch target(input, owner, requirement, parts) {
+                  case ContactUnsupported(reason):
+                    checks.push(result(rule, ids, ToolingCheckStatus.Unsupported, key + ": " + reason));
+                  case RealizedContact(contact):
+                    var masterPose = F.compose(jig.pose, master.pose);
+                    var body = own(PosedParts.moved(own(machinekit.structural.CastingSolids.part(master.body)),
+                      masterPose));
+                    var report = PlanarContactCad.coverage(body,
+                      F.compose(masterPose, master.reference),
+                      contact,
+                      F.compose(pose, InterfaceRequirements.geometryFrame(requirement.geometry)));
+                    checks.push(result(rule, ids, report.status, key + ": " + report.message));
+                }
+            }
+        }
       }
     }
     checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
@@ -168,11 +165,10 @@ class ReplicationContactCad {
         hole.extent == materia.casting.InsertHole.HoleExtent.Through ? travel : 0));
       var placed = own(PosedParts.moved(ray, hole.frame)), common = placed.shape.common(layer.shape);
       var intersects:Bool;
-      try intersects = common.subshapeCount(CadKit.ShapeKind.Solid) > 0 catch (error:Exception) {
-        common.close();
-        throw error;
+      {
+        defer common.close();
+        intersects = common.subshapeCount(CadKit.ShapeKind.Solid) > 0;
       }
-      common.close();
       if (intersects) return "Replicated-layer bore protection is not realized for source hole: " + hole.id;
     }
     return null;

@@ -889,15 +889,10 @@ class Gantry extends AxisBuilder {
       max = [motor.variant.bodyFace / 2, motor.variant.bodyFace / 2, motor.variant.shaftLength];
     } else {
       var part = member.geometry(machinekit.component.ComponentDetail.Envelope);
-      try {
-        var box = part.shape.bounds(), lower = box.get_min(), upper = box.get_max();
-        min = [lower.get_x(), lower.get_y(), lower.get_z()];
-        max = [upper.get_x(), upper.get_y(), upper.get_z()];
-        part.close();
-      } catch (error:Exception) {
-        part.close();
-        throw error;
-      }
+      defer part.close();
+      var box = part.shape.bounds(), lower = box.get_min(), upper = box.get_max();
+      min = [lower.get_x(), lower.get_y(), lower.get_z()];
+      max = [upper.get_x(), upper.get_y(), upper.get_z()];
     }
     var lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
     var hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];

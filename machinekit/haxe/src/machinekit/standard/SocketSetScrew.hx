@@ -115,12 +115,10 @@ class SocketSetScrew extends MachineComponent {
     var radius = (detail == Envelope ? thread.externalMinorDiameter() : thread.majorDiameter) / 2;
     var shaft = Part.cylinderSpan(radius, -length, 0);
     var tagged:Part;
-    try tagged = new Part(Threads.attach(shaft.shape, "cyl.side", thread, AxisMinimum, length)) catch (error:Exception)
-      {
-        shaft.close();
-        throw error;
-      }
-    shaft.close();
+    {
+      defer shaft.close();
+      tagged = new Part(Threads.attach(shaft.shape, "cyl.side", thread, AxisMinimum, length));
+    }
     if (detail == Envelope) return tagged;
     return Solids.cut(tagged, [Part.prism(cadkit.modeling.Polygon.regular(6, socketSize), -socketDepth, thread.pitch)]);
   }

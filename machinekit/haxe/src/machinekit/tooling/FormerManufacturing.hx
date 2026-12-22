@@ -286,33 +286,28 @@ class FormerManufacturing {
       Difference(Union(rebateCuts.concat(construction.sealingRegions)), [boardUnion, interior])
     ]);
     var scope = new Scope();
-    try {
-      var original = scope.own(ToolingVolume.geometryOf(former.volume));
-      var air = scope.own(machinekit.structural.CastingRegionCad.part(airBox));
-      var escaped = scope.own(air.subtract(original));
-      if (resin == null && escaped.volume() > 1e-6) throw "Former interior breaks through its authored envelope";
-      var local = scope.own(machinekit.assembly.PosedParts.moved(original, F.inverse(construction.stockToMold)));
-      var localAir = scope.own(machinekit.assembly.PosedParts.moved(air, F.inverse(construction.stockToMold)));
-      var minimum = resin == null ? Math.POSITIVE_INFINITY : air.shape.distance(resin.shape);
-      for (index in 0...(resin == null ? local.shape.subshapeCount(CadKit.ShapeKind.Face) : 0)) {
-        var face = scope.own(new cadkit.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
-        var bounds = face.shape.bounds();
-        var opening = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane && Math.abs(face.shape.faceNormal().get_z())
-          > 1 - 1e-7 && Math.abs(bounds.get_min().get_z()) < 1e-6 && Math.abs(bounds.get_max().get_z()) < 1e-6;
-        if (!opening) minimum = Math.min(minimum, face.shape.distance(localAir.shape));
-      }
-      if (minimum < minimumWall - 1e-7) throw "Former interior leaves only "
-        + minimum + " mm to a closed face; requires " + minimumWall + " mm";
-      var rebuilt = scope.own(machinekit.structural.CastingRegionCad.part(Union([boards, interior, seals])));
-      var missing = scope.own(original.subtract(rebuilt)), excess = scope.own(rebuilt.subtract(original));
-      var difference = missing.volume() + excess.volume();
-      if (difference > 1e-6) throw "Former panel reconstruction differs by " + difference + " mm3";
-      scope.close();
-      return {differenceMm3: difference, minimumWallMm: minimum, interior: interior, seals: seals};
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var original = scope.own(ToolingVolume.geometryOf(former.volume));
+    var air = scope.own(machinekit.structural.CastingRegionCad.part(airBox));
+    var escaped = scope.own(air.subtract(original));
+    if (resin == null && escaped.volume() > 1e-6) throw "Former interior breaks through its authored envelope";
+    var local = scope.own(machinekit.assembly.PosedParts.moved(original, F.inverse(construction.stockToMold)));
+    var localAir = scope.own(machinekit.assembly.PosedParts.moved(air, F.inverse(construction.stockToMold)));
+    var minimum = resin == null ? Math.POSITIVE_INFINITY : air.shape.distance(resin.shape);
+    for (index in 0...(resin == null ? local.shape.subshapeCount(CadKit.ShapeKind.Face) : 0)) {
+      var face = scope.own(new cadkit.modeling.Model(local.shape.subshape(CadKit.ShapeKind.Face, index)));
+      var bounds = face.shape.bounds();
+      var opening = face.shape.surfaceKind() == CadKit.SurfaceKind.Plane && Math.abs(face.shape.faceNormal().get_z())
+        > 1 - 1e-7 && Math.abs(bounds.get_min().get_z()) < 1e-6 && Math.abs(bounds.get_max().get_z()) < 1e-6;
+      if (!opening) minimum = Math.min(minimum, face.shape.distance(localAir.shape));
     }
+    if (minimum < minimumWall - 1e-7) throw "Former interior leaves only "
+      + minimum + " mm to a closed face; requires " + minimumWall + " mm";
+    var rebuilt = scope.own(machinekit.structural.CastingRegionCad.part(Union([boards, interior, seals])));
+    var missing = scope.own(original.subtract(rebuilt)), excess = scope.own(rebuilt.subtract(original));
+    var difference = missing.volume() + excess.volume();
+    if (difference > 1e-6) throw "Former panel reconstruction differs by " + difference + " mm3";
+    return {differenceMm3: difference, minimumWallMm: minimum, interior: interior, seals: seals};
   }
 
   /** Actual board pieces are clipped to the finished envelope, preserving its

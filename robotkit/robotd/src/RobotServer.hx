@@ -187,28 +187,23 @@ class RobotServer implements std.Disposable {
   public function run(?once:Bool = false):Void {
     onceMode = once;
     println('robotd: listening on $listenAddress:$port');
-    try {
-      var stopped = false;
-      while (!stopped) {
-        if (fixtureTick != null) fixtureTick();
-        publishSnapshot(false);
-        pollPerception();
-        var hadEvent = false;
-        while (nativeRuntime.events.poll()) hadEvent = true;
+    defer dispose();
+    var stopped = false;
+    while (!stopped) {
+      if (fixtureTick != null) fixtureTick();
+      publishSnapshot(false);
+      pollPerception();
+      var hadEvent = false;
+      while (nativeRuntime.events.poll()) hadEvent = true;
+      checkControlLeaseTimeout();
+      flushBulk();
+      if (!hadEvent) {
+        nativeRuntime.events.wait(0.01);
         checkControlLeaseTimeout();
-        flushBulk();
-        if (!hadEvent) {
-          nativeRuntime.events.wait(0.01);
-          checkControlLeaseTimeout();
-        }
-        if (nextDeployment != null) stopped = true;
-        if (onceMode && servedState && client == null && observers.length == 0) stopped = true;
       }
-    } catch (error:Exception) {
-      dispose();
-      throw error;
+      if (nextDeployment != null) stopped = true;
+      if (onceMode && servedState && client == null && observers.length == 0) stopped = true;
     }
-    dispose();
   }
 
   /** Runs one event-pump iteration; useful to tests and embedded hosts. */

@@ -78,36 +78,28 @@ class PanelKit {
   static function placedPanel(panel:materia.tooling.panel.PanelPlan,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part {
     var local = ToolingPanel.fromPlan(panel).geometry();
-    try {
-      var world = PosedParts.moved(local, pose);
-      local.close();
-      return world;
-    } catch (e:Exception) {
-      local.close();
-      throw e;
-    }
+    defer local.close();
+    var world = PosedParts.moved(local, pose);
+    return world;
   }
 
   public static function check(plan:PanelAssemblyRecord):RemovalReport {
     PanelAssemblyPlan.validate(plan);
     var parts:Array<Part> = [], members:Array<RemovalMember> = [];
-    try {
-      for (m in plan.members) {
-        var world = placedPanel(m.panel, m.pose);
-        parts.push(world);
-        members.push({
-          id: m.panel.id,
-          part: world,
-          direction: new Vector(m.withdrawal.x, m.withdrawal.y, m.withdrawal.z)
-        });
-      }
-      var report = SweptRemoval.analyze(members);
+    defer {
       for (p in parts) p.close();
-      return report;
-    } catch (e:Exception) {
-      for (p in parts) p.close();
-      throw e;
     }
+    for (m in plan.members) {
+      var world = placedPanel(m.panel, m.pose);
+      parts.push(world);
+      members.push({
+        id: m.panel.id,
+        part: world,
+        direction: new Vector(m.withdrawal.x, m.withdrawal.y, m.withdrawal.z)
+      });
+    }
+    var report = SweptRemoval.analyze(members);
+    return report;
   }
 
   /** Borrowed free-approach tool envelopes; contact/engagement belongs outside them. */
@@ -119,15 +111,10 @@ class PanelKit {
       || contactVolumeToleranceMm3 < 0) throw "Invalid tool access records";
     for (m in plan.members) {
       var world = placedPanel(m.panel, m.pose);
-      try {
-        for (access in accesses) {
-          var volume = SweptRemoval.intersectionVolume(world, access.clearance);
-          if (volume > contactVolumeToleranceMm3) throw 'Blocked tool access ${access.id}/${m.panel.id}';
-        }
-        world.close();
-      } catch (e:Exception) {
-        world.close();
-        throw e;
+      defer world.close();
+      for (access in accesses) {
+        var volume = SweptRemoval.intersectionVolume(world, access.clearance);
+        if (volume > contactVolumeToleranceMm3) throw 'Blocked tool access ${access.id}/${m.panel.id}';
       }
     }
   }

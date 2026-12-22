@@ -51,14 +51,11 @@ class BoxMaterialVolume {
       built[index] = created;
       return created;
     }
-    try {
-      var result = sum(boxes, tools, solid);
+    defer {
       if (owned) for (part in built) if (part != null) part.close();
-      return result;
-    } catch (error:Exception) {
-      if (owned) for (part in built) if (part != null) part.close();
-      throw error;
     }
+    var result = sum(boxes, tools, solid);
+    return result;
   }
 
   static function sum(boxes:Array<Box3>, tools:Array<KeyedSolid>, solid:Int->Part):Null<VolumeProperties> {
@@ -97,13 +94,10 @@ class BoxMaterialVolume {
           var common = solid(t).combineKept(placed, cadkit.modeling.Mode.Intersect);
           placed.close();
           var share:Null<cadkit.PhysicalProperties> = null;
-          try {
+          {
+            defer common.close();
             if (common.volume() > 0) share = common.massProperties();
-          } catch (error:Exception) {
-            common.close();
-            throw error;
           }
-          common.close();
           return share;
         });
         if (share != null) sums.addSolid(share, -1);

@@ -9,7 +9,8 @@ import materia.assembly.AssemblyFrames as F;
 class HobberDesignChecks {
   public static function run(machine:FlexsplineHobber):Int {
     var cache = new PosedParts(), poses = machine.solvedPoses(), members = machine.components(), count = 0;
-    try {
+    {
+      defer cache.close();
       var seat = F.compose(poses.get("spindle/arbor"), machine.spindle.arbor.connector("hobCentre").frame);
       var cutter = F.compose(poses.get("hob"), machine.hob.connector("centre").frame);
       count++;
@@ -95,13 +96,13 @@ class HobberDesignChecks {
           b = cache.posed(second.component,
             poses.get(second.id));
         var gap = 0.0;
-        try gap = a.distance(b) catch (e:Exception) {
-          a.close();
-          b.close();
-          throw e;
+        {
+          defer {
+            a.close();
+            b.close();
+          }
+          gap = a.distance(b);
         }
-        a.close();
-        b.close();
         count++;
         if (gap > 0.000001) throw 'unsupported mount ${first.id}/${second.id}: $gap mm gap';
       }
@@ -177,57 +178,53 @@ class HobberDesignChecks {
           body.close();
           throw error;
         }
-        try {
-          if (item.kind == "bed") {
-            var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-            var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
-              drive.part.boxDimensions(drive.id).depth,
-              50);
-            var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -50)));
-            raw.close();
-            var missing = slab.subtract(composite), volume = missing.volume();
-            missing.close();
-            slab.close();
-            count++;
-            if (volume > 0.001) throw 'X drive insert lacks 50 mm full-footprint casting backing: $volume mm3';
-            for (probe in HobberDriveSupportChecks.ribProbes(body)) {
-              count++;
-              if (probe.missingMm3 > 0.001) throw 'Missing casting load path ${probe.label}: ${probe.missingMm3} mm3';
-            }
-          }
-          if (item.kind == "column") {
-            var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
-            var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
-              drive.part.boxDimensions(drive.id).depth,
-              125);
-            var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -125)));
-            raw.close();
-            var missing = slab.subtract(composite), volume = missing.volume();
-            missing.close();
-            slab.close();
-            count++;
-            if (volume > 0.001) throw 'Central Z drive seat lacks 125 mm full casting backing: $volume mm3';
-          }
-          for (row in foundation.insertLocations()) if (row.id == "railLeft" || row.id == "railRight") {
-            var backing = item.kind == "bed" ? row.pose.z : 10.0;
-            var raw = cadkit.modeling.Part.box(row.part.boxDimensions(row.id).width,
-              row.part.boxDimensions(row.id).depth,
-              backing);
-            var slab = PosedParts.moved(raw, F.compose(localPoses.get(row.id), F.translation(0, 0, -backing)));
-            raw.close();
-            var unsupported = slab.subtract(composite), missing = unsupported.volume();
-            unsupported.close();
-            slab.close();
-            count++;
-            if (missing > 0.001) throw 'rail insert ${item.kind}/${row.id} lacks full casting backing: $missing mm3';
-          }
-        } catch (e:Exception) {
+        defer {
           composite.close();
           body.close();
-          throw e;
         }
-        composite.close();
-        body.close();
+        if (item.kind == "bed") {
+          var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
+          var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
+            drive.part.boxDimensions(drive.id).depth,
+            50);
+          var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -50)));
+          raw.close();
+          var missing = slab.subtract(composite), volume = missing.volume();
+          missing.close();
+          slab.close();
+          count++;
+          if (volume > 0.001) throw 'X drive insert lacks 50 mm full-footprint casting backing: $volume mm3';
+          for (probe in HobberDriveSupportChecks.ribProbes(body)) {
+            count++;
+            if (probe.missingMm3 > 0.001) throw 'Missing casting load path ${probe.label}: ${probe.missingMm3} mm3';
+          }
+        }
+        if (item.kind == "column") {
+          var drive = foundation.insertLocations().filter(p -> p.id == "driveSeat")[0];
+          var raw = cadkit.modeling.Part.box(drive.part.boxDimensions(drive.id).width,
+            drive.part.boxDimensions(drive.id).depth,
+            125);
+          var slab = PosedParts.moved(raw, F.compose(drive.pose, F.translation(0, 0, -125)));
+          raw.close();
+          var missing = slab.subtract(composite), volume = missing.volume();
+          missing.close();
+          slab.close();
+          count++;
+          if (volume > 0.001) throw 'Central Z drive seat lacks 125 mm full casting backing: $volume mm3';
+        }
+        for (row in foundation.insertLocations()) if (row.id == "railLeft" || row.id == "railRight") {
+          var backing = item.kind == "bed" ? row.pose.z : 10.0;
+          var raw = cadkit.modeling.Part.box(row.part.boxDimensions(row.id).width,
+            row.part.boxDimensions(row.id).depth,
+            backing);
+          var slab = PosedParts.moved(raw, F.compose(localPoses.get(row.id), F.translation(0, 0, -backing)));
+          raw.close();
+          var unsupported = slab.subtract(composite), missing = unsupported.volume();
+          unsupported.close();
+          slab.close();
+          count++;
+          if (missing > 0.001) throw 'rail insert ${item.kind}/${row.id} lacks full casting backing: $missing mm3';
+        }
       }
       // Tray drops in from above with bed guides and table fitted, before the moving column/head.
       var tray = members.filter(m -> m.id == "chipTray")[0].component;
@@ -265,11 +262,7 @@ class HobberDesignChecks {
             > 1e-7) throw 'restored mount rotated ${m.id}';
         }
       }
-    } catch (error:Exception) {
-      cache.close();
-      throw error;
     }
-    cache.close();
     return count;
   }
 }

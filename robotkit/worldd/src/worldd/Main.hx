@@ -29,41 +29,37 @@ class Main {
 
     var host = new WorldHost();
     var runtime:Null<Runtime> = null;
-    try {
-      for (index in 0...robotCount) host.addSimulatedRobot('sim-$index', demoModel('sim-$index'));
-      if (remoteAddress != null && deploymentPath != null) {
-        var separator = remoteAddress.lastIndexOf(":");
-        if (separator <= 0) throw "worldd: --remote must be HOST:PORT";
-        var port = (switch Int.parse(remoteAddress.substr(separator + 1).trim()) {
-          case Ok(v): v;
-          case Err(_): null;
-        });
-        if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
-        runtime = Runtime.start();
-        var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
-        var token = std.process.Environment.variable("ROBOTKIT_TOKEN");
-        if (identity == null || token == null)
-          throw "Robot credentials require an identity and a token of at least 16 characters";
-        var remote = host.addRemoteRobot("remote",
-          false,
-          new SerialDeployment(deploymentPath),
-          new robotkit.auth.ClientCredentials(identity, token));
-        remote.connect(remoteAddress.substr(0, separator), port, runtime.events);
-      }
-      var snapshot:Null<WorldSnapshot> = null;
-      for (tick in 0...tickCount) {
-        if (runtime != null) while (runtime.events.poll()) {}
-        snapshot = host.step(Int64.ofInt((tick + 1) * 10_000_000));
-      }
-      if (snapshot == null) snapshot = host.world.snapshot();
-      println('worldd: robots=${snapshot.robotIds().length} ' + 'sequence=${snapshot.sequence} ticks=$tickCount');
-    } catch (error:Exception) {
+    defer {
       host.close();
       if (runtime != null) runtime.dispose();
-      throw error;
     }
-    host.close();
-    if (runtime != null) runtime.dispose();
+    for (index in 0...robotCount) host.addSimulatedRobot('sim-$index', demoModel('sim-$index'));
+    if (remoteAddress != null && deploymentPath != null) {
+      var separator = remoteAddress.lastIndexOf(":");
+      if (separator <= 0) throw "worldd: --remote must be HOST:PORT";
+      var port = (switch Int.parse(remoteAddress.substr(separator + 1).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
+      if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
+      runtime = Runtime.start();
+      var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
+      var token = std.process.Environment.variable("ROBOTKIT_TOKEN");
+      if (identity == null || token == null)
+        throw "Robot credentials require an identity and a token of at least 16 characters";
+      var remote = host.addRemoteRobot("remote",
+        false,
+        new SerialDeployment(deploymentPath),
+        new robotkit.auth.ClientCredentials(identity, token));
+      remote.connect(remoteAddress.substr(0, separator), port, runtime.events);
+    }
+    var snapshot:Null<WorldSnapshot> = null;
+    for (tick in 0...tickCount) {
+      if (runtime != null) while (runtime.events.poll()) {}
+      snapshot = host.step(Int64.ofInt((tick + 1) * 10_000_000));
+    }
+    if (snapshot == null) snapshot = host.world.snapshot();
+    println('worldd: robots=${snapshot.robotIds().length} ' + 'sequence=${snapshot.sequence} ticks=$tickCount');
   }
 
   static function demoModel(name:String):RobotModel {

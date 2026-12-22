@@ -89,13 +89,8 @@ class ProfileFeature extends Feature {
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     context.checkCancelled();
     var profile = geometry().build();
-    try {
-      var face = profile.shape.cloneShape();
-      profile.close();
-      return EvaluationResult.fromShape(face);
-    } catch (error:Exception) {
-      profile.close();
-      throw error;
-    }
+    defer profile.close();
+    var face = profile.shape.cloneShape();
+    return EvaluationResult.fromShape(face);
   }
 }

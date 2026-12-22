@@ -206,11 +206,10 @@ class MoldPlayback {
       var pose = poses.get(m.id);
       if (pose == null) throw 'Missing solved pose for "${m.id}"';
       var local = m.component.geometry(), world:Part;
-      try world = PosedParts.moved(local, pose) catch (error:Exception) {
-        local.close();
-        throw error;
+      {
+        defer local.close();
+        world = PosedParts.moved(local, pose);
       }
-      local.close();
       cache.set(m.id, AssemblyPreview.part(m.id, m.component.designation, world, m.component.materialId));
     }
     var liftedEPS = [for (core in p.cores) if (core.support.breakoutAfterLift)

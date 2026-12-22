@@ -99,7 +99,8 @@ class AssemblyFemExport {
         var volume:Null<Float> = null, bounds:Dynamic = null;
         {
           var part = cache.posed(component, pose);
-          try {
+          {
+            defer part.close();
             volume = part.volume();
             if (!part.valid() || (solid && part.solidCount() != 1) || !Math.isFinite(volume)
               || volume <= 0) throw 'FEM solid must be valid, connected and positive-volume: $id';
@@ -121,11 +122,7 @@ class AssemblyFemExport {
               std.fs.Files.writeText(folder + "/" + file, text).unwrap();
               digest = Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
             }
-          } catch (error:Exception) {
-            part.close();
-            throw error;
           }
-          part.close();
           if (solid) solidMass += mass.mass;
         }
         totalMass += mass.mass;

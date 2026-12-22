@@ -157,20 +157,15 @@ class MineralCasting extends MachineComponent {
       build: () -> CastingCavityCad.part(cavity)
     });
     var screws = new machinekit.assembly.PosedParts();
-    try {
-      for (solid in InsertAnchorGeometry.embeddedSolids(embeddedAnchors(), screws)) tools.push(solid);
-      if (parameterToken("buildStage") == materia.casting.InsertStages
-        .InsertStage.Service) for (bond in postCureBonds()) tools.push({
-          key: "receiver|" + materia.project.CanonicalJson.write(bond.receiver),
-          build: () -> CastingCavityCad.receiver(bond.receiver)
-        });
-      var result = BoxMaterialVolume.ofKeyed(boxes, tools);
-      screws.close();
-      return result;
-    } catch (error:Exception) {
-      screws.close();
-      throw error;
-    }
+    defer screws.close();
+    for (solid in InsertAnchorGeometry.embeddedSolids(embeddedAnchors(), screws)) tools.push(solid);
+    if (parameterToken("buildStage") == materia.casting.InsertStages
+      .InsertStage.Service) for (bond in postCureBonds()) tools.push({
+        key: "receiver|" + materia.project.CanonicalJson.write(bond.receiver),
+        build: () -> CastingCavityCad.receiver(bond.receiver)
+      });
+    var result = BoxMaterialVolume.ofKeyed(boxes, tools);
+    return result;
   }
 
   public function asCastGeometry():Part return new MineralCasting(values().copy().setToken("buildStage",

@@ -32,14 +32,9 @@ class Curve extends Model {
 		are named after it (plans/TOPOLOGICAL_NAMING.md). Takes ownership of `curve`.
 	**/
   public static function named(curve:Curve, id:String):Curve {
-    try {
-      var result = new Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
-      curve.close();
-      return result;
-    } catch (error:Exception) {
-      curve.close();
-      throw error;
-    }
+    defer curve.close();
+    var result = new Curve(curve.shape.withElementNames(CadKit.ShapeKind.Edge, [id]));
+    return result;
   }
 
   static function vec(v:Vector):String return ShapeKey.number(v.x)
@@ -124,24 +119,21 @@ class Curve extends Model {
 
   public static function wire(curves:Array<Curve>):Curve {
     var edges:Array<Shape> = [];
-    try {
-      for (curve in curves) {
-        for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge))
-          edges.push(curve.shape.subshape(CadKit.ShapeKind.Edge,
-            i));
-      }
-      var wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
-      // The wire is made of every edge of the curves, in order: keyed by the curves' keys when they all have one.
-      var wireKey = ShapeKey.op("wire", "", [for (curve in curves) curve.shape]);
-      wireShape.key = wireKey;
-      wireShape.gap = wireKey == null ? ShapeKey.gapOf("wire", [for (curve in curves) curve.shape]) : null;
-      var result = new Curve(wireShape);
+    defer {
       for (edge in edges) edge.close();
-      return result;
-    } catch (error:Exception) {
-      for (edge in edges) edge.close();
-      throw error;
     }
+    for (curve in curves) {
+      for (i in 0...curve.shape.subshapeCount(CadKit.ShapeKind.Edge))
+        edges.push(curve.shape.subshape(CadKit.ShapeKind.Edge,
+          i));
+    }
+    var wireShape = Shape.fromOwnedHandle(CadKit.wireChecked(Model.refs(edges)));
+    // The wire is made of every edge of the curves, in order: keyed by the curves' keys when they all have one.
+    var wireKey = ShapeKey.op("wire", "", [for (curve in curves) curve.shape]);
+    wireShape.key = wireKey;
+    wireShape.gap = wireKey == null ? ShapeKey.gapOf("wire", [for (curve in curves) curve.shape]) : null;
+    var result = new Curve(wireShape);
+    return result;
   }
 
   public function asWire():Curve {
@@ -155,17 +147,12 @@ class Curve extends Model {
 
   public function offset(distance:Float):Curve {
     var wire = asWire();
-    try {
-      var result = fromOperation(new Operation(CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
-        null,
-        null,
-        "wire-offset"));
-      wire.close();
-      return result;
-    } catch (error:Exception) {
-      wire.close();
-      throw error;
-    }
+    defer wire.close();
+    var result = fromOperation(new Operation(CadKit.wireOffsetOperationChecked(wire.shape.borrowHandle(), distance),
+      null,
+      null,
+      "wire-offset"));
+    return result;
   }
 
   public function project(target:Model, direction:Vector):Curve {

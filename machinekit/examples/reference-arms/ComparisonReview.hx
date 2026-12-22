@@ -69,7 +69,8 @@ class ComparisonReview {
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
     var world = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
     var violations:Array<Dynamic> = [];
-    try {
+    {
+      defer world.world.dispose();
       for (i in 0...samples.length) {
         var found = world.violation(samples[i]);
         if (found != null) violations.push({
@@ -80,11 +81,7 @@ class ComparisonReview {
           required: found.required
         });
       }
-    } catch (error:Exception) {
-      world.world.dispose();
-      throw error;
     }
-    world.world.dispose();
     var output = {
       model: id,
       sourceFingerprint: sourceHash,

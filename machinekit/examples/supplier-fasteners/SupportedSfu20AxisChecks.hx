@@ -161,7 +161,11 @@ class SupportedSfu20AxisChecks {
       std.json.Json.print(cadkit.parametric.DocumentCodec
       .toJsonValue(plan.lines(SourcingDocuments.procurement(loaded))), "  ")).unwrap();
     var exportCache = new PosedParts(), parts:Array<Part> = [], shapes:Array<Shape> = [];
-    try {
+    {
+      defer {
+        for (p in parts) p.close();
+        exportCache.close();
+      }
       for (entry in loaded.components()) {
         var pose = poses.get(entry.id);
         if (pose == null) throw "Missing STEP pose";
@@ -172,12 +176,6 @@ class SupportedSfu20AxisChecks {
       var compound = Shape.compound(shapes);
       compound.exportStep(output + "sfu20-axis.step");
       compound.close();
-      for (p in parts) p.close();
-      exportCache.close();
-    } catch (e:Exception) {
-      for (p in parts) p.close();
-      exportCache.close();
-      throw e;
     }
     std.fs.Files.writeText(output + "checks.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

@@ -28,14 +28,9 @@ class ToolingSectionDrawing {
       || levels.length == 0 || levels.length > 64) throw "Invalid tooling drawing section count: " + volume.id;
     frame = materia.casting.CastingRecordCodec.frame(frame);
     var scope = new Scope();
-    try {
-      var part = scope.own(ToolingVolume.geometryOf(volume)), result = draw(part, volume.id, frame, levels);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
-    }
+    defer scope.close();
+    var part = scope.own(ToolingVolume.geometryOf(volume)), result = draw(part, volume.id, frame, levels);
+    return result;
   }
 
   /** Reference sections along a declared removal direction. Actual extrema,
@@ -44,24 +39,18 @@ class ToolingSectionDrawing {
   public static function byDirection(volume:MoldVolume, direction:{x:Float, y:Float, z:Float}):ToolingSectionSheet {
     var frame = CastingSectionContours.normalFrame(direction, volume.id);
     var scope = new Scope();
-    try {
-      var part = scope.own(ToolingVolume.geometryOf(volume));
-      var local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(frame)));
-      var geometry = new CastingFillGeometry(volume.id, local), levels:Array<Float>;
-      try levels = geometry.heightInterval() catch (error:Exception) {
-        geometry.close();
-        throw error;
-      }
-      geometry.close();
-      if (levels.length < 2) throw "Tooling drawing has no positive depth: " + volume.id;
-      var low = levels[0], high = levels[levels.length - 1];
-      var result = draw(part, volume.id, frame, [low, (low + high) / 2, high]);
-      scope.close();
-      return result;
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
+    defer scope.close();
+    var part = scope.own(ToolingVolume.geometryOf(volume));
+    var local = scope.own(machinekit.assembly.PosedParts.moved(part, F.inverse(frame)));
+    var geometry = new CastingFillGeometry(volume.id, local), levels:Array<Float>;
+    {
+      defer geometry.close();
+      levels = geometry.heightInterval();
     }
+    if (levels.length < 2) throw "Tooling drawing has no positive depth: " + volume.id;
+    var low = levels[0], high = levels[levels.length - 1];
+    var result = draw(part, volume.id, frame, [low, (low + high) / 2, high]);
+    return result;
   }
 
   public static function draw(part:Part, id:String, frame:AssemblyFrame, levels:Array<Float>):ToolingSectionSheet {

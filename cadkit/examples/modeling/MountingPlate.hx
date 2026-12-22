@@ -32,12 +32,9 @@ class MountingPlate {
 
   static function main():Int {
     var plate = build();
-    try {
+    {
+      defer plate.close();
       plate.exportStep("mounting-plate.step");
-      plate.close();
-    } catch (error:Exception) {
-      plate.close();
-      throw error;
     }
     return 0;
   }

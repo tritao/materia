@@ -24,22 +24,14 @@ class FoamOffset {
     }
     var region = regionOf(profile);
     var offset:PlanarRegion;
-    try {
+    {
+      defer region.close();
       offset = region.offset(distance * 1000);
-      region.close();
-    } catch (error:Exception) {
-      region.close();
-      throw error;
     }
-    try {
-      var result = FoamProfile.fromRegion(offset, profile.station, chordTolerance, maxSegments);
-      if (profile.signedArea * result.signedArea < 0) result = result.reversed();
-      offset.close();
-      return result;
-    } catch (error:Exception) {
-      offset.close();
-      throw error;
-    }
+    defer offset.close();
+    var result = FoamProfile.fromRegion(offset, profile.station, chordTolerance, maxSegments);
+    if (profile.signedArea * result.signedArea < 0) result = result.reversed();
+    return result;
   }
 
   static function vector(p:Vec3):Vector return new Vector(p.x * 1000, p.y * 1000, 0);
@@ -68,21 +60,13 @@ class FoamOffset {
       for (piece in pieces) piece.close();
       pieces = [];
       var face:Sketch;
-      try {
+      {
+        defer wire.close();
         face = Sketch.face(wire);
-        wire.close();
-      } catch (error:Exception) {
-        wire.close();
-        throw error;
       }
-      try {
-        var result = new PlanarRegion(face.shape.cloneShape());
-        face.close();
-        return result;
-      } catch (error:Exception) {
-        face.close();
-        throw error;
-      }
+      defer face.close();
+      var result = new PlanarRegion(face.shape.cloneShape());
+      return result;
     } catch (error:Exception) {
       for (piece in pieces) piece.close();
       throw error;

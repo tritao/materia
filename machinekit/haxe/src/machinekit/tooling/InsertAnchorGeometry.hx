@@ -107,92 +107,89 @@ class InsertAnchorGeometry {
       owned.push(part);
       return part;
     }
-    try {
-      var local = own(machinekit.structural.InsertBodies.part(candidate.part.bodySpec()));
-      var steel = own(machinekit.assembly.PosedParts.moved(local, candidate.pose));
-      var envelope = materia.casting.CastingEnvelope.build(dimensions[0], dimensions[1], dimensions[2]);
-      var feature:materia.casting.CastingFeature = {
-        id: "lifting-candidate",
-        kind: InsertRecess,
-        geometry: ownGeometry,
-        openings: candidate.openings,
-        draft: {degrees: 0, axis: {x: 0, y: 0, z: 1}},
-        cornerRadius: 0,
-        owner: candidate.id,
-        adjustable: []
-      };
-      var cavity = materia.casting.CastingCavities.derive(envelope, [feature])[0];
-      var embedded = own(machinekit.structural.CastingCavityCad.part(cavity));
-      var missing = own(embedded.subtract(resin));
-      if (missing.volume() > 1e-6) throw "Lifting blank meets a source cavity: " + candidate.id;
-      var faces = machinekit.tooling.InsertAnchorGeometry.planarBoundary(steel);
-      for (other in others) {
-        var spec = other.part.insertSpec();
-        switch spec.anchorage {
-          case Bolted(_, anchors):
-            for (anchor in anchors) {
-              var hole = spec.holes.filter(hole -> hole.id == anchor.holeId)[0];
-              var frame = F.compose(other.pose,
-                materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor));
-              var screw = anchor.screw, axis = F.transformVector(frame, 0, 0, 1);
-              var origin = F.transformPoint(frame, 0, 0, 0),
-                flange = F.transformPoint(frame,
-                  0,
-                  0,
-                  -screw.flangeThicknessMm);
-              var distance = materia.casting.InsertAnchorage.InsertAnchorScreen.inside(origin,
-                faces) ? 0.0 : Math.POSITIVE_INFINITY;
-              for (face in faces) {
-                distance = Math.min(distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(origin,
-                  axis,
-                  screw.thread.majorDiameter / 2,
-                  screw.lengthMm,
-                  face));
-                distance = Math.min(distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(flange,
-                  axis,
-                  screw.flangeDiameterMm / 2,
-                  screw.flangeThicknessMm,
-                  face));
-                distance = Math.min(distance,
-                  materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(frame,
-                  screw.headAcrossFlatsMm,
-                  -screw.headHeightMm,
-                  -screw.flangeThicknessMm,
-                  face));
-              }
-              if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
-                + candidate.id + " / " + other.id + "/" + anchor.id;
-            }
-          case Undeclared, CatalogueRetention:
-        }
-      }
-      var steelBounds = machinekit.assembly.PosedParts.boxOf(steel);
-      // Confirm the screened choice with the complete neighbouring steel,
-      // including the actual anchor hardware, once all analytic checks pass.
-      for (index in 0...others.length) {
-        var other = others[index], spec = other.part.insertSpec();
-        // Bounds include the complete placed blank and its anchor hardware.
-        // Axis separation beyond the requirement proves both nonintersection
-        // and sufficient distance, even for a remote catalogue spline tail.
-        if (machinekit.assembly.PosedParts.apart(steelBounds, neighbours.box(index), minimumClearance)) continue;
-        var placed = neighbours.solid(index);
-        var common = own(steel.intersect(placed));
-        if (common.volume() > 1e-6 || steel.distance(placed) + 1e-7 < minimumClearance) {
-          if (materia.casting.CastingFeature
-            .CastingGeometrySolids.isBox(materia.casting.CastingFeature.CastingGeometrySolid.Insert(spec.body))
-            && aligned(other.pose)) throw new machinekit.tooling.InsertAnchorGeometry
-            .InsertAnchorScreenDefect("Lifting clearance screen disagrees with native steel/anchor geometry: "
-            + candidate.id + " / " + other.id);
-          throw "Lifting blank lacks casting cover to source insert: " + candidate.id + " / " + other.id;
-        }
-      }
-    } catch (error:Exception) {
+    defer {
       for (part in owned) part.close();
-      throw error;
     }
-    for (part in owned) part.close();
+    var local = own(machinekit.structural.InsertBodies.part(candidate.part.bodySpec()));
+    var steel = own(machinekit.assembly.PosedParts.moved(local, candidate.pose));
+    var envelope = materia.casting.CastingEnvelope.build(dimensions[0], dimensions[1], dimensions[2]);
+    var feature:materia.casting.CastingFeature = {
+      id: "lifting-candidate",
+      kind: InsertRecess,
+      geometry: ownGeometry,
+      openings: candidate.openings,
+      draft: {degrees: 0, axis: {x: 0, y: 0, z: 1}},
+      cornerRadius: 0,
+      owner: candidate.id,
+      adjustable: []
+    };
+    var cavity = materia.casting.CastingCavities.derive(envelope, [feature])[0];
+    var embedded = own(machinekit.structural.CastingCavityCad.part(cavity));
+    var missing = own(embedded.subtract(resin));
+    if (missing.volume() > 1e-6) throw "Lifting blank meets a source cavity: " + candidate.id;
+    var faces = machinekit.tooling.InsertAnchorGeometry.planarBoundary(steel);
+    for (other in others) {
+      var spec = other.part.insertSpec();
+      switch spec.anchorage {
+        case Bolted(_, anchors):
+          for (anchor in anchors) {
+            var hole = spec.holes.filter(hole -> hole.id == anchor.holeId)[0];
+            var frame = F.compose(other.pose,
+              materia.casting.InsertAnchorage.InsertAnchorageCodec.bearingFrame(hole, anchor));
+            var screw = anchor.screw, axis = F.transformVector(frame, 0, 0, 1);
+            var origin = F.transformPoint(frame, 0, 0, 0),
+              flange = F.transformPoint(frame,
+                0,
+                0,
+                -screw.flangeThicknessMm);
+            var distance = materia.casting.InsertAnchorage.InsertAnchorScreen.inside(origin,
+              faces) ? 0.0 : Math.POSITIVE_INFINITY;
+            for (face in faces) {
+              distance = Math.min(distance,
+                materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(origin,
+                axis,
+                screw.thread.majorDiameter / 2,
+                screw.lengthMm,
+                face));
+              distance = Math.min(distance,
+                materia.casting.InsertAnchorage.InsertAnchorScreen.cylinderFace(flange,
+                axis,
+                screw.flangeDiameterMm / 2,
+                screw.flangeThicknessMm,
+                face));
+              distance = Math.min(distance,
+                materia.casting.InsertAnchorage.InsertAnchorScreen.hexFace(frame,
+                screw.headAcrossFlatsMm,
+                -screw.headHeightMm,
+                -screw.flangeThicknessMm,
+                face));
+            }
+            if (distance + 1e-7 < minimumClearance) throw "Lifting blank lacks casting cover to source anchor: "
+              + candidate.id + " / " + other.id + "/" + anchor.id;
+          }
+        case Undeclared, CatalogueRetention:
+      }
+    }
+    var steelBounds = machinekit.assembly.PosedParts.boxOf(steel);
+    // Confirm the screened choice with the complete neighbouring steel,
+    // including the actual anchor hardware, once all analytic checks pass.
+    for (index in 0...others.length) {
+      var other = others[index], spec = other.part.insertSpec();
+      // Bounds include the complete placed blank and its anchor hardware.
+      // Axis separation beyond the requirement proves both nonintersection
+      // and sufficient distance, even for a remote catalogue spline tail.
+      if (machinekit.assembly.PosedParts.apart(steelBounds, neighbours.box(index), minimumClearance)) continue;
+      var placed = neighbours.solid(index);
+      var common = own(steel.intersect(placed));
+      if (common.volume() > 1e-6 || steel.distance(placed) + 1e-7 < minimumClearance) {
+        if (materia.casting.CastingFeature
+          .CastingGeometrySolids.isBox(materia.casting.CastingFeature.CastingGeometrySolid.Insert(spec.body))
+          && aligned(other.pose)) throw new machinekit.tooling.InsertAnchorGeometry
+          .InsertAnchorScreenDefect("Lifting clearance screen disagrees with native steel/anchor geometry: "
+          + candidate.id + " / " + other.id);
+        throw "Lifting blank lacks casting cover to source insert: " + candidate.id + " / " + other.id;
+      }
+    }
   }
   /** Actual source hardware against every realized tooling member. The insert's
 	 * own threaded engagement and its own flange bearing geometry are intentional. */
@@ -204,7 +201,10 @@ class InsertAnchorGeometry {
       placed:Map<String, Part> = [],
       bounds:Map<String, Array<Float>> = [],
       checks:Array<ToolingValidation> = [];
-    try {
+    {
+      defer {
+        for (part in parts) part.close();
+      }
       for (member in assembly.components()) {
         var memberPose = poses.get(member.id);
         if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
@@ -237,11 +237,10 @@ class InsertAnchorGeometry {
             if (anchor == null || other == null) continue;
             var common = anchor.intersect(other);
             var volume:Float;
-            try volume = common.volume() catch (error:Exception) {
-              common.close();
-              throw error;
+            {
+              defer common.close();
+              volume = common.volume();
             }
-            common.close();
             if (volume > 1e-6 && conflicts.indexOf(member.id) < 0) conflicts.push(member.id);
           }
         }
@@ -255,11 +254,7 @@ class InsertAnchorGeometry {
         finding.affectedIds = finding.affectedIds.concat(conflicts);
         checks.push(finding);
       }
-    } catch (error:Exception) {
-      for (part in parts) part.close();
-      throw error;
     }
-    for (part in parts) part.close();
     checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return checks;
   }
@@ -281,7 +276,11 @@ class InsertAnchorGeometry {
       shapes.push(shape);
       return shape;
     }
-    try {
+    {
+      defer {
+        for (shape in shapes) shape.close();
+        for (part in parts) part.close();
+      }
       var envelope = [for (prism in input.envelope) own(CastingCavityCad.prism(prism))];
       var body = own(Part.fuseAll(envelope)), cuts:Array<Part> = [];
       // Steel recesses are interfaces inside the composite casting, not its
@@ -360,13 +359,7 @@ class InsertAnchorGeometry {
             tensileStrengthMPa == null ? materia.casting.CastingInput.Unresolved("Cured mix tensile strength")
             : materia.casting.CastingInput.Known(tensileStrengthMPa)));
       }
-    } catch (error:Exception) {
-      for (shape in shapes) shape.close();
-      for (part in parts) part.close();
-      throw error;
     }
-    for (shape in shapes) shape.close();
-    for (part in parts) part.close();
     result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
@@ -375,11 +368,8 @@ class InsertAnchorGeometry {
     var minimum = Math.POSITIVE_INFINITY;
     for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
-      try minimum = Math.min(minimum, part.shape.distance(face)) catch (error:Exception) {
-        face.close();
-        throw error;
-      }
-      face.close();
+      defer face.close();
+      minimum = Math.min(minimum, part.shape.distance(face));
     }
     if (!Math.isFinite(minimum)) throw "Anchor casting boundary distance could not be evaluated";
     return minimum;
@@ -591,31 +581,28 @@ class InsertAnchorGeometry {
       shapes.set(hole.id, shape);
       return shape;
     }
-    try {
-      for (id in occupied) {
-        var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
-        for (other in spec.holes) if (other.id != id) {
-          var minimum = requiredHoleLigament(hole, other);
-          var first = envelope(hole), second = envelope(other);
-          var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
-          var a = firstBounds.get_min(), b = firstBounds.get_max();
-          var c = secondBounds.get_min(), d = secondBounds.get_max();
-          var dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
-          var dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
-          var dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
-          // Box distance is a lower bound: only definitely separated holes
-          // bypass the exact solid distance, including rotated bore spans.
-          if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
-          var measured = first.distance(second);
-          if (measured + 1e-7 < minimum) throw new HoleClearanceFailure("Anchor "
-            + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
-        }
-      }
-    } catch (error:Exception) {
+    defer {
       for (shape in shapes) shape.close();
-      throw error;
     }
-    for (shape in shapes) shape.close();
+    for (id in occupied) {
+      var hole = spec.holes.filter(candidate -> candidate.id == id)[0];
+      for (other in spec.holes) if (other.id != id) {
+        var minimum = requiredHoleLigament(hole, other);
+        var first = envelope(hole), second = envelope(other);
+        var firstBounds = first.shape.bounds(), secondBounds = second.shape.bounds();
+        var a = firstBounds.get_min(), b = firstBounds.get_max();
+        var c = secondBounds.get_min(), d = secondBounds.get_max();
+        var dx = Math.max(0, Math.max(a.get_x() - d.get_x(), c.get_x() - b.get_x()));
+        var dy = Math.max(0, Math.max(a.get_y() - d.get_y(), c.get_y() - b.get_y()));
+        var dz = Math.max(0, Math.max(a.get_z() - d.get_z(), c.get_z() - b.get_z()));
+        // Box distance is a lower bound: only definitely separated holes
+        // bypass the exact solid distance, including rotated bore spans.
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= minimum) continue;
+        var measured = first.distance(second);
+        if (measured + 1e-7 < minimum) throw new HoleClearanceFailure("Anchor "
+          + id + ": source hole " + other.id + " clearance " + measured + " mm; requires " + minimum + " mm");
+      }
+    }
   }
 
   static function sameScrew(a:InsertAnchorScrew, b:InsertAnchorScrew):Bool {
@@ -842,14 +829,11 @@ class InsertAnchorGeometry {
       case Casting(body, pose, bodyKey):
         anchorWindow(body, bodyKey, pose, stock, choices, rule);
     };
-    try {
-      var result = selectPattern(source, spec, rule, context, stock, choices, failures, liftingShareN, window);
+    defer {
       if (window != null) window.region.close();
-      return result;
-    } catch (error:Exception) {
-      if (window != null) window.region.close();
-      throw error;
     }
+    var result = selectPattern(source, spec, rule, context, stock, choices, failures, liftingShareN, window);
+    return result;
   }
 
   static function selectPattern(source:CastInsert,
@@ -943,17 +927,12 @@ class InsertAnchorGeometry {
       + materia.project.CanonicalJson.write(max);
     var region = windows.get(key, () -> {
       var scope = new cadkit.modeling.Scope();
-      try {
-        var local = scope.own(Part.box(stock.width + 2 * margin, stock.depth + 2 * margin, high - low));
-        var window = scope.own(PosedParts.moved(local,
-          F.compose(pose, F.translation(stock.x + stock.width / 2, stock.y + stock.depth / 2, low))));
-        var cropped = body.intersect(window);
-        scope.close();
-        return cropped;
-      } catch (error:Exception) {
-        scope.close();
-        throw error;
-      }
+      defer scope.close();
+      var local = scope.own(Part.box(stock.width + 2 * margin, stock.depth + 2 * margin, high - low));
+      var window = scope.own(PosedParts.moved(local,
+        F.compose(pose, F.translation(stock.x + stock.width / 2, stock.y + stock.depth / 2, low))));
+      var cropped = body.intersect(window);
+      return cropped;
     });
     return {region: region, min: min, max: max};
   }
@@ -965,30 +944,20 @@ class InsertAnchorGeometry {
     var result:Array<AnchorFace> = [];
     for (i in 0...body.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = body.shape.subshape(CadKit.ShapeKind.Face, i);
-      try {
-        if (face.surfaceKind()
-          != CadKit.SurfaceKind.Plane) throw "Anchor analytic screen requires a declared planar source boundary";
-        var n = face.faceNormal(), edges:Array<AnchorEdge> = [];
-        for (j in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
-          var edge = face.subshape(CadKit.ShapeKind.Edge, j);
-          try {
-            if (edge.curveKind()
-              != CadKit.CurveKind.Line) throw "Anchor analytic screen requires exact straight boundary edges";
-            var a = edge.positionAt(0), b = edge.positionAt(1);
-            edges.push({a: {x: a.get_x(), y: a.get_y(), z: a.get_z()}, b: {x: b.get_x(), y: b.get_y(), z: b.get_z()}});
-          } catch (error:Exception) {
-            edge.close();
-            throw error;
-          }
-          edge.close();
-        }
-        if (edges.length < 3) throw "Anchor source face has no finite planar trim";
-        result.push({normal: {x: n.get_x(), y: n.get_y(), z: n.get_z()}, edges: edges});
-      } catch (error:Exception) {
-        face.close();
-        throw error;
+      defer face.close();
+      if (face.surfaceKind()
+        != CadKit.SurfaceKind.Plane) throw "Anchor analytic screen requires a declared planar source boundary";
+      var n = face.faceNormal(), edges:Array<AnchorEdge> = [];
+      for (j in 0...face.subshapeCount(CadKit.ShapeKind.Edge)) {
+        var edge = face.subshape(CadKit.ShapeKind.Edge, j);
+        defer edge.close();
+        if (edge.curveKind()
+          != CadKit.CurveKind.Line) throw "Anchor analytic screen requires exact straight boundary edges";
+        var a = edge.positionAt(0), b = edge.positionAt(1);
+        edges.push({a: {x: a.get_x(), y: a.get_y(), z: a.get_z()}, b: {x: b.get_x(), y: b.get_y(), z: b.get_z()}});
       }
-      face.close();
+      if (edges.length < 3) throw "Anchor source face has no finite planar trim";
+      result.push({normal: {x: n.get_x(), y: n.get_y(), z: n.get_z()}, edges: edges});
     }
     return result;
   }
@@ -1072,7 +1041,8 @@ class InsertAnchorGeometry {
           var bounds = exposed.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
           if (accepted) for (index in 0...bulk.shape.subshapeCount(CadKit.ShapeKind.Face)) {
             var face = bulk.shape.subshape(CadKit.ShapeKind.Face, index);
-            try {
+            {
+              defer face.close();
               var other = face.bounds(), a = other.get_min(), b = other.get_max();
               var dx = Math.max(0, Math.max(lo.get_x() - b.get_x(), a.get_x() - hi.get_x()));
               var dy = Math.max(0, Math.max(lo.get_y() - b.get_y(), a.get_y() - hi.get_y()));
@@ -1082,11 +1052,7 @@ class InsertAnchorGeometry {
               if (dx * dx + dy * dy + dz * dz < cover * cover && exposed.shape.distance(face) + 1e-7 < cover) {
                 accepted = false;
               }
-            } catch (error:Exception) {
-              face.close();
-              throw error;
             }
-            face.close();
             if (!accepted) break;
           }
         } catch (error:Exception) {

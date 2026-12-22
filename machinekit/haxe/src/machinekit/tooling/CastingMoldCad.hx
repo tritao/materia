@@ -76,14 +76,9 @@ class CastingMoldCad {
   /** Real source resin, including the exact standard anchor occupancy. */
   public static function source(p:CastingMoldPlan):Part {
     var local = ToolingSourceCasting.fromInput(p.document.input).geometry();
-    try {
-      var placed = PosedParts.moved(local, p.document.setup.sourceToMold);
-      local.close();
-      return placed;
-    } catch (error:Exception) {
-      local.close();
-      throw error;
-    }
+    defer local.close();
+    var placed = PosedParts.moved(local, p.document.setup.sourceToMold);
+    return placed;
   }
 
   public static function anchorComponents(p:CastingMoldPlan, ?owner:String):Array<{
@@ -120,16 +115,11 @@ class CastingMoldCad {
     var result:Array<Part> = [];
     try for (hardware in anchorComponents(p, owner)) {
       var local = hardware.part.geometry();
-      try {
-        var placed = PosedParts.moved(local, hardware.pose);
-        // Owned motion/occupancy geometry, not a screw machining interface.
-        placed.shape.setThreadedFaces([]);
-        result.push(placed);
-      } catch (error:Exception) {
-        local.close();
-        throw error;
-      }
-      local.close();
+      defer local.close();
+      var placed = PosedParts.moved(local, hardware.pose);
+      // Owned motion/occupancy geometry, not a screw machining interface.
+      placed.shape.setThreadedFaces([]);
+      result.push(placed);
     } catch (error:Exception) {
       for (part in result) part.close();
       throw error;
@@ -142,14 +132,9 @@ class CastingMoldCad {
 	 */
   public static function reconstructed(p:CastingMoldPlan):Part {
     var raw = unrefinedReconstruction(p);
-    try {
-      var finished = raw.refined();
-      raw.close();
-      return finished;
-    } catch (error:Exception) {
-      raw.close();
-      throw error;
-    }
+    defer raw.close();
+    var finished = raw.refined();
+    return finished;
   }
 
   static function unrefinedReconstruction(p:CastingMoldPlan):Part {
@@ -333,14 +318,9 @@ class CastingMoldCad {
 
   static function panelWorld(m:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement):Part {
     var local = ToolingPanel.fromPlan(m.panel).geometry();
-    try {
-      var out = PosedParts.moved(local, m.pose);
-      local.close();
-      return out;
-    } catch (e:Exception) {
-      local.close();
-      throw e;
-    }
+    defer local.close();
+    var out = PosedParts.moved(local, m.pose);
+    return out;
   }
 
   public static function presentation(p:CastingMoldPlan,
@@ -554,24 +534,19 @@ class CastingMoldCad {
       var receivers = p.panels.members.filter(member -> member.panel.id == panelId);
       if (receivers.length != 1) throw "Unknown EPS access receiver: " + core.id + "/" + panelId;
       var scope = new cadkit.modeling.Scope();
-      try {
-        var panel = scope.own(panelWorld(receivers[0]));
-        var foam = scope.own(machinekit.structural.CastingRegionCad.part(MoldCores.physical(core)));
-        var sealed = scope.own(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(core)));
-        for (solid in [foam, sealed]) {
-          var overlap = scope.own(solid.intersect(panel));
-          if (overlap.volume() > 1e-4) throw "EPS access intersects receiver: " + core.id + "/" + panelId;
-        }
-        checks.push(materia.tooling.export.ToolingLoads.check("tooling.cad.core-panel-fit." + core.id,
-          [core.id, core.featureId, panelId],
-          materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
-          "Finished EPS and its sealed neck clear the machined receiver; the external flange remains outside.",
-          [CastingMoldPlanner.fingerprint(p)]));
-        scope.close();
-      } catch (error:Exception) {
-        scope.close();
-        throw error;
+      defer scope.close();
+      var panel = scope.own(panelWorld(receivers[0]));
+      var foam = scope.own(machinekit.structural.CastingRegionCad.part(MoldCores.physical(core)));
+      var sealed = scope.own(machinekit.structural.CastingRegionCad.part(MoldCores.occupied(core)));
+      for (solid in [foam, sealed]) {
+        var overlap = scope.own(solid.intersect(panel));
+        if (overlap.volume() > 1e-4) throw "EPS access intersects receiver: " + core.id + "/" + panelId;
       }
+      checks.push(materia.tooling.export.ToolingLoads.check("tooling.cad.core-panel-fit." + core.id,
+        [core.id, core.featureId, panelId],
+        materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass,
+        "Finished EPS and its sealed neck clear the machined receiver; the external flange remains outside.",
+        [CastingMoldPlanner.fingerprint(p)]));
     }
     return checks;
   }

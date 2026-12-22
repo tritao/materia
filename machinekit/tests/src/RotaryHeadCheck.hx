@@ -150,28 +150,23 @@ class RotaryHeadCheck {
       "zCarriage"
     ];
     var moving = [for (member in gantry.components()) if (member.id.startsWith("head/")) member];
-    try {
-      for (x in [0.0, 300.0]) for (y in [0.0, 300.0]) for (z in [0.0, 150.0]) {
-        state.setJoint("x", x);
-        state.setJoint("y", y);
-        state.setJoint("z", z);
-        for (c in [-Math.PI, 0.0, Math.PI]) for (a in (head.hasTilt ? [-Math.PI / 2, 0.0, Math.PI / 2] : [0.0])) {
-          state.setJoint("head/c", c);
-          if (head.hasTilt) state.setJoint("head/a", a);
-          for (member in moving) for (id in carriers) {
-            var overlap = parts.overlap(member.component,
-              state.worldPose(member.id),
-              gantry.component(id),
-              state.worldPose(id));
-            if (overlap > 1e-3) throw 'Head collision ${member.id}/$id at $x,$y,$z C=$c A=$a: $overlap mm³';
-          }
+    defer parts.close();
+    for (x in [0.0, 300.0]) for (y in [0.0, 300.0]) for (z in [0.0, 150.0]) {
+      state.setJoint("x", x);
+      state.setJoint("y", y);
+      state.setJoint("z", z);
+      for (c in [-Math.PI, 0.0, Math.PI]) for (a in (head.hasTilt ? [-Math.PI / 2, 0.0, Math.PI / 2] : [0.0])) {
+        state.setJoint("head/c", c);
+        if (head.hasTilt) state.setJoint("head/a", a);
+        for (member in moving) for (id in carriers) {
+          var overlap = parts.overlap(member.component,
+            state.worldPose(member.id),
+            gantry.component(id),
+            state.worldPose(id));
+          if (overlap > 1e-3) throw 'Head collision ${member.id}/$id at $x,$y,$z C=$c A=$a: $overlap mm³';
         }
       }
-    } catch (error:Exception) {
-      parts.close();
-      throw error;
     }
-    parts.close();
   }
 
   static function stopGeometry(head:CaHead):Void {
@@ -184,25 +179,20 @@ class RotaryHeadCheck {
       joint.limits.upper = hardStop + 0.05;
     }
     var state = new AssemblyState(definition), parts = new PosedParts();
-    try {
-      for (side in [-1, 1]) for (outside in [false, true]) {
-        state.setJoint("a", side * (outside ? hardStop + 0.02 : a.upper));
-        var flange = parts.posed(head.flange, state.worldPose("outputFlange"));
-        var id = side > 0 ? "aStopNegative" : "aStopPositive";
-        var stop = parts.posed(head.component(id), state.worldPose(id));
-        var common = flange.intersect(stop);
-        var overlap = common.volume();
-        common.close();
-        flange.close();
-        stop.close();
-        if (outside ? overlap <= 1e-3 : overlap
-          > 1e-3) throw 'Tilt stop geometry disagrees with travel: side=$side outside=$outside overlap=$overlap';
-      }
-    } catch (error:Exception) {
-      parts.close();
-      throw error;
+    defer parts.close();
+    for (side in [-1, 1]) for (outside in [false, true]) {
+      state.setJoint("a", side * (outside ? hardStop + 0.02 : a.upper));
+      var flange = parts.posed(head.flange, state.worldPose("outputFlange"));
+      var id = side > 0 ? "aStopNegative" : "aStopPositive";
+      var stop = parts.posed(head.component(id), state.worldPose(id));
+      var common = flange.intersect(stop);
+      var overlap = common.volume();
+      common.close();
+      flange.close();
+      stop.close();
+      if (outside ? overlap <= 1e-3 : overlap
+        > 1e-3) throw 'Tilt stop geometry disagrees with travel: side=$side outside=$outside overlap=$overlap';
     }
-    parts.close();
   }
 
   static function main():Void run();

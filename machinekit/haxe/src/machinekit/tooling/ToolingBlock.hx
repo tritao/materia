@@ -22,14 +22,9 @@ class ToolingBlock extends MachineComponent {
 
   public static function placedBox(b:materia.tooling.casting.CastingMoldPlan.MoldBox):Part {
     var local = fromBox(b, "unspecified").geometry();
-    try {
-      var world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
-      local.close();
-      return world;
-    } catch (e:Exception) {
-      local.close();
-      throw e;
-    }
+    defer local.close();
+    var world = local.translated(new cadkit.modeling.Vector(b.x, b.y, b.z));
+    return world;
   }
 
   static final recipe = new machinekit.cache.Once<ComponentType>();

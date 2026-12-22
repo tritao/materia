@@ -79,27 +79,23 @@ class Memo<V> implements MemoTable {
 
   function lookup(key:String, count:Bool = true):Null<MemoFound<V>> {
     lock.acquire();
-    try {
-      var entry = index.get(key);
-      var found:Null<MemoFound<V>> = null;
-      if (entry != null) {
-        if (count) hitCount++;
-        touch(entry);
-        found = new MemoFound<V>(count ? copyOut(entry.value) : entry.value);
-      } else if (count) missCount++;
-      lock.release();
-      return found;
-    } catch (error:Exception) {
-      lock.release();
-      throw error;
-    }
+    defer lock.release();
+    var entry = index.get(key);
+    var found:Null<MemoFound<V>> = null;
+    if (entry != null) {
+      if (count) hitCount++;
+      touch(entry);
+      found = new MemoFound<V>(count ? copyOut(entry.value) : entry.value);
+    } else if (count) missCount++;
+    return found;
   }
 
   function keep(key:String, value:V, seconds:Float):V {
     var dropped:Array<V> = [];
     var result:V;
     lock.acquire();
-    try {
+    {
+      defer lock.release();
       computeSeconds += seconds;
       var raced = index.get(key);
       if (raced != null) {
@@ -123,10 +119,6 @@ class Memo<V> implements MemoTable {
         }
         result = copyOut(value);
       }
-      lock.release();
-    } catch (error:Exception) {
-      lock.release();
-      throw error;
     }
     if (release != null) for (value in dropped) release(value);
     return result;

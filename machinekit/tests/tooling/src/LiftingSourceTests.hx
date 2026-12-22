@@ -77,39 +77,29 @@ class LiftingSourceTests {
     var local = machinekit.tooling.ToolingPanel.fromPlan(bed.panel).geometry();
     var world = machinekit.assembly.PosedParts.moved(local, bed.pose);
     local.close();
-    try {
+    {
+      defer world.close();
       for (fixture in p.fixtures) if (fixture.insertId.indexOf("lift") == 0) {
         var datum = machinekit.tooling.ToolingVolume.geometryOf(MoldFixtures.datum(fixture));
-        try {
-          var overlap = world.intersect(datum), volume = overlap.volume();
-          overlap.close();
-          check(volume < 1e-5, "native bed/datum pair has no interior overlap: " + fixture.insertId + " " + volume);
-        } catch (error:Exception) {
-          datum.close();
-          throw error;
-        }
-        datum.close();
+        defer datum.close();
+        var overlap = world.intersect(datum), volume = overlap.volume();
+        overlap.close();
+        check(volume < 1e-5, "native bed/datum pair has no interior overlap: " + fixture.insertId + " " + volume);
       }
-    } catch (error:Exception) {
-      world.close();
-      throw error;
     }
-    world.close();
     var source = machinekit.tooling.CastingMoldCad.source(p);
     var rebuilt = machinekit.tooling.CastingMoldCad.reconstructed(p);
-    try {
+    {
+      defer {
+        source.close();
+        rebuilt.close();
+      }
       var missing = source.subtractAll([rebuilt]), excess = rebuilt.subtractAll([source]);
       var difference = missing.volume() + excess.volume();
       missing.close();
       excess.close();
       check(difference < 1e-5, "sealed fixture clearance bores are not resin: " + difference);
-    } catch (error:Exception) {
-      source.close();
-      rebuilt.close();
-      throw error;
     }
-    source.close();
-    rebuilt.close();
     println('LiftingSourceTests: $assertions assertions passed');
   }
 }

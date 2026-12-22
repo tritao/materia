@@ -71,23 +71,20 @@ class LinearPatternFeature extends Feature {
     var firstCount = count.value.toInt();
     var otherCount = secondCount.value.toInt();
     var otherDirection:Vector = secondDirection == null ? new Vector() : secondDirection;
-    try {
-      for (other in 0...otherCount) {
-        var secondOffset = (other - (otherCount - 1) / 2) * secondSpacing.value;
-        for (index in 0...firstCount) {
-          var firstOffset = (index - (firstCount - 1) / 2) * spacing.value;
-          var translation = direction.scale(firstOffset).add(otherDirection.scale(secondOffset));
-          copies.push(Shape.instance(context.shape(source).translate(translation.native()),
-            otherCount > 1 ? "i" + index + "." + other : "i" + index));
-        }
-      }
-      var result = EvaluationResult.fromShape(Shape.compound(copies));
+    defer {
       for (copy in copies) copy.close();
-      return result;
-    } catch (error:Exception) {
-      for (copy in copies) copy.close();
-      throw error;
     }
+    for (other in 0...otherCount) {
+      var secondOffset = (other - (otherCount - 1) / 2) * secondSpacing.value;
+      for (index in 0...firstCount) {
+        var firstOffset = (index - (firstCount - 1) / 2) * spacing.value;
+        var translation = direction.scale(firstOffset).add(otherDirection.scale(secondOffset));
+        copies.push(Shape.instance(context.shape(source).translate(translation.native()),
+          otherCount > 1 ? "i" + index + "." + other : "i" + index));
+      }
+    }
+    var result = EvaluationResult.fromShape(Shape.compound(copies));
+    return result;
   }
 
   private static function normalizedDirection(value:Vector, label:String):Vector {

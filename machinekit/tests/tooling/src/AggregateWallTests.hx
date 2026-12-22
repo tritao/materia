@@ -43,7 +43,8 @@ class AggregateWallTests {
   }
   public static function main():Void {
     var scope = new Scope();
-    try {
+    {
+      defer scope.close();
       var slab = scope.own(Part.box(100, 80, 20));
       var slabGaps = CastingWallReview.measure("slab", slab, [], limits(), scope);
       check(slabGaps.length == 1 && Math.abs(slabGaps[0].measuredMm - 20) < 1e-6,
@@ -270,10 +271,6 @@ class AggregateWallTests {
       check(message.indexOf("index out of range") >= 0, "native witness rejects an invalid solution index");
       var contact = left.shape.distanceWitness(left.shape);
       check(contact.get_count() == 0 && contact.get_distance() == 0, "contact has no positive-gap witness");
-      scope.close();
-    } catch (error:Exception) {
-      scope.close();
-      throw error;
     }
     println("AggregateWallTests: " + assertions + " assertions passed");
   }

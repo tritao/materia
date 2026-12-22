@@ -2369,16 +2369,11 @@ class MachineKitSmoke {
   /** `part` (closed) moved to the assembly pose `frame`. */
   static function placedAt(part:Part, frame:AssemblyFrame):Part {
     var x = AssemblyFrames.transformVector(frame, 1, 0, 0), z = AssemblyFrames.transformVector(frame, 0, 0, 1);
-    try {
-      var result = part.placed(new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
-        new Vector(x.x, x.y, x.z),
-        new Vector(z.x, z.y, z.z))));
-      part.close();
-      return result;
-    } catch (error:Exception) {
-      part.close();
-      throw error;
-    }
+    defer part.close();
+    var result = part.placed(new Location(new Plane(new Vector(frame.x, frame.y, frame.z),
+      new Vector(x.x, x.y, x.z),
+      new Vector(z.x, z.y, z.z))));
+    return result;
   }
 
   /** Checks the fused volume of `a` and `b` is their summed volume less `overlap`; closes both. */

@@ -62,7 +62,8 @@ class HobberZDriveChecks {
     coupling.close();
     check(couplingClearance >= 2, "coupling clears the drive pads by at least 2 mm");
     var minimumRaceMargin = 1e30, minimumMovingGap = 1e30;
-    try {
+    {
+      defer cache.close();
       for (z in [-15.0, -10, 0, 190, 195]) {
         var legal = Math.max(-10, Math.min(190, z)), delta = F.translation(0, 0, z - legal);
         state.setJoint("Z", legal);
@@ -96,11 +97,7 @@ class HobberZDriveChecks {
         p1 = F.compose(F.inverse(state.worldPose("Zscrew")), state.worldPose("Znut"));
       near(p1.z - p0.z, part.thread.signedLead() * (q1 - q0) / (2 * Math.PI), "physical right-hand screw sign");
       near(pose("Zplate").z, 373, "positive machine Z still raises head");
-    } catch (e:Exception) {
-      cache.close();
-      throw e;
     }
-    cache.close();
     var report = {
       assertions: n,
       couplingPassageMm: 40,

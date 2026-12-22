@@ -55,29 +55,24 @@ class RetainedPathLaw {
       endNs) > 0 || Int64.compare(fromNs, toNs) >= 0) throw "Distance snapshot needs a positive covered clock interval";
     var parts:Array<motionkit.trajectory.Trajectory> = [];
     var cursor = fromNs;
-    try {
-      for (window in windows) {
-        var low = Int64.compare(fromNs, window.beginNs) > 0 ? fromNs : window.beginNs;
-        var high = Int64.compare(toNs, window.endNs) < 0 ? toNs : window.endNs;
-        if (Int64.compare(low, high) >= 0) continue;
-        if (Int64.compare(low, cursor) != 0) throw "Distance snapshot has a clock gap";
-        var source = window.law.copyTrajectory();
-        try parts.push(source.sliceTicks(Int64.sub(low, window.beginNs), Int64.sub(high, window.beginNs)));
-        catch (error:Exception) {
-          source.dispose();
-          throw error;
-        }
-        source.dispose();
-        cursor = high;
-      }
-      if (Int64.compare(cursor, toNs) != 0) throw "Distance snapshot lost its final clock interval";
-      var result = motionkit.trajectory.Trajectory.concatenate(parts);
+    defer {
       for (part in parts) part.dispose();
-      return result;
-    } catch (error:Exception) {
-      for (part in parts) part.dispose();
-      throw error;
     }
+    for (window in windows) {
+      var low = Int64.compare(fromNs, window.beginNs) > 0 ? fromNs : window.beginNs;
+      var high = Int64.compare(toNs, window.endNs) < 0 ? toNs : window.endNs;
+      if (Int64.compare(low, high) >= 0) continue;
+      if (Int64.compare(low, cursor) != 0) throw "Distance snapshot has a clock gap";
+      var source = window.law.copyTrajectory();
+      {
+        defer source.dispose();
+        parts.push(source.sliceTicks(Int64.sub(low, window.beginNs), Int64.sub(high, window.beginNs)));
+      }
+      cursor = high;
+    }
+    if (Int64.compare(cursor, toNs) != 0) throw "Distance snapshot lost its final clock interval";
+    var result = motionkit.trajectory.Trajectory.concatenate(parts);
+    return result;
   }
 
   public function retain():PathTimingSnapshot {

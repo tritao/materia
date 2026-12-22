@@ -93,10 +93,10 @@ class SerialDeployment {
         var directoryPrefix = deploymentDirectory.endsWith("/") ? deploymentDirectory : deploymentDirectory + "/";
         if (!resolvedCalibration.startsWith(directoryPrefix))
           throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
-        var bytes:std.bytes.Bytes;
-        try bytes = std.fs.Files
-          .read(calibrationPath).unwrap() catch (_:Exception)
-          throw 'robotd: camera $sensorId calibration file cannot be read';
+        var bytes:std.bytes.Bytes = switch std.fs.Files.read(calibrationPath) {
+          case Ok(value): value;
+          case Err(_): throw 'robotd: camera $sensorId calibration file cannot be read';
+        };
         if (sha256Hex(bytes) != hash) throw 'robotd: camera $sensorId calibration SHA-256 mismatch';
         var parsedCalibration:CameraCalibration;
         try parsedCalibration = CameraCalibration.fromJson(bytes.toString()) catch (_:Exception)

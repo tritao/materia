@@ -26,18 +26,13 @@ class BendingStockClearanceChecks {
         CollisionGeometry.Box(0.1, 0.1, 0.001), 2);
       if (described) BendingStockClearance.describe(scene, [stock], [cup]);
       var world = new NativeCollisionWorld(), build = scene.build(world);
-      try {
-        if (!described) BendingStockClearance.apply(world, [build.objects[stock]], [build.objects[cup]]);
-        var hit = world.violation(new CollisionMargins(3, 0.005));
-        if (barGap < 0.005) {
-          if (hit == null || (hit.a != build.objects[bar] && hit.b != build.objects[bar]) || hit.required != 0.005)
-            throw 'A 2.6 mm bar gap must be rejected at the 5 mm air margin despite a valid cup: described=$described bar=${build.objects[bar]} hit=${hit == null ? "null" : hit.a + "/" + hit.b + " distance=" + hit.distance + " required=" + hit.required}';
-        } else if (hit != null) throw "A clear bar and a cup at its nominal gap must pass";
-      } catch (failure:Exception) {
-        world.dispose();
-        throw failure;
-      }
-      world.dispose();
+      defer world.dispose();
+      if (!described) BendingStockClearance.apply(world, [build.objects[stock]], [build.objects[cup]]);
+      var hit = world.violation(new CollisionMargins(3, 0.005));
+      if (barGap < 0.005) {
+        if (hit == null || (hit.a != build.objects[bar] && hit.b != build.objects[bar]) || hit.required != 0.005)
+          throw 'A 2.6 mm bar gap must be rejected at the 5 mm air margin despite a valid cup: described=$described bar=${build.objects[bar]} hit=${hit == null ? "null" : hit.a + "/" + hit.b + " distance=" + hit.distance + " required=" + hit.required}';
+      } else if (hit != null) throw "A clear bar and a cup at its nominal gap must pass";
     }
     println("Bending stock clearance passed: cup allowance preserves bar clearance in both collision consumers");
   }
