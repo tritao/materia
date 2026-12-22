@@ -5628,6 +5628,38 @@
      ]
     },
     {
+     "name": "CompileOutput",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "elementsByBodyId",
+       "kind": "var",
+       "signature": ":Map<String, Element>"
+      },
+      {
+       "name": "entriesByBlockId",
+       "kind": "var",
+       "signature": ":Map<String, FeatureEntry>"
+      },
+      {
+       "name": "entriesByPath",
+       "kind": "var",
+       "signature": ":Map<String, FeatureEntry>"
+      },
+      {
+       "name": "mmPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "ConstrainedSketchRecord",
      "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
@@ -7769,6 +7801,18 @@
      ]
     },
     {
+     "name": "DocumentHxdCompiler",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "doc": "Bound `.part.hxd` AST compiler producing a live `cadkit.parametric.Document`."
+    },
+    {
+     "name": "DocumentHxdProjection",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "doc": "Incremental field projection and in-place CadKit feature parameter patching for `DocumentHxd`."
+    },
+    {
      "name": "DocumentId",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/DocumentId.hx",
@@ -9093,6 +9137,48 @@
        "name": "decodeSelection",
        "kind": "method",
        "signature": "(value:JsonValue):SelectionRecipe"
+      }
+     ]
+    },
+    {
+     "name": "FeatureEntry",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "fields": [
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "bodyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "editableFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "outputFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },
@@ -10736,6 +10822,33 @@
        "name": "target",
        "kind": "var",
        "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "ProjectionResult",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "fields": [
+      {
+       "name": "canApplyInPlace",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "dirtyBlockIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "dirtyPaths",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "projected",
+       "kind": "var",
+       "signature": ":Null<HxdPart>"
       }
      ]
     },
@@ -16232,7 +16345,8 @@
       {
        "name": "sheetRip",
        "kind": "method",
-       "signature": "(source:SheetFeature, bend:Int):SheetRipFeature"
+       "signature": "(source:SheetFeature, bend:Int):SheetRipFeature",
+       "doc": "Cut the child-side seam of one permanent bend without deleting its allowance strip."
       },
       {
        "name": "sheetCorner",
@@ -16594,6 +16708,30 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "DocumentBuilderFeatures",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderFeatures.hx",
+     "doc": "Solid, pattern, transform, and dress-up feature recording helpers for `DocumentBuilder`."
+    },
+    {
+     "name": "DocumentBuilderHoles",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderHoles.hx",
+     "doc": "Hole feature recording helpers for `DocumentBuilder`."
+    },
+    {
+     "name": "DocumentBuilderSheetMetal",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderSheetMetal.hx",
+     "doc": "Sheet-metal feature recording helpers for `DocumentBuilder`."
+    },
+    {
+     "name": "DocumentBuilderSketches",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderSketches.hx",
+     "doc": "Sketch, profile, wire, and polygon recording helpers for `DocumentBuilder`."
     },
     {
      "name": "Outline",

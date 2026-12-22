@@ -1,11 +1,9 @@
 package cadkit.parametric.recording;
 
-
 import std.text.StringBuilder;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.NamedParameter;
 import cadkit.parametric.ParametricError;
@@ -28,7 +26,6 @@ import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.SweepFeature;
-import cadkit.parametric.ElementReference;
 import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.features.PlaceFeature;
 import cadkit.parametric.features.BlockFeature;
@@ -48,9 +45,6 @@ import cadkit.parametric.features.ProfileFeature.ProfileDimension;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchPoint;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
@@ -142,6 +136,7 @@ class DocumentBuilder {
     return document.defineExpression(name, kind, unit, source);
   }
 
+  @:allow(cadkit.parametric.recording)
   private function bind(dimension:Dimension, feature:Feature, slot:String):Void {
     var named = dimension.named();
     if (named == null) return;
@@ -225,35 +220,22 @@ class DocumentBuilder {
 
   public function rectangle(width:Dimension, height:Dimension, ?plane:Plane):SketchFeature {
     check();
-    var feature = document.add(new SketchFeature("rectangle", width.number(), height.number(), plane));
-    bind(width, feature, "sketch.width");
-    bind(height, feature, "sketch.height");
-    return feature;
+    return DocumentBuilderSketches.rectangle(this, document, width, height, plane);
   }
 
   public function roundedRectangle(width:Dimension, height:Dimension, radius:Dimension, ?plane:Plane):SketchFeature {
     check();
-    var feature = document.add(new SketchFeature("rounded-rectangle", width.number(), height.number(), plane,
-      radius.number()));
-    bind(width, feature, "sketch.width");
-    bind(height, feature, "sketch.height");
-    bind(radius, feature, "sketch.radius");
-    return feature;
+    return DocumentBuilderSketches.roundedRectangle(this, document, width, height, radius, plane);
   }
 
   public function circle(radius:Dimension, ?plane:Plane):SketchFeature {
     check();
-    var feature = document.add(new SketchFeature("circle", radius.number(), 1, plane));
-    bind(radius, feature, "sketch.width");
-    return feature;
+    return DocumentBuilderSketches.circle(this, document, radius, plane);
   }
 
   public function slot(length:Dimension, width:Dimension, ?plane:Plane):SketchFeature {
     check();
-    var feature = document.add(new SketchFeature("slot", length.number(), width.number(), plane));
-    bind(length, feature, "sketch.width");
-    bind(width, feature, "sketch.height");
-    return feature;
+    return DocumentBuilderSketches.slot(this, document, length, width, plane);
   }
 
   /** Base stock from one closed constrained-sketch region, with an optional shared thickness dimension. */
@@ -262,29 +244,26 @@ class DocumentBuilder {
       ?thickness:Dimension,
       side:SheetSide = A):SheetBaseFeature {
     check();
-    var selectedStock = thickness == null ? stock : stock.withThickness(thickness.number());
-    var feature = document.add(new SheetBaseFeature(source, selectedStock, side));
-    if (thickness != null) bind(thickness, feature, "sheet.thickness");
-    return feature;
+    return DocumentBuilderSheetMetal.sheetBase(this, document, source, stock, thickness, side);
   }
 
   /** Through-wall cut from an exact constrained sketch on the chosen sheet side. */
   public function sheetCut(source:SheetFeature,
       profile:ConstrainedSketchFeature, wall:Int, side:SheetSide = A):SheetCutFeature {
     check();
-    return document.add(new SheetCutFeature(source, profile, wall, side));
+    return DocumentBuilderSheetMetal.sheetCut(document, source, profile, wall, side);
   }
 
-  /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   /** Holes cut in the developed blank, on whichever walls each passes through square (see `SheetHolesFeature`). */
   public function sheetHoles(source:SheetFeature, holes:Array<HoleSpec>):SheetHolesFeature {
     check();
-    return document.add(new SheetHolesFeature(source, holes));
+    return DocumentBuilderSheetMetal.sheetHoles(document, source, holes);
   }
 
+  /** Cut the child-side seam of one permanent bend without deleting its allowance strip. */
   public function sheetRip(source:SheetFeature, bend:Int):SheetRipFeature {
     check();
-    return document.add(new SheetRipFeature(source, bend));
+    return DocumentBuilderSheetMetal.sheetRip(document, source, bend);
   }
 
   /** Close two graph-owned flange ends, with shared gap, relief and optional overlap dimensions. */
@@ -297,18 +276,8 @@ class DocumentBuilder {
       join:CornerJoin = Gap,
       ?overlap:Dimension):SheetCornerFeature {
     check();
-    var feature = document.add(new SheetCornerFeature(source,
-      first,
-      second,
-      join,
-      gap.number(),
-      overlap == null ? 0 : overlap.number(),
-      relief,
-      reliefSize.number()));
-    bind(gap, feature, "sheet.corner.gap");
-    bind(reliefSize, feature, "sheet.corner.relief-size");
-    if (overlap != null) bind(overlap, feature, "sheet.corner.overlap");
-    return feature;
+    return DocumentBuilderSheetMetal.sheetCorner(this, document, source, first, second, gap, relief, reliefSize, join,
+      overlap);
   }
 
   /** Return hem on selected wall sides (`SheetEdgeReference.fromFace` turns a pick into one), with one shared straight-return dimension. */
@@ -318,9 +287,7 @@ class DocumentBuilder {
       length:Dimension,
       side:SheetSide = A):SheetHemFeature {
     check();
-    var feature = document.add(new SheetHemFeature(source, edges, spec, length.number(), side));
-    bind(length, feature, "sheet.hem.length");
-    return feature;
+    return DocumentBuilderSheetMetal.sheetHem(this, document, source, edges, spec, length, side);
   }
 
   /** Flange selected wall sides, with shared length/angle dimensions and an optional explicit radius. */
@@ -341,28 +308,8 @@ class DocumentBuilder {
       reliefWidth:Float = 0,
       reliefDepth:Float = 0):SheetEdgeFlangeFeature {
     check();
-    var feature = document.add(new SheetEdgeFlangeFeature(source,
-      edges,
-      length.number(),
-      angle.number(),
-      radius == null ? null : radius.number(),
-      lengthSpec,
-      position,
-      offset,
-      gap1,
-      gap2,
-      extend1,
-      extend2,
-      null,
-      null,
-      reliefType,
-      reliefSizing,
-      reliefWidth,
-      reliefDepth));
-    bind(length, feature, "sheet.length");
-    bind(angle, feature, "sheet.angle");
-    if (radius != null) bind(radius, feature, "sheet.radius");
-    return feature;
+    return DocumentBuilderSheetMetal.sheetEdgeFlange(this, document, source, edges, length, angle, radius, lengthSpec,
+      position, offset, gap1, gap2, extend1, extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
   }
 
   /** An edge flange on edges named by wall and outline identity (`sketch:e1` on the base wall, `flange:tip` on a flange's wall). */
@@ -381,24 +328,19 @@ class DocumentBuilder {
       reliefType:ReliefType = None,
       reliefSizing:ReliefSizing = Absolute,
       reliefWidth:Float = 0,
-      reliefDepth:Float = 0):SheetEdgeFlangeFeature return sheetEdgeFlange(source,
-    [for (edge in edges) new SheetEdgeReference(edge.wall, edge.identity)], length, angle, radius,
-    lengthSpec, position, offset, gap1, gap2, extend1,
-    extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
+      reliefDepth:Float = 0):SheetEdgeFlangeFeature {
+    check();
+    return DocumentBuilderSheetMetal.sheetFlange(this, document, source, edges, length, angle, radius, lengthSpec,
+      position, offset, gap1, gap2, extend1, extend2, reliefType, reliefSizing, reliefWidth, reliefDepth);
+  }
 
   /**
    * One closed polygon as a constrained sketch with every vertex fixed, in `plane` (XY when omitted). Edge `i` runs from point
    * `i` to point `i + 1` and is the entity `e<i>`, so a sheet base made from it names that wall edge `sketch:e<i>`.
    */
   public function polygonSketch(points:Array<Vector>, ?plane:Plane):ConstrainedSketchFeature {
-    if (points.length < 3) throw new ParametricError("a polygon sketch needs at least three points");
-    var sketch = new ConstrainedSketch(plane);
-    for (i in 0...points.length) {
-      sketch.addPoint(new SketchPoint("p" + i, points[i].x, points[i].y));
-      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-    }
-    for (i in 0...points.length) sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % points.length)));
-    return constrainedSketch(sketch, new Map());
+    check();
+    return DocumentBuilderSketches.polygonSketch(this, document, points, plane);
   }
 
   /**
@@ -408,45 +350,27 @@ class DocumentBuilder {
    */
   public function profile(edges:Array<ProfileEdge>, ?plane:Plane, ?dimensions:Array<ProfileDimension>):ProfileFeature {
     check();
-    return document.add(new ProfileFeature(edges, plane == null ? Plane.XY() : plane, dimensions));
+    return DocumentBuilderSketches.profile(document, edges, plane, dimensions);
   }
 
   /**
    * The name, within `sweep` (an extrude or revolve of a `profile`), of the face it makes from the profile's edge `edge`:
    * the name a thread or surface detail on that face takes.
    */
-  public static function sweptFace(sweep:Feature, edge:String):String {
-    var source = (sweep is RevolveFeature) ? (cast sweep:RevolveFeature).source
-      : (sweep is ExtrudeFeature) ? (cast sweep:ExtrudeFeature).source : null;
-    if (source == null || !(source is ProfileFeature))
-      throw new ParametricError("a swept face belongs to an extrude or revolve of a profile");
-    return 'side(${Document.faceTag(source)}:e.$edge)';
-  }
+  public static function sweptFace(sweep:Feature, edge:String):String
+    return DocumentBuilderSketches.sweptFace(sweep, edge);
 
   /** Circles of one radius at fixed centres, as a constrained sketch in `plane` (XY when omitted); circle `i` is the entity `c<i>`. */
   public function circlesSketch(centres:Array<Vector>, radius:Float, ?plane:Plane):ConstrainedSketchFeature {
-    if (centres.length == 0) throw new ParametricError("a circles sketch needs at least one centre");
-    var sketch = new ConstrainedSketch(plane);
-    for (i in 0...centres.length) {
-      sketch.addPoint(new SketchPoint("o" + i, centres[i].x, centres[i].y));
-      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "o" + i));
-      sketch.addEntity(SketchEntity.circle("c" + i, "o" + i, radius));
-    }
-    return constrainedSketch(sketch, new Map());
+    check();
+    return DocumentBuilderSketches.circlesSketch(this, document, centres, radius, plane);
   }
 
   /** Record a constrained sketch and bind dimension constraint IDs to named parameters. */
   public function constrainedSketch(sketch:ConstrainedSketch,
       dimensions:Map<String, NamedParameter>):ConstrainedSketchFeature {
     check();
-    var feature = document.add(new ConstrainedSketchFeature(sketch));
-    for (constraintId in dimensions.keys()) {
-      var dimension = dimensions.get(constraintId);
-      if (dimension == null
-        || dimension.document != document) throw new ParametricError("named parameter belongs to another builder");
-      dimension.bind(feature.dimension(constraintId));
-    }
-    return feature;
+    return DocumentBuilderSketches.constrainedSketch(this, document, sketch, dimensions);
   }
 
   public function attachedConstrainedSketch(sketch:ConstrainedSketch,
@@ -457,14 +381,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flip:Bool = false):ConstrainedSketchFeature {
     check();
-    var feature = document.add(new ConstrainedSketchFeature(sketch, support, selection, xDirection, offset, flip));
-    for (constraintId in dimensions.keys()) {
-      var dimension = dimensions.get(constraintId);
-      if (dimension == null
-        || dimension.document != document) throw new ParametricError("named parameter belongs to another builder");
-      dimension.bind(feature.dimension(constraintId));
-    }
-    return feature;
+    return DocumentBuilderSketches.attachedConstrainedSketch(document, sketch, support, selection, xDirection,
+      dimensions, offset, flip);
   }
 
   /** A block from the origin to (`width`, `depth`, `height`): `block` with every axis starting at the origin. */
@@ -477,21 +395,18 @@ class DocumentBuilder {
 
   public function wire(source:Feature):WireFeature {
     check();
-    return document.add(new WireFeature(source));
+    return DocumentBuilderSketches.wire(document, source);
   }
 
   public function polyline(points:Array<Vector>, closed:Bool = false):PolylineFeature {
     check();
-    return document.add(new PolylineFeature(points, closed));
+    return DocumentBuilderSketches.polyline(document, points, closed);
   }
 
   public function grid(source:Feature,
       columns:Int, rows:Int, spacingX:Dimension, spacingY:Dimension):GridFeature {
     check();
-    var feature = document.add(new GridFeature(source, columns, rows, spacingX.number(), spacingY.number()));
-    bind(spacingX, feature, "grid.spacingX");
-    bind(spacingY, feature, "grid.spacingY");
-    return feature;
+    return DocumentBuilderFeatures.grid(this, document, source, columns, rows, spacingX, spacingY);
   }
 
   public function linearPattern(source:Feature,
@@ -502,22 +417,8 @@ class DocumentBuilder {
       ?secondSpacing:Dimension,
       ?secondDirection:Vector):LinearPatternFeature {
     check();
-    if ((secondCount == null) != (secondSpacing == null) || (secondCount == null) != (secondDirection
-      == null)) throw new ParametricError("linear pattern second axis needs count, spacing, and direction");
-    var feature = document.add(new LinearPatternFeature(source,
-      count.number(),
-      spacing.number(),
-      direction,
-      secondCount == null ? 1 : secondCount.number(),
-      secondSpacing == null ? 1 : secondSpacing.number(),
-      secondDirection));
-    bind(count, feature, "linear.count");
-    bind(spacing, feature, "linear.spacing");
-    if (secondCount != null && secondSpacing != null) {
-      bind(secondCount, feature, "linear.secondCount");
-      bind(secondSpacing, feature, "linear.secondSpacing");
-    }
-    return feature;
+    return DocumentBuilderFeatures.linearPattern(this, document, source, count, spacing, direction, secondCount,
+      secondSpacing, secondDirection);
   }
 
   public function polarPattern(source:Feature,
@@ -530,20 +431,8 @@ class DocumentBuilder {
       orientInstances:Bool = true,
       ?startAngle:Dimension):PolarPatternFeature {
     check();
-    var feature = document.add(new PolarPatternFeature(source,
-      count.number(),
-      radius.number(),
-      angularSpan.number(),
-      axisOrigin,
-      axisDirection,
-      radialDirection,
-      orientInstances,
-      startAngle == null ? 0 : startAngle.number()));
-    bind(count, feature, "polar.count");
-    bind(radius, feature, "polar.radius");
-    bind(angularSpan, feature, "polar.angularSpan");
-    if (startAngle != null) bind(startAngle, feature, "polar.startAngle");
-    return feature;
+    return DocumentBuilderFeatures.polarPattern(this, document, source, count, radius, angularSpan, axisOrigin,
+      axisDirection, radialDirection, orientInstances, startAngle);
   }
 
   public function blindHole(target:Feature,
@@ -556,19 +445,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.plain(target,
-      selection,
-      xDirection,
-      "blind",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      depth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    bind(depth, feature, "hole.depth");
-    return feature;
+    return DocumentBuilderHoles.blindHole(this, document, target, selection, xDirection, x, y, diameter, depth, offset,
+      flipped);
   }
 
   public function throughHole(target:Feature,
@@ -580,18 +458,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.plain(target,
-      selection,
-      xDirection,
-      "through-all",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      1,
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    return feature;
+    return DocumentBuilderHoles.throughHole(this, document, target, selection, xDirection, x, y, diameter, offset,
+      flipped);
   }
 
   public function blindCounterbore(target:Feature,
@@ -606,23 +474,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.counterbore(target,
-      selection,
-      xDirection,
-      "blind",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      depth.number(),
-      recessDiameter.number(),
-      recessDepth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    bind(depth, feature, "hole.depth");
-    bind(recessDiameter, feature, "hole.recessDiameter");
-    bind(recessDepth, feature, "hole.recessDepth");
-    return feature;
+    return DocumentBuilderHoles.blindCounterbore(this, document, target, selection, xDirection, x, y, diameter, depth,
+      recessDiameter, recessDepth, offset, flipped);
   }
 
   public function throughCounterbore(target:Feature,
@@ -636,22 +489,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.counterbore(target,
-      selection,
-      xDirection,
-      "through-all",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      1,
-      recessDiameter.number(),
-      recessDepth.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    bind(recessDiameter, feature, "hole.recessDiameter");
-    bind(recessDepth, feature, "hole.recessDepth");
-    return feature;
+    return DocumentBuilderHoles.throughCounterbore(this, document, target, selection, xDirection, x, y, diameter,
+      recessDiameter, recessDepth, offset, flipped);
   }
 
   public function blindCountersink(target:Feature,
@@ -666,23 +505,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.countersink(target,
-      selection,
-      xDirection,
-      "blind",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      depth.number(),
-      mouthDiameter.number(),
-      includedAngle.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    bind(depth, feature, "hole.depth");
-    bind(mouthDiameter, feature, "hole.recessDiameter");
-    bind(includedAngle, feature, "hole.includedAngle");
-    return feature;
+    return DocumentBuilderHoles.blindCountersink(this, document, target, selection, xDirection, x, y, diameter, depth,
+      mouthDiameter, includedAngle, offset, flipped);
   }
 
   public function throughCountersink(target:Feature,
@@ -696,29 +520,8 @@ class DocumentBuilder {
       offset:Float = 0,
       flipped:Bool = false):HoleFeature {
     check();
-    var feature = document.add(HoleFeature.countersink(target,
-      selection,
-      xDirection,
-      "through-all",
-      x.number(),
-      y.number(),
-      diameter.number(),
-      1,
-      mouthDiameter.number(),
-      includedAngle.number(),
-      offset,
-      flipped));
-    bindHolePosition(feature, x, y, diameter);
-    bind(mouthDiameter, feature, "hole.recessDiameter");
-    bind(includedAngle, feature, "hole.includedAngle");
-    return feature;
-  }
-
-  private function bindHolePosition(feature:HoleFeature,
-      x:Dimension, y:Dimension, diameter:Dimension):Void {
-    bind(x, feature, "hole.x");
-    bind(y, feature, "hole.y");
-    bind(diameter, feature, "hole.diameter");
+    return DocumentBuilderHoles.throughCountersink(this, document, target, selection, xDirection, x, y, diameter,
+      mouthDiameter, includedAngle, offset, flipped);
   }
 
   public function add(first:Feature, second:Feature):BooleanFeature {
@@ -742,33 +545,12 @@ class DocumentBuilder {
       reversed:Bool = false,
       symmetric:Bool = false):ExtrudeFeature {
     check();
-    if (direction == null) {
-      if ((source is ConstrainedSketchFeature)) {
-        var constrained:ConstrainedSketchFeature = cast source;
-        direction = constrained.sketch().plane.normal;
-      } else if ((source is SketchFeature)) {
-        var primitive:SketchFeature = cast source;
-        direction = primitive.plane.normal;
-      } else if ((source is PolygonFeature)) {
-        var polygon:PolygonFeature = cast source;
-        direction = polygon.plane.normal;
-      } else if ((source is ProfileFeature)) {
-        var profile:ProfileFeature = cast source;
-        direction = profile.plane.normal;
-      } else {
-        direction = Vector.Z();
-      }
-    }
-    var feature = document.add(ExtrudeFeature.along(source, amount.number(), direction, reversed, symmetric));
-    bind(amount, feature, "extrude.amount");
-    return feature;
+    return DocumentBuilderFeatures.extrude(this, document, source, amount, direction, reversed, symmetric);
   }
 
   public function pocket(target:Feature, profile:Feature, depth:Dimension):PocketFeature {
     check();
-    var feature = document.add(PocketFeature.blind(target, profile, depth.number()));
-    bind(depth, feature, "pocket.depth");
-    return feature;
+    return DocumentBuilderFeatures.pocket(this, document, target, profile, depth);
   }
 
   public function pocketThroughAll(target:Feature, profile:Feature):PocketFeature {
@@ -791,7 +573,7 @@ class DocumentBuilder {
   /** A closed polygon face through `points` (the plane's own x/y), on `plane` (XY by default): a profile to revolve or extrude. */
   public function polygon(points:Array<Vector>, ?plane:Plane):PolygonFeature {
     check();
-    return document.add(new PolygonFeature(points, plane == null ? Plane.XY() : plane));
+    return DocumentBuilderSketches.polygon(document, points, plane);
   }
 
   /**
@@ -800,26 +582,14 @@ class DocumentBuilder {
    */
   public function block(x:Dimension, y:Dimension, z:Dimension, ?align:Array<String>):BlockFeature {
     check();
-    var feature = document.add(new BlockFeature(x.number(), y.number(), z.number(), align));
-    bind(x, feature, "block.x");
-    bind(y, feature, "block.y");
-    bind(z, feature, "block.z");
-    return feature;
+    return DocumentBuilderFeatures.block(this, document, x, y, z, align);
   }
 
   /** An axis-aligned box between two corners; any extent may be a named dimension. */
   public function boxBetween(x0:Dimension, x1:Dimension, y0:Dimension, y1:Dimension, z0:Dimension,
       z1:Dimension):BoxBetweenFeature {
     check();
-    var feature = document.add(new BoxBetweenFeature(x0.number(), x1.number(), y0.number(), y1.number(), z0.number(),
-      z1.number()));
-    bind(x0, feature, "box.x0");
-    bind(x1, feature, "box.x1");
-    bind(y0, feature, "box.y0");
-    bind(y1, feature, "box.y1");
-    bind(z0, feature, "box.z0");
-    bind(z1, feature, "box.z1");
-    return feature;
+    return DocumentBuilderFeatures.boxBetween(this, document, x0, x1, y0, y1, z0, z1);
   }
 
   /** A cosmetic thread on the face `source` names `face` (`cyl.side`): from `start`, over `length` (all of it when null), `offset` in. */
@@ -854,29 +624,16 @@ class DocumentBuilder {
       mirror:Bool = false, x:Dimension = 0,
       y:Dimension = 0, rotation:Dimension = 0):cadkit.parametric.features.StrokeTextFeature {
     check();
-    var feature = document.add(new cadkit.parametric.features.StrokeTextFeature(text, height.number(), stroke.number(),
-      z0.number(), z1.number(),
-      mirror, x.number(), y.number(), rotation.number()));
-    bind(height, feature, "text.height");
-    bind(stroke, feature, "text.stroke");
-    return feature;
+    return DocumentBuilderFeatures.strokeText(this, document, text, height, stroke, z0, z1, mirror, x, y, rotation);
   }
 
   /** A cylinder on the line through `origin` along `axis`, between stations `from` and `to` along it. */
   public function cylinderAlong(origin:Vector, axis:Vector, radius:Dimension, from:Dimension,
       to:Dimension):CylinderAlongFeature {
     check();
-    var feature = document.add(new CylinderAlongFeature(origin, axis, radius.number(), from.number(), to.number()));
-    bind(radius, feature, "cylinder.radius");
-    bind(from, feature, "cylinder.from");
-    bind(to, feature, "cylinder.to");
-    return feature;
+    return DocumentBuilderFeatures.cylinderAlong(this, document, origin, axis, radius, from, to);
   }
 
-  /**
-   * `target` less every tool in one step (one native multi-tool cut, so tools may overlap each other). `labels` name the tools
-   * that have no label of their own; they are this step's sub-steps in the history.
-   */
   /**
    * `target` with every tool cut away in one step. `labels`, when given, title the tools in the history (one per tool); faces
    * are named from the tools' own features either way, so label only cuts a person looks for.
@@ -896,15 +653,13 @@ class DocumentBuilder {
   /** `target` with the holes `specs` describe cut in one step, each named by its spec. */
   public function holes(target:Feature, specs:Array<HoleSpec>):HolesFeature {
     check();
-    return document.add(new HolesFeature(target, specs));
+    return DocumentBuilderHoles.holes(document, target, specs);
   }
 
   /** A ball of `radius` about `centre`, its poles on the vertical axis through it. */
   public function sphere(centre:Vector, radius:Dimension):cadkit.parametric.features.SphereFeature {
     check();
-    var feature = document.add(new cadkit.parametric.features.SphereFeature(centre, radius.number()));
-    bind(radius, feature, "sphere.radius");
-    return feature;
+    return DocumentBuilderFeatures.sphere(this, document, centre, radius);
   }
 
   /** A cylinder on the vertical axis through (`x`, `y`), from z0 to z1: a post, a bore, a counterbore. */
@@ -936,17 +691,9 @@ class DocumentBuilder {
   public function place(source:Feature, x:Dimension, y:Dimension, z:Dimension, xDirection:Vector, normal:Vector,
       ?datum:ReferencePlaneElement):PlaceFeature {
     check();
-    var reference = datum == null ? null : new ElementReference(document.id, datum.id);
-    var feature = document.add(new PlaceFeature(source,
-      new Plane(new Vector(x.number(), y.number(), z.number()), xDirection, normal),
-      reference));
-    bind(x, feature, "place.x");
-    bind(y, feature, "place.y");
-    bind(z, feature, "place.z");
-    return feature;
+    return DocumentBuilderFeatures.place(this, document, source, x, y, z, xDirection, normal, datum);
   }
 
-  /** `source` moved rigidly into `frame` (relative to `datum` when given), all values fixed. */
   /** `source` moved by an assembly frame: its origin, and its rotation as the x direction and normal it carries the axes to. */
   public function placeFrame(source:Feature, frame:materia.assembly.AssemblyRecord.AssemblyFrame):PlaceFeature {
     var x = materia.assembly.AssemblyFrames.transformVector(frame, 1, 0, 0),
@@ -959,9 +706,7 @@ class DocumentBuilder {
 
   public function rotate(source:Feature, pivot:Vector, axis:Vector, angle:Dimension):RotationFeature {
     check();
-    var feature = document.add(new RotationFeature(source, pivot, axis, angle.number()));
-    bind(angle, feature, "rotation.angle");
-    return feature;
+    return DocumentBuilderFeatures.rotate(this, document, source, pivot, axis, angle);
   }
 
   public function mirror(source:Feature, planeOrigin:Vector, planeNormal:Vector, mode:String = "copy"):MirrorFeature {
@@ -971,16 +716,7 @@ class DocumentBuilder {
 
   public function revolve(source:Feature, origin:Vector, axis:Vector, angle:Dimension):RevolveFeature {
     check();
-    var feature = document.add(new RevolveFeature(source,
-      origin.x,
-      origin.y,
-      origin.z,
-      axis.x,
-      axis.y,
-      axis.z,
-      angle.number()));
-    bind(angle, feature, "revolve.angle");
-    return feature;
+    return DocumentBuilderFeatures.revolve(this, document, source, origin, axis, angle);
   }
 
   public function loft(sections:Array<Feature>, ruled:Bool = false):LoftFeature {
@@ -995,16 +731,12 @@ class DocumentBuilder {
 
   public function offset(source:Feature, distance:Dimension):OffsetFeature {
     check();
-    var feature = document.add(new OffsetFeature(source, distance.number()));
-    bind(distance, feature, "offset.distance");
-    return feature;
+    return DocumentBuilderFeatures.offset(this, document, source, distance);
   }
 
   public function shell(source:Feature, thickness:Dimension, selection:SelectionRecipe):ShellFeature {
     check();
-    var feature = document.add(new ShellFeature(source, thickness.number(), selection));
-    bind(thickness, feature, "shell.thickness");
-    return feature;
+    return DocumentBuilderFeatures.shell(this, document, source, thickness, selection);
   }
 
   public function project(source:Feature, target:Feature, direction:Vector):ProjectFeature {
@@ -1014,16 +746,12 @@ class DocumentBuilder {
 
   public function fillet(source:Feature, radius:Dimension, selection:SelectionRecipe):FilletFeature {
     check();
-    var feature = document.add(new FilletFeature(source, radius.number(), null, null, selection));
-    bind(radius, feature, "fillet.radius");
-    return feature;
+    return DocumentBuilderFeatures.fillet(this, document, source, radius, selection);
   }
 
   public function chamfer(source:Feature, distance:Dimension, selection:SelectionRecipe):ChamferFeature {
     check();
-    var feature = document.add(new ChamferFeature(source, distance.number(), null, null, selection));
-    bind(distance, feature, "chamfer.distance");
-    return feature;
+    return DocumentBuilderFeatures.chamfer(this, document, source, distance, selection);
   }
 
   public function output(feature:Feature):Void {

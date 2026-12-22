@@ -644,6 +644,17 @@
      ]
     },
     {
+     "name": "Ifc4Document",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/Ifc4Document.hx",
+     "doc": "IFC4 STEP document orchestrator invoked by `IfcExporter`."
+    },
+    {
+     "name": "IfcBoxDimensions",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcStepWriter.hx"
+    },
+    {
      "name": "IfcExporter",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/IfcExporter.hx",
@@ -662,6 +673,34 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "IfcFillingPlacement",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcStepWriter.hx"
+    },
+    {
+     "name": "IfcPlacementBuilder",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcPlacementBuilder.hx",
+     "doc": "IFC4 placement, opening/filling, dimension extraction, and box representation helpers for `Ifc4Document`."
+    },
+    {
+     "name": "IfcPropertyWriter",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcPropertyWriter.hx",
+     "doc": "IFC4 property set grouping and nominal value serialization for `Ifc4Document`."
+    },
+    {
+     "name": "IfcPsetOwner",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcStepWriter.hx"
+    },
+    {
+     "name": "IfcStepWriter",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/IfcStepWriter.hx",
+     "doc": "Low-level ISO-10303-21 STEP writer, escaping, timestamp, GUID, and unit helpers for `IfcExporter`."
     },
     {
      "name": "WallRole",
