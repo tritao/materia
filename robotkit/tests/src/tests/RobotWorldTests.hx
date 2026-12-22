@@ -68,15 +68,20 @@ class RobotWorldTests {
       println('RobotKit construction skills passed (${ConstructionSkillTests.run()} assertions)');
       return;
     }
-    var everything = Shards.run([
-      {name: "RobotWorldCore", run: runCore, weight: 4.0},
+    var everything = Shards.run([{name: "RobotWorldCore", run: runCore, weight: 4.0},
       {name: "ExcavatorTests", run: () -> assertions += ExcavatorTests.run(), weight: 2.0},
       {name: "FloorMapTests", run: FloorMapTests.main, weight: 0.5},
       {name: "JointRouteTests", run: JointRouteTests.main, weight: 0.5},
       {name: "ClockObservationTests", run: ClockObservationTests.run, weight: 0.5},
       {name: "DriveLoadTests", run: DriveLoadTests.main, weight: 0.2},
-      {name: "ToolCapabilityMain", run: ToolCapabilityMain.main, weight: 1.0}
-    ]);
+      {name: "ToolCapabilityMain", run: ToolCapabilityMain.main, weight: 1.0},
+      {name: "FasteningAndKinematicCellTests",
+      run: () -> {
+        FasteningMonitorTests.run();
+        FasteningRetentionTests.run();
+        KinematicCellTests.run();
+      },
+        weight: 0.3}]);
     if (everything) println('RobotKit world tests passed ($assertions assertions)');
   }
 

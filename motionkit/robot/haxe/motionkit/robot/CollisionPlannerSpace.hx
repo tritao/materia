@@ -141,7 +141,8 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
   /** Structured diagnostics for callers that need the actual contact pair. */
   public function violation(q:Array<Float>):Null<collisionkit.CollisionViolation> {
     bodies.place(build, bodies.stateInto(q, stateScratch));
-    return build.world.violation(margins);
+    lastViolation = build.world.violation(margins);
+    return lastViolation;
   }
 
   function name(worldObject:Int):String {
@@ -149,7 +150,13 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
     return described < 0 ? 'object $worldObject' : description.objects[described].name;
   }
 
+  /** Complete-model state at a rejected interval, for local geometry refinement. */
+  public var blockedState(default, null):Null<Array<Float>>;
+  public var lastViolation(default, null):Null<collisionkit.CollisionViolation>;
+
   public function edgesClear(edges:Array<Float>, count:Int):Array<Bool> {
+    blockedState = null;
+    lastViolation = null;
     var n = dimension();
     var result = [for (_ in 0...count) true];
     // Pending halves: edge index, start, end, depth.
@@ -199,6 +206,11 @@ class CollisionPlannerSpace implements BoxClearanceSpace {
       for (i in 0...flagged.length) {
         var p = live[flagged[i]];
         if (real[i] || p.depth >= depthLimit) {
+          var state = middles[flagged[i]].copy();
+          blockedState = state;
+          violation(state);
+          if (!real[i]) lastViolation = build.world.violation(margins,
+            inflation.slice(flagged[i] * worldBodies, (flagged[i] + 1) * worldBodies));
           result[p.edge] = false;
           continue;
         }

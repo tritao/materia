@@ -26,6 +26,7 @@ typedef CellHullObservation = {
   var pose:Transform3;
   var tool:Bool;
   var member:String;
+  @:optional var geometry:collisionkit.CollisionGeometry;
 }
 
 /** Geometry and live poses collected once, before choosing a collision consumer. */
@@ -45,13 +46,15 @@ class CellCollisionSnapshot {
       vertices:Array<Float>,
       ?pose:Transform3,
       tool:Bool = false,
-      ?member:String):CellHullObservation return {
+      ?member:String,
+      ?geometry:collisionkit.CollisionGeometry):CellHullObservation return {
         id: id,
         owner: owner,
         vertices: vertices.copy(),
         pose: pose == null ? Transform3.identity() : pose,
         tool: tool,
-        member: member == null ? id : member
+        member: member == null ? id : member,
+        geometry: geometry
       };
 
   public function new(controller:String,
@@ -66,7 +69,8 @@ class CellCollisionSnapshot {
       hull.vertices,
       hull.pose,
       hull.tool,
-      hull.member));
+      hull.member,
+      hull.geometry));
   }
 
   /** Other controllers remain independent geometry at their supplied live poses. */
@@ -219,7 +223,8 @@ class CellCollisionSnapshot {
         hull.vertices,
         independent ? root.inverse().compose(this.root).compose(hull.pose) : hull.pose,
         hull.tool,
-        hull.member));
+        hull.member,
+        hull.geometry));
     }
     for (id in physical.keys()) {
       var observation = physical.get(id);
@@ -262,18 +267,23 @@ class CellCollisionSnapshot {
     for (part in mechanism.partLinks.keys()) if (excluded.indexOf(part) < 0) excluded.push(part);
     var partData = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
     for (part in physical.parts) partData.set(part.id, part);
-    for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences)
-      if (excluded.indexOf(occurrence.id) < 0) {
-        var source = partData.get(occurrence.definition);
-        var hull = source == null ? null : source.collisionHull;
-        if (hull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
-        result.part({
-          member: occurrence.id,
-          frame: state.worldPose(occurrence.id),
-          metresPerUnit: physical.metresPerUnit,
-          collision: Hull(hull)
-        });
-      }
+    var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
+    var components = new Map<String, materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>();
+    for (component in flat.definitions) components.set(component.id, component);
+    for (occurrence in flat.occurrences) if (excluded.indexOf(occurrence.id) < 0) {
+      var source = partData.get(occurrence.definition);
+      var component = components.get(occurrence.definition);
+      if (component == null) throw 'Cell part "${occurrence.id}" needs its component definition';
+      var pieces = [for (hull in materia.assembly.AssemblyPhysical.collisionPieces(occurrence.id, component,
+        source)) hull.copy()];
+      if (pieces.length == 0) throw 'Cell part "${occurrence.id}" needs its physical CAD collision geometry';
+      result.part({
+        member: occurrence.id,
+        frame: state.worldPose(occurrence.id),
+        metresPerUnit: physical.metresPerUnit,
+        collision: component.collisionHulls == null ? Hull(pieces[0]) : Pieces(pieces)
+      });
+    }
     return result;
   }
 
@@ -354,7 +364,9 @@ class CellCollisionSnapshot {
       case Mechanism(owner, _) if (owner == controller):
         scene.identify(hull.id, hull.owner);
       case _:
-        scene.add(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member);
+        var geometry = hull.geometry;
+        if (geometry == null) scene.add(hull.id, hull.owner, hull.vertices, hull.pose, hull.tool, hull.member);
+        else scene.addGeometry(hull.id, hull.owner, geometry, hull.pose, hull.tool, hull.member);
     }
     for (part in parts) {
       var scale = part.metresPerUnit, frame = part.frame;

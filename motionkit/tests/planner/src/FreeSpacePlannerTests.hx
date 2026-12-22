@@ -53,6 +53,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
   static var assertions = 0;
 
   public static function main():Void {
+    RigidCollisionQueryTests.run();
     testNarrowPassage();
     testLargeEdgeBatch();
     testExactQueryCache();

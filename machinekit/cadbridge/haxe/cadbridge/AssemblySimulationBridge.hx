@@ -411,13 +411,13 @@ class AssemblySimulationBridge {
         var resolvedMass = part.physicalMassKg;
         var mass = chosen == null ? (resolvedMass == null ? baseMass : resolvedMass) : chosen;
         if (!Math.isFinite(mass) || mass < 0) throw 'Assembly occurrence "$id" has an invalid mass';
-        var inertia = resolvedMass == 0.0 ? null : part.physicalInertiaKgM2;
         // Zero-mass visual/collision pieces are accounted for by a module lump.
-        var tensor:Array<Float> = mass == 0.0 ? [for (_ in 0...9) 0.0] : inertia == null ? rotated(part.inertia,
+        var tensor:Array<Float> = mass == 0.0 ? [for (_ in 0...9) 0.0] : rotated(AssemblyPartInertia.resolve(part,
+          scale,
+          mass,
+          [0.0, 0.0, 0.0]).tensor,
           offset,
-          part.density * Math.pow(scale, 5) * mass / baseMass) : rotated(inertia,
-          offset,
-          mass / (resolvedMass == null ? mass : resolvedMass));
+          1.0);
         masses[index].push({mass: mass,
           center: [center.x * scale, center.y * scale, center.z * scale], inertia: tensor});
         var component = [for (entry in definition.definitions) if (entry.id == occurrence.definition) entry][0];

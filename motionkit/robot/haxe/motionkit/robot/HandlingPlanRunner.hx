@@ -132,8 +132,9 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       ?openReady:Void->Bool,
       ?pickupLiftAxis:Vec3) {
     if (motion == null || channel == null || channel.length == 0 || home == null
-      || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0)
-      || !(pressDepth >= 0)) throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
+      || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0)
+      || !Math.isFinite(approachHeight + travelSpeed + contactSpeed + dwell + pressDepth))
+      throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
     this.motion = motion;
     this.channel = channel;
     this.home = home.copy();
@@ -198,36 +199,39 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
 
   /** Derive a step's approach while retaining the tool's actuation policy. */
   public function withApproachDistance(distance:Float):HandlingPlanRunner {
-    return new HandlingPlanRunner(motion,
-      channel,
-      home,
-      homePose,
-      distance,
-      travelSpeed,
-      contactSpeed,
-      dwell,
-      pressDepth,
-      openBeforePick,
-      openReady,
-      pickupLiftAxis);
+    return derive(distance, travelSpeed, contactSpeed, pickupLiftAxis);
+  }
+
+  public function withContactSpeed(speed:Float):HandlingPlanRunner {
+    return derive(approachHeight, travelSpeed, speed, pickupLiftAxis);
+  }
+
+  public function withTravelSpeed(speed:Float):HandlingPlanRunner {
+    return derive(approachHeight, speed, contactSpeed, pickupLiftAxis);
   }
 
   /** Lift a sealed side grip clear of its support before transporting the part. */
   public function withPickupLift(axis:Vec3):HandlingPlanRunner {
     if (axis == null || !Math.isFinite(axis.x) || !Math.isFinite(axis.y) || !Math.isFinite(axis.z) || axis.norm() <= 0)
       throw "Pickup lift needs a finite nonzero direction";
-    return new HandlingPlanRunner(motion,
+    return derive(approachHeight, travelSpeed, contactSpeed, axis.normalized());
+  }
+
+  function derive(height:Float, travel:Float, contact:Float, liftAxis:Null<Vec3>):HandlingPlanRunner {
+    var result = new HandlingPlanRunner(motion,
       channel,
       home,
       homePose,
-      approachHeight,
-      travelSpeed,
-      contactSpeed,
+      height,
+      travel,
+      contact,
       dwell,
       pressDepth,
       openBeforePick,
       openReady,
-      axis.normalized());
+      liftAxis);
+    result.configuration = configuration;
+    return result;
   }
 
   public function update(dtSeconds:Float):Void motion.update(dtSeconds);

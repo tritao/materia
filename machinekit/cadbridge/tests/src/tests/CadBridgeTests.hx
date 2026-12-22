@@ -102,6 +102,7 @@ class CadBridgeTests {
     testSharedChangerLock();
     testTorchBindings();
     testAssemblySimulationBridge();
+    testFreePartInertia();
     testAssemblySimulationSubtree();
     testDerivedExternalAxes();
     testMobileBaseBridge();
@@ -110,6 +111,37 @@ class CadBridgeTests {
     testWallBridgeAreaNormalAndExclusion();
     testBimFrameHierarchy();
     testBimWallToPatchPlanEndToEnd();
+  }
+
+  static function testFreePartInertia():Void {
+    var part:materia.assembly.AssemblyPhysical.AssemblyPhysicalPart = {
+      id: "inertia",
+      materialId: "steel",
+      volume: 1000,
+      centerOfMass: [11.0, 18.0, 3.0],
+      inertia: [1000.0, 0, 0, 0, 2000.0, 0, 0, 0, 2500.0],
+      density: 1000,
+      physicalMassKg: 2,
+      physicalInertiaKgM2: [0.002, 0, 0, 0, 0.003, 0, 0, 0, 0.004]
+    };
+    var resolved = cadbridge.AssemblyPartInertia.resolve(part, 0.001, 4, [10.0, 20.0, 0.0]);
+    check(approx(resolved.center[0], 0.001, 1e-12) && approx(resolved.center[1], -0.002, 1e-12)
+      && approx(resolved.center[2], 0.003, 1e-12),
+      "Free body COM shifts from CAD to body origin in metres");
+    check(approx(resolved.tensor[0], 0.004, 1e-12) && approx(resolved.tensor[8], 0.008, 1e-12),
+      "Declared centroidal inertia scales with edited body mass without a second length conversion");
+    resolved.tensor[0] = 999;
+    var physInertia = part.physicalInertiaKgM2;
+    check(physInertia != null && physInertia[0] == 0.002,
+      "Resolved free-body tensors must not alias source CAD metadata");
+    part.physicalInertiaKgM2 = null;
+    part.physicalMassKg = null;
+    var legacy = cadbridge.AssemblyPartInertia.resolve(part, 0.001, 4, [10.0, 20.0, 0.0]);
+    check(approx(legacy.tensor[0], 4e-6, 1e-15) && approx(legacy.tensor[8], 1e-5, 1e-15),
+      "Unit-density CAD inertia converts with mass per volume and squared length units");
+    var rejected = false;
+    try cadbridge.AssemblyPartInertia.resolve(part, 0.001, 0, [0.0, 0.0, 0.0]) catch (_:Dynamic) rejected = true;
+    check(rejected, "Invalid free-body mass must fail before native creation");
   }
 
   static function testEndEffectorCollisionPieces():Void {
