@@ -179,6 +179,14 @@ dimension to edit it, including a dimension on a newly drawn profile.
   cut runs a quarter of the shorter line. Double-click the radius to adjust it.
   The original corner stays on both extended lines so its dimensions still
   drive the profile.
+- **Chamfer** (**K**) cuts a straight bevel across a two-line corner. Each
+  setback has its own editable distance from the original corner.
+- **Mirror** (**M**) reflects a selection across a line. Select the curves
+  first, press **M**, then click the axis. A guide works as an axis. Symmetry
+  constraints link the points and equal radii keep mirrored holes in sync.
+- **Offset** (**I**) copies a connected chain. Click a curve, then click where
+  the new edge should pass. The second click sets the side and distance.
+  The copy is independent. Use **Escape** after the first click to start over.
 - **Remove contour** previews a whole closed contour or one guide in red. Review the
   counts and choose **Confirm removal** or press **Enter**. Shared points survive.
   Dependencies, ambiguous junctions and the last contour can block deletion.

@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Chamfer: each click on a corner applies `SketchOperations.chamfer` with `size` (<= 0: a quarter of the shorter line); the tool stays active. */
-class ChamferTool implements SketchTool {
+class ChamferTool implements SketchOperationTool {
   public var size:Float = 0;
   public var lastResult:Null<SketchActionResult> = null;
 

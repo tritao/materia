@@ -8,9 +8,7 @@ import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.DimensionTool;
-import cadkit.sketch.edit.ExtendTool;
-import cadkit.sketch.edit.FilletTool;
-import cadkit.sketch.edit.TrimTool;
+import cadkit.sketch.edit.SketchOperationTool;
 import cadkit.sketch.edit.HudField;
 import cadkit.sketch.edit.SketchActionResult;
 import cadkit.sketch.edit.SketchAnnotation;
@@ -199,7 +197,7 @@ class SketchEditController implements Observable {
   public function supportsTool(name:String):Bool {
     if (draft?.profilesOnly != true) return true;
     return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour",
-      "trim", "extend", "fillet"].contains(name);
+      "trim", "extend", "fillet", "chamfer", "mirror", "offset"].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {
@@ -211,9 +209,7 @@ class SketchEditController implements Observable {
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
     if (tool is ContourTool) message = cast(tool, ContourTool).message;
-    if (tool is TrimTool) message = cast(tool, TrimTool).lastResult?.message ?? "";
-    if (tool is ExtendTool) message = cast(tool, ExtendTool).lastResult?.message ?? "";
-    if (tool is FilletTool) message = cast(tool, FilletTool).lastResult?.message ?? "";
+    if (tool is SketchOperationTool) message = cast(tool, SketchOperationTool).lastResult?.message ?? "";
     if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
     if (tool is MoveTool) message = cast(tool, MoveTool).message;
   }

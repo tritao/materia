@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Trim: each click applies `SketchOperations.trim` at the pointer; the tool stays active. */
-class TrimTool implements SketchTool {
+class TrimTool implements SketchOperationTool {
   public var lastResult:Null<SketchActionResult> = null;
 
   public function new() {}

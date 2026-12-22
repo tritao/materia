@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Fillet: each click on a corner applies `SketchOperations.fillet` with `size` (<= 0: a quarter of the shorter line); the tool stays active. */
-class FilletTool implements SketchTool {
+class FilletTool implements SketchOperationTool {
   public var size:Float = 0;
   public var lastResult:Null<SketchActionResult> = null;
 

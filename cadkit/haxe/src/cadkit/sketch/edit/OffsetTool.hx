@@ -4,7 +4,7 @@ package cadkit.sketch.edit;
 	Offset: click a curve (it and everything joined to it is the chain), then click the side to offset to; the distance is how far that
 	second click is from the chain, unless `distance` is set. Escape drops the chosen chain.
 */
-class OffsetTool implements SketchTool {
+class OffsetTool implements SketchOperationTool {
   public var distance:Float = 0;
   public var lastResult:Null<SketchActionResult> = null;
   private var pickedX:Float = 0;

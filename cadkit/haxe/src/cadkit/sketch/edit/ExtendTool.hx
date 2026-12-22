@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Extend: each click applies `SketchOperations.extend` at the pointer; the tool stays active. */
-class ExtendTool implements SketchTool {
+class ExtendTool implements SketchOperationTool {
   public var lastResult:Null<SketchActionResult> = null;
 
   public function new() {}

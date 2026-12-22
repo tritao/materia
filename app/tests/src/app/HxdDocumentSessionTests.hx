@@ -675,6 +675,66 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function chamferMirrorOffset(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    final path = std.process.Environment.temporaryDirectory().join("offset-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final guides = '
+    point #70 { x = -44mm y = -4mm }
+    point #71 { x = -36mm y = -4mm }
+    point #72 { x = -36mm y = 4mm }
+    point #73 { x = -44mm y = 4mm }
+    line #80 { start = "70" end = "71" construction = true }
+    line #81 { start = "71" end = "72" construction = true }
+    line #82 { start = "72" end = "73" construction = true }
+    line #83 { start = "73" end = "70" construction = true }
+    point #74 { x = -50mm y = 7mm }
+    point #75 { x = -12mm y = 7mm }
+    line #84 { start = "74" end = "75" construction = true }
+    fixed #85 { point = "74" }
+    fixed #86 { point = "75" }
+    ';
+    final source = lug.replace("circle #25", guides + "circle #25");
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    check(part.beginSketch() && scene.sketchKey("k"), "chamfer shortcut");
+    sketchClick(part, -60, -20, 0.05);
+    drawProfile(part, "circle", -18, 12, -16, 12);
+    pickTool(part, "select");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    editor.selection.selectEntity("circle0");
+    check(scene.sketchKey("m"), "mirror shortcut");
+    sketchClick(part, -19, 7, 0.05);
+    check(scene.sketchKey("i"), "offset shortcut");
+    sketchClick(part, -40, 4, 0.05);
+    sketchClick(part, -40, 6, 0.05);
+    check(editor.selection.entities().length == 8, "offset produces four lines and four corners");
+    check(scene.sketchUndo() && scene.sketchRedo(), "undo and redo offset");
+    publishSketch(part);
+    // 10x10 chamfer, two radius-2 holes and an 8x8 square expanded by 2 with round corners.
+    final expected = initial - (50 + 8 * Math.PI + 64 + 64 + 4 * Math.PI) * 12;
+    near(volume(part), expected, "offset measures from selected chain despite closer guide");
+    check(session.document.undo() && part.current.source == source && session.document.redo(), "one exact edit");
+    session.save();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing reopened part");
+    near(volume(loaded), expected, "reopen chamfer, mirror and offset");
+    check(loaded.beginSketch(), "inspect reopened sketch");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
+    final constraints = sketch.constraints();
+    check(constraints.filter(c -> c.kind == "distance").length == 3
+      && constraints.find(c -> c.kind == "symmetric" && c.third == "84") != null
+      && constraints.find(c -> c.kind == "equal") != null, "chamfer distances and live mirror relationships");
+    loaded.cancelSketch();
+  }
+
   static function modifySketch(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1415,6 +1475,7 @@ part "Mini Block" #c001 {
     sketchRelationships(root);
     modifySketch(root);
     defineAndFillet(root);
+    chamferMirrorOffset(root);
     dimensionsAndClipboard(root);
     drivingDimensions(root);
     geometricConstraints(root);

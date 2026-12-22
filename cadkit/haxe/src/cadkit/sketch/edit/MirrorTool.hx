@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Mirror: select what to mirror, choose this tool, then click the line to mirror across (`SketchTransforms.mirror`). */
-class MirrorTool implements SketchTool {
+class MirrorTool implements SketchOperationTool {
   public var lastResult:Null<SketchActionResult> = null;
 
   public function new() {}
