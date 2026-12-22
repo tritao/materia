@@ -1,7 +1,6 @@
 version = 1
 entry = "tests.CadBridgeTests"
 sourceRoots = ["src", "collision/src", "../../examples", "../../examples/mobile-base", "../../examples/printer", "../../examples/robot-arm", "../../examples/robot-welder", "../../examples/track-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies", "../../../processkit/tests/moonraker"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

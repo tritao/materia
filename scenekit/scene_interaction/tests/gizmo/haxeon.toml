@@ -1,7 +1,6 @@
 version = 1
 entry = "TranslationGizmoTests"
 sourceRoots = [".", "../../haxe/src"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
