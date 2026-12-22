@@ -22,4 +22,43 @@ class PressCollisionBody {
     solids = pieces.copy();
   }
   public function pieces():Array<ConvexPrism> return solids.copy();
+
+  /**
+   * Axis-aligned bounds [lowX, lowY, lowZ, highX, highY, highZ] containing the physical material: the pieces
+   * lie within `error` of it, so their bounds grown by `error` contain it. Computed once.
+   */
+  public function materialBounds():Array<Float> {
+    var cached = bounds;
+    if (cached != null) return cached;
+    var b = [
+      Math.POSITIVE_INFINITY,
+      Math.POSITIVE_INFINITY,
+      Math.POSITIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY,
+      Math.NEGATIVE_INFINITY
+    ];
+    for (piece in pieces()) for (point in piece.vertices()) {
+      b[0] = Math.min(b[0], point.x);
+      b[1] = Math.min(b[1], point.y);
+      b[2] = Math.min(b[2], point.z);
+      b[3] = Math.max(b[3], point.x);
+      b[4] = Math.max(b[4], point.y);
+      b[5] = Math.max(b[5], point.z);
+    }
+    for (axis in 0...3) {
+      b[axis] -= error;
+      b[axis + 3] += error;
+    }
+    bounds = b;
+    return b;
+  }
+
+  var bounds:Null<Array<Float>> = null;
+
+  /** A positive gap on any axis between two material bounds certifies clearance. */
+  public static function apart(a:Array<Float>, b:Array<Float>):Bool {
+    for (axis in 0...3) if (b[axis] - a[axis + 3] > 0 || a[axis] - b[axis + 3] > 0) return true;
+    return false;
+  }
 }

@@ -387,6 +387,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   var jointMotions = new Map<String, CachedJointMotion>();
   /** The robot's handling tools and what they carry. */
   public final handling:MissionHandling;
+  /** The robot's press-brake bending and sheet regrip state. */
+  public final bending:MissionBending;
+  /** Latest physical bend operation, retained for measured process diagnostics. */
+  public var lastBend(get, never):Null<MissionBending.BendOperation>;
+  /** Latest physical regrip operation, retained for release ownership checks. */
+  public var lastRegrip(get, never):Null<processkit.skill.Regrip>;
+  function get_lastBend():Null<MissionBending.BendOperation> return bending.lastBend;
+  function get_lastRegrip():Null<processkit.skill.Regrip> return bending.lastRegrip;
   /** What the robot's cameras have seen and how they are calibrated. */
   public final perception:MissionPerception;
   /** The welding torch's channel and where its contact sits, when the mission welds. */
@@ -454,7 +462,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       ?energyPower:MissionPower,
       ?screwdrivers:Array<SimulatedScrewdriver>,
       ?screwFeeders:Array<SimulatedScrewFeeder>,
-      ?blowFeeds:Array<SimulatedBlowFeed>) {
+      ?blowFeeds:Array<SimulatedBlowFeed>,
+      ?partCarriers:Map<String, SimulationAssemblyParts.SimulationPartCarrier>,
+      ?cellValueOutput:String->EventValue->Void,
+      ?bendingAdapter:MissionBending.MissionBendingAdapter) {
     if (!Math.isFinite(weldAcceleration)
       || weldAcceleration <= 0.0 || weldAcceleration > ARM_ACCELERATION) throw "Invalid welding planning acceleration";
     if (mission.steps.length == 0) throw "A mission needs steps";
@@ -463,7 +474,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     this.cellRobots = cellRobots.copy();
     if (this.cellRobots.indexOf(robot) < 0) this.cellRobots.push(robot);
     this.timestep = timestep;
-    signals = new MissionCellSignals(robot, cellInput, cellOutput);
+    signals = new MissionCellSignals(robot, cellInput, cellOutput, cellValueOutput);
     this.jointMotionPolicy = jointMotionPolicy == null ? JointMotionPolicy.mission() : jointMotionPolicy;
     this.obstacles = standing(obstacles);
     this.simulation = simulation;
@@ -501,7 +512,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         capacity.feedJoint,
         capacity.spindleJoint);
     }
-    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project);
+    assemblyParts = new SimulationAssemblyParts(simulation, this.cellRobots, objects, project, partCarriers);
     var physical = project.physical();
     metres = physical == null ? 1.0 : physical.metresPerUnit;
     var definition = project.assemblyDefinition();
@@ -558,7 +569,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       navigator = new Navigator(navigation, new AStarPlanner(map), map, 0.5, guard);
       wheels = new WheelOdometryLocalization(base, FRAME, robot.rootLink);
     }
-    var handles = [for (step in mission.steps) if (step.kind == "pick" || step.kind == "place") step].length > 0;
+    var handles = [
+      for (step in mission.steps) if (step.kind == "pick" || step.kind == "place" || step.kind == "bend"
+        || step.kind == "regrip") step
+    ].length > 0;
     var welds = [for (step in mission.steps) if (step.kind == "weld" || step.kind == "stow") step].length > 0;
     var registrations = [for (step in mission.steps) if (step.kind == "findWork") step].length > 0;
     if (handles && (welds || registrations))
@@ -576,7 +590,22 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       assemblyParts,
       localization,
       tool -> toolArmOf(robot, tool),
-      ARM_ACCELERATION);
+      ARM_ACCELERATION,
+      channel -> orientedHandlingTool(channel));
+    bending = new MissionBending({
+      mission: mission,
+      robot: robot,
+      robotIndex: robotIndex,
+      cellRobots: this.cellRobots,
+      simulation: simulation,
+      timestep: timestep,
+      project: project,
+      handling: handling,
+      localization: localization,
+      signals: signals,
+      viaMove: step -> viaMove(step),
+      configurationFor: step -> configurationFor(step)
+    }, bendingAdapter);
     if (handles && suctions.length + grippers.length == 0)
       throw "A handling mission needs a suction tool or physical gripper";
     var machine = project.machineMotion();
@@ -778,6 +807,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     }
     newRegistration = registrationFactory;
     configureHoming();
+    bending.initializePressMission();
     energy = energyPower == null ? null : new MissionEnergyTransfer(energyPower,
       project,
       ownTools,
@@ -1099,7 +1129,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     }
     var snapshot = robot.robot.snapshot();
     var activeStep = mission.steps[stepIndex];
-    var dropped = handling.dropped(snapshot, activeStep.kind == "place" ? handling.channelFor(activeStep) : null);
+    var releasing = activeStep.kind == "place" ? handling.channelFor(activeStep) : bending.releasingChannel(activeStep);
+    var dropped = handling.dropped(snapshot, releasing);
     if (dropped != null) {
       var held = handling.heldParts.get(dropped);
       failMission('Grasp sensor for "$dropped" opened while carrying ${held == null ? "a part" : held.occurrence}',
@@ -1202,10 +1233,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     scanned = null;
     sensed = new PerceptionSnapshot();
     configureHoming();
+    bending.reset();
     if (welding != null) welding.reset();
   }
 
   public function robotId():robotkit.core.RobotId return robot.robot.id();
+
+  /** The controlled assembly supplies the mission's measured runtime and mounted tool frames. */
+  public function assemblyRobot():AssemblyRobot return robot;
 
   /** The index of the weld step the robot is welding now, or -1 when it is not welding. */
   public function weldingStep():Int {
@@ -1448,6 +1483,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         return withTimeout(step, picking);
       case "place":
         return withTimeout(step, handling.place(step, configurationFor(step)));
+      case "bend":
+        return withTimeout(step, bending.bendSkill(step));
+      case "regrip":
+        return withTimeout(step, bending.regripSkill(step));
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
@@ -2020,7 +2059,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (pose == null) throw "Via waypoint has no target";
         ops.push(MotionOp.MoveJ(MoveTarget.PoseTarget(Transform3.fromArrays(pose.position, pose.rotation),
           FRAME, null),
-          new MotionOptions(),
+          new MotionOptions(0, 0, 0, true),
           Blend.ExactStop));
       }
     }
@@ -2181,10 +2220,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     for (channel in handling.carrying.keys()) if (handling.carrying.get(channel) == true) {
       var held = handling.heldParts.get(channel), tool = handling.tools.get(channel);
       if (held == null || tool == null) throw "Confirmed payload lost its named tool or workpiece";
-      var holder = tool.contact.occurrence;
       var gripper = tool.gripper;
       if (tool.kind == "gripper" && gripper == null) throw "Held stock lost its typed gripper contact members";
-      var pads = scene.contacts(gripper == null ? [holder] : gripper.padMembers);
+      var cups = tool.suctionContacts;
+      if (tool.kind == "suction" && (cups == null || cups.length == 0))
+        throw "Held stock lost its typed suction contacts";
+      var contacts = gripper == null ? (cups == null ? [tool.contact.occurrence] : [for (cup in cups) cup.occurrence])
+        : gripper.padMembers;
+      var pads = scene.contacts(contacts);
       for (name in scene.contacts([held.occurrence])) scene.payload(name,
         pads,
         CollisionPairRule.Allow,
@@ -2432,6 +2475,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         contact.rotation[2] * 0.5);
     }
     return [position, heading];
+  }
+
+  /** Explicit tool rotations need accurate seating, including on thin stock. */
+  function orientedHandlingTool(channel:String):Bool {
+    for (step in mission.steps) if ((step.toolRotation != null || step.kind == "regrip") && (step.tool == null
+      || step.tool == channel)) return true;
+    return false;
   }
 
   /** Where a tool's contact is now, in metres: a handling tool's or the torch's. */

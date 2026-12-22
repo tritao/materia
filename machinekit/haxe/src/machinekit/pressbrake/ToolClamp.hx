@@ -11,7 +11,6 @@ import materia.assembly.AssemblyFrames;
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {
   public final mode:ToolClampMode;
-  public var control(get, never):ToolClampControl;
   public final width:Float;
   public final depth:Float;
   public final height:Float;
@@ -42,14 +41,8 @@ class ToolClamp extends MachineComponent {
     }
   }
 
-  function get_control():ToolClampControl return switch mode {
-    case Manual:
-      ToolClampControl.Manual;
-    case Powered:
-      ToolClampControl.Powered("lock", "unlock", "locked", "air");
-  };
-
   override public function hasGeometry():Bool return true;
+
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     return b.label(b.boxBetween(-width / 2, width / 2, -depth / 2, depth / 2, 0, height), "Clamp");
@@ -76,10 +69,17 @@ class ToolClamp extends MachineComponent {
   }
 
   override public function componentType():Null<ComponentType> return recipeType();
+
   override public function values():ComponentValues return new ComponentValues().setToken("mode",
     '$mode').setNumber("width",
     width).setNumber("depth",
     depth).setNumber("height",
     height).setToken("material",
     materialSpec());
+}
+
+/** How the tooling clamp is operated. */
+enum ToolClampMode {
+  Manual;
+  Powered;
 }

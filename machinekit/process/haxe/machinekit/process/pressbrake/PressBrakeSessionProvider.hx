@@ -30,14 +30,18 @@ class PressBrakeSessionProvider implements SessionProvider {
     if (press == null || !controller.owns(press.controllerId)) return;
     build.claim(controller.robotId, SessionClaimKind.Press);
     build.claim(SessionClaims.CELL, SessionClaimKind.Press);
-    build.declareChannels(controller, PressBrakeChannels.declarations());
+    build.declareChannels(controller, PressBrakeChannels.declarations(press.extraction != null));
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     if (!build.claimed(controller.robotId, SessionClaimKind.Press)) return;
     var press = config(build);
     if (press == null) throw "Press controller lost its press";
-    build.add(ID, new PressBrakeControllerPlayer(press, robot, build.session), SessionOrder.PRESS);
+    var signals = build.signals, controllerId = controller.id();
+    if (signals == null || controllerId == null) throw "Press controller needs wired cell request inputs";
+    build.add(ID,
+      new PressBrakeControllerPlayer(press, robot, build.session, signals.inputFor(controllerId)),
+      SessionOrder.PRESS);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {

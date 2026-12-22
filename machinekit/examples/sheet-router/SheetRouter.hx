@@ -6,6 +6,7 @@ import machinekit.routing.*;
 import machinekit.structural.*;
 import machinekit.structural.WeldedFrame.FrameWeld;
 import machinekit.control.ControlCabinet;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.*;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -141,7 +142,7 @@ class SheetRouter extends Gantry {
     attach("setter", new ToolLengthSetter(), F.translation(100, rackPose.y - 220, boardTop), "setterPad");
     exposeConnector("setterTrigger", "setter", "trigger");
     attach("airSupply", new AirSupply(), F.translation(right + 300, front, 100), "base");
-    attach("airManifold", new PneumaticManifold(2), F.translation(right + 300, front, 230), "base");
+    attach("airManifold", new FluidManifold(Pneumatic, 2), F.translation(right + 300, front, 230), "base");
     connectPorts("airFeed", "airSupply", "air", "airManifold", "input");
     shoe = new DustShoe(new ComponentValues().setNumber("diameter", 150).setNumber("brushLength",
       40).setNumber("hoseRise",

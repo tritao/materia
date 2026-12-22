@@ -12,6 +12,9 @@ class MachineKitComponents {
     machinekit.transmission.TransmissionComponents.register(registry);
     machinekit.robotics.RoboticsComponents.register(registry);
     machinekit.pneumatic.PneumaticComponents.register(registry);
+    registry.register(machinekit.fluid.FluidCylinderRod.recipeType());
+    registry.register(machinekit.fluid.FluidManifold.recipeType());
+    machinekit.hydraulic.HydraulicComponents.register(registry);
     machinekit.milling.MillingComponents.register(registry);
     registry.register(machinekit.cover.WayCoverSection.recipeType());
     registry.register(machinekit.cover.WayCoverMount.recipeType());

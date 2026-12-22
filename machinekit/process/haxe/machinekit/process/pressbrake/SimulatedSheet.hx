@@ -31,9 +31,11 @@ class SimulatedSheet {
   final sheet:Sheet;
   final density:Float;
   final mechanical:MaterialMechanical;
+  final maximumError:Float;
   final bodies:Array<SheetBody> = [];
   final joints:Array<SimFixedJoint> = [];
   final reference:Transform3;
+  final initial:SheetState;
   var actual:SheetState;
   var stroke:Null<SheetStroke> = null;
   var disposed:Bool = false;
@@ -73,20 +75,21 @@ class SimulatedSheet {
     this.session = session;
     this.sheet = sheet.copy();
     this.density = density;
+    this.maximumError = maximumError;
     var selected = actualMechanical == null ? sheet.material.mechanical : actualMechanical;
     if (selected == null) throw new SheetDiagnosis("sheet.no-mechanical-data",
       "Physical stock needs strength and elastic modulus");
-    if (!Math.isFinite(selected.uts)
-      || !Math.isFinite(selected.yield) || !Math.isFinite(selected.youngs) || selected.yield <= 0
-      || selected.uts < selected.yield
-      || selected.youngs <= selected.yield) throw new SheetDiagnosis("sheet.invalid-mechanical-data",
-      "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
+    if (!Math.isFinite(selected.uts) || !Math.isFinite(selected.yield) || !Math.isFinite(selected.youngs)
+      || selected.yield <= 0 || selected.uts < selected.yield || selected.youngs <= selected.yield)
+      throw new SheetDiagnosis("sheet.invalid-mechanical-data",
+        "Actual stock needs positive yield, tensile strength above yield and modulus above yield");
     mechanical = {uts: selected.uts, yield: selected.yield, youngs: selected.youngs};
+    this.initial = initial.copy();
     actual = initial.copy();
     var evaluation = this.sheet.evaluate(actual);
     var total = 0.0;
-    // Body frames and collision error use the same physical resolution on every rebuild.
-    var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
+    // Flat strips are exact whole regions; curved strips retain the same error budget.
+    var geometry = SheetBodyGeometry.atState(this.sheet, actual, maximumError);
     var placements = [for (part in geometry) placement.compose(transform(part.frame(evaluation)))];
     session.stop();
     editSessionTopology(session, () -> {
@@ -102,19 +105,32 @@ class SimulatedSheet {
     connect();
   }
 
+  /** Current sealable wall bodies; springback may replace every child handle. */
+  public function wallBodies():Array<SimObject> {
+    ensureLive();
+    return [for (body in bodies) if (body.geometry.bend == 0) body.object];
+  }
+
+  /** Resolve current physical patches afresh; child handles may have changed on release or reset. */
+  public function physicalParts():Array<SimulatedSheetPart> {
+    ensureLive();
+    return [for (body in bodies) {geometry: body.geometry, object: body.object}];
+  }
+
   public function state():SheetState return actual.copy();
+
   public function wallObject(id:Int):SimObject {
     for (body in bodies) if (body.geometry.wall == id) return body.object;
     throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall body", ["wall:" + id]);
   }
+
   /** Measured world placement of the authored wall origin, in metres. */
   public function wallFrame(id:Int):Transform3 {
     ensureLive();
     for (body in bodies) if (body.geometry.wall == id) {
       var center = body.geometry.properties.centerOfMass;
-      return observed(body.object)
-        .compose(Transform3.from(new Vec3(-center.x * 0.001, -center.y * 0.001, -center.z * 0.001),
-        Quat.identity()));
+      return observed(body.object).compose(Transform3.fromTranslation(-center.x * 0.001, -center.y * 0.001,
+        -center.z * 0.001));
     }
     throw new SheetDiagnosis("sheet.missing-wall", "Physical sheet has no wall frame", ["wall:" + id]);
   }
@@ -125,8 +141,10 @@ class SimulatedSheet {
       station:PressStationGeometry,
       orientation:BendOrientation,
       pressFrame:Transform3,
-      carrier:nksim_body):Void {
+      carrier:PressCarrier):Void {
     ensureLive();
+    if (carrier == null || carrier.session != session)
+      throw new SheetDiagnosis("press.carrier-session", "The press carrier must belong to the stock's session");
     if (stroke != null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet already has an active stroke");
     if (actual.angle(bend) != 0) throw new SheetDiagnosis("press.sheet-rebend",
       "A new stroke requires an unbent active strip",
@@ -134,7 +152,7 @@ class SimulatedSheet {
     var motion = new ManufacturedSheetMotion(sheet, actual, bend, tooling, station, orientation);
     var first = motion.atDepth(motion.contactDepth);
     session.stop();
-    disconnect();
+    rebuildChildren(actual, bend, false, Math.abs(motion.limitAngle));
     stroke = new SheetStroke(motion, pressFrame, carrier);
     drive(first);
   }
@@ -153,8 +171,8 @@ class SimulatedSheet {
     var desired:Array<Transform3> = [];
     for (body in bodies)
       desired.push(active.pressFrame.compose(transform(pose.placement.compose(body.geometry.frame(pose.evaluation)))));
-    var rootPose = desired[0], carrierPose = session.bodyPose(active.carrier);
-    session.holdObject(root, active.carrier, carrierPose.inverse().compose(rootPose));
+    var rootPose = desired[0];
+    active.carrier.hold(root, active.carrier.pose().inverse().compose(rootPose));
     for (i in 1...bodies.length) session.holdObjectFromObject(bodies[i].object,
       root,
       rootPose.inverse().compose(desired[i]));
@@ -177,48 +195,97 @@ class SimulatedSheet {
     ensureLive();
     var active = stroke;
     if (active == null) throw new SheetDiagnosis("press.sheet-stroke", "Sheet has no active stroke");
-    var angle = measuredAngle(active.motion.bend), bend = sheet.bend(active.motion.bend);
-    var length = sheet.evaluate(sheet.flat()).bend(bend.id).allowance;
-    var offset = length / Math.abs(bend.angle) - bend.radius;
-    var released = 0.0;
-    if (angle != 0) {
-      var radius = length / Math.abs(angle) - offset;
-      // The plastic relation tends to zero residual curvature at its elastic boundary.
-      if (radius * mechanical.yield / (mechanical.youngs * sheet.thickness()) < 0.5) {
-        var finalRadius = AirBending.unloadRadius(radius, sheet.thickness(), mechanical);
-        released = (angle > 0 ? 1 : -1) * length / (finalRadius + offset);
-      }
-    }
+    var bend = sheet.bend(active.motion.bend);
+    var zone = sheet.evaluate(sheet.flat()).bend(bend.id);
+    var released = AirBending.releasedAngle(measuredAngle(bend.id),
+      zone.allowance,
+      zone.allowance / Math.abs(bend.angle) - bend.radius,
+      sheet.thickness(),
+      mechanical);
     var next = actual.copy().set(bend.id, released);
-    var evaluation = sheet.evaluate(next);
-    var rootFrame = transform(bodies[0].geometry.frame(evaluation));
     session.stop();
-    editTopology(() -> {
-      for (i in 1...bodies.length) {
-        var body = bodies[i];
-        if (session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
-        body.remove();
-        var local = rootFrame.inverse().compose(transform(body.geometry.frame(evaluation)));
-        body.object = createBody(body.geometry, reference.compose(local));
-        joints.push(session.createFixedJoint(root, body.object));
-      }
-    });
+    rebuildChildren(next);
     session.releaseObject(root);
     actual = next;
     stroke = null;
     return released;
   }
 
+  /** After the native session reset, restore child creation frames and actual angles without replacing the root. */
+  public function reset():Void {
+    ensureLive();
+    session.stop();
+    disconnect();
+    var restored = initial.copy();
+    if (session.objectCarrier(root).rawValue != 0) session.releaseObject(root);
+    rebuildChildren(restored);
+    actual = restored;
+    stroke = null;
+  }
+
   public function dispose():Void {
     if (disposed) return;
     session.stop();
-    disconnect();
-    for (body in bodies) if (body.present()
-      && session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
+    // Retire the joints, held bodies and shapes as one topology edit. Rebuilding
+    // the world after disconnecting bodies that are about to be removed is wasted work.
     editTopology(() -> {
+      for (joint in joints) joint.dispose();
+      joints.truncate(0);
+      for (body in bodies) if (body.present()
+        && session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
       for (body in bodies) body.remove();
     });
     disposed = true;
+  }
+
+  /** Repartition bend patches without replacing the root or changing the geometric error budget. */
+  function rebuildChildren(state:SheetState,
+      activeBend:Int = 0,
+      rigid:Bool = true,
+      activeMaximumAngle:Float = Math.PI):Void {
+    var evaluation = sheet.evaluate(state);
+    var geometry = SheetBodyGeometry.atState(sheet, state, maximumError, activeBend, activeMaximumAngle);
+    var rootFrame = transform(geometry[0].frame(evaluation));
+    // Free stroke patches must be born beside the measured root, not fly from
+    // its source-table frame when the carrier interpolates their first tick.
+    // Rigid children keep creation frames because fixed joints derive their rest offsets there.
+    var creationRoot = rigid ? reference : observed(root);
+    // During clamp handoff the tool can still be sealed to any wall. Only
+    // repartition bend strips until that seal has been released.
+    var retained:Map<Int, SheetBody> = [];
+    if (activeBend != 0) for (body in bodies) if (body.geometry.wall != 0) retained.set(body.geometry.wall, body);
+    disconnect();
+    editTopology(() -> {
+      for (i in 1...bodies.length) {
+        var body = bodies[i];
+        if (retained.exists(body.geometry.wall)) continue;
+        if (session.objectCarrier(body.object).rawValue != 0) session.releaseObject(body.object);
+        body.remove();
+      }
+      bodies.truncate(1);
+      for (i in 1...geometry.length) {
+        var part = geometry[i], local = rootFrame.inverse().compose(transform(part.frame(evaluation)));
+        var body = retained.get(part.wall);
+        if (body == null) body = new SheetBody(part, createBody(part, creationRoot.compose(local)));
+        bodies.push(body);
+        if (rigid) joints.push(session.createFixedJoint(root, body.object));
+      }
+      if (!rigid) excludeBendInterfaces();
+    });
+  }
+
+  /** Only internal interfaces of neighboring slices; the sheet's other contacts remain physical. */
+  function excludeBendInterfaces():Void {
+    var nativeBodies = [for (body in bodies) {
+      var found = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), body.object.handle);
+      if (found.status != 0) throw new SheetDiagnosis("press.sheet-body",
+        "Physical patch has no native body",
+        [body.geometry.id]);
+      found.out_body;
+    }];
+    for (i in 0...bodies.length) for (j in i + 1...bodies.length)
+      if (bodies[i].geometry.sharesBendInterface(bodies[j].geometry))
+      session.excludeContactPair(nativeBodies[i], nativeBodies[j]);
   }
 
   function connect():Void {
@@ -226,13 +293,16 @@ class SimulatedSheet {
       for (i in 1...bodies.length) joints.push(session.createFixedJoint(root, bodies[i].object));
     });
   }
+
   function disconnect():Void {
     editTopology(() -> {
       for (joint in joints) joint.dispose();
       joints.truncate(0);
     });
   }
+
   function editTopology(edit:Void->Void):Void editSessionTopology(session, edit);
+
   static function editSessionTopology(session:SimSession, edit:Void->Void):Void {
     session.beginTopologyUpdate();
     try {
@@ -248,8 +318,10 @@ class SimulatedSheet {
     }
     session.endTopologyUpdate();
   }
+
   function createBody(geometry:SheetBodyGeometry, placement:Transform3):SimObject
     return createSheetBody(session, density, geometry, placement);
+
   static function createSheetBody(session:SimSession,
       density:Float,
       geometry:SheetBodyGeometry,
@@ -270,10 +342,13 @@ class SimulatedSheet {
       null,
       inertial);
   }
+
   function observed(object:SimObject):Transform3 return session.objectPose(object);
+
   function ensureLive():Void {
     if (disposed) throw new SheetDiagnosis("press.sheet-disposed", "Physical sheet has been disposed");
   }
+
   static function transform(location:Location):Transform3 {
     var p = location.plane, x = p.xDirection, y = p.yDirection, z = p.normal;
     return Transform3.from(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
@@ -285,20 +360,25 @@ private class SheetBody {
   public final geometry:SheetBodyGeometry;
   var current:Null<SimObject>;
   public var object(get, set):SimObject;
+
   public function new(geometry:SheetBodyGeometry, object:SimObject) {
     this.geometry = geometry;
     current = object;
   }
+
   function get_object():SimObject {
     var value = current;
     if (value == null) throw new SheetDiagnosis("press.sheet-body", "Physical patch has no live body", [geometry.id]);
     return value;
   }
+
   function set_object(value:SimObject):SimObject {
     current = value;
     return value;
   }
+
   public function present():Bool return current != null;
+
   public function remove():Void {
     var value = current;
     if (value != null) {
@@ -307,13 +387,18 @@ private class SheetBody {
     }
   }
 }
+
 private class SheetStroke {
   public final motion:ManufacturedSheetMotion;
   public final pressFrame:Transform3;
-  public final carrier:nksim_body;
-  public function new(motion:ManufacturedSheetMotion, pressFrame:Transform3, carrier:nksim_body) {
+  public final carrier:PressCarrier;
+
+  public function new(motion:ManufacturedSheetMotion, pressFrame:Transform3, carrier:PressCarrier) {
     this.motion = motion;
     this.pressFrame = pressFrame;
     this.carrier = carrier;
   }
 }
+
+/** One current physical patch, with local millimetre geometry and its native carrier. */
+typedef SimulatedSheetPart = {geometry:SheetBodyGeometry, object:SimObject};

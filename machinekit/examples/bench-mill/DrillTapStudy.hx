@@ -121,7 +121,7 @@ class DrillTapStudy {
     }
     panel("airSupply", new machinekit.pneumatic.AirSupply(600000), 30, 800);
     panel("counterbalanceRegulator", new machinekit.pneumatic.PressureRegulator(setting), 25, 650);
-    panel("counterbalanceTee", new machinekit.pneumatic.PneumaticManifold(2), 10, 520);
+    panel("counterbalanceTee", new machinekit.fluid.FluidManifold(Pneumatic, 2), 10, 520);
     var hose:machinekit.component.BomItem = {
       partNumber: "REF-PNEU-HOSE-6MM",
       description: "Assumed 6 mm polyurethane air hose",

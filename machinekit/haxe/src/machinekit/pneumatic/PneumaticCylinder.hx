@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.CylinderSpec;
+import machinekit.fluid.FluidCylinderRod;
 import materia.assembly.AssemblyFrames;
 
 /** Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.
@@ -70,8 +71,8 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     if (!(value >= 0) || !Math.isFinite(value)) throw "Cylinder pressure must be finite and nonnegative";
     return value;
   }
-  public function movingRod():PneumaticCylinderRod {
-    return new PneumaticCylinderRod(rod, stroke + stemLength, bom.partNumber);
+  public function movingRod():FluidCylinderRod {
+    return new FluidCylinderRod(Pneumatic, rod, stroke + stemLength, bom.partNumber);
   }
   override public function hasGeometry():Bool return true;
   /** The barrel, square for ISO 15552 and round for ISO 6432, bored for the piston between its caps and for the rod bearing. */

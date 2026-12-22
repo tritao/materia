@@ -76,5 +76,5 @@ class BendTimeModel {
       bend);
   }
   public static function sameGrip(a:SheetGrip, b:SheetGrip):Bool return a.wall == b.wall
-    && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA;
+    && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA && a.rotation == b.rotation;
 }

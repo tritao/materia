@@ -24,6 +24,9 @@ class CoalPrismQuery implements SheetCollisionQuery {
 
   /** Positive support gaps certify clearance independently of the solver's distance estimate. */
   public function separation(a:ConvexPrism, b:ConvexPrism):Float {
+    // Most pairs are far apart; separated bounds already certify a positive lower bound.
+    var gap = boxGap(a.vertices(), b.vertices());
+    if (gap > 0) return gap;
     var sampled = query(a, b), distance = sampled.distance / NATIVE_SCALE;
     if (distance <= 0) return distance;
     var direction = new Vector(sampled.normal[0], sampled.normal[1], sampled.normal[2]);
@@ -75,6 +78,28 @@ class CoalPrismQuery implements SheetCollisionQuery {
     }
     world.dispose();
     return sampled;
+  }
+
+  /** Distance between axis-aligned bounds: a lower bound on prism distance, exact for aligned boxes. */
+  static function boxGap(pointsA:Array<Vector>, pointsB:Array<Vector>):Float {
+    var squared = 0.0;
+    for (axis in 0...3) {
+      var lowA = Math.POSITIVE_INFINITY, highA = Math.NEGATIVE_INFINITY;
+      var lowB = Math.POSITIVE_INFINITY, highB = Math.NEGATIVE_INFINITY;
+      for (point in pointsA) {
+        var value = axis == 0 ? point.x : axis == 1 ? point.y : point.z;
+        lowA = Math.min(lowA, value);
+        highA = Math.max(highA, value);
+      }
+      for (point in pointsB) {
+        var value = axis == 0 ? point.x : axis == 1 ? point.y : point.z;
+        lowB = Math.min(lowB, value);
+        highB = Math.max(highB, value);
+      }
+      var gap = Math.max(lowB - highA, lowA - highB);
+      if (gap > 0) squared += gap * gap;
+    }
+    return Math.sqrt(squared);
   }
 
   static function points(vertices:Array<Vector>, origin:Vector):Array<Float> {

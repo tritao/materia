@@ -26,6 +26,10 @@ class CylinderPhaseSpeeds {
   }
   public function maximumSpeed():Float return Math.max(approach, Math.max(working, returning));
 
+  /** A metered working-flow setup preserves the existing stroke, approach and return phases. */
+  public function withWorkingSpeed(speed:Float):CylinderPhaseSpeeds
+    return new CylinderPhaseSpeeds(stroke, approach, speed, returning, changePoint);
+
   /** Ideal no-load extension time, split at the physical phase-change position. */
   public function extensionTime(from:Float, to:Float):Float {
     checkPosition(from);

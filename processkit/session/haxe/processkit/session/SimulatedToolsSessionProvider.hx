@@ -9,6 +9,9 @@ class SimulatedToolsSessionProvider implements SessionProvider {
   /** Each mounted screwdriver and welder by its tool channel, for the programs that drive them. */
   public static final DRIVERS = new SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers");
   public static final WELDERS = new SessionKey<Map<String, SimulatedWelder>>("tools.welders");
+  /** Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies. */
+  public static final SUCTION_PAYLOADS =
+    new SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads");
 
   public function new() {}
 
@@ -104,15 +107,22 @@ class SimulatedToolsSessionProvider implements SessionProvider {
         continue;
       }
       var carrier = toolRobot.part("project:" + tool.contact.occurrence);
+      var overrides = build.get(SUCTION_PAYLOADS);
+      var payloads:Array<robotkit.simulation.SimulatedSuctionPayload> = [for (entry in build.objects) {
+        var custom = overrides == null ? null : overrides.get(entry.id);
+        custom != null ? custom : new robotkit.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object);
+      }];
+      var suction = tool.suction;
+      var sealedKpa = suction == null ? 80.0 : suction.sealedVacuumKpa;
       build.simulation.addStepObserver(tools.add(new robotkit.simulation.SimulatedSuctionTool(build.simulation,
         toolRobot.runtime,
         toolIndex,
         carrier.linkIndex,
         tool.channel,
-        [for (entry in build.objects)
-        new robotkit.simulation.SimulatedSuctionPayload.RigidSuctionPayload(entry.object)],
-        80.0,
-        tool.sensor)));
+        payloads,
+        sealedKpa,
+        tool.sensor,
+        SimulatedTools.suctionContactFrames(toolRobot, tool, context))));
     }
     build.put(DRIVERS, driverByChannel);
     build.put(WELDERS, welderByChannel);

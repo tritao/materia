@@ -4,7 +4,7 @@ import machinekit.assembly.MachineAssembly.RobotZoneBox;
 import machinekit.milling.MillPanel;
 import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.pneumatic.AirSupply;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SolenoidValve;
 import machinekit.control.DigitalSensor;
 import machinekit.component.BomItem;
@@ -243,7 +243,7 @@ class EnclosedBenchMill extends MachineAssembly {
     group("Pneumatics");
     addComponent("airSupply", new AirSupply(600000), AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 12));
     addComponent("airManifold",
-      new PneumaticManifold(3),
+      new FluidManifold(Pneumatic, 3),
       AssemblyFrames.translation(serviceX, serviceY, cabinetZ + 125));
     addComponent("doorValve",
       new SolenoidValve(true, false),

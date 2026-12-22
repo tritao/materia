@@ -6,50 +6,72 @@ class PressBrakeInterface {
   var phase:PressBrakePhase = Idle;
   public var alarm(default, null):PressBrakeAlarm = None;
   var elapsed:Float = 0;
-  var previous:Null<PressBrakeInput>;
+  var previous:Null<PressBrakeInput> = null;
   var step:Int = -1;
   var clampOnly:Bool = false;
+  var extractionRequested:Bool = false;
+  var extractionReadyPublished:Bool = false;
 
   public function new(requestTimeoutSeconds:Float) {
-    if (!Math.isFinite(requestTimeoutSeconds)
-      || requestTimeoutSeconds <= 0) throw "Press interface timeout must be finite and positive";
+    if (!Math.isFinite(requestTimeoutSeconds) || requestTimeoutSeconds <= 0)
+      throw "Press interface timeout must be finite and positive";
     this.requestTimeoutSeconds = requestTimeoutSeconds;
   }
 
   /** Consume one sampled image. A maintained request never starts a second stroke. */
   public function update(input:PressBrakeInput, dt:Float):PressBrakeOutputs {
-    if (input == null || !Math.isFinite(dt) || dt <= 0) throw "Press interface needs finite positive controller time";
+    if (input == null || !Math.isFinite(dt) || dt <= 0)
+      throw "Press interface needs finite positive controller time";
     var old = previous;
     var stroke = input.requestStroke && (old == null || !old.requestStroke);
     var clamp = input.requestClampOnly && (old == null || !old.requestClampOnly);
+    var resume = stroke && phase == Clamped && clampOnly;
     var open = input.requestOpen && (old == null || !old.requestOpen);
     var reset = input.faultReset && (old == null || !old.faultReset);
+    var clearance = input.clear && (old == null || !old.clear);
+    var extractionClearance = clearance && phase == AwaitingExtraction && extractionReadyPublished
+      && input.ramStationary;
     previous = input;
     var valid = Math.isFinite(input.ramPositionMm) && input.programStep >= 0 && input.configuredStep >= 0
       && !(input.atTop && (input.atClamp || input.atBottom)) && !(input.atClamp && input.atBottom);
     if (alarm == None && !valid) fail(InvalidFeedback);
     if (alarm == None && !input.safetyReady) fail(SafetyInterlock);
-    if (alarm != None && reset && valid && input.safetyReady && input.atTop
-      && input.decompressed && input.clear && !input.requestStroke && !input.requestClampOnly && !input.requestOpen) {
+    if (alarm != None && reset && valid && input.safetyReady && input.atTop && input.decompressed && input.clear
+      && !input.requestStroke && !input.requestClampOnly && !input.requestOpen) {
       alarm = None;
       begin(Idle);
       step = -1;
+      extractionRequested = false;
     }
     if (alarm == None) {
       if ((stroke ? 1 : 0) + (clamp ? 1 : 0) + (open ? 1 : 0) > 1) fail(ConflictingRequests);
-      else if (phase != Idle
-        && (input.programStep != step || phase != Positioning && input.configuredStep != step)) fail(ProgramChanged);
+      else if (phase != Idle && (input.programStep != step || phase != Positioning && input.configuredStep != step))
+        fail(ProgramChanged);
       else if (phase == Positioning && (!input.atTop || !input.decompressed)) fail(PositioningLost);
+      else if ((phase == Decompressing || phase == Opening) && input.holdAfterDecompression && !extractionRequested)
+        fail(OpenInterlock);
+      else if (phase == AwaitingExtraction && !input.decompressed) fail(OpenInterlock);
+      else if (phase == AwaitingExtraction && extractionReadyPublished && !input.ramStationary)
+        fail(ExtractionHoldLost);
+      else if ((phase == AwaitingExtraction || phase == Decompressing && extractionRequested) && !input.holding
+        && !extractionClearance) fail(RobotHoldLost);
       else if (phase == ClosingToClamp && (!input.fingerLeft || !input.fingerRight)) fail(RegistrationLost);
       else if (phase == ClosingToClamp && !input.holding) fail(RobotHoldLost);
       else if (phase != Idle && phase != Positioning && !input.depthStopInPosition) fail(PositioningLost);
       else if ((phase == ClosingToClamp || phase == Clamped) && !input.axesInPosition) fail(PositioningLost);
-      else if (phase != Idle && (stroke || clamp)) fail(Busy);
+      else if (phase != Idle && (stroke || clamp) && !resume) fail(Busy);
     }
-    if (alarm == None && (stroke || clamp)) {
-      if (!input.atTop || !input.decompressed
-        || !input.axesInPosition || !input.depthStopInPosition || input.programStep != input.configuredStep
-        || !input.fingerLeft || !input.fingerRight || !input.holding) fail(StrokeInterlock);
+    // A deliberate clamp-only regrip can resume the same configured stroke after the robot re-seals.
+    if (alarm == None && resume) {
+      if (!input.atClamp || input.decompressed || !input.holding) fail(StrokeInterlock);
+      else {
+        clampOnly = false;
+        begin(Withdrawing);
+      }
+    } else if (alarm == None && (stroke || clamp)) {
+      if (!input.atTop || !input.decompressed || !input.axesInPosition || !input.depthStopInPosition
+        || input.programStep != input.configuredStep || !input.fingerLeft || !input.fingerRight || !input.holding)
+        fail(StrokeInterlock);
       else {
         step = input.programStep;
         clampOnly = clamp;
@@ -57,9 +79,12 @@ class PressBrakeInterface {
       }
     }
     if (alarm == None && open) {
-      if (!((phase == Clamped || phase == Withdrawing)
-        && input.atClamp || phase == Bottom && input.atBottom) || (!input.holding && !input.clear)) fail(OpenInterlock);
-      else begin(Decompressing);
+      if (!((phase == Clamped || phase == Withdrawing) && input.atClamp || phase == Bottom && input.atBottom)
+        || (!input.holding && !input.clear) || input.holdAfterDecompression && !input.holding) fail(OpenInterlock);
+      else {
+        extractionRequested = input.holdAfterDecompression;
+        begin(Decompressing);
+      }
     }
     if (alarm == None && phase == Idle && input.atTop && input.decompressed
       && (input.programStep != input.configuredStep || !input.axesInPosition || !input.depthStopInPosition)) {
@@ -81,7 +106,9 @@ class PressBrakeInterface {
         case Working:
           if (input.atBottom) begin(Bottom);
         case Decompressing:
-          if (input.decompressed) begin(Opening);
+          if (input.decompressed) begin(extractionRequested ? AwaitingExtraction : Opening);
+        case AwaitingExtraction:
+          if (extractionClearance) begin(Opening);
         case Opening:
           if (input.atTop && input.decompressed) {
             begin(Idle);
@@ -106,20 +133,25 @@ class PressBrakeInterface {
       case _:
         Hold;
     };
-    var owned = phase == Clamped
-      || phase == Withdrawing || phase == Working || phase == Bottom || phase == Decompressing;
+    var owned = phase == Clamped || phase == Withdrawing || phase == Working || phase == Bottom
+      || phase == Decompressing;
+    var extractionReady = alarm == None && phase == AwaitingExtraction && input.decompressed && input.ramStationary;
+    extractionReadyPublished = extractionReady;
     return new PressBrakeOutputs(phase,
       alarm,
       command,
-      alarm == None && phase == Idle && input.atTop && input.decompressed
-      && input.axesInPosition && input.depthStopInPosition && input.programStep == input.configuredStep,
+      alarm == None && phase == Idle && input.atTop && input.decompressed && input.axesInPosition
+      && input.depthStopInPosition && input.programStep == input.configuredStep,
       input.axesInPosition,
       input.atTop,
       owned,
       input.atBottom,
       input.decompressed,
-      owned || phase == Opening,
-      input.ramPositionMm);
+      owned && phase != Clamped || phase == Opening,
+      input.ramPositionMm,
+      input.fingerLeft,
+      input.fingerRight,
+      extractionReady);
   }
 
   /** Hosting faults enter the same latched hold state as an interlock failure. */
@@ -131,17 +163,21 @@ class PressBrakeInterface {
   function begin(next:PressBrakePhase):Void {
     phase = next;
     elapsed = 0;
+    extractionReadyPublished = false;
   }
+
   function fail(code:PressBrakeAlarm):Void {
     alarm = code;
     begin(Fault);
   }
+
   function pending():Bool return switch phase {
-    case Positioning, ClosingToClamp, Withdrawing, Working, Decompressing, Opening:
+    case Positioning, ClosingToClamp, Withdrawing, Working, Decompressing, AwaitingExtraction, Opening:
       true;
     case _:
       false;
   };
+
   function timeoutAlarm():PressBrakeAlarm return switch phase {
     case Positioning:
       PositionTimeout;
@@ -153,6 +189,8 @@ class PressBrakeInterface {
       DepthTimeout;
     case Decompressing:
       DecompressionTimeout;
+    case AwaitingExtraction:
+      ExtractionTimeout;
     case Opening:
       OpenTimeout;
     case _:

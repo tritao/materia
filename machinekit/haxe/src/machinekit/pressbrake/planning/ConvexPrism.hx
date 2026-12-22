@@ -10,8 +10,7 @@ class ConvexPrism {
   public final extrusion:Vector;
   final base:Array<Vector>;
   final corners:Array<Vector>;
-  final normals:Array<Vector>;
-  final directions:Array<Vector>;
+  final normal:Vector;
 
   public function new(id:String, polygon:Array<Vector>, extrusion:Vector) {
     if (id == null
@@ -26,11 +25,9 @@ class ConvexPrism {
     for (i in 0...base.length) area = area.add(base[i].subtract(origin).cross(base[(i
       + 1) % base.length].subtract(origin)));
     if (area.length() <= 1e-8) failFor(id, "Polygon has zero area");
-    var normal = area.normalized();
+    normal = area.normalized();
     if (Math.abs(extrusion.dot(normal)) <= 1e-8) failFor(id, "Extrusion has no thickness perpendicular to the polygon");
     for (point in base) if (Math.abs(point.subtract(origin).dot(normal)) > 1e-8) failFor(id, "Polygon is not planar");
-    normals = [normal];
-    directions = [extrusion.normalized()];
     corners = base.copy();
     for (point in base) corners.push(point.add(extrusion));
     for (i in 0...base.length) {
@@ -38,20 +35,16 @@ class ConvexPrism {
       if (edge.length() <= 1e-8) fail("Polygon has a zero-length edge");
       var inward = normal.cross(edge).normalized();
       for (point in base) if (point.subtract(base[i]).dot(inward) < -1e-8) fail("Polygon is not convex");
-      directions.push(edge.normalized());
-      normals.push(edge.cross(extrusion).normalized());
     }
   }
   static function failFor(id:String, reason:String):Void throw new SheetDiagnosis("press.convex-prism", reason, [id]);
   function fail(reason:String):Void failFor(id, reason);
   public function vertices():Array<Vector> return corners.copy();
-  public function faceNormals():Array<Vector> return normals.copy();
-  public function edgeDirections():Array<Vector> return directions.copy();
   /** Euclidean inset of every physical face plane; null means no resolvable inset material remains. */
   public function inset(distance:Float):Null<ConvexPrism> {
     if (!Math.isFinite(distance) || distance < 0) fail("Inset distance must be finite nonnegative mm");
     if (distance == 0) return this;
-    var thickness = Math.abs(extrusion.dot(normals[0]));
+    var thickness = Math.abs(extrusion.dot(normal));
     if (thickness - 2 * distance <= 1e-8) return null;
     var center = new Vector();
     for (point in base) center = center.add(point.scale(1.0 / base.length));

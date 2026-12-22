@@ -18,7 +18,9 @@ class RobotScene {
 	 * reporting on its pressure sensor when it has one.
 	 */
   public static function robotTools(tool:EndEffector,
-      prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool> {
+      prefix:String,
+      ?welding:WeldingEquipmentData,
+      ?suction:materia.project.SceneArtifactSuction):Array<SceneArtifactRobotTool> {
     var controls = EndEffectorControls.derive(tool, prefix);
     var members = [for (member in tool.components()) prefix + "/" + member.id];
     if (controls.drivers.length > 0) return [for (driver in controls.drivers) {
@@ -66,14 +68,35 @@ class RobotScene {
         entry;
       }];
     }
+    var cupContacts = [
+      for (cup in controls.suctions) {occurrence: prefix + "/" + cup.member, connector: cup.connector}
+    ];
+    var model = suction == null ? materia.project.SceneArtifactSuction.SuctionModels.standard() : suction;
     var channel = controls.vacuumChannel();
     if (channel == null) throw "The suction tool has no vacuum control";
+    if (controls.suctions.length > 1) {
+      var primary = tool.primaryFrame;
+      if (primary == null) throw "A multi-cup suction tool needs an explicit primary working frame";
+      var contact = tool.workingFrameReference(primary);
+      var group:SceneArtifactRobotTool = {
+        kind: "suction",
+        members: members.copy(),
+        suctionContacts: cupContacts,
+        contact: {occurrence: prefix + "/" + contact.instanceId, connector: contact.connectorName},
+        channel: channel,
+        suction: model
+      };
+      if (controls.vacuumSensor != null) group.sensor = controls.vacuumSensor;
+      return [group];
+    }
     return [for (suction in controls.suctions) {
       var entry:SceneArtifactRobotTool = {
         kind: "suction",
         members: members.copy(),
+        suctionContacts: cupContacts,
         contact: {occurrence: prefix + "/" + suction.member, connector: suction.connector},
-        channel: channel
+        channel: channel,
+        suction: model
       };
       if (controls.vacuumSensor != null) entry.sensor = controls.vacuumSensor;
       entry;

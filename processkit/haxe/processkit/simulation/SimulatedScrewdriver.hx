@@ -175,7 +175,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     this.maxTorque = maxTorque;
     this.springRate = springRate;
     this.spindleAxisAlignment = Math.max(-1, Math.min(1, spindleAxisAlignment));
-    holding = new SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, []);
+    holding = new SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, [], 80.0);
     observed = ScrewdriverSensor.idle();
   }
   public function configure(slot:Int,

@@ -11,11 +11,13 @@ class BendPreparation {
   public function new(previous:Null<BendProgramStep>,
       setup:BendSetupResult,
       gauge:BackgaugeStroke,
-      timing:BendTimeModel) {
+      timing:BendTimeModel,
+      initialFaceAUp:Bool = true) {
     this.setup = setup;
     this.gauge = gauge;
     flip = previous
-      == null ? !setup.orientation.faceAUp : previous.setup.orientation.faceAUp != setup.orientation.faceAUp;
+      == null ? initialFaceAUp != setup.orientation.faceAUp : previous.setup.orientation.faceAUp
+      != setup.orientation.faceAUp;
     previousGrip = previous == null ? null : previous.grip;
     heldTime = timing.measure(previous, setup, gauge, flip, false);
     changedTime = previous == null ? heldTime : timing.measure(previous, setup, gauge, flip, true);

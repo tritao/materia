@@ -80,7 +80,8 @@ class MissionHandling {
       assemblyParts:SimulationAssemblyParts,
       localization:Localization,
       toolArm:SceneArtifactRobotTool->Manipulator,
-      acceleration:Float) {
+      acceleration:Float,
+      ?orientedTool:String->Bool) {
     this.robot = robot;
     this.simulation = simulation;
     this.robotIndex = robotIndex;
@@ -127,6 +128,7 @@ class MissionHandling {
         openCheck = () -> activeOpening.isOpen(robot.runtime.snapshot(),
           robot.runtime.channelValue(selectedTool.channel));
       }
+      var isOriented = orientedTool != null && orientedTool(selectedTool.channel);
       var make:Void->HandlingPlanRunner = () -> {
         var state = robot.runtime.snapshot();
         return HandlingPlanRunner.create(robot.robot,
@@ -143,9 +145,9 @@ class MissionHandling {
           0.3,
           0.08,
           0.4,
-          isGripper ? 0.0 : 0.003,
+          isGripper ? 0.0 : suctionPickupDepth(selectedTool),
           isGripper,
-          isGripper ? HandlingPlanRunner.gripperTolerance() : null,
+          isGripper || isOriented ? HandlingPlanRunner.gripperTolerance() : null,
           openCheck);
       };
       tools.set(selectedTool.channel, selectedTool);
@@ -212,12 +214,12 @@ class MissionHandling {
     if (tool == null) throw 'Place selects unknown handling tool "$channel"';
     // A contact grip can slip during transit. Placement uses the currently
     // observed part-to-tool transform, frozen for this handling program.
-    if (grippers.exists(channel)) captureHeldTransform(channel);
+    captureHeldTransform(channel);
     var runner = runnerFor(step, channel);
     runner.configuration = configuration;
     return HandlePart.place(runner,
       localization,
-      () -> placeContact(placeAt, step.yaw, channel),
+      () -> placeContact(placeAt, step.yaw, channel, step.toolRotation),
       tool.sensor,
       graspThreshold(tool),
       orientation(step, channel),
@@ -233,9 +235,13 @@ class MissionHandling {
       var seen = perception;
       if (held != null && seen != null) seen.forget(held.occurrence);
       carrying.set(channel, true);
-      if (grippers.exists(channel)) captureHeldTransform(channel);
+      captureHeldTransform(channel);
       return;
     }
+    forgetHeld(channel);
+  }
+
+  public function forgetHeld(channel:String):Void {
     carrying.remove(channel);
     heldParts.remove(channel);
     currentGrasps.remove(channel);
@@ -268,8 +274,7 @@ class MissionHandling {
       var tool = tools.get(channel);
       if (tool == null || !sensorActive(snapshot, tool)) return false;
     }
-    for (channel in carrying.keys())
-      if (carrying.get(channel) == true && grippers.exists(channel)) captureHeldTransform(channel);
+    for (channel in carrying.keys()) if (carrying.get(channel) == true) captureHeldTransform(channel);
     return true;
   }
 
@@ -283,7 +288,7 @@ class MissionHandling {
     return result;
   }
 
-  static function sensorActive(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool {
+  public static function sensorActive(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool {
     var sensor = tool.sensor;
     if (sensor == null) return false;
     for (index in 0...snapshot.sensors.length) {
@@ -293,9 +298,20 @@ class MissionHandling {
     return false;
   }
 
-  static function graspThreshold(tool:SceneArtifactRobotTool):Float return tool.kind == "gripper" ? 0.5 : 40.0;
+  static function suctionPickupDepth(tool:SceneArtifactRobotTool):Float {
+    var model = tool.suction;
+    if (model == null) throw 'Suction tool "${tool.channel}" has no pickup penetration assumption';
+    return model.pickupPressDepthMetres;
+  }
 
-  function runnerFor(step:SceneArtifactMissionStep, channel:String):HandlingPlanRunner {
+  public static function graspThreshold(tool:SceneArtifactRobotTool):Float {
+    if (tool.kind == "gripper") return 0.5;
+    var model = tool.suction;
+    if (model == null) throw 'Suction tool "${tool.channel}" has no grasp pressure assumption';
+    return model.graspThresholdKpa;
+  }
+
+  public function runnerFor(step:SceneArtifactMissionStep, channel:String):HandlingPlanRunner {
     var active = runners.get(channel);
     if (active == null) throw 'Handling tool "$channel" has no arm runner';
     var approachDistance = step.approachDistance;
@@ -337,10 +353,21 @@ class MissionHandling {
    * where the tool's contact now stands from the part's origin, which rests on the seat. Both are read
    * as they are, so a grip a little off the grasp point still sets the part down where it belongs.
    */
-  function placeContact(at:SceneArtifactPlace, ?yaw:Float, channel:String):Vec3 {
+  public function placeContact(at:SceneArtifactPlace,
+      ?yaw:Float,
+      channel:String,
+      ?targetToolRotation:Array<Float>):Vec3 {
     var held = heldParts.get(channel);
     if (held == null) throw "Nothing was picked to place";
     var seat = liveConnectorFrame(at);
+    if (targetToolRotation != null) {
+      var offset = heldToolOffsets.get(channel), relative = heldToolRotations.get(channel);
+      if (offset == null || relative == null) throw "Oriented placement has no measured grasp transform";
+      var desired = rootRotation(new Quat(targetToolRotation[0], targetToolRotation[1], targetToolRotation[2],
+        targetToolRotation[3]));
+      var shifted = desired.multiply(relative.conjugate()).rotate(offset);
+      return new Vec3(seat.x + shifted.x, seat.y + shifted.y, seat.z + shifted.z);
+    }
     if (grippers.exists(channel)) {
       var offset = heldToolOffsets.get(channel);
       if (offset == null) throw "The gripper has no measured tool-to-part transform";
@@ -369,8 +396,19 @@ class MissionHandling {
     return targetYaw - (pickedYaw == null ? 0.0 : pickedYaw);
   }
 
+  function rootRotation(local:Quat):Quat {
+    var state = localization.state();
+    if (state == null) throw "Handling orientation needs a localized robot root";
+    return SpatialOps.fromPose2(state.pose).rotation().multiply(local);
+  }
+
   /** Fix the part's heading while preserving the tool-to-part grasp rotation. */
-  function orientation(step:SceneArtifactMissionStep, channel:String):Null<Void->Quat> {
+  public function orientation(step:SceneArtifactMissionStep, channel:String):Null<Void->Quat> {
+    var explicit = step.toolRotation;
+    if (explicit != null) {
+      var configured = explicit.copy();
+      return () -> rootRotation(new Quat(configured[0], configured[1], configured[2], configured[3]));
+    }
     if (grippers.exists(channel)) {
       if (step.kind == "pick") return () -> {
         var selected = currentGrasps.get(channel);
@@ -436,7 +474,13 @@ class MissionHandling {
   }
 
   /** The world-space direction away from the grasp surface, used for approach and retract. */
-  function approach(step:SceneArtifactMissionStep, channel:String):Null<Void->Vec3> {
+  public function approach(step:SceneArtifactMissionStep, channel:String):Null<Void->Vec3> {
+    var explicit = step.approachAxis;
+    if (explicit != null) {
+      var configured = explicit.copy();
+      return () -> rootRotation(Quat.identity()).rotate(new Vec3(configured[0], configured[1], configured[2]))
+        .normalized();
+    }
     if (!grippers.exists(channel)) return null;
     if (step.kind == "pick") return () -> {
       var selected = currentGrasps.get(channel);
@@ -494,9 +538,9 @@ class MissionHandling {
       limit.fingerLengthMm);
   }
 
-  function captureHeldTransform(channel:String):Void {
+  public function captureHeldTransform(channel:String):Void {
     var at = heldParts.get(channel);
-    if (at == null) throw "Gripper picked a part without a grasp occurrence";
+    if (at == null) throw "Handling tool picked a part without a grasp occurrence";
     var part = partFrame(at.occurrence);
     var rotation = frameRotation(part);
     var origin = new Vec3(part.x, part.y, part.z);

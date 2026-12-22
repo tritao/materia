@@ -72,16 +72,16 @@ class BendSetup {
         "Installed punch and die do not support the material-bearing bend interval",
         ["bend:" + bend, station.id]);
     }
-    var registration = BendRegistration.plan(sheet, initial, gaugeEdge, orientation, press);
+    var registration = BendRegistration.plan(sheet, initial, gaugeEdge, press);
     var stroke:Array<PressSheetPose> = [], bounds = new SheetBounds();
-    var finalTravel = contact.openTipHeight - contact.dieTopHeight + prediction.depth;
+    var finalTravel = contact.ramTravel(prediction.depth);
     for (i in 0...(samples + 1)) {
       var sampleState = new SheetState();
       for (id in state.ids()) {
         var copied = sampleState.set(id, id == bend ? prediction.loadedAngle * (i / samples) : state.angle(id));
       }
       var pose = PressSheetPose.at(sheet, sampleState, bend, prediction, tooling, contact, orientation);
-      var travel = contact.openTipHeight - contact.dieTopHeight + pose.depth;
+      var travel = contact.ramTravel(pose.depth);
       if (travel < press.ramTravel.lower - 1e-8
         || travel > press.ramTravel.upper + 1e-8) throw new SheetDiagnosis("press.ram-travel",
         "Stroke sample needs ram travel " + travel + " mm outside nominal travel",

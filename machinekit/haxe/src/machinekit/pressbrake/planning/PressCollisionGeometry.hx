@@ -9,17 +9,25 @@ import machinekit.pressbrake.ToolRow;
 /** Rebuild material collision geometry at each evaluated stroke pose, in press-frame mm. */
 class PressCollisionGeometry {
   public static function sheet(source:Sheet, pose:PressSheetPose, maximumError:Float = 0.01):Array<PressCollisionBody> {
+    return placed(source, pose.evaluation, pose.placement, maximumError);
+  }
+
+  /** Rebuild the same material pieces at an arbitrary evaluated sheet placement. */
+  public static function placed(source:Sheet,
+      evaluation:cadkit.sheetmetal.SheetEvaluation,
+      placement:cadkit.modeling.Location,
+      maximumError:Float = 0.01):Array<PressCollisionBody> {
     var result:Array<PressCollisionBody> = [];
     for (wall in source.walls()) {
       var profile = SheetPrismProfile.of("wall:" + wall.id, wall.outline, source.thickness(), maximumError);
       result.push(new PressCollisionBody(SheetWall(wall.id),
-        [for (piece in profile.pieces()) piece.placed(pose.wall(wall.id))],
+        [for (piece in profile.pieces()) piece.placed(placement.compose(evaluation.wall(wall.id)))],
         profile.curveError));
     }
     for (bend in source.bends()) {
-      var profile = BendPrismProfile.of(bend, pose.evaluation.bend(bend.id), maximumError);
+      var profile = BendPrismProfile.of(bend, evaluation.bend(bend.id), maximumError);
       result.push(new PressCollisionBody(SheetBend(bend.id),
-        [for (piece in profile.pieces()) piece.placed(pose.placement)],
+        [for (piece in profile.pieces()) piece.placed(placement)],
         profile.error));
     }
     return result;
@@ -103,19 +111,13 @@ class PressCollisionGeometry {
 
   /** Assembly-derived machine boxes and open frame volumes, including backgauge carriers. */
   public static function machineMembers(press:PressGeometry,
-      ramTravel:Float, gaugeX:Float, gaugeR:Float):Array<PressCollisionBody> {
+      ramTravel:Float, gaugeX:Float, gaugeR:Float, depthTravel:Float = 0):Array<PressCollisionBody> {
     travel(ramTravel, press.ramTravel, "ram");
     travel(gaugeX, press.backgaugeX, "backgauge-X");
     travel(gaugeR, press.backgaugeR, "backgauge-R");
-    var result = [box(MachineMember("ram"), "ram", press.ramEnvelope, new Vector(0, 0, -ramTravel))];
-    var fingers = press.fingers(), contacts = press.fingerContacts();
-    if (fingers.length != contacts.length) throw new SheetDiagnosis("press.collision-fingers",
-      "Finger envelopes and physical contact datums disagree");
-    for (i in 0...fingers.length) result.push(box(MachineMember(contacts[i].id),
-      contacts[i].id,
-      fingers[i],
-      new Vector(0, gaugeX, gaugeR)));
-    for (member in press.machineMembers()) result.push(member.at(ramTravel, gaugeX, gaugeR));
+    travel(depthTravel, press.depthTravel, "depth");
+    var result:Array<PressCollisionBody> = [];
+    for (member in press.machineMembers()) result.push(member.at(ramTravel, gaugeX, gaugeR, depthTravel));
     return result;
   }
   public static function box(owner:PressCollisionOwner,

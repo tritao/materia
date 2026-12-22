@@ -22,6 +22,27 @@ class PressSheetPose {
   }
   public function wall(id:Int):Location return placement.compose(evaluation.wall(id));
 
+  /** Unloading changes the material state while the existing root stays where the press held it. */
+  public function withStateAtRoot(sheet:Sheet, state:SheetState):PressSheetPose {
+    var released = sheet.evaluate(state), root = sheet.walls()[0].id;
+    return new PressSheetPose(released, wall(root).compose(released.wall(root).inverse()), depth);
+  }
+
+  final bendSections:Map<Int, Null<Array<cadkit.sheetmetal.WallOutline>>> = [];
+
+  /**
+   * Exact sections of uncut bend `record` with its axis on canonical X (`canonical` maps the press frame there),
+   * through the bend's full width; computed once per pose and bend. Null when the axis does not align.
+   */
+  public function canonicalBendSections(record:cadkit.sheetmetal.Bend,
+      canonical:Location):Null<Array<cadkit.sheetmetal.WallOutline>> {
+    if (bendSections.exists(record.id)) return bendSections.get(record.id);
+    var zone = evaluation.bend(record.id);
+    var sections = PressBendSection.of(record, zone, canonical, 0, zone.width);
+    bendSections.set(record.id, sections);
+    return sections;
+  }
+
   /** Conserve the developed strip while keeping its concave midpoint under the punch. */
   public static function at(sheet:Sheet,
       state:SheetState,
@@ -39,6 +60,11 @@ class PressSheetPose {
       "The bend's concave face must face the punch",
       ["bend:" + bend]);
     sheet.checkStroke(bend, process);
+    var angle = state.angle(bend);
+    if (angle * process.loadedAngle < 0 || Math.abs(angle) > Math.abs(process.loadedAngle))
+      throw new SheetDiagnosis("press.stroke-state",
+        "The active bend must lie between flat and its loaded angle",
+        ["bend:" + bend]);
     return fromEvaluation(sheet,
       sheet.evaluate(state),
       bend,

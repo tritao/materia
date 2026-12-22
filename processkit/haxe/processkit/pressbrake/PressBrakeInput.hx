@@ -5,6 +5,8 @@ class PressBrakeInput {
   public final requestStroke:Bool;
   public final requestClampOnly:Bool;
   public final requestOpen:Bool;
+  /** Return mode latched on the open request: pause after unloading until fresh robot clearance. */
+  public final holdAfterDecompression:Bool;
   public final programStep:Int;
   public final clear:Bool;
   public final holding:Bool;
@@ -21,6 +23,8 @@ class PressBrakeInput {
   public final atBottom:Bool;
   public final decompressed:Bool;
   public final ramPositionMm:Float;
+  /** Measured standstill; absence of a measurement cannot acknowledge extraction. */
+  public final ramStationary:Bool;
 
   public function new(requestStroke:Bool,
       requestClampOnly:Bool,
@@ -40,10 +44,13 @@ class PressBrakeInput {
       atClamp:Bool,
       atBottom:Bool,
       decompressed:Bool,
-      ramPositionMm:Float) {
+      ramPositionMm:Float,
+      holdAfterDecompression:Bool = false,
+      ramStationary:Bool = false) {
     this.requestStroke = requestStroke;
     this.requestClampOnly = requestClampOnly;
     this.requestOpen = requestOpen;
+    this.holdAfterDecompression = holdAfterDecompression;
     this.programStep = programStep;
     this.clear = clear;
     this.holding = holding;
@@ -60,5 +67,6 @@ class PressBrakeInput {
     this.atBottom = atBottom;
     this.decompressed = decompressed;
     this.ramPositionMm = ramPositionMm;
+    this.ramStationary = ramStationary;
   }
 }

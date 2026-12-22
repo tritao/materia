@@ -9,6 +9,7 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetSolid;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.Wall;
 import cadkit.sheetmetal.WallOutline;
 import spatialkit.Vec2;
@@ -18,6 +19,8 @@ class SheetBodyGeometry {
   public final id:String;
   public final wall:Int;
   public final bend:Int;
+  /** Developed strip partition; walls have no bend slice. */
+  public final slice:Int;
   public final properties:PhysicalProperties;
   public final error:Float;
   final center:Vector;
@@ -32,12 +35,14 @@ class SheetBodyGeometry {
       allowance:Float,
       error:Float,
       curveError:Float,
-      maximumAngle:Float) {
+      maximumAngle:Float,
+      slice:Int = -1) {
     this.id = id;
     this.wall = wall;
     this.bend = bend;
     this.allowance = allowance;
     this.maximumAngle = maximumAngle;
+    this.slice = slice;
     var shape = SheetSolid.wallSolid(new Wall(wall, outline), thickness);
     var measured:PhysicalProperties;
     try {
@@ -60,6 +65,16 @@ class SheetBodyGeometry {
   }
   public function pieces():Array<ConvexPrism> return solids.copy();
 
+  /**
+   * Neighboring tangent approximations of one continuous bend can overlap at their
+   * artificial interfaces. The physical strip mapping is injective over its checked
+   * angle/radius range; these interfaces cannot produce an independent impact.
+   * Retain checks for walls, other bends and non-neighboring partitions.
+   */
+  public function sharesBendInterface(other:SheetBodyGeometry):Bool
+    return other != null && bend != 0 && bend == other.bend && slice >= 0 && other.slice >= 0
+      && Math.abs(slice - other.slice) <= 1;
+
   /** Body axes follow the patch centroid tangent; local collision geometry and inertia stay fixed. */
   public function frame(evaluation:SheetEvaluation):Location {
     if (bend == 0) return evaluation.wall(wall).compose(Location.translation(center));
@@ -80,6 +95,23 @@ class SheetBodyGeometry {
       || maximumAngle > Math.PI || !Math.isFinite(maximumError)
       || maximumError <= 0) throw new SheetDiagnosis("press.body-resolution",
       "Rigid patches need an angle in (0, pi] and positive error in mm");
+    return build(sheet, maximumError, _ -> maximumAngle);
+  }
+
+  /** Exact flat strips stay whole; only the active bend reserves patches for future motion. */
+  public static function atState(sheet:Sheet,
+      state:SheetState,
+      maximumError:Float = 0.05,
+      activeBend:Int = 0,
+      activeMaximumAngle:Float = Math.PI):Array<SheetBodyGeometry> {
+    if (!Math.isFinite(maximumError) || maximumError <= 0) throw new SheetDiagnosis("press.body-resolution",
+      "Rigid patches need positive error in mm");
+    sheet.evaluate(state);
+    if (activeBend != 0) sheet.bend(activeBend);
+    return build(sheet, maximumError, id -> id == activeBend ? activeMaximumAngle : Math.abs(state.angle(id)));
+  }
+
+  static function build(sheet:Sheet, maximumError:Float, angleFor:Int->Float):Array<SheetBodyGeometry> {
     var thickness = sheet.thickness(), result:Array<SheetBodyGeometry> = [];
     for (wall in sheet.walls()) result.push(new SheetBodyGeometry("wall:" + wall.id,
       wall.id,
@@ -89,9 +121,14 @@ class SheetBodyGeometry {
       0,
       0,
       maximumError,
-      maximumAngle));
+      Math.PI));
     var developed = sheet.evaluate(sheet.flat());
     for (bend in sheet.bends()) {
+      var maximumAngle = angleFor(bend.id);
+      if (!Math.isFinite(maximumAngle) || maximumAngle < 0 || maximumAngle > Math.PI)
+        throw new SheetDiagnosis("press.body-resolution",
+          "A bend patch budget must be in [0, pi]",
+          ["bend:" + bend.id]);
       var length = developed.bend(bend.id).allowance;
       var count = 1, error = patchError(length, thickness, maximumAngle, count);
       while (error > maximumError / 2) {
@@ -124,7 +161,8 @@ class SheetBodyGeometry {
             length,
             error,
             maximumError / 2,
-            maximumAngle));
+            maximumAngle,
+            i));
         }
       }
       if (Math.abs(area - expected) > Math.max(1e-8, expected * 1e-9)) throw new SheetDiagnosis("press.body-area",

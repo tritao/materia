@@ -2,46 +2,123 @@ package processkit.session;
 
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import motionkit.event.EventValue;
-import robotkit.control.CellSignalBus;
-import robotkit.control.CellSignalBus.CellSignalWire;
 import std.Int64;
 
-/** The session's cell signal bus: sampled before every tick, reset with the session. */
+/** Carries digital and analog cabinet outputs to the other controller on the next simulation tick. */
 class CellSignals implements SessionMember {
-  public final bus:CellSignalBus;
+  final wires:Array<SceneArtifactCellSignal>;
+  final readOutput:String->String->EventValue;
+  final publishInput:String->String->EventValue->Int64->Int64->Void;
+  final writeOutput:Null<String->String->EventValue->Void>;
+  final simulationTime:Void->Float;
+  var values = new Map<String, EventValue>();
+  var sequence = 0;
 
   public function new(wires:Array<SceneArtifactCellSignal>,
       simulationTime:Void->Float,
-      readOutput:String->String->Bool,
-      publishInput:String->String->Bool->Int64->Int64->Void,
-      ?writeOutput:String->String->Bool->Void) {
-    bus = new CellSignalBus([
-      for (wire in wires) new CellSignalWire(wire.name, wire.from.controller, wire.to.controller, wire.to.port)
-    ],
-      simulationTime,
-      readOutput,
-      publishInput,
-      writeOutput);
+      readOutput:String->String->EventValue,
+      publishInput:String->String->EventValue->Int64->Int64->Void,
+      ?writeOutput:String->String->EventValue->Void) {
+    var seen = new Map<String, Bool>();
+    for (wire in wires) {
+      if (wire.from.controller == wire.to.controller)
+        throw 'Cell signal "${wire.name}" wires controller "${wire.from.controller}" to itself';
+      if (seen.exists(wire.name)) throw 'Cell signal "${wire.name}" is wired twice';
+      seen.set(wire.name, true);
+    }
+    this.wires = wires.copy();
+    this.simulationTime = simulationTime;
+    this.readOutput = readOutput;
+    this.publishInput = publishInput;
+    this.writeOutput = writeOutput;
   }
 
   public function input(controller:String, channel:String):Null<EventValue> {
-    var value = bus.input(controller, channel);
-    return value == null ? null : EventValue.Digital(value);
+    for (wire in wires) if (wire.to.controller == controller
+      && (wire.name == channel || wire.to.port == channel)) return values.get(wire.name);
+    return null;
   }
 
   public function inputFor(controller:String):String->Null<EventValue> return channel -> input(controller, channel);
 
+  /** Writes a declared digital wire at its source controller's process-output boundary. */
+  public function writeSignal(name:String, value:Bool):Void {
+    var writer = writeOutput;
+    if (writer == null) throw "This cell signal bus has no controller output writer";
+    for (wire in wires) if (wire.name == name) {
+      writer(wire.from.controller, wire.name, EventValue.Digital(value));
+      return;
+    }
+    throw 'Unknown cell signal "$name"';
+  }
+
   /** Output callback scoped to one cabinet; a robot mission cannot write a CNC-owned output. */
   public function outputFor(controller:String):String->Bool->Void return (name,
-    value) -> bus.write(controller, name, value);
+    value) -> writeControllerSignal(controller, name, value);
+
+  /** Typed output callback for devices with measured values or numeric program selection. */
+  public function valueOutputFor(controller:String):String->EventValue->Void return (name,
+    value) -> writeControllerValue(controller, name, value);
 
   public function writeControllerSignal(controller:String, name:String, value:Bool):Void
-    bus.write(controller, name, value);
+    writeControllerValue(controller, name, EventValue.Digital(value));
 
-  public function feed():Void bus.feed();
+  /** Writes a typed process value through the cabinet that owns its wire. */
+  public function writeControllerValue(controller:String, name:String, value:EventValue):Void {
+    validateValue(name, value);
+    var writer = writeOutput;
+    if (writer == null) throw "This cell signal bus has no controller output writer";
+    for (wire in wires) if (wire.name == name) {
+      if (wire.from.controller != controller) throw 'Controller "$controller" does not own output "$name"';
+      writer(controller, wire.name, value);
+      return;
+    }
+    throw 'Unknown cell signal "$name"';
+  }
+
+  public function feed():Void {
+    sequence++;
+    var stamp = Int64.fromFloat(simulationTime() * 1e9);
+    var number = Int64.ofInt(sequence);
+    var image:Array<EventValue> = [];
+    for (wire in wires) {
+      var value = readOutput(wire.from.controller, wire.name);
+      validateValue(wire.name, value);
+      switch value {
+        case Analog(_) if (!wire.analog):
+          throw 'Cell signal "${wire.name}" is digital but carries an analog value';
+        case Digital(_) if (wire.analog):
+          throw 'Cell signal "${wire.name}" is analog but carries a digital value';
+        case _:
+      }
+      image.push(value);
+    }
+    for (index in 0...wires.length) {
+      var wire = wires[index], value = image[index];
+      values.set(wire.name, value);
+      publishInput(wire.to.controller, wire.name, value, number, stamp);
+    }
+  }
+
+  static function validateValue(name:String, value:EventValue):Void {
+    switch value {
+      case Digital(_):
+      case Analog(number):
+        if (!Math.isFinite(number)) throw 'Cell signal "$name" has a non-finite analog value';
+      case Process(_, _):
+        throw 'Cell signal "$name" requires a digital or analog value';
+    }
+  }
+
   public function beforeReset():Void {}
-  public function reset():Void bus.reset();
+
+  /** Receiving runtimes keep their last sample sequence through a reset, so the bus sequence keeps counting up. */
+  public function reset():Void {
+    values.clear();
+  }
+
   public function present():Void {}
+
   /** Nothing to retire: the session's own release takes what this member holds. */
   public function dispose(?releases:Array<Void->Void>):Void {}
 }

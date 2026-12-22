@@ -1,4 +1,4 @@
-package machinekit.pressbrake;
+package machinekit.hydraulic;
 
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;

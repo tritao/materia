@@ -30,7 +30,12 @@ class PressMaterialQuery {
       case SheetBend(id):
         if (obstacle.error == 0 && !sheet.bend(id).hasCuts()) {
           for (piece in obstacle.pieces()) {
-            var overlap = bends.overlap(sheet.bend(id), pose.evaluation.bend(id), pose.placement, piece);
+            var record = sheet.bend(id), zone = pose.evaluation.bend(id);
+            var overlap = bends.overlap(record,
+              zone,
+              pose.placement,
+              piece,
+              pose.canonicalBendSections(record, PressBendPrismQuery.canonicalFrame(zone)));
             if (overlap == null) throw new SheetDiagnosis("press.material-query",
               "Uncut exact bend query unexpectedly requested refinement",
               ["bend:" + id]);

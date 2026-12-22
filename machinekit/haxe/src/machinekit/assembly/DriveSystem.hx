@@ -3,6 +3,7 @@ package machinekit.assembly;
 import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
 import machinekit.assembly.MachineAssemblyDescription.EncoderRecord;
 import machinekit.assembly.MachineAssemblyDescription.MotorRecord;
+import machinekit.assembly.MachineAssemblyDescription.SwitchSourceRecord;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
 import machinekit.transmission.BeltPoseContext;
 import machinekit.transmission.TransmissionDesignError;
@@ -47,6 +48,7 @@ class DriveSystem {
   public final cylinders:Array<CylinderRecord> = [];
   public final counterbalances:Array<CounterbalanceRecord> = [];
   public final sensors:Array<AssemblySensor> = [];
+  public final switchSources:Array<SwitchSourceRecord> = [];
   public final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
 
   public function new() {}
@@ -851,6 +853,26 @@ class DriveSystem {
     for (sensor in flat.sensors) if (sensor.id == record.id) throw 'Duplicate assembly sensor "${record.id}"';
     for (encoder in flat.encoders) if (encoder.encoder == record.id) throw 'Duplicate assembly sensor "${record.id}"';
   }
+
+  /** Bind a measured switch to an actual field terminal, never to a guessed member name. */
+  public static function checkSwitchSource(flat:FlatAssembly, record:SwitchSourceRecord):Void {
+    if (record == null || record.sensor == null || record.sensor.length == 0 || record.instanceId == null
+      || record.portName == null) throw "Joint-switch source needs a sensor and a physical output terminal";
+    var sensors = [for (sensor in flat.sensors) if (sensor.id == record.sensor) sensor];
+    if (sensors.length != 1 || sensors[0].kind != "joint_switch")
+      throw 'Source "${record.instanceId}/${record.portName}" does not supply a declared joint switch "${record.sensor}"';
+    var port = flat.member(record.instanceId).port(record.portName);
+    if (port.kind != machinekit.component.PortKind.Signal || port.role != machinekit.component.PortRole.Supply)
+      throw 'Joint switch "${record.sensor}" needs a signal output at "${record.instanceId}/${record.portName}"';
+    for (existing in flat.switchSources) {
+      if (existing.sensor == record.sensor) throw 'Joint switch "${record.sensor}" has multiple physical sources';
+      if (existing.instanceId == record.instanceId && existing.portName == record.portName)
+        throw 'Physical output "${record.instanceId}/${record.portName}" supplies multiple joint-switch meanings';
+    }
+  }
+
+  public static function copySwitchSource(record:SwitchSourceRecord, map:String->String):SwitchSourceRecord
+    return {sensor: map(record.sensor), instanceId: map(record.instanceId), portName: record.portName};
 
   static function compileSensors(flat:FlatAssembly):Array<AssemblySensor> {
     var result:Array<AssemblySensor> = [];

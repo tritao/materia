@@ -50,6 +50,43 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     return tool;
   }
 
+  /** Declared sealing face frames in their carrier link frame; connector +Y points out of the cup. */
+  public static function suctionContactFrames(robot:AssemblyRobot,
+      tool:SceneArtifactRobotTool,
+      project:SessionBuildContext):Null<Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame>> {
+    var references = tool.suctionContacts;
+    if (references == null) return null;
+    var definition = project.assemblyDefinition(), physical = project.physical();
+    if (definition == null || physical == null) throw "Suction contacts need the project's assembly";
+    var flat = AssemblyDefinitionFlattener.flatten(definition);
+    var result:Array<robotkit.simulation.SimulatedSuctionTool.SuctionContactFrame> = [];
+    for (reference in references) {
+      var connector:Null<AssemblyFrame> = null;
+      for (item in flat.occurrences) if (item.id
+        == reference.occurrence) for (component in flat.definitions) if (component.id
+        == item.definition) for (value in component.connectors) if (value.name
+        == reference.connector) connector = value.frame;
+      if (connector == null) throw 'Suction contact "${reference.occurrence}/${reference.connector}" is missing';
+      var part = robot.part("project:" + reference.occurrence), scale = physical.metresPerUnit;
+      var pose = AssemblyFrames.compose(part.offset, {
+        x: connector.x * scale,
+        y: connector.y * scale,
+        z: connector.z * scale,
+        qx: connector.qx,
+        qy: connector.qy,
+        qz: connector.qz,
+        qw: connector.qw
+      });
+      result.push({
+        linkIndex: part.linkIndex,
+        linkFromContact: Transform3.from(new Vec3(pose.x, pose.y, pose.z),
+          new Quat(pose.qx, pose.qy, pose.qz, pose.qw))
+      });
+    }
+    if (result.length == 0) throw "Suction tool has no declared contact faces";
+    return result;
+  }
+
   public function addGripper(gripper:SimulatedGripperContacts, controller:PneumaticGripperController):Void {
     grippers.push(gripper);
     gripperControllers.push(controller);
@@ -283,7 +320,7 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
       if (held != null) for (entry in objects) if (entry.object == held) result.push(entry.id);
     }
     for (tool in tools) {
-      var held = tool.held;
+      var held = tool.carriedObject();
       if (held != null) for (entry in objects) if (entry.object == held) result.push(entry.id);
     }
     var runtimes:Array<robotkit.runtime.RobotRuntime> = [];

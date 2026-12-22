@@ -32,7 +32,8 @@ class BendSequenceFailure {
     if (bend != other.bend || station != other.station
       || diagnosis.code != other.diagnosis.code || done.length != other.done.length) return false;
     for (i in 0...done.length) if (done[i] != other.done[i]) return false;
-    if ((diagnosis.code == "press.collision" || diagnosis.code == "press.grip-collision") && diagnosis.elements.length
+    if ((diagnosis.code == "press.collision" || diagnosis.code == "press.grip-collision"
+      || diagnosis.code == "press.tool-grip-clearance") && diagnosis.elements.length
       >= 2 && other.diagnosis.elements.length >= 2) return diagnosis.elements[1] == other.diagnosis.elements[1];
     return true;
   }

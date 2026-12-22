@@ -6,6 +6,8 @@ class PressStationGeometry {
   public final dieTopHeight:Float;
   public final punchLineY:Float;
   public final openTipHeight:Float;
+  /** Positive contact depth is below the die top; negative depth is above it. */
+  public function ramTravel(depth:Float):Float return openTipHeight - dieTopHeight + depth;
   public function new(id:String, dieTopHeight:Float, punchLineY:Float, openTipHeight:Float) {
     if (id == null || id.length == 0 || !Math.isFinite(dieTopHeight) || !Math.isFinite(punchLineY)
       || !Math.isFinite(openTipHeight) || openTipHeight <= dieTopHeight) throw "Invalid open tooling station datums";

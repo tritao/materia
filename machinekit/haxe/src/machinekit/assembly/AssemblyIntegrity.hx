@@ -44,6 +44,8 @@ typedef IntegrityOptions = {
 	 * touch, by a member that stands on the floor. When absent, the members no joint carries are the ground.
 	 */
   @:optional var floorZ:Float;
+  /** Starting pose for support and rest interference; unspecified joints retain their authored defaults. */
+  @:optional var initialState:Map<String, Float>;
   /** Joint states to sweep, replacing the default sampling (see `AssemblyIntegrity.sweepStates`). */
   @:optional var sweepStates:Array<Map<String, Float>>;
   /**
@@ -220,6 +222,7 @@ class AssemblyIntegrity {
   final meshOverlapLimit:Float;
   final floorZ:Null<Float>;
   final requestedStates:Null<Array<Map<String, Float>>>;
+  final initialState:Null<Map<String, Float>>;
   final serviceProcedures:Null<Array<String>>;
   final runningGap:Null<Float>;
   final minContactArea:Null<Float>;
@@ -249,6 +252,7 @@ class AssemblyIntegrity {
     meshOverlapLimit = options.meshOverlapLimit == null ? MESH_OVERLAP_LIMIT : options.meshOverlapLimit;
     floorZ = options.floorZ;
     requestedStates = options.sweepStates;
+    initialState = options.initialState;
     var procedures = options.serviceProcedures;
     serviceProcedures = procedures == null ? null : procedures.copy();
     var strict = options.strict == true;
@@ -310,6 +314,7 @@ class AssemblyIntegrity {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new AssemblyState(model.definition("integrity"));
+    if (initialState != null) for (id => value in initialState) state.setJoint(id, value);
     state.forwardKinematics();
     // The driving joints at rest: movable tree joints no coupling drives (the state solves the others from them).
     var coupled = new Map<String, Bool>();
@@ -364,6 +369,7 @@ class AssemblyIntegrity {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new AssemblyState(model.definition("integrity"));
+    if (initialState != null) for (id => value in initialState) state.setJoint(id, value);
     state.forwardKinematics();
     ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, new Map<String, Float>(),
       allowed, serviceProcedures);
@@ -373,6 +379,7 @@ class AssemblyIntegrity {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = new AssemblyState(model.definition("integrity"));
+    if (initialState != null) for (id => value in initialState) state.setJoint(id, value);
     state.forwardKinematics();
     var restPoses = new Map<String, AssemblyFrame>();
     for (id in ids) restPoses.set(id, state.worldPose(id));

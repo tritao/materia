@@ -11,8 +11,12 @@ class PressBrakeOutputs {
   public final clamping:Bool;
   public final atBottom:Bool;
   public final decompressed:Bool;
+  /** Unloaded neutral hold with measured ram standstill, distinct from the top switch. */
+  public final extractionReady:Bool;
   public final retractBackgauge:Bool;
   public final ramPositionMm:Float;
+  public final fingerLeft:Bool;
+  public final fingerRight:Bool;
 
   public function new(phase:PressBrakePhase,
       alarm:PressBrakeAlarm,
@@ -24,7 +28,10 @@ class PressBrakeOutputs {
       atBottom:Bool,
       decompressed:Bool,
       retractBackgauge:Bool,
-      ramPositionMm:Float) {
+      ramPositionMm:Float,
+      fingerLeft:Bool,
+      fingerRight:Bool,
+      extractionReady:Bool = false) {
     this.phase = phase;
     this.alarm = alarm;
     this.command = command;
@@ -34,7 +41,10 @@ class PressBrakeOutputs {
     this.clamping = clamping;
     this.atBottom = atBottom;
     this.decompressed = decompressed;
+    this.extractionReady = extractionReady;
     this.retractBackgauge = retractBackgauge;
     this.ramPositionMm = ramPositionMm;
+    this.fingerLeft = fingerLeft;
+    this.fingerRight = fingerRight;
   }
 }

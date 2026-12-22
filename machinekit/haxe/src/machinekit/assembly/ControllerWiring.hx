@@ -77,6 +77,35 @@ class ControllerWiring {
       owned(cabinet).channels.push(cylinder.valve + "/coilA");
       if (other != null) owned(cabinet).channels.push(cylinder.valve + "/coilB");
     }
+    // A passive coordinate is observed by its wired switch head; it needs no invented actuator.
+    var sourceSensors = new Map<String, Bool>();
+    for (source in flat.switchSources) {
+      if (sourceSensors.exists(source.sensor)) throw 'Joint switch "${source.sensor}" has multiple physical sources';
+      sourceSensors.set(source.sensor, true);
+      var port = flat.member(source.instanceId).port(source.portName);
+      if (port.kind != machinekit.component.PortKind.Signal || port.role != machinekit.component.PortRole.Supply)
+        throw 'Joint switch "${source.sensor}" has no signal output at "${source.instanceId}/${source.portName}"';
+      var cabinet:Null<String> = null;
+      for (wire in flat.connections) if (wire.fromInstance == source.instanceId && wire.fromPort == source.portName
+        && cabinets.exists(wire.toInstance)) {
+        var targetCabinet = cabinets.get(wire.toInstance);
+        if (targetCabinet == null) continue;
+        var input = targetCabinet.port(wire.toPort);
+        if (input.kind != machinekit.component.PortKind.Signal || input.role != machinekit.component.PortRole.Consumer)
+          throw 'Joint switch "${source.sensor}" is not wired to a controller input';
+        if (cabinet != null && cabinet != wire.toInstance)
+          throw 'Joint switch "${source.sensor}" is wired to multiple controllers';
+        cabinet = wire.toInstance;
+      }
+      if (cabinet == null) throw 'Joint switch "${source.sensor}" has no controller input wire';
+      var sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = definition.sensors == null ? []
+        : definition.sensors;
+      var matches = [for (sensor in sensors) if (sensor.id == source.sensor && sensor.kind == "joint_switch") sensor];
+      var joint = matches.length == 1 ? matches[0].joint : null;
+      if (joint == null)
+        throw 'Physical source "${source.instanceId}/${source.portName}" does not name one measured joint switch';
+      claim(joint, cabinet);
+    }
     // Process equipment can drive its own joint through a discrete control service rather than a motor bus.
     for (joint in definition.joints) if ('${joint.role}' == "tree" && '${joint.type}' != "fixed") {
       var cabinet = terminal(joint.child, "control");
@@ -146,19 +175,34 @@ class ControllerWiring {
         + 'but is wired to "$cabinet"; wire its field head to the joint owner and route a cell signal to the other controller';
       owned(cabinet).sensors.push(sensor.id);
     }
+    // Tool and field commands belong to the cabinet's actual general output terminal.
+    for (wire in flat.connections) if (!cabinets.exists(wire.toInstance)) {
+      var cabinet = cabinets.get(wire.fromInstance);
+      if (cabinet != null && cabinet.signalOutputs().indexOf(wire.fromPort) >= 0) {
+        owned(wire.fromInstance).channels.push(wire.id);
+        if (cabinet.analogTerminal(wire.fromPort)) owned(wire.fromInstance).analogChannels.push(wire.id);
+      }
+    }
     var signals:Array<SceneArtifactCellSignal> = [];
     for (wire in flat.connections) if (cabinets.exists(wire.fromInstance) && cabinets.exists(wire.toInstance)) {
-      var source = cabinets.get(wire.fromInstance).port(wire.fromPort);
-      var target = cabinets.get(wire.toInstance).port(wire.toPort);
+      var fromCabinet = cabinets.get(wire.fromInstance);
+      var toCabinet = cabinets.get(wire.toInstance);
+      if (fromCabinet == null || toCabinet == null) continue;
+      var source = fromCabinet.port(wire.fromPort);
+      var target = toCabinet.port(wire.toPort);
       if (source.kind != machinekit.component.PortKind.Signal || target.kind != machinekit.component.PortKind.Signal
         || source.role != machinekit.component.PortRole.Supply || target.role != machinekit.component
         .PortRole.Consumer) throw 'Cell signal "${wire.id}" must connect a controller output to a controller input';
+      var analog = fromCabinet.analogTerminal(wire.fromPort);
+      if (analog != toCabinet.analogTerminal(wire.toPort))
+        throw 'Cell signal "${wire.id}" connects an analog terminal to a digital one';
       owned(wire.fromInstance).channels.push(wire.id);
+      if (analog) owned(wire.fromInstance).analogChannels.push(wire.id);
       signals.push({
         name: wire.id,
         from: {controller: wire.fromInstance, port: wire.fromPort},
         to: {controller: wire.toInstance, port: wire.toPort},
-        analog: false
+        analog: analog
       });
     }
     for (entry in controllers) {

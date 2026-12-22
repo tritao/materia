@@ -141,6 +141,13 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   @:id(8) @:optional var brake:Null<MotorBrakeRecord>;
 }
 
+/** The physical output terminal supplying one measured joint-switch signal. */
+@:wire typedef SwitchSourceRecord = {
+  @:id(1) var sensor:String;
+  @:id(2) var instanceId:String;
+  @:id(3) var portName:String;
+}
+
 /** A fluid cylinder on a prismatic joint; pressure, force and direction come from installed parts. */
 @:wire typedef CylinderRecord = {
   @:id(1) var actuator:String;
@@ -197,6 +204,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
   @:id(13) var switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch>;
   @:id(14) var designRequirements:Array<machinekit.design.DesignRequirement>;
   @:id(15) var counterbalances:Array<CounterbalanceRecord>;
+  @:id(16) @:optional var switchSources:Null<Array<SwitchSourceRecord>>;
 }
 
 /** One subassembly: its path from the root, its entry in the mechanical table, and its facts. */

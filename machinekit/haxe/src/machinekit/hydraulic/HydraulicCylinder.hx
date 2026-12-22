@@ -1,4 +1,4 @@
-package machinekit.pressbrake;
+package machinekit.hydraulic;
 
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
@@ -9,6 +9,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.fluid.CylinderControlSpec;
 import machinekit.fluid.CylinderSpec;
+import machinekit.fluid.FluidCylinderRod;
 import materia.assembly.AssemblyFrames;
 
 /** Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.
@@ -69,10 +70,8 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     if (!Math.isFinite(value) || value < 0) throw "Hydraulic pressure must be finite and nonnegative";
     return value;
   }
-  public function movingRod():HydraulicCylinderRod {
-    var part = new HydraulicCylinderRod(rod, stroke + capLength + stemLength);
-    part.includedInPurchase(bom.partNumber);
-    return part;
+  public function movingRod():FluidCylinderRod {
+    return new FluidCylinderRod(Hydraulic, rod, stroke + capLength + stemLength, bom.partNumber);
   }
   override public function hasGeometry():Bool return true;
   /** The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass. */
@@ -115,5 +114,4 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
     capLength).setNumber("stemLength",
     stemLength).setToken("material",
     materialSpec());
-
 }

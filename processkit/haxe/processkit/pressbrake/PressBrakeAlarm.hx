@@ -23,4 +23,6 @@ enum PressBrakeAlarm {
   InvalidProgramStep;
   RuntimeFailure;
   EventOverflow;
+  ExtractionTimeout;
+  ExtractionHoldLost;
 }

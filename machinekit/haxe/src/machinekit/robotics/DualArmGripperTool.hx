@@ -1,7 +1,7 @@
 package machinekit.robotics;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.pneumatic.PneumaticManifold;
+import machinekit.fluid.FluidManifold;
 import machinekit.pneumatic.SolenoidValve;
 import materia.assembly.AssemblyFrames;
 
@@ -116,7 +116,7 @@ class DualArmGripperTool implements ArmTool {
     result.addComponent("valveB", new SolenoidValve(true, false));
     result.addMate("valve-a-mount", "fixed", "gripperA/body", "valveSeat", "valveA", "mount");
     result.addMate("valve-b-mount", "fixed", "gripperB/body", "valveSeat", "valveB", "mount");
-    result.addComponent("manifold", new PneumaticManifold(2), AssemblyFrames.translation(0, 0, 24));
+    result.addComponent("manifold", new FluidManifold(Pneumatic, 2), AssemblyFrames.translation(0, 0, 24));
     result.addMate("manifold-mount", "fixed", "plate", "tool", "manifold", "mount");
     result.connectPorts("manifold-valve-a", "manifold", "out1", "valveA", "P");
     result.connectPorts("manifold-valve-b", "manifold", "out2", "valveB", "P");

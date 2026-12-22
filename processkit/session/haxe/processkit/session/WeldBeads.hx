@@ -1,6 +1,5 @@
 package processkit.session;
 
-import NativeKitScene;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
@@ -9,7 +8,6 @@ import processkit.tool.WeldBead;
 import processkit.tool.WeldPathBead;
 import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
-import std.bytes.Bytes;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */
 class SeamBead {
@@ -285,23 +283,8 @@ class WeldBeads implements SessionMember {
       var a = leg(j - 1), b = leg(j);
       return a > 0 && b > 0 ? (a + b) / 2 : a > 0 ? a : b;
     }
-    var positions:Array<Float> = [], normals:Array<Float> = [], indices:Array<Int> = [];
-    function triangle(p:Array<Array<Float>>, normal:Array<Float>):Void {
-      var cross = [
-        (p[1][1] - p[0][1]) * (p[2][2] - p[0][2]) - (p[1][2] - p[0][2]) * (p[2][1] - p[0][1]),
-        (p[1][2] - p[0][2]) * (p[2][0] - p[0][0]) - (p[1][0] - p[0][0]) * (p[2][2] - p[0][2]),
-        (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0])
-      ];
-      var flip = cross[0] * normal[0] + cross[1] * normal[1] + cross[2] * normal[2] < 0;
-      var base = (positions.length / 3).toInt();
-      for (point in p) {
-        for (axis in 0...3) positions.push(point[axis]);
-        for (axis in 0...3) normals.push(normal[axis]);
-      }
-      indices.push(base);
-      indices.push(flip ? base + 2 : base + 1);
-      indices.push(flip ? base + 1 : base + 2);
-    }
+    var mesh = new FlatMesh();
+    function triangle(p:Array<Array<Float>>, normal:Array<Float>):Void mesh.triangle(p[0], p[1], p[2], normal);
     for (station in first...end) {
       if (!(leg(station) > 0)) continue;
       var near = ring(station), far = ring(station + 1);
@@ -321,37 +304,6 @@ class WeldBeads implements SessionMember {
       if (!(leg(station - 1) > 0)) triangle([local(p0), a0, b0], [-along[0], -along[1], -along[2]]);
       if (!(leg(station + 1) > 0)) triangle([local(p1), a1, b1], along);
     }
-    var vertices = (positions.length / 3).toInt();
-    var data = new GeometryData();
-    var positionBytes = Bytes.alloc(vertices * 12),
-      normalBytes = Bytes.alloc(vertices * 12),
-      colours = Bytes.alloc(vertices * 4);
-    var indexBytes = Bytes.alloc(indices.length * 4);
-    for (i in 0...vertices * 3) {
-      positionBytes.setFloat(i * 4, positions[i]);
-      normalBytes.setFloat(i * 4, normals[i]);
-    }
-    for (vertex in 0...vertices) {
-      colours.set(vertex * 4, (METAL >>> 24) & 0xFF);
-      colours.set(vertex * 4 + 1, (METAL >>> 16) & 0xFF);
-      colours.set(vertex * 4 + 2, (METAL >>> 8) & 0xFF);
-      colours.set(vertex * 4 + 3, METAL & 0xFF);
-    }
-    for (i in 0...indices.length) indexBytes.setInt32(i * 4, indices[i]);
-    data.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positionBytes, vertices, 12);
-    data.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, normalBytes, vertices, 12);
-    data.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, colours, vertices, 4);
-    data.setIndexBuffer(indexBytes, indices.length);
-    if (vertices > 0) {
-      var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
-      var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
-      for (vertex in 0...vertices) for (axis in 0...3) {
-        var value = positions[vertex * 3 + axis];
-        if (value < low[axis]) low[axis] = value;
-        if (value > high[axis]) high[axis] = value;
-      }
-      data.setBounds(low[0], low[1], low[2], high[0], high[1], high[2]);
-    }
-    return data;
+    return mesh.geometry(METAL);
   }
 }

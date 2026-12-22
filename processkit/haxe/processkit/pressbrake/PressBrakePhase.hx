@@ -12,4 +12,6 @@ enum PressBrakePhase {
   Decompressing;
   Opening;
   Fault;
+  /** Decompressed and stationary while the robot performs a checked extraction. */
+  AwaitingExtraction;
 }

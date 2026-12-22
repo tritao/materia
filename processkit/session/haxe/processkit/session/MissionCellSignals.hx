@@ -15,13 +15,24 @@ class MissionCellSignals {
   final robot:AssemblyRobot;
   final wiredInput:Null<String->Null<EventValue>>;
   final output:Null<String->Bool->Void>;
+  final valueOutput:Null<String->EventValue->Void>;
   var energized = new Map<String, Bool>();
 
-  public function new(robot:AssemblyRobot, ?wiredInput:String->Null<EventValue>, ?output:String->Bool->Void) {
+  public function new(robot:AssemblyRobot,
+      ?wiredInput:String->Null<EventValue>,
+      ?output:String->Bool->Void,
+      ?valueOutput:String->EventValue->Void) {
     this.robot = robot;
     this.wiredInput = wiredInput;
     this.output = output;
+    this.valueOutput = valueOutput;
   }
+
+  /** Typed cell-output writer when the cell has a wired signal bus. */
+  public function valueWriter():Null<String->EventValue->Void> return valueOutput;
+
+  /** Whether this robot has a wired cell-input bus. */
+  public function hasWiredInput():Bool return wiredInput != null;
 
   /** Writes an output the robot's cabinet owns. */
   public function write(name:String, value:Bool):Void {

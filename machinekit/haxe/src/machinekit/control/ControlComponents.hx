@@ -10,6 +10,7 @@ class ControlComponents {
 
     registry.register(CncController.recipeType());
     registry.register(RobotController.recipeType());
+    registry.register(PressBrakeController.recipeType());
     registry.register(DigitalSensor.recipeType());
     registry.register(ThermistorInput.recipeType());
     registry.register(BissMaster.recipeType());

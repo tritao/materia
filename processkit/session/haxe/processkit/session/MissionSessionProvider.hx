@@ -31,6 +31,11 @@ class MissionSessionProvider implements SessionProvider {
   public static final POWER = new SessionKey<MissionPowerFactory>("missions.power");
   /** Rendered laser profiler host, when a CAD laser profiler is mounted on the cell. */
   public static final LASER_HOST = new SessionKey<MissionLaserHost>("missions.laserHost");
+  /** Press-brake bending and sheet regrip adapter, when physical sheet stocks are present. */
+  public static final BENDING = new SessionKey<MissionBending.MissionBendingAdapter>("missions.bending");
+  /** Custom part carriers by scene id (e.g. physical sheet stocks), overriding rigid objects. */
+  public static final PART_CARRIERS =
+    new SessionKey<Map<String, SimulationAssemblyParts.SimulationPartCarrier>>("missions.partCarriers");
 
   public function new() {}
 
@@ -62,8 +67,13 @@ class MissionSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {
     var context = build.context;
     var missions = context == null ? null : context.missions();
-    if (missions != null && controller.control != null
-      && missions[0].controllerId == controller.id()) build.preferAssembly(controller);
+    if (missions != null && controller.control != null) {
+      if (missions[0].controllerId == controller.id()) build.preferAssembly(controller);
+      for (program in missions) {
+        var declared = MissionBending.processChannels(program, controller.control);
+        if (declared != null) build.declareChannels(controller, declared);
+      }
+    }
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
@@ -178,7 +188,10 @@ class MissionSessionProvider implements SessionProvider {
         power == null ? null : power.power(),
         drivers,
         feeders,
-        deliveries);
+        deliveries,
+        build.get(PART_CARRIERS),
+        build.signals == null || work.controllerId == null ? null : build.signals.valueOutputFor(work.controllerId),
+        build.get(BENDING));
       var laserHost = build.get(LASER_HOST);
       if (laserHost != null) player.setLaserHost(laserHost);
       build.claim(programRobot.robot.id(), SessionClaimKind.Mission);

@@ -21,8 +21,11 @@ class GeometricGripCheck implements GripCheck {
     contact = new PressContactQuery();
   }
   /** Deterministic finite candidates are filtered by full patch support, including interior holes. */
-  public function candidates(sheet:Sheet):Array<SheetGrip> {
+  public function candidates(sheet:Sheet, ?rotations:Array<Float>):Array<SheetGrip> {
     var result:Array<SheetGrip> = [];
+    var angles = rotations == null ? [0.0] : rotations;
+    for (angle in angles) if (!Math.isFinite(angle))
+      throw new SheetDiagnosis("press.grip-rotation", "Grip candidate rotations must be finite radians");
     for (wall in sheet.walls()) {
       var lowX = Math.POSITIVE_INFINITY, lowY = Math.POSITIVE_INFINITY;
       var highX = Math.NEGATIVE_INFINITY, highY = Math.NEGATIVE_INFINITY;
@@ -32,15 +35,16 @@ class GeometricGripCheck implements GripCheck {
         lowY = Math.min(lowY, point.y);
         highY = Math.max(highY, point.y);
       }
-      lowX += envelope.width / 2;
-      highX -= envelope.width / 2;
-      lowY += envelope.length / 2;
-      highY -= envelope.length / 2;
-      if (highX < lowX || highY < lowY) continue;
-      var xs = coordinates(lowX, highX), ys = coordinates(lowY, highY);
-      for (x in xs) for (y in ys) for (face in [true, false]) {
-        var grip = new SheetGrip(wall.id, new Vec2(x, y), face);
-        if (envelope.supported(sheet, grip)) result.push(grip);
+      for (angle in angles) {
+        var cosine = Math.abs(Math.cos(angle)), sine = Math.abs(Math.sin(angle));
+        var halfX = (envelope.width * cosine + envelope.length * sine) / 2;
+        var halfY = (envelope.width * sine + envelope.length * cosine) / 2;
+        if (highX - halfX < lowX + halfX || highY - halfY < lowY + halfY) continue;
+        var xs = coordinates(lowX + halfX, highX - halfX), ys = coordinates(lowY + halfY, highY - halfY);
+        for (x in xs) for (y in ys) for (face in [true, false]) {
+          var grip = new SheetGrip(wall.id, new Vec2(x, y), face, angle);
+          if (envelope.supported(sheet, grip)) result.push(grip);
+        }
       }
     }
     return result;
@@ -52,17 +56,23 @@ class GeometricGripCheck implements GripCheck {
     high - (high - low) / 4,
     high
   ];
-  public function check(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void {
-    var result = checkCandidates(sheet, setup, [grip], gauge)[0];
-    switch result {
-      case GripAccepted(_):
-      case GripRejected(_, diagnosis):
-        throw diagnosis;
-    }
-  }
+
   /** Share sampled press and stock geometry across all grips tested for the same setup. */
   public function checkCandidates(sheet:Sheet,
       setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult> {
+    return checkSamples(sheet, setup, grips, gauge, false);
+  }
+
+  /** Check the real first-contact pose while the gauge retains registration for a clamp handoff. */
+  public function checkClampCandidates(sheet:Sheet,
+      setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult>
+    return checkSamples(sheet, setup, grips, gauge, true);
+
+  function checkSamples(sheet:Sheet,
+      setup:BendSetupResult,
+      grips:Array<SheetGrip>,
+      gauge:BackgaugeStroke,
+      clampOnly:Bool):Array<GripCandidateResult> {
     var result:Array<GripCandidateResult> = [], supported:Array<Bool> = [], hasSupported = false;
     for (grip in grips) {
       var fits = envelope.supported(sheet, grip);
@@ -78,15 +88,16 @@ class GeometricGripCheck implements GripCheck {
     gauge.validate(setup.registration);
     var station = press.station(setup.station), stroke = setup.stroke();
     if (stroke.length < 2) throw new SheetDiagnosis("press.grip-check", "Grip checks need both stroke endpoints");
+    var count = clampOnly ? 1 : stroke.length;
     var toolsBySample:Array<Array<PressToolContact>> = [], machineBySample:Array<Array<PressCollisionBody>> = [];
     var materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
-    for (sample in 0...stroke.length) {
-      var pose = stroke[sample], travel = station.openTipHeight - station.dieTopHeight + pose.depth;
+    for (sample in 0...count) {
+      var pose = stroke[sample], travel = station.ramTravel(pose.depth);
       toolsBySample.push(PressCollisionGeometry.toolContacts(press, travel));
       var machine:Array<PressCollisionBody> = [];
-      var positions = sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
+      var positions = clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
       for (x in positions) for (body in PressCollisionGeometry.machineMembers(press,
-        travel, x, gauge.r)) machine.push(body);
+        travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) machine.push(body);
       machineBySample.push(machine);
       materialBySample.push([]);
     }
@@ -95,7 +106,7 @@ class GeometricGripCheck implements GripCheck {
       var grip = grips[gripIndex];
       if (!supported[gripIndex]) continue;
       var rejected:Null<SheetDiagnosis> = null;
-      for (sample in 0...stroke.length) {
+      for (sample in 0...count) {
         var pose = stroke[sample], box = envelope.at(sheet, pose, grip);
         var obstacle = new PressCollisionBody(MachineMember("gripper"), [box], 0);
         for (tool in toolsBySample[sample]) if (contact.exactPrisms([box], tool)) {
@@ -103,7 +114,8 @@ class GeometricGripCheck implements GripCheck {
           break;
         }
         if (rejected != null) break;
-        for (body in machineBySample[sample]) if (rejected == null) {
+        var boxBounds = obstacle.materialBounds(), bodies = machineBySample[sample];
+        for (body in bodies) if (rejected == null && !PressCollisionBody.apart(boxBounds, body.materialBounds())) {
           for (piece in body.pieces()) if (prisms.overlap(box, piece)) {
             rejected = failure("press.grip-collision", body.owner, sample, grip);
             break;
@@ -118,6 +130,7 @@ class GeometricGripCheck implements GripCheck {
               pose,
               errors[materialBySample[sample].length]));
           for (body in materialBySample[sample][level]) {
+            if (PressCollisionBody.apart(boxBounds, body.materialBounds())) continue;
             var overlap = material.overlap(sheet, pose, body, obstacle);
             if (overlap == true) {
               rejected = failure("press.grip-collision", body.owner, sample, grip);

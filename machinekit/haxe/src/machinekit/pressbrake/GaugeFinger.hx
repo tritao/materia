@@ -1,5 +1,6 @@
 package machinekit.pressbrake;
 
+import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -28,19 +29,39 @@ class GaugeFinger extends MachineComponent {
   public static inline final SWITCH_WINDOW = 0.001;
   public static inline final SWITCH_HYSTERESIS = 0.0001;
 
+  /** A pressed finger stays registered through its existing elastic upper-stop compression. */
+  public static function contactWindow():materia.assembly.AssemblyDefinition.AssemblyJointLimits
+    return {lower: -SWITCH_WINDOW, upper: OVERTRAVEL, velocity: null, effort: null};
+
   public function new() {
     super("PRESS-GAUGE-FINGER", "Assumed gravity-return backgauge contact finger", "steel", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    // Keep the raised nose as a separate convex envelope; the hinge bore belongs to the parent joint interface.
+    addFacet(machinekit.component.CollisionHullFacet.fromBoxes([
+      [-WIDTH_MM / 2, 31, -DATUM_HEIGHT_MM, WIDTH_MM / 2, DEPTH_MM, 1],
+      [-WIDTH_MM / 2, 0, 0.6, WIDTH_MM / 2, 31, 1]
+    ]));
     addConnector("mount", Mount, AssemblyFrames.axial(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM));
     addConnector("contact", Face, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "contact", kind: Signal, role: Supply, iface: Plug("generic", 3), required: false});
   }
 
   override public function hasGeometry():Bool return true;
+
+  /** Raised nose clears the die shoulder at X=0, including the gravity-drop angle. */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, DEPTH_MM, -DATUM_HEIGHT_MM,
-      HEIGHT_MM - DATUM_HEIGHT_MM), "Finger");
+    var body = b.unionAll([
+      b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 31, DEPTH_MM, -DATUM_HEIGHT_MM, HEIGHT_MM - DATUM_HEIGHT_MM),
+        "Rear body"),
+      b.label(b.boxBetween(-WIDTH_MM / 2, WIDTH_MM / 2, 0, 31, 0.6, 1.0), "Contact nose")
+    ]);
+    var bore = b.label(b.cylinderAlong(new Vector(0, PIVOT_DEPTH_MM, -DATUM_HEIGHT_MM),
+      Vector.X(),
+      3,
+      -WIDTH_MM / 2 - 1,
+      WIDTH_MM / 2 + 1), "Hinge bore");
+    return b.label(b.cutAll(body, [bore]), "Finger");
   }
 
   override public function simulationContact():Null<SceneContactSurface> // Zero selects backend defaults; one explicitly disables tangential friction.
@@ -54,9 +75,11 @@ class GaugeFinger extends MachineComponent {
 
   /** Assumed elastic contact absorbs the complete gravity-drop energy within the declared compression. */
   public static function stopResponse():materia.assembly.AssemblyJointStop {
-    var depth = DEPTH_MM * 0.001, height = HEIGHT_MM * 0.001;
-    var y = depth / 2 - PIVOT_DEPTH_MM * 0.001, z = height / 2;
-    var inertiaPerMass = (depth * depth + height * height) / 12 + y * y + z * z;
+    var properties = new GaugeFinger().massProperties(), inertia = properties.inertia;
+    if (inertia == null || properties.mass <= 0) throw "Gauge finger needs geometric mass and inertia";
+    var y = (properties.centreOfMass.y - PIVOT_DEPTH_MM) * 0.001;
+    var z = (properties.centreOfMass.z + DATUM_HEIGHT_MM) * 0.001;
+    var inertiaPerMass = inertia.xx * 1e-6 / properties.mass + y * y + z * z;
     var energyPerMass = 9.80665 * (z - (y * Math.sin(DROP_ANGLE) + z * Math.cos(DROP_ANGLE)));
     var stiffnessPerMass = 2 * energyPerMass / (OVERTRAVEL * OVERTRAVEL);
     return {timeConstantSec: Math.sqrt(inertiaPerMass / stiffnessPerMass), dampingRatio: 1};
@@ -70,6 +93,7 @@ class GaugeFinger extends MachineComponent {
         machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, HEIGHT_MM)
       ]));
   }
+
   override public function componentType():Null<ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues().setToken("material", materialSpec());
 }

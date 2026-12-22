@@ -9,12 +9,11 @@ typedef PressGeometryDatums = {
   final throat:String;
   final fingers:Array<String>;
   final ramJoint:String;
+  final depthJoint:String;
   final gaugeXJoint:String;
   final gaugeRJoint:Null<String>;
+  /** The measured switch at the ram's top and each finger's registration switch, in `fingers` order. */
+  final topSwitch:String;
+  final fingerSwitches:Array<String>;
   final tools:Array<PressToolDatum>;
-  final frames:Array<PressMemberVolume>;
-  final fixedMembers:Array<String>;
-  final ramMembers:Array<String>;
-  final gaugeXMembers:Array<String>;
-  final gaugeXRMembers:Array<String>;
 }

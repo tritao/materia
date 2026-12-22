@@ -22,11 +22,13 @@ class BendRegistration {
   public static function plan(sheet:Sheet,
       pose:PressSheetPose,
       gauge:GaugeEdge,
-      orientation:BendOrientation,
       press:PressGeometry):BendRegistration {
     var boundary = sheet.wall(gauge.wall).outline.segment(gauge.edge.loop, gauge.edge.segment);
     var plane = pose.wall(gauge.wall).plane;
-    var depth = orientation.faceAUp ? sheet.thickness() : 0.0;
+    // A formed wall may be vertical even when the active bend's root face is up.
+    // Register its rear exposed face, or the lower face when both faces have the same Y.
+    var depth = plane.normal.y > 1e-8 ? 0.0 : plane.normal.y < -1e-8 ? sheet.thickness() : plane.normal.z > 0
+      ? sheet.thickness() : 0.0;
     var fingers = press.fingerContacts();
     if (fingers.length < 2) throw new SheetDiagnosis("press.gauge-fingers",
       "Registration needs at least two physical finger datums");
@@ -50,15 +52,17 @@ class BendRegistration {
       if (intersections.length == 0) throw new SheetDiagnosis("press.gauge-edge-miss",
         "Selected boundary does not reach finger " + finger.id,
         ["wall:" + gauge.wall, finger.id]);
-      var points:Array<Vector> = [];
+      var points:Array<Vector> = [], outside:Array<String> = [];
       for (point in intersections) {
         var world = plane.toWorld(new Vector(point.x, point.y, -depth));
         var x = world.y - finger.y, r = world.z - finger.z;
         if (x >= press.backgaugeX.lower - 1e-8 && x <= press.backgaugeX.upper + 1e-8
           && r >= press.backgaugeR.lower - 1e-8 && r <= press.backgaugeR.upper + 1e-8) points.push(world);
+        else outside.push('X=$x mm, R=$r mm');
       }
       if (points.length == 0) throw new SheetDiagnosis("press.gauge-travel",
-        "All boundary contacts at finger " + finger.id + " exceed nominal X/R travel",
+        "All boundary contacts at finger " + finger.id + " exceed nominal X/R travel: " + outside.join("; ")
+        + ' (X ${press.backgaugeX.lower}..${press.backgaugeX.upper}, R ${press.backgaugeR.lower}..${press.backgaugeR.upper} mm)',
         ["wall:" + gauge.wall, finger.id]);
       points.sort(function(left:Vector, right:Vector):Int {
         return left.y < right.y ? -1 : left.y > right.y ? 1 : left.z < right.z ? -1 : left.z > right.z ? 1 : 0;
