@@ -2030,6 +2030,9 @@
      "name": "PathPoint",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PathPoint.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Small transport-neutral Cartesian point used by geometric path primitives.",
      "fields": [
       {

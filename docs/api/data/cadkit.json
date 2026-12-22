@@ -5307,6 +5307,9 @@
      "name": "Vector",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Vector.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Immutable coordinates. Lengths use one consistent user-chosen unit; angles are radians.",
      "fields": [
       {
