@@ -12779,6 +12779,9 @@
      "name": "NoGeometry",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/NoGeometry.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "Raised by components that do not define a shape for mass estimation.",
      "fields": [
       {

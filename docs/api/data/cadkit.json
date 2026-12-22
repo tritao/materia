@@ -8,6 +8,9 @@
      "name": "CadKitError",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/CadKitError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "Checked failure raised by a CadKit result-policy wrapper.",
      "fields": [
       {
@@ -39,11 +42,6 @@
        "signature": "(status:Dynamic, operation:String, diagnostic:Null<String>):CadKitError",
        "static": true,
        "doc": "What a checked CadKit call throws for the failed `status`."
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },
@@ -1155,6 +1153,9 @@
      "name": "SelectionError",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/SelectionError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "A selector could not produce the requested deterministic result.",
      "fields": [
       {
@@ -1164,20 +1165,9 @@
        "final": true
       },
       {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(kind:SelectionErrorKind, message:String)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },
@@ -5348,6 +5338,9 @@
      "name": "AssemblyDocumentDiagnostic",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/AssemblyDocuments.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "An owned relationship whose document endpoint has been removed.",
      "fields": [
       {
@@ -5369,12 +5362,6 @@
        "final": true
       },
       {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(code:String, subject:String, message:String)"
@@ -5382,7 +5369,8 @@
       {
        "name": "toString",
        "kind": "method",
-       "signature": "():String"
+       "signature": "():String",
+       "doc": "The message."
       }
      ]
     },
@@ -8221,6 +8209,9 @@
      "name": "GeometricConnectorError",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/GeometricConnectors.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "A geometric connector that cannot be framed or mated: `code` is \"unresolved\", \"ambiguous\", \"instance-dependent\" or \"incompatible-mate\".",
      "fields": [
       {
@@ -8236,12 +8227,6 @@
        "final": true
       },
       {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(code:String, connector:String, message:String)"
@@ -8249,7 +8234,8 @@
       {
        "name": "toString",
        "kind": "method",
-       "signature": "():String"
+       "signature": "():String",
+       "doc": "The message."
       }
      ]
     },
@@ -9310,14 +9296,11 @@
      "name": "ParametricError",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/ParametricError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "User-facing validation or document-graph failure.",
      "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "referenceState",
        "kind": "var",
@@ -9328,11 +9311,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(message:String, ?referenceState:ReferenceState)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },
@@ -9614,6 +9592,9 @@
      "name": "RecomputeError",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/RecomputeError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "A feature failed while a document was being recomputed.",
      "fields": [
       {
@@ -9638,11 +9619,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(feature:FeatureId, cause:Dynamic)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },

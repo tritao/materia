@@ -21847,6 +21847,9 @@
      "name": "RobotRuntimeError",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntimeError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "Preserves native status codes so callers can distinguish recoverable races.",
      "fields": [
       {
@@ -21865,11 +21868,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(status:Int, operation:String)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },

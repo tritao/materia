@@ -14512,6 +14512,9 @@
      "name": "PlanLimitError",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/trajectory/PlanLimitError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "A rejected plan still carries the validation report.",
      "fields": [
       {
@@ -14524,12 +14527,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(report:ValidationReport)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "Names each failed check with the joint, time, value and limit where it failed."
       }
      ]
     },

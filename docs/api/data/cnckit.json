@@ -210,6 +210,9 @@
      "name": "CncDiagnostic",
      "kind": "class",
      "file": "cnckit/haxe/cnckit/CncDiagnostic.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "Stable code and source location for parser, interpreter, and lowering errors.",
      "fields": [
       {
@@ -231,12 +234,6 @@
        "final": true
       },
       {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
        "signature": "(severity:CncSeverity, code:String, span:Provenance, message:String)"
@@ -244,7 +241,8 @@
       {
        "name": "toString",
        "kind": "method",
-       "signature": "():String"
+       "signature": "():String",
+       "doc": "The message."
       }
      ]
     },

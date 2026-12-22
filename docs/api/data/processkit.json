@@ -12826,6 +12826,9 @@
      "name": "SessionClaimConflict",
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/SessionClaim.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "Two claims that cannot hold together on one owner.",
      "fields": [
       {
@@ -12851,11 +12854,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(owner:String, held:SessionClaimKind, claimed:SessionClaimKind)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },

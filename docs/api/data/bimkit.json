@@ -289,22 +289,14 @@
      "name": "BimError",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimError.hx",
+     "extends": [
+      "Exception"
+     ],
      "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "new",
        "kind": "method",
        "signature": "(message:String)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },

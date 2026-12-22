@@ -2895,6 +2895,9 @@
      "name": "WireProcessError",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/WireProcessError.hx",
+     "extends": [
+      "Exception"
+     ],
      "doc": "A fatal wire preflight diagnostic, retaining the authored source span.",
      "fields": [
       {
@@ -2913,11 +2916,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(code:String, source:Provenance, message:String, ?timeSeconds:Float)"
-      },
-      {
-       "name": "toString",
-       "kind": "method",
-       "signature": "():String"
       }
      ]
     },
