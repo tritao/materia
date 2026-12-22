@@ -5504,6 +5504,17 @@
        "doc": "Halvings run for the edges checked so far (diagnostics)."
       },
       {
+       "name": "blockedState",
+       "kind": "var",
+       "signature": "(default, null):Null<Array<Float>>",
+       "doc": "Complete-model state at a rejected interval, for local geometry refinement."
+      },
+      {
+       "name": "lastViolation",
+       "kind": "var",
+       "signature": "(default, null):Null<CollisionViolation>"
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(description:CollisionDescription, build:CollisionBuild, bodies:ModelBodies, margins:CollisionMargins)"
@@ -6353,6 +6364,16 @@
        "kind": "method",
        "signature": "(distance:Float):HandlingPlanRunner",
        "doc": "Derive a step's approach while retaining the tool's actuation policy."
+      },
+      {
+       "name": "withContactSpeed",
+       "kind": "method",
+       "signature": "(speed:Float):HandlingPlanRunner"
+      },
+      {
+       "name": "withTravelSpeed",
+       "kind": "method",
+       "signature": "(speed:Float):HandlingPlanRunner"
       },
       {
        "name": "withPickupLift",
@@ -11142,6 +11163,20 @@
        "kind": "method",
        "signature": "(target:Transform3, positionTolerance:Float, orientationTolerance:Float, fullOrientation:Bool, toolAxisFixed:Bool = false):Bool",
        "doc": "Reject only outside the sphere enlarged by the task's allowed errors."
+      }
+     ]
+    },
+    {
+     "name": "RigidCollisionQuery",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/RigidCollisionQuery.hx",
+     "doc": "A query-only projection of immutable geometry. Shapes sharing a kinematic\nframe can use one collision body, so their relative motion inflation is zero.\nEvery original object/body pair rule is retained explicitly where remapping\nchanges its meaning: internal collisions are still checked at full margin.\nObject ids, members, geometry and sparse margins stay unchanged. Do not use\nthis projected description for independent body transfers; rebuild from the\nsource description after any ownership/configuration change.",
+     "fields": [
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(source:CollisionDescription, mapping:ModelBodies):CollisionDescription",
+       "static": true
       }
      ]
     },

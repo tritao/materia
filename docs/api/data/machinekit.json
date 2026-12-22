@@ -23,6 +23,20 @@
      "doc": "Candidate occurrence hulls on opposite sides of a mechanical joint."
     },
     {
+     "name": "AssemblyPartInertia",
+     "kind": "class",
+     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblyPartInertia.hx",
+     "doc": "Centroidal CAD inertia in local body axes, with an explicit body-origin offset. SI output.",
+     "fields": [
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(part:AssemblyPhysicalPart, scale:Float, mass:Float, origin:Array<Float>):{center:Array<Float>, tensor:Array<Float>}",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "AssemblyPartLink",
      "kind": "typedef",
      "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
@@ -420,6 +434,20 @@
      ]
     },
     {
+     "name": "CadKinematicCell",
+     "kind": "class",
+     "file": "machinekit/cadbridge/haxe/cadbridge/CadKinematicCell.hx",
+     "doc": "The same authored CAD solids used by simulation, in a solver-free planning\nscene. No geometry fallback to boxes and no regeneration of CAD is required.\nMoving occurrences are explicit; source mates describe design intent, not\nexecuted attachment ownership. Callers qualify transfers in the live cell.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, metresPerUnit:Float, world:CollisionWorld, moving:Array<String>, clearanceM:Float, ?saved:AssemblyStateRecord, ?physical:Array<AssemblyPhysicalPart>):KinematicCell",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadPartCollision",
      "kind": "enum",
      "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
@@ -430,6 +458,12 @@
        "kind": "case",
        "signature": "(vertices:Array<Float>)",
        "doc": "A convex hull (x, y, z triples in CAD units, e.g. `AssemblyPhysicalPart.collisionHull`, an enclosing hull)."
+      },
+      {
+       "name": "Pieces",
+       "kind": "case",
+       "signature": "(hulls:Array<Array<Float>>)",
+       "doc": "Authored enclosing convex solids, retaining cavities and bores between pieces."
       },
       {
        "name": "Surface",
@@ -512,7 +546,7 @@
       {
        "name": "observation",
        "kind": "method",
-       "signature": "(id:String, owner:CollisionOwner, vertices:Array<Float>, ?pose:Transform3, tool:Bool = false, ?member:String):CellHullObservation",
+       "signature": "(id:String, owner:CollisionOwner, vertices:Array<Float>, ?pose:Transform3, tool:Bool = false, ?member:String, ?geometry:CollisionGeometry):CellHullObservation",
        "static": true
       },
       {
@@ -581,6 +615,12 @@
      "kind": "typedef",
      "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
      "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":CollisionGeometry",
+       "optional": true
+      },
       {
        "name": "id",
        "kind": "var",

@@ -298,6 +298,12 @@
        "doc": "Restore only this described pair's sparse margins, without rewriting the class table."
       },
       {
+       "name": "objectMargin",
+       "kind": "method",
+       "signature": "(a:Int, b:Int, contact:Bool = false):Null<Float>",
+       "doc": "The authored object override, excluding body/group defaults."
+      },
+      {
        "name": "marginBetweenObjects",
        "kind": "method",
        "signature": "(a:Int, b:Int, contact:Bool = false):Float"
@@ -1169,6 +1175,25 @@
        "kind": "method",
        "signature": "(poses:Array<Float>, margins:CollisionMargins, rigidGroups:Array<Int>, ?inflation:Array<Float>):Array<Bool>",
        "doc": "Equal nonzero groups mean constant relative poses; zero means independent motion.\nPair rules, required margins and geometric uncertainty still apply."
+      }
+     ]
+    },
+    {
+     "name": "UniformContactPolicy",
+     "kind": "class",
+     "file": "collisionkit/haxe/collisionkit/UniformContactPolicy.hx",
+     "doc": "Whole-member interfaces on one completed query description. Isolated body\nmargin rows preserve every unrelated pair; shared mechanism bodies retain\nexact object exceptions instead. Authored object rules/margins keep precedence\nover this uniform default. Collect geometry before using this helper;\nbuild/project this query afterwards, rather than appending another query or\nassigning new margin classes. Transfer-capable source descriptions stay separate.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(description:CollisionDescription)"
+      },
+      {
+       "name": "pair",
+       "kind": "method",
+       "signature": "(first:String, second:String, rule:CollisionPairRule, reason:CollisionPairStatus, margin:Float = 0):Bool",
+       "doc": "False means an optional named member is absent; no policy changes occur."
       }
      ]
     }

@@ -6610,6 +6610,708 @@
      ]
     },
     {
+     "name": "FasteningAcceptance",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningAcceptance.hx",
+     "doc": "Independent acceptance of one engaged-fastener observation stream.\nThis evaluator owns no actuator and emits no drive command. Its Stopping phase\nrequests the execution owner stop driving; completion still requires observed\nrest and retained clamp. The owner independently supervises the actuator.",
+     "fields": [
+      {
+       "name": "policy",
+       "kind": "var",
+       "signature": ":FasteningPolicy",
+       "final": true
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(default, null):FasteningPhase"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "observations",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "stableSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "tighteningStableSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "peakTorqueNm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "advanceM",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "retainedClampN",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(policy:FasteningPolicy, fastenerId:String)"
+      },
+      {
+       "name": "stopped",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "refuse",
+       "kind": "method",
+       "signature": "(reason:String):FasteningPhase",
+       "doc": "An acquisition adapter can refuse unavailable or incompatible evidence.\nThis never acknowledges a stop or emits an actuator command."
+      },
+      {
+       "name": "retention",
+       "kind": "method",
+       "signature": "():FasteningAcceptance",
+       "doc": "A separate retention window preserves the accepted screw's coordinates,\nclock, reversal history and overall deadline. It never re-drives a joint."
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(s:FasteningObservation, nowSeconds:Float, completionReady:Bool = true):FasteningPhase",
+       "doc": "completionReady gates the final stable interval on an independently\nobserved execution milestone. All motion/load checks continue while false."
+      }
+     ]
+    },
+    {
+     "name": "FasteningAcquisition",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "domain",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "observation",
+       "kind": "var",
+       "signature": ":FasteningObservation"
+      },
+      {
+       "name": "receivedAt",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "receivedClock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "torqueSource",
+       "kind": "var",
+       "signature": ":FasteningTorqueSource"
+      }
+     ],
+     "doc": "One acquisition, including its actual receipt in the same declared clock.\nDecimal sequence strings preserve all 64 bits in JSON production records."
+    },
+    {
+     "name": "FasteningAcquisitionStream",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningAcquisitionStream.hx",
+     "doc": "Acquisition provenance and continuity shared by drive and withdrawal gates.\nSuccessful receipt advances this stream; it never supplies a measurement.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(maximumAge:Float, torqueSource:FasteningTorqueSource, domain:String)"
+      },
+      {
+       "name": "fork",
+       "kind": "method",
+       "signature": "():FasteningAcquisitionStream"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(sample:FasteningAcquisition):FasteningAcquisition"
+      }
+     ]
+    },
+    {
+     "name": "FasteningConfig",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningPolicy.hx",
+     "fields": [
+      {
+       "name": "advanceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthToleranceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveSpeedRadps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "leadToleranceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumClampN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRundownTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumSampleAgeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumClampN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pitchM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "restAngularSpeedRadps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "restAxialSpeedMps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "reverseToleranceRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stableSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueToleranceNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "FasteningEvidence",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningEvidence.hx",
+     "doc": "The same passive validation at live receipt and at evidence replay.\nProducers establish clock synchronization and identity; this boundary never\nrelabels clocks or replaces a receipt timestamp with acquisition time.",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(get, never):FasteningPhase"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "parseTorqueSource",
+       "kind": "method",
+       "signature": "(value:String):FasteningTorqueSource",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(policy:FasteningPolicy, fastenerId:String, torqueSource:FasteningTorqueSource, domain:String)"
+      },
+      {
+       "name": "refuse",
+       "kind": "method",
+       "signature": "(reason:String):FasteningPhase"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(sample:FasteningAcquisition):FasteningPhase"
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "(sample:FasteningAcquisition):FasteningAcquisition",
+       "static": true
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():Array<FasteningAcquisition>"
+      },
+      {
+       "name": "acceptedObservations",
+       "kind": "method",
+       "signature": "():Array<FasteningObservation>"
+      },
+      {
+       "name": "replay",
+       "kind": "method",
+       "signature": "(policy:FasteningPolicy, fastenerId:String, torqueSource:FasteningTorqueSource, domain:String, samples:Array<FasteningAcquisition>):FasteningEvidence",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FasteningMonitor",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningMonitor.hx",
+     "extends": [
+      "FasteningAcceptance"
+     ],
+     "doc": "Reference velocity request adapter for the isolated engaged-screw fixture.\nThis is not a second owner for ProcessKit's screwdriver runner. A caller must\napply zero on stop/refusal and independently supervise the actuator.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(policy:FasteningPolicy, fastenerId:String)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(sample:FasteningObservation, nowSeconds:Float):Float"
+      }
+     ]
+    },
+    {
+     "name": "FasteningObservation",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningObservation.hx",
+     "fields": [
+      {
+       "name": "advanceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "angleRad",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "angularSpeedRadps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "axialSpeedMps",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clampForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveStopped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "sourceClock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "SI observations of the actual identified screw relative to its threaded\nmember. Angle is unwrapped and positive in the tightening direction; advance\nis positive inward. Feed stroke is not a substitute for screw advance.\nAll channels are required by this clamp-retention acceptance profile."
+    },
+    {
+     "name": "FasteningPhase",
+     "kind": "enum",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningPhase.hx",
+     "fields": [
+      {
+       "name": "Rundown",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Tightening",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Stopping",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Complete",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "FasteningPolicy",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningPolicy.hx",
+     "doc": "Immutable process limits. These must be authored for the actual fastener/joint;\nneither nominal screw diameter nor a simulated trace establishes a torque spec.",
+     "fields": [
+      {
+       "name": "pitchM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "advanceM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthToleranceM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leadToleranceM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "driveSpeedRadps",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targetTorqueNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "torqueToleranceNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumTorqueNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumRundownTorqueNm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minimumClampN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumClampN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stableSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumSampleAgeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "restAngularSpeedRadps",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "restAxialSpeedMps",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reverseToleranceRad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(c:FasteningConfig)"
+      },
+      {
+       "name": "withAdvanceM",
+       "kind": "method",
+       "signature": "(value:Float):FasteningPolicy",
+       "doc": "Resolve remaining travel from a separately qualified measured start.\nConstructor validation is retained; every other authored limit is copied."
+      },
+      {
+       "name": "configuration",
+       "kind": "method",
+       "signature": "():FasteningConfig",
+       "doc": "Detached authored values for recipe binding and persisted qualification."
+      }
+     ]
+    },
+    {
+     "name": "FasteningRetentionAcquisition",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningRetentionEvidence.hx",
+     "fields": [
+      {
+       "name": "acquisition",
+       "kind": "var",
+       "signature": ":FasteningAcquisition"
+      },
+      {
+       "name": "withdrawal",
+       "kind": "var",
+       "signature": ":FasteningWithdrawalObservation"
+      }
+     ]
+    },
+    {
+     "name": "FasteningRetentionEvidence",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningRetentionEvidence.hx",
+     "doc": "Passive continuation from an accepted drive stop. Observe continuously\nthrough release and retreat, then require a fresh stable interval after\nmeasured socket release AND qualified tool clearance. No actuator outputs.",
+     "fields": [
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minimumClearanceM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(get, never):FasteningPhase"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(accepted:FasteningEvidence, toolId:String, minimumClearanceM:Float)"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(sample:FasteningRetentionAcquisition):FasteningPhase"
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "(sample:FasteningRetentionAcquisition):FasteningRetentionAcquisition",
+       "static": true
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():Array<FasteningRetentionAcquisition>"
+      },
+      {
+       "name": "replay",
+       "kind": "method",
+       "signature": "(accepted:FasteningEvidence, toolId:String, minimumClearanceM:Float, samples:Array<FasteningRetentionAcquisition>):FasteningRetentionEvidence",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FasteningTorqueSource",
+     "kind": "abstract",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningEvidence.hx",
+     "underlying": "String",
+     "doc": "Quantities must be compared against a policy qualified for that source.",
+     "fields": [
+      {
+       "name": "MeasuredSpindle",
+       "kind": "var",
+       "signature": ":FasteningTorqueSource",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Actuator",
+       "kind": "var",
+       "signature": ":FasteningTorqueSource",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ProcessModel",
+       "kind": "var",
+       "signature": ":FasteningTorqueSource",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "FasteningWithdrawalObservation",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/manipulation/FasteningRetentionEvidence.hx",
+     "fields": [
+      {
+       "name": "clearanceM",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "socketReleased",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "sourceClock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "toolId",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Measured tool/socket state from the acquisition's exact frame. Clearance\nis signed axial separation of the qualified tool datum from the screw head."
+    },
+    {
      "name": "Grasp",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
@@ -13375,6 +14077,94 @@
        "name": "detect",
        "kind": "method",
        "signature": "(frame:SensorFrame):Array<FiducialMarkerObservation>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "robotkit.planning",
+   "types": [
+    {
+     "name": "KinematicCell",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/planning/KinematicCell.hx",
+     "doc": "A continuous planning scene. CollisionKit owns geometry queries; this owner\nsupplies kinematic poses and attachments, without a rigid-body solver.\nRobot reach/IK remains the caller's robot-model responsibility.",
+     "fields": [
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(world:CollisionWorld, clearanceM:Float)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(id:String, pose:Transform3, ?hulls:Array<Array<Float>>, fixed:Bool = false, ?primitives:Array<{geometry:CollisionGeometry, pose:Transform3}>):Void"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(id:String):Transform3"
+      },
+      {
+       "name": "parent",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(id:String, pose:Transform3):Void",
+       "doc": "Accept an external observation or a qualified robot FK sample. This is\na pose update, not a certificate for the path between observations.\nThe external motion owner supplies that proof and advances the clock."
+      },
+      {
+       "name": "observeAll",
+       "kind": "method",
+       "signature": "(observations:Array<{id:String, pose:Transform3}>):Void"
+      },
+      {
+       "name": "allowInterface",
+       "kind": "method",
+       "signature": "(first:String, second:String):Void",
+       "doc": "Named designed interfaces only; other objects remain checked."
+      },
+      {
+       "name": "attach",
+       "kind": "method",
+       "signature": "(child:String, parent:String, childMate:Transform3, parentMate:Transform3, positionLimitM:Float, angleLimitRad:Float):Void",
+       "doc": "Transfer at a qualified measured mating frame, preserving the current pose.\nNo tool lock/identity claim is made here: use ToolChangeTransaction for that."
+      },
+      {
+       "name": "detach",
+       "kind": "method",
+       "signature": "(child:String):Void",
+       "doc": "Release ownership at the current world pose; the shared clock is unchanged."
+      },
+      {
+       "name": "translate",
+       "kind": "method",
+       "signature": "(id:String, target:Transform3, durationSeconds:Float, maximumStepM:Float, ?onStep:(Float) -> Void):Void",
+       "doc": "Translate a free body with constant attitude. Each edge is conservatively\ninflated by its entire displacement, so a thin obstacle between samples\ncannot be skipped. Rotation belongs to the robot's certified joint planner.\nThe caller may step a process/physics owner on the same clock at each sample."
+      },
+      {
+       "name": "wait",
+       "kind": "method",
+       "signature": "(seconds:Float, ?onStep:(Float) -> Void):Void"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "():Void"
       },
       {
        "name": "dispose",
