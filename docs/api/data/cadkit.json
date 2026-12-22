@@ -5573,6 +5573,13 @@
      "doc": "The feature types CadKit itself adds through `FeatureTypeRegistry`: everything new goes this way, so a type is one class\nand one codec, not a branch in `DocumentCodec`. `FeatureTypeRegistry` registers this list before its first lookup; other\npackages register their own types explicitly.",
      "fields": [
       {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers CadKit's built-in non-sheet-metal feature codecs lazily with `FeatureTypeRegistry`."
+      },
+      {
        "name": "codecs",
        "kind": "method",
        "signature": "():Array<FeatureCodec>",
@@ -9072,6 +9079,13 @@
      "file": "cadkit/haxe/src/cadkit/parametric/FeatureTypeRegistry.hx",
      "doc": "Feature types that packages above CadKit add to documents: castings, joint holes and other domain features.\n\nA registered type is saved and restored through its `FeatureCodec`; everything else about it (evaluation, parameters,\ndependencies, topology references, history rows) works as for a built-in feature. A document that names a type nobody\nregistered fails to decode, naming the type; it is never skipped.",
      "fields": [
+      {
+       "name": "registerProvider",
+       "kind": "method",
+       "signature": "(id:String, provider:() -> Array<FeatureCodec>):Void",
+       "static": true,
+       "doc": "Registers a lazy codec provider (safe to call from `__init__`). Providers run before any lookup or explicit\nregistration, keeping `cadkit.parametric` independent of concrete feature catalogs and `cadkit.sheetmetal`."
+      },
       {
        "name": "register",
        "kind": "method",
@@ -18988,11 +19002,18 @@
      "doc": "Sheet-metal document features, saved through `FeatureTypeRegistry` like CadKit's other added types (`CadKitFeatureTypes`).\nEach payload is the typed `SheetFeatureRecord`, validated by `JsonWire` before a feature is constructed.",
      "fields": [
       {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers the seven sheet feature types lazily with `FeatureTypeRegistry`."
+      },
+      {
        "name": "codecs",
        "kind": "method",
        "signature": "():Array<FeatureCodec>",
        "static": true,
-       "doc": "The seven sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types."
+       "doc": "The seven sheet feature types."
       },
       {
        "name": "sheetSource",

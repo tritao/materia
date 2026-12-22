@@ -11472,6 +11472,27 @@
      "doc": "Component recipes by stable id; loading a saved assembly rebuilds its members through one.",
      "fields": [
       {
+       "name": "setFallback",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true,
+       "doc": "Installs the shared registry used when an assembly is decoded without passing one."
+      },
+      {
+       "name": "recordBuiltin",
+       "kind": "method",
+       "signature": "(type:Null<ComponentType>):Void",
+       "static": true,
+       "doc": "Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog."
+      },
+      {
+       "name": "fallback",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "The shared registry used when an assembly is decoded without passing one."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -38937,7 +38958,7 @@
       {
        "name": "inAssembly",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly):Array<{error:PrecisionError, part:String}>",
+       "signature": "(assembly:{components:() -> Array<{component:MachineComponent, id:String}>}):Array<{error:PrecisionError, part:String}>",
        "static": true,
        "doc": "Path-qualified readout, including nested assemblies, without recentering or applying errors."
       }
