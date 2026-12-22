@@ -8549,6 +8549,29 @@
        "signature": ":Float"
       },
       {
+       "name": "transmissionStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Stiffness of a collapsed transmission in the driven joint's SI coordinate; zero means none is declared.\nExplicit joint-to-joint springs stay in couplings and are not repeated here."
+      },
+      {
+       "name": "servoEncoderPlacement",
+       "kind": "var",
+       "signature": ":String",
+       "doc": "Position feedback closes on the motor rotor or the gearbox output."
+      },
+      {
+       "name": "servoBandwidthHz",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Explicit assumed closed-loop bandwidth (Hz) and damping ratio; zero keeps authored gains or the generic law.\nThis is not positionLoopRate, which is the driver sampling frequency."
+      },
+      {
+       "name": "servoDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "positionLoopRate",
        "kind": "var",
        "signature": ":Float",
@@ -8816,6 +8839,12 @@
        "kind": "method",
        "signature": "():Float",
        "doc": "Largest emitted motor step reflected into this axis's units; zero when it has no steppers."
+      },
+      {
+       "name": "planningStartAtStop",
+       "kind": "method",
+       "signature": "(value:Float, lower:Float, upper:Float):Float",
+       "doc": "Representative of a measured planning start at an authored stop. Nearest-step\nemission can straddle the stop by half a step. Only that cell is represented\nby the stop; observations, travel bounds and commanded targets are unchanged.\nValues beyond the cell are returned unchanged so normal travel checks reject\nthem. An axis without declared steps has no admission cell."
       },
       {
        "name": "force",
@@ -9319,7 +9348,7 @@
        "kind": "method",
        "signature": "(model:RobotModel, axes:Array<String>, ?steady:SteadyLoads):Array<Float>",
        "static": true,
-       "doc": "Axis displacement reserved around a rapid, metres for Cartesian axes.\nThe absolute compliance matrix maps worst inertial/steady forces to travel. For damping zeta < 1 the L1 gain of\nthe spring's impulse response is coth(pi*zeta/(2*sqrt(1-zeta^2))); unlike a single-step overshoot this also covers\nrepeated bounded acceleration reversals. A pulse adds its resolution; motor-hold compliance belongs to the RF13 follow-up."
+       "doc": "Axis displacement reserved around a rapid, metres for Cartesian axes.\nThe absolute compliance matrix maps worst inertial/steady forces to travel. For damping zeta < 1 the L1 gain of\nthe spring's impulse response is coth(pi*zeta/(2*sqrt(1-zeta^2))); unlike a single-step overshoot this also covers\nrepeated bounded acceleration reversals. Motor holds add their series displacement; a pulse adds its resolution."
       },
       {
        "name": "basicForAxis",
@@ -10369,6 +10398,72 @@
      "file": "robotkit/core/haxe/robotkit/model/LinkId.hx",
      "alias": "String",
      "doc": "Stable link identity within a robot model; never a runtime index."
+    },
+    {
+     "name": "MotorHold",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/model/MotorHold.hx",
+     "doc": "How a motor holds the joint its transmission turns (its shaft): a spring of `stiffness` to where the drive puts the shaft,\nwith `damping`, carrying `inertia`, all in the shaft joint's coordinate (N m/rad, N m s/rad and kg m² for a turning shaft).\n\n- A stepper holds with its torque-angle stiffness: the torque it keeps at holding current times the rotor's teeth (a\nquarter of its full steps) per radian of rotor, `holdingTorque x fullSteps / 4`, through the transmission's ratio\nsquared. Its damping is the critical damping of that spring on the inertia it carries, an assumption: a current-\ncontrolled stepper's damping comes from its driver and back EMF, which no datasheet the model reads states. A stepper\nruns open loop, so nothing feeds a load forward: a steady load shows as the angle `load / stiffness` it lags by.\n- A servo holds with authored positive `servoStiffness` and `servoDamping`, through the ratio squared,\nor an explicitly declared bandwidth/damping-ratio model: K = J*w², C = 2*zeta*J*w, w = 2*pi*f.\nJ is the rotor plus the full reflected load for low-frequency loop tuning; no drive default selects this policy.\nA compliant load still has its own spring: integration uses the shaft inertia, not the tuning inertia.\nSampling frequency (`positionLoopRate`) is distinct from closed-loop bandwidth.\nA reducer is rigid unless its output stiffness is declared, in which case its spring acts in series.\nDrive defaults alone are not a model of a specific servo mechanism; without authored gains the joint\nkeeps its generic position law.\n- A collapsed transmission's declared output stiffness acts in series with that reflected motor spring. Explicit\ndownstream elastic couplings keep their own springs; they are not included again in this equivalent hold.\nAuthored motor damping uses the low-frequency series equivalent.\n- A servo drive carries its modeled gravity/static load (integral action or bias feedforward). With motor-side\nfeedback the equivalent spring receives K_eff/K_motor of that bias, leaving exactly torque/K_reducer sag.\nOutput-side feedback receives the full bias. An open-loop stepper receives neither compensation.\n\nA motor with no model (a stepper known only by its steps, a hydraulic or pneumatic drive, a process spindle, a bare\neffort) has no hold: the simulation keeps its generic position law for that joint.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "stiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tuningInertia",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Full reflected inertia used by an explicit bandwidth policy; null for authored gains and steppers."
+      },
+      {
+       "name": "gravityCompensation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Fraction of static joint load compensated at the equivalent spring: motor feedback leaves reducer sag."
+      },
+      {
+       "name": "compliantLoad",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the shaft drives its load through a spring (a belt, a screw's stretch): then it carries only itself and its rotor."
+      },
+      {
+       "name": "interval",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Resolve the reflected-load spring mode, seconds. A backend with separately\nsolved transmission impulses must also resolve its faster shaft/constraint\nmodes; MuJoCo derives that limit from the native shaft inertia and damping."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(robot:RobotModel, actuator:Actuator):Null<MotorHold>",
+       "static": true,
+       "doc": "The hold of `actuator` on its shaft, or null for a motor without a model."
+      }
+     ]
     },
     {
      "name": "MotorLoad",
@@ -20264,6 +20359,12 @@
        "doc": "Actual endpoint coordinates for physical switch synthesis, unaffected by coordinate zeros."
       },
       {
+       "name": "physicalTrackingObservation",
+       "kind": "method",
+       "signature": "():RuntimeTrackingObservation",
+       "doc": "Actual positions and commanded positions in the same physical endpoint frame, from one observation.\nEncoder monitoring uses this pair; controller counters can hide lost steps. No sensor poll is performed."
+      },
+      {
        "name": "copyPhysicalPositionsInto",
        "kind": "method",
        "signature": "(target:Array<Float>):Void",
@@ -20527,8 +20628,8 @@
       {
        "name": "fastestPositionLoopRate",
        "kind": "method",
-       "signature": "():Float",
-       "doc": "Fastest specified drive position loop, Hz."
+       "signature": "():Null<Float>",
+       "doc": "Fastest modeled drive position loop, Hz; null when no physical hold specifies a loop rate."
       },
       {
        "name": "servoStabilityInterval",
@@ -21215,10 +21316,15 @@
        "name": "servoStiffness",
        "kind": "var",
        "signature": ":Float",
-       "doc": "Servo gains of a motor joint that moves other joints through couplings (torque per unit of joint\nposition and of joint speed); zero stiffness is no servo. The joints coupled to it take no\ncommands of their own in a simulation."
+       "doc": "How the joint's servo holds it (`MotorHold`: its drive's gains; torque per unit\nof joint position and of joint speed); zero stiffness is no servo. The joints coupled to it take no commands of\ntheir own in a simulation."
       },
       {
        "name": "servoDamping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "servoGravityCompensation",
        "kind": "var",
        "signature": ":Float"
       },
@@ -21236,7 +21342,18 @@
        "name": "compliantLoad",
        "kind": "var",
        "signature": ":Bool",
-       "doc": "The servo drives a screw or pulley a compliant coupling stretches from: its reflected inertia is its own, not the load's."
+       "doc": "The motor drives a screw or pulley a compliant coupling stretches from: its reflected inertia is its own, not the load's."
+      },
+      {
+       "name": "stepperStepsPerUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Open-loop rotor counter: steps = joint position * scale + offset; zero scale keeps physical feedback."
+      },
+      {
+       "name": "stepperOffset",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "armature",
@@ -22120,6 +22237,37 @@
      ]
     },
     {
+     "name": "RuntimeTrackingObservation",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntime.hx",
+     "doc": "Owned physical measurements and commands from one endpoint publication.",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "setpointPositions",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "sourceTimestampNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, setpointPositions:Array<Float>, sourceTimestampNs:std.Int64)"
+      }
+     ]
+    },
+    {
      "name": "StepTicks",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/StepTicks.hx",
@@ -22263,7 +22411,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2: a stepper that drives a compliant coupling holds its pulley with its torque-angle\nstiffness. Zero stiffness keeps the simulation's default position loop."
+       "doc": "How stiffly the actuator holds the joint it measures, in that joint's coordinate (N/m or N m/rad), and the inertia\nthat joint turns, kg or kg m^2 (`MotorHold`: a stepper's torque-angle stiffness, whatever its load). Zero stiffness, a\nmotor with no model, keeps the simulation's generic position law."
       },
       {
        "name": "holdInertia",
@@ -23202,6 +23350,57 @@
        "kind": "method",
        "signature": "():Array<Float>",
        "doc": "Wheel rates, in rad/s, the robot applied during the latest step."
+      }
+     ]
+    },
+    {
+     "name": "KinematicGeometry",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/KinematicGeometry.hx",
+     "doc": "The same RobotModel's link geometry at commanded joints. Uses the canonical\nFK/collision adapters; never constructs runtime drives or integrates forces.\nOwns the supplied query world. Collision queries are discrete geometry at the\nsampled time, not a claim that the unsampled path is continuously clear.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "final": true
+      },
+      {
+       "name": "build",
+       "kind": "var",
+       "signature": ":CollisionBuild",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:RobotModel, initialPositions:Array<Float>, world:CollisionWorld, ?rootPose:Transform3)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(positions:Array<Float>):Void"
+      },
+      {
+       "name": "linkPose",
+       "kind": "method",
+       "signature": "(id:String):{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "colliding",
+       "kind": "method",
+       "signature": "(margin:Float = 0.0):Array<CollisionPair>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
       }
      ]
     },
@@ -24666,7 +24865,7 @@
        "kind": "method",
        "signature": "(backend:Int, timestep:Float, physicsSubsteps:Int = 1, ?solver:SimWorldOptions):SimulationSpace",
        "static": true,
-       "doc": "Creates a space on the deterministic test backend or on MuJoCo. Physics\nadvances `physicsSubsteps` times per tick; `solver` picks the integrator,\nfriction cone, and solver iteration limits (unset keeps backend defaults)."
+       "doc": "Creates a space on the deterministic test backend or on MuJoCo. Physics\nadvances `physicsSubsteps` times per tick; `solver` picks the integrator,\nfriction cone, solver iteration limits and fidelity (unset keeps backend defaults)."
       },
       {
        "name": "requireDrives",

@@ -6405,7 +6405,7 @@
        "kind": "method",
        "signature": "(group:KinematicGroup, seed:Array<Float>):Array<Float>",
        "static": true,
-       "doc": "Canonical external seeds with sub-nanometre/sub-nanoradian stop residuals."
+       "doc": "Canonical IK seeds at an external stop. A nearest-step counter can report\nhalf an emitted step outside the stop; admit only that model-derived cell.\nThis changes the search seed, never the physical observation, authored\nsearch ranges, certified limits or runtime start-state acceptance."
       },
       {
        "name": "describe",
@@ -6877,7 +6877,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, joint:Int, switches:Array<JointSwitch>, velocity:Float, acceleration:Float, lower:Float, upper:Float, overtravel:Float, home:Float, timestep:Float, ?dynamics:HomingDynamics, ?maximumCaptureOverrun:Float, ?captureSpeedLimit:Float)"
+       "signature": "(id:String, joint:Int, switches:Array<JointSwitch>, velocity:Float, acceleration:Float, lower:Float, upper:Float, overtravel:Float, home:Float, timestep:Float, ?dynamics:HomingDynamics, ?maximumCaptureOverrun:Float, ?captureSpeedLimit:Float, positionResolution:Float = 0.0)"
       }
      ]
     },
@@ -7773,6 +7773,142 @@
        "signature": "(c:Array<Float>, a:Float, b:Float):Array<Float>",
        "static": true,
        "doc": "[min, max] enclosing p(u) = sum c_i u^i over u in [a, b]."
+      }
+     ]
+    },
+    {
+     "name": "KinematicProgramReplay",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/KinematicProgramReplay.hx",
+     "doc": "Replays the normal compiler's ordered, bounded window stream. Owns planner\nand its plans. Sampling uses the plan's native polynomial, never step counts\nor a second planner. Input barriers require an explicit external observation;\nno heater, spindle or contact answers are fabricated. Not a physical preview.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "modelLayers",
+       "kind": "var",
+       "signature": ":SimulationModelLayers",
+       "final": true
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "barrier",
+       "kind": "var",
+       "signature": "(default, null):Null<ProgramBarrier>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(planner:ProgramPlanner, initialPositions:Array<Float>)"
+      },
+      {
+       "name": "simulationTimeNs",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "next",
+       "kind": "method",
+       "signature": "(stepNs:std.Int64):Null<KinematicReplaySample>",
+       "doc": "Null means planning has not delivered another window, an input is needed,\nor replay completed. At most one sample is retained; all event times and\nwindow endpoints are emitted even when the requested step crosses them."
+      },
+      {
+       "name": "provideInput",
+       "kind": "method",
+       "signature": "(channel:String, value:EventValue, elapsedNs:std.Int64):Null<KinematicReplaySample>",
+       "doc": "External observation plus its elapsed simulation time. A mismatch leaves\nthe input barrier pending; an expired timeout is an error. A successful\nobservation returns the held sample so process geometry sees its elapsed time."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "KinematicReplaySample",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/KinematicReplaySample.hx",
+     "doc": "Owned polynomial sample, valid after its native window is retired. Events\nbelong exactly to this timestamp. elapsedNs excludes planning wall time.",
+     "fields": [
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A plan endpoint, event or process boundary; independent of caller sample cadence."
+      },
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "timeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "elapsedNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "planId",
+       "kind": "var",
+       "signature": ":Null<std.Int64>",
+       "final": true
+      },
+      {
+       "name": "localTimeNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "opIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":TrajectoryState",
+       "final": true
+      },
+      {
+       "name": "events",
+       "kind": "var",
+       "signature": ":Array<TimedEvent>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(timeNs:std.Int64, elapsedNs:std.Int64, planId:Null<std.Int64>, localTimeNs:std.Int64, opIndex:Int, distance:Float, state:TrajectoryState, events:Array<TimedEvent>, boundary:Bool = false)"
       }
      ]
     },
@@ -10668,6 +10804,12 @@
        "name": "add",
        "kind": "method",
        "signature": "(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void"
+      },
+      {
+       "name": "distanceAt",
+       "kind": "method",
+       "signature": "(planIndex:Int, seconds:Float):Float",
+       "doc": "Source-path progress metadata, shared by device execution and exact replay.\nThis locates provenance; it never supplies joint positions or derivatives."
       },
       {
        "name": "retireFirstPlan",
@@ -13813,6 +13955,12 @@
        "final": true
       },
       {
+       "name": "durationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
        "name": "durationSeconds",
        "kind": "var",
        "signature": ":Float",
@@ -13958,6 +14106,12 @@
        "name": "evaluate",
        "kind": "method",
        "signature": "(timeSeconds:Float):TrajectoryState"
+      },
+      {
+       "name": "evaluateNanoseconds",
+       "kind": "method",
+       "signature": "(timeNs:std.Int64):TrajectoryState",
+       "doc": "The same native sampler without a floating-point clock round-trip."
       }
      ]
     },

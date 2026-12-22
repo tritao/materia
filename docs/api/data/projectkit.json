@@ -70,6 +70,12 @@
        "optional": true
       },
       {
+       "name": "gearStiffness",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
        "name": "holdingTorque",
        "kind": "var",
        "signature": ":Null<Float>",
@@ -150,9 +156,27 @@
        "optional": true
       },
       {
+       "name": "servoBandwidthHz",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
        "name": "servoDamping",
        "kind": "var",
        "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "servoDampingRatio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "servoEncoderPlacement",
+       "kind": "var",
+       "signature": ":Null<String>",
        "optional": true
       },
       {

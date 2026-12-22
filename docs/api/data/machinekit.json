@@ -5880,7 +5880,7 @@
       {
        "name": "addMotor",
        "kind": "method",
-       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:ProcessVelocityDriveSpec):Void",
+       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:ProcessVelocityDriveSpec, ?servoBandwidthHz:Float, ?servoDampingRatio:Float):Void",
        "doc": "Motor member `motor` (a stepper, or any part that is a `MotorDrive`) drives joint `joint` on a\ndriver member `driver`. Its actuator, `id`, gets the motor's drive kind and torque-speed curve, its rotor\ninertia and its usable effort and rate: for a stepper `margin` of its holding torque and the\nspeed up to where pull-out torque falls to that, for a servo its peak torque and maximum speed.\nRebuilding the assembly works them out again from the motor and driver settings."
       },
       {
@@ -6808,6 +6808,18 @@
        "name": "processVelocity",
        "kind": "var",
        "signature": ":Null<ProcessVelocityDriveSpec>",
+       "optional": true
+      },
+      {
+       "name": "servoBandwidthHz",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "servoDampingRatio",
+       "kind": "var",
+       "signature": ":Null<Float>",
        "optional": true
       }
      ]
@@ -33888,7 +33900,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "A drive-level reduction in an assumed cylindrical housing. Ratio and efficiency are stated\nunless explicitly marked assumed. Teeth, shaft bearings, backlash and compliance are not modelled.",
+     "doc": "A drive-level reduction in an assumed cylindrical housing. Ratio and efficiency are stated\nunless explicitly marked assumed. Output torsional compliance is modeled only when explicitly declared.\nTeeth, shaft bearings and backlash are not modelled.",
      "fields": [
       {
        "name": "ratio",
@@ -33940,6 +33952,19 @@
        "final": true
       },
       {
+       "name": "outputStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Output-shaft torsional stiffness, N m/rad; zero leaves it unspecified."
+      },
+      {
+       "name": "stiffnessAssumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "massKg",
        "kind": "var",
        "signature": ":Float",
@@ -33949,7 +33974,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ratio:Float, efficiency:Float, diameter:Float = 60, length:Float = 40, bore:Float = 8, assumed:Bool = false, inputInertia:Float = 0.000005, inertiaAssumed:Bool = true)"
+       "signature": "(ratio:Float, efficiency:Float, diameter:Float = 60, length:Float = 40, bore:Float = 8, assumed:Bool = false, inputInertia:Float = 0.000005, inertiaAssumed:Bool = true, outputStiffness:Float = 0.0, stiffnessAssumed:Bool = false)"
       },
       {
        "name": "reducerSpec",
@@ -38685,9 +38710,21 @@
        "signature": ":Float"
       },
       {
+       "name": "outputStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
        "name": "ratio",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "stiffnessAssumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
       }
      ],
      "doc": "Input/output shaft reduction, independent of its housing geometry."

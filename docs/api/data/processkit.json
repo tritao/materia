@@ -7841,7 +7841,15 @@
       {
        "name": "entryPose",
        "kind": "method",
-       "signature": "():Null<Transform3>"
+       "signature": "():Null<Transform3>",
+       "doc": "Located insertion datum for the checked engage move, available only after the arm stops."
+      },
+      {
+       "name": "handoffTarget",
+       "kind": "method",
+       "signature": "(contact:Transform3, stopped:Transform3, registered:Transform3):Transform3",
+       "static": true,
+       "doc": "Braking a queued servo stream can carry the bit sideways after insertion. That coast is not a new hole\nmeasurement. Retain the observed insertion location in the registered hole plane; use the stopped axial\nposition so the following compression move does not double-count travel already made while stopping.\nThe actual stopped pose remains `measuredEntry`; this result is a target, not an observation."
       },
       {
        "name": "update",

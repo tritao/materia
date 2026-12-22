@@ -292,6 +292,60 @@
      ]
     },
     {
+     "name": "KinematicSession",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/KinematicSession.hx",
+     "doc": "Geometry/scrub session over an authoritative timed-state source. No physics\nworld, device, integration substeps or contact observations are constructed.\nThe source owns its model and trajectory; a failed sample leaves the clock\nunchanged. The owner decides which sample times its geometry needs.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "modelLayers",
+       "kind": "var",
+       "signature": ":SimulationModelLayers",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sample:(std.Int64) -> T)"
+      },
+      {
+       "name": "acceptance",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
+       "doc": "Declare the minimum semantics before evaluating an acceptance property."
+      },
+      {
+       "name": "simulationTimeNs",
+       "kind": "method",
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "seek",
+       "kind": "method",
+       "signature": "(time:std.Int64):T"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "MotionType",
      "kind": "abstract",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/MotionType.hx",
@@ -377,7 +431,8 @@
       {
        "name": "createJoint",
        "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body):Joint"
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
+       "doc": "Local rest frames must meet at the same world pivot; axis is body A's +Z."
       },
       {
        "name": "step",
@@ -908,9 +963,28 @@
      "doc": "One shared simulated space around a borrowed world and scene: the fixed\nclock, stepping, realtime ticking, and the objects and actors every\nparticipant shares. Dispose it before the world and scene.",
      "fields": [
       {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true,
+       "doc": "Concrete execution category, including Test for diagnostic dynamics."
+      },
+      {
+       "name": "modelLayers",
+       "kind": "var",
+       "signature": ":SimulationModelLayers",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(scene:Scene, world:nksim_world)"
+      },
+      {
+       "name": "acceptance",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity):SimulationCheck",
+       "doc": "Declare the minimum semantics before evaluating an acceptance property."
       },
       {
        "name": "nativeHandle",
@@ -1305,7 +1379,8 @@
       {
        "name": "createJoint",
        "kind": "method",
-       "signature": "(type:JointType, bodyA:Body, bodyB:Body):Joint"
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body, frameA:Transform3, frameB:Transform3):Joint",
+       "doc": "Joint frames in the two bodies' local rest coordinates must describe\nthe same world pivot. The hinge/slide axis is body A's local +Z."
       },
       {
        "name": "step",
@@ -1338,6 +1413,12 @@
        "name": "arenaMemoryBytes",
        "kind": "var",
        "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
        "optional": true
       },
       {
@@ -1402,6 +1483,178 @@
       }
      ],
      "doc": "How a simulation world steps; unset fields keep the defaults."
+    },
+    {
+     "name": "SimulationAcceptance",
+     "kind": "class",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationAcceptance.hx",
+     "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
+     "fields": [
+      {
+       "name": "bindCurrentScope",
+       "kind": "method",
+       "signature": "(body:() -> Void):() -> Void",
+       "static": true,
+       "doc": "Capture the caller's boundary, restoring the worker's prior context even on failure.\nThe caller must await its work before completing the acceptance case."
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(actual:SimulationFidelity):Void",
+       "static": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(name:String, requirement:SimulationRequirement, body:() -> Void):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SimulationCheck",
+     "kind": "class",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationCheck.hx",
+     "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "actual",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, minimum:SimulationFidelity, actual:SimulationFidelity)"
+      },
+      {
+       "name": "supports",
+       "kind": "method",
+       "signature": "(actual:SimulationFidelity, minimum:SimulationFidelity):Bool",
+       "static": true
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(level:SimulationFidelity):String",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(condition:Bool, detail:String):Void"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():{actual:String, minimum:String, name:String}"
+      }
+     ]
+    },
+    {
+     "name": "SimulationFidelity",
+     "kind": "abstract",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationFidelity.hx",
+     "underlying": "Int",
+     "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
+     "fields": [
+      {
+       "name": "Physical",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Dynamics and contacts with the model's authored drive effects."
+      },
+      {
+       "name": "Ideal",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Rigid dynamics and contacts with ideal position sources and transmissions."
+      },
+      {
+       "name": "Kinematic",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Exact timed-plan replay through KinematicSession, not the deterministic test backend."
+      },
+      {
+       "name": "Test",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "static": true,
+       "final": true,
+       "doc": "Diagnostic simplified dynamics, never an engineering fidelity guarantee.\nLevels are categories, not an ordered accuracy scale."
+      }
+     ]
+    },
+    {
+     "name": "SimulationModelLayers",
+     "kind": "class",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationModelLayers.hx",
+     "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
+     "fields": [
+      {
+       "name": "dynamics",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "driveEffects",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "testDynamics",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Diagnostic dynamics, projected joints and collision proxies."
+      }
+     ]
+    },
+    {
+     "name": "SimulationRequirement",
+     "kind": "enum",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationRequirement.hx",
+     "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
+     "fields": [
+      {
+       "name": "Model",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AtLeast",
+       "kind": "case",
+       "signature": "(minimum:SimulationFidelity, diagnosticComparison:Bool)"
+      }
+     ]
     },
     {
      "name": "StepResult",
