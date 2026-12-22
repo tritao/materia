@@ -70,6 +70,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     testPlannedMoveThroughValidation();
     testFlyByThroughGap();
     testCompiledMotionCertificate();
+    testConjunctionPlannerSpace();
     var bench = std.process.Environment.variable("PLANNER_BENCH_DIR");
     if (bench != null && bench != "") benchmark(bench);
     println('Planner tests passed ($assertions assertions)');
@@ -799,6 +800,30 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     flown.dispose();
     compiled.dispose();
     world.dispose();
+  }
+
+  static function testConjunctionPlannerSpace():Void {
+    var first = new CountingSpace();
+    var second = new CountingSpace();
+    second.blocked = true;
+    var emptyRejected = false;
+    try new motionkit.robot.ConjunctionPlannerSpace([]) catch (_:Exception) emptyRejected = true;
+    check(emptyRejected, "conjunction planner space rejects empty state list");
+    var boundsRejected = false;
+    try new motionkit.robot.ConjunctionPlannerSpace([first, new BoundedSpace(second, [-1.0], [1.0])])
+    catch (_:Exception) boundsRejected = true;
+    check(boundsRejected, "conjunction planner space rejects mismatched joint bounds");
+    var combined = new motionkit.robot.ConjunctionPlannerSpace([first, second]);
+    check(combined.dimension() == 1, "conjunction preserves dimension");
+    check(combined.invalid([0.5]) == null, "conjunction accepts mutually valid config");
+    check(combined.invalid([1.5]) == "past boundary", "conjunction reports first invalid reason");
+    var cleared = combined.edgesClear([0.0, 0.5, 0.0, 0.2], 2);
+    check(cleared.length == 2 && !cleared[0] && !cleared[1],
+      "conjunction marks edge blocked when any member space blocks it");
+    second.blocked = false;
+    var reopened = combined.edgesClear([0.0, 0.5, 0.0, 1.5], 2);
+    check(reopened.length == 2 && reopened[0] && !reopened[1],
+      "conjunction ANDs edge clearance across all member spaces");
   }
 
   static function check(value:Bool, message:String):Void {
