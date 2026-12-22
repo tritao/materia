@@ -132,6 +132,16 @@ class TrajectoryStream {
     scheduledOrigin = null;
   }
 
+  /** An open program block can acquire more immutable plans while streaming. */
+  public function extendDuration(seconds:Float):Void {
+    if (!Math.isFinite(seconds) || seconds < durationSeconds) throw "A stream may only extend its duration";
+    if (seconds == durationSeconds) return;
+    durationSeconds = seconds;
+    finalTag = Int64.ofInt(0);
+    finalEndSeconds = 0.0;
+    finalDurationNs = Int64.ofInt(0);
+  }
+
   public function clear():Void begin([], 0.0);
 
   public function markCompleted():Void {
@@ -261,7 +271,8 @@ class TrajectoryStream {
   public function fill(session:MotionSession,
       build:Int->Int->Int64->Int64->Int64->ExecutionPlanSubmission,
       describeFailure:Int->Int->Dynamic->String,
-      replacingHeldQueue:Bool = false):Void {
+      replacingHeldQueue:Bool = false,
+      ?chunkLimit:Int->Int):Void {
     var total = segments.count();
     var ahead = chunkEndSeconds - elapsedSeconds;
     var clock = pathClock;
@@ -276,9 +287,11 @@ class TrajectoryStream {
     var queued = replacingHeldQueue ? 0 : Math.max(robot.snapshot().trajectoryQueueDepth,
       nextSegment - finishedSegments).toInt();
     var available = RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS - queued - QUEUE_MARGIN;
-    var room = Math.min(available, total - nextSegment).toInt();
+    var limit = chunkLimit == null ? total : chunkLimit(nextSegment);
+    if (limit <= nextSegment || limit > total) throw "Invalid stream chunk boundary";
+    var room = Math.min(available, limit - nextSegment).toInt();
     // A queue with no room to speak of is waited on rather than fed a segment at a time.
-    if (room < Math.min(16, total - nextSegment)) return;
+    if (room < Math.min(16, limit - nextSegment)) return;
     var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(minimum,
       MIN_LEAD_SECONDS - ahead));
     var count = 1;

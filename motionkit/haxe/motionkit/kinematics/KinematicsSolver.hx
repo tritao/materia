@@ -13,8 +13,9 @@ interface KinematicsSolver {
    */
   function fork():KinematicsSolver;
   /**
-   * The exact affine map from tool position to joints when this solver is one (see `AffineJointMap`), else null. The
-   * capability a planner reads to skip checks that exactness makes redundant and to bound motion in closed form.
+   * The exact affine map from the path's coordinates (a tool point, or a ruled path's stations) to joints when this
+   * solver is one (see `AffineJointMap`), else null. The capability a planner reads to skip checks that exactness makes
+   * redundant and to bound motion in closed form.
    */
   function affineMap():Null<AffineJointMap>;
   function forward(q:Array<Float>):Transform3;

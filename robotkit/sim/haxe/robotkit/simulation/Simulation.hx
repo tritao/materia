@@ -172,11 +172,15 @@ class Simulation {
       for (pair in blueprint.contactPairs) currentSpace.requireContact(pair.surface);
     }
     var robotDesc:Null<rk_simulation_robot_desc> = null;
+    var interpolatePosition = currentSpace != null && currentSpace.backend == SimulationSpace.MUJOCO
+      && virtualDevice == null;
     if (initialPose != null
       || virtualDevice != null || blueprint.cylinderDrives.length > 0 || blueprint.velocityDrives.length > 0
-      || blueprint.brakePhysics.length > 0 || restContactGroup != null || linkExcludes != null) {
+      || blueprint.brakePhysics.length > 0 || restContactGroup != null || linkExcludes != null || interpolatePosition) {
       robotDesc = new rk_simulation_robot_desc();
       robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
+      if (interpolatePosition)
+        robotDesc.set_flags(robotDesc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_INTERPOLATE_POSITION);
       if (restContactGroup != null) robotDesc.set_rest_contact_group(restContactGroup);
       robotDesc.set_initial_pose(initialPose == null ? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]) : initialPose);
       if (virtualDevice != null) {

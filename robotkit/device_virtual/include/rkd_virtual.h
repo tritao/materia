@@ -30,10 +30,15 @@ typedef struct rkd_virtual_event_record {
 rkd_virtual_device *rkd_virtual_create(uint64_t tick_hz, uint32_t step_tick_hz,
     uint64_t offset_ticks, int32_t drift_ppm, uint32_t actuator_count,
     const double *steps_per_unit, const uint8_t *controller, uint8_t profile);
-/* Board-owned peripheral profile data, supplied before opening the session. */
+/* Physical simulation setup only, before the deployment session or clock starts.
+   Quantizes positions to step counters without motion or synthetic switch edges. */
+int32_t rkd_virtual_initialize_positions(rkd_virtual_device *device,
+    const double *positions, size_t count);
+/* Board-owned profiles supplied before opening the session: 1 welding,
+   2 temperature heaters, 3 nutrunner, 4 heaters with explicit output kinds/full scales. */
 int32_t rkd_virtual_configure_peripheral(rkd_virtual_device *device, uint32_t kind,
     const double *parameters, size_t count);
-/* Explicit peripheral kind uses the same IDs as configure_peripheral: 1 welder, 2 heaters.
+/* Explicit peripheral kind uses the same IDs as configure_peripheral: 1 welder, 2/4 heaters, 3 nutrunner.
  * Input indices belong to that kind; unknown/unconfigured kinds and invalid values fail. */
 int32_t rkd_virtual_set_peripheral_input(rkd_virtual_device *device, uint32_t kind, uint32_t input, double value);
 /** Configure a physical switch before session setup; returns zero for invalid/minimal devices. */

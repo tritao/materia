@@ -4,10 +4,12 @@ import TrajectoryCore;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
+import motionkit.kinematics.AffineJointMap.AffineCoordinates;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.RedundantPathSolver;
+import motionkit.kinematics.RuledKinematics;
 import motionkit.kinematics.Twist6;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
@@ -168,7 +170,7 @@ class ProgramCompiler {
       return;
     }
     // The deviation is the tool's, in metres: each shaped joint is one Cartesian axis of an exact affine machine.
-    var map = solver.affineMap();
+    var map = toolPointMap();
     if (map
       == null) throw "Input shaping needs a machine whose joints are an exact affine map of the tool (Cartesian axes)";
     var sources:Array<Null<ShaperImpulses>> = [for (shaper in shapers) shaper == null
@@ -347,8 +349,10 @@ class ProgramCompiler {
     this.startTolerances = new StartTolerances(startTolerances.position,
       startTolerances.velocity,
       startTolerances.acceleration);
-    this.timing = timing == null ? (solver.affineMap() == null ? new ToppraPathTiming() : new AffinePathTiming(1e-6,
-      solver.affineMap())) : timing;
+    var rawMap = solver.affineMap();
+    var toolMap = rawMap != null && rawMap.coordinates == AffineCoordinates.ToolPoint ? rawMap : null;
+    this.timing = timing == null ? (toolMap == null ? new ToppraPathTiming() : new AffinePathTiming(1e-6,
+      toolMap)) : timing;
     this.cartesianResolution = cartesianResolution;
     this.maxJointJump = maxJointJump;
     if (perJointMaxJump != null
@@ -382,6 +386,7 @@ class ProgramCompiler {
   }
 
   static function defaultJointPathPlanner(solver:KinematicsSolver):Null<JointPathPlanner> {
+    if ((solver is RuledKinematics)) return new RuledJointPathPlanner(cast solver);
     if ((solver is AxisKinematics)) return new AxisJointPathPlanner(cast solver);
     if ((solver is EaikKinematics))
       return StructuredJointPathPlanner.forGroup((cast solver:EaikKinematics).manipulator);
@@ -450,11 +455,34 @@ class ProgramCompiler {
     c.pending = null;
   }
 
+  /**
+    Tool-point maps are also used by the Cartesian input shaper. Path planning
+    selects a map for its own coordinate domain below.
+  **/
+  function toolPointMap():Null<motionkit.kinematics.AffineJointMap> {
+    var map = solver.affineMap();
+    return map != null && map.coordinates == AffineCoordinates.ToolPoint ? map : null;
+  }
+
+  function pathMap(path:PosePath):Null<motionkit.kinematics.AffineJointMap> {
+    var ruled = PathSampler.ruled(path), map = solver.affineMap();
+    if (ruled && !(solver is RuledKinematics))
+      throw "Ruled paths require kinematics that reports both station points";
+    var coordinates = ruled ? AffineCoordinates.RuledStations : AffineCoordinates.ToolPoint;
+    return map != null && map.coordinates == coordinates ? map : null;
+  }
+
   /** Ends the current block at a barrier. */
   function barrier(c:ProgramCompilation, barrier:ProgramBarrier):Void {
     retire(c);
+    retireOutputs(c);
+    c.sink.barrier(barrier);
+  }
+
+  /** Output-only phases still need one endpoint-owned event carrier. */
+  function retireOutputs(c:ProgramCompilation):Void {
     if (c.leadingOutputs.length > 0) {
-      // An output before a wait must run before the wait can observe its input.
+      // Leading outputs run at the held pose before a wait or program completion.
       var trajectory = Trajectory.fromSegments([{
         timeFromStartNs: Int64.ofInt(0),
         durationNs: Trajectory.nanoseconds(controllerPeriodSeconds),
@@ -465,7 +493,6 @@ class ProgramCompiler {
       c.pending = pending;
       retire(c);
     }
-    c.sink.barrier(barrier);
   }
 
   /**
@@ -500,8 +527,7 @@ class ProgramCompiler {
       c.sectionCurves = null;
       if (c.cursor >= program.ops.length) {
         retire(c);
-        if (c.leadingOutputs.length
-          > 0) throw 'Motion program op ${c.currentIndex} has output changes without following motion';
+        retireOutputs(c);
         c.done = true;
         c.sink.finish(c.nextId);
         return false;
@@ -1535,7 +1561,7 @@ class ProgramCompiler {
     if (path.length() <= 0.0) throw 'Motion program op $index has zero path length';
     var samples = pathSamples(path);
     var distanceColumns = DistanceDriveColumns.forPath(path, startQ, solver, projection);
-    var exactMap = solver.affineMap();
+    var exactMap = pathMap(path);
     var count = samples.length - 1;
     PathSampler.requireBudget(count, exactMap != null, index);
     var distances = [for (sample in samples) sample.distance];
@@ -1591,7 +1617,10 @@ class ProgramCompiler {
         if (exactMap == null) for (joint in 0...startQ.length) if ((distanceColumns == null
           || !distanceColumns.affects(joint)) && Math.abs(solved[joint] - previous[joint])
           > perJointMaxJump[joint]) throw 'Motion program op $index IK discontinuity at path distance $distance';
-        caps.push(Math.min(feed, primitiveSpeedAt(path, (distance + distances[sample - 1]) * 0.5)));
+        var middle = (distance + distances[sample - 1]) * 0.5, primitiveIndex = path.indexAfter(middle);
+        var primitive = path.primitives[primitiveIndex];
+        caps.push(PathSampler.stationFeed(primitive, middle - path.startOf(primitiveIndex),
+          Math.min(feed, primitiveSpeedAt(path, middle))));
       }
       positions.push(solved.copy());
       previous = solved;
@@ -1752,7 +1781,7 @@ class ProgramCompiler {
       // Axis machines map a path to joints exactly, so the executed position can differ from the path's only by
       // the lowering tolerance, which the lowering itself bounds: the clock need not be sampled every millisecond
       // (a long print has millions), the path's own samples above are checked.
-      var timeSteps = solver.affineMap() != null ? 1 : Math.max(1,
+      var timeSteps = toolPointMap() != null ? 1 : Math.max(1,
         Math.ceil(timed.trajectory.durationSeconds() / 0.001)).toInt();
       var taskSampleDistances:Array<Float> = [];
       if (timed.hasDirectInverse()) {
@@ -1783,7 +1812,7 @@ class ProgramCompiler {
         }
       }
       var outputJoints = timed.outputJoints();
-      if (solver.affineMap() != null) {
+      if (toolPointMap() != null) {
         retainedTiming = timed.retainTimingSnapshot();
 
       }
@@ -1879,7 +1908,7 @@ class ProgramCompiler {
   function pathSamples(path:PosePath):Array<motionkit.robot.PathSampler.PathSample> return PathSampler.samples(path,
     cartesianResolution,
     angularResolution,
-    solver.affineMap() != null);
+    pathMap(path) != null);
 
   function requireFixedOrientation(start:Transform3, targets:Array<Transform3>, freedom:Null<OrientationPolicy>,
       index:Int):Void {

@@ -45,7 +45,9 @@ class MotionSystem {
   final homingAxes:Array<HomingAxis> = [];
   var homingDriver:Null<HomingDriver> = null;
   var homingSides:Null<robotkit.runtime.HomingSideControl> = null;
-  var homingCycle:Null<HomingCycle> = null;
+  var homingCycle:Null<HomingProcedure> = null;
+  var pairedHomingDriver:Null<HomingGroupDriver> = null;
+  var pairedHomingAxes:Null<Array<Array<HomingAxis>>> = null;
   var refreshHomeRevision:Null<Void->Void> = null;
   var pathPlanner:PathPlanner;
   public final fixedTimestepSeconds:Float;
@@ -512,10 +514,32 @@ class MotionSystem {
   /** Bind the runtime owner and its encoder/slip reset before sensor homing. */
   public function configureRuntimeHoming(runtime:robotkit.runtime.RobotRuntime,
       afterLatch:Void->Void,
-      ?sides:robotkit.runtime.HomingSideControl):Void {
+      ?sides:robotkit.runtime.HomingSideControl,
+      ?pairs:Array<Array<String>>,
+      ?trajectoryCheck:Trajectory->Void):Void {
     if (runtime == null || afterLatch == null) throw "Homing requires a runtime and latch monitor reset";
     if (isMoving()) throw "Cannot replace a homing driver during motion";
     if (homingAxes.length == 0) throw "Machine has no physical home switches";
+    var resolved:Null<Array<Array<HomingAxis>>> = null;
+    if (pairs != null) {
+      resolved = [];
+      var used = new Map<String, Bool>();
+      for (pair in pairs) {
+        if (pair == null || pair.length != 2) throw "Homing pairs require two axis IDs";
+        var members:Array<HomingAxis> = [];
+        for (id in pair) {
+          if (used.exists(id)) throw "Homing pair axis appears more than once";
+          var found:Null<HomingAxis> = null;
+          for (axis in homingAxes) if (axis.id == id) found = axis;
+          if (found == null) throw 'Unknown paired homing axis "$id"';
+          used.set(id, true);
+          members.push(found);
+        }
+        resolved.push(members);
+      }
+      if ([for (_ in used.keys()) true].length != homingAxes.length)
+        throw "Homing pairs must cover every physical home axis";
+    }
     var scopedStop:Null<Void->Bool> = null;
     if (sides != null && (sides is robotkit.runtime.HomingStopControl)) {
       var stopControl:robotkit.runtime.HomingStopControl = cast sides;
@@ -528,7 +552,13 @@ class MotionSystem {
     }
     refreshRevision();
     refreshHomeRevision = refreshRevision;
-    homingDriver = new RuntimeHomingDriver(robot, runtime, homingAxes, axes, afterLatch, scopedStop, derivedJoints);
+    var driver = new RuntimeHomingDriver(robot, runtime, homingAxes, axes, afterLatch,
+      resolved == null ? scopedStop : null, derivedJoints, trajectoryCheck);
+    // Validate pair dependencies before replacing a working runtime configuration.
+    if (resolved != null) new PairedHomingCycle(driver, resolved);
+    homingDriver = driver;
+    pairedHomingDriver = resolved == null ? null : driver;
+    pairedHomingAxes = resolved;
     homingSides = sides;
   }
 
@@ -542,8 +572,12 @@ class MotionSystem {
       if (isMoving() || queuedTrajectories.length > 0) throw "Homing requires an idle motion system";
       var driver = homingDriver;
       if (driver == null) throw "Physical homing requires a configured runtime driver and monitor reset";
-      homingCycle = new HomingCycle(driver, homingAxes, homingSides);
-      homingCycle.start();
+      var pairAxes = pairedHomingAxes;
+      var pairDriver = pairedHomingDriver;
+      var cycle:HomingProcedure = pairAxes == null || pairDriver == null ? new HomingCycle(driver, homingAxes,
+        homingSides) : new PairedHomingCycle(pairDriver, pairAxes);
+      homingCycle = cycle;
+      cycle.start();
       return null;
     }
     return moveAxes([for (axisValue in axes) new AxisTarget(axisValue.id, axisValue.homePosition)], options);

@@ -76,6 +76,38 @@ class HomingTests {
     active.cycle().start();
     check(active.moves.length == 1 && active.speeds.length == 0,
       "An already-active switch starts with a finite release plan");
+    // The command endpoint and physical switch clearance are distinct:
+    // finite drive steps/compliance need not settle at the held coordinate exactly.
+    var following = new HomingFixture();
+    following.next(-0.001, true, true, 1, 1);
+    var followingCycle = following.cycle();
+    followingCycle.start();
+    var followingTarget = following.moves[0];
+    following.setpointPosition = followingTarget;
+    following.next(followingTarget + 0.00003, false, false, 1, 1, true);
+    followingCycle.update(0.01);
+    check(followingCycle.status() == "Backoff" && following.moves.length > 1,
+      "A released switch still needs physical clearance beyond its first released observation");
+    for (_ in 0...6) {
+      if (followingCycle.status() != "Backoff") break;
+      var nextFollowingTarget = following.moves[following.moves.length - 1];
+      following.setpointPosition = nextFollowingTarget;
+      following.next(nextFollowingTarget + 0.00003, false, false, 1, 1, true);
+      followingCycle.update(0.01);
+    }
+    check(followingCycle.status() == "Approach",
+      "A correct held backoff and measured clearance tolerate a settled following offset");
+    var wrongBackoff = new HomingFixture();
+    wrongBackoff.next(-0.001, true, true, 1, 1);
+    var wrongBackoffCycle = wrongBackoff.cycle();
+    wrongBackoffCycle.start();
+    var wrongBackoffTarget = wrongBackoff.moves[0];
+    wrongBackoff.setpointPosition = wrongBackoffTarget + 0.001;
+    wrongBackoff.next(wrongBackoffTarget, false, false, 1, 1, true);
+    var wrongBackoffRejected = false;
+    try wrongBackoffCycle.update(0.01) catch (_:Dynamic) wrongBackoffRejected = true;
+    check(wrongBackoffRejected && wrongBackoffCycle.status() == "Fault",
+      "A measured position cannot hide the wrong held backoff endpoint");
     var sampled = new HomingFixture();
     sampled.captured = false;
     var sampledCycle = sampled.cycle();
@@ -158,14 +190,37 @@ class HomingTests {
     check(driver.events.join(",") == "hold:left,hold:right,stop,release,latch:left,latch:right,calibrate,end,return",
       "Home must stop, release, latch and calibrate all sides before returning");
     check(driver.leaderCaptureSeen == -0.002, "Leader latch must include travel after first side held");
+    driver.next(-0.002, true, true, 2, 1);
+    cycle.update(0.01);
+    check(cycle.status() == "Return", "An idle snapshot before return-command admission does not falsely fault");
     driver.calibrationReady = false;
     driver.next(0.0, false, false, 2, 1);
     cycle.update(0.01);
     check(!cycle.isComplete(), "Home must wait for the return plan to drain before completion");
     driver.calibrationReady = true;
-    driver.next(0.0, false, false, 2, 1);
+    driver.setpointPosition = 0;
+    driver.next(0.0000264, false, false, 2, 1);
     cycle.update(0.01);
-    check(cycle.isComplete(), "Referenced return must finish homing");
+    check(cycle.isComplete(),
+      "Referenced return finishes at its held counter target despite mechanical following error");
+    check(driver.observe(0).position == 0.0000264,
+      "Homing preserves measured following error without feeding it into the reference");
+
+    var wrong = new HomingFixture(), wrongCycle = wrong.cycle();
+    approach(wrong, wrongCycle);
+    wrong.next(-0.001, true, false, 2, 0);
+    wrongCycle.update(0.01);
+    wrong.next(-0.002, true, true, 2, 1);
+    wrongCycle.update(0.01);
+    wrong.next(-0.002, true, true, 2, 1);
+    wrongCycle.update(0.01);
+    check(wrongCycle.status() == "Return", "Wrong-target fixture reaches the final return");
+    wrong.setpointPosition = 0.001;
+    wrong.next(0, false, false, 2, 1);
+    var wrongTarget = false;
+    try wrongCycle.update(0.01) catch (error:Dynamic) wrongTarget = '$error'.indexOf("held coordinate") >= 0;
+    check(wrongTarget && wrongCycle.status() == "Fault",
+      "A drained return at the wrong counter target faults instead of waiting forever");
 
     driver = new HomingFixture();
     cycle = driver.cycle();
@@ -214,6 +269,7 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
   var moving:Bool = false;
   public var failStop:Bool = false;
   public var calibrationReady:Bool = true;
+  public var setpointPosition:Null<Float> = null;
   public var leaderCaptureSeen:Float = 0.0;
   var tick:Int = 1;
   var position:Float = 0.0;
@@ -262,7 +318,8 @@ class HomingFixture implements HomingDriver implements HomingSideControl {
       ],
       time,
       "fixture",
-      calibrationReady && !moving);
+      calibrationReady && !moving,
+      setpointPosition);
   }
   public function velocity(joint:Int, velocity:Float, acceleration:Float):Void {
     moving = true;

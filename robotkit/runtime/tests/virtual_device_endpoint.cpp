@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <limits>
 #include <cstdlib>
 
 using namespace robotkit;
@@ -1766,7 +1767,46 @@ void published_controls_respond_across_serial_window_phase() {
     }
 }
 
+void configured_power_up_pose_holds_moves_and_resets() {
+    rk_robot_runtime_blueprint blueprint{};
+    blueprint.struct_size = sizeof(blueprint); blueprint.joint_count = 1;
+    blueprint.owner_period_ns = 10'000'000;
+    blueprint.joints[0].lower_limit = -2; blueprint.joints[0].upper_limit = 2;
+    blueprint.joints[0].max_velocity = 1; blueprint.joints[0].max_acceleration = 10;
+    blueprint.joints[0].limit_flags = RK_LIMIT_VELOCITY | RK_LIMIT_ACCELERATION;
+    VirtualDeviceConfig6 config;
+    config.clock_bound_ns = 5'000'000;
+    config.actuators = {{0, 2.0, 1.0, 1000.0, 1}};
+    config.actuators[0].id = "placed-motor";
+    config.initial_actuator_positions = {-2.0}; // q=0, with motor=2*(q-1).
+    auto endpoint = VirtualDeviceEndpoint::create(blueprint, config); assert(endpoint);
+    rk_robot_state state{};
+    for (std::uint64_t now = 0; now <= 120'000'000; now += 2'000'000) {
+        const auto result = endpoint->sample(now, state);
+        assert(result == RK_OK || result == RK_ERROR_STALE_STATE);
+    }
+    assert(std::abs(state.position[0]) < 1e-12);
+    assert(endpoint->actuator_positions()[0] == -2.0);
+    assert(endpoint->step_log().empty());
+    PlanRequest plan{}; plan.plan_id = 900; plan.sequence = 1; plan.ends_at_rest = 1;
+    plan.segments.segments.resize(1);
+    auto &row = plan.segments.segments[0]; row.joint_count = 1; row.degree = 1;
+    row.duration_ns = 1'000'000'000; row.coefficients[0].value[1] = 0.25;
+    assert(endpoint->submit_device_plan(plan, 0, 120'000'000, 20'000'000, blueprint) == RK_OK);
+    for (std::uint64_t now = 130'000'000; now <= 1'400'000'000; now += 10'000'000)
+        assert(endpoint->sample(now, state) == RK_OK);
+    assert(std::abs(state.position[0] - 0.25) < 0.00051);
+    assert(state.safety == RK_SAFETY_READY);
+    assert(!endpoint->step_log().empty());
+    assert(endpoint->reset());
+    assert(endpoint->actuator_positions()[0] == -2.0);
+    assert(endpoint->step_log().empty());
+    config.initial_actuator_positions = {std::numeric_limits<double>::quiet_NaN()};
+    assert(!VirtualDeviceEndpoint::create(blueprint, config));
+}
+
 int main() {
+    configured_power_up_pose_holds_moves_and_resets();
     run_event_pair(false, true, true, true, true);
     published_controls_respond_across_serial_window_phase();
     if(std::getenv("ROBOTKIT_PUBLICATION_LATENCY_ONLY"))return 0;

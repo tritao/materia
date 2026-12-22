@@ -14,6 +14,9 @@ public:
     int commit_frames = 0;
     int queue_begin_frames = 0;
     int time_sync_frames = 0;
+    device_wire6::QueueBegin6 last_begin{};
+    device_wire6::Segment6Header last_segment{};
+    device_wire6::Segment6Coefficients last_coefficients{};
     std::array<std::uint8_t, 16> controller{};
     bool minimal = false;
     std::uint16_t maximum_clock_width = 0;
@@ -109,8 +112,12 @@ public:
             delay_once = true;
         } else if (decoded.kind == 5) {
             ++queue_begin_frames;
+            assert(device_wire6::decode(decoded.payload.first(last_begin.SIZE), last_begin));
         } else if (decoded.kind == 6) {
             ++segment_frames;
+            assert(device_wire6::decode(decoded.payload.first(last_segment.SIZE), last_segment));
+            assert(device_wire6::decode(decoded.payload.subspan(last_segment.SIZE, last_coefficients.SIZE),
+                last_coefficients));
         } else if (decoded.kind == 7) {
             ++commit_frames;
         }
@@ -183,7 +190,60 @@ void unseen_backlog_holds_segments(const rk_robot_runtime_blueprint &blueprint) 
     assert(observed->time_sync_frames == syncs + 1);
 }
 
+void drained_queue_keeps_encoded_hold() {
+    rk_robot_runtime_blueprint model{}; model.struct_size = sizeof(model); model.joint_count = 1;
+    model.owner_period_ns = 10'000'000;
+    model.joints[0].lower_limit = 1100; model.joints[0].upper_limit = 1200;
+    model.joints[0].limit_flags = RK_LIMIT_VELOCITY | RK_LIMIT_ACCELERATION;
+    model.joints[0].max_velocity = 10; model.joints[0].max_acceleration = 200;
+    auto link = std::make_unique<MockLink>(); auto *observed = link.get(); observed->controller.fill(7);
+    auto endpoint = Rkd6Endpoint::attach(std::move(link), model, observed->controller, 77, 0.0002, 500'000, 100'000);
+    assert(endpoint); rk_robot_state state{};
+    for (const std::uint64_t now : {0ull, 200'000ull, 100'000'000ull, 100'200'000ull}) assert(endpoint->sample(now, state) == RK_OK);
+    constexpr double dt = 0.026937, start = 1130.00005;
+    robotkit::PlanRequest move{}; move.plan_id = 80; move.sequence = 1; move.ends_at_rest = 1;
+    move.segments.segments.resize(2); move.start_position[0] = start;
+    auto &a = move.segments.segments[0], &b = move.segments.segments[1];
+    for (auto &row : move.segments.segments) { row.joint_count = 1; row.degree = 2; row.duration_ns = 26'937'000; }
+    a.coefficients[0].value[0] = start; a.coefficients[0].value[1] = 0.01; a.coefficients[0].value[2] = 50;
+    b.time_from_start_ns = a.duration_ns; b.coefficients[0].value[0] = start + 0.01 * dt + 50 * dt * dt;
+    b.coefficients[0].value[1] = 0.01 + 100 * dt; b.coefficients[0].value[2] = -50;
+    assert(endpoint->submit_device_plan(move, 0, 100'300'000, 20'000'000, model) == RK_OK);
+    assert(endpoint->sample(120'300'000, state) == RK_OK);
+    assert(observed->segment_frames == 2);
+    const auto &c = observed->last_coefficients;
+    const float tau = static_cast<float>(observed->last_segment.duration_ticks) / 1'000'000.0f;
+    const double held = wire_position(c, observed->last_segment.degree, tau, 1.0);
+    const double desired = b.coefficients[0].value[0] + b.coefficients[0].value[1] * dt - 50 * dt * dt;
+    assert(std::abs(held - desired) < 2e-4);
+    device_wire6::QueueStatus6 drained{}; drained.queue_revision = 1; drained.remaining_segments = 4;
+    drained.path_clock_ticks = observed->last_segment.t0_ticks + observed->last_segment.duration_ticks + 1;
+    drained.received_until_ticks = drained.committed_until_ticks = drained.path_clock_ticks - 1;
+    drained.rate = 1.0f; observed->push(14, drained);
+    assert(endpoint->sample(120'400'000, state) == RK_OK);
+    assert(endpoint->bookkeeping_counts().first == 0);
+    robotkit::PlanRequest output{}; output.plan_id = 81; output.sequence = 2; output.ends_at_rest = 1;
+    output.start_position[0] = desired; output.segments.segments.resize(1);
+    auto &packet = output.segments.segments[0]; packet.joint_count = 1; packet.degree = 0;
+    packet.duration_ns = 10'000'000; packet.coefficients[0].value[0] = desired;
+    assert(endpoint->submit_device_plan(output, 0, 120'500'000, 20'000'000, model) == RK_OK);
+    assert(observed->last_begin.expected_position[0] == held);
+    // UART pacing may keep the row behind QueueBegin until the line clears.
+    assert(endpoint->sample(120'500'000, state) == RK_OK);
+    assert(endpoint->sample(140'500'000, state) == RK_OK);
+    assert(observed->segment_frames == 3);
+    assert(std::abs(wire_position(observed->last_coefficients, 0, 0.0f, 1.0) - desired) < 1e-4);
+    // An explicit stop establishes a new counter hold, invalidating the old polynomial endpoint.
+    rk_robot_command stop{}; stop.struct_size = sizeof(stop); stop.kind = RK_COMMAND_STOP;
+    assert(endpoint->apply(stop) == RK_OK);
+    output.plan_id = 82; output.sequence = 3; output.start_position[0] = 1140;
+    packet.coefficients[0].value[0] = 1140;
+    assert(endpoint->submit_device_plan(output, 0, 140'600'000, 20'000'000, model) == RK_OK);
+    assert(observed->last_begin.expected_position[0] == 1140);
+}
+
 int main() {
+    drained_queue_keeps_encoded_hold();
     {
         // Same total time and mean rate, but only one ordering can refill a four-row queue.
         BufferedLinkQualification6 smooth(921'600, 1, 4, 2'000'000, 2'000'000);

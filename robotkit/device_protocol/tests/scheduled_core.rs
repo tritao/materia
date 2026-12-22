@@ -30,6 +30,20 @@ fn line(t0: u64, duration: u64, at_rest: bool) -> ScheduledSegment<1> {
 }
 
 #[test]
+fn initial_pose_is_held_and_cannot_rewrite_a_live_clock() {
+    let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(10.0, -10.0, 10.0), 5_000);
+    assert_eq!(core.initialize_positions([f64::NAN]), Err(QueueError::BadExpectedState));
+    core.initialize_positions([1.25]).unwrap();
+    core.initialize_clock(50);
+    let mut board = TestBoard { position: 1.25, tick: 60, ..TestBoard::default() };
+    core.tick(&mut board);
+    assert_eq!(core.positions(), [1.25]);
+    assert_eq!(board.position, 1.25);
+    assert_eq!(core.initialize_positions([0.0]), Err(QueueError::BadExpectedState));
+    core.queue_begin_with_state(1, 100, [1.25], [0.0]).unwrap();
+}
+
+#[test]
 fn normal_stop_restarts_from_counter_anchor_and_current_clock() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(10.0, -10.0, 10.0), 5_000);
     let mut board = TestBoard::default();

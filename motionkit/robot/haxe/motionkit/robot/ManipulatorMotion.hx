@@ -74,6 +74,7 @@ class ManipulatorMotion {
     };
   }
   var planStarted:Bool = false;
+  var blockStreaming:Bool = false;
   /** Past any plan's end, to bring a finished plan's slip to its total. */
   static inline final plansEnd = 1e12;
   var nextPlanId:Int64 = Int64.ofInt(1);
@@ -242,6 +243,20 @@ class ManipulatorMotion {
         session.reject();
         throw 'Robot fault ${fault.code}: ${fault.message}';
       }
+      var planning = planner;
+      if (blockStreaming && planning != null && (switch (session.state) {
+        case Running: true;
+        default: false;
+      })) {
+        planning.poll();
+        var problem = planning.failure;
+        if (problem != null) throw problem;
+        executor.refresh();
+        while (planStarted && waitForPlanning && executor.needsPlans(dtSeconds)) {
+          waitForPlans(planning);
+          executor.refresh();
+        }
+      }
       // A Resume submitted this tick has not reached the runtime owner yet. Starting the next
       // program block now would make its plan race the pending safety command.
       var ready = executor.update();
@@ -256,13 +271,38 @@ class ManipulatorMotion {
         if (next != null) run(next);
         return;
       }
-      var planning = planner;
-      if (planning != null) {
+      if (!blockStreaming && planning != null) {
         planning.poll();
         var problem = planning.failure;
         if (problem != null) throw problem;
       }
       var carrying = slip;
+      if (blockStreaming) {
+        if (planStarted && planning != null) {
+          var block = planning.blocks.blocks[blockIndex];
+          var through = executor.completed ? block.plans.length : executor.planIndex;
+          while (planIndex < through) {
+            if (carrying != null) carrying.update(plansEnd);
+            var consumed = block.plans[planIndex];
+            lastCommandedQ = consumed.evaluate(consumed.durationSeconds).positions;
+            planIndex++;
+            if (planIndex < block.plans.length) {
+              startDiagnostics(block.plans[planIndex]);
+              startedPlans++;
+              planning.started(startedPlans);
+            }
+          }
+          if (executor.completed) {
+            while (block.plans.length > 0) block.retireFirstPlan();
+            planIndex = 0;
+            planStarted = false;
+            blockStreaming = false;
+          } else if (carrying != null) carrying.update(executor.elapsedSeconds);
+        }
+        if (!ready || session.isHolding()) return;
+        advance(dtSeconds);
+        return;
+      }
       if (carrying != null && planStarted) carrying.update(executor.completed ? plansEnd : executor.elapsedSeconds);
       // HOLD can settle inside a successor which was already published. Its
       // observed source and the consumed predecessor must retire even while
@@ -568,15 +608,21 @@ class ManipulatorMotion {
       if (planIndex < block.plans.length) {
         if (!planStarted) {
           startDiagnostics(block.plans[planIndex]);
-          executor.start(block.plans[planIndex], block.plans[planIndex].endsAtRest);
-          if (pathClock != null) {
-            executor.setFeedOverride(speedOverride);
-            feedOverridePending = false;
+          if (pathClock == null && block.plans[planIndex].endsAtRest) {
+            executor.startBlock(block, true);
+            blockStreaming = true;
+          } else {
+            executor.start(block.plans[planIndex], block.plans[planIndex].endsAtRest);
+            if (pathClock != null) {
+              executor.setFeedOverride(speedOverride);
+              feedOverridePending = false;
+            }
           }
           planStarted = true;
           startedPlans++;
           planning.started(startedPlans);
         }
+        if (blockStreaming) return;
         // Only continuous publication cuts can share the runtime queue. An
         // authored exact stop or barrier retains its settling behavior.
         if (!block.plans[planIndex].endsAtRest && executor.allSubmitted()
@@ -722,6 +768,7 @@ class ManipulatorMotion {
     // Detach borrowed native arrays before the planner releases its plans.
     executor.clear();
     successorExecutor.clear();
+    blockStreaming = false;
     successorQueued = false;
     starting = false;
     startupHeld = false;

@@ -21,7 +21,7 @@ private enum HomingPhase {
 }
 
 /** Sensor-driven homing with controlled stops between every change of direction. */
-class HomingCycle {
+class HomingCycle implements HomingProcedure {
   final driver:HomingDriver;
   final axes:Array<HomingAxis>;
   final sides:Null<robotkit.runtime.HomingSideControl>;
@@ -143,8 +143,8 @@ class HomingCycle {
           if (anyActive(axis, observation)) releasePosition = null;
           else if (releasePosition == null) releasePosition = observation.position;
           if (phaseMoved && stopped && observation.calibrationReady && controlsReady()) {
-            if (Math.abs(observation.position - backoffTarget)
-              > axis.positionTolerance) throw "Homing backoff stopped before its planned clearance";
+            if (Math.abs(observation.setpointPosition - backoffTarget) > axis.positionTolerance)
+              throw 'Homing backoff stopped before its planned clearance (axis ${axis.id}, measured ${observation.position}, held ${observation.setpointPosition}, target $backoffTarget, tolerance ${axis.positionTolerance})';
             if (releasePosition != null && axis.switches[0].side * (releasePosition - observation.position)
               >= axis.releaseDistance - axis.positionTolerance) {
               captures = [for (_ in axis.switches) null];
@@ -193,11 +193,13 @@ class HomingCycle {
           }
         case Return:
           if (stopped
-            && observation.calibrationReady && Math.abs(observation.position - axis.home) <= axis.positionTolerance) {
+            && observation.calibrationReady
+            && Math.abs(observation.setpointPosition - axis.home) <= axis.positionTolerance) {
             index++;
             if (index == axes.length) phase = Complete;
             else beginAxis();
-          }
+          } else if (phaseMoved && stopped && observation.calibrationReady)
+            throw 'Homing axis "${axis.id}" return stopped at held coordinate ${observation.setpointPosition}, expected ${axis.home}';
         case _:
       }
       return isActive();

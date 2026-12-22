@@ -297,6 +297,8 @@ private:
     std::array<std::uint64_t, RK_MAX_SENSORS> sensor_received_ns_{};
     std::deque<DeviceSegment6> pending_;
     std::vector<DeviceSegment6> sent_;
+    /** Last fully executed rest endpoint, in the board's polynomial float frame. */
+    std::vector<double> drained_position_;
     std::size_t next_commit_ = 0;
     // Per-segment timing preserves conservative device duration rounding in
     // progress, captures, commits, events, and replacement boundaries.

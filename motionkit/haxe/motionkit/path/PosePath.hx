@@ -33,6 +33,20 @@ class PosePath implements MotionPath {
       if (primitive == null) throw "Pose path contains a null primitive";
       if (i > 0 && PoseMath.distance(this.primitives[i - 1].endWaypoint().pose,
         primitive.startWaypoint().pose) > 1e-8) throw "Pose path has disconnected primitives";
+      if (i > 0) {
+        var before = this.primitives[i - 1], wireBefore = (before is RuledPathPrimitive);
+        if (wireBefore != (primitive is RuledPathPrimitive))
+          throw "Pose path cannot mix tool-point and ruled-station coordinates";
+        if (wireBefore) {
+          var a:RuledPathPrimitive = cast before, b:RuledPathPrimitive = cast primitive;
+          var end = a.stationCoordinatesAt(a.length()), start = b.stationCoordinatesAt(0);
+          if (end == null || start == null || end.length != 6 || start.length != 6)
+            throw "Pose path needs both wire station points";
+          for (axis in 0...6) if (!Math.isFinite(end[axis]) || !Math.isFinite(start[axis])
+            || Math.abs(end[axis] - start[axis]) > 1e-8)
+            throw "Pose path has disconnected wire station points";
+        }
+      }
       sum += primitive.length();
       ends.push(sum);
     }

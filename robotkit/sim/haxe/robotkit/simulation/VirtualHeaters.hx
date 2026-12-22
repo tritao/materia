@@ -45,9 +45,11 @@ class HeaterSetup {
   /** The external `tool_heater` sensor the readings are published to, and the board's slot (0 to 7) that feeds it. */
   public final sensorId:String;
   public final sensorSlot:Int;
-  /** The analog channel the target (degrees Celsius) is set on, and the fan channel that blows on this heater, if any. */
+  /** Target channel: degrees Celsius, or output units for open loop. */
   public final targetChannel:String;
   public var fanChannel:Null<String> = null;
+  /** Sensorless output: volts/fullScale is duty; the wire plant is external. */
+  public var openLoopFullScale:Null<Float> = null;
   /** The extruder this heater feeds (pushing filament while cold is a fault), or null. */
   public var extruder:Null<HeaterExtruder> = null;
   /** The material's minimum extrusion temperature; 0 leaves cold extrusion unchecked. */
@@ -98,7 +100,7 @@ class VirtualHeaters {
   public static inline var SENSOR_OPEN:Int = 3;
   public static inline var SENSOR_SHORT:Int = 4;
   static inline var INPUTS_PER_HEATER:Int = 8;
-  static inline var PARAMETERS_PER_HEATER:Int = 26;
+  static inline var PARAMETERS_PER_HEATER:Int = 27;
 
   final simulation:Simulation;
   final runtime:RobotRuntime;
@@ -129,6 +131,8 @@ class VirtualHeaters {
       for (i in 0...blueprint.channels.length) if (blueprint.channels[i].id == name) return i;
       throw 'Virtual heater channel "$name" is undeclared';
     }
+    var extended = false;
+    for (setup in setups) if (setup.openLoopFullScale != null) extended = true;
     var parameters:Array<Float> = [setups.length];
     var slots:Array<Int> = [];
     for (setup in setups) {
@@ -163,8 +167,13 @@ class VirtualHeaters {
         tuning.fanLoss,
         tuning.ambient
       ]);
+      if (extended) {
+        var scale = setup.openLoopFullScale;
+        if (scale != null && (!(scale > 0) || !Math.isFinite(scale))) throw "Invalid open-loop full scale";
+        parameters = parameters.concat([scale == null ? 0.0 : 1.0, scale == null ? 0.0 : scale]);
+      }
     }
-    options.peripheralKind = 2;
+    options.peripheralKind = extended ? 4 : 2;
     options.externalSensorSlots = slots;
     options.peripheralParameters = parameters;
   }
@@ -192,6 +201,9 @@ class VirtualHeaters {
   }
 
   public function reading(name:String):HeaterReading return latest[indexOf(name)];
+
+  /** Output units at full duty, or null for a temperature controller. */
+  public function outputFullScale(name:String):Null<Float> return setups[indexOf(name)].openLoopFullScale;
 
   /** The robot's board was restarted (a new session): publication restarts from nothing. */
   public function reset():Void {

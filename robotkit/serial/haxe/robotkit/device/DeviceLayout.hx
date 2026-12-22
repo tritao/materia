@@ -1,6 +1,7 @@
 package robotkit.device;
 
 import robotkit.model.RobotModel;
+import robotkit.model.Transmission;
 import std.Int64;
 import std.bytes.Bytes;
 import std.json.Json;
@@ -43,6 +44,30 @@ class DeviceLayout {
       channels.push(new DeviceChannel(index, model.actuators[index].id, 1, directionSetupTicks, bound));
     }
     return new DeviceLayout(channels);
+  }
+
+  /**
+   * `forActuators`, plus one input per model switch, wired beside the motor on the switch's side of its axis: the one
+   * turning its drive joint, or with no drive joint the one moving its axis. A switch no single motor answers for, such
+   * as a CoreXY axis's, cannot be wired this way and is refused.
+   */
+  public static function withSwitchInputs(model:RobotModel, directionSetupTicks:Int = 0):DeviceLayout {
+    var inputs:Array<DeviceInput> = [];
+    for (contact in model.switches) {
+      var matches:Array<String> = [];
+      for (actuator in model.actuators) {
+        var shaft = switch actuator.transmission {
+          case SimpleTransmission(joint, _, _): joint;
+        };
+        var moves = contact.driveJoint != null ? shaft
+          == contact.driveJoint : model.joints[DeviceTransmission.of(model, actuator).jointIndex].id == contact.joint;
+        if (moves) matches.push(actuator.id);
+      }
+      if (matches.length != 1)
+        throw 'Switch ${contact.id} needs exactly one motor on its side of the axis, found ${matches.length}';
+      inputs.push(new DeviceInput(inputs.length, contact.id, matches[0], false));
+    }
+    return new DeviceLayout(forActuators(model, directionSetupTicks).channels, inputs);
   }
 
   public static function encode(layout:DeviceLayout):Bytes {

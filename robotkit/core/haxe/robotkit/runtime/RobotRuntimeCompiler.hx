@@ -80,7 +80,8 @@ class RobotRuntimeCompiler {
       contact.repeatability,
       contact.seed,
       contact.driveJoint,
-      contact.homeAfter));
+      contact.homeAfter,
+      contact.limitOnceReferenced));
     result.floatingBase = robot.floatingBase;
     result.collisionApproximation = switch (robot.collisionApproximation) {
       case CollisionApproximation.None:

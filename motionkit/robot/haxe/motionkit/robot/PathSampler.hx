@@ -2,6 +2,7 @@ package motionkit.robot;
 
 import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
+import motionkit.path.RuledPathPrimitive;
 
 /** A joint-space sample of a path: where, on which primitive, and the primitive arriving there. */
 typedef PathSample = {
@@ -85,6 +86,48 @@ class PathSampler {
     samples[samples.length - 1].distance = path.length();
     return samples;
   }
+
+  /** A path has one coordinate domain throughout. */
+  public static function ruled(path:PosePath):Bool {
+    var value = (path.primitives[0] is RuledPathPrimitive);
+    for (primitive in path.primitives)
+      if ((primitive is RuledPathPrimitive) != value)
+        throw "A path cannot mix tool-point and ruled-station coordinates";
+    return value;
+  }
+
+  public static function stationValues(values:Array<Float>):Array<Float> {
+    if (values == null || values.length != 6) throw "Ruled coordinates need both three-dimensional station points";
+    for (value in values) if (!Math.isFinite(value)) throw "Ruled coordinates must be finite";
+    return values;
+  }
+
+  /**
+   * Velocity changes on either face require a stop, including a change in
+   * the slower face's speed ratio with no change of its direction.
+   */
+  public static function stationTurn(before:PosePrimitive, after:PosePrimitive):Float {
+    if (!(before is RuledPathPrimitive) || !(after is RuledPathPrimitive)) return 0;
+    var a:RuledPathPrimitive = cast before, b:RuledPathPrimitive = cast after;
+    var arriving = stationValues(a.stationRatesAt(a.length())), leaving = stationValues(b.stationRatesAt(0));
+    var turn = 0.0;
+    for (i in 0...6) turn = Math.max(turn, Math.abs(arriving[i] - leaving[i]));
+    return turn;
+  }
+
+  /**
+   * Feed bounds the faster station. This also covers an authored ruled
+   * primitive using a different common-distance scale.
+   */
+  public static function stationFeed(primitive:PosePrimitive, distance:Float, feed:Float):Float {
+    if (!(primitive is RuledPathPrimitive)) return feed;
+    var wire:RuledPathPrimitive = cast primitive, rates = stationValues(wire.stationRatesAt(distance));
+    var a = rates[0] * rates[0] + rates[1] * rates[1] + rates[2] * rates[2];
+    var b = rates[3] * rates[3] + rates[4] * rates[4] + rates[5] * rates[5];
+    var fastest = Math.sqrt(Math.max(a, b));
+    if (!(fastest > 0) || !Math.isFinite(fastest)) throw "Ruled motion needs a finite nonzero station speed";
+    return feed / fastest;
+  }
 }
 
 /** Lazily constructs only the current exact-stop section and its local drive. */
@@ -109,7 +152,7 @@ class TimingSectionCursor {
       var afterAngular = ToolFreedom.requiredAngular(after.startWaypoint().pose,
         leaving.angular,
         after.orientationPolicy());
-      var turn = 0.0;
+      var turn = PathSampler.stationTurn(before, after);
       for (axis in 0...3) turn = Math.max(turn,
         Math.max(Math.abs(arriving.linear[axis] - leaving.linear[axis]),
         Math.abs(beforeAngular[axis] - afterAngular[axis])));

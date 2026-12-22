@@ -156,6 +156,8 @@ public:
         : joint_count_(joint_count), queue_support_(queue_support) {}
 
     bool supports_trajectory_queue() const noexcept override { return queue_support_; }
+    bool interpolates_position_reference() const noexcept override { return interpolating; }
+    bool interpolating = false;
 
     rk_result apply(const rk_robot_command &command) override {
         ++apply_count;
@@ -411,7 +413,7 @@ void unsupported_trajectory_queue_is_rejected(const rk_robot_runtime_blueprint &
 }
 
 void drive_reference_timing_is_per_coupled_group(const rk_robot_runtime_blueprint &blueprint) {
-    for (bool coupled : {false, true}) {
+    for (bool coupled : {false, true}) for (bool interpolating : {false, true}) {
         // The blueprint is ~300 kB: copies live on the heap, not in the (8 MB) stack frame.
         auto mixed_storage = std::make_unique<rk_robot_runtime_blueprint>(blueprint);
         auto &mixed = *mixed_storage;
@@ -422,6 +424,7 @@ void drive_reference_timing_is_per_coupled_group(const rk_robot_runtime_blueprin
         }
         assert(rk_robot_runtime_blueprint_validate(&mixed) == RK_OK);
         auto endpoint = std::make_shared<EchoEndpoint>(mixed.joint_count);
+        endpoint->interpolating = interpolating;
         auto runtime_owner = std::make_unique<robotkit::RobotRuntime>(mixed, endpoint, std::chrono::milliseconds(50));
         auto &runtime = *runtime_owner;
         uint64_t timestamp = 0;
@@ -434,7 +437,7 @@ void drive_reference_timing_is_per_coupled_group(const rk_robot_runtime_blueprin
         const auto &command = endpoint->last_command;
         assert(command.reference_duration > 0.0);
         assert(state.setpoint_position[0] == command.reference_end_position[0]);
-        assert(state.setpoint_position[1] == (coupled ? command.reference_end_position[1] : command.targets[1].target));
+        assert(state.setpoint_position[1] == (coupled || interpolating ? command.reference_end_position[1] : command.targets[1].target));
         assert(command.targets[1].target != command.reference_end_position[1]);
     }
 }
@@ -2457,6 +2460,46 @@ void plan_start_ignores_chunking(const rk_robot_runtime_blueprint &blueprint) {
         assert(std::abs(whole[step] - split[step]) < 1e-9);
 }
 
+// A declared exact stop anchors the next plan at rest even when the final
+// sampled chord has nonzero slope. Ordinary continuation still promises that
+// chord velocity; the rest contract must neither be ignored nor weaken it.
+void queued_exact_stop_anchors_at_rest(const rk_robot_runtime_blueprint &blueprint) {
+    for (int trial = 0; trial < 3; ++trial) {
+        auto runtime_owner = std::make_unique<robotkit::RobotRuntime>(blueprint,
+            std::make_shared<EchoEndpoint>(blueprint.joint_count), std::chrono::milliseconds(100));
+        auto &runtime = *runtime_owner;
+        auto make = [&](uint64_t id, double position, double slope, double velocity, bool rest) {
+            robotkit::PlanRequest plan{};
+            plan.sequence = id; plan.plan_id = id;
+            plan.model_revision = blueprint.revision;
+            plan.calibration_revision = blueprint.calibration_revision;
+            plan.ends_at_rest = rest;
+            plan.start_position[0] = position; plan.start_position[1] = -position;
+            plan.start_velocity[0] = velocity; plan.start_velocity[1] = -velocity;
+            plan.segments = linear_segment_chunk(position, slope, 1'000'000'000, id);
+            return plan;
+        };
+        assert(runtime.submit_plan(make(1, 0.0, 0.2, 0.0, trial != 1)) == RK_OK);
+        const auto result = runtime.submit_plan(make(2, 0.2, -0.2, trial == 2 ? 0.2 : 0.0, true));
+        assert(result == (trial == 0 ? RK_OK : RK_ERROR_INVALID_STATE));
+        if (trial == 0) {
+            uint64_t timestamp = 0;
+            for (int tick = 0; tick < 23; ++tick) {
+                const auto sample = apply_cycle(runtime, timestamp);
+                if (tick == 10) {
+                    assert(sample.trajectory_active && sample.trajectory_time_ns == 1'000'000'000);
+                    assert(sample.trajectory_tag == 2 && sample.trajectory_tag_time_ns == 0);
+                }
+            }
+            rk_robot_snapshot state{};
+            assert(runtime.snapshot_full(state) == RK_OK);
+            assert(state.fault_code == 0 && state.trajectory_active == 0);
+            assert(std::abs(state.position[0]) < 1e-9 && std::abs(state.position[1]) < 1e-9);
+            assert(state.trajectory_tag == 2 && state.trajectory_tag_time_ns == 1'000'000'000);
+        }
+    }
+}
+
 void discarded_tick_restores_trajectory(const rk_robot_runtime_blueprint &blueprint) {
     // A discarded world tick leaves the runtime as if it never ran: the knots it
     // consumed, the path it appended and the stop that cleared it are all undone.
@@ -3262,6 +3305,7 @@ int main() {
     stop_braking_uses_segment_degree(blueprint);
     declared_plan_completion_and_underflow(blueprint);
     plan_start_ignores_chunking(blueprint);
+    queued_exact_stop_anchors_at_rest(blueprint);
     discarded_tick_restores_trajectory(blueprint);
     native_hold_resume_and_abort(blueprint);
     hold_with_compiled_follower(blueprint);

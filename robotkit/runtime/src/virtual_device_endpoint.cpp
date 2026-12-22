@@ -22,6 +22,11 @@ public:
         device_ = rkd_virtual_create(config.device_tick_hz, config.step_tick_hz,
             config.offset_ticks, config.drift_ppm, count, scale.data(),
             config.controller.data(), config.profile);
+        if (device_ && !config.initial_actuator_positions.empty() &&
+            !rkd_virtual_initialize_positions(device_, config.initial_actuator_positions.data(),
+                config.initial_actuator_positions.size())) {
+            rkd_virtual_destroy(device_); device_ = nullptr;
+        }
         if (device_ && config.peripheral_kind && !rkd_virtual_configure_peripheral(device_,
                 config.peripheral_kind, config.peripheral_parameters.data(), config.peripheral_parameters.size())) {
             rkd_virtual_destroy(device_); device_ = nullptr;

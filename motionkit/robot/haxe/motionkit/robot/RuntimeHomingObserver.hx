@@ -42,7 +42,8 @@ class RuntimeHomingObserver {
     if (axis == null) throw "Homing observation requested an unknown joint";
     var snapshot = robot.snapshot();
     if (snapshot == null || joint < 0 || joint >= snapshot.positions.length || snapshot.velocities.length
-      != snapshot.positions.length) throw "Homing runtime returned an invalid joint observation";
+      != snapshot.positions.length || snapshot.setpointPositions.length != snapshot.positions.length)
+      throw "Homing runtime returned an invalid joint observation";
     if (snapshot.faultCode != 0
       || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT
       || snapshot.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP)
@@ -79,6 +80,7 @@ class RuntimeHomingObserver {
       signals,
       snapshot.sourceTimestampNs,
       snapshot.sourceClockId,
-      ready);
+      ready,
+      translatePosition(joint, snapshot.setpointPositions.get(joint)));
   }
 }

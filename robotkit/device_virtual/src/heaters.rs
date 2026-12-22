@@ -1,7 +1,7 @@
 //! Virtual heaters: the board's heater control (`robotkit_device_protocol::heater`) run against a lumped thermal
 //! plant, `C dT/dt = P duty - (h + h_fan fan) (T - T_amb)`. The controller code is the board's; only the
 //! block, its element and its thermistor are simulated, with values assumed per part.
-use robotkit_device_protocol::heater::{self, Heater, HeaterConfig, HeaterIo};
+use robotkit_device_protocol::heater::{self, Heater, HeaterConfig, HeaterIo, HeaterOutput};
 
 /// Seconds between control updates, as a board's timer would set them.
 pub const CONTROL_PERIOD: f64 = 0.05;
@@ -98,16 +98,22 @@ pub struct VirtualHeater {
 
 impl VirtualHeater {
     pub fn new(wiring: Wiring, config: HeaterConfig, plant: Plant) -> Option<Self> {
+        Self::with_output(wiring, config, plant, HeaterOutput::Temperature)
+    }
+
+    pub fn with_output(wiring: Wiring, config: HeaterConfig, plant: Plant, output: HeaterOutput) -> Option<Self> {
+        if matches!(output, HeaterOutput::OpenLoop { .. }) && wiring.extruder.is_some() { return None; }
         if wiring.sensor_slot >= 8 || wiring.target_channel >= 32 || !plant.valid() { return None; }
         if wiring.fan_channel.map_or(false, |c| c >= 32 || c == wiring.target_channel) { return None; }
         if wiring.extruder.map_or(false, |e| e.feed != 1 && e.feed != -1) { return None; }
-        let heater = Heater::new(config)?;
+        let heater = Heater::with_output(config, output)?;
         Some(Self { wiring, plant, heater,
             rig: Rig { config, celsius: plant.ambient, attached: true, ambient: plant.ambient, open: false, short: false, duty: 0.0 },
             element: true, blast: 0.0, pending: 0.0, extruder_steps: None, extruding: false })
     }
 
     pub fn values(&self) -> [f32; heater::VALUES] { self.heater.values() }
+    pub fn keeps_on_stop(&self) -> bool { self.heater.output == HeaterOutput::Temperature }
     pub fn faulted(&self) -> bool { self.heater.fault() != 0 }
     /// The block's true temperature, which the thermistor may not read.
     pub fn block_celsius(&self) -> f32 { self.rig.celsius }
@@ -134,6 +140,12 @@ impl VirtualHeater {
     /// Advances `dt` seconds with the host's `target`, the fan's duty, and the extruder actuator's step count (pushing is
     /// the direction of the wiring's `feed`).
     pub fn tick(&mut self, dt: f64, target: f32, fan: f32, extruder_steps: Option<i64>) {
+        // A voltage output follows events immediately, including stop-to-zero;
+        // it must not wait for a temperature controller's 50 ms timer.
+        if !self.keeps_on_stop() {
+            self.heater.tick(&mut self.rig, dt, target, false);
+            return;
+        }
         if let (Some(now), Some(before), Some(extruder)) = (extruder_steps, self.extruder_steps, self.wiring.extruder) {
             if (now - before) * extruder.feed as i64 > 0 { self.extruding = true; }
         }
@@ -188,12 +200,19 @@ pub fn parameters(wiring: Wiring, c: &HeaterConfig, plant: &Plant) -> Vec<f64> {
 /// v_ref, kp, ki, kd, max_duty, max_temperature, min_extrude, band, pid_range, gain_window, gain_min, hysteresis,
 /// hysteresis_window`, and the plant's `capacity, power, loss, fan_loss, ambient`.
 pub fn from_parameters(p: &[f64]) -> Option<VirtualHeaters> {
+    from_parameters_with_output(p, false)
+}
+
+/// Profile 4 appends output kind (0 temperature, 1 open loop) and full scale
+/// to each legacy profile-2 heater entry. Profile 2 remains byte-for-byte valid.
+pub fn from_parameters_with_output(p: &[f64], extended: bool) -> Option<VirtualHeaters> {
+    let stride = PARAMETERS_PER_HEATER + if extended { 2 } else { 0 };
     if p.is_empty() || p.iter().any(|v| !v.is_finite()) { return None; }
     let count = p[0];
-    if count < 1.0 || count > 8.0 || count.fract() != 0.0 || p.len() != 1 + count as usize * PARAMETERS_PER_HEATER { return None; }
+    if count < 1.0 || count > 8.0 || count.fract() != 0.0 || p.len() != 1 + count as usize * stride { return None; }
     let mut result = VirtualHeaters::default();
     for h in 0..count as usize {
-        let q = &p[1 + h * PARAMETERS_PER_HEATER..1 + (h + 1) * PARAMETERS_PER_HEATER];
+        let q = &p[1 + h * stride..1 + (h + 1) * stride];
         let index = |v: f64| -> Option<Option<usize>> {
             if v == -1.0 { Some(None) } else if v >= 0.0 && v.fract() == 0.0 && v < 64.0 { Some(Some(v as usize)) } else { None }
         };
@@ -212,7 +231,10 @@ pub fn from_parameters(p: &[f64]) -> Option<VirtualHeaters> {
             hysteresis_window_s: c[16] };
         let plant = Plant { capacity: q[22] as f32, power: q[23] as f32, loss: q[24] as f32, fan_loss: q[25] as f32,
             ambient: q[26] as f32 };
-        result.heaters.push(VirtualHeater::new(wiring, config, plant)?);
+        let output = if !extended || q[27] == 0.0 { HeaterOutput::Temperature }
+            else if q[27] == 1.0 { HeaterOutput::OpenLoop { full_scale: q[28] as f32 } }
+            else { return None; };
+        result.heaters.push(VirtualHeater::with_output(wiring, config, plant, output)?);
     }
     // Two heaters cannot share a slot or a target channel.
     for (i, a) in result.heaters.iter().enumerate() {
@@ -332,6 +354,20 @@ mod tests {
         let mut retracting = reversed(hotend());
         for step in 0..100 { retracting.tick(0.01, 0.0, 0.0, Some(step * 10)); }
         assert_eq!(retracting.values()[heater::FAULT], 0.0);
+    }
+
+    #[test]
+    fn open_loop_commands_and_stops_do_not_wait_for_the_pid_timer() {
+        let mut output = VirtualHeater::with_output(
+            Wiring { sensor_slot: 0, target_channel: 0, fan_channel: None, extruder: None }, config(),
+            Plant { capacity: 1.0, power: 1.0, loss: 1.0, fan_loss: 0.0, ambient: 20.0 },
+            HeaterOutput::OpenLoop { full_scale: 70.0 }).unwrap();
+        output.set_input(input::SENSOR_OPEN, 1.0);
+        output.tick(0.001, 35.0, 0.0, None);
+        assert_eq!(output.values()[heater::DUTY], 0.5);
+        assert_eq!(output.values()[heater::FAULT], 0.0);
+        output.tick(0.001, 0.0, 0.0, None);
+        assert_eq!(output.values()[heater::DUTY], 0.0);
     }
 
     #[test]

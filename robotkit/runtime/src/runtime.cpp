@@ -541,7 +541,8 @@ RobotRuntime::RobotRuntime(const rk_robot_runtime_blueprint &blueprint,
     // The validated blueprint is immutable throughout execution.
     if (rk_robot_runtime_blueprint_validate(&blueprint_) == RK_OK) {
         for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint)
-            interpolated_reference_[joint] = blueprint_.joint_servo[joint].stiffness > 0.0;
+            interpolated_reference_[joint] = endpoint_->interpolates_position_reference() ||
+                blueprint_.joint_servo[joint].stiffness > 0.0;
         bool changed = true;
         while (changed) {
             changed = false;
@@ -1156,6 +1157,21 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
             }
             check_anchor_velocity = anchor->has_segment;
             check_anchor_acceleration = anchor->has_segment && anchor->segment.degree != 1;
+            // A declared exact stop anchors the next plan in the held state,
+            // as the device queue does. A sampled path's final chord can still
+            // have nonzero slope; that slope is a continuation anchor only
+            // when the preceding plan did not declare rest. Keep the ordinary
+            // chord/C2 checks for chunks within a plan and replacements.
+            // Raw segment batches also stop on exhaustion, but carry no
+            // validated plan rest claim and retain their chord anchors.
+            if (!replace && !restart_held && anchor->plan_id != 0 && anchor->ends_at_rest && anchor->has_segment &&
+                base_time == static_cast<uint64_t>(anchor->segment.t0_ns + anchor->segment.duration_ns)) {
+                std::fill_n(anchor_velocity, blueprint_.joint_count, 0.0);
+                std::fill_n(anchor_acceleration, blueprint_.joint_count, 0.0);
+                std::fill_n(anchor_jerk, blueprint_.joint_count, 0.0);
+                check_anchor_velocity = true;
+                check_anchor_acceleration = true;
+            }
             if (replace && (!anchor->has_segment || anchor->segment.degree < 2))
                 return RK_ERROR_INVALID_STATE;
         }

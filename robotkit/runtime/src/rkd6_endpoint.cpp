@@ -684,7 +684,12 @@ rk_result Rkd6Endpoint::submit_prepared_device_plan(const std::shared_ptr<Device
         };
         // The device checks the state where the revision begins: the end of the
         // segment before it, or the start of the one being cut short.
-        if (!anchor_from(sent_) && !anchor_from(pending_) && head) state_at(*head, 0);
+        if (!anchor_from(sent_) && !anchor_from(pending_)) {
+            if (head) state_at(*head, 0);
+            else if (!drained_position_.empty())
+                for (std::size_t i = 0; i < drained_position_.size() && i < ack_.actuator_count; ++i)
+                    begin.expected_position[i] = drained_position_[i];
+        }
         std::array<std::uint8_t, device_wire6::QueueBegin6::SIZE> body{};
         if (!device_wire6::encode(begin, body) || !send_record(5, body)) return RK_ERROR_BACKEND;
     }
@@ -840,7 +845,7 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         held_restart_.reset(); held_state_.reset(); pending_clock_.reset(); observed_clock_.reset();
         if (control_sequence_ && !counter_batch_) control_accepted_ = false;
         homing_stop_pending_ = false;
-        pending_.clear(); sent_.clear(); sent_events_.clear();
+        pending_.clear(); sent_.clear(); drained_position_.clear(); sent_events_.clear();
         chunk_timings_.clear(); plan_tags_.clear();
         qualification_prefix_.reset(); qualification_rows_.clear();
         next_commit_ = 0; committed_until_ticks_ = 0; epoch_set_ = false;
@@ -855,7 +860,7 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         // Core STOP already brakes with the publication clock and applies
         // process STOP policies immediately. Retain its executed source until
         // physical rest feedback; never replace it with a host stop forecast.
-        pending_.clear(); sent_events_.clear(); next_commit_ = sent_.size();
+        pending_.clear(); drained_position_.clear(); sent_events_.clear(); next_commit_ = sent_.size();
         clock_stop_pending_ = true;
         return RK_OK;
     }
@@ -865,7 +870,7 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         if (control_sequence_ && !counter_batch_) control_accepted_ = false;
         homing_stop_pending_ = false;
         stop_failed_ = false;
-        pending_.clear(); sent_.clear(); sent_events_.clear();
+        pending_.clear(); sent_.clear(); drained_position_.clear(); sent_events_.clear();
         chunk_timings_.clear(); plan_tags_.clear();
         qualification_prefix_.reset(); qualification_rows_.clear();
         next_commit_ = 0; committed_until_ticks_ = 0; epoch_set_ = false;
@@ -891,7 +896,7 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 control_accepted_ = ack.accepted != 0;
                 if (homing_stop_pending_) {
                     if (ack.accepted) {
-                        pending_.clear(); sent_.clear(); sent_events_.clear();
+                        pending_.clear(); sent_.clear(); drained_position_.clear(); sent_events_.clear();
                         chunk_timings_.clear(); plan_tags_.clear();
                         next_commit_ = 0; committed_until_ticks_ = 0; epoch_set_ = false;
                         // Stop acceptance alone cannot prove stationary feedback.
@@ -904,6 +909,7 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                     if (ack.accepted) {
                         counter_origins_[counter_batch_->first] += counter_batch_->first_delta;
                         counter_origins_[counter_batch_->second] += counter_batch_->second_delta;
+                        drained_position_.clear(); // Calibration changes the board's held counter frame.
                         counter_state_sequence_ = ack.sequence;
                         counter_state_pending_ = true;
                     }
@@ -964,6 +970,17 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                            sent_[retired].header.duration_ticks < status_.path_clock_ticks)
                     ++retired;
                 if (retired != 0) {
+                    const auto &last = sent_[retired - 1];
+                    if (last.header.ends_at_rest) {
+                        const auto tau = static_cast<float>(last.header.duration_ticks) /
+                            static_cast<float>(ack_.device_tick_hz);
+                        drained_position_.resize(last.coefficients.size());
+                        for (std::size_t i = 0; i < last.coefficients.size(); ++i)
+                            drained_position_[i] = wire_position(last.coefficients[i], last.header.degree, tau,
+                                layout_.empty() ? 1.0 : layout_[i].steps_per_unit);
+                    } else {
+                        drained_position_.clear();
+                    }
                     sent_.erase(sent_.begin(), sent_.begin() + retired);
                     next_commit_ = next_commit_ > retired ? next_commit_ - retired : 0;
                 }

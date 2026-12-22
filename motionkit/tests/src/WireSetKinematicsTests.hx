@@ -1,0 +1,55 @@
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.WireKinematics;
+import motionkit.kinematics.WireSetKinematics;
+
+class WireSetKinematicsTests {
+  static var checks = 0;
+  static function check(value:Bool, message:String):Void {
+    checks++;
+    if (!value) throw message;
+  }
+  static function wire(index:Int, length:Float = 1, stroke:Float = 0.06):WireKinematics return new WireKinematics({
+    plane: -0.5,
+    x0: 0.0,
+    z0: index * 0.02
+  }, {
+    plane: 0.5,
+    x0: 0.0,
+    z0: index * 0.02
+  }, -0.3, 0.3, length, stroke,
+    'spring-$index');
+
+  public static function run():Void {
+    checks = 0;
+    var wires = [for (i in 0...6) wire(i)], bundle = new WireSetKinematics(wires), q = [0.1, 0.2, 0.12, 0.22];
+    var points = bundle.allStationPoints(q);
+    for (i in 0...6) {
+      check(Math.abs(points[i][2] - points[0][2] - i * 0.02) < 1e-12, "installed root spacing follows each guide");
+      check(Math.abs(points[i][5] - points[0][5] - i * 0.02) < 1e-12, "installed tip spacing follows each guide");
+    }
+    var third = new WireSetKinematics(wires, 3), expected = wires[3].stationPoints(q), actual = third.stationPoints(q);
+    for (i in 0...6) check(Math.abs(expected[i] - actual[i]) < 1e-12,
+      "selected base defines authored station coordinates");
+    var limited = wires.copy();
+    limited[5] = wire(5, 1, 0.001);
+    var fragile = new WireSetKinematics(limited), tapered = [0.0, 0, 0.1, 0];
+    check(wires[0].springProblem(tapered) == null, "base wire accepts the test taper");
+    var problem = fragile.ruledProblem(tapered);
+    check(problem != null && problem.indexOf("spring-5") >= 0, "a non-base spring names its stroke failure");
+    check(fragile.solvePose(wires[0].forward(tapered), tapered, new IkTolerance()) == null,
+      "inverse refuses a taper another installed wire cannot take");
+    var slackWires = wires.copy();
+    slackWires[4] = wire(4, 1.01);
+    var slack = new WireSetKinematics(slackWires), start = [-0.1, 0.0, 0.1, 0.0], end = [0.1, 0.0, -0.1, 0.0];
+    check(slack.ruledProblem(start) == null && slack.ruledProblem(end) == null,
+      "all springs are taut at the straight span ends");
+    check(wires[0].linearSpanProblem(start, end) == null, "the base spring stays taut throughout");
+    var interior = slack.linearSpanProblem(start, end);
+    check(interior != null && interior.indexOf("spring-4") >= 0 && interior.indexOf("slack") >= 0,
+      "interior slack in another wire is refused analytically");
+    var duplicate = false;
+    try new WireSetKinematics([wires[0], wires[0]]) catch (_:Dynamic) duplicate = true;
+    check(duplicate, "duplicate spring identities are refused");
+    println('Wire set kinematics tests passed ($checks assertions)');
+  }
+}

@@ -341,6 +341,7 @@ class RobotModelCodec {
         ];
         if (contact.driveJoint != null) encoded.push(new JsonField("driveJoint", JsonValue.Text(contact.driveJoint)));
         if (contact.homeAfter.length > 0) encoded.push(new JsonField("homeAfter", stringsJson(contact.homeAfter)));
+        if (contact.limitOnceReferenced) encoded.push(new JsonField("limitOnceReferenced", JsonValue.Bool(true)));
         jsonObj(encoded);
       }])));
     if (model.brakes.length > 0) docFields.push(new JsonField("brakes",
@@ -642,7 +643,8 @@ class RobotModelCodec {
             var dep = item.asText();
             if (dep == null) throw "Home dependency must be a coordinate ID";
             dep;
-          }] : null);
+          }] : null,
+            record.has("limitOnceReferenced") ? bool(record, "limitOnceReferenced") : false);
         if (switchIds.exists(contact.id)) throw 'Duplicate robot switch ${contact.id}';
         switchIds.set(contact.id, true);
         if (!joints.exists(contact.joint) || !frames.exists(contact.frameId) || (contact.driveJoint != null

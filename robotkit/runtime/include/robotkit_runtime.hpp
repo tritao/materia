@@ -135,6 +135,10 @@ public:
      */
     virtual rk_result apply(const rk_robot_command &command) = 0;
 
+    /** Position commands consume their within-tick reference through its end.
+     * Legacy endpoints that consume only the initial target keep the default. */
+    virtual bool interpolates_position_reference() const noexcept { return false; }
+
     /**
      * Samples the backend's latest state into a caller-owned value.
      *

@@ -39,6 +39,10 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 	 */
 	const RK_SIMULATION_ROBOT_HOLD_AT_REST = 1;
 	/**
+	 * The physics endpoint consumes analytic position references through each controller tick.
+	 */
+	const RK_SIMULATION_ROBOT_INTERPOLATE_POSITION = 4;
+	/**
 	 * Contact involving one robot link. Physically coupled object followers are attributed to their carrier link.
 	 * tool_piece_index is -1 for link geometry.
 	 * other_object is nonzero only for Object contacts. RobotLink contacts carry
@@ -426,6 +430,17 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		desc: ptr<const<rk_simulation_coupling_law_desc>>
 	) -> rk_result;
 	/**
+	 * Scales one cylinder drive's forces by its live supply pressure over the rated pressure they were derived at
+	 * (`drive` indexes rk_simulation_robot_desc.cylinder_drives): zero for a supply that lost its air or oil, one
+	 * for the rated supply. Accepted while the session runs. The supply is outside the robot, so resets keep it.
+	 */
+	extern fn rk_simulation_set_cylinder_pressure_ratio(
+		simulation: rk_simulation,
+		robot_index: u32,
+		drive: u32,
+		ratio: f64
+	) -> rk_result;
+	/**
 	 * Couples one robot's wheel velocity targets to its kinematic base.
 	 *
 	 * Every tick, after the robot applies its commands and before physics
@@ -475,17 +490,6 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		robot_index: u32,
 		joint: u32,
 		offset: f64
-	) -> rk_result;
-	/**
-	 * Scales one cylinder drive's forces by its live supply pressure over the rated pressure they were derived at
-	 * (`drive` indexes rk_simulation_robot_desc.cylinder_drives): zero for a supply that lost its air or oil, one
-	 * for the rated supply. Accepted while the session runs. The supply is outside the robot, so resets keep it.
-	 */
-	extern fn rk_simulation_set_cylinder_pressure_ratio(
-		simulation: rk_simulation,
-		robot_index: u32,
-		drive: u32,
-		ratio: f64
 	) -> rk_result;
 	/**
 	 * Couples one robot's three omni-wheel velocity targets to its kinematic base.

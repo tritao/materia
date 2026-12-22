@@ -1829,6 +1829,7 @@ class ProgramTests extends MotionKitTestSupport {
       MotionOp.WaitInput("ready", InputPredicate.Equals(EventValue.Digital(true)), 3.0),
       MotionOp.Dwell(0.1),
       MotionOp.MoveJ(MoveTarget.JointTarget(origin), new MotionOptions(), Blend.ExactStop),
+      MotionOp.Dwell(0.1),
       MotionOp.SetOutput("compiled.enabled", EventValue.Digital(false))
     ]);
     var compiled = compiler.compile(program, origin, Int64.ofInt(700));
@@ -1900,6 +1901,37 @@ class ProgramTests extends MotionKitTestSupport {
       if (motion.completed || motion.failure != null) break;
     }
     check(motion.completed && motion.failure == null, 'a program started without waiting completes: ${motion.failure}');
+    // Adjacent plans shorter than an owner update must share the clock too:
+    // submitting one plan per tick would introduce a dwell at every seam.
+    var shortOps:Array<MotionOp> = [];
+    for (i in 0...30) {
+      var target = origin.copy();
+      target[0] = i % 2 == 0 ? 1e-8 : 0.0;
+      shortOps.push(MotionOp.MoveJ(MoveTarget.JointTarget(target), new MotionOptions(), Blend.ExactStop));
+    }
+    var shortPlans = compiler.compile(new MotionProgram(shortOps), origin, motion.compilationPlanId());
+    var expectedSeconds = 0.0, shortCount = 0;
+    for (block in shortPlans.blocks) for (plan in block.plans) {
+      expectedSeconds += plan.durationSeconds;
+      shortCount++;
+    }
+    check(shortCount == 30 && expectedSeconds < shortCount * 0.01,
+      "the short-plan fixture retains thirty real plans shorter than an owner update");
+    var began = tick;
+    motion.runCompiled(shortPlans);
+    for (_ in 0...200) {
+      motion.update(0.01);
+      harness.step(Int64.ofInt(++tick));
+      if (motion.completed || motion.failure != null) break;
+    }
+    check(motion.completed && motion.failure == null, 'sub-tick compiled plans complete: ${motion.failure}');
+    var shortElapsed = (tick - began) * 0.01;
+    println('Sub-tick compiled clock: $shortElapsed executed, $expectedSeconds planned');
+    // Round completion to the owner cadence before allowing the initial and
+    // final observations. Repeated seam dwells would still cost thirty ticks.
+    var observedEnd = Math.ceil(expectedSeconds / 0.01) * 0.01;
+    check(shortElapsed <= observedEnd + 2 * 0.01,
+      'sub-tick plans add at most two owner observations: $shortElapsed vs $expectedSeconds');
     // Hold arrives deterministically before update can consume the first asynchronous plan.
     var heldStart = robot.snapshot().setpointPositions.toArray();
     var startupMove = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),

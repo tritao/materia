@@ -245,6 +245,8 @@ class MotionKitBootstrapTests {
       {name: "RevoluteReachBoundTests.main", run: () -> RevoluteReachBoundTests.main(), weight: 1.0},
       {name: "CandidateSeedTests.main", run: () -> CandidateSeedTests.main(), weight: 1.0},
       {name: "HomingTests.run", run: () -> HomingTests.run(), weight: 1.0},
+      {name: "PairedHomingTests.run", run: () -> PairedHomingTests.run(), weight: 0.2},
+      {name: "WireKinematicsTests.run", run: () -> WireKinematicsTests.run(), weight: 0.2},
       {name: "freedomTests.testFreeSpinPath", run: () -> freedomTests.testFreeSpinPath(), weight: 1.0},
       {name: "freedomTests.testNumericalZeroMove", run: () -> freedomTests.testNumericalZeroMove(), weight: 1.0},
       {name: "freedomTests.testUnreachableTilt", run: () -> freedomTests.testUnreachableTilt(), weight: 1.0},
@@ -619,7 +621,12 @@ class MotionKitBootstrapTests {
       },
       {name: "ClearanceValidationTests", run: ClearanceValidationTests.main, weight: 2.0},
       {name: "FreeSpacePlannerTests", run: FreeSpacePlannerTests.main, weight: 2.0},
-      {name: "WeaveTests", run: WeaveTests.main, weight: 0.2}
+      {name: "WeaveTests", run: WeaveTests.main, weight: 0.2},
+      {
+        name: "coreXyTests.testCompiledExactStopClock",
+        run: () -> new CoreXyTests().testCompiledExactStopClock(),
+        weight: 0.5
+      }
     ]);
     if (everything) println('MotionKit bootstrap tests passed (${MotionKitTestSupport.assertions} assertions)');
   }

@@ -3,6 +3,18 @@
 use robotkit_device_protocol::{Board, VirtualBoard};
 
 #[test]
+fn physical_power_up_pose_is_quantized_without_motion_or_edges() {
+    let mut board = VirtualBoard::<2, 2>::new(1_000_000, 50_000, 0, [1000.0, 2000.0]);
+    assert!(board.initialize_positions(&[1.2344, -2.3456]));
+    assert_eq!(board.step_counts(), [1234, -4691]);
+    assert!(board.records().is_empty());
+    assert!(!board.initialize_positions(&[3.0, f64::NAN]));
+    assert_eq!(board.step_counts(), [1234, -4691]); // Invalid setup is atomic.
+    board.advance_host_ns(1);
+    assert!(!board.initialize_positions(&[0.0, 0.0]));
+}
+
+#[test]
 fn virtual_clock_applies_offset_and_drift() {
     let mut board = VirtualBoard::<2, 2>::new(1_000_000, 50_000, 1_000, [200.0, 400.0]);
     board.advance_host_ns(1_000_000_000);

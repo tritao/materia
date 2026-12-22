@@ -504,6 +504,52 @@ int main() {
         assert(stage_count[0] <= 40 && stage_count[0] * 10 < stage_count[1]);
     }
 
+    // Affine travel is still straight in motor radians, with a nonzero
+    // coordinate origin. Cancellation in the endpoint/Hermite coefficients
+    // must not select a coarse curved-path grid and lengthen the ramps.
+    for (const double scale : {1.0, 1e3, 1e6}) {
+        mk_path_sample line[2]{};
+        const double length = 0.1, feed = 0.01, rate = 1.25 * scale;
+        for (int i = 0; i < 2; ++i) {
+            line[i].struct_size = sizeof(line[i]); line[i].joint_count = 1;
+            line[i].s = length * i;
+            line[i].position[0] = 0.123456789 * scale + rate * line[i].s;
+            line[i].first[0] = rate;
+        }
+        assert(mk_path_create(line, 2, &path) == MK_OK);
+        const double velocity[1] = {0.2 * scale}, acceleration[1] = {0.5 * scale}, caps[1] = {feed};
+        mk_trajectory_handle timed{};
+        assert(mk_time_path(path, velocity, acceleration, 1, caps, 1, 0, 0, 1e-6 * scale, 0,
+                            nullptr, &law, &timed) == MK_OK);
+        int64_t duration_ns = 0;
+        assert(mk_trajectory_duration_ns(timed, &duration_ns) == MK_OK);
+        const double duration = static_cast<double>(duration_ns) * 1e-9;
+        const double ideal = length / feed + feed / (acceleration[0] / rate);
+        assert(std::abs(duration - ideal) < 0.005 * ideal);
+        mk_trajectory_destroy(timed); mk_time_law_destroy(law); mk_path_destroy(path);
+    }
+
+    // A stationary follower can have an endpoint correction from a pinned
+    // measured start near zero; retain the curve but do not let roundoff
+    // below the requested lowering resolution coarsen the moving axis grid.
+    {
+        mk_path_sample line[2]{};
+        for (int i = 0; i < 2; ++i) {
+            line[i].struct_size = sizeof(line[i]); line[i].joint_count = 2;
+            line[i].s = 0.1 * i; line[i].position[0] = line[i].s; line[i].first[0] = 1;
+            line[i].position[1] = i == 0 ? 0.0 : 1e-13;
+        }
+        assert(mk_path_create(line, 2, &path) == MK_OK);
+        const double velocity[2] = {0.2, 0.2}, acceleration[2] = {0.5, 0.5}, cap[1] = {0.01};
+        mk_trajectory_handle timed{};
+        assert(mk_time_path(path, velocity, acceleration, 2, cap, 1, 0, 0, 1e-6, 0, nullptr, &law, &timed) == MK_OK);
+        int64_t duration_ns = 0;
+        assert(mk_trajectory_duration_ns(timed, &duration_ns) == MK_OK);
+        const double ideal = 0.1 / cap[0] + cap[0] / acceleration[0];
+        assert(std::abs(static_cast<double>(duration_ns) * 1e-9 - ideal) < 0.005 * ideal);
+        mk_trajectory_destroy(timed); mk_time_law_destroy(law); mk_path_destroy(path);
+    }
+
     // Affine spans with moving boundaries have an analytic bang/cruise/bang
     // optimum under the same solver margins. Exercise switches throughout the
     // end zones, including triangular profiles that never reach the feed cap.

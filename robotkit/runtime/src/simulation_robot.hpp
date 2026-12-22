@@ -21,6 +21,7 @@ class Simulation;
 class SimulationRobot final : public RobotEndpoint {
 public:
     rk_result apply(const rk_robot_command &command) override;
+    bool interpolates_position_reference() const noexcept override { return interpolate_position_; }
     rk_result sample(uint64_t timestamp_ns, rk_robot_state &state) override;
     rk_result rebase_counters(const uint32_t *joints, const double *deltas, uint32_t count) override;
     /** Floating-point position roundoff; physical soft-stop penetration is not numerical precision. */
@@ -100,6 +101,7 @@ private:
     std::vector<JointCommand> &staged_commands();
 
     Simulation &simulation_;
+    bool interpolate_position_ = false;
     std::vector<rk_robot_joint_coupling> kinematic_couplings_;
     std::vector<nkscene_node_id> nodes_;
     std::vector<nksim_body> bodies_;

@@ -16,6 +16,11 @@ class JointSwitch {
   /** Optional motor follower sensed by this physical side, rather than the shared leader. */
   public final driveJoint:Null<JointId>;
   public final homeAfter:Array<String>;
+  /**
+   * A home switch that is also its end's limit once its coordinate is referenced, the way a Mach3-style machine wires one
+   * input for both: during homing it is the home it seeks, after it a trip stops motion.
+   */
+  public final limitOnceReferenced:Bool;
 
   public function new(id:String,
       joint:JointId,
@@ -27,12 +32,14 @@ class JointSwitch {
       repeatability:Float,
       seed:Int = 1,
       ?driveJoint:JointId,
-      ?homeAfter:Array<String>) {
+      ?homeAfter:Array<String>,
+      limitOnceReferenced:Bool = false) {
     if (id == null
       || id.trim().length == 0 || joint == null || joint.trim().length == 0 || frameId == null
       || frameId.trim().length == 0) throw "A joint switch needs an ID, monitored joint and physical frame";
     if (role != "home" && role != "limit") throw "A joint switch is home or limit";
     if (side != -1 && side != 1) throw "A joint switch side must be -1 or 1";
+    if (limitOnceReferenced && role != "home") throw "Only a home switch can also be its end's limit";
     if (!Math.isFinite(trip) || !Math.isFinite(hysteresis) || hysteresis < 0 || !Math.isFinite(repeatability)
       || repeatability < 0) throw "Switch trip and non-negative hysteresis/repeatability must be finite";
     if (driveJoint != null && driveJoint.trim().length == 0) throw "Switch drive joint is empty";
@@ -53,5 +60,6 @@ class JointSwitch {
     this.hysteresis = hysteresis;
     this.repeatability = repeatability;
     this.seed = seed;
+    this.limitOnceReferenced = limitOnceReferenced;
   }
 }

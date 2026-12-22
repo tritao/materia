@@ -4,7 +4,11 @@ package robotkit.tool;
 typedef HeaterReading = {
   /** The thermistor's temperature in degrees Celsius; 0 when it cannot be read (a fault says why). */
   var celsius:Float;
-  /** The target the controller is holding, 0 when the heater is off. */
+  /**
+   * Temperature target, 0 when off. For a sensorless virtual output this
+   * legacy field carries the command in output units; celsius is zero and
+   * atTarget is false. The wire plant owns its true temperature.
+   */
   var targetCelsius:Float;
   /** The fraction of the supply applied, 0 to 1. */
   var duty:Float;

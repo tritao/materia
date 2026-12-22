@@ -36,6 +36,8 @@ struct VirtualDeviceConfig6 {
         'D', 'e', 'v', 'i', 'c', 'e', '-', '1'};
     std::vector<double> steps_per_unit;
     std::vector<DeviceActuator6> actuators;
+    /** Optional physical board pose, before session setup; empty means zero counters. */
+    std::vector<double> initial_actuator_positions;
     std::vector<VirtualInputSwitch6> inputs;
     double target_error = 1e-5;
     std::uint64_t clock_bound_ns = 500'000;

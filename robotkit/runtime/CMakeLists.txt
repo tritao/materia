@@ -1,5 +1,6 @@
 file(GLOB_RECURSE RK_DEVICE_RUST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/src/*.rs
+    ${CMAKE_CURRENT_SOURCE_DIR}/../device_protocol/boards/*.rs
     ${CMAKE_CURRENT_SOURCE_DIR}/../device_virtual/src/*.rs)
 
 if(RK_BUILD_VIRTUAL_DEVICE)

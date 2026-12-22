@@ -104,7 +104,16 @@ pub trait HeaterIo {
     fn adc_volts(&self) -> f32;
 }
 
+/// The physical output law. OpenLoop reads no sensor and runs no PID or
+/// thermal watchdog; a transformer's independent thermal cutout is external.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum HeaterOutput {
+    Temperature,
+    OpenLoop { full_scale: f32 },
+}
+
 pub struct Heater {
+    pub output: HeaterOutput,
     pub config: HeaterConfig,
     integral: f32,
     previous: Option<f32>,
@@ -120,8 +129,17 @@ pub struct Heater {
 
 impl Heater {
     pub fn new(config: HeaterConfig) -> Option<Self> {
-        if !config.valid() { return None; }
-        Some(Self { config, integral: 0.0, previous: None, rate: 0.0, fault: 0, target: 0.0, at_target_once: false,
+        Self::with_output(config, HeaterOutput::Temperature)
+    }
+
+    pub fn with_output(config: HeaterConfig, output: HeaterOutput) -> Option<Self> {
+        let valid = match output {
+            HeaterOutput::Temperature => config.valid(),
+            HeaterOutput::OpenLoop { full_scale } => full_scale.is_finite() && full_scale > 0.0
+                && config.max_duty.is_finite() && config.max_duty > 0.0 && config.max_duty <= 1.0,
+        };
+        if !valid { return None; }
+        Some(Self { config, output, integral: 0.0, previous: None, rate: 0.0, fault: 0, target: 0.0, at_target_once: false,
             gain_reference: 0.0, gain_elapsed: 0.0, below_elapsed: 0.0, last: [0.0; VALUES] })
     }
 
@@ -143,6 +161,14 @@ impl Heater {
     /// is pushing filament. Returns the sensor frame.
     pub fn tick<I: HeaterIo>(&mut self, io: &mut I, dt: f64, target: f32, extruding: bool) -> [f32; VALUES] {
         let c = self.config;
+        if let HeaterOutput::OpenLoop { full_scale } = self.output {
+            if !dt.is_finite() || dt < 0.0 || !target.is_finite() || target < 0.0 || target > full_scale {
+                self.latch(fault::INVALID);
+            }
+            self.target = if target.is_finite() && target >= 0.0 { target } else { 0.0 };
+            self.last[TEMPERATURE] = 0.0; // No temperature measurement exists.
+            return self.finish(io, (self.target / full_scale).min(c.max_duty), false);
+        }
         if !dt.is_finite() || dt < 0.0 || !target.is_finite() || target < 0.0 { self.latch(fault::INVALID); }
         let temperature = match c.temperature(io.adc_volts()) {
             Ok(value) => value,

@@ -200,6 +200,8 @@ rk_result SimulationRobot::apply(const rk_robot_command &command) {
         if (positional && source.joint < slip_.size())
             target.target += slip_[source.joint] + staged_squaring_offset_[source.joint] +
                 counter_origin_[source.joint];
+        if (positional && index < RK_MAX_SERVO_JOINTS)
+            target.velocity = command.servos[index].velocity;
         if (source.mode == RK_TARGET_POSITION && source.joint < servo_.size() &&
             servo_[source.joint].stiffness > 0.0) {
             // The drive interpolates the analytic trajectory reference within this cycle.
@@ -221,7 +223,7 @@ rk_result SimulationRobot::apply(const rk_robot_command &command) {
             target.feedforward = servo.feedforward +
                 (source.joint < servo_feedforward_.size() ? servo_feedforward_[source.joint] : 0.0);
         }
-        if (target.mode == NKSIM_JOINT_TARGET_SERVO && index < RK_MAX_SERVO_JOINTS) {
+        if (positional && (interpolate_position_ || target.mode == NKSIM_JOINT_TARGET_SERVO) && index < RK_MAX_SERVO_JOINTS) {
             target.end_position = command.reference_end_position[index] + slip_[source.joint] +
                 staged_squaring_offset_[source.joint] + counter_origin_[source.joint];
             target.end_velocity = command.reference_end_velocity[index];
@@ -230,7 +232,7 @@ rk_result SimulationRobot::apply(const rk_robot_command &command) {
         if (squaring_hold_[source.joint]) {
             target.target = squaring_position_[source.joint];
             target.velocity = 0.0;
-            if (target.mode == NKSIM_JOINT_TARGET_SERVO) {
+            if (positional) {
                 target.end_position = target.target;
                 target.end_velocity = 0.0;
                 target.feedforward = 0.0;

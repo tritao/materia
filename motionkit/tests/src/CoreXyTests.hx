@@ -284,7 +284,9 @@ class CoreXyTests extends MotionKitTestSupport {
     plotterTrial(true);
   }
 
-  function plotterTrial(virtual:Bool):Void {
+  public function testCompiledExactStopClock():Void plotterTrial(true, true);
+
+  function plotterTrial(virtual:Bool, fixedClock:Bool = false):Void {
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "CoreXY plotter scene has no assembly definition";
@@ -350,6 +352,11 @@ class CoreXyTests extends MotionKitTestSupport {
     compiler.motorSpace = motionkit.robot.MotorSpaceConstraints.of(model, ids, 0.95);
     // A 30 mm square, then its diagonal both ways.
     var corners = [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]];
+    if (fixedClock) {
+      var repeated:Array<Array<Float>> = [];
+      for (_ in 0...5) for (corner in corners) repeated.push(corner.copy());
+      corners = repeated;
+    }
     var program = new MotionProgram([for (corner in corners) MotionOp.MoveJ(MoveTarget.JointTarget(corner),
       new MotionOptions(),
       Blend.ExactStop)]);
@@ -367,8 +374,13 @@ class CoreXyTests extends MotionKitTestSupport {
       function() return {events: [], overflow: false},
       driven,
       virtual ? [2.5e-5, 2.5e-5] : null);
-    motion.run(program);
-    var tick = 0, guard = 0;
+    var plannedSeconds = 0.0;
+    if (fixedClock) {
+      var compiled = compiler.compile(program, [0.0, 0.0], motion.compilationPlanId());
+      for (block in compiled.blocks) for (plan in block.plans) plannedSeconds += plan.durationSeconds;
+      motion.runCompiled(compiled);
+    } else motion.run(program);
+    var tick = 0, guard = 0, clockStartedAt = Math.NaN;
     var peak = 0.0, worstSum = 0.0, worstDiagonal = 0.0;
     var alike = 0, opposite = 0;
     var motorSpeed = [0.0, 0.0];
@@ -377,6 +389,10 @@ class CoreXyTests extends MotionKitTestSupport {
       motion.update(0.01);
       harness.step(Int64.ofInt(++tick));
       var snapshot = robot.snapshot();
+      // Establish the one initial transport epoch from owner telemetry. Later
+      // queue-drain delays remain in the elapsed time and must fail this test.
+      if (fixedClock && !Math.isFinite(clockStartedAt) && Int64.compare(snapshot.trajectoryTimeNs, Int64.ofInt(0)) > 0)
+        clockStartedAt = tick * 0.01 - Int64.toFloat(snapshot.trajectoryTimeNs) * 1e-9;
       var x = snapshot.positions.get(slot(index, "x")), y = snapshot.positions.get(slot(index, "y"));
       // Every pulley is where its belts put it: the sum of its couplings' terms.
       for (follower in model.joints) {
@@ -406,6 +422,12 @@ class CoreXyTests extends MotionKitTestSupport {
     var endX = finished.positions.get(slot(index, "x")), endY = finished.positions.get(slot(index, "y"));
     check(motion.completed,
       'the program completes (${motion.failure}, safety=${finished.safety}, active=${finished.trajectoryActive}, queue=${finished.trajectoryQueueDepth}, end=$endX,$endY, tick=$tick)');
+    if (fixedClock) {
+      var elapsed = tick * 0.01 - clockStartedAt;
+      println('Compiled exact-stop clock: $elapsed executed, $plannedSeconds planned, ${corners.length} moves; startup=$clockStartedAt, submission-to-completion=${tick * 0.01}');
+      check(Math.abs(elapsed - plannedSeconds) / plannedSeconds <= 0.01,
+        'compiled device plans retain their fixed clock within 1%: $elapsed vs $plannedSeconds');
+    }
     check([for (finding in motion.checks.diagnostics) if (finding.kind
       != motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.Accuracy) finding].length == 0,
       'a program at 95% of the axes\' limits asks no motor for more than it gives: ${[for (d in motion.checks.diagnostics) d.toString()]}');
@@ -413,10 +435,12 @@ class CoreXyTests extends MotionKitTestSupport {
     near(endY, 0.0, "the square ends where it began, y", virtual ? 2.5e-5 : 1e-6);
     check(worstSum < 1e-9, 'every pulley is the sum of its couplings\' terms all along: $worstSum');
     check(worstDiagonal < 1e-9, 'and the motors are (x - y) / R and (x + y) / R: $worstDiagonal');
+    // Single-clock exact-stop streaming passes through the far corner between
+    // 10 ms simulation ticks instead of dwelling for an idle tick at each vertex.
     near(peak,
       0.06 / radius,
       "the motors turn furthest at the far corner, both axes at 30 mm: 60 mm of belt",
-      virtual ? 0.004 : 1e-6);
+      virtual ? 0.004 : 0.001);
     check(alike > 10 && opposite > 10,
       'x alone turns both motors alike ($alike ticks) and y alone against each other ($opposite)');
     // The axes' speed limit is the motors': both turning at their top speed along an axis.

@@ -486,6 +486,12 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 device_hold_damping[joint] = damping;
             }
         }
+        // The physical assembly is placed at model q=0. A transmission offset
+        // can make that a nonzero shaft position. Start the board there too,
+        // rather than pulling the assembly to its motor's absolute zero on
+        // the first tick. These are physical counters, not a homing datum.
+        for (const auto &actuator : config.actuators)
+            config.initial_actuator_positions.push_back(-actuator.measured_ratio() * actuator.measured_offset());
         virtual_endpoint = VirtualDeviceEndpoint::create(blueprint, config);
         if (!virtual_endpoint) return RK_ERROR_INVALID_ARGUMENT;
 #endif
@@ -934,6 +940,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
         binding->servo_feedforward_.assign(blueprint.joint_count,0.0);
 
         binding->passive_.assign(blueprint.joint_count, 0);
+        binding->interpolate_position_ = robot_desc && (robot_desc->flags & RK_SIMULATION_ROBOT_INTERPOLATE_POSITION);
         binding->step_ = fixed_timestep_;
         {
             std::copy_n(blueprint.joint_servo, blueprint.joint_count, binding->servo_.begin());

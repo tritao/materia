@@ -1290,9 +1290,26 @@ struct SpanGrid {
     std::vector<double> nodes; // the fractions of the span at which its stages start, the first being zero
 };
 
+// An affine straight segment has identical tangent at both ends, zero
+// curvature, and joint displacement equal to rate * ds. At large scales (motor
+// radians, or a coordinate origin away from zero), two six-coordinate affine
+// evaluations can differ from rate * ds by roundoff (up to 16 rounding steps
+// each). Test that residual in the joint's own scale before Hermite
+// coefficients amplify cancellation. This selects a timing grid only: the
+// represented curve and its constraints are unchanged, and final trajectory
+// validation still uses their values.
+bool affine_span_joint(const mk_path_sample &a, const mk_path_sample &b, uint32_t joint) {
+    if (a.second[joint] != 0.0 || b.second_before[joint] != 0.0 || a.first[joint] != b.first[joint]) return false;
+    const double step = a.first[joint] * (b.s - a.s);
+    const double epsilon = std::numeric_limits<double>::epsilon();
+    const double gamma = 32.0 * epsilon / (1.0 - 32.0 * epsilon);
+    const double error = gamma * (std::abs(a.position[joint]) + std::abs(b.position[joint]) + std::abs(step));
+    return std::abs((b.position[joint] - a.position[joint]) - step) <= error;
+}
+
 SpanGrid nodes_for_span(const std::vector<mk_path_sample> &samples, size_t span,
                                    const double *velocity, const double *acceleration, uint32_t joints,
-                                   double cap, double margin, bool reference) {
+                                   double cap, double margin, const double *lowering_tolerances, bool reference) {
     const double length = samples[span + 1].s - samples[span].s;
     double fastest = cap > 0.0 ? cap : std::numeric_limits<double>::infinity();
     double accelerating = std::numeric_limits<double>::infinity();
@@ -1325,8 +1342,15 @@ SpanGrid nodes_for_span(const std::vector<mk_path_sample> &samples, size_t span,
     }
     for (uint32_t j = 0; j < joints && straight; ++j) {
         const Small q = small_hermite(samples[span], samples[span + 1], j);
-        straight = std::abs(q.c[2]) < 1e-12 && std::abs(q.c[3]) < 1e-12 &&
-            std::abs(q.c[4]) < 1e-12 && std::abs(q.c[5]) < 1e-12;
+        // A pinned measured start can differ minutely from the affine map,
+        // even on a stationary joint at zero. The sum bounds the nonlinear
+        // polynomial on [0,1]. Curvature below the requested lowering
+        // resolution need not choose a coarse grid: its original polynomial
+        // remains in the constraints, lowering and final validation.
+        double nonlinear_part = 0.0;
+        for (int k = 2; k < q.n; ++k) nonlinear_part += std::abs(q.c[k]);
+        const double tolerance = lowering_tolerances ? lowering_tolerances[j] : 1e-12;
+        straight = affine_span_joint(samples[span], samples[span + 1], j) || nonlinear_part <= tolerance;
     }
     SpanGrid grid;
     auto uniform = [&grid](size_t count) {
@@ -2106,7 +2130,8 @@ public:
 
     PreparedTimingPath(const std::vector<mk_path_sample>& samples, const double* max_velocity,
             const double* max_acceleration, uint32_t joint_count, const double* speed_caps,
-            uint32_t speed_cap_count, bool moving_boundary, bool reference, bool bound_intervals = false) {
+            uint32_t speed_cap_count, bool moving_boundary, bool reference,
+            const double* lowering_tolerances = nullptr, bool bound_intervals = false) {
         interval_acceleration = bound_intervals;
         PathProfilePhase stage_profile("native_geometry");
         const auto dof = static_cast<Eigen::Index>(joint_count + 1);
@@ -2171,7 +2196,8 @@ public:
         for (size_t span = 0; span + 1 < samples.size(); ++span) {
             span_first[span] = stage_span.size();
             const auto span_grid = nodes_for_span(samples, span, grid_velocity.data(), max_acceleration, joint_count,
-                speed_cap_count ? speed_caps[span] : 0.0, interpolation_margin * moving_boundary_margin, reference);
+                speed_cap_count ? speed_caps[span] : 0.0, interpolation_margin * moving_boundary_margin,
+                lowering_tolerances, reference);
             const double begin = samples[span].s, length = samples[span + 1].s - begin;
             for (const double node : span_grid.nodes) {
                 const double position = begin + length * node;
@@ -2318,9 +2344,10 @@ struct PathTimingSession {
     const PreparedTimingPath& prepare(bool moving) {
         if (!prepared || moving_boundary != moving) {
             retained.reset();
+            std::vector<double> tolerances(velocity.size(), lowering_tolerance);
             prepared = std::make_unique<PreparedTimingPath>(*samples, velocity.data(), acceleration.data(),
                 static_cast<uint32_t>(velocity.size()), caps.empty() ? nullptr : caps.data(),
-                static_cast<uint32_t>(caps.size()), moving, false);
+                static_cast<uint32_t>(caps.size()), moving, false, tolerances.data());
             moving_boundary = moving;
         }
         return *prepared;
@@ -2401,6 +2428,8 @@ mk_result lower_timed_profile(const PathProfileView& view, const PathProfileLimi
         NativeResultOwner<mk_trajectory_handle, mk_trajectory_destroy> trajectory_owner;
         auto& created = law_owner.value;
         bool accepted = false;
+        bool softened = false;
+        double softened_factor = std::numeric_limits<double>::infinity();
         for (int attempt = 0; attempt < 24; ++attempt) {
             PathProfilePhase stage_profile("law_registration");
             const auto result = mk_time_law_create(stages.data(),
@@ -2520,11 +2549,18 @@ mk_result lower_timed_profile(const PathProfileView& view, const PathProfileLimi
             // speed, so report infeasibility instead of returning a law with
             // a different boundary contract.
             if (start_speed > 0.0 || end_speed > 0.0) return MK_ERROR_GENERATION;
-            // Both boundaries are at rest here (checked above).
+            // Both boundaries are at rest here (checked above). A long law is first slowed only around its peak, which
+            // keeps the rest of it fast; but slowing a stretch makes its own accelerations at the stretch's ends, and
+            // where that does not lower the excess (the peak only moves on) the whole law is slowed instead, which scales
+            // every acceleration by the inverse square of the factor and so always converges.
+            const bool softening_helps = !softened || factor < softened_factor;
             if (nonlinear && stages.size() > 1000 &&
                 acceleration_check.status == MK_CHECK_FAILED && attempt < 20 &&
-                soften_stages(stages, samples, caps, acceleration_check.time_seconds, factor * 1.002))
+                softening_helps && soften_stages(stages, samples, caps, acceleration_check.time_seconds, factor * 1.002)) {
+                softened = true;
+                softened_factor = factor;
                 continue;
+            }
             if (!stretch_stages(stages, samples, caps, factor * 1.002)) return MK_ERROR_GENERATION;
         }
         if (!accepted) return MK_ERROR_GENERATION;
@@ -3719,8 +3755,11 @@ mk_result time_path(mk_path_handle path, const double *max_velocity,
     try {
         const bool moving_boundary = start_speed > 0.0 || end_speed > 0.0;
         std::unique_ptr<PreparedTimingPath> local_prepared;
-        if (!session) local_prepared = std::make_unique<PreparedTimingPath>(samples, max_velocity, max_acceleration,
-            joint_count, speed_caps, speed_cap_count, moving_boundary, reference);
+        if (!session) {
+            std::vector<double> tolerances(joint_count, lowering_tolerance);
+            local_prepared = std::make_unique<PreparedTimingPath>(samples, max_velocity, max_acceleration,
+                joint_count, speed_caps, speed_cap_count, moving_boundary, reference, tolerances.data());
+        }
         const auto& prepared = session ? session->prepare(moving_boundary) : *local_prepared;
         const auto& grid_values = prepared.grid_values;
         const auto& span_first = prepared.span_first;
@@ -4042,7 +4081,8 @@ mk_result MK_CALL mk_path_timing_stream_create(mk_path_handle path,
             start_speed,end_speed,stream->lowering_tolerances,stream->position_limits);
         if (!stream->affine) {
             stream->prepared = std::make_unique<PreparedTimingPath>(*stream->samples, velocity, acceleration,
-                joint_count, caps, cap_count, start_speed > 0 || end_speed > 0, false, true);
+                joint_count, caps, cap_count, start_speed > 0 || end_speed > 0, false,
+                nullptr, true);
             if (end_speed > 0 && stream->prepared->window_first.size() > capacity) return MK_ERROR_LIMIT;
             stream->queue = std::make_unique<motionkit::WindowTimingStream>(start_speed * start_speed,
                 capacity, MAX_PATH_SQUARED_SPEED);

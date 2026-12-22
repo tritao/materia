@@ -83,6 +83,24 @@ impl<const A: usize, const C: usize> VirtualBoard<A, C> {
         true
     }
     pub fn step_counts(&self) -> [i64; A] { self.steps }
+    /// Set the simulated physical power-up pose before time or outputs advance.
+    /// Positions are rounded to real step counters; this emits no motion or edge.
+    pub fn initialize_positions(&mut self, positions: &[f64]) -> bool {
+        if self.host_ns != 0 || !self.records.is_empty() || positions.len() != self.actuator_count {
+            return false;
+        }
+        let mut steps = self.steps;
+        let mut targets = self.targets;
+        for (i, &position) in positions.iter().enumerate() {
+            let count = position * self.steps_per_unit[i];
+            if !position.is_finite() || position.abs() > 1.0e12 || !count.is_finite() ||
+                count.abs() > 9_007_199_254_740_991.0 { return false; }
+            steps[i] = count.round() as i64;
+            targets[i] = steps[i] as f64 / self.steps_per_unit[i];
+        }
+        self.steps = steps; self.targets = targets;
+        true
+    }
     pub fn miss_next_steps(&mut self, actuator: usize, count: u32) -> bool {
         if actuator >= self.actuator_count { return false; }
         self.missed_steps[actuator] = count;

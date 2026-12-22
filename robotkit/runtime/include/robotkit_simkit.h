@@ -210,7 +210,9 @@ enum {
      * overlapping at rest): a collision description's allowed pairs, so the
      * simulation and clearance checks agree (collisionkit COLLISION.md CL3b).
      */
-    RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES = 2
+    RK_SIMULATION_ROBOT_EXPLICIT_EXCLUDES = 2,
+    /** The physics endpoint consumes analytic position references through each controller tick. */
+    RK_SIMULATION_ROBOT_INTERPOLATE_POSITION = 4
 };
 
 enum { RK_MAX_LINK_EXCLUDES = 4096 };

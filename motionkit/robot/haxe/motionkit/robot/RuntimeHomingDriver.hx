@@ -5,6 +5,8 @@ import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.robot.HomingDriver.HomingObservation;
+import motionkit.robot.HomingGroupDriver.HomingGroupTarget;
+import motionkit.trajectory.Trajectory;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
 import robotkit.core.StopMode;
@@ -13,7 +15,7 @@ import robotkit.runtime.RobotRuntime;
 import std.Int64;
 
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
-class RuntimeHomingDriver implements HomingDriver {
+class RuntimeHomingDriver implements HomingGroupDriver {
   static var nextTag:Int64 = Int64.ofInt(200000000);
   final robot:Robot;
   final runtime:RobotRuntime;
@@ -23,6 +25,7 @@ class RuntimeHomingDriver implements HomingDriver {
   final mappings:Map<Int, MotionAxis> = new Map();
   final afterLatch:Void->Void;
   final deviceStop:Null<Void->Bool>;
+  final trajectoryCheck:Null<Trajectory->Void>;
 
   /** afterLatch resets the caller-owned encoder and stepper-slip monitors. */
   public function new(robot:Robot,
@@ -31,13 +34,15 @@ class RuntimeHomingDriver implements HomingDriver {
       motionAxes:Array<MotionAxis>,
       afterLatch:Void->Void,
       ?deviceStop:Void->Bool,
-      ?derived:CouplingProjection) {
+      ?derived:CouplingProjection,
+      ?trajectoryCheck:Trajectory->Void) {
     if (robot == null || runtime == null || homes == null || homes.length == 0
       || motionAxes == null || afterLatch == null) throw "Homing driver requires runtime, axes and latch monitor reset";
     this.robot = robot;
     this.runtime = runtime;
     this.afterLatch = afterLatch;
     this.deviceStop = deviceStop;
+    this.trajectoryCheck = trajectoryCheck;
     var expanded:Array<MotionAxis> = [];
     var names = robot.description().joints;
     if (homes[0] == null) throw "Homing driver has a null home axis";
@@ -111,26 +116,46 @@ class RuntimeHomingDriver implements HomingDriver {
     return axis;
   }
 
-  function move(axis:HomingAxis, position:Float, velocity:Float, acceleration:Float):Void {
-    if (!Math.isFinite(position) || !Math.isFinite(velocity) || velocity <= 0 || !Math.isFinite(acceleration)
-      || acceleration <= 0) throw "Homing plan requires a finite target and positive motion limits";
+  function move(axis:HomingAxis, position:Float, velocity:Float, acceleration:Float):Void
+    moveGroup([{joint: axis.joint, position: position}], velocity, acceleration);
+
+  public function stopGroup(joints:Array<Int>, acceleration:Float):Void {
+    if (joints == null || joints.length == 0) throw "Homing stop needs its group";
+    for (joint in joints) requireAxis(joint);
+    stop(joints[0], acceleration);
+  }
+
+  public function moveGroup(targets:Array<HomingGroupTarget>, velocity:Float, acceleration:Float):Void {
+    if (targets == null || targets.length == 0 || !Math.isFinite(velocity) || velocity <= 0
+      || !Math.isFinite(acceleration) || acceleration <= 0)
+      throw "Homing group needs finite targets and positive motion limits";
+    var mapped:Array<AxisTarget> = [], seen = new Map<Int, Bool>();
+    var boundedVelocity = velocity, boundedAcceleration = acceleration, boundedJerk = Math.POSITIVE_INFINITY;
+    for (target in targets) {
+      if (target == null || !Math.isFinite(target.position)
+        || seen.exists(target.joint)) throw "Homing group targets must be finite and distinct";
+      var axis = requireAxis(target.joint), mapping = mappings.get(target.joint);
+      if (mapping == null) throw "Homing group has no physical axis mapping";
+      seen.set(target.joint, true);
+      mapped.push(new AxisTarget(axis.id, target.position - mapping.jointOffset(0)));
+      boundedVelocity = Math.min(boundedVelocity, mapping.maxVelocity);
+      var axisAcceleration = Math.min(mapping.maxAcceleration,
+        Math.min(acceleration, axis.dynamics.planAcceleration(boundedVelocity)));
+      boundedAcceleration = Math.min(boundedAcceleration, axisAcceleration);
+      boundedJerk = Math.min(boundedJerk,
+        Math.min(axis.dynamics.planJerk(boundedVelocity), axisAcceleration / axis.dynamics.timestep));
+    }
     var snapshot = robot.snapshot();
-    // Homing polls once per owner period. Keep acceleration ramps observable
-    // for two periods, including the slow latch pass, rather than producing
-    // sub-period segments that a serial device cannot qualify or stream.
-    var mapping = mappings.get(axis.joint);
-    if (mapping == null) throw "Homing drive lost its logical motion mapping";
-    var boundedVelocity = Math.min(velocity, mapping.maxVelocity);
-    var boundedAcceleration = Math.min(mapping.maxAcceleration,
-      Math.min(acceleration, axis.dynamics.planAcceleration(boundedVelocity)));
-    var boundedJerk = Math.min(axis.dynamics.planJerk(boundedVelocity), boundedAcceleration / axis.dynamics.timestep);
-    // Native plans anchor on held commanded coordinates, including measured following error.
+    // Common limits give equal-displacement members the same rest-to-rest law.
+    // The complete joint projection, including passive followers, stays intact.
     var trajectory = planner.plan(snapshot.setpointPositions.toArray(),
       {
-        targets: [new AxisTarget(axis.id, position - mapping.jointOffset(0))],
+        targets: mapped,
         options: new MotionOptions(boundedVelocity, boundedAcceleration, boundedJerk)
       }).trajectory;
     try {
+      var check = trajectoryCheck;
+      if (check != null) check(trajectory);
       var stream = new TrajectoryStream(robot);
       var segments = trajectory.segments();
       stream.begin(segments, trajectory.durationSeconds());
@@ -151,7 +176,7 @@ class RuntimeHomingDriver implements HomingDriver {
       robot.submit(RobotCommand.ExecutionPlan(plan));
     } catch (error:Dynamic) {
       trajectory.dispose();
-      throw 'Homing move ${axis.id} to $position failed: $error; session=${snapshot.sessionState} active=${snapshot.trajectoryActive} queue=${snapshot.trajectoryQueueDepth} observed=${snapshot.positions.toArray()} held=${snapshot.setpointPositions.toArray()}';
+      throw 'Homing group ${[for (target in targets) target.joint + ":" + target.position].join(",")} failed: $error; session=${snapshot.sessionState} active=${snapshot.trajectoryActive} queue=${snapshot.trajectoryQueueDepth} observed=${snapshot.positions.toArray()} held=${snapshot.setpointPositions.toArray()}';
     }
     trajectory.dispose();
   }

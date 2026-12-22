@@ -184,13 +184,21 @@ impl VirtualDevice {
         }
     }
 
+    pub fn configure_heater_outputs(&mut self, parameters: &[f64]) -> bool {
+        if self.core.is_some() { return false; }
+        match heaters::from_parameters_with_output(parameters, true) {
+            Some(heaters) => { self.heaters = heaters; true }
+            None => false,
+        }
+    }
+
     /// An experiment's hand on the plant: see `heaters::input`.
     pub fn set_peripheral_input(&mut self, kind: u32, input: u32, value: f64) -> bool {
         match kind {
             1 if input == 0 && (value == 0.0 || value == 1.0) => {
                 self.set_welder_grounded(value == 1.0)
             }
-            2 => self.heaters.set_input(input, value),
+            2 | 4 => self.heaters.set_input(input, value),
             3 => self.set_nutrunner_input(input, value),
             _ => false,
         }
@@ -210,7 +218,7 @@ impl VirtualDevice {
             let fan_ok = h.wiring.fan_channel.map_or(true, |f| f < begin.channel_count as usize && begin.channel_kind[f] == 2
                 && begin.safe_analog[f] == 0.0);
             target < begin.channel_count as usize && begin.channel_kind[target] == 2 && begin.safe_analog[target] == 0.0
-                && begin.channel_stop_policy[target] == 1 && fan_ok
+                && begin.channel_stop_policy[target] == u8::from(h.keeps_on_stop()) && fan_ok
                 && h.wiring.extruder.map_or(true, |e| e.actuator < begin.actuator_count as usize)
         })
     }
@@ -393,6 +401,11 @@ impl VirtualDevice {
                         },
                         link_loss_ticks.max(1),
                     );
+                    let mut initial = [0.0; ACTUATORS];
+                    let count = begin.actuator_count as usize;
+                    initial[..count].copy_from_slice(&self.board.position_targets()[..count]);
+                    if core.initialize_positions(initial).is_err() ||
+                        !generator.anchor_stopped_targets(&self.board, initial) { return false; }
                     core.initialize_clock(self.board.now_ticks());
                     if let Some(welder) = self.welder.as_mut() { welder.reset(); }
                     if let Some(nutrunner) = self.nutrunner.as_mut() { nutrunner.reset(); }
@@ -926,7 +939,7 @@ pub unsafe extern "C" fn rkd_virtual_create(
     .map_or(std::ptr::null_mut(), |v| Box::into_raw(Box::new(v)))
 }
 
-// Profile 1 is the board's welding simulator, 2 its heaters, 3 its nutrunner. Host transport treats its parameters as opaque data.
+// Profile 1 is the board's welding simulator, 2 its heaters, 3 its nutrunner, 4 heaters with explicit outputs. Host transport treats its parameters as opaque data.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_configure_peripheral(
     device: *mut VirtualDevice, kind: u32, parameters: *const f64, count: usize,
@@ -942,9 +955,10 @@ pub unsafe extern "C" fn rkd_virtual_configure_peripheral(
             start_channel:p[1] as usize,direction_channel:p[2] as usize,program_channel:p[3] as usize,
             vacuum_channel:p[4] as usize,maximum_age_ns:(p[5]*1_000_000_000.0) as u64}) as i32;
     }
-    if kind == 2 {
+    if kind == 2 || kind == 4 {
         let Some(device) = device.as_mut() else { return 0; };
-        return device.configure_heaters(std::slice::from_raw_parts(parameters, count)) as i32;
+        let p = std::slice::from_raw_parts(parameters, count);
+        return if kind == 2 { device.configure_heaters(p) } else { device.configure_heater_outputs(p) } as i32;
     }
     if kind != 1 || count != 7 { return 0; }
     let p = std::slice::from_raw_parts(parameters, count);
@@ -963,6 +977,18 @@ pub unsafe extern "C" fn rkd_virtual_set_peripheral_input(
 ) -> i32 {
     let Some(device) = device.as_mut() else { return 0; };
     device.set_peripheral_input(kind, input, value) as i32
+}
+
+/// Install the simulated physical pose before opening the deployment session.
+#[no_mangle]
+pub unsafe extern "C" fn rkd_virtual_initialize_positions(
+    device: *mut VirtualDevice, positions: *const f64, count: usize,
+) -> i32 {
+    let Some(device) = device.as_mut() else { return 0; };
+    if positions.is_null() || count != device.count || device.core.is_some() || device.session != 0 || device.host_ns != 0 {
+        return 0;
+    }
+    device.board.initialize_positions(std::slice::from_raw_parts(positions, count)) as i32
 }
 
 /// Install physical switch geometry before opening the deployment session.
@@ -1836,14 +1862,28 @@ mod tests {
     /// A device holding 210 C on the hotend and 60 C on the bed for `seconds`, with the part fan at `fan`.
     // Boxed: a device is large, and a test thread's stack (2 MiB) does not hold it beside a stop's frames in a debug build.
     fn heating_device(keep_targets: bool, fan: f32, seconds: u64) -> Option<Box<VirtualDevice>> {
+        heating_device_output(keep_targets, fan, seconds, false)
+    }
+    fn heating_device_output(keep_targets: bool, fan: f32, seconds: u64, open_loop: bool) -> Option<Box<VirtualDevice>> {
         let mut d = Box::new(VirtualDevice::new(1_000_000, 40_000, 0, 0, 1, [1_000.0; ACTUATORS], [7; 16], 1).unwrap());
-        assert!(d.configure_heaters(&heater_parameters()));
+        if open_loop {
+            let legacy = heater_parameters();
+            let mut extended = vec![2.0];
+            for i in 0..2 {
+                extended.extend_from_slice(&legacy[1 + i * heaters::PARAMETERS_PER_HEATER..1 + (i + 1) * heaters::PARAMETERS_PER_HEATER]);
+                extended.extend_from_slice(if i == 0 { &[1.0, 420.0] } else { &[0.0, 0.0] });
+            }
+            assert_eq!(unsafe { rkd_virtual_configure_peripheral(&mut *d, 4, extended.as_ptr(), extended.len()) }, 1);
+        } else {
+            assert!(d.configure_heaters(&heater_parameters()));
+        }
         let mut begin = begin_for([7; 16]);
         begin.channel_count = 3; begin.channel_kind[0] = 2; begin.channel_kind[1] = 2; begin.channel_kind[2] = 2;
         for (i, name) in [b"heater.hotend.target".as_slice(), b"fan.part".as_slice(), b"heater.bed.target".as_slice()].iter().enumerate() {
             begin.channel_id[i * 48..i * 48 + name.len()].copy_from_slice(name);
         }
         if keep_targets { begin.channel_stop_policy[0] = 1; begin.channel_stop_policy[2] = 1; }
+        if open_loop { begin.channel_stop_policy[2] = 1; }
         begin.link_loss_timeout_ns = 1_000_000_000_000;
         if ack_to(&mut d, &begin).0.status != 1 { return None; }
         let duration_ticks = seconds * 1_000_000;
@@ -1976,5 +2016,26 @@ mod tests {
         assert!(d.advance(30_000_000_000));
         assert_eq!(d.heater_values(0).unwrap()[4], robotkit_device_protocol::heater::fault::NOT_HEATING as f32);
         assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::ProcessFault));
+    }
+
+    #[test]
+    fn open_loop_is_not_held_by_a_pause_and_has_no_wire_faults() {
+        assert!(heating_device_output(true, 0.0, 30, true).is_none(), "wire heat must drop on stop");
+        for kind in [11u8, 12u8] {
+            let mut d = heating_device_output(false, 0.0, 30, true).unwrap();
+            assert!(d.advance(1_000_000_000));
+            assert_eq!(d.heater_values(0).unwrap()[2], 0.5);
+            // Even an absent element and an open sensor cannot fault a
+            // sensorless output or stop motion. Wire continuity is plant truth.
+            assert!(d.set_peripheral_input(4, heaters::input::ELEMENT, 0.0));
+            assert!(d.set_peripheral_input(4, heaters::input::SENSOR_OPEN, 1.0));
+            assert!(d.advance(2_000_000_000));
+            assert_eq!(d.heater_values(0).unwrap()[4], 0.0);
+            assert_eq!(d.core.as_ref().unwrap().stop_reason(), None);
+            assert!(send::<SessionBegin6>(&mut d, kind, &[]));
+            assert!(d.advance(3_000_000_000));
+            assert_eq!(d.board.analog(0), Some(0.0));
+            assert_eq!(d.heater_values(0).unwrap()[2], 0.0);
+        }
     }
 }

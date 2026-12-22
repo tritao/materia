@@ -197,3 +197,26 @@ fn a_target_off_switches_the_output_off_and_a_bad_command_faults() {
     assert!(Heater::new(HeaterConfig { max_duty: 1.5, ..c }).is_none());
     assert!(Heater::new(HeaterConfig { min_extrude_c: 300.0, ..c }).is_none());
 }
+
+#[test]
+fn open_loop_is_sensorless_and_does_not_watch_temperature() {
+    use robotkit_device_protocol::heater::HeaterOutput;
+    struct Output(f32);
+    impl HeaterIo for Output {
+        fn set_duty(&mut self, value: f32) { self.0 = value; }
+        fn adc_volts(&self) -> f32 { panic!("open loop must never read an ADC"); }
+    }
+    let mut io = Output(0.0);
+    let mut c = hotend_config(); c.kp = f32::NAN; c.r0_ohm = 0.0;
+    let mut h = Heater::with_output(c, HeaterOutput::OpenLoop { full_scale: 70.0 }).unwrap();
+    for _ in 0..1000 { h.tick(&mut io, 1.0, 35.0, true); }
+    assert_eq!(io.0, 0.5);
+    assert_eq!(h.fault(), 0);
+    assert_eq!(h.values()[AT_TARGET], 0.0); // No fabricated temperature feedback.
+    h.tick(&mut io, 0.1, 0.0, false); assert_eq!(io.0, 0.0);
+    h.tick(&mut io, 0.1, 71.0, false); assert_eq!(io.0, 0.0);
+    assert_eq!(h.fault(), fault::INVALID);
+    h.reset(&mut io); h.tick(&mut io, 0.1, 35.0, false); h.safe(&mut io);
+    assert_eq!(io.0, 0.0);
+    assert!(Heater::with_output(c, HeaterOutput::OpenLoop { full_scale: 0.0 }).is_none());
+}

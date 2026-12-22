@@ -51,7 +51,7 @@ class RobotRuntime {
   var cachedNativeSensorCount:Int = 0;
   final sensorPollMutex = new Mutex();
   var sensorPoller:Null<RobotSnapshot->Void> = null;
-  final limitJoints:Map<String, Int> = new Map();
+  final limits:LimitInputs;
 
   /**
    * Native output buffers reused across calls. `rk_robot_snapshot` is 17 KB and `rk_event_record_batch` 10 KB
@@ -79,13 +79,12 @@ class RobotRuntime {
       coupling.offset)];
     externalSensorLayout = blueprint.externalSensorLayout();
     references = new JointReferenceState(blueprint);
-    for (contact in blueprint.switches) if (contact.role == "limit") {
+    limits = new LimitInputs(blueprint.switches, id -> {
       var index = -1;
       for (joint in 0...blueprint.jointCount) if (blueprint.identity != null
-        && blueprint.identity.jointId(joint) == contact.joint) index = joint;
-      if (index < 0) throw 'Limit switch "${contact.id}" monitors an unknown joint';
-      limitJoints.set(contact.id, index);
-    }
+        && blueprint.identity.jointId(joint) == id) index = joint;
+      index;
+    });
     // Configure before any worker or shared simulation tick can admit motion.
     for (joint in 0...blueprint.jointCount) if (references.requiresHome(joint)) check(endpoint.requireReference(joint,
       true),
@@ -502,7 +501,12 @@ class RobotRuntime {
       var joint = candidate.homeJoint(switchId);
       var ready:Array<Int> = candidate.isReferenced(joint) ? [joint] : [];
       check(endpoint.calibrateHome(candidate.coordinateOffsets(), ready), "runtime.latchHome");
+      // Publish the new reference and its shared-switch pull-off allowance
+      // together with respect to concurrent switch-frame aggregation.
+      externalMutex.acquire();
+      limits.allowHomeRelease(switchId);
       references = candidate;
+      externalMutex.release();
     } catch (error:Dynamic) {
       referenceMutex.release();
       throw error;
@@ -886,13 +890,12 @@ class RobotRuntime {
     }
     externalFrames.set(sensorId, frame);
     externalVersion++;
-    var limitJoint = limitJoints.get(sensorId);
+    var limitJoint = limits.joint(sensorId);
     if (limitJoint != null) {
-      var active = false;
-      for (id in limitJoints.keys()) if (limitJoints.get(id) == limitJoint) {
+      var active = limits.active(limitJoint, id -> {
         var signal = externalFrames.get(id);
-        if (signal != null && signal.values.get(0) == 1.0) active = true;
-      }
+        signal != null && signal.values.get(0) == 1.0;
+      }, joint -> references.isReferenced(joint));
       // Serialize frame changes and native aggregation so concurrent publishers
       // cannot release one input over another's active update.
       try check(endpoint.limitInput(limitJoint, active), "runtime.limitInput") catch (error:Dynamic) {

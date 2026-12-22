@@ -2,9 +2,11 @@ package motionkit.robot;
 
 import TrajectoryCore;
 import motionkit.kinematics.KinematicsSolver;
+import motionkit.kinematics.RuledKinematics;
 import motionkit.path.GeometricPath;
 import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
+import motionkit.path.RuledPathPrimitive;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.StreamingPathTimingBackend;
@@ -389,6 +391,22 @@ class PlanCertification {
         ? distanceToGeometry(actual,
         path.authoredGeometry) : PoseMath.distance(actual,
         desired.pose);
+      var primitiveIndex = path.indexAfter(distance), primitive = path.primitives[primitiveIndex];
+      if ((primitive is RuledPathPrimitive)) {
+        if (!(context.solver is RuledKinematics)) throw "Wire certification needs both physical station points";
+        var wire:RuledPathPrimitive = cast primitive, kinematics:RuledKinematics = cast context.solver;
+        var problem = kinematics.ruledProblem(positions);
+        if (problem != null) throw 'Motion program op $index wire state at $time seconds: $problem';
+        var local = Math.max(0.0, Math.min(primitive.length(), distance - path.startOf(primitiveIndex)));
+        var wanted = PathSampler.stationValues(wire.stationCoordinatesAt(local));
+        var stations = PathSampler.stationValues(kinematics.stationPoints(positions));
+        for (offset in [0, 3]) {
+          var squared = 0.0;
+          for (axis in offset...offset + 3) squared += (stations[axis] - wanted[axis])
+            * (stations[axis] - wanted[axis]);
+          error = Math.max(error, Math.sqrt(squared));
+        }
+      }
       var allowed = spread + (authoredPolyline
         != null ? blendTolerance : path.authoredGeometry != null ? path.blendTolerance : desired.positionTolerance);
       var angle = ToolFreedom.orientationError(actual, desired.pose, path.orientationPolicyAt(distance));

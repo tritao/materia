@@ -473,6 +473,16 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             s.as_ref().unwrap().end_ticks() <= self.committed_until).count()
     }
     pub fn note_host_frame(&mut self, now_ticks: u64) { self.last_frame_tick = now_ticks; }
+    /// Adopt the board's stationary physical pose before starting its clock.
+    pub fn initialize_positions(&mut self, positions: [f64; A]) -> Result<(), QueueError> {
+        if self.last_device_tick != 0 || self.last_frame_tick != 0 || self.revision != 0 || self.len != 0 ||
+            self.stopping.is_some() || positions.iter().enumerate().any(|(i, p)|
+                !p.is_finite() || *p < self.lower[i] || *p > self.upper[i]) {
+            return Err(QueueError::BadExpectedState);
+        }
+        self.position = positions;
+        Ok(())
+    }
     pub fn initialize_clock(&mut self, now_ticks: u64) {
         self.last_device_tick = now_ticks;
         self.last_frame_tick = now_ticks;
