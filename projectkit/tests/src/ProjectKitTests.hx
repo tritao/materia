@@ -530,6 +530,15 @@ class ProjectKitTests {
     var point = AssemblyFrames.transformPoint(placed, 1, 0, 0);
     near(point.x, 2, "composed x");
     near(point.y, 4, "composed y");
+    var rotatedVec = AssemblyFrames.transformVector(AssemblyFrames.compose(AssemblyFrames.translation(1e9, -2e9, 3e9),
+      turn), 1, 2, 3);
+    near(rotatedVec.x, -2, "transformVector x independent of large translation");
+    near(rotatedVec.y, 1, "transformVector y independent of large translation");
+    near(rotatedVec.z, 3, "transformVector z independent of large translation");
+    var childComposed = AssemblyFrames.compose(placed, AssemblyFrames.translation(1, -2, 3));
+    near(childComposed.x, 4, "inlined compose x");
+    near(childComposed.y, 4, "inlined compose y");
+    near(childComposed.z, 7, "inlined compose z");
     var identity = AssemblyFrames.compose(placed, AssemblyFrames.inverse(placed));
     near(identity.x, 0, "inverse x");
     near(identity.y, 0, "inverse y");

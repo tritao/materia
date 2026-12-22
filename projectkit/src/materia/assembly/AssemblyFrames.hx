@@ -158,11 +158,14 @@ class AssemblyFrames {
   }
 
   public static function compose(parent:AssemblyFrame, child:AssemblyFrame):AssemblyFrame {
-    var point = transformPoint(parent, child.x, child.y, child.z);
+    var x = child.x, y = child.y, z = child.z;
+    var tx = 2 * (parent.qy * z - parent.qz * y);
+    var ty = 2 * (parent.qz * x - parent.qx * z);
+    var tz = 2 * (parent.qx * y - parent.qy * x);
     return {
-      x: point.x,
-      y: point.y,
-      z: point.z,
+      x: x + parent.qw * tx + parent.qy * tz - parent.qz * ty + parent.x,
+      y: y + parent.qw * ty + parent.qz * tx - parent.qx * tz + parent.y,
+      z: z + parent.qw * tz + parent.qx * ty - parent.qy * tx + parent.z,
       qx: parent.qw * child.qx + parent.qx * child.qw + parent.qy * child.qz - parent.qz * child.qy,
       qy: parent.qw * child.qy - parent.qx * child.qz + parent.qy * child.qw + parent.qz * child.qx,
       qz: parent.qw * child.qz + parent.qx * child.qy - parent.qy * child.qx + parent.qz * child.qw,
@@ -247,8 +250,14 @@ class AssemblyFrames {
 
   public static function transformVector(frame:AssemblyFrame,
       x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
-    var transformed = transformPoint(frame, x, y, z);
-    return {x: transformed.x - frame.x, y: transformed.y - frame.y, z: transformed.z - frame.z};
+    var tx = 2 * (frame.qy * z - frame.qz * y);
+    var ty = 2 * (frame.qz * x - frame.qx * z);
+    var tz = 2 * (frame.qx * y - frame.qy * x);
+    return {
+      x: x + frame.qw * tx + frame.qy * tz - frame.qz * ty,
+      y: y + frame.qw * ty + frame.qz * tx - frame.qx * tz,
+      z: z + frame.qw * tz + frame.qx * ty - frame.qy * tx
+    };
   }
 
   /** Convert a wire `AssemblyFrame` to a `spatialkit.Transform3`, scaling translation by `metresPerUnit`. */
