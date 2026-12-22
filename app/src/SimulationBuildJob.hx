@@ -55,7 +55,7 @@ class SimulationBuildJob {
     #if wasm
     prepare();
     #else
-    Thread.spawn("SimulationBuildJob", prepare);
+    Thread.spawn("SimulationBuildJob", nativekit.sim.SimulationAcceptance.bindCurrentScope(prepare));
     #end
   }
 

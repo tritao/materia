@@ -30,7 +30,11 @@ class ServoGravityFeedforward implements SessionMember {
   var sinceUpdate = 1e300;
   var lastTime = -1.0;
 
-  /** Null when the robot has no servo-driven joint or moves on a floating base (its gravity frame is not fixed). */
+  /**
+   * Null when the robot has no servo-driven joint needing host-side gravity feedforward or moves on a floating base
+   * (its gravity frame is not fixed). Joints with native substep `servoGravityCompensation > 0` are excluded so
+   * `sim_mujoco` gravity compensation is never doubled.
+   */
   public static function of(simulation:Simulation, robotIndex:Int, runtime:RobotRuntime, model:RobotModel,
       blueprint:RobotRuntimeBlueprint):Null<ServoGravityFeedforward> {
     var identity:Null<RobotRuntimeIdentity> = blueprint.identity;
@@ -40,7 +44,9 @@ class ServoGravityFeedforward implements SessionMember {
       && actuator.drive.servo() != null) switch actuator.transmission {
       case SimpleTransmission(id, _, _):
         var index = identity.jointIndex(id);
-        if (index >= 0 && blueprint.joints[index].servoStiffness > 0 && driven.indexOf(index) < 0) driven.push(index);
+        if (index >= 0 && blueprint.joints[index].servoStiffness > 0
+          && !(blueprint.joints[index].servoGravityCompensation > 0)
+          && driven.indexOf(index) < 0) driven.push(index);
       case _:
     }
     return driven.length == 0 ? null : new ServoGravityFeedforward(simulation, robotIndex, runtime, model, blueprint,

@@ -805,6 +805,34 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   final storage:FileDockWorkspacePersistence;
   @:allow(tests.HeadlessEditorProfile) final workspaceSaves:WorkspaceSaveWorker;
+  public var previewFidelity:nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Kinematic;
+  public var kinematicPreview(default, null):Null<ProjectKinematicPreview> = null;
+
+  function geometryPlaying():Bool {
+    var preview = kinematicPreview;
+    return preview != null && preview.cursor.playing;
+  }
+
+  public function closeGeometryPreview():Void {
+    var old = kinematicPreview;
+    kinematicPreview = null;
+    if (old != null) {
+      old.dispose();
+      if (sceneCollision != null) {
+        sceneCollision.dispose();
+        sceneCollision = null;
+      }
+    }
+  }
+
+  public function openGeometryPreview():Void {
+    if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
+    var candidate = new ProjectKinematicPreview(session, scene, simulation.timestep);
+    closeGeometryPreview();
+    kinematicPreview = candidate;
+    enterSimulationMode();
+  }
+
   public final session:ProjectDocumentSession;
   /** The link to a real printer, and whether the project's printer model follows it. */
   public final printerLink:PrinterLink;
@@ -967,7 +995,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:unobservable var idleFramePresentation:Null<ApplicationPresentationSnapshot> = null;
 
   @:allow(app.editor.InspectionCameraPanel) function currentFramePresentation():Null<ApplicationPresentationSnapshot>
-    return simulation.isActive() ? activeFramePresentation : idleFramePresentation;
+    return simulation.isActive() || kinematicPreview != null ? activeFramePresentation : idleFramePresentation;
   @:unobservable var syncedPerspectiveViewport:Null<EditorPerspectiveViewport> = null;
   @:unobservable var syncedPerspectiveFrame:Null<ApplicationPresentationSnapshot> = null;
   @:unobservable var syncedPerspectiveActive:Bool = false;
@@ -1179,7 +1207,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     else machineControlPanel.cancelGesture();
     if (workspace.isOpen("mission")) missionPanel.update(missionController);
     if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
-    if (simulation.isActive()) activeFramePresentation = simulation.capturePresentationSnapshot();
+    var preview = kinematicPreview;
+    if (preview != null) activeFramePresentation = new ApplicationPresentationSnapshot(null,
+      [],
+      preview.poses(),
+      nativekit.sim.SimulationFidelity.Kinematic,
+      0,
+      null,
+      preview.cursor.time,
+      preview.cursor.revision);
+    else if (simulation.isActive()) activeFramePresentation = simulation.capturePresentationSnapshot();
     else idleFramePresentation = simulation.capturePresentationSnapshot();
     var cameraVisible = workspace.isOpen("inspection-camera") || inspectionCamera.overlay;
     if (cameraVisible) inspectionCamera.update(this);
@@ -1187,7 +1224,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (viewport != null) {
       configurePresentationViewport();
       viewport.setPlacementOptions(gridSnapEnabled, gridSpacing, gridVisible);
-      var frame = currentFramePresentation(), active = simulation.isActive();
+      var frame = currentFramePresentation(), active = simulation.isActive() || kinematicPreview != null;
       if (syncedPerspectiveViewport != viewport || syncedPerspectiveFrame != frame
         || syncedPerspectiveActive != active) {
         viewport.setSimulationState(active,
@@ -1566,6 +1603,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         invalidateView();
       }
     }
+    var preview = kinematicPreview;
+    if (preview != null) {
+      if (preview.cursor.playing) preview.cursor.pump();
+      preview.present();
+      invalidateView();
+      if (preview.needsFrame() && hostContext != null) hostContext.requestFrame();
+    }
     if (simulationStop == null && simulation.isActive() && simulation.isRunning()) {
       simulation.pump();
       if (hostContext != null) hostContext.requestFrame();
@@ -1607,6 +1651,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public function prepareSimulation(?after:Void->Void):Void {
     machineControlPanel.commitGesture();
+    closeGeometryPreview();
     if (simulationBuild != null || simulationStop != null) return;
     #if !wasm
     if (simulation.supportsBackgroundBuild(scene, session)) {
@@ -1629,6 +1674,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   public function stopSimulation():Void {
+    if (kinematicPreview != null) {
+      closeGeometryPreview();
+      leaveSimulationMode();
+      invalidateView();
+      return;
+    }
     if (simulationStop != null || simulationBuild != null || !simulation.isActive()) return;
     simulationStop = new SimulationStopJob(simulation);
 
@@ -1804,7 +1855,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     documents.requestOpenPath(path);
   }
 
-  @:allow(app.editor.SimulationCommands) @:allow(app.editor.PrinterCommands) @:allow(app.editor
+  @:allow(app.editor.FidelityPanel) @:allow(app.editor.SimulationCommands) @:allow(app.editor
+    .PrinterCommands) @:allow(app.editor
     .HobberScenePanel) @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor
     .InspectionCameraPanel) @:allow(app.editor
     .MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function invalidateView():Void {
@@ -1814,6 +1866,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function context():UiContext return ui;
 
   public function dispose():Void {
+    closeGeometryPreview();
     if (settingsPanel != null) settingsPanel.dispose();
     if (simulationStop != null) {
       try simulationStop.close() catch (error:Dynamic) log("Simulation stop failed while closing: "
@@ -2139,7 +2192,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ],
         style);
     }
-    var running = simulation.isRunning();
+    var running = simulation.isRunning() || geometryPlaying();
     // Labels appear when the bar has room; every button always explains itself on hover.
     var items:Array<Keyed> = [new Keyed("play-pause",
       running ? transportButton("sim.pause",
@@ -2153,6 +2206,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       "Play (F5): run the simulation",
       true,
       compact))];
+    items.push(new Keyed("preview",
+      transportButton("sim.preview",
+      "Preview",
+      IconName.Play,
+      "Preview at the fidelity selected in Sensors; Kinematic is geometry only",
+      false,
+      compact)));
     items.push(new Keyed("step",
       transportButton("sim.step",
       "Step",
@@ -2215,9 +2275,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function simulationStateLabel():String {
+    if (kinematicPreview != null) return "Kinematic · geometry only";
     var mission = processkit.session.MissionSessionProvider.player(simulation);
     var text = mission != null && (mission.failure != null || simulation.isRunning())
       ? mission.statusLabel() : simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
+    if (simulation.isActive()) text += " · " + simulation.fidelityLabel();
     return simulation.isActive() && simulation.pending(sensors, scene) ? text + " · rebuild pending" : text;
   }
 
@@ -2310,6 +2372,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function statusRuntimeLabel():String {
+    var preview = kinematicPreview;
+    if (preview != null) return "Kinematic · " + preview.cursor.status();
     var mode = simulation.isRunning() ? "Running" : simulation.isActive() ? "Paused" : "Design";
     if (simulation.isActive() && simulation.pending(sensors, scene)) mode += " · Rebuild pending";
     var worldLabel = switch (world.status()) {
@@ -2322,7 +2386,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       case RobotStatus.Fault:
         "World Fault";
     };
-    return mode + (viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") + " · " + worldLabel;
+    return mode + " · " + simulation.fidelityLabel()
+      + (viewportWidth >= 700.0 ? " · " + simulation.userBackendName() : "") + " · " + worldLabel;
   }
 
   function toolbarAction(commandId:String, label:String, icon:IconName, compact:Bool,
@@ -2816,7 +2881,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (collision
       == null) sceneCollision = collision = new SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
     var pairs:Array<SceneCollision.SceneCollisionPair>;
-    var frame = simulation.isActive() ? activeFramePresentation : null;
+    var frame = simulation.isActive() || kinematicPreview != null ? activeFramePresentation : null;
     try pairs = frame == null ? collision.query(scene, session,
       collisionNearMillimetres / 1000.0) : collision.query(scene,
       session,
@@ -3124,6 +3189,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.MachineControlPanel) @:allow(app.editor.AssemblyCommands) @:allow(app.editor
     .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
     startFailure = null;
+    closeGeometryPreview();
     if (preferences != null && session.path != null && session.path != lastRecordedPath) {
       lastRecordedPath = session.path;
       preferences.addRecent(session.path);
@@ -3201,7 +3267,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
     .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return session.scriptOwnership
     == null && !documents.blocked()
-    && !simulation.isActive() && (perspectiveViewport == null || !perspectiveViewport.dragging());
+    && !simulation.isActive() && kinematicPreview == null
+    && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   function commitActiveDrag():Void {
     var changed = machineControlPanel.dragging();
@@ -3367,6 +3434,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function switchMode(next:EditorMode):Void {
     if (next == mode) return;
     machineControlPanel.cancelGesture();
+    if (next != EditorMode.Simulate) closeGeometryPreview();
     modeSnapshots.set(mode.id, layoutSnapshot());
     mode = next;
     // The mode's default layout backs "Reset workspace" while it is active.
@@ -3443,6 +3511,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.ExampleCatalog) @:allow(app.editor.AssemblyCommands) @:allow(app.editor
+    .FidelityPanel) @:allow(app.editor
     .PrinterCommands) @:allow(app.editor.SceneViewCommands) @:allow(app.editor.SheetWorkflowPanel) @:allow(app.editor
     .SimulationCommands) function log(message:String):Void {
     if (logLines == null) return;

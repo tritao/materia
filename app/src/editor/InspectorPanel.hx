@@ -107,7 +107,7 @@ import spatialkit.Radians;
       null,
       inspectorState,
       "Selected object inspector",
-      enabled: ownership == null && !simulation.isActive()
+      enabled: ownership == null && !simulation.isActive() && app.kinematicPreview == null
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
       labelWidth: widthClass == 0 ? 56.0 : widthClass == 1 ? 76.0 : 108.0,
       scrollable: false);

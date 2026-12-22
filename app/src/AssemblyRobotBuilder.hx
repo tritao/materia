@@ -109,26 +109,47 @@ class AssemblyRobotBuilder {
     }
   }
 
-  public static function add(candidate:Simulation,
-      scene:EditorScene,
+  /** Canonical connector-to-link frame construction, shared by simulation and
+   * model-only kinematic checks. It constructs no runtime or physics world. */
+  public static function mountModelFrame(converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+      assembly:AssemblyDefinition,
+      scale:Float,
+      name:String,
+      at:SceneArtifactPlace):robotkit.model.Frame {
+    var carrier = converted.partLinks.get(at.occurrence);
+    if (carrier == null) throw '"$name" is not mounted on a part of the robot';
+    var connector = AssemblyRobot.connectorFrame(assembly, at);
+    var placed = AssemblyFrames.compose(carrier.offset,
+      {
+        x: connector.x * scale,
+        y: connector.y * scale,
+        z: connector.z * scale,
+        qx: connector.qx,
+        qy: connector.qy,
+        qz: connector.qz,
+        qw: connector.qw
+      });
+    var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
+    frame.position = [placed.x, placed.y, placed.z];
+    frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
+    return frame;
+  }
+
+  /** Canonical data conversion shared by physical execution and geometry preview. */
+  public static function modelData(scene:EditorScene,
       session:ProjectDocumentSession,
       assembly:AssemblyDefinition,
-      supportsClosures:Bool,
-      revision:Int,
-      robotIndex:Int,
-      ?channels:Array<ProcessChannelDeclaration>,
-      virtualWelder:Bool = false,
       ?control:SceneArtifactCellController,
-      ?restContactGroup:Int64,
-      virtualNutrunner:Bool = false,
       ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
-      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):AssemblyRobot {
+      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):{
+        converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
+        warnings:Array<String>,
+        unowned:Map<String, Bool>,
+        sceneParts:Map<String, SceneObjectData>,
+        ownedJoints:Null<Array<String>>
+      } {
     var ownerProgram = programOf(session, control);
-    var program = floating == null ? ownerProgram : null;
-    var localToolsOnly = control != null || floating != null
-      || (ownerProgram != null && ownerProgram.toolChanger != null);
     var warnings:Array<String> = [];
-    var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
@@ -177,6 +198,39 @@ class AssemblyRobotBuilder {
       ownedJoints,
       control == null || ownedJoints == null ? null : control.sensors,
       floating != null);
+    return {
+      converted: converted,
+      warnings: warnings,
+      unowned: unowned,
+      sceneParts: sceneParts,
+      ownedJoints: ownedJoints
+    };
+  }
+
+  public static function add(candidate:Simulation,
+      scene:EditorScene,
+      session:ProjectDocumentSession,
+      assembly:AssemblyDefinition,
+      supportsClosures:Bool,
+      revision:Int,
+      robotIndex:Int,
+      ?channels:Array<ProcessChannelDeclaration>,
+      virtualWelder:Bool = false,
+      ?control:SceneArtifactCellController,
+      ?restContactGroup:Int64,
+      virtualNutrunner:Bool = false,
+      ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):AssemblyRobot {
+    var ownerProgram = programOf(session, control);
+    var program = floating == null ? ownerProgram : null;
+    var localToolsOnly = control != null || floating != null
+      || (ownerProgram != null && ownerProgram.toolChanger != null);
+    var data = modelData(scene, session, assembly, control, floating, savedState);
+    var converted = data.converted, warnings = data.warnings, unowned = data.unowned;
+    var sceneParts = data.sceneParts, ownedJoints = data.ownedJoints;
+    var physical = session.projectPhysical;
+    if (physical == null) throw "Assembly physical properties are unavailable";
+    var parts:Array<AssemblyPart> = [];
     // Link collision geometry is installed with generated-part hulls in the
     // collision phase; the runtime's generic 10 cm robot box is not a part shape.
     converted.model.collisionApproximation = CollisionApproximation.None;
@@ -306,25 +360,8 @@ class AssemblyRobotBuilder {
     }
     // A frame on a link at a connector of the part riding it, in the link's frame and metres.
     final scale = physical.metresPerUnit;
-    function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame {
-      var carrier = converted.partLinks.get(at.occurrence);
-      if (carrier == null) throw '"$name" is not mounted on a part of the robot';
-      var connector = AssemblyRobot.connectorFrame(assembly, at);
-      var placed = AssemblyFrames.compose(carrier.offset,
-        {
-          x: connector.x * scale,
-          y: connector.y * scale,
-          z: connector.z * scale,
-          qx: connector.qx,
-          qy: connector.qy,
-          qz: connector.qz,
-          qw: connector.qw
-        });
-      var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
-      frame.position = [placed.x, placed.y, placed.z];
-      frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
-      return frame;
-    }
+    function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame
+      return mountModelFrame(converted, assembly, scale, name, at);
     // Each tool's contact is a frame of the robot, where its arm's programs put the tool.
     var toolFrames = new Map<String, robotkit.model.Frame>();
     for (tool in session.robotTools) if (!localToolsOnly

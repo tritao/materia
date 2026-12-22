@@ -58,7 +58,9 @@ class TelemetryPanel {
     var physics = new Keyed("physics-revision", new LiveText("physics", () -> {
       var snapshot = frame();
       return snapshot == null ? "Physics snapshot unavailable"
-        : "Physics step " + snapshot.revision + " · time " + '${snapshot.simulationTime}' + " s";
+        : nativekit.sim.SimulationCheck.label(snapshot.fidelity)
+        + (snapshot.fidelity == nativekit.sim.SimulationFidelity.Kinematic ? " geometry sample " : " step ")
+        + snapshot.revision + " · time " + '${snapshot.simulationTime}' + " s";
     }));
     var workers = new Keyed("workers", new TrackedScope("worker-structure", () -> {
       var groups:Array<Keyed> = [];

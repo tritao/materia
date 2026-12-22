@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
@@ -10,13 +11,16 @@ import haxeon.ui.core.UiKey;
 @:access(app.Main.ReferenceEditorApp) class SimulationCommands {
   public static function install(app:ReferenceEditorApp):Void {
     var simulation = app.simulation;
-    function available():Bool return !app.documents.blocked();
+    function available():Bool return !app.documents.blocked() && app.simulationBuild == null
+      && app.simulationStop == null;
     // Applies the pending configuration, or builds the first one, before a transport action.
     function ensureBuilt(after:Void->Void):Void {
       if (simulation.isActive() && !simulation.pending(app.sensors, app.scene)) after();
       else app.prepareSimulation(after);
     }
     function play():Void {
+      app.closeGeometryPreview();
+      simulation.setFidelity(nativekit.sim.SimulationFidelity.Physical);
       ensureBuilt(() -> try {
         simulation.start();
         app.log("Simulation running");
@@ -26,6 +30,11 @@ import haxeon.ui.core.UiKey;
       });
     }
     function pause():Void {
+      var preview = app.kinematicPreview;
+      if (preview != null) {
+        preview.cursor.pause();
+        return;
+      }
       simulation.stop();
       app.log("Simulation paused");
     }
@@ -34,6 +43,31 @@ import haxeon.ui.core.UiKey;
 
       app.invalidateView();
     };
+    app.commands.register(new Command("sim.preview",
+      "Simulation: Preview selected fidelity",
+      transport(() -> {
+        try {
+          if (app.previewFidelity == nativekit.sim.SimulationFidelity.Kinematic) {
+            var preview = app.kinematicPreview;
+            if (preview == null) app.openGeometryPreview();
+            else preview.cursor.resume();
+            app.log("Kinematic geometry preview; no forces, devices or contact observations");
+          } else {
+            app.closeGeometryPreview();
+            if (simulation.backend != ApplicationSimulation.MUJOCO)
+              throw "Ideal/Physical preview requires MuJoCo; Test remains diagnostic";
+            simulation.setFidelity(app.previewFidelity);
+            ensureBuilt(() -> {
+              simulation.start();
+              app.enterSimulationMode();
+            });
+          }
+        } catch (error:Dynamic) app.log("Preview rejected: " + '$error');
+      }),
+        null,
+        () -> available() && !simulation.isRunning()
+        && (!simulation.isActive() || (app.previewFidelity != nativekit.sim.SimulationFidelity.Kinematic
+        && simulation.appliedFidelity == app.previewFidelity))));
     app.commands.register(new Command("sim.play",
       "Simulation: Play",
       transport(play),
@@ -43,14 +77,19 @@ import haxeon.ui.core.UiKey;
       "Simulation: Pause",
       transport(pause),
       null,
-      () -> available() && simulation.isRunning()));
+      () -> available() && (simulation.isRunning() || app.geometryPlaying())));
     app.commands.register(new Command("sim.toggle",
       "Simulation: Play / Pause",
-      transport(() -> if (simulation.isRunning()) pause() else play()),
+      transport(() -> if (simulation.isRunning() || app.geometryPlaying()) pause() else play()),
       new Shortcut(UiKey.F5),
       available,
       () -> simulation.isRunning()));
     app.commands.register(new Command("sim.step", "Simulation: Step", transport(() -> {
+      var preview = app.kinematicPreview;
+      if (preview != null) {
+        preview.cursor.seek(preview.cursor.time + 0.02);
+        return;
+      }
       ensureBuilt(() -> try {
         simulation.step();
         app.enterSimulationMode();
@@ -59,8 +98,14 @@ import haxeon.ui.core.UiKey;
       });
     }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {
+      var preview = app.kinematicPreview;
+      if (preview != null) {
+        preview.cursor.seek(0.0);
+        return;
+      }
       app.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");
-    }), new Shortcut(UiKey.F5, UiModifier.Shift), () -> available() && simulation.isActive()));
+    }), new Shortcut(UiKey.F5, UiModifier.Shift), () -> available()
+      && (simulation.isActive() || app.kinematicPreview != null)));
     app.commands.register(new Command("sim.emergency-stop",
       "Simulation: Emergency Stop",
       transport(() -> app.log(simulation.emergencyStop()
@@ -77,7 +122,7 @@ import haxeon.ui.core.UiKey;
       "Simulation: Stop and return to Design",
       transport(() -> app.stopSimulation()),
       null,
-      () -> available() && simulation.isActive()));
+      () -> available() && (simulation.isActive() || app.kinematicPreview != null)));
     app.commands.register(new Command("sim.rebuild",
       "Simulation: Apply / Rebuild",
       transport(() -> app.prepareSimulation()),

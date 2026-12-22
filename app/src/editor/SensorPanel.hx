@@ -172,6 +172,8 @@ import haxeon.ui.widgets.text.Text;
       new Keyed("devices-heading", spacedHeading("DEVICES")),
       new Keyed("actions", actions),
       new Keyed("list", new Column(rows, listStyle())),
+      new Keyed("fidelity-heading", spacedHeading("PREVIEW FIDELITY")),
+      new Keyed("fidelity", FidelityPanel.build(app)),
       new Keyed("runtime-heading", spacedHeading("SIMULATION")),
       new Keyed("runtime-actions", runtimeActions)
     ];
