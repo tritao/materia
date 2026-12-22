@@ -160,6 +160,41 @@ void copy_surface(const nksim_surface &surface, BackendShapePart &part) noexcept
     part.contact_damping_ratio = surface.contact_damping_ratio;
 }
 
+BackendBodyDesc describe_body(const nksim_body_desc &desc, const Shape *shape,
+                              const std::array<double, 3> &position,
+                              const std::array<double, 4> &rotation) {
+    BackendBodyDesc backend_desc{};
+    backend_desc.motion_type = desc.motion_type;
+    backend_desc.mass = desc.mass;
+    backend_desc.position = position;
+    backend_desc.rotation = rotation;
+    backend_desc.collision_layer = desc.collision_layer;
+    backend_desc.collision_mask = desc.collision_mask;
+    backend_desc.rest_contact_group = desc.rest_contact_group;
+    backend_desc.has_inertial_properties = desc.has_inertial_properties != 0;
+    std::copy_n(desc.center_of_mass, 3, backend_desc.center_of_mass.begin());
+    std::copy_n(desc.inertia_tensor, 9, backend_desc.inertia_tensor.begin());
+    if (shape) {
+        backend_desc.shape_type = shape->desc.type == NKSIM_SHAPE_COMPOUND
+            ? NKSIM_SHAPE_BOX : shape->desc.type;
+        backend_desc.shape_vertices = shape->convex_vertices;
+        std::copy(std::begin(shape->desc.parameters), std::end(shape->desc.parameters),
+                  backend_desc.shape_parameters.begin());
+        if (shape->desc.type == NKSIM_SHAPE_COMPOUND) backend_desc.shape_parts = shape->parts;
+        else {
+            BackendShapePart part{};
+            part.type = shape->desc.type;
+            part.parameters = backend_desc.shape_parameters;
+            part.vertices = shape->convex_vertices;
+            part.margin = shape->margin;
+            part.gap = shape->gap;
+            copy_surface(shape->surface, part);
+            backend_desc.shape_parts.push_back(std::move(part));
+        }
+    }
+    return backend_desc;
+}
+
 bool finite_positive(double value) noexcept {
     return std::isfinite(value) && value > 0.0;
 }
@@ -551,7 +586,8 @@ nksim_result World::set_joint_targets(const nksim_joint_target *targets, std::ui
         target.mode = targets[index].mode;
         target.target = targets[index].target;
         target.max_force = targets[index].max_force;
-        if (source.mode == NKSIM_JOINT_TARGET_SERVO) {
+        if (source.mode == NKSIM_JOINT_TARGET_SERVO || source.mode == NKSIM_JOINT_TARGET_POSITION) {
+            if (!std::isfinite(source.velocity)) return NKSIM_ERROR_INVALID_ARGUMENT;
             target.velocity = source.velocity;
             target.stiffness = source.stiffness;
             target.damping = source.damping;
@@ -859,35 +895,7 @@ nksim_result World::create_body(const nksim_body_desc &desc, nksim_body *out_bod
     body->handle = handle;
     body->desc = desc;
     initialize_body_state(*body, position, rotation);
-    BackendBodyDesc backend_desc{};
-    backend_desc.motion_type = desc.motion_type;
-    backend_desc.mass = desc.mass;
-    backend_desc.position = position;
-    backend_desc.rotation = rotation;
-    backend_desc.collision_layer = desc.collision_layer;
-    backend_desc.collision_mask = desc.collision_mask;
-    backend_desc.rest_contact_group = desc.rest_contact_group;
-    backend_desc.has_inertial_properties = desc.has_inertial_properties != 0;
-    std::copy_n(desc.center_of_mass, 3, backend_desc.center_of_mass.begin());
-    std::copy_n(desc.inertia_tensor, 9, backend_desc.inertia_tensor.begin());
-    if (shape) {
-        backend_desc.shape_type = shape->desc.type == NKSIM_SHAPE_COMPOUND
-            ? NKSIM_SHAPE_BOX : shape->desc.type;
-        backend_desc.shape_vertices = shape->convex_vertices;
-        std::copy(std::begin(shape->desc.parameters), std::end(shape->desc.parameters),
-                  backend_desc.shape_parameters.begin());
-        if (shape->desc.type == NKSIM_SHAPE_COMPOUND) backend_desc.shape_parts = shape->parts;
-        else {
-            BackendShapePart part{};
-            part.type = shape->desc.type;
-            part.parameters = backend_desc.shape_parameters;
-            part.vertices = shape->convex_vertices;
-            part.margin = shape->margin;
-            part.gap = shape->gap;
-            copy_surface(shape->surface, part);
-            backend_desc.shape_parts.push_back(std::move(part));
-        }
-    }
+    const auto backend_desc = describe_body(desc, shape, position, rotation);
     std::uint64_t backend_body = 0;
     result = backend->body_create(backend_desc, &backend_body);
     if (result != NKSIM_OK) {
@@ -951,6 +959,37 @@ nksim_result World::set_body_state(nksim_body body, const nksim_body_state &stat
     // state back so an immediate get_body_state/get_joint_state observes it,
     // not just the next step().
     return pull_backend_state();
+}
+
+nksim_result World::reconfigure_body(nksim_body body, const nksim_body_desc &desc) {
+    if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
+    if (topology_update_open) return NKSIM_ERROR_INVALID_STATE;
+    auto *value = bodies.get(body);
+    if (!value) return NKSIM_ERROR_INVALID_HANDLE;
+    if (!valid_struct_size(desc.struct_size, sizeof(desc)) || desc.node.value != value->desc.node.value ||
+        !valid_motion_type(desc.motion_type) || !valid_inertial_properties(desc) ||
+        (!std::isfinite(desc.mass) || desc.mass < 0.0 ||
+         (desc.motion_type == NKSIM_MOTION_DYNAMIC && desc.mass <= 0.0)))
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    const Shape *shape = desc.shape ? shapes.get(desc.shape) : nullptr;
+    if (desc.shape && !shape) return NKSIM_ERROR_INVALID_HANDLE;
+    if (shape && shape->desc.type == NKSIM_SHAPE_PLANE && desc.motion_type != NKSIM_MOTION_STATIC)
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    std::array<double, 3> position{};
+    std::array<double, 4> rotation{};
+    std::copy_n(value->initial_state.position, 3, position.begin());
+    std::copy_n(value->initial_state.rotation, 4, rotation.begin());
+    const auto result = backend->body_reconfigure(
+        value->backend_body, describe_body(desc, shape, position, rotation));
+    if (result != NKSIM_OK) return result;
+    const bool changed_motion = value->desc.motion_type != desc.motion_type;
+    value->desc = desc;
+    if (changed_motion) {
+        value->kinematic_continuous = false;
+        value->kinematic_drive_pending = false;
+        if (desc.motion_type != NKSIM_MOTION_KINEMATIC) value->kinematic_carrier = 0;
+    }
+    return NKSIM_OK;
 }
 
 nksim_result World::set_body_mass(nksim_body body, double mass) {

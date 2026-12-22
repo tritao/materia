@@ -5,6 +5,7 @@ module_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 simkit_dir=$(dirname "$module_dir")
 materia_dir=$(dirname "$simkit_dir")
 scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/scenekit"}
+spatialkit_dir=${SPATIALKIT_DIR:-"$materia_dir/spatialkit"}
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
 output=$(mktemp --suffix=.hl)
@@ -24,6 +25,7 @@ trap 'rm -f "$output"' EXIT
     --root="$module_dir/bindings/haxe" \
     --root="$simkit_dir/sim_core/bindings/haxe" \
     --root="$scenekit_dir/scene/bindings/haxe" \
+    --root="$spatialkit_dir/haxe" \
     --ffi-interface="$scenekit_dir/scene/bindings/nativekit-scene.hxi" \
     --ffi-interface="$simkit_dir/sim_core/bindings/nativekit-sim.hxi" \
     --ffi-interface="$module_dir/bindings/nativekit-sim-mujoco.hxi" \

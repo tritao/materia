@@ -121,6 +121,18 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		body: nksim_body,
 		out_state: ptr<nksim_body_state> @inout
 	) -> nksim_result;
+	/**
+	 * Atomically changes a body's collision geometry, motion type, mass/inertia
+	 * and contact properties. desc.node must be its existing node. Preserves body
+	 * identity, rest frame, live pose/twist, joints, exclusions and world clock.
+	 * Owner thread only, outside a topology batch; failures leave it unchanged.
+	 * Reconfiguration persists across reset, as mass changes do.
+	 */
+	extern fn nksim_body_reconfigure(
+		world: nksim_world,
+		body: nksim_body,
+		desc: ptr<const<nksim_body_desc>>
+	) -> nksim_result;
 	extern fn nksim_body_reset(world: nksim_world, body: nksim_body) -> nksim_result;
 	/**
 	 * Replaces a body's pose and velocities on the world owner thread. For a
@@ -443,6 +455,23 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		session: nksim_session,
 		ray: ptr<const<nksim_ray>>,
 		out_distance: ptr<f64> @out
+	) -> nksim_result;
+	/**
+	 * Changes an unheld object's geometry/motion/mass/contact properties in place.
+	 * Keeps object/body/node handles, current pose/twist, creation/reset poses,
+	 * joint references, exclusions and the session clock. desc.pose is ignored.
+	 * Primitive shapes use no arrays; convex shapes use vertices; compounds also
+	 * use piece_counts. Must stop the session first, outside a topology batch.
+	 * Updates persist across reset; failure keeps the object's old description.
+	 */
+	extern fn nksim_session_reconfigure_object(
+		session: nksim_session,
+		object: nksim_object,
+		desc: ptr<const<nksim_object_desc>>,
+		vertices: ptr<const<f64>> @in_array("coordinate_count"),
+		coordinate_count: u32,
+		piece_counts: ptr<const<u32>> @in_array("piece_count"),
+		piece_count: u32
 	) -> nksim_result;
 	/**
 	 * Releases a held object as DYNAMIC from the next tick, retaining the

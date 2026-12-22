@@ -160,19 +160,8 @@ class SimSession {
       ?surface:SimContactSurface,
       ?inertial:SimInertialProperties):SimObject {
     ensureLive();
-    var desc = new nksim_object_desc();
-    desc.set_struct_size(nksim_object_desc.byteSize());
-    desc.set_motion_type(motion);
-    desc.set_shape(shape.toNative());
-    desc.set_pose(SimPoseNative.toNative(pose));
-    desc.set_mass(mass);
-    if (inertial != null) inertial.writeNative(desc);
-    if (restContactGroup != null) desc.set_rest_contact_group(restContactGroup);
-    var nativeSurface = new nksim_surface();
-    nativeSurface.set_struct_size(nksim_surface.byteSize());
-    nativeSurface.set_contact_filter(NativeKitSimConstants.NKSIM_CONTACT_LAYERS);
-    if (surface != null) surface.writeNative(nativeSurface);
-    desc.set_surface(nativeSurface);
+    var configuration = new SimObjectConfiguration(motion, shape, mass, restContactGroup, surface, inertial);
+    var desc = objectDescription(motion, shape, pose, mass, restContactGroup, surface, inertial);
     var handle:nksim_object;
     if (shape.type == ShapeType.Compound) {
       var result = NativeKitSim.nksim_session_create_compound_convex_object(owner.borrow(),
@@ -190,7 +179,39 @@ class SimSession {
       SimWorld.check(result.status, "session.createObject");
       handle = result.out_object;
     }
-    return new SimObject(this, handle, motion, shape);
+    return new SimObject(this, handle, configuration);
+  }
+
+  static function objectDescription(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float,
+      restContactGroup:Null<Int64>, surface:Null<SimContactSurface>,
+      inertial:Null<SimInertialProperties>):nksim_object_desc {
+    var desc = new nksim_object_desc();
+    desc.set_struct_size(nksim_object_desc.byteSize());
+    desc.set_motion_type(motion);
+    desc.set_shape(shape.toNative());
+    desc.set_pose(SimPoseNative.toNative(pose));
+    desc.set_mass(mass);
+    if (inertial != null) inertial.writeNative(desc);
+    if (restContactGroup != null) desc.set_rest_contact_group(restContactGroup);
+    var nativeSurface = new nksim_surface();
+    nativeSurface.set_struct_size(nksim_surface.byteSize());
+    nativeSurface.set_contact_filter(NativeKitSimConstants.NKSIM_CONTACT_LAYERS);
+    if (surface != null) surface.writeNative(nativeSurface);
+    desc.set_surface(nativeSurface);
+    return desc;
+  }
+
+  /** In-place native reconfiguration; other readers retain the same object,
+      body and node handles. Requires a stopped session outside topology edits. */
+  public function reconfigureObject(object:SimObject, motion:MotionType, shape:SimShape, mass:Float = 0.0,
+      ?restContactGroup:Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void {
+    ensureLive();
+    if (object == null || object.session != this) throw "Reconfiguration needs this session's object";
+    var desc = objectDescription(motion, shape, Transform3.identity(), mass, restContactGroup, surface, inertial);
+    var result = NativeKitSim.nksim_session_reconfigure_object(owner.borrow(), object.handle, desc,
+      shape.convexVertices(), shape.convexPieceCounts());
+    SimWorld.check(result, "session.reconfigureObject");
+    object.reconfigured(motion, shape);
   }
 
   /** Rigidly connect objects using their creation frames; the parent retains its motion. */
@@ -330,6 +351,31 @@ class SimSession {
     var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
     SimWorld.check(found.status, "session.objectBody");
     return found.out_body;
+  }
+
+  /** Initialises a free body's twist between ticks without changing its pose
+      or reset frame. Velocities refer to the body origin, in world axes. */
+  public function setObjectVelocity(object:SimObject, linear:Array<Float>, angular:Array<Float>):Void {
+    ensureLive();
+    if (isRunning() || object == null || object.session != this || object.motion != MotionType.Dynamic || linear == null
+      || angular == null || linear.length != 3 || angular.length != 3
+      || objectCarrier(object).rawValue != 0)
+      throw "Velocity changes need a stopped, free dynamic object and two three-vectors";
+    for (value in linear.concat(angular)) if (!Math.isFinite(value)) throw "Object velocity must be finite";
+    var state = new nksim_body_state();
+    state.set_struct_size(nksim_body_state.byteSize());
+    var body = objectBody(object);
+    var frame = capture();
+    var read = NativeKitSim.nksim_frame_get_body_state(frame.nativeHandle(), body, state);
+    frame.dispose();
+    SimWorld.check(read.status, "session.velocityState");
+    state = read.out_state;
+    for (axis in 0...3) {
+      state.set_linear_velocity(axis, linear[axis]);
+      state.set_angular_velocity(axis, angular[axis]);
+    }
+    state.set_sleeping(0);
+    SimWorld.check(NativeKitSim.nksim_session_set_body_states(owner.borrow(), [state]), "session.setObjectVelocity");
   }
 
   /**

@@ -51,9 +51,32 @@ body poses are committed to the scene in one transaction and the owned
 `nkscene_change_set` is returned in the step result.
 
 Physics backends are an internal C++ contract. They are deliberately not part
-of the public C ABI yet; `NativeKit::sim_mujoco` is the first engine adapter
-planned for this boundary. MuJoCo types and model/data pointers must not cross
-the Sim API.
+of the public C ABI; `NativeKit::sim_mujoco` supplies the physical engine adapter.
+MuJoCo types and model/data pointers must not cross the Sim API.
+
+## Reconfiguring material bodies
+
+`nksim_body_reconfigure` replaces a body's complete geometry, motion and
+inertial/contact description while retaining its body/node identity, rest frame,
+current pose/twist, joints, exclusions and clock. Its descriptor must name the
+existing node. Apply it on the world owner, outside an open topology batch:
+reconfiguration is atomic, with failed descriptions rolled back before the world
+publishes them. Geometry-only updates also retain queued kinematic drives.
+
+`nksim_session_reconfigure_object` owns the shape construction and cleanup for a
+session object and keeps its object handle as well. Stop the session first; held
+objects refuse. The descriptor's pose is ignored: updating material cannot
+teleport its body or rewrite the reset pose. Primitive shapes need no arrays,
+convex shapes supply vertices, and compounds supply vertices and piece counts.
+
+Haxe callers use `SimObject.reconfigure`. Its `motion` and `shape` change only
+after native success. `initialConfiguration` captures the creation properties,
+including copied contact arrays; call `initialConfiguration.restore(object)` to
+restore authored geometry/inertia/contact policy explicitly. Reconfigured
+properties otherwise persist across `session.reset()`, just as mass changes do;
+the session still restores the original creation/reset pose. This lets cutting
+replace a raw solid with measured material while native joints, sensors and
+captured frames retain valid identities.
 
 ## Shared sessions
 

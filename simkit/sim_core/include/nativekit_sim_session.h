@@ -154,6 +154,17 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_create_compound_convex_object(
     const double *vertices NK_IN_ARRAY(coordinate_count), uint32_t coordinate_count,
     const uint32_t *piece_counts NK_IN_ARRAY(piece_count), uint32_t piece_count,
     nksim_object *out_object NK_OUT);
+/** Changes an unheld object's geometry/motion/mass/contact properties in place.
+ * Keeps object/body/node handles, current pose/twist, creation/reset poses,
+ * joint references, exclusions and the session clock. desc.pose is ignored.
+ * Primitive shapes use no arrays; convex shapes use vertices; compounds also
+ * use piece_counts. Must stop the session first, outside a topology batch.
+ * Updates persist across reset; failure keeps the object's old description. */
+NKSIM_API nksim_result NKSIM_CALL nksim_session_reconfigure_object(
+    nksim_session session, nksim_object object, const nksim_object_desc *desc,
+    const double *vertices NK_IN_ARRAY(coordinate_count), uint32_t coordinate_count,
+    const uint32_t *piece_counts NK_IN_ARRAY(piece_count), uint32_t piece_count);
+
 /** Removes one environment body while stopped. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_destroy_object(
     nksim_session session, nksim_object object);
@@ -301,6 +312,13 @@ NKSIM_API nksim_result NKSIM_CALL nksim_frame_get_actor_pose(
 /** Writes physical body states for the next tick; each body must belong to this session. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_set_body_states(
     nksim_session session, const nksim_body_state *states NK_IN_ARRAY(count), uint32_t count);
+/**
+ * Forces and torques, world frame, applied at bodies' centres of mass for the
+ * next tick only, on top of any others submitted for it. Repeat every tick to
+ * push for longer.
+ */
+NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_forces(
+    nksim_session session, const nksim_body_force *forces NK_IN_ARRAY(count), uint32_t count);
 
 #ifndef NKSIM_HAXEON_IMPORT
 
@@ -375,13 +393,6 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_joint_targets(
 /** Digital brake outputs staged for the physics owner before the next tick. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_brake_outputs(
     nksim_session session, const nksim_brake_output *outputs NK_IN_ARRAY(count), uint32_t count);
-/**
- * Forces and torques, world frame, applied at bodies' centres of mass for the
- * next tick only, on top of any others submitted for it. Repeat every tick to
- * push for longer.
- */
-NKSIM_API nksim_result NKSIM_CALL nksim_session_submit_forces(
-    nksim_session session, const nksim_body_force *forces NK_IN_ARRAY(count), uint32_t count);
 NKSIM_API nksim_result NKSIM_CALL nksim_session_drive_bodies(
     nksim_session session, const nksim_body_state *states NK_IN_ARRAY(count), uint32_t count);
 /** The frame's snapshot, borrowed for the frame's lifetime. */

@@ -5,6 +5,7 @@ module_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 simkit_dir=$(dirname "$module_dir")
 materia_dir=$(dirname "$simkit_dir")
 scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/scenekit"}
+spatialkit_dir=${SPATIALKIT_DIR:-"$materia_dir/spatialkit"}
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
 hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/out/sdk/bin/hl"}
@@ -20,10 +21,16 @@ fi
 "$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.driver.CompilerMain \
     --output="$output" \
     --entry=MujocoBindingRuntime \
+    --null-safety=strict \
+    --escaping-closures="$module_dir/tests/haxeon" \
+    --escaping-closures="$module_dir/bindings/haxe" \
+    --escaping-closures="$simkit_dir/sim_core/bindings/haxe" \
+    --escaping-closures="$scenekit_dir/scene/bindings/haxe" \
     --root="$module_dir/tests/haxeon" \
     --root="$module_dir/bindings/haxe" \
     --root="$simkit_dir/sim_core/bindings/haxe" \
     --root="$scenekit_dir/scene/bindings/haxe" \
+    --root="$spatialkit_dir/haxe" \
     --ffi-interface="$scenekit_dir/scene/bindings/nativekit-scene.hxi" \
     --ffi-interface="$simkit_dir/sim_core/bindings/nativekit-sim.hxi" \
     --ffi-interface="$module_dir/bindings/nativekit-sim-mujoco.hxi" \

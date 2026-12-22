@@ -303,6 +303,7 @@ public:
     nksim_result get_body_state(nksim_body body, nksim_body_state *out_state) const;
     nksim_result set_body_state(nksim_body body, const nksim_body_state &state);
     nksim_result set_body_mass(nksim_body body, double mass);
+    nksim_result reconfigure_body(nksim_body body, const nksim_body_desc &desc);
     nksim_result exclude_body_pair(nksim_body first, nksim_body second);
     nksim_result drive_body(nksim_body body, const nksim_body_state &state);
     nksim_result set_body_motion_type(nksim_body body, std::uint32_t motion_type);

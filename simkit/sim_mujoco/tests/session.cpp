@@ -1,3 +1,4 @@
+#include "../../sim_core/tests/reconfigure_cases.hpp"
 #include "nativekit_scene.h"
 #include "nativekit_sim.h"
 #include "nativekit_sim_mujoco.h"
@@ -6,8 +7,90 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <vector>
+#if defined(__GLIBC__) && (__GLIBC__ * 100 + __GLIBC_MINOR__ >= 233)
+#include <malloc.h>
+#endif
 
 namespace {
+
+// Replacing one fixed-size material body must not retain every discarded
+// compiler tree. Warm the allocator first; measure live allocations rather
+// than RSS, which may legitimately retain freed allocator pages. The state
+// and nondefault gravity checks also apply on platforms without mallinfo2.
+void repeated_geometry_edits_release_retired_specs() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc wd{};
+    wd.struct_size = sizeof(wd);
+    wd.scene = scene;
+    wd.fixed_timestep = 0.01;
+    wd.physics_substeps = 1;
+    wd.gravity[2] = -0.2;
+    wd.integrator = NKSIM_INTEGRATOR_RK4;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&wd, &world) == NKSIM_OK);
+    nksim_session_desc sd{};
+    sd.struct_size = sizeof(sd);
+    sd.scene = scene;
+    sd.world = world;
+    nksim_session session = 0;
+    assert(nksim_session_create(&sd, &session) == NKSIM_OK);
+    auto desc = reconfigure_cases::box(NKSIM_MOTION_DYNAMIC, 1.0, 0.0, 0.0, 2.0, 0.1);
+    nksim_object object = 0;
+    assert(nksim_session_create_object(session, &desc, &object) == NKSIM_OK);
+    const auto id = reconfigure_cases::body(session, object);
+    const auto before = reconfigure_cases::state(session, id);
+    desc.shape.type = NKSIM_SHAPE_COMPOUND;
+    desc.has_inertial_properties = 1;
+    desc.inertia_tensor[0] = desc.inertia_tensor[4] = desc.inertia_tensor[8] = 0.1;
+    std::vector<double> points;
+    std::vector<uint32_t> counts;
+    for (int k = 0; k < 8; ++k)
+        for (int j = 0; j < 8; ++j)
+            for (int i = 0; i < 8; ++i) {
+                for (double z : {-0.02, 0.02})
+                    for (double y : {-0.02, 0.02})
+                        for (double x : {-0.02, 0.02})
+                            points.insert(points.end(), {x + (i - 3.5) * 0.1, y + (j - 3.5) * 0.1, z + (k - 3.5) * 0.1});
+                counts.push_back(24);
+            }
+    auto edit = [&]() {
+        assert(nksim_session_reconfigure_object(
+            session, object, &desc, points.data(), uint32_t(points.size()),
+            counts.data(), uint32_t(counts.size())) == NKSIM_OK);
+        reconfigure_cases::same_state(before, reconfigure_cases::state(session, id));
+    };
+    for (int i = 0; i < 8; ++i) edit();
+#if defined(__GLIBC__) && (__GLIBC__ * 100 + __GLIBC_MINOR__ >= 233)
+    auto allocated = []() {
+        const auto m = mallinfo2();
+        return uint64_t(m.uordblks) + uint64_t(m.hblkhd);
+    };
+    const auto initial = allocated();
+#endif
+    for (int i = 0; i < 64; ++i) edit();
+#if defined(__GLIBC__) && (__GLIBC__ * 100 + __GLIBC_MINOR__ >= 233)
+    const auto final = allocated();
+    std::printf("repeated fixed topology: live heap before %llu, after %llu bytes\n",
+        static_cast<unsigned long long>(initial), static_cast<unsigned long long>(final));
+    std::fflush(stdout);
+    // Allow allocator/compiler bookkeeping, not sixty-four retired 512-hull
+    // models. No throughput or machine-geometry requirement is involved.
+    assert(final <= initial + 16 * 1024 * 1024);
+#endif
+    nksim_session_status status{};
+    status.struct_size = sizeof(status);
+    assert(nksim_session_get_status(session, &status) == NKSIM_OK &&
+           status.simulation_time == 0.0 && status.step_index == 0);
+    for (int i = 0; i < 10; ++i) assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+    const auto after = reconfigure_cases::state(session, id);
+    assert(std::abs(after.position[2] - (before.position[2] - 0.001)) < 1e-9);
+    assert(std::abs(after.linear_velocity[2] + 0.02) < 1e-9);
+    nksim_session_destroy(session);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
 
 nksim_pose pose_at(double x, double y, double z) {
     nksim_pose pose{};
@@ -527,6 +610,8 @@ void measured_fastening_transfers_force_through_combined_mass() {
 } // namespace
 
 int main() {
+    repeated_geometry_edits_release_retired_specs();
+    reconfigure_cases::run(nksim_mujoco_world_create, true);
     held_objects_follow_dynamic_carriers_without_a_tick_of_lag();
     actor_pushes_dynamic_object_without_being_pushed();
     held_object_tracks_pushes_and_releases();

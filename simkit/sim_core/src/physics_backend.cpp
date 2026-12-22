@@ -223,6 +223,26 @@ public:
         return recompute_articulated_poses(0.0);
     }
 
+    nksim_result body_reconfigure(std::uint64_t id, const BackendBodyDesc &desc) override {
+        auto *body = find_body(id);
+        if (!body) return NKSIM_ERROR_INVALID_HANDLE;
+        for (auto it = contact_geometry.begin(); it != contact_geometry.end();)
+            if (it->first[0] == id || it->first[2] == id) it = contact_geometry.erase(it);
+            else ++it;
+        for (auto it = local_hulls.begin(); it != local_hulls.end();)
+            if (it->first.first == id) it = local_hulls.erase(it);
+            else ++it;
+        auto next = desc;
+        next.position = body->desc.position;
+        next.rotation = body->desc.rotation;
+        if (!next.has_inertial_properties && next.mass > 0 &&
+            (next.shape_type == NKSIM_SHAPE_CONVEX || !next.shape_parts.empty()))
+            derive_hull_inertia(next);
+        body->desc = std::move(next);
+        if (body->desc.motion_type != NKSIM_MOTION_KINEMATIC) body->carrier.clear();
+        return NKSIM_OK;
+    }
+
     nksim_result body_set_mass(std::uint64_t id, double mass) override {
         auto *body = find_body(id);
         if (!body) return NKSIM_ERROR_INVALID_HANDLE;

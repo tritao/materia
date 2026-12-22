@@ -2,6 +2,14 @@
 
 extern "C" {
 
+nksim_result NKSIM_CALL nksim_body_reconfigure(nksim_world world, nksim_body body,
+                                               const nksim_body_desc *desc) {
+    if (!desc)
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    const auto value = nksim::resolve_world(world);
+    return value ? value->reconfigure_body(body, *desc) : NKSIM_ERROR_INVALID_HANDLE;
+}
+
 void NKSIM_CALL nksim_body_destroy(nksim_world world, nksim_body body) {
     const auto value = nksim::resolve_world(world);
     if (value)

@@ -1,3 +1,4 @@
+#include "reconfigure_cases.hpp"
 #include "nativekit_scene.h"
 #include "nativekit_sim.h"
 #include "nativekit_sim_session.h"
@@ -906,6 +907,7 @@ void planes_and_cylinders_are_objects() {
 }
 
 int main() {
+    reconfigure_cases::run(nksim_world_create, false);
     exclusions_follow_explicit_topology_updates();
     // Solver extensions consume reserved slots without changing the existing ABI.
     static_assert(sizeof(nksim_world_desc) == 96);

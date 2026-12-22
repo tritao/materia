@@ -21,6 +21,10 @@ fi
 "$haxe_bin" --cwd "$haxeon_dir" common.hxml --run compiler.driver.CompilerMain \
     --output="$output" \
     --entry=SimBindingRuntime \
+    --null-safety=strict \
+    --escaping-closures="$module_dir/tests/haxeon" \
+    --escaping-closures="$module_dir/bindings/haxe" \
+    --escaping-closures="$scenekit_dir/scene/bindings/haxe" \
     --root="$module_dir/tests/haxeon" \
     --root="$module_dir/bindings/haxe" \
     --root="$scenekit_dir/scene/bindings/haxe" \

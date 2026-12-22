@@ -340,7 +340,8 @@ typedef struct nksim_joint_target {
     uint32_t mode;
     double target;
     double max_force; /**< 0: inherit joint ceiling; negative: unpowered; positive: override ceiling. */
-    /* NKSIM_JOINT_TARGET_SERVO terms; the complete current layout is required. */
+    /* Position/servo reference velocity; gains and feedforward are servo-only.
+       The complete current layout is required. */
     double velocity;
     double stiffness;
     double damping;
@@ -526,6 +527,13 @@ NKSIM_API void NKSIM_CALL nksim_shape_destroy(nksim_world world, nksim_shape sha
 
 NKSIM_API nksim_result NKSIM_CALL nksim_body_create(
     nksim_world world, const nksim_body_desc *desc, nksim_body *out_body NK_OUT);
+/** Atomically changes a body's collision geometry, motion type, mass/inertia
+ * and contact properties. desc.node must be its existing node. Preserves body
+ * identity, rest frame, live pose/twist, joints, exclusions and world clock.
+ * Owner thread only, outside a topology batch; failures leave it unchanged.
+ * Reconfiguration persists across reset, as mass changes do. */
+NKSIM_API nksim_result NKSIM_CALL nksim_body_reconfigure(
+    nksim_world world, nksim_body body, const nksim_body_desc *desc);
 NKSIM_API void NKSIM_CALL nksim_body_destroy(nksim_world world, nksim_body body);
 NKSIM_API nksim_result NKSIM_CALL nksim_body_get_state(
     nksim_world world, nksim_body body, nksim_body_state *out_state NK_INOUT);

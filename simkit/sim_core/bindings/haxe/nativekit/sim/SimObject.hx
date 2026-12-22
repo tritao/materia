@@ -7,14 +7,27 @@ import spatialkit.Transform3;
 class SimObject {
   @:allow(nativekit.sim.SimSession) final session:SimSession;
   public final handle:nksim_object;
-  public final motion:MotionType;
+  public final initialConfiguration:SimObjectConfiguration;
+  public var motion(default, null):MotionType;
   /** The collision shape the object was created with. */
-  public final shape:SimShape;
+  public var shape(default, null):SimShape;
 
-  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, handle:nksim_object, motion:MotionType,
-      shape:SimShape) {
+  @:allow(nativekit.sim.SimSession) private function new(session:SimSession, handle:nksim_object,
+      configuration:SimObjectConfiguration) {
     this.session = session;
     this.handle = handle;
+    initialConfiguration = configuration;
+    this.motion = configuration.motion;
+    this.shape = configuration.shape;
+  }
+
+  /** Replaces geometry and inertia while stopped, retaining native identity,
+      pose/twist, joints and reset pose. The description persists across reset. */
+  public function reconfigure(motion:MotionType, shape:SimShape, mass:Float = 0.0, ?restContactGroup:Int64,
+      ?surface:SimContactSurface, ?inertial:SimInertialProperties):Void session.reconfigureObject(this, motion, shape,
+    mass, restContactGroup, surface, inertial);
+
+  @:allow(nativekit.sim.SimSession) private function reconfigured(motion:MotionType, shape:SimShape):Void {
     this.motion = motion;
     this.shape = shape;
   }

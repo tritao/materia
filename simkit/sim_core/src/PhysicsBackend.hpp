@@ -177,6 +177,11 @@ public:
     virtual nksim_result body_destroy(std::uint64_t body) = 0;
     virtual nksim_result body_set_state(std::uint64_t body,
                                         const BackendBodyState &state) = 0;
+    /** Atomically replace geometry/material properties without changing IDs,
+        rest frames, joints, exclusions or live state. Not a staged operation. */
+    virtual nksim_result body_reconfigure(std::uint64_t, const BackendBodyDesc &) {
+        return NKSIM_ERROR_UNSUPPORTED;
+    }
     virtual nksim_result body_set_carrier(std::uint64_t body,
                                           const BackendBodyCarrier &carrier) = 0;
     /** Changes the inertial mass of a free environment body, preserving its geometry and velocity. */

@@ -57,6 +57,52 @@ class SimBindingRuntime {
     frame.dispose();
     var hit = session.raycast(new Transform3(-1.0, 0.0, 0.6), 1.0, 0.0, 0.0, 10.0);
     if (Math.abs(hit - 1.35) > 1e-6) return 13;
+    var originalShape = crate.shape;
+    var originalBody = session.objectBody(crate);
+    var hostedRefused = false;
+    try crate.reconfigure(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), 0.8) catch (_:Dynamic) hostedRefused = true;
+    if (!hostedRefused || crate.shape != originalShape) return 15;
+    session.stop();
+    var archived = session.capture();
+    var before = archived.objectPose(crate);
+    var clock = session.simulationTime();
+    var pieces:Array<Array<Float>> = [];
+    for (side in 0...2) {
+      var vertices:Array<Float> = [];
+      for (z in [-0.2, 0.2]) for (y in [-0.2, 0.2]) for (x in (side == 0 ? [-0.2, -0.05] : [0.05, 0.2]))
+        vertices = vertices.concat([x, y, z]);
+      pieces.push(vertices);
+    }
+    var compound = SimShape.compoundConvex(pieces);
+    var inertia = new nativekit.sim.SimInertialProperties([0.0, 0.0, 0.0],
+      [
+        0.8 * (0.16 + 0.16) / 12.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8 * (0.1825 / 12.0 + 0.015625),
+        0.0,
+        0.0,
+        0.0,
+        0.8 * (0.1825 / 12.0 + 0.015625)
+      ]);
+    crate.reconfigure(MotionType.Dynamic, compound, 0.8, null, null, inertia);
+    if (crate.shape != compound || crate.motion != MotionType.Dynamic
+      || session.objectBody(crate).rawValue != originalBody.rawValue
+      || session.simulationTime() != clock) return 16;
+    frame = session.capture();
+    if (frame.objectPose(crate).z != before.z || crate.overlapsVolume(before, [0.01, 0.01, 0.01])) return 17;
+    frame.dispose();
+    var primitive = SimShape.box(0.1, 0.1, 0.1);
+    crate.reconfigure(MotionType.Dynamic, primitive, 0.8);
+    if (crate.shape != primitive || session.objectBody(crate).rawValue != originalBody.rawValue) return 18;
+    var invalidRefused = false;
+    try crate.reconfigure(MotionType.Dynamic, compound, -1.0) catch (_:Dynamic) invalidRefused = true;
+    if (!invalidRefused || crate.shape != primitive || archived.objectPose(crate).z != before.z) return 19;
+    archived.dispose();
+    crate.initialConfiguration.restore(crate);
+    if (crate.shape != originalShape || session.objectBody(crate).rawValue != originalBody.rawValue
+      || session.simulationTime() != clock) return 20;
     session.stop();
     session.reset();
     frame = session.capture();

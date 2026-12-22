@@ -549,49 +549,10 @@ public:
                                const uint32_t *piece_counts = nullptr, uint32_t piece_count = 0) {
         std::lock_guard lock(mutex);
         if (host_ != 0) return NKSIM_ERROR_INVALID_STATE;
-        const bool convex = desc.shape.type == NKSIM_SHAPE_CONVEX;
-        const bool compound = desc.shape.type == NKSIM_SHAPE_COMPOUND;
-        if (compound) {
-            if (!vertices || !piece_counts || piece_count == 0) return NKSIM_ERROR_INVALID_ARGUMENT;
-            uint64_t total = 0;
-            for (uint32_t i = 0; i < piece_count; ++i) {
-                if (piece_counts[i] < 12 || piece_counts[i] > 192 || piece_counts[i] % 3 != 0)
-                    return NKSIM_ERROR_INVALID_ARGUMENT;
-                total += piece_counts[i];
-            }
-            if (total != coordinates) return NKSIM_ERROR_INVALID_ARGUMENT;
-            for (uint32_t i = 0; i < coordinates; ++i)
-                if (!std::isfinite(vertices[i])) return NKSIM_ERROR_INVALID_ARGUMENT;
-        } else if (piece_counts || piece_count) return NKSIM_ERROR_INVALID_ARGUMENT;
-        if (convex) {
-            if (!vertices || coordinates < 12 || coordinates > 192 || coordinates % 3 != 0)
-                return NKSIM_ERROR_INVALID_ARGUMENT;
-            for (uint32_t i = 0; i < coordinates; ++i)
-                if (!std::isfinite(vertices[i])) return NKSIM_ERROR_INVALID_ARGUMENT;
-        } else if (!compound && (vertices || coordinates)) return NKSIM_ERROR_INVALID_ARGUMENT;
-        if (desc.motion_type > NKSIM_MOTION_DYNAMIC || (!convex && !compound && !valid_shape(desc.shape)) ||
-            (desc.shape.type == NKSIM_SHAPE_PLANE && desc.motion_type != NKSIM_MOTION_STATIC) ||
-            desc.pose.struct_size < sizeof(desc.pose) || !valid_pose(desc.pose) ||
-            (desc.motion_type == NKSIM_MOTION_DYNAMIC &&
-             !(std::isfinite(desc.mass) && desc.mass > 0.0)))
-            return NKSIM_ERROR_INVALID_ARGUMENT;
         Object object;
-        if (convex) {
-            object.part.vertices.assign(vertices, vertices + coordinates);
-            object.part.planes = geometry::hull_planes(object.part.vertices);
-            if (object.part.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
-        }
-        if (compound) {
-            uint32_t offset = 0;
-            for (uint32_t i = 0; i < piece_count; ++i) {
-                HullPiece piece;
-                piece.vertices.assign(vertices + offset, vertices + offset + piece_counts[i]);
-                piece.planes = geometry::hull_planes(piece.vertices);
-                if (piece.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
-                object.part.pieces.push_back(std::move(piece));
-                offset += piece_counts[i];
-            }
-        }
+        const auto prepared = prepare_object_geometry(
+            desc, vertices, coordinates, piece_counts, piece_count, object.part, true);
+        if (prepared != NKSIM_OK) return prepared;
         object.motion_type = desc.motion_type;
         const bool default_layers = desc.collision_layer == 0 && desc.collision_mask == 0;
         const auto result = create_part(object.part, desc.shape, desc.pose, desc.motion_type,
@@ -601,6 +562,55 @@ public:
         if (result != NKSIM_OK) return result;
         out = next_object_++;
         objects_.emplace(out, std::move(object));
+        return NKSIM_OK;
+    }
+
+    nksim_result reconfigure_object(nksim_object id, const nksim_object_desc &desc,
+                                    const double *vertices, uint32_t coordinates,
+                                    const uint32_t *piece_counts, uint32_t piece_count) {
+        std::lock_guard lock(mutex);
+        if (host_ != 0) return NKSIM_ERROR_INVALID_STATE;
+        auto found = objects_.find(id);
+        if (found == objects_.end()) return NKSIM_ERROR_INVALID_HANDLE;
+        if (found->second.carrier != 0) return NKSIM_ERROR_INVALID_STATE;
+        Part prepared;
+        auto result = prepare_object_geometry(
+            desc, vertices, coordinates, piece_counts, piece_count, prepared, false);
+        if (result != NKSIM_OK) return result;
+        auto shape = desc.shape;
+        shape.struct_size = sizeof(shape);
+        if ((result = create_part_shape(prepared, shape)) != NKSIM_OK) return result;
+        if (desc.surface.struct_size != 0 &&
+            (result = nksim_shape_set_surface(world_, prepared.shape, &desc.surface)) != NKSIM_OK) {
+            nksim_shape_destroy(world_, prepared.shape);
+            return result;
+        }
+        auto &part = found->second.part;
+        nksim_body_desc body{};
+        body.struct_size = sizeof(body);
+        body.node = part.node;
+        body.shape = prepared.shape;
+        body.motion_type = desc.motion_type;
+        body.mass = desc.mass;
+        const bool default_layers = desc.collision_layer == 0 && desc.collision_mask == 0;
+        body.collision_layer = default_layers ? 1u : desc.collision_layer;
+        body.collision_mask = default_layers ? 1u : desc.collision_mask;
+        body.rest_contact_group = desc.rest_contact_group;
+        body.has_inertial_properties = desc.has_inertial_properties;
+        std::copy_n(desc.center_of_mass, 3, body.center_of_mass);
+        std::copy_n(desc.inertia_tensor, 9, body.inertia_tensor);
+        if ((result = nksim_body_reconfigure(world_, part.body, &body)) != NKSIM_OK) {
+            nksim_shape_destroy(world_, prepared.shape);
+            return result;
+        }
+        const auto old_shape = part.shape;
+        part.shape = prepared.shape;
+        part.shape_desc = shape;
+        part.vertices = std::move(prepared.vertices);
+        part.planes = std::move(prepared.planes);
+        part.pieces = std::move(prepared.pieces);
+        found->second.motion_type = desc.motion_type;
+        nksim_shape_destroy(world_, old_shape);
         return NKSIM_OK;
     }
 
@@ -1307,6 +1317,56 @@ private:
         return result;
     }
 
+    static nksim_result prepare_object_geometry(const nksim_object_desc &desc,
+                                                const double *vertices, uint32_t coordinates,
+                                                const uint32_t *piece_counts, uint32_t piece_count,
+                                                Part &part, bool require_pose) {
+        if (require_pose && (desc.pose.struct_size < sizeof(desc.pose) || !valid_pose(desc.pose)))
+            return NKSIM_ERROR_INVALID_ARGUMENT;
+        const bool convex = desc.shape.type == NKSIM_SHAPE_CONVEX;
+        const bool compound = desc.shape.type == NKSIM_SHAPE_COMPOUND;
+        if (compound) {
+            if (!vertices || !piece_counts || piece_count == 0) return NKSIM_ERROR_INVALID_ARGUMENT;
+            uint64_t total = 0;
+            for (uint32_t i = 0; i < piece_count; ++i) {
+                if (piece_counts[i] < 12 || piece_counts[i] > 192 || piece_counts[i] % 3 != 0)
+                    return NKSIM_ERROR_INVALID_ARGUMENT;
+                total += piece_counts[i];
+            }
+            if (total != coordinates) return NKSIM_ERROR_INVALID_ARGUMENT;
+            for (uint32_t i = 0; i < coordinates; ++i)
+                if (!std::isfinite(vertices[i])) return NKSIM_ERROR_INVALID_ARGUMENT;
+        } else if (piece_count) return NKSIM_ERROR_INVALID_ARGUMENT;
+        if (convex) {
+            if (!vertices || coordinates < 12 || coordinates > 192 || coordinates % 3 != 0)
+                return NKSIM_ERROR_INVALID_ARGUMENT;
+            for (uint32_t i = 0; i < coordinates; ++i)
+                if (!std::isfinite(vertices[i])) return NKSIM_ERROR_INVALID_ARGUMENT;
+        } else if (!compound && coordinates) return NKSIM_ERROR_INVALID_ARGUMENT;
+        if (desc.motion_type > NKSIM_MOTION_DYNAMIC || (!convex && !compound && !valid_shape(desc.shape)) ||
+            (desc.shape.type == NKSIM_SHAPE_PLANE && desc.motion_type != NKSIM_MOTION_STATIC) ||
+            (desc.motion_type == NKSIM_MOTION_DYNAMIC &&
+             !(std::isfinite(desc.mass) && desc.mass > 0.0)))
+            return NKSIM_ERROR_INVALID_ARGUMENT;
+        if (convex) {
+            part.vertices.assign(vertices, vertices + coordinates);
+            part.planes = geometry::hull_planes(part.vertices);
+            if (part.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
+        }
+        if (compound) {
+            uint32_t offset = 0;
+            for (uint32_t i = 0; i < piece_count; ++i) {
+                HullPiece piece;
+                piece.vertices.assign(vertices + offset, vertices + offset + piece_counts[i]);
+                piece.planes = geometry::hull_planes(piece.vertices);
+                if (piece.planes.size() < 4) return NKSIM_ERROR_INVALID_ARGUMENT;
+                part.pieces.push_back(std::move(piece));
+                offset += piece_counts[i];
+            }
+        }
+        return NKSIM_OK;
+    }
+
     nksim_result create_part_shape(Part &part, const nksim_shape_desc &shape) {
         if (shape.type == NKSIM_SHAPE_CONVEX)
             return nksim_shape_create_convex(world_, part.vertices.data(), part.vertices.size(), &part.shape);
@@ -1703,6 +1763,17 @@ nksim_result NKSIM_CALL nksim_session_create_compound_convex_object(nksim_sessio
     *out_object = 0;
     NKSIM_SESSION_OR_FAIL(value);
     return value->create_object(*desc, *out_object, vertices, coordinate_count, piece_counts, piece_count);
+}
+
+nksim_result NKSIM_CALL nksim_session_reconfigure_object(
+    nksim_session session, nksim_object object, const nksim_object_desc *desc,
+    const double *vertices, uint32_t coordinate_count,
+    const uint32_t *piece_counts, uint32_t piece_count) {
+    if (!desc || !nksim::valid_struct_size(desc->struct_size, sizeof(*desc)))
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    NKSIM_SESSION_OR_FAIL(value);
+    return value->reconfigure_object(object, *desc, vertices, coordinate_count,
+                                     piece_counts, piece_count);
 }
 
 nksim_result NKSIM_CALL nksim_session_destroy_object(nksim_session session, nksim_object object) {

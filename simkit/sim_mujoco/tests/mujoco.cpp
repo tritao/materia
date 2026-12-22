@@ -3161,7 +3161,8 @@ void servo_target_is_a_saturating_pd() {
 
 // A saturated servo has the same force and velocity derivative as a constant effort.
 // A joint-only force clamp otherwise leaves its unsaturated damping in implicitfast.
-void servo_interpolates_accelerating_reference_between_controller_ticks(double payload_mass = 0.0) {
+void servo_interpolates_accelerating_reference_between_controller_ticks(double payload_mass = 0.0,
+        bool computed_position = false) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -3200,7 +3201,7 @@ void servo_interpolates_accelerating_reference_between_controller_ticks(double p
         nksim_joint_target command{};
         command.struct_size = sizeof(command);
         command.joint = id;
-        command.mode = NKSIM_JOINT_TARGET_SERVO;
+        command.mode = computed_position ? NKSIM_JOINT_TARGET_POSITION : NKSIM_JOINT_TARGET_SERVO;
         command.target = 0.5 * t + 0.15 * t * t;
         command.velocity = 0.5 + 0.3 * t;
         const double end_time = t + 0.01;
@@ -3216,6 +3217,11 @@ void servo_interpolates_accelerating_reference_between_controller_ticks(double p
         assert(nksim_joint_get_state(world, id, &state) == NKSIM_OK);
         const double end = (tick + 1) * 0.01;
         assert(std::abs(state.position - (0.5 * end + 0.15 * end * end)) < 0.00002);
+    }
+    if (computed_position) {
+        nksim_world_destroy(world);
+        nkscene_scene_destroy(scene);
+        return;
     }
     nksim_joint_state before_hold{};
     before_hold.struct_size = sizeof(before_hold);
@@ -3246,7 +3252,7 @@ void servo_interpolates_accelerating_reference_between_controller_ticks(double p
 
 // A screw drive reflects its translated load through its actual lead; no
 // controller scalar is supplied to the physics target.
-void servo_feedforward_reflects_transmission_load() {
+void servo_feedforward_reflects_transmission_load(bool computed_position = false) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -3279,7 +3285,7 @@ void servo_feedforward_reflects_transmission_load() {
     assert(nksim_joint_couple(world, &relation) == NKSIM_OK);
     nksim_joint_target target{};
     target.struct_size = sizeof(target); target.joint = motor;
-    target.mode = NKSIM_JOINT_TARGET_SERVO;
+    target.mode = computed_position ? NKSIM_JOINT_TARGET_POSITION : NKSIM_JOINT_TARGET_SERVO;
     target.end_position = 0.005; target.end_velocity = 1; target.reference_duration = 0.01;
     assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
     step_world(world, 1);
@@ -4442,7 +4448,10 @@ int main() {
     servo_target_is_a_saturating_pd();
     servo_interpolates_accelerating_reference_between_controller_ticks();
     servo_interpolates_accelerating_reference_between_controller_ticks(3.0);
+    servo_interpolates_accelerating_reference_between_controller_ticks(0.0, true);
+    servo_interpolates_accelerating_reference_between_controller_ticks(3.0, true);
     servo_feedforward_reflects_transmission_load();
+    servo_feedforward_reflects_transmission_load(true);
     servo_feedforward_uses_articulated_configuration();
     saturated_servo_matches_effort_with_implicit_integration();
     joint_dynamics_reach_the_backend();

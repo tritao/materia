@@ -590,6 +590,29 @@ public:
         return NKSIM_OK;
     }
 
+    nksim_result body_reconfigure(std::uint64_t id, const nksim::BackendBodyDesc &desc) override {
+        if (topology_update) return NKSIM_ERROR_INVALID_STATE;
+        auto found = bodies.find(id);
+        if (found == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
+        capture_advances();
+        auto previous = found->second;
+        const double clock = data ? data->time : 0.0;
+        found->second.desc = desc;
+        found->second.desc.position = previous.desc.position;
+        found->second.desc.rotation = previous.desc.rotation;
+        found->second.free_inertia_saved = false;
+        if (desc.motion_type != NKSIM_MOTION_KINEMATIC) found->second.carrier.clear();
+        const auto result = rebuild(clock);
+        if (result != NKSIM_OK) {
+            found->second = std::move(previous);
+            const auto restored = rebuild(clock);
+            if (data) data->time = clock;
+            return restored == NKSIM_OK ? result : restored;
+        }
+        if (data) data->time = clock;
+        return NKSIM_OK;
+    }
+
     nksim_result body_set_mass(std::uint64_t id, double mass) override {
         auto found = bodies.find(id);
         if (found == bodies.end()) return NKSIM_ERROR_INVALID_HANDLE;
@@ -988,7 +1011,9 @@ public:
 
         for (std::uint32_t index = 0; index < count; ++index) {
             auto &record = joints.at(targets[index].backend_joint);
-            if (record.target_mode != targets[index].mode || record.target_max_force != targets[index].max_force)
+            if (record.target_mode != targets[index].mode ||
+                record.target_max_force != targets[index].max_force ||
+                (record.reference_duration > 0.0) != (targets[index].reference_duration > 0.0))
                 servo_coordinates_dirty = true;
             record.target_mode = targets[index].mode;
             record.target = targets[index].target;
@@ -1666,63 +1691,31 @@ private:
         return NKSIM_OK;
     }
 
-    nksim_result rebuild() {
+    nksim_result rebuild(std::optional<double> preserved_clock = std::nullopt) {
+        const double clock = preserved_clock.value_or(data ? data->time : 0.0);
         if (!spec)
             return NKSIM_ERROR_INVALID_STATE;
         const auto topology_result = validate_topology();
         if (topology_result != NKSIM_OK)
             return topology_result;
 
+        // MuJoCo's mjs_delete detaches elements; their storage is retained
+        // until the containing spec is destroyed. Reusing that spec across
+        // material edits therefore retains every historical compiler tree.
+        // Geometry comes from our live body/joint records, so replace the
+        // entire compiler spec while preserving the world's solver options.
+        auto *fresh = mj_makeSpec();
+        if (!fresh)
+            return NKSIM_ERROR_OUT_OF_MEMORY;
+        fresh->compiler.degree = 0;
+        fresh->nuser_geom = kGeomUser;
+        fresh->option = spec->option;
+        fresh->memory = spec->memory;
+        mj_deleteSpec(spec);
+        spec = fresh;
         auto *world = mjs_findBody(spec, "world");
         if (!world)
             return NKSIM_ERROR_BACKEND;
-        // Adjacent articulated bodies must not fight their own joint through
-        // contact, including a child connected to a world-welded static root.
-        std::vector<mjsElement *> exclusions;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_EXCLUDE); element;
-             element = mjs_nextElement(spec, element)) exclusions.push_back(element);
-        for (auto *element = mjs_firstElement(spec, mjOBJ_PAIR); element;
-             element = mjs_nextElement(spec, element)) exclusions.push_back(element);
-        for (auto *element : exclusions)
-            if (mjs_delete(spec, element) != 0) return NKSIM_ERROR_BACKEND;
-        std::vector<mjsElement *> elements;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_BODY); element;
-             element = mjs_nextElement(spec, element)) {
-            // Deleting a body releases its complete subtree. Only remove the
-            // direct world children; deleting every body element separately
-            // leaves MuJoCo's internal detached-element list inconsistent.
-            if (mjs_getParent(element) == world)
-                elements.push_back(element);
-        }
-        for (auto element = elements.rbegin(); element != elements.rend(); ++element) {
-            if (mjs_delete(spec, *element) != 0)
-                return NKSIM_ERROR_BACKEND;
-        }
-
-        std::vector<mjsElement *> actuators;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_ACTUATOR); element;
-             element = mjs_nextElement(spec, element)) {
-            actuators.push_back(element);
-        }
-        for (auto element = actuators.rbegin(); element != actuators.rend(); ++element) {
-            if (mjs_delete(spec, *element) != 0)
-                return NKSIM_ERROR_BACKEND;
-        }
-        std::vector<mjsElement *> equalities;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_EQUALITY); element;
-             element = mjs_nextElement(spec, element)) equalities.push_back(element);
-        for (auto element = equalities.rbegin(); element != equalities.rend(); ++element)
-            if (mjs_delete(spec, *element) != 0) return NKSIM_ERROR_BACKEND;
-        std::vector<mjsElement *> tendons;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_TENDON); element;
-             element = mjs_nextElement(spec, element)) tendons.push_back(element);
-        for (auto element = tendons.rbegin(); element != tendons.rend(); ++element)
-            if (mjs_delete(spec, *element) != 0) return NKSIM_ERROR_BACKEND;
-        std::vector<mjsElement *> meshes;
-        for (auto *element = mjs_firstElement(spec, mjOBJ_MESH); element;
-             element = mjs_nextElement(spec, element)) meshes.push_back(element);
-        for (auto element = meshes.rbegin(); element != meshes.rend(); ++element)
-            if (mjs_delete(spec, *element) != 0) return NKSIM_ERROR_BACKEND;
 
         rebuild_bodies.clear();
         std::unordered_set<std::uint64_t> added;
@@ -1889,6 +1882,7 @@ private:
             }
         }
 
+        data->time = clock;
         restore_model_state();
         geom_owner.clear();
         for (const auto body_id : body_order) {
@@ -2007,7 +2001,8 @@ private:
         std::vector<int> active;
         for (auto id : joint_order) {
             const auto &joint = joints.at(id);
-            if (joint.target_mode != NKSIM_JOINT_TARGET_SERVO) continue;
+            if (joint.target_mode != NKSIM_JOINT_TARGET_SERVO &&
+                !(joint.target_mode == NKSIM_JOINT_TARGET_POSITION && joint.reference_duration > 0.0)) continue;
             const double limit = joint.target_max_force != 0.0 ? joint.target_max_force : joint.desc.max_force;
             if (limit < 0.0) continue;
             const int native = model_joint_id(joint);
@@ -2933,7 +2928,9 @@ private:
             case NKSIM_JOINT_TARGET_POSITION: {
                 constexpr double omega_n = 2.0 * 3.14159265358979323846 * 10.0;
                 constexpr double zeta = 1.0;
-                qacc_desired[dof] = omega_n * omega_n * (joint.target - q) - 2.0 * zeta * omega_n * qdot;
+                const auto reference = servo_reference(joint);
+                qacc_desired[dof] = omega_n * omega_n * (reference.position - q)
+                    + 2.0 * zeta * omega_n * (reference.velocity - qdot);
                 break;
             }
             case NKSIM_JOINT_TARGET_VELOCITY: {
@@ -3044,7 +3041,7 @@ private:
             double torque = 0.0;
             switch (joint.target_mode) {
             case NKSIM_JOINT_TARGET_POSITION:
-                torque = m_qacc[dof] + bias;
+                torque = m_qacc[dof] + servo_effort[dof] + bias;
                 break;
             case NKSIM_JOINT_TARGET_VELOCITY:
                 torque = velocity_effort[dof];
