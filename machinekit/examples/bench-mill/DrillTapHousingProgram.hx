@@ -304,9 +304,7 @@ class DrillTapHousingProgram {
             for (f in walls) {
               var guide = DrillTapGuides.restLap(f, l.tooling), points = [for (p in guide.points) {
                 var w = F.transformPoint(frame, p.x, p.y, p.z);
-                {
-                  x:w.x, y:w.y
-                };
+                new CamGuidePoint(w.x, w.y);
               }];
               job.projection(surface.project(points, DrillTapGuides.STEP, bottom - 0.5, true, FINISH_DOWN + 1), tool,
                 DrillTapProcessPlan.FINISH_FEED / 60000, DrillTapProcessPlan.DRILL_FEED / 60000, f.id);
@@ -328,7 +326,7 @@ class DrillTapHousingProgram {
             for (guide in DrillTapGuides.ball(f, l.tooling)) {
               var points = [for (p in guide.points) {
                 var w = F.transformPoint(frame, p.x, p.y, p.z);
-                new CamSurface.CamGuidePoint(w.x, w.y);
+                new CamGuidePoint(w.x, w.y);
               }];
               paths = paths.concat(surface.project(points, DrillTapGuides.STEP, floor, guide.closed, stock));
             }
