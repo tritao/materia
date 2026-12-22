@@ -124,14 +124,14 @@ class SketchAnnotationPainter {
       if (at == null) continue;
       if (item.dimension) {
         if (editing != null && item.constraintId == editing) {
-          var rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim", true);
-          if (editError.length > 0) pill(canvas, editError, at.x, at.y + rect.height + 4.0, ERROR_COLOR, "err");
+          var rect = pill(canvas, editText + "|", at.x, at.y, DIMENSION_COLOR, "dim", true, true);
+          if (editError.length > 0) pill(canvas, editError, at.x, rect.y + 1.5 * rect.height + 4.0, ERROR_COLOR, "err");
           addHit(item.constraintId, rect, true);
         } else {
           var rect = pill(canvas, item.label, at.x, at.y,
             item.inactive ? INACTIVE_COLOR : item.reference ? REFERENCE_COLOR : DIMENSION_COLOR,
             item.inactive ? "off" : item.reference ? "ref" : "dim",
-            selected != null && selected.indexOf(item.constraintId) >= 0);
+            selected != null && selected.indexOf(item.constraintId) >= 0, true);
           addHit(item.constraintId, rect, true);
         }
       } else if (item.glyph == "o") {
@@ -146,11 +146,34 @@ class SketchAnnotationPainter {
   }
 
   /** `text` centred on (x, y) on a light rounded backing. */
-  function pill(canvas:Canvas, text:String, x:Float, y:Float, color:Color, kind:String, outlined:Bool = false):Rect {
+  function pill(canvas:Canvas, text:String, x:Float, y:Float, color:Color, kind:String, outlined:Bool = false,
+      dimension:Bool = false):Rect {
     var shaped = layout(text, color, kind + ":");
     var size = shaped.measure();
     var ink = text.length * 6.8;
     var width = ink + 8.0, height = size.height + 2.0;
+    // Projection can put two distinct dimensions on the same pixels. Keep the
+    // drawn label and its pointer target together, independent of zoom.
+    if (dimension) {
+      final anchor = y;
+      var moved = true;
+      while (moved) {
+        moved = false;
+        for (i in 0...hitRects.length) {
+          if (!hitDimensions[i]) continue;
+          final other = hitRects[i];
+          if (x + width / 2 + 4 <= other.x || x - width / 2 >= other.x + other.width + 4
+            || y + height / 2 + 4 <= other.y || y - height / 2 >= other.y + other.height + 4) continue;
+          y = other.y + other.height + 5 + height / 2;
+          moved = true;
+        }
+      }
+      if (y != anchor) {
+        final leader = new PathBuilder();
+        leader.moveTo(x, anchor).lineTo(x, y - height / 2);
+        canvas.strokeTransient(leader.build(), color, 1.0);
+      }
+    }
     var rect = new Rect(x - width / 2, y - height / 2, width, height);
     if (outlined)
       canvas.fillRoundedRect(new Rect(rect.x - 1.5, rect.y - 1.5, rect.width + 3.0, rect.height + 3.0), 5.0,
