@@ -5037,15 +5037,19 @@
        "name": "digest",
        "kind": "method",
        "signature": "(data:SceneArtifactData):String",
-       "static": true,
-       "doc": "The artifact's content identity: the lowercase hex SHA-256 of its encoding with every JSON section, and every JSON\ndocument a section carries as text (part histories, face descriptors, the recipe document), in its canonical form\n(`CanonicalJson`). Two artifacts of the same content have the same digest however their JSON was written."
+       "static": true
       },
       {
-       "name": "decodeProject",
+       "name": "tryDecode",
        "kind": "method",
-       "signature": "(raw:Dynamic):SceneArtifactProject",
-       "static": true,
-       "doc": "Decode the portable project settings without retaining dynamic JSON object graphs."
+       "signature": "(source:Bytes):Result<SceneArtifactData, SceneArtifactError>",
+       "static": true
+      },
+      {
+       "name": "tryDecodeView",
+       "kind": "method",
+       "signature": "(source:Bytes):Result<SceneArtifactData, SceneArtifactError>",
+       "static": true
       },
       {
        "name": "decode",
@@ -5057,22 +5061,25 @@
        "name": "decodeView",
        "kind": "method",
        "signature": "(source:Bytes):SceneArtifactData",
-       "static": true,
-       "doc": "Decode while borrowing mesh buffers from source. Keep source immutable while using the result.\nViews retain the source buffer; decode() still returns independent mesh buffers."
+       "static": true
+      },
+      {
+       "name": "decodeProject",
+       "kind": "method",
+       "signature": "(raw:Dynamic):SceneArtifactProject",
+       "static": true
       },
       {
        "name": "toolController",
        "kind": "method",
        "signature": "(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String>",
-       "static": true,
-       "doc": "The robot controller that carries `tool`: the one driving a joint on the path from the tool (or, for a\nchangeable tool, its changer master) to the assembly root. Null without modelled controllers or when none does."
+       "static": true
       },
       {
        "name": "assignToolControllers",
        "kind": "method",
        "signature": "(data:SceneArtifactData):Void",
-       "static": true,
-       "doc": "Records each tool's carrying controller (`toolController`) in a scene with modelled controllers."
+       "static": true
       }
      ]
     },
@@ -5080,133 +5087,25 @@
      "name": "SceneArtifactArmConfiguration",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "elbow",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "shoulder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "turns",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "optional": true
-      },
-      {
-       "name": "wrist",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Generic geometric labels, with optional physical arm turn counts."
+     "alias": "SceneArtifactArmConfiguration"
     },
     {
      "name": "SceneArtifactAxisProgram",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "waypoints",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      }
-     ],
-     "doc": "Metre-valued independent-axis waypoints, run as exact-stop moves."
+     "alias": "SceneArtifactAxisProgram"
     },
     {
      "name": "SceneArtifactBeltVisual",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "driverJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "driverSign",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driverWrap",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "thickness",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wraps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactBeltWrap>"
-      }
-     ]
+     "alias": "SceneArtifactBeltVisual"
     },
     {
      "name": "SceneArtifactBeltWrap",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "side",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
+     "alias": "SceneArtifactBeltWrap"
     },
     {
      "name": "SceneArtifactBend",
@@ -5386,219 +5285,31 @@
      "name": "SceneArtifactBoardPattern",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "columns",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "dictionary",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "markerMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rows",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "squareMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A ChArUco calibration board filling the pattern: `columns` x `rows` squares, markers from `dictionary`."
+     "alias": "SceneArtifactBoardPattern"
     },
     {
      "name": "SceneArtifactCableChainVisual",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axisJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "bendRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fixed",
-       "kind": "var",
-       "signature": ":SceneArtifactChainEnd"
-      },
-      {
-       "name": "innerHeight",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "innerWidth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "moving",
-       "kind": "var",
-       "signature": ":SceneArtifactChainEnd"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "travel",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Chain dimensions are in assembly units; ends name actual member connectors."
+     "alias": "SceneArtifactCableChainVisual"
     },
     {
      "name": "SceneArtifactCameraModel",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "cx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthNoiseConstant",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthNoiseQuadratic",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthQuantization",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "farPlane",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "imageNoise",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nearPlane",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "A camera's pinhole model with RGB and depth: pixels with pixel centres at integer coordinates and the origin\nat the top left, metres. `imageNoise` is the additive Gaussian image noise in normalized RGB units; depth error\nhas standard deviation `depthNoiseConstant + depthNoiseQuadratic * z^2` and is quantized to `depthQuantization`."
+     "alias": "SceneArtifactCameraModel"
     },
     {
      "name": "SceneArtifactCellController",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "analogChannels",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "channels",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":CabinetKind"
-      },
-      {
-       "name": "sensors",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ]
+     "alias": "SceneArtifactCellController"
     },
     {
      "name": "SceneArtifactCellSignal",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "analog",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "from",
-       "kind": "var",
-       "signature": ":SceneArtifactSignalPort"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "to",
-       "kind": "var",
-       "signature": ":SceneArtifactSignalPort"
-      }
-     ]
+     "alias": "SceneArtifactCellSignal"
     },
     {
      "name": "SceneArtifactChainEnd",
@@ -5607,1889 +5318,355 @@
      "alias": "SceneArtifactPlace"
     },
     {
+     "name": "SceneArtifactCodec",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactCodec.hx",
+     "doc": "Encoding, decoding, and content digesting for `SceneArtifact` v52 (`@:wire MessagePack` metadata + raw streams).",
+     "fields": [
+      {
+       "name": "MAX_VERTICES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "MAX_TRIANGLES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "MAX_FACE_RANGES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Bytes",
+       "static": true
+      },
+      {
+       "name": "digest",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):String",
+       "static": true,
+       "doc": "The artifact's content identity: the lowercase hex SHA-256 of its encoding with every text JSON document\n(`assemblyDefinition`, `assemblyState`, `presentation`, `recipeDocument`, `faceDescriptors`, and\n`project.histories[*].document`) in canonical form (`CanonicalJson`). All `@:wire MessagePack` sections are\nalready canonical."
+      },
+      {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(source:Bytes):Result<SceneArtifactData, SceneArtifactError>",
+       "static": true
+      },
+      {
+       "name": "tryDecodeView",
+       "kind": "method",
+       "signature": "(source:Bytes):Result<SceneArtifactData, SceneArtifactError>",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(source:Bytes):SceneArtifactData",
+       "static": true
+      },
+      {
+       "name": "decodeView",
+       "kind": "method",
+       "signature": "(source:Bytes):SceneArtifactData",
+       "static": true,
+       "doc": "Decode while borrowing mesh buffers from source. Keep source immutable while using the result.\nViews retain the source buffer; decode() still returns independent mesh buffers."
+      },
+      {
+       "name": "decodeProject",
+       "kind": "method",
+       "signature": "(raw:Dynamic):SceneArtifactProject",
+       "static": true,
+       "doc": "Decode the portable project settings from JSON without retaining dynamic object graphs."
+      }
+     ]
+    },
+    {
      "name": "SceneArtifactController",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "stepTickHz",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "The controller generates at most `stepTickHz` step edges a second per channel. Driver\nmicrostepping and input-rate limits belong to the machine's actuators; binding combines them."
+     "alias": "SceneArtifactController"
     },
     {
      "name": "SceneArtifactData",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "assemblyDefinition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "optional": true
-      },
-      {
-       "name": "assemblyState",
-       "kind": "var",
-       "signature": ":AssemblyStateRecord",
-       "optional": true
-      },
-      {
-       "name": "controllers",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactCellController>",
-       "optional": true
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "machineMotion",
-       "kind": "var",
-       "signature": ":SceneArtifactMachineMotion",
-       "optional": true
-      },
-      {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":SceneArtifactMachining",
-       "optional": true
-      },
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "missions",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMission>",
-       "optional": true
-      },
-      {
-       "name": "mobileBase",
-       "kind": "var",
-       "signature": ":SceneArtifactMobileBase",
-       "optional": true
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPart>"
-      },
-      {
-       "name": "presentation",
-       "kind": "var",
-       "signature": ":AssemblyPresentation",
-       "optional": true
-      },
-      {
-       "name": "printing",
-       "kind": "var",
-       "signature": ":SceneArtifactPrinting",
-       "optional": true
-      },
-      {
-       "name": "project",
-       "kind": "var",
-       "signature": ":SceneArtifactProject",
-       "optional": true
-      },
-      {
-       "name": "recipeDiagnostics",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "recipeDocument",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "robotSensors",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactRobotSensor>",
-       "optional": true
-      },
-      {
-       "name": "robotTools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactRobotTool>",
-       "optional": true
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactSheet>",
-       "optional": true
-      },
-      {
-       "name": "signals",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactCellSignal>",
-       "optional": true
-      },
-      {
-       "name": "wireCutting",
-       "kind": "var",
-       "signature": ":SceneWireCutting",
-       "optional": true
-      }
-     ]
+     "alias": "SceneArtifactData"
     },
     {
      "name": "SceneArtifactDigitalEvent",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "timeSec",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ]
+     "alias": "SceneArtifactDigitalEvent"
     },
     {
      "name": "SceneArtifactDigitalProgram",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "durationSec",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "events",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactDigitalEvent>"
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ]
+     "alias": "SceneArtifactDigitalProgram"
     },
     {
      "name": "SceneArtifactEnclosureGuard",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactEnclosureGuard"
+    },
+    {
+     "name": "SceneArtifactError",
+     "kind": "enum",
+     "file": "projectkit/src/materia/project/SceneArtifactError.hx",
+     "doc": "Typed decode failures returned by `SceneArtifact.tryDecode` and `SceneArtifact.tryDecodeView`.",
      "fields": [
       {
-       "name": "axisJoints",
-       "kind": "var",
-       "signature": ":Array<String>"
+       "name": "InvalidHeader",
+       "kind": "case",
+       "signature": "(message:String)"
       },
       {
-       "name": "closedSensor",
-       "kind": "var",
-       "signature": ":String"
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(found:Int, expected:Int)"
       },
       {
-       "name": "doorJoint",
-       "kind": "var",
-       "signature": ":String"
+       "name": "SizeLimitExceeded",
+       "kind": "case",
+       "signature": "(section:String, limit:Int)"
       },
       {
-       "name": "linearStandstillTolerance",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "CorruptWire",
+       "kind": "case",
+       "signature": "(section:String, error:WireError)"
       },
       {
-       "name": "lockTravelSeconds",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "MalformedData",
+       "kind": "case",
+       "signature": "(message:String)"
       },
       {
-       "name": "openSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rotaryStandstillTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "setupSpeedLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spindleJoints",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "standstillConfirmationSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "timeoutSeconds",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "ValidationFailed",
+       "kind": "case",
+       "signature": "(message:String)"
       }
-     ],
-     "doc": "Runtime guard policy; door travel and linear speeds are SI, angles radians."
+     ]
+    },
+    {
+     "name": "SceneArtifactErrors",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactError.hx",
+     "doc": "Human-readable formatting helpers for `SceneArtifactError`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "(error:SceneArtifactError):String",
+       "static": true
+      }
+     ]
     },
     {
      "name": "SceneArtifactFaceRange",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "faceIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "firstIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
+     "alias": "SceneArtifactFaceRange"
     },
     {
      "name": "SceneArtifactFloorPose",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "yaw",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A pose on the floor: x and y in metres and the heading `yaw` in radians about +Z."
+     "alias": "SceneArtifactFloorPose"
     },
     {
      "name": "SceneArtifactGrasp",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A gripper's grasp of a part, in the part's frame: the tool contact in metres and the tool's rotation relative\nto the part (jaw axis +X, fingers along +Z), before any tool yaw."
+     "alias": "AssemblyFrame"
     },
     {
      "name": "SceneArtifactGripper",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "envelopeMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "fingerLengthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fingerPadFrictionCoefficient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fingerPadTorsionalFrictionMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumPartWidthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumPartWidthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalPartWidthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "padMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      }
-     ],
-     "doc": "Assumed physical limits used to choose and orient a grasp from the blank's planar faces."
+     "alias": "SceneArtifactGripper"
     },
     {
      "name": "SceneArtifactHeater",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "ambient",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bandCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "beta",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fan",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "fanLoss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "feedsExtruder",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "gainMinCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gainWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heatCapacity",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "hysteresisWindowSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kd",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ki",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kp",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loss",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDuty",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "pidRangeCelsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "power",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pullupOhm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "r0Ohm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "t0Celsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "vRef",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "One heater of a print job; see SceneArtifactPrinting."
+     "alias": "SceneArtifactHeater"
     },
     {
      "name": "SceneArtifactHistory",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "The recorded modeling history of one occurrence's part, so a viewer can roll the part back through its steps."
+     "alias": "SceneArtifactHistory"
     },
     {
      "name": "SceneArtifactHobbing",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "axialStep",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "controllerHz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cupEndThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "cupLength",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "cuttingSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "feed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gashes",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "handling",
-       "kind": "var",
-       "signature": ":SceneArtifactHobbingHandling",
-       "optional": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "module",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "outside",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radialStep",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "scenario",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "starts",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "teeth",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Gear/hob lengths in mm, angles radians, process speed m/min."
+     "alias": "SceneArtifactHobbing"
     },
     {
      "name": "SceneArtifactHobbingHandling",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "frontApproachMm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "liftMm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "outside",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radialTravel",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "retractX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sleeve",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Authored handling illustration, millimetres; not a deformation/contact model."
+     "alias": "SceneArtifactHobbingHandling"
     },
     {
      "name": "SceneArtifactHullContact",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "surface",
-       "kind": "var",
-       "signature": ":ContactSurfaceSpec"
-      }
-     ]
+     "alias": "SceneArtifactHullContact"
     },
     {
      "name": "SceneArtifactJointTarget",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Absolute mechanical joint position, in radians or metres."
+     "alias": "SceneArtifactJointTarget"
     },
     {
      "name": "SceneArtifactLaser",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "deliveryLatencySeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "farMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fovY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "maxSurfaceStepMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nearMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sheetNormal",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "sheetOffsetMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "transverseAxis",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "Calibrated pinhole/laser sheet. Camera +X forward, +Z up; distances in metres."
+     "alias": "SceneArtifactLaser"
     },
     {
      "name": "SceneArtifactLidarModel",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "maxRange",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rayCount",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "`rayCount` rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres."
+     "alias": "SceneArtifactLidarModel"
     },
     {
      "name": "SceneArtifactLook",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "camera",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "markers",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "purpose",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sites",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactLookSite>",
-       "optional": true
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A camera view of a marker target. `camera` is a robot camera's id (its streams are `camera/color` and\n`camera/depth`); the target is the markers printed on the occurrences `markers`, all fixed to the occurrence\n`target`, in whose frame it registers. A `calibrate` view adds one hand-eye observation of the target; a `measure`\nview registers the target through the solved camera extrinsic and measures each of `sites`. A `solveCamera` step\nnames the camera and the target its calibration views saw, and no markers or sites."
+     "alias": "SceneArtifactLook"
     },
     {
      "name": "SceneArtifactLookSite",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "at",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "regionMm",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "A place of a viewed target a `measure` view checks: the free part `part` is expected to sit at `at`, or, with no\npart, the place must be empty. `regionMm` sizes the volume searched (x, y and z, in the place's frame), standing\non the place and centred over it. Once the target is registered, the place itself follows the registration."
+     "alias": "SceneArtifactLookSite"
     },
     {
      "name": "SceneArtifactMachineMotion",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "belts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactBeltVisual>"
-      },
-      {
-       "name": "cableChains",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactCableChainVisual>",
-       "optional": true
-      },
-      {
-       "name": "contacts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHullContact>",
-       "optional": true
-      },
-      {
-       "name": "digitalProgram",
-       "kind": "var",
-       "signature": ":SceneArtifactDigitalProgram",
-       "optional": true
-      },
-      {
-       "name": "enclosureGuard",
-       "kind": "var",
-       "signature": ":SceneArtifactEnclosureGuard",
-       "optional": true
-      },
-      {
-       "name": "hobbing",
-       "kind": "var",
-       "signature": ":SceneArtifactHobbing",
-       "optional": true
-      },
-      {
-       "name": "pressBrake",
-       "kind": "var",
-       "signature": ":SceneArtifactPressBrake",
-       "optional": true
-      },
-      {
-       "name": "printedPatterns",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPrintedPattern>",
-       "optional": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":SceneArtifactAxisProgram",
-       "optional": true
-      },
-      {
-       "name": "virtualDevice",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      }
-     ]
+     "alias": "SceneArtifactMachineMotion"
     },
     {
      "name": "SceneArtifactMachining",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "channelScope",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "kinematicPreview",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "loadPosition",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "loadedTool",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "mission",
-       "kind": "var",
-       "signature": ":SceneArtifactMachiningMission",
-       "optional": true
-      },
-      {
-       "name": "powerUpOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpOffset>",
-       "optional": true
-      },
-      {
-       "name": "powerUpSideOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
-       "optional": true
-      },
-      {
-       "name": "program",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "programFile",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "programSha256",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "rotaryAxis",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "sacrificial",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "setupJoints",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
-       "optional": true
-      },
-      {
-       "name": "spindle",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "stockSpacing",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "stocks",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "targets",
-       "kind": "var",
-       "signature": ":Array<{angle:Float, id:String, part:String, position:Array<Float>, stock:String}>",
-       "optional": true
-      },
-      {
-       "name": "toolPart",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactTool>"
-      },
-      {
-       "name": "workOffset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "workOffsets",
-       "kind": "var",
-       "signature": ":Array<{number:Int, offset:Array<Float>}>",
-       "optional": true
-      }
-     ],
-     "doc": "A machining job the generator made for its own machine, with everything needed to run it (since\nversion 20). Lengths are metres, whatever the scene's unit.\n\nThe machine's `axes` are three prismatic joints whose positions are machine X, Y and Z, and machine\ncoordinates name where the spindle's gauge line is: the origin of the `spindle` occurrence, whose\n+Z runs up the spindle axis. `workOffset` is G54 in machine coordinates. Each tool in `tools` hangs\n`length` below the gauge line and has the shape `profile` (a toolpath cutter profile's `encode`),\nso the program's G43 H numbers are the tool numbers. `stocks` are the occurrences the tool may cut and\n`sacrificial` those it may run into without harm, such as a spoilboard under through holes.\n`toolPart` is the occurrence that shows the tool in the spindle, whose shape changes with the tool,\nand `loadedTool` the number of the tool in the spindle when the job starts.\n`target` names a part of the artifact that no occurrence uses: the finished part, in the stock's\nframe, to compare the machined stock with. A looping job starts again when the program ends.\n`controller` is the controller the machine's steppers are nominally wired to: the machine's own\nlimits are the motors' and drives', and the controller's step rate caps them further."
+     "alias": "SceneArtifactMachining"
     },
     {
      "name": "SceneArtifactMachiningMission",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A named, single-program machining mission, executed by the CNC player."
+     "alias": "SceneArtifactMachiningMission"
     },
     {
      "name": "SceneArtifactMachiningSetupJoint",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tolerance",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Geometric setup condition, in metres for translation and radians for rotation."
+     "alias": "SceneArtifactMachiningSetupJoint"
+    },
+    {
+     "name": "SceneArtifactMachiningTarget",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactMachiningTarget"
     },
     {
      "name": "SceneArtifactMarkerPattern",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "dictionary",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ],
-     "doc": "One fiducial marker filling the pattern, its black border included. Dictionaries use VisionKit's codes."
+     "alias": "SceneArtifactMarkerPattern"
     },
     {
      "name": "SceneArtifactMission",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "blowFeeds",
-       "kind": "var",
-       "signature": ":Array<SceneBlowFeed>",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "expectedDurationSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "powerUpOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpOffset>",
-       "optional": true
-      },
-      {
-       "name": "powerUpSideOffsets",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
-       "optional": true
-      },
-      {
-       "name": "screwEngagement",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagement",
-       "optional": true
-      },
-      {
-       "name": "screwEntrySearch",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEntrySearch",
-       "optional": true
-      },
-      {
-       "name": "screwFeeders",
-       "kind": "var",
-       "signature": ":Array<SceneScrewFeeder>",
-       "optional": true
-      },
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionStep>"
-      },
-      {
-       "name": "toolChanger",
-       "kind": "var",
-       "signature": ":SceneArtifactToolChanger",
-       "optional": true
-      }
-     ]
+     "alias": "SceneArtifactMission"
     },
     {
      "name": "SceneArtifactMissionSignal",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "One digital output command owned by a cell controller."
+     "alias": "SceneArtifactMissionSignal"
     },
     {
      "name": "SceneArtifactMissionStep",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "approachAxis",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "approachDistance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "at",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace",
-       "optional": true
-      },
-      {
-       "name": "bend",
-       "kind": "var",
-       "signature": ":SceneArtifactBend",
-       "optional": true
-      },
-      {
-       "name": "configuration",
-       "kind": "var",
-       "signature": ":SceneArtifactArmConfiguration",
-       "optional": true
-      },
-      {
-       "name": "contactWork",
-       "kind": "var",
-       "signature": ":SceneContactWork",
-       "optional": true
-      },
-      {
-       "name": "grasp",
-       "kind": "var",
-       "signature": ":SceneArtifactGrasp",
-       "optional": true
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactJointTarget>",
-       "optional": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "look",
-       "kind": "var",
-       "signature": ":SceneArtifactLook",
-       "optional": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":SceneArtifactFloorPose",
-       "optional": true
-      },
-      {
-       "name": "poses",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionWaypoint>",
-       "optional": true
-      },
-      {
-       "name": "regrip",
-       "kind": "var",
-       "signature": ":SceneArtifactRegrip",
-       "optional": true
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":ScrewInvocation",
-       "optional": true
-      },
-      {
-       "name": "signal",
-       "kind": "var",
-       "signature": ":SceneArtifactMissionSignal",
-       "optional": true
-      },
-      {
-       "name": "targetToolId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "timeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "tool",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "toolRotation",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "toolYaw",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "waitFor",
-       "kind": "var",
-       "signature": ":SceneArtifactMissionWait",
-       "optional": true
-      },
-      {
-       "name": "weld",
-       "kind": "var",
-       "signature": ":SceneArtifactWeld",
-       "optional": true
-      },
-      {
-       "name": "yaw",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "One step of a mission.\n- `goTo`: drive the mobile base to `pose`, in the assembly frame on the floor.\n- `pick`: take hold of the occurrence `at.occurrence` with the tool, meeting it at its connector\n`at.connector`, wherever the part is when the step starts.\n- `place`: set what the tool holds down with its base on the connector `at.connector` of\n`at.occurrence`, and let go.\n- `moveJoints`: move the chain ending at `at` to absolute joint coordinates in radians or metres.\n- `signal`: set one digital output on the mission's controller.\n- `waitFor`: wait for one digital input on the mission's controller until its simulation-time timeout.\n- `moveVia`: move the chain ending at `at` through exact-stop joint or robot-root-frame pose waypoints.\n- `weld`: weld the seam `weld` describes with the robot's torch.\n- `screw`: pick and drive the named CAD fastening with the robot's screwdriver.\n- `findWork`: measure the named work frame from contact probes on saved nominal CAD faces.\n- `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.\n- `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance."
+     "alias": "SceneArtifactMissionStep"
+    },
+    {
+     "name": "SceneArtifactMissionValidator",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactMissionValidator.hx",
+     "doc": "Validation routines for `SceneArtifact` robot missions, welds, tool changers, and cameras."
     },
     {
      "name": "SceneArtifactMissionWait",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "alarm",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "retryStep",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "timeout",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "A controller input condition with a simulation-time deadline."
+     "alias": "SceneArtifactMissionWait"
     },
     {
      "name": "SceneArtifactMissionWaypoint",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactJointTarget>",
-       "optional": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":SceneArtifactTorchPose",
-       "optional": true
-      }
-     ],
-     "doc": "A waypoint is exactly one of a joint target or a robot-root-frame Cartesian pose."
+     "alias": "SceneArtifactMissionWaypoint"
     },
     {
      "name": "SceneArtifactMobileBase",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "energy",
-       "kind": "var",
-       "signature": ":SceneArtifactMobileEnergy",
-       "optional": true
-      },
-      {
-       "name": "footprintLength",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "footprintWidth",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "leftWheel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxAngularAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxLinearAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxLinearSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":SceneArtifactFloorPose",
-       "optional": true
-      },
-      {
-       "name": "rightWheel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "trackWidth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "The assembly is a differential-drive robot that rolls on the floor. Its root body\nis the chassis, driven over the floor plane in the assembly frame: +X forward, +Z up, the origin on\nthe floor between the wheels' contacts. `leftWheel` and `rightWheel` are its wheel joints (+Y side\nfirst), each turning about its own axle; the simulation reads each one's rolling direction from\nits axis. Lengths are metres, speeds m/s and rad/s, accelerations m/s² and rad/s², whatever the\nscene's unit. `footprintLength`/`footprintWidth` are the chassis outline, centred on the origin.\n\nA robot that works in a scene of its own names its occurrence subtree as `robot` (an include id:\nits occurrences are `robot/...`) and stands at `origin` (x, y and heading on the floor, in the\nassembly frame); everything outside the subtree is its world, held where it stands. Without\n`robot` the whole assembly is the robot, standing at the assembly origin."
+     "alias": "SceneArtifactMobileBase"
     },
     {
      "name": "SceneArtifactMobileEnergy",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "armDriveEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "armSupplyEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "batteryOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "capacityWh",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "chargeEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "chargerOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "chargerPowerWatts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "computerLoadWatts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "computerSupplyEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cutoffVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dockHeadingToleranceRadians",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dockPose",
-       "kind": "var",
-       "signature": ":SceneArtifactFloorPose"
-      },
-      {
-       "name": "dockPositionToleranceMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driveGearEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driveMotorEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driveSupplyEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "emptyVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fullVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "initialChargeFraction",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "internalResistanceOhms",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "inverterContinuousWatts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "inverterEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxChargePowerW",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDischargeCurrentA",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalVolts",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
+     "alias": "SceneArtifactMobileEnergy"
+    },
+    {
+     "name": "SceneArtifactMotionKey",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactMotionKey"
     },
     {
      "name": "SceneArtifactPart",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "appearance",
-       "kind": "var",
-       "signature": ":Appearance",
-       "optional": true
-      },
-      {
-       "name": "blue",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "centerOfMass",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "closed",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "details",
-       "kind": "var",
-       "signature": ":Array<SurfaceDetailRenderData>",
-       "optional": true
-      },
-      {
-       "name": "edgeIds",
-       "kind": "var",
-       "signature": ":Bytes",
-       "optional": true
-      },
-      {
-       "name": "edgeSegments",
-       "kind": "var",
-       "signature": ":Bytes",
-       "optional": true
-      },
-      {
-       "name": "faceDescriptors",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "faceRanges",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactFaceRange>"
-      },
-      {
-       "name": "green",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "inertia",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "materialDensity",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "materialSpec",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "physicalInertiaKgM2",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "physicalMassDeclared",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "physicalMassKg",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "red",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "threads",
-       "kind": "var",
-       "signature": ":Array<ThreadRenderData>",
-       "optional": true
-      },
-      {
-       "name": "vertexCount",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ]
+     "alias": "SceneArtifactPart"
     },
     {
      "name": "SceneArtifactPlace",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A connector of an occurrence in the assembly."
+     "alias": "SceneArtifactPlace"
     },
     {
      "name": "SceneArtifactPowerUpOffset",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Physical initial displacement in SI units from the saved pose of a home-monitored joint."
+     "alias": "SceneArtifactPowerUpOffset"
     },
     {
      "name": "SceneArtifactPowerUpSideOffset",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "homeSwitch",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Startup racking in axis SI units, identified by the physical side home switch."
+     "alias": "SceneArtifactPowerUpSideOffset"
     },
     {
      "name": "SceneArtifactPressBending",
@@ -7518,280 +5695,37 @@
      "name": "SceneArtifactPressBrake",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "bending",
-       "kind": "var",
-       "signature": ":SceneArtifactPressBending",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "depthAxis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "extraction",
-       "kind": "var",
-       "signature": ":SceneArtifactPressExtraction",
-       "optional": true
-      },
-      {
-       "name": "fingerSwitches",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "gaugeClearanceRmm",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "gaugeR",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "gaugeX",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "positionToleranceMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ramJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "releaseClosingForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "releaseTravelMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "requestTimeoutSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPressBrakeStep>"
-      },
-      {
-       "name": "topSwitch",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Runtime bindings are authored semantic ids; geometry supplies each program step."
+     "alias": "SceneArtifactPressBrake"
     },
     {
      "name": "SceneArtifactPressBrakeStep",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "clampTravelMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthTravelMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gaugeRmm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gaugeXmm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "holdAfterDecompression",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "station",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "withdrawalMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Press travel and gauge setup use millimetres; axis planning converts to SI once."
+     "alias": "SceneArtifactPressBrakeStep"
     },
     {
      "name": "SceneArtifactPressExtraction",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "stationarySeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stationarySpeedMmPerSecond",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
+     "alias": "SceneArtifactPressExtraction"
     },
     {
      "name": "SceneArtifactPrintedPattern",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "board",
-       "kind": "var",
-       "signature": ":SceneArtifactBoardPattern",
-       "optional": true
-      },
-      {
-       "name": "heightMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "marker",
-       "kind": "var",
-       "signature": ":SceneArtifactMarkerPattern",
-       "optional": true
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "widthMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "A pattern printed on a face of the occurrence `occurrence`, centred at `position` (millimetres) and turned by\n`rotation` (x, y, z, w) in the occurrence's frame. Its local +X points into the printed face, away from a\nviewer; the image's rightward direction is local -Y and its downward direction local -Z, so it spans\n`widthMm` along Y and `heightMm` along Z. Exactly one of `marker` and `board` is set."
+     "alias": "SceneArtifactPrintedPattern"
     },
     {
      "name": "SceneArtifactPrinting",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController"
-      },
-      {
-       "name": "deposit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "extruder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "filamentDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "gearRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "heaters",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHeater>"
-      },
-      {
-       "name": "maxFlow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "meltLag",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minExtrusionTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAdvanceWindow",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rampLength",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "shaping",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactShaper>",
-       "optional": true
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "A print job the generator made for its own printer. Lengths are metres, whatever the scene's unit.\n\n`source` is the program as the printer's G-code (Klipper flavour: relative extrusion, `M104`/`M109`/`M140`/`M190`,\n`M106`/`M107`), in machine coordinates: the positions of the three `axes`, prismatic joints whose values are\nmachine X, Y and Z (the bed's Z grows as the bed goes down, so the nozzle rises relative to it). The machine starts\nwhere the assembly's initial pose puts it, referenced: a leading `G28` is not run, because the virtual device has\nno switch inputs for a CoreXY yet. The `extruder` is the joint of the filament drive gear: it turns\n`1 / gearRadius` radians per metre of filament, and the hotend melts at most `maxFlow` cubic metres a second.\n`pressureAdvance` seconds (0 is off) is how far the extruder runs ahead of the flow it feeds, averaged over\n`pressureAdvanceWindow` seconds; `rampLength` is how far along the path its rate ramps. `meltLag` seconds is how long\nthe melt takes to follow the filament: what flows out of the nozzle is the feed through a lag of that time, which\npressure advance (of the same time) cancels. `controller` is the\ncontroller the steppers are wired to, as in a machining job.\n\nEach heater (the hotend, the bed) is run by the controller: the host sets its target on the analog channel\n`target`, the board's PID and watchdog do the rest, and its report is the `tool_heater` sensor `sensor`, in the\nboard's slot `slot`, mounted on the occurrence `mount`. The numbers are the controller's tuning and the part's\nassumed thermal plant. A heater's `fan` is the analog channel (duty 0 to 1) of the part fan that blows on it;\n`feedsExtruder` says that pushing filament while it is below `minExtrusionTemperature` is a fault. `deposit`, when\ngiven, is the occurrence that shows what is printed: the simulation lays the material on it as geometry of its own,\nin the frame of the occurrence, whose origin is the machine's zero (the bed's front left corner at its surface),\nand it rides the bed. `shaping`, when given, names the axes whose motion is input-shaped and with what: the shaper\n(`zv`, `mzv` or `ei`) cancels the vibration of a mode at `frequency` hertz and `damping` ratio, and the other joints\nare delayed to stay in step (see `InputShaper`)."
+     "alias": "SceneArtifactPrinting"
+    },
+    {
+     "name": "SceneArtifactPrintingHeader",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactPrintingHeader"
     },
     {
      "name": "SceneArtifactProgram",
@@ -7830,64 +5764,13 @@
      "name": "SceneArtifactProject",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "dynamicParts",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "histories",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHistory>",
-       "optional": true
-      },
-      {
-       "name": "motions",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactProjectMotion>"
-      },
-      {
-       "name": "navigation",
-       "kind": "var",
-       "signature": ":Array<SceneNavigation>",
-       "optional": true
-      },
-      {
-       "name": "sources",
-       "kind": "var",
-       "signature": ":SceneSourceMap",
-       "optional": true
-      },
-      {
-       "name": "variant",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      }
-     ]
+     "alias": "SceneArtifactProject"
     },
     {
      "name": "SceneArtifactProjectMotion",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "keys",
-       "kind": "var",
-       "signature": ":Array<{position:Float, time:Float}>"
-      },
-      {
-       "name": "loop",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ]
+     "alias": "SceneArtifactProjectMotion"
     },
     {
      "name": "SceneArtifactRegrip",
@@ -7922,143 +5805,19 @@
      "name": "SceneArtifactRobotSensor",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "camera",
-       "kind": "var",
-       "signature": ":SceneArtifactCameraModel",
-       "optional": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "laser",
-       "kind": "var",
-       "signature": ":SceneArtifactLaser",
-       "optional": true
-      },
-      {
-       "name": "lidar",
-       "kind": "var",
-       "signature": ":SceneArtifactLidarModel",
-       "optional": true
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "updateRate",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "A sensor on the assembly's robot, as its part declares it, mounted at the connector `mount.connector` of the\noccurrence `mount.occurrence` and sampling `updateRate` times a second; `id` names it in the robot's observations.\nExactly the record of its kind is set: a `lidar` scans the connector's horizontal plane, a `camera` images along\nthe connector's +X with +Z up in its image (SceneKit's camera convention).\nContact and force/torque inputs report at their named mount without an image or scan model."
+     "alias": "SceneArtifactRobotSensor"
     },
     {
      "name": "SceneArtifactRobotTool",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "contact",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "gripper",
-       "kind": "var",
-       "signature": ":SceneArtifactGripper",
-       "optional": true
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "members",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "screwdriver",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewdriver",
-       "optional": true
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "suction",
-       "kind": "var",
-       "signature": ":SceneArtifactSuction",
-       "optional": true
-      },
-      {
-       "name": "suctionContacts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPlace>",
-       "optional": true
-      },
-      {
-       "name": "torch",
-       "kind": "var",
-       "signature": ":SceneArtifactTorch",
-       "optional": true
-      }
-     ],
-     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`\ndescribes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Tool data requires\nthe current scene schema; older versions are rejected."
+     "alias": "SceneArtifactRobotTool"
     },
     {
      "name": "SceneArtifactScrewEngagement",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "maximumAxialForceN",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagementMode"
-      },
-      {
-       "name": "threadStiffnessNPerM",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      }
-     ],
-     "doc": "Mission-level thread-reaction selection, independent of hole-search sensing."
+     "alias": "SceneArtifactScrewEngagement"
     },
     {
      "name": "SceneArtifactScrewEngagementMode",
@@ -8087,248 +5846,25 @@
      "name": "SceneArtifactScrewEntrySearch",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "confirmationSamples",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "contactForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contactThresholdN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "entryAdvanceMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAgeSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumForceN",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumLinearSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumRunSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumStepSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTorqueNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTravelMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumTravelRadians",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "regionHalfUMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "regionHalfVMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "spiralPitchMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralRadiusMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralTrackingGainPerSecond",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spiralTrackingToleranceMeters",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stallSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "virtualMass",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the\nhole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.\nLengths are metres, speeds m/s, forces N."
+     "alias": "SceneArtifactScrewEntrySearch"
     },
     {
      "name": "SceneArtifactScrewdriver",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "bit",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewdriverBit"
-      },
-      {
-       "name": "bitMember",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "directionChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "feedJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "programChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "spindleJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "springRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "strokeEncoder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vacuumChannel",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion."
+     "alias": "SceneArtifactScrewdriver"
     },
     {
      "name": "SceneArtifactScrewdriverBit",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "size",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Nominal bit identity, portable without a dependency on MachineKit."
+     "alias": "SceneArtifactScrewdriverBit"
     },
     {
      "name": "SceneArtifactShaper",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "damping",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "frequency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "One axis's input shaper in a print job; see SceneArtifactPrinting."
+     "alias": "SceneArtifactShaper"
     },
     {
      "name": "SceneArtifactSheet",
@@ -8412,18 +5948,7 @@
      "name": "SceneArtifactSignalPort",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "port",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
+     "alias": "SceneArtifactSignalPort"
     },
     {
      "name": "SceneArtifactSuction",
@@ -8452,382 +5977,94 @@
      "name": "SceneArtifactTool",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "number",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      }
-     ],
-     "doc": "One tool of a machining job's tool table; see SceneArtifactMachining."
+     "alias": "SceneArtifactTool"
     },
     {
      "name": "SceneArtifactToolChanger",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "identityInputs",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "initialToolId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lockOutput",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lockedInput",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "master",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "maximumObservationAgeSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactToolChangerTool>"
-      }
-     ],
-     "doc": "Commissioned changer I/O and the CAD interfaces of every interchangeable tool."
+     "alias": "SceneArtifactToolChanger"
     },
     {
      "name": "SceneArtifactToolChangerTool",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "connector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "dock",
-       "kind": "var",
-       "signature": ":SceneArtifactPlace"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "identityCode",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "One interchangeable physical end effector and its CAD docking interface."
+     "alias": "SceneArtifactToolChangerTool"
     },
     {
      "name": "SceneArtifactTorch",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "depositionEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "groundedWork",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "maxCurrentA",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxWireSpeedMPerMin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stickoutMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltageChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "wireDiameterMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireSpeedChannel",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)\nare its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work\nclamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's\nrating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's\ndiameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top\nwire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes\nwere made for this wire, and the simulated weld deposits with the same figure."
+     "alias": "SceneArtifactTorch"
     },
     {
      "name": "SceneArtifactTorchPose",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactTorchPose"
+    },
+    {
+     "name": "SceneArtifactValidator",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneArtifactValidator.hx",
+     "doc": "Validation routines for `SceneArtifact` headers, parts, machines, tools, and sensors.",
      "fields": [
       {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "name": "toolController",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String>",
+       "static": true
       },
       {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "name": "assignToolControllers",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Records each tool's carrying controller (`toolController`) in a scene with modelled controllers."
       }
-     ],
-     "doc": "A pose in the assembly frame: position in metres and an xyzw rotation."
+     ]
     },
     {
      "name": "SceneArtifactWeld",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "legSize",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "metal",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "passes",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldPass>"
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldSegment>"
-      },
-      {
-       "name": "trackingSensor",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      }
-     ],
-     "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."
+     "alias": "SceneArtifactWeld"
     },
     {
      "name": "SceneArtifactWeldFace",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Physical CAD identity is separate from a seam's display name."
+     "alias": "SceneArtifactWeldFace"
     },
     {
      "name": "SceneArtifactWeldPass",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "interpassDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":SceneArtifactWeldProcess"
-      },
-      {
-       "name": "weave",
-       "kind": "var",
-       "signature": ":SceneArtifactWeldWeave",
-       "optional": true
-      }
-     ],
-     "doc": "Ordered passes over the CAD path. Offsets are metres along its two outward face normals."
+     "alias": "SceneArtifactWeldPass"
     },
     {
      "name": "SceneArtifactWeldProcess",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "burnback",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "craterDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "startDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "travelSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "How a seam is welded: the wire speed (metres per minute) and voltage (volts) of the arc, the travel\nspeed along the seam (metres per second), and the sequence around it. The torch approaches from `approach`\nmetres out along the wire, strikes the arc at the start and holds until it is established, dwells\n`startDwell` seconds, travels the seam, dwells `craterDwell` seconds at its end to fill the crater, stops the\nwire, lets the arc burn back for `burnback` seconds, and retracts."
+     "alias": "SceneArtifactWeldProcess"
     },
     {
      "name": "SceneArtifactWeldSegment",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldFace>"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      },
-      {
-       "name": "seam",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":SceneArtifactTorchPose"
-      },
-      {
-       "name": "stop",
-       "kind": "var",
-       "signature": ":SceneArtifactTorchPose"
-      }
-     ],
-     "doc": "One primitive of a weld path, the piece of a seam the CAD found. `kind` says what shape it is: only a `line` so far,\nstraight from `start` to `stop` with the torch holding its orientation; an `arc` for a curved seam would add its\ncentre and sweep, and be another kind.\n- `seam` is its name as the CAD found it (`member:face|member:face`, the two faces the weld metal fills against,\neach in the geometry of the occurrence `member`).\n- `faces` carry the two CAD member/face identities; consumers never parse `seam`.\n- `joint` is how the members meet; only a `fillet` is deposited so far.\n- `start` and `stop` are the poses of the wire tip at the two ends: +Z along the wire out of the torch, +X along\nthe direction of travel as far as it is square to the wire. They carry the work and travel angles.\n- `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet\nfills the corner they leave open)."
+     "alias": "SceneArtifactWeldSegment"
     },
     {
      "name": "SceneArtifactWeldWeave",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
-     "fields": [
-      {
-       "name": "amplitude",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cyclesPerMetre",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "edgeDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pattern",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Frequency is spatial, so timing changes never change the authored weave."
+     "alias": "SceneArtifactWeldWeave"
+    },
+    {
+     "name": "SceneArtifactWorkOffset",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "alias": "SceneArtifactWorkOffset"
     },
     {
      "name": "SceneBending",
@@ -10550,6 +7787,3487 @@
       }
      ],
      "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."
+    }
+   ]
+  },
+  {
+   "name": "materia.project.artifact",
+   "types": [
+    {
+     "name": "SceneArtifactArmConfiguration",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "elbow",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "shoulder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "turns",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "optional": true
+      },
+      {
+       "name": "wrist",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Generic geometric labels, with optional physical arm turn counts."
+    },
+    {
+     "name": "SceneArtifactAxisProgram",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      }
+     ],
+     "doc": "Metre-valued independent-axis waypoints, run as exact-stop moves."
+    },
+    {
+     "name": "SceneArtifactBeltVisual",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "driverJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driverSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driverWrap",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wraps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactBeltWrap>"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactBeltWrap",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactBoardPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "squareMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A ChArUco calibration board filling the pattern: `columns` x `rows` squares, markers from `dictionary`."
+    },
+    {
+     "name": "SceneArtifactCableChainVisual",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "axisJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "bendRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fixed",
+       "kind": "var",
+       "signature": ":SceneArtifactChainEnd"
+      },
+      {
+       "name": "innerHeight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "innerWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "moving",
+       "kind": "var",
+       "signature": ":SceneArtifactChainEnd"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "travel",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Chain dimensions are in assembly units; ends name actual member connectors."
+    },
+    {
+     "name": "SceneArtifactCameraModel",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseQuadratic",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthQuantization",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "farPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "imageNoise",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nearPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A camera's pinhole model with RGB and depth: pixels with pixel centres at integer coordinates and the origin\nat the top left, metres. `imageNoise` is the additive Gaussian image noise in normalized RGB units; depth error\nhas standard deviation `depthNoiseConstant + depthNoiseQuadratic * z^2` and is quantized to `depthQuantization`."
+    },
+    {
+     "name": "SceneArtifactCellController",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "analogChannels",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":CabinetKind"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactCellSignal",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "analog",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":SceneArtifactSignalPort"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":SceneArtifactSignalPort"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactChainEnd",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "alias": "SceneArtifactPlace"
+    },
+    {
+     "name": "SceneArtifactController",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "The controller generates at most `stepTickHz` step edges a second per channel. Driver\nmicrostepping and input-rate limits belong to the machine's actuators; binding combines them."
+    },
+    {
+     "name": "SceneArtifactData",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "assemblyDefinition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "optional": true
+      },
+      {
+       "name": "assemblyState",
+       "kind": "var",
+       "signature": ":AssemblyStateRecord",
+       "optional": true
+      },
+      {
+       "name": "controllers",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCellController>",
+       "optional": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "machineMotion",
+       "kind": "var",
+       "signature": ":SceneArtifactMachineMotion",
+       "optional": true
+      },
+      {
+       "name": "machining",
+       "kind": "var",
+       "signature": ":SceneArtifactMachining",
+       "optional": true
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "missions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMission>",
+       "optional": true
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": ":SceneArtifactMobileBase",
+       "optional": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPart>"
+      },
+      {
+       "name": "presentation",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "optional": true
+      },
+      {
+       "name": "printing",
+       "kind": "var",
+       "signature": ":SceneArtifactPrinting",
+       "optional": true
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SceneArtifactProject",
+       "optional": true
+      },
+      {
+       "name": "recipeDiagnostics",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotSensor>",
+       "optional": true
+      },
+      {
+       "name": "robotTools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>",
+       "optional": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactSheet>",
+       "optional": true
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCellSignal>",
+       "optional": true
+      },
+      {
+       "name": "wireCutting",
+       "kind": "var",
+       "signature": ":SceneWireCutting",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactDigitalEvent",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "timeSec",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactDigitalProgram",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "durationSec",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "events",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactDigitalEvent>"
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactEnclosureGuard",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "axisJoints",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "closedSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "doorJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "linearStandstillTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lockTravelSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "openSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rotaryStandstillTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "setupSpeedLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spindleJoints",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "standstillConfirmationSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Runtime guard policy; door travel and linear speeds are SI, angles radians."
+    },
+    {
+     "name": "SceneArtifactFaceRange",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "firstIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactFloorPose",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Physical initial displacement in SI units from the saved pose of a home-monitored joint."
+    },
+    {
+     "name": "SceneArtifactGrasp",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "alias": "AssemblyFrame",
+     "doc": "A gripper's grasp of a part, in the part's frame: the tool contact in metres and the tool's rotation relative\nto the part (jaw axis +X, fingers along +Z), before any tool yaw."
+    },
+    {
+     "name": "SceneArtifactGripper",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "envelopeMembers",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "fingerLengthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fingerPadFrictionCoefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fingerPadTorsionalFrictionMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumPartWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumPartWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalPartWidthMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "padMembers",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "Assumed physical limits used to choose and orient a grasp from the blank's planar faces."
+    },
+    {
+     "name": "SceneArtifactHeater",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "ambient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bandCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "beta",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fan",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "fanLoss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedsExtruder",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "gainMinCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gainWindowSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heatCapacity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hysteresisCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "hysteresisWindowSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ki",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kp",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "loss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDuty",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pidRangeCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pullupOhm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r0Ohm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "t0Celsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "vRef",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One heater of a print job; see SceneArtifactPrinting."
+    },
+    {
+     "name": "SceneArtifactHistory",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The recorded modeling history of one occurrence's part, so a viewer can roll the part back through its steps."
+    },
+    {
+     "name": "SceneArtifactHobbing",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "axialStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "controllerHz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cupEndThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cupLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cuttingSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gashes",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":SceneArtifactHobbingHandling",
+       "optional": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outside",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "scenario",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "teeth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Gear/hob lengths in mm, angles radians, process speed m/min."
+    },
+    {
+     "name": "SceneArtifactHobbingHandling",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "frontApproachMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "liftMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "outside",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialTravel",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "retractX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sleeve",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Authored handling illustration, millimetres; not a deformation/contact model."
+    },
+    {
+     "name": "SceneArtifactHullContact",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":ContactSurfaceSpec"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactJointTarget",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Absolute mechanical joint position, in radians or metres."
+    },
+    {
+     "name": "SceneArtifactLaser",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "deliveryLatencySeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "farMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fovY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxSurfaceStepMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nearMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sheetNormal",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sheetOffsetMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "transverseAxis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Calibrated pinhole/laser sheet. Camera +X forward, +Z up; distances in metres."
+    },
+    {
+     "name": "SceneArtifactLidarModel",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "maxRange",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rayCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "`rayCount` rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres."
+    },
+    {
+     "name": "SceneArtifactLook",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "markers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sites",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactLookSite>",
+       "optional": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A camera view of a marker target. `camera` is a robot camera's id (its streams are `camera/color` and\n`camera/depth`); the target is the markers printed on the occurrences `markers`, all fixed to the occurrence\n`target`, in whose frame it registers. A `calibrate` view adds one hand-eye observation of the target; a `measure`\nview registers the target through the solved camera extrinsic and measures each of `sites`. A `solveCamera` step\nnames the camera and the target its calibration views saw, and no markers or sites."
+    },
+    {
+     "name": "SceneArtifactLookSite",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "regionMm",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A place of a viewed target a `measure` view checks: the free part `part` is expected to sit at `at`, or, with no\npart, the place must be empty. `regionMm` sizes the volume searched (x, y and z, in the place's frame), standing\non the place and centred over it. Once the target is registered, the place itself follows the registration."
+    },
+    {
+     "name": "SceneArtifactMachineMotion",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "belts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactBeltVisual>"
+      },
+      {
+       "name": "cableChains",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCableChainVisual>",
+       "optional": true
+      },
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactHullContact>",
+       "optional": true
+      },
+      {
+       "name": "digitalProgram",
+       "kind": "var",
+       "signature": ":SceneArtifactDigitalProgram",
+       "optional": true
+      },
+      {
+       "name": "enclosureGuard",
+       "kind": "var",
+       "signature": ":SceneArtifactEnclosureGuard",
+       "optional": true
+      },
+      {
+       "name": "hobbing",
+       "kind": "var",
+       "signature": ":SceneArtifactHobbing",
+       "optional": true
+      },
+      {
+       "name": "pressBrake",
+       "kind": "var",
+       "signature": ":SceneArtifactPressBrake",
+       "optional": true
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPrintedPattern>",
+       "optional": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":SceneArtifactAxisProgram",
+       "optional": true
+      },
+      {
+       "name": "virtualDevice",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMachining",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "channelScope",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":SceneArtifactController",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kinematicPreview",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "loadPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "loadedTool",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "mission",
+       "kind": "var",
+       "signature": ":SceneArtifactMachiningMission",
+       "optional": true
+      },
+      {
+       "name": "powerUpOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpOffset>",
+       "optional": true
+      },
+      {
+       "name": "powerUpSideOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
+       "optional": true
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "programFile",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "programSha256",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "rotaryAxis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "sacrificial",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "setupJoints",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
+       "optional": true
+      },
+      {
+       "name": "spindle",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stockSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stocks",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMachiningTarget>",
+       "optional": true
+      },
+      {
+       "name": "toolPart",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactTool>"
+      },
+      {
+       "name": "workOffset",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "workOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWorkOffset>",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMachiningMission",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMachiningSetupJoint",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Geometric setup condition, in metres for translation and radians for rotation."
+    },
+    {
+     "name": "SceneArtifactMachiningTarget",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMarkerPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "One fiducial marker filling the pattern, its black border included. Dictionaries use VisionKit's codes."
+    },
+    {
+     "name": "SceneArtifactMission",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "blowFeeds",
+       "kind": "var",
+       "signature": ":Array<SceneBlowFeed>",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "expectedDurationSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "powerUpOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpOffset>",
+       "optional": true
+      },
+      {
+       "name": "powerUpSideOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
+       "optional": true
+      },
+      {
+       "name": "screwEngagement",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagement",
+       "optional": true
+      },
+      {
+       "name": "screwEntrySearch",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEntrySearch",
+       "optional": true
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SceneScrewFeeder>",
+       "optional": true
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionStep>"
+      },
+      {
+       "name": "toolChanger",
+       "kind": "var",
+       "signature": ":SceneArtifactToolChanger",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMissionSignal",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "One digital output command owned by a cell controller."
+    },
+    {
+     "name": "SceneArtifactMissionStep",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "approachAxis",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "approachDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace",
+       "optional": true
+      },
+      {
+       "name": "bend",
+       "kind": "var",
+       "signature": ":SceneArtifactBend",
+       "optional": true
+      },
+      {
+       "name": "configuration",
+       "kind": "var",
+       "signature": ":SceneArtifactArmConfiguration",
+       "optional": true
+      },
+      {
+       "name": "contactWork",
+       "kind": "var",
+       "signature": ":SceneContactWork",
+       "optional": true
+      },
+      {
+       "name": "grasp",
+       "kind": "var",
+       "signature": ":SceneArtifactGrasp",
+       "optional": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactJointTarget>",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "look",
+       "kind": "var",
+       "signature": ":SceneArtifactLook",
+       "optional": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":SceneArtifactFloorPose",
+       "optional": true
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionWaypoint>",
+       "optional": true
+      },
+      {
+       "name": "regrip",
+       "kind": "var",
+       "signature": ":SceneArtifactRegrip",
+       "optional": true
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":ScrewInvocation",
+       "optional": true
+      },
+      {
+       "name": "signal",
+       "kind": "var",
+       "signature": ":SceneArtifactMissionSignal",
+       "optional": true
+      },
+      {
+       "name": "targetToolId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tool",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "toolRotation",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "toolYaw",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "waitFor",
+       "kind": "var",
+       "signature": ":SceneArtifactMissionWait",
+       "optional": true
+      },
+      {
+       "name": "weld",
+       "kind": "var",
+       "signature": ":SceneArtifactWeld",
+       "optional": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "One step of a mission.\n- `goTo`: drive the mobile base to `pose`, in the assembly frame on the floor.\n- `pick`: take hold of the occurrence `at.occurrence` with the tool, meeting it at its connector\n`at.connector`, wherever the part is when the step starts.\n- `place`: set what the tool holds down with its base on the connector `at.connector` of\n`at.occurrence`, and let go.\n- `moveJoints`: move the chain ending at `at` to absolute joint coordinates in radians or metres.\n- `signal`: set one digital output on the mission's controller.\n- `waitFor`: wait for one digital input on the mission's controller until its simulation-time timeout.\n- `moveVia`: move the chain ending at `at` through exact-stop joint or robot-root-frame pose waypoints.\n- `weld`: weld the seam `weld` describes with the robot's torch.\n- `screw`: pick and drive the named CAD fastening with the robot's screwdriver.\n- `findWork`: measure the named work frame from contact probes on saved nominal CAD faces.\n- `changeTool`: dock the current tool and select the named physical tool after measured lock feedback.\n- `stow`: return the welding arm to its CAD ready posture using its measured joints and live cell clearance."
+    },
+    {
+     "name": "SceneArtifactMissionWait",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "retryStep",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "timeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "A controller input condition with a simulation-time deadline."
+    },
+    {
+     "name": "SceneArtifactMissionWaypoint",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactJointTarget>",
+       "optional": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":SceneArtifactTorchPose",
+       "optional": true
+      }
+     ],
+     "doc": "A waypoint is exactly one of a joint target or a robot-root-frame Cartesian pose."
+    },
+    {
+     "name": "SceneArtifactMobileBase",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "energy",
+       "kind": "var",
+       "signature": ":SceneArtifactMobileEnergy",
+       "optional": true
+      },
+      {
+       "name": "footprintLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "footprintWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "leftWheel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxAngularAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":SceneArtifactFloorPose",
+       "optional": true
+      },
+      {
+       "name": "rightWheel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "trackWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "The assembly is a differential-drive robot that rolls on the floor. Its root body\nis the chassis, driven over the floor plane in the assembly frame: +X forward, +Z up, the origin on\nthe floor between the wheels' contacts. `leftWheel` and `rightWheel` are its wheel joints (+Y side\nfirst), each turning about its own axle; the simulation reads each one's rolling direction from\nits axis. Lengths are metres, speeds m/s and rad/s, accelerations m/s² and rad/s², whatever the\nscene's unit. `footprintLength`/`footprintWidth` are the chassis outline, centred on the origin.\n\nA robot that works in a scene of its own names its occurrence subtree as `robot` (an include id:\nits occurrences are `robot/...`) and stands at `origin` (x, y and heading on the floor, in the\nassembly frame); everything outside the subtree is its world, held where it stands. Without\n`robot` the whole assembly is the robot, standing at the assembly origin."
+    },
+    {
+     "name": "SceneArtifactMobileEnergy",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "armDriveEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "armSupplyEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "batteryOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "capacityWh",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "chargeEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "chargerOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "chargerPowerWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "computerLoadWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "computerSupplyEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cutoffVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dockHeadingToleranceRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dockPose",
+       "kind": "var",
+       "signature": ":SceneArtifactFloorPose"
+      },
+      {
+       "name": "dockPositionToleranceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveGearEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveMotorEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveSupplyEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "emptyVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fullVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "initialChargeFraction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "internalResistanceOhms",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inverterContinuousWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inverterEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxChargePowerW",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDischargeCurrentA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalVolts",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactMotionKey",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "time",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactPart",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "appearance",
+       "kind": "var",
+       "signature": ":Appearance",
+       "optional": true
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "centerOfMass",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "closed",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Array<SurfaceDetailRenderData>",
+       "optional": true
+      },
+      {
+       "name": "edgeIds",
+       "kind": "var",
+       "signature": ":Bytes",
+       "optional": true
+      },
+      {
+       "name": "edgeSegments",
+       "kind": "var",
+       "signature": ":Bytes",
+       "optional": true
+      },
+      {
+       "name": "faceDescriptors",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "faceRanges",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactFaceRange>"
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "materialDensity",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "materialSpec",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "physicalInertiaKgM2",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "physicalMassDeclared",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "physicalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":Array<ThreadRenderData>",
+       "optional": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactPlace",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A connector of an occurrence in the assembly."
+    },
+    {
+     "name": "SceneArtifactPowerUpOffset",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactPowerUpSideOffset",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "homeSwitch",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Startup racking in axis SI units, identified by the physical side home switch."
+    },
+    {
+     "name": "SceneArtifactPressBrake",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "bending",
+       "kind": "var",
+       "signature": ":SceneArtifactPressBending",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "depthAxis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "extraction",
+       "kind": "var",
+       "signature": ":SceneArtifactPressExtraction",
+       "optional": true
+      },
+      {
+       "name": "fingerSwitches",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "gaugeClearanceRmm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "gaugeR",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "gaugeX",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "positionToleranceMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ramJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "releaseClosingForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "releaseTravelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "requestTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPressBrakeStep>"
+      },
+      {
+       "name": "topSwitch",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Runtime bindings are authored semantic ids; geometry supplies each program step."
+    },
+    {
+     "name": "SceneArtifactPressBrakeStep",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "clampTravelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthTravelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gaugeRmm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gaugeXmm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "holdAfterDecompression",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "withdrawalMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Press travel and gauge setup use millimetres; axis planning converts to SI once."
+    },
+    {
+     "name": "SceneArtifactPressExtraction",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "stationarySeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stationarySpeedMmPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactPrintedPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMotionTypes.hx",
+     "fields": [
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":SceneArtifactBoardPattern",
+       "optional": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":SceneArtifactMarkerPattern",
+       "optional": true
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A pattern printed on a face of the occurrence `occurrence`, centred at `position` (millimetres) and turned by\n`rotation` (x, y, z, w) in the occurrence's frame. Its local +X points into the printed face, away from a\nviewer; the image's rightward direction is local -Y and its downward direction local -Z, so it spans\n`widthMm` along Y and `heightMm` along Z. Exactly one of `marker` and `board` is set."
+    },
+    {
+     "name": "SceneArtifactPrinting",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":SceneArtifactController"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "filamentDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gearRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heaters",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactHeater>"
+      },
+      {
+       "name": "maxFlow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "meltLag",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minExtrusionTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAdvance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAdvanceWindow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rampLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shaping",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactShaper>",
+       "optional": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactPrintingHeader",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":SceneArtifactController"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "extruder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "filamentDiameter",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gearRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "heaters",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactHeater>"
+      },
+      {
+       "name": "maxFlow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "meltLag",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minExtrusionTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAdvance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAdvanceWindow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rampLength",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "shaping",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactShaper>",
+       "optional": true
+      }
+     ],
+     "doc": "`@:wire` metadata for a print job; `source` (up to 40 MB Klipper G-code) is framed separately as raw UTF-8."
+    },
+    {
+     "name": "SceneArtifactProject",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "dynamicParts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "histories",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactHistory>",
+       "optional": true
+      },
+      {
+       "name": "motions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactProjectMotion>"
+      },
+      {
+       "name": "navigation",
+       "kind": "var",
+       "signature": ":Array<SceneNavigation>",
+       "optional": true
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":SceneSourceMap",
+       "optional": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactProjectMotion",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "keys",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMotionKey>"
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactRobotSensor",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":SceneArtifactCameraModel",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "laser",
+       "kind": "var",
+       "signature": ":SceneArtifactLaser",
+       "optional": true
+      },
+      {
+       "name": "lidar",
+       "kind": "var",
+       "signature": ":SceneArtifactLidarModel",
+       "optional": true
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "updateRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactRobotTool",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "contact",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "gripper",
+       "kind": "var",
+       "signature": ":SceneArtifactGripper",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "screwdriver",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewdriver",
+       "optional": true
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "suction",
+       "kind": "var",
+       "signature": ":SceneArtifactSuction",
+       "optional": true
+      },
+      {
+       "name": "suctionContacts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPlace>",
+       "optional": true
+      },
+      {
+       "name": "torch",
+       "kind": "var",
+       "signature": ":SceneArtifactTorch",
+       "optional": true
+      }
+     ],
+     "doc": "A tool on the assembly's robot and how it is worked, as its parts' declared\ncapabilities say: a `suction` tool seals on what touches the occurrence `contact.occurrence` at its\nconnector `contact.connector` while the digital process channel `channel` is on, and reports the\nvacuum it pulls on the sensor `sensor` when it has one. A `gripper` has physical jaws, closes on\nthe same kind of digital channel, and uses its native joint switch `sensor` as grasp feedback.\n\nA `torch` tool is a MIG/MAG welding torch: `contact` is the connector at its wire tip (the tool point),\n`channel` is the digital channel that lights its arc, `sensor` is its `tool_weld` sensor, and `torch`\ndescribes the welder behind it. A `screwdriver` carries its bit, capacities and named tool joints;\nits process sensor and tightening observer are supplied by the driving process. Tool data requires\nthe current scene schema; older versions are rejected."
+    },
+    {
+     "name": "SceneArtifactScrewEngagement",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "maximumAxialForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagementMode"
+      },
+      {
+       "name": "threadStiffnessNPerM",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ],
+     "doc": "Mission-level thread-reaction selection, independent of hole-search sensing."
+    },
+    {
+     "name": "SceneArtifactScrewEntrySearch",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "approachSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "confirmationSamples",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "contactForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactThresholdN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "entryAdvanceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAgeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStepSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTorqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumTravelRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfUMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "regionHalfVMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spiralPitchMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralRadiusMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralTrackingGainPerSecond",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spiralTrackingToleranceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stallSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "virtualMass",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the\nhole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.\nLengths are metres, speeds m/s, forces N."
+    },
+    {
+     "name": "SceneArtifactScrewdriver",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "bit",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewdriverBit"
+      },
+      {
+       "name": "bitMember",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "directionChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "feedJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "programChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spindleJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "springRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeEncoder",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vacuumChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion."
+    },
+    {
+     "name": "SceneArtifactScrewdriverBit",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Nominal bit identity, portable without a dependency on MachineKit."
+    },
+    {
+     "name": "SceneArtifactShaper",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frequency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One axis's input shaper in a print job; see SceneArtifactPrinting."
+    },
+    {
+     "name": "SceneArtifactSignalPort",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactTypes.hx",
+     "fields": [
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "port",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SceneArtifactTool",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      }
+     ],
+     "doc": "One tool of a machining job's tool table; see SceneArtifactMachining."
+    },
+    {
+     "name": "SceneArtifactToolChanger",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "identityInputs",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "initialToolId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lockOutput",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lockedInput",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "master",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "maximumObservationAgeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactToolChangerTool>"
+      }
+     ],
+     "doc": "Commissioned changer I/O and the CAD interfaces of every interchangeable tool."
+    },
+    {
+     "name": "SceneArtifactToolChangerTool",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "dock",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "identityCode",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "One interchangeable physical end effector and its CAD docking interface."
+    },
+    {
+     "name": "SceneArtifactTorch",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactToolTypes.hx",
+     "fields": [
+      {
+       "name": "depositionEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "groundedWork",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "maxCurrentA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxWireSpeedMPerMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stickoutMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltageChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wireDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeedChannel",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)\nare its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work\nclamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's\nrating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's\ndiameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top\nwire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes\nwere made for this wire, and the simulated weld deposits with the same figure."
+    },
+    {
+     "name": "SceneArtifactTorchPose",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A pose in the assembly frame: position in metres and an xyzw rotation."
+    },
+    {
+     "name": "SceneArtifactWeld",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "legSize",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "metal",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "passes",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldPass>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldSegment>"
+      },
+      {
+       "name": "trackingSensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."
+    },
+    {
+     "name": "SceneArtifactWeldFace",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Physical CAD identity is separate from a seam's display name."
+    },
+    {
+     "name": "SceneArtifactWeldPass",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "interpassDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":SceneArtifactWeldProcess"
+      },
+      {
+       "name": "weave",
+       "kind": "var",
+       "signature": ":SceneArtifactWeldWeave",
+       "optional": true
+      }
+     ],
+     "doc": "Ordered passes over the CAD path. Offsets are metres along its two outward face normals."
+    },
+    {
+     "name": "SceneArtifactWeldProcess",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "burnback",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "craterDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "How a seam is welded: the wire speed (metres per minute) and voltage (volts) of the arc, the travel\nspeed along the seam (metres per second), and the sequence around it. The torch approaches from `approach`\nmetres out along the wire, strikes the arc at the start and holds until it is established, dwells\n`startDwell` seconds, travels the seam, dwells `craterDwell` seconds at its end to fill the crater, stops the\nwire, lets the arc burn back for `burnback` seconds, and retracts."
+    },
+    {
+     "name": "SceneArtifactWeldSegment",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldFace>"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      },
+      {
+       "name": "seam",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":SceneArtifactTorchPose"
+      },
+      {
+       "name": "stop",
+       "kind": "var",
+       "signature": ":SceneArtifactTorchPose"
+      }
+     ],
+     "doc": "One primitive of a weld path, the piece of a seam the CAD found. `kind` says what shape it is: only a `line` so far,\nstraight from `start` to `stop` with the torch holding its orientation; an `arc` for a curved seam would add its\ncentre and sweep, and be another kind.\n- `seam` is its name as the CAD found it (`member:face|member:face`, the two faces the weld metal fills against,\neach in the geometry of the occurrence `member`).\n- `faces` carry the two CAD member/face identities; consumers never parse `seam`.\n- `joint` is how the members meet; only a `fillet` is deposited so far.\n- `start` and `stop` are the poses of the wire tip at the two ends: +Z along the wire out of the torch, +X along\nthe direction of travel as far as it is square to the wire. They carry the work and travel angles.\n- `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet\nfills the corner they leave open)."
+    },
+    {
+     "name": "SceneArtifactWeldWeave",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactMissionTypes.hx",
+     "fields": [
+      {
+       "name": "amplitude",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cyclesPerMetre",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "edgeDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Frequency is spatial, so timing changes never change the authored weave."
+    },
+    {
+     "name": "SceneArtifactWorkOffset",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/artifact/SceneArtifactProcessTypes.hx",
+     "fields": [
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A machining job the generator made for its own machine, with everything needed to run it (since\nversion 20). Lengths are metres, whatever the scene's unit.\n\nThe machine's `axes` are three prismatic joints whose positions are machine X, Y and Z, and machine\ncoordinates name where the spindle's gauge line is: the origin of the `spindle` occurrence, whose\n+Z runs up the spindle axis. `workOffset` is G54 in machine coordinates. Each tool in `tools` hangs\n`length` below the gauge line and has the shape `profile` (a toolpath cutter profile's `encode`),\nso the program's G43 H numbers are the tool numbers. `stocks` are the occurrences the tool may cut and\n`sacrificial` those it may run into without harm, such as a spoilboard under through holes.\n`toolPart` is the occurrence that shows the tool in the spindle, whose shape changes with the tool,\nand `loadedTool` the number of the tool in the spindle when the job starts.\n`target` names a part of the artifact that no occurrence uses: the finished part, in the stock's\nframe, to compare the machined stock with. A looping job starts again when the program ends.\n`controller` is the controller the machine's steppers are nominally wired to: the machine's own\nlimits are the motors' and drives', and the controller's step rate caps them further."
     }
    ]
   },

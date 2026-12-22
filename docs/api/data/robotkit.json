@@ -8737,6 +8737,129 @@
      ]
     },
     {
+     "name": "ActuatorWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Array<QuantityAssumption>",
+       "optional": true
+      },
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":ActuatorDriveSpec",
+       "optional": true
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "encoder",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxEffort",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxStepRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "microsteps",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "positionLoopRate",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "processVelocity",
+       "kind": "var",
+       "signature": ":ProcessVelocityDriveSpec",
+       "optional": true
+      },
+      {
+       "name": "servoBandwidthHz",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "servoDamping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "servoDampingRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "servoEncoderPlacement",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "servoStiffness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "speedLimiter",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "transmission",
+       "kind": "var",
+       "signature": ":TransmissionWire"
+      },
+      {
+       "name": "transmissionStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "AxisLoad",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/DriveLoads.hx",
@@ -9005,6 +9128,43 @@
      ]
     },
     {
+     "name": "CameraIntrinsicsWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
      "name": "CollisionApproximation",
      "kind": "abstract",
      "file": "robotkit/core/haxe/robotkit/model/CollisionApproximation.hx",
@@ -9024,6 +9184,39 @@
        "signature": ":CollisionApproximation",
        "static": true,
        "final": true
+      }
+     ]
+    },
+    {
+     "name": "CollisionGeometryWire",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "doc": "`@:wire` geometry payload for a link's primitive collision shape.",
+     "fields": [
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(x:Float, y:Float, z:Float)"
+      },
+      {
+       "name": "Sphere",
+       "kind": "case",
+       "signature": "(radius:Float)"
+      },
+      {
+       "name": "Capsule",
+       "kind": "case",
+       "signature": "(radius:Float, half:Float)"
+      },
+      {
+       "name": "Cylinder",
+       "kind": "case",
+       "signature": "(radius:Float, half:Float)"
+      },
+      {
+       "name": "Convex",
+       "kind": "case",
+       "signature": "(points:Array<Float>)"
       }
      ]
     },
@@ -9091,6 +9284,49 @@
      ]
     },
     {
+     "name": "CollisionShapeWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "contact",
+       "kind": "var",
+       "signature": ":ContactFilter"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":CollisionGeometryWire"
+      },
+      {
+       "name": "inflation",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":SurfaceResponseSpec",
+       "optional": true
+      }
+     ]
+    },
+    {
      "name": "ContactPair",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/ContactPair.hx",
@@ -9125,6 +9361,38 @@
        "name": "new",
        "kind": "method",
        "signature": "(linkA:LinkId, shapeA:Int, linkB:LinkId, shapeB:Int, ?surface:ContactSurface)"
+      }
+     ]
+    },
+    {
+     "name": "ContactPairWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "linkA",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "linkB",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "shapeA",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "shapeB",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":SurfaceResponseSpec"
       }
      ]
     },
@@ -9174,6 +9442,91 @@
        "name": "toSpec",
        "kind": "method",
        "signature": "():SurfaceResponseSpec"
+      }
+     ]
+    },
+    {
+     "name": "CouplingWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Array<QuantityAssumption>",
+       "optional": true
+      },
+      {
+       "name": "backlash",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":BeltCalibration",
+       "optional": true
+      },
+      {
+       "name": "dampingRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "follower",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "leader",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stiffnessLaw",
+       "kind": "var",
+       "signature": ":Array<ComplianceSpringSpec>",
+       "optional": true
       }
      ]
     },
@@ -9741,6 +10094,44 @@
      "doc": "Persistent semantic frame identity, never a runtime array index."
     },
     {
+     "name": "FrameWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "flangeIncludePath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ]
+    },
+    {
      "name": "HydraulicDrive",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/ActuatorDrive.hx",
@@ -10064,6 +10455,49 @@
      ]
     },
     {
+     "name": "JointDynamicsWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "armature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "biasForce",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "damping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frictionLoss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "limitDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "limitImpedance",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "limitTimeConstant",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "JointId",
      "kind": "typedef",
      "file": "robotkit/core/haxe/robotkit/model/JointId.hx",
@@ -10338,6 +10772,91 @@
      ]
     },
     {
+     "name": "JointWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "childFramePosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "childFrameRotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "childLink",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "dynamics",
+       "kind": "var",
+       "signature": ":JointDynamicsWire"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "includePath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":JointLimitsSpec"
+      },
+      {
+       "name": "mechanicalLimits",
+       "kind": "var",
+       "signature": ":JointLimitsSpec",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentFramePosition",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "parentFrameRotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "parentLink",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "passive",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "Link",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/Link.hx",
@@ -10398,6 +10917,55 @@
      "file": "robotkit/core/haxe/robotkit/model/LinkId.hx",
      "alias": "String",
      "doc": "Stable link identity within a robot model; never a runtime index."
+    },
+    {
+     "name": "LinkWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "centerOfMass",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "collisionGeometry",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "collisionShapes",
+       "kind": "var",
+       "signature": ":Array<CollisionShapeWire>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inertiaTensor",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "visualGeometry",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ]
     },
     {
      "name": "MotorHold",
@@ -10862,7 +11430,7 @@
      "name": "RobotModelCodec",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/RobotModelCodec.hx",
-     "doc": "Canonical, versioned JSON artifact for an editable RobotModel.",
+     "doc": "Canonical, versioned `@:wire` codec (`JsonWire` + `MessagePack`) for an editable `RobotModel`.",
      "fields": [
       {
        "name": "VERSION",
@@ -10872,9 +11440,33 @@
        "final": true
       },
       {
+       "name": "formatError",
+       "kind": "method",
+       "signature": "(error:RobotModelCodecError):String",
+       "static": true
+      },
+      {
        "name": "encode",
        "kind": "method",
        "signature": "(model:RobotModel):Bytes",
+       "static": true
+      },
+      {
+       "name": "encodeBinary",
+       "kind": "method",
+       "signature": "(model:RobotModel):Bytes",
+       "static": true
+      },
+      {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotModel, RobotModelCodecError>",
+       "static": true
+      },
+      {
+       "name": "tryDecodeBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotModel, RobotModelCodecError>",
        "static": true
       },
       {
@@ -10884,16 +11476,131 @@
        "static": true
       },
       {
-       "name": "encodeCollisionShape",
+       "name": "decodeBinary",
        "kind": "method",
-       "signature": "(shape:CollisionShape):JsonValue",
+       "signature": "(bytes:Bytes):RobotModel",
        "static": true
       },
       {
-       "name": "readCollisionShape",
+       "name": "toWire",
        "kind": "method",
-       "signature": "(record:JsonObject):CollisionShape",
+       "signature": "(model:RobotModel):RobotModelWire",
        "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(model:RobotModel):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RobotModelCodecError",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelCodec.hx",
+     "doc": "Typed decode failures returned by `RobotModelCodec.tryDecode` and `tryDecodeBinary`.",
+     "fields": [
+      {
+       "name": "CorruptWire",
+       "kind": "case",
+       "signature": "(error:WireError)"
+      },
+      {
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(found:Int, expected:Int)"
+      },
+      {
+       "name": "ValidationFailed",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "RobotModelWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "actuators",
+       "kind": "var",
+       "signature": ":Array<ActuatorWire>"
+      },
+      {
+       "name": "brakes",
+       "kind": "var",
+       "signature": ":Array<JointBrakeSpec>",
+       "optional": true
+      },
+      {
+       "name": "collisionApproximation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "contactPairs",
+       "kind": "var",
+       "signature": ":Array<ContactPairWire>"
+      },
+      {
+       "name": "couplings",
+       "kind": "var",
+       "signature": ":Array<CouplingWire>"
+      },
+      {
+       "name": "elasticNetworks",
+       "kind": "var",
+       "signature": ":Array<ElasticNetworkSpec>",
+       "optional": true
+      },
+      {
+       "name": "encoders",
+       "kind": "var",
+       "signature": ":Array<EncoderSpec>",
+       "optional": true
+      },
+      {
+       "name": "floatingBase",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "frames",
+       "kind": "var",
+       "signature": ":Array<FrameWire>"
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<JointWire>"
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": ":Array<LinkWire>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sensors",
+       "kind": "var",
+       "signature": ":Array<SensorWire>"
+      },
+      {
+       "name": "switches",
+       "kind": "var",
+       "signature": ":Array<JointSwitchSpec>",
+       "optional": true
       }
      ]
     },
@@ -11029,6 +11736,117 @@
      "file": "robotkit/core/haxe/robotkit/model/SensorId.hx",
      "alias": "String",
      "doc": "Stable sensor identity within a robot model; never a runtime index."
+    },
+    {
+     "name": "SensorWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":CameraIntrinsicsWire",
+       "optional": true
+      },
+      {
+       "name": "fieldOfViewRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxRange",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "noiseSeed",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "noiseStddev",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rayCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "startAngleRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "updateRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "windowLower",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "windowUpper",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "zoneBoxes",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      }
+     ]
     },
     {
      "name": "ServoDrive",
@@ -11363,6 +12181,18 @@
        "name": "SimpleTransmission",
        "kind": "case",
        "signature": "(jointId:JointId, ratio:Float, offset:Float)"
+      }
+     ]
+    },
+    {
+     "name": "TransmissionWire",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/model/RobotModelWire.hx",
+     "fields": [
+      {
+       "name": "Simple",
+       "kind": "case",
+       "signature": "(jointId:String, ratio:Float, offset:Float)"
       }
      ]
     }
