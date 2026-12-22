@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+
+[package]
+name = "project-authoring-tests"
+
+[dependencies]
+"projectkit.authoring" = { path = ".." }
+"projectkit" = { path = "../.." }

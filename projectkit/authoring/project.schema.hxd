@@ -1,0 +1,23 @@
+schema "project" {
+  block "project" {
+    labels = 1
+    children = ["entrypoint", "variant"]
+    field "version" { type = "Int" }
+    field "manifest" { type = "String" }
+    field "defaultEntrypoint" { type = "String" }
+    field "defaultVariant" { type = "String" required = false }
+  }
+  block "entrypoint" {
+    labels = 1
+    field "module" { type = "String" }
+    field "function" { type = "String" }
+    field "cache" { type = "Bool" default = false }
+  }
+  block "variant" {
+    labels = 1
+    field "label" { type = "String" }
+    field "entrypoint" { type = "String" }
+    field "kind" { type = "String" default = "configuration" }
+    field "summary" { type = "String" }
+  }
+}

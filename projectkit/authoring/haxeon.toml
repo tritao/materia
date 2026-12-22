@@ -1,0 +1,11 @@
+version = 1
+nullSafety = "warn"
+sourceRoots = ["src"]
+
+[package]
+name = "projectkit.authoring"
+
+[dependencies]
+"haxeon-schema" = { path = "../../haxeon/packages/schema" }
+"haxeon-document" = { path = "../../haxeon/packages/document" }
+"haxeon-expression" = { path = "../../haxeon/packages/expression" }
