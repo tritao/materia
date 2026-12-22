@@ -9897,6 +9897,12 @@
        "name": "targetTorque",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "targetTorqueSource",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       }
      ],
      "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."

@@ -8101,6 +8101,70 @@
      ]
     },
     {
+     "name": "ScrewFasteningEvidence",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "doc": "Passive bridge from exactly-once shared device acquisitions to independent\nclamp-retention acceptance. Owns no outputs and cannot acknowledge drive stop.\nHardware and simulation producers must supply actual joint observations;\nfeed stroke and controller OK are deliberately unused.",
+     "fields": [
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(get, never):FasteningPhase"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(policy:FasteningPolicy, fastenerId:String, torqueSource:ScrewTorqueSource, domain:String)"
+      },
+      {
+       "name": "observe",
+       "kind": "method",
+       "signature": "(acquired:Null<ScrewdriverAcquisition>, joint:Null<ScrewJointAcquisition>, actualTorqueSource:ScrewTorqueSource, receipt:Null<ScrewFasteningReceipt>):FasteningPhase",
+       "doc": "Receipt time must be in the acquisition clock, not replay time.\nRepeated frames must be filtered by their owner; a repeated sequence here\ncannot count as another observed settling interval."
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():Array<ScrewFasteningSample>",
+       "doc": "Detached evidence includes live receipt time; replay cannot prove freshness\nby assigning acquisition time to now. A failed/incomplete bridge is not a\nrecipe result, even when the controller reports OK."
+      },
+      {
+       "name": "acceptedObservations",
+       "kind": "method",
+       "signature": "():Array<FasteningObservation>",
+       "doc": "Only a completed live evaluator can provide a trace for recipe replay.\nKeep snapshot() alongside it to retain receipt and torque provenance."
+      }
+     ]
+    },
+    {
+     "name": "ScrewFasteningReceipt",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receivedAt",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "ScrewFasteningSample",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "alias": "FasteningAcquisition"
+    },
+    {
      "name": "ScrewFinalContact",
      "kind": "typedef",
      "file": "processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
@@ -8117,6 +8181,54 @@
       }
      ],
      "doc": "Measured installed socket and retained thread advancement, in the same reference as the plan."
+    },
+    {
+     "name": "ScrewJointAcquisition",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "fields": [
+      {
+       "name": "acquiredAt",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "advanceM",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "axialSpeedMps",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "clampForceN",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "clockId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driveStopped",
+       "kind": "var",
+       "signature": ":Null<Bool>"
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ],
+     "doc": "Actual screw motion relative to its threaded member and tool-owner stop\nacknowledgement, acquired synchronously with the screwdriver frame.\nNull means unavailable, never nominal or zero.\nIndependent clocks need a qualified synchronization adapter before this boundary."
     },
     {
      "name": "ScrewPlan",
@@ -8247,6 +8359,80 @@
        "doc": "Body origins are collision centres, while socket and hole frames are CAD datums."
       }
      ]
+    },
+    {
+     "name": "ScrewStartBinding",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
+     "doc": "Bind travel to an observed start within the authored lead-in. No force,\ntorque, settling, freshness or geometric tolerance is relaxed. Replay uses\nthe same binding and first acquisition rather than accepting an edited policy.",
+     "fields": [
+      {
+       "name": "policy",
+       "kind": "method",
+       "signature": "(nominal:FasteningPolicy, maximumEntryOffsetM:Float, start:ScrewStartObservation, first:FasteningAcquisition):FasteningPolicy",
+       "static": true
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "(value:ScrewStartObservation):ScrewStartObservation",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ScrewStartObservation",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
+     "fields": [
+      {
+       "name": "axisMember",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "entryHeadMember",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "fastenerId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seatHeadMember",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sourceClock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "startHeadMember",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "CAD entry/seat and measured socket at drive start, all in the same threaded\nmember body frame, metres. Geometry is separate from the acceptance trace."
+    },
+    {
+     "name": "ScrewTorqueSource",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "alias": "FasteningTorqueSource"
     },
     {
      "name": "ScrewdriverAcquisition",
@@ -9032,7 +9218,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ScrewdrivingMotion, outputs:ScrewdriverOutputs, present:() -> Bool, ?entrySearchFactory:(ScrewPlan) -> Null<ScrewEntrySearch>)"
+       "signature": "(motion:ScrewdrivingMotion, outputs:ScrewdriverOutputs, present:() -> Bool, ?entrySearchFactory:(ScrewPlan) -> Null<ScrewEntrySearch>, ?stopAcknowledged:() -> Bool, ?processEntry:(ScrewPlan) -> Void)"
       },
       {
        "name": "running",
@@ -13424,6 +13610,213 @@
    "name": "processkit.simulation",
    "types": [
     {
+     "name": "ClockedTighteningProcess",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/simulation/ClockedTighteningProcess.hx",
+     "implements": [
+      "ScrewdriverOutputs",
+      "ScrewdriverFeedback"
+     ],
+     "doc": "Continuation of an already qualified engagement on the planning clock.\nAdopts the existing model and sampled geometry; never claims measured shaft\nrotation, clamp force or hardware stop. The attachment owner commits release\nbefore feedback reports that the socket is free.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":TighteningModel",
+       "final": true
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "elapsedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:TighteningModel, slot:Int, sample:TighteningInput, attach:() -> Void)"
+      },
+      {
+       "name": "selectProgram",
+       "kind": "method",
+       "signature": "(selected:Int):Void"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "reverse",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "vacuum",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Void",
+       "doc": "Advance from the owning scene's elapsed time, without stepping physics."
+      },
+      {
+       "name": "reading",
+       "kind": "method",
+       "signature": "():ScrewdriverReading"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Invalidate outstanding handoffs when their physical session resets."
+      }
+     ]
+    },
+    {
+     "name": "JointScrewdrivingMotion",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/simulation/JointScrewdrivingMotion.hx",
+     "implements": [
+      "ScrewdrivingMotion"
+     ],
+     "doc": "Planning playback of certified straight joint-space edges. An optional\nroute provider supplies a detour; every edge is qualified before any motion.\nIK supplies the endpoint; the qualifier certifies the exact interpolation, including\nits payload. Contact requests remain explicit to that qualifier: a joint\ncurve does not imply a straight TCP approach or contact-physics qualification.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(read:() -> Array<Float>, write:(Array<Float>, Float) -> Void, solve:(Transform3) -> Array<Float>, qualify:(Array<Float>, Array<Float>, Bool) -> Void, speeds:Array<Float>, contactScale:Float = 0.1, ?accelerations:Array<Float>, ?route:(Array<Float>, Array<Float>, Bool) -> Array<Array<Float>>)"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(target:Transform3, contact:Bool):Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Void"
+      },
+      {
+       "name": "finishEdge",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Offline planning: consume the remaining duration of one already certified\nedge analytically. The same state/commit guards apply; this does not qualify\na new curve or advance a physical controller. Intermediate samples add no\ncollision proof after the complete edge has already been certified."
+      },
+      {
+       "name": "completed",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "synchronize",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Rebase the next planned move on measured state after an external servo motion."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Request a controlled stop without clearing any motion or runtime fault."
+      },
+      {
+       "name": "stopped",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True only after motion update confirms physical rest, with no fault."
+      },
+      {
+       "name": "resetAfterSafety",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Rebase an aborted motion after the owning controller has cleared its safety stop."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "KinematicScrewdrivingMotion",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/simulation/KinematicScrewdrivingMotion.hx",
+     "implements": [
+      "ScrewdrivingMotion"
+     ],
+     "doc": "Solver-free constant-attitude motion for planning. The optional planner\nqualifies each requested move before playback; the pose owner commits samples.\nReach/collision properties depend on that planner. This adapter supplies no\nmeasured hardware rest or actuator feedback.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(read:() -> Transform3, write:(Transform3, Float) -> Void, travelSpeed:Float, contactSpeed:Float, ?qualify:(Transform3) -> Void, attitudeToleranceRad:Float = 1e-6)"
+      },
+      {
+       "name": "move",
+       "kind": "method",
+       "signature": "(request:Transform3, contact:Bool):Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Void"
+      },
+      {
+       "name": "completed",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "synchronize",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Rebase the next planned move on measured state after an external servo motion."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Request a controlled stop without clearing any motion or runtime fault."
+      },
+      {
+       "name": "stopped",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True only after motion update confirms physical rest, with no fault."
+      },
+      {
+       "name": "resetAfterSafety",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Rebase an aborted motion after the owning controller has cleared its safety stop."
+      },
+      {
+       "name": "abort",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "ModbusWelderSupply",
      "kind": "class",
      "file": "processkit/haxe/processkit/simulation/ModbusWelderSupply.hx",
@@ -13459,6 +13852,149 @@
        "signature": "():Void"
       }
      ]
+    },
+    {
+     "name": "PlanningScrewdriver",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "implements": [
+      "ScrewdriverOutputs",
+      "ScrewdriverFeedback"
+     ],
+     "doc": "The shared runner's process-level tool adapter. Pickup and engagement are\ncanonical attachment events. Tightening reuses the shared clocked model;\nthis owner allocates no physics session and advances no native simulation.",
+     "fields": [
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": "(default, null):Null<ClockedTighteningProcess>"
+      },
+      {
+       "name": "elapsedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rated:PlanningScrewdriverCapacity)"
+      },
+      {
+       "name": "configure",
+       "kind": "method",
+       "signature": "(binding:PlanningScrewdriverSetup):Void"
+      },
+      {
+       "name": "selectProgram",
+       "kind": "method",
+       "signature": "(slot:Int):Void"
+      },
+      {
+       "name": "vacuum",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "reverse",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(dt:Float):Void"
+      },
+      {
+       "name": "reading",
+       "kind": "method",
+       "signature": "():ScrewdriverReading"
+      }
+     ]
+    },
+    {
+     "name": "PlanningScrewdriverCapacity",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "fields": [
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "springRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Same rated units as the physical tool: mm, rad/s, N m and N/mm."
+    },
+    {
+     "name": "PlanningScrewdriverSetup",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "fields": [
+      {
+       "name": "advance",
+       "kind": "var",
+       "signature": ":(Float, Float) -> Void"
+      },
+      {
+       "name": "engage",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":() -> TighteningInput"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":TighteningJoint"
+      },
+      {
+       "name": "pickup",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":() -> Bool"
+      },
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":TighteningProgram"
+      },
+      {
+       "name": "retain",
+       "kind": "var",
+       "signature": ":() -> Void"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Explicit geometry and attachment events for one identified planning job.\nThe owner validates pickup/entry geometry and owns the canonical scene.\nThese callbacks supply process inputs; they are not physical measurements."
     },
     {
      "name": "ScrewdriverControlState",
