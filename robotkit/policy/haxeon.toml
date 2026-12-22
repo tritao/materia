@@ -12,12 +12,14 @@ haxeon-document = { path = "../../haxeon/packages/document" }
 haxeon-expression = { path = "../../haxeon/packages/expression" }
 haxeon-schema = { path = "../../haxeon/packages/schema" }
 robotkit-core = { path = "../core" }
+spatialkit = { path = "../../spatialkit" }
 
 [[generate]]
 kind = "hxd-schema"
 input = "schemas/policy.schema.hxd"
 package = "robotkit.policy"
 name = "PolicySpecHxdSchema"
+unitTypes = { length = "spatialkit.Metres", angle = "spatialkit.Radians" }
 
 [ffi]
 interfaces = ["bindings/robotkit-policy.hxi"]

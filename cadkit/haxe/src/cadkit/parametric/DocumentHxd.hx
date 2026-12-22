@@ -29,6 +29,8 @@ import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.SketchFeature;
 import spatialkit.LengthUnit;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
@@ -465,9 +467,9 @@ class DocumentHxd {
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartSketch(prev.header,
       prev.profile,
-      readQuantity(evaluator, prefix + ".width"),
-      readQuantity(evaluator, prefix + ".height"),
-      readQuantity(evaluator, prefix + ".radius"),
+      requireMillimetres(evaluator, prefix + ".width"),
+      requireMillimetres(evaluator, prefix + ".height"),
+      requireMillimetres(evaluator, prefix + ".radius"),
       prev.plane,
       prev.x,
       prev.y,
@@ -481,9 +483,9 @@ class DocumentHxd {
     final prefix = headerPath(prev.header);
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartBlock(prev.header,
-      readQuantity(evaluator, prefix + ".x"),
-      readQuantity(evaluator, prefix + ".y"),
-      readQuantity(evaluator, prefix + ".z"),
+      requireMillimetres(evaluator, prefix + ".x"),
+      requireMillimetres(evaluator, prefix + ".y"),
+      requireMillimetres(evaluator, prefix + ".z"),
       prev.align,
       prev.active);
   }
@@ -494,9 +496,9 @@ class DocumentHxd {
     final prefix = headerPath(prev.header);
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartCylinder(prev.header,
-      readQuantity(evaluator, prefix + ".radius"),
-      readQuantity(evaluator, prefix + ".from"),
-      readQuantity(evaluator, prefix + ".to"),
+      requireMillimetres(evaluator, prefix + ".radius"),
+      requireMillimetres(evaluator, prefix + ".from"),
+      requireMillimetres(evaluator, prefix + ".to"),
       prev.origin_x,
       prev.origin_y,
       prev.origin_z,
@@ -511,7 +513,7 @@ class DocumentHxd {
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartExtrude(prev.header,
       prev.source,
-      readQuantity(evaluator, prefix + ".amount"),
+      requireMillimetres(evaluator, prefix + ".amount"),
       prev.direction,
       prev.reversed,
       prev.symmetric,
@@ -525,10 +527,10 @@ class DocumentHxd {
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartRevolve(prev.header,
       prev.source,
-      readQuantity(evaluator, prefix + ".angle"),
-      readQuantity(evaluator, prefix + ".origin_x"),
-      readQuantity(evaluator, prefix + ".origin_y"),
-      readQuantity(evaluator, prefix + ".origin_z"),
+      requireRadians(evaluator, prefix + ".angle"),
+      requireMillimetres(evaluator, prefix + ".origin_x"),
+      requireMillimetres(evaluator, prefix + ".origin_y"),
+      requireMillimetres(evaluator, prefix + ".origin_z"),
       prev.axis,
       prev.active);
   }
@@ -542,13 +544,13 @@ class DocumentHxd {
       prev.target,
       prev.style,
       prev.mode,
-      readQuantity(evaluator, prefix + ".x"),
-      readQuantity(evaluator, prefix + ".y"),
-      readQuantity(evaluator, prefix + ".diameter"),
-      readQuantity(evaluator, prefix + ".depth"),
-      readQuantity(evaluator, prefix + ".recess_diameter"),
-      readQuantity(evaluator, prefix + ".recess_depth"),
-      readQuantity(evaluator, prefix + ".included_angle"),
+      requireMillimetres(evaluator, prefix + ".x"),
+      requireMillimetres(evaluator, prefix + ".y"),
+      requireMillimetres(evaluator, prefix + ".diameter"),
+      requireMillimetres(evaluator, prefix + ".depth"),
+      requireMillimetres(evaluator, prefix + ".recess_diameter"),
+      requireMillimetres(evaluator, prefix + ".recess_depth"),
+      requireRadians(evaluator, prefix + ".included_angle"),
       prev.face_axis,
       prev.face_position,
       prev.cut,
@@ -562,7 +564,7 @@ class DocumentHxd {
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartFillet(prev.header,
       prev.source,
-      readQuantity(evaluator, prefix + ".radius"),
+      requireMillimetres(evaluator, prefix + ".radius"),
       prev.edge_geometry,
       prev.edge_parallel,
       prev.edge_position,
@@ -578,7 +580,7 @@ class DocumentHxd {
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartChamfer(prev.header,
       prev.source,
-      readQuantity(evaluator, prefix + ".distance"),
+      requireMillimetres(evaluator, prefix + ".distance"),
       prev.edge_geometry,
       prev.edge_parallel,
       prev.edge_position,
@@ -731,13 +733,13 @@ class DocumentHxd {
           case "sketch":
             final data = sketches.get(path);
             if (data == null) throw new ParametricError('Missing bound sketch at $path');
-            final plane = resolvePlane(data.plane, data.x.amount / mmPerUnit, data.y.amount / mmPerUnit,
-              data.z.amount / mmPerUnit);
+            final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
+              data.z.value / mmPerUnit);
             final feat = cadDoc.add(new SketchFeature(data.profile,
-              data.width.amount / mmPerUnit,
-              data.height.amount / mmPerUnit,
+              data.width.value / mmPerUnit,
+              data.height.value / mmPerUnit,
               plane,
-              data.radius.amount / mmPerUnit));
+              data.radius.value / mmPerUnit));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
             };
@@ -746,14 +748,14 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound profile at $path');
             if (data.vertex.length < 3)
               throw new ParametricError('profile "${labelOf(data.header)}" requires at least 3 vertex blocks');
-            final plane = resolvePlane(data.plane, data.x.amount / mmPerUnit, data.y.amount / mmPerUnit,
-              data.z.amount / mmPerUnit);
+            final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
+              data.z.value / mmPerUnit);
             final edges:Array<ProfileEdge> = [];
             for (i in 0...data.vertex.length) {
               final cur = data.vertex[i];
               final nxt = data.vertex[(i + 1) % data.vertex.length];
-              final from = new Vector(cur.u.amount / mmPerUnit, cur.v.amount / mmPerUnit, 0);
-              final to = new Vector(nxt.u.amount / mmPerUnit, nxt.v.amount / mmPerUnit, 0);
+              final from = new Vector(cur.u.value / mmPerUnit, cur.v.value / mmPerUnit, 0);
+              final to = new Vector(nxt.u.value / mmPerUnit, nxt.v.value / mmPerUnit, 0);
               edges.push(ProfileEdge.Named(HxdPath.slug(labelOf(cur.header)),
                 ProfileEdge.Straight(from, to)));
             }
@@ -764,9 +766,9 @@ class DocumentHxd {
           case "block":
             final data = blocks.get(path);
             if (data == null) throw new ParametricError('Missing bound block at $path');
-            final feat = cadDoc.add(new BlockFeature(data.x.amount / mmPerUnit,
-              data.y.amount / mmPerUnit,
-              data.z.amount / mmPerUnit,
+            final feat = cadDoc.add(new BlockFeature(data.x.value / mmPerUnit,
+              data.y.value / mmPerUnit,
+              data.z.value / mmPerUnit,
               data.align));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
@@ -775,14 +777,14 @@ class DocumentHxd {
             final data = cylinders.get(path);
             if (data == null) throw new ParametricError('Missing bound cylinder at $path');
             final axis = resolveVector(data.axis, 'cylinder "${labelOf(data.header)}" axis');
-            final origin = new Vector(data.origin_x.amount / mmPerUnit,
-              data.origin_y.amount / mmPerUnit,
-              data.origin_z.amount / mmPerUnit);
+            final origin = new Vector(data.origin_x.value / mmPerUnit,
+              data.origin_y.value / mmPerUnit,
+              data.origin_z.value / mmPerUnit);
             final feat = cadDoc.add(new CylinderAlongFeature(origin,
               axis,
-              data.radius.amount / mmPerUnit,
-              data.from.amount / mmPerUnit,
-              data.to.amount / mmPerUnit));
+              data.radius.value / mmPerUnit,
+              data.from.value / mmPerUnit,
+              data.to.value / mmPerUnit));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
             };
@@ -792,7 +794,7 @@ class DocumentHxd {
             final src = compileByRef(data.source, 'extrude "${labelOf(data.header)}" source');
             final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
             final feat = cadDoc.add(ExtrudeFeature.along(src,
-              data.amount.amount / mmPerUnit,
+              data.amount.value / mmPerUnit,
               dir,
               data.reversed,
               data.symmetric));
@@ -805,13 +807,13 @@ class DocumentHxd {
             final src = compileByRef(data.source, 'revolve "${labelOf(data.header)}" source');
             final axis = resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
             final feat = cadDoc.add(new RevolveFeature(src,
-              data.origin_x.amount / mmPerUnit,
-              data.origin_y.amount / mmPerUnit,
-              data.origin_z.amount / mmPerUnit,
+              data.origin_x.value / mmPerUnit,
+              data.origin_y.value / mmPerUnit,
+              data.origin_z.value / mmPerUnit,
               axis.x,
               axis.y,
               axis.z,
-              data.angle.amount));
+              data.angle.value));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
             };
@@ -827,15 +829,15 @@ class DocumentHxd {
               xDir,
               data.style,
               data.mode,
-              data.x.amount / mmPerUnit,
-              data.y.amount / mmPerUnit,
-              data.diameter.amount / mmPerUnit,
-              data.depth.amount / mmPerUnit,
-              data.recess_diameter.amount / mmPerUnit,
-              data.recess_depth.amount / mmPerUnit,
+              data.x.value / mmPerUnit,
+              data.y.value / mmPerUnit,
+              data.diameter.value / mmPerUnit,
+              data.depth.value / mmPerUnit,
+              data.recess_diameter.value / mmPerUnit,
+              data.recess_depth.value / mmPerUnit,
               0.0,
               false,
-              data.included_angle.amount));
+              data.included_angle.value));
             holeTool.label = labelOf(data.header) + (data.cut ? ".tool" : "");
             if (bodyName != null) holeTool.group = bodyName;
             final outFeat:Feature = data.cut
@@ -854,7 +856,7 @@ class DocumentHxd {
               data.edge_axis,
               data.expected_count,
               'fillet "${labelOf(data.header)}"');
-            final feat = cadDoc.add(new FilletFeature(src, data.radius.amount / mmPerUnit, null, null, sel));
+            final feat = cadDoc.add(new FilletFeature(src, data.radius.value / mmPerUnit, null, null, sel));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
             };
@@ -868,7 +870,7 @@ class DocumentHxd {
               data.edge_axis,
               data.expected_count,
               'chamfer "${labelOf(data.header)}"');
-            final feat = cadDoc.add(new ChamferFeature(src, data.distance.amount / mmPerUnit, null, null, sel));
+            final feat = cadDoc.add(new ChamferFeature(src, data.distance.value / mmPerUnit, null, null, sel));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
             };
@@ -1061,6 +1063,20 @@ class DocumentHxd {
       case Ok(_): throw new ParametricError('Expected scalar number for $key');
       case Err(message): throw new ParametricError(message);
     };
+  }
+
+  static function requireMillimetres(evaluator:Evaluator, key:String):Millimetres {
+    final q = readQuantity(evaluator, key);
+    if (q.dimension != Units.LENGTH)
+      throw new ParametricError('Expected length quantity for $key, got ${q.dimension}');
+    return Millimetres.of(q.amount);
+  }
+
+  static function requireRadians(evaluator:Evaluator, key:String):Radians {
+    final q = readQuantity(evaluator, key);
+    if (q.dimension != Units.ANGLE)
+      throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');
+    return Radians.of(q.amount);
   }
 
   static function requireLength(evaluator:Evaluator, key:String, mmPerUnit:Float):Float {

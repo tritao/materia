@@ -24,6 +24,8 @@ import materia.hxd.AssemblyHxdSchema.HxdAssemblyMate;
 import materia.hxd.AssemblyHxdSchema.HxdAssemblyOccurrence;
 import materia.hxd.AssemblyHxdSchema.HxdAssemblyState;
 import spatialkit.LengthUnit;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 import std.document.Block;
 import std.document.Field;
 import std.document.StructureEdit;
@@ -371,11 +373,11 @@ class AssemblyHxd {
     if (kind == AssemblyMateKind.Angle) {
       if (mate.offset != null) return Err('angle mate "$mateId" expects angle quantity, not offset');
       final ang = mate.angle;
-      if (ang != null) compiled.value = ang.amount;
+      if (ang != null) compiled.value = ang.value;
     } else if (kind == AssemblyMateKind.Distance || kind == AssemblyMateKind.Planar) {
       if (mate.angle != null) return Err('$kind mate "$mateId" expects offset length quantity, not angle');
       final off = mate.offset;
-      if (off != null) compiled.value = off.amount / mmPerUnit;
+      if (off != null) compiled.value = off.value / mmPerUnit;
     } else if (mate.offset != null || mate.angle != null) {
       return Err('$kind mate "$mateId" does not accept offset or angle');
     }
@@ -455,7 +457,7 @@ class AssemblyHxd {
     if (joint.driven != null) compiled.driven = joint.driven;
     if (joint.passive != null) compiled.passive = joint.passive;
     final tol = joint.closure_tolerance;
-    if (tol != null) compiled.closureTolerance = tol.amount / mmPerUnit;
+    if (tol != null) compiled.closureTolerance = tol.value / mmPerUnit;
     if (biasForce != null) compiled.biasForce = biasForce;
     return Ok(compiled);
   }
@@ -602,18 +604,18 @@ class AssemblyHxd {
     };
   }
 
-  static function compileFrame(x:Quantity,
-      y:Quantity,
-      z:Quantity,
-      rx:Quantity,
-      ry:Quantity,
-      rz:Quantity,
+  static function compileFrame(x:Millimetres,
+      y:Millimetres,
+      z:Millimetres,
+      rx:Radians,
+      ry:Radians,
+      rz:Radians,
       quaternion:Null<Array<Float>>,
       mmPerUnit:Float,
       owner:String):Result<AssemblyFrame, String> {
-    final px = x.amount / mmPerUnit;
-    final py = y.amount / mmPerUnit;
-    final pz = z.amount / mmPerUnit;
+    final px = x.value / mmPerUnit;
+    final py = y.value / mmPerUnit;
+    final pz = z.value / mmPerUnit;
     if (quaternion != null) {
       if (quaternion.length != 4) return Err('$owner quaternion requires 4 components, got ${quaternion.length}');
       final norm = Math.sqrt(quaternion[0] * quaternion[0]
@@ -632,12 +634,12 @@ class AssemblyHxd {
       });
     }
     // Intrinsic Z-Y-X (roll=rx, pitch=ry, yaw=rz) unit quaternion
-    final cx = Math.cos(rx.amount * 0.5);
-    final sx = Math.sin(rx.amount * 0.5);
-    final cy = Math.cos(ry.amount * 0.5);
-    final sy = Math.sin(ry.amount * 0.5);
-    final cz = Math.cos(rz.amount * 0.5);
-    final sz = Math.sin(rz.amount * 0.5);
+    final cx = Math.cos(rx.value * 0.5);
+    final sx = Math.sin(rx.value * 0.5);
+    final cy = Math.cos(ry.value * 0.5);
+    final sy = Math.sin(ry.value * 0.5);
+    final cz = Math.cos(rz.value * 0.5);
+    final sz = Math.sin(rz.value * 0.5);
     return Ok({
       x: px,
       y: py,

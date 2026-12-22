@@ -144,7 +144,7 @@ class PolicySpecHxd {
       final jointId = joint.id ?? labelOf(joint.header);
       if (jointId.trim().length == 0) return Err('policy spec "$name": joint ID must not be empty');
       joints.push(jointId);
-      defaultPose.push(joint.default_pose.amount);
+      defaultPose.push(joint.default_pose.value);
       kp.push(joint.kp.amount);
       kd.push(joint.kd.amount);
     }
@@ -166,7 +166,7 @@ class PolicySpecHxd {
     final imu:ImuSpec = {
       id: labelOf(imuData.header),
       link: imuData.link,
-      position: [imuData.x.amount, imuData.y.amount, imuData.z.amount],
+      position: [imuData.x.value, imuData.y.value, imuData.z.value],
       rotation: imuData.rotation.copy()
     };
 
@@ -178,9 +178,9 @@ class PolicySpecHxd {
       final pose = new Map<String, Float>();
       for (entry in holdData.hold_pose) {
         final jointId = entry.id ?? labelOf(entry.header);
-        if (!Math.isFinite(entry.angle.amount))
+        if (!Math.isFinite(entry.angle.value))
           return Err('policy spec "$name": hold pose "$jointId" must be finite');
-        pose.set(jointId, entry.angle.amount);
+        pose.set(jointId, entry.angle.value);
       }
       hold = {kp: holdData.kp.amount, kd: holdData.kd.amount, pose: pose};
     }

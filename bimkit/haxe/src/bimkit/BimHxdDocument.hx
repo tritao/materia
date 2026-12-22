@@ -193,7 +193,7 @@ class BimHxdDocument {
     final levels = new Map<String, ElementReference>();
     for (levelData in buildingData.level) {
       final levelName = labelOf(levelData.header);
-      final level = model.cad.createLevel(levelName, levelData.elevation.amount);
+      final level = model.cad.createLevel(levelName, levelData.elevation.value);
       recordElement(elementsById, levelData.header, level);
       final ref = new ElementReference(model.cad.id, level.id);
       indexLookup(levels, levelData.header, ref);
@@ -202,10 +202,10 @@ class BimHxdDocument {
     final windowTypes = new Map<String, Definition>();
     for (wtData in buildingData.window_type) {
       final def = model.createWindowDefinition(labelOf(wtData.header),
-        wtData.width.amount,
-        wtData.height.amount,
-        wtData.frame_thickness.amount,
-        wtData.depth.amount);
+        wtData.width.value,
+        wtData.height.value,
+        wtData.frame_thickness.value,
+        wtData.depth.value);
       recordDefinition(definitionsById, wtData.header, def);
       indexLookup(windowTypes, wtData.header, def);
     }
@@ -213,9 +213,9 @@ class BimHxdDocument {
     final doorTypes = new Map<String, Definition>();
     for (dtData in buildingData.door_type) {
       final def = model.createDoorDefinition(labelOf(dtData.header),
-        dtData.width.amount,
-        dtData.height.amount,
-        dtData.depth.amount);
+        dtData.width.value,
+        dtData.height.value,
+        dtData.depth.value);
       recordDefinition(definitionsById, dtData.header, def);
       indexLookup(doorTypes, dtData.header, def);
     }
@@ -277,21 +277,21 @@ class BimHxdDocument {
     final wallName = labelOf(wallData.header);
     final wallHeight = wallData.height;
     final wall = if (wallHeight != null) {
-      model.createWall(wallName, wallData.length.amount, wallData.thickness.amount, wallHeight.amount);
+      model.createWall(wallName, wallData.length.value, wallData.thickness.value, wallHeight.value);
     } else {
       final baseRef = wallData.base_level != null ? resolveRequiredLevel(wallData.base_level, levels) : storeyBase;
       final topRef = wallData.top_level != null ? resolveRequiredLevel(wallData.top_level, levels) : storeyTop;
       if (baseRef == null || topRef == null)
         throw new BimError('Wall "$wallName" requires either height or base_level and top_level');
       model.createLevelWall(wallName,
-        wallData.length.amount,
-        wallData.thickness.amount,
+        wallData.length.value,
+        wallData.thickness.value,
         baseRef,
         topRef,
-        wallData.base_offset.amount,
-        wallData.top_offset.amount);
+        wallData.base_offset.value,
+        wallData.top_offset.value);
     };
-    wall.setPlacement(makePlacement(wallData.x.amount, wallData.y.amount, wallData.z.amount, wallData.rotation.amount));
+    wall.setPlacement(makePlacement(wallData.x.value, wallData.y.value, wallData.z.value, wallData.rotation.value));
     model.addToStorey(storeyId, wall.id);
     if (wallData.load_bearing != null)
       wall.setProperty(TypedProperty.boolean("bim.loadBearing", wallData.load_bearing));
@@ -318,14 +318,14 @@ class BimHxdDocument {
     final def = resolveLookup(windowTypes, winData.type, "window_type");
     final window = model.createWindow(labelOf(winData.header), def);
     final widthOverride = winData.width;
-    if (widthOverride != null) window.setOverride("width", widthOverride.amount);
+    if (widthOverride != null) window.setOverride("width", widthOverride.value);
     final heightOverride = winData.height;
-    if (heightOverride != null) window.setOverride("height", heightOverride.amount);
+    if (heightOverride != null) window.setOverride("height", heightOverride.value);
     final frameOverride = winData.frame_thickness;
-    if (frameOverride != null) window.setOverride("frameThickness", frameOverride.amount);
+    if (frameOverride != null) window.setOverride("frameThickness", frameOverride.value);
     applyGlobalId(window, winData.global_id);
     model.addToStorey(storeyId, window.id);
-    model.hostOpening(window, wallId, winData.along.amount, winData.sill.amount);
+    model.hostOpening(window, wallId, winData.along.value, winData.sill.value);
     recordElement(elementsById, winData.header, window);
   }
 
@@ -338,12 +338,12 @@ class BimHxdDocument {
     final def = resolveLookup(doorTypes, doorData.type, "door_type");
     final door = model.createDoor(labelOf(doorData.header), def);
     final widthOverride = doorData.width;
-    if (widthOverride != null) door.setOverride("width", widthOverride.amount);
+    if (widthOverride != null) door.setOverride("width", widthOverride.value);
     final heightOverride = doorData.height;
-    if (heightOverride != null) door.setOverride("height", heightOverride.amount);
+    if (heightOverride != null) door.setOverride("height", heightOverride.value);
     applyGlobalId(door, doorData.global_id);
     model.addToStorey(storeyId, door.id);
-    model.hostOpening(door, wallId, doorData.along.amount, doorData.sill.amount);
+    model.hostOpening(door, wallId, doorData.along.value, doorData.sill.value);
     recordElement(elementsById, doorData.header, door);
   }
 
@@ -352,10 +352,10 @@ class BimHxdDocument {
       slabData:HxdSlab,
       elementsById:Map<String, Element>):Void {
     final slab = model.createSlab(labelOf(slabData.header),
-      slabData.width.amount,
-      slabData.depth.amount,
-      slabData.thickness.amount);
-    slab.setPlacement(makePlacement(slabData.x.amount, slabData.y.amount, slabData.z.amount, 0));
+      slabData.width.value,
+      slabData.depth.value,
+      slabData.thickness.value);
+    slab.setPlacement(makePlacement(slabData.x.value, slabData.y.value, slabData.z.value, 0));
     model.addToStorey(storeyId, slab.id);
     applyGlobalId(slab, slabData.global_id);
     recordElement(elementsById, slabData.header, slab);
@@ -370,14 +370,14 @@ class BimHxdDocument {
       ? createStoreyRoof(model, storeyId, name, roofData)
       : createBuildingRoof(model, name, roofData);
     roof.setProperty(TypedProperty.text("bim.roofRole", "roof"));
-    roof.setProperty(TypedProperty.quantity("bim.roofPitch", QuantityKind.Angle, roofData.pitch.amount, "rad"));
+    roof.setProperty(TypedProperty.quantity("bim.roofPitch", QuantityKind.Angle, roofData.pitch.value, "rad"));
     applyGlobalId(roof, roofData.global_id);
     recordElement(elementsById, roofData.header, roof);
   }
 
   static function createStoreyRoof(model:BimDocument, storeyId:ElementId, name:String, roofData:HxdRoof):Element {
-    final slab = model.createSlab(name, roofData.width.amount, roofData.depth.amount, roofData.thickness.amount);
-    slab.setPlacement(makePlacement(roofData.x.amount, roofData.y.amount, roofData.z.amount, 0));
+    final slab = model.createSlab(name, roofData.width.value, roofData.depth.value, roofData.thickness.value);
+    slab.setPlacement(makePlacement(roofData.x.value, roofData.y.value, roofData.z.value, 0));
     model.addToStorey(storeyId, slab.id);
     return slab;
   }
@@ -385,12 +385,12 @@ class BimHxdDocument {
   static function createBuildingRoof(model:BimDocument, name:String, roofData:HxdRoof):Element {
     final transaction = model.cad.beginTransaction();
     try {
-      final body = model.cad.add(BlockFeature.corner(roofData.width.amount,
-        roofData.depth.amount,
-        roofData.thickness.amount));
+      final body = model.cad.add(BlockFeature.corner(roofData.width.value,
+        roofData.depth.value,
+        roofData.thickness.value));
       model.cad.trackFeatureCreation(body);
       final element = model.cad.createElement(name, body);
-      element.setPlacement(makePlacement(roofData.x.amount, roofData.y.amount, roofData.z.amount, 0));
+      element.setPlacement(makePlacement(roofData.x.value, roofData.y.value, roofData.z.value, 0));
       transaction.commit();
       return element;
     } catch (error:Exception) {
@@ -404,10 +404,10 @@ class BimHxdDocument {
       fixtureData:HxdFixture,
       elementsById:Map<String, Element>):Void {
     final fixture = model.cad.createObject(labelOf(fixtureData.header));
-    final placement = makePlacement(fixtureData.x.amount,
-      fixtureData.y.amount,
-      fixtureData.z.amount,
-      fixtureData.rotation.amount);
+    final placement = makePlacement(fixtureData.x.value,
+      fixtureData.y.value,
+      fixtureData.z.value,
+      fixtureData.rotation.value);
     if (hostWallId != null) {
       fixture.reparent(new ElementReference(model.cad.id, hostWallId), false);
     }

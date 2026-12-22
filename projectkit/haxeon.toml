@@ -18,6 +18,7 @@ kind = "hxd-schema"
 input = "schemas/assembly.schema.hxd"
 package = "materia.hxd"
 name = "AssemblyHxdSchema"
+unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 
 [format]
 indent = "spaces"
