@@ -17,14 +17,15 @@ class SketchCheck {
     if (entities.length == 0)
       return issues;
     // The sketch's size, and where each end of a line or arc is.
-    var low = [1e300, 1e300], high = [-1e300, -1e300];
+    var minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300;
     for (point in sketch.points()) {
-      var at = solved.point(point.id);
-      low = [Math.min(low[0], at[0]), Math.min(low[1], at[1])];
-      high = [Math.max(high[0], at[0]), Math.max(high[1], at[1])];
+      var at = solved.viewPoint(point.id);
+      if (at[0] < minX) minX = at[0];
+      if (at[1] < minY) minY = at[1];
+      if (at[0] > maxX) maxX = at[0];
+      if (at[1] > maxY) maxY = at[1];
     }
-    var extent = Math.max(Math.sqrt((high[0] - low[0]) * (high[0] - low[0]) + (high[1] - low[1]) * (high[1] - low[1])),
-      1e-9);
+    var extent = Math.max(Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)), 1e-9);
     var tolerance = extent * 1e-9 + 1e-12;
     var ends:Array<SketchEnd> = [];
     for (entity in entities)
@@ -33,10 +34,13 @@ class SketchCheck {
           || entity.kind == "spline" ? entity.first : entity.kind == "arc" ? entity.second : entity.third;
         var last:Null<String> = entity.kind == "line"
           || entity.kind == "spline" ? entity.second : entity.kind == "arc" ? entity.third : entity.fourth;
-        for (id in [first, last]) {
-          if (id == null) continue;
-          var at = solved.point(id);
-          ends.push(new SketchEnd(entity.id, id, at[0], at[1]));
+        if (first != null) {
+          var at = solved.viewPoint(first);
+          ends.push(new SketchEnd(entity.id, first, at[0], at[1]));
+        }
+        if (last != null) {
+          var at = solved.viewPoint(last);
+          ends.push(new SketchEnd(entity.id, last, at[0], at[1]));
         }
       }
     // Ends at one place (the same point, or points made equal, or merely on top of each other) belong together.
@@ -85,9 +89,11 @@ class SketchCheck {
           [end.pointId], end.x, end.y));
     for (entity in entities) {
       var size = entityLength(entity, solved);
-      if (size > 0 && size < TINY_FRACTION * extent)
+      if (size > 0 && size < TINY_FRACTION * extent) {
+        var pt = solved.viewPoint(entity.first);
         issues.push(new SketchIssue("tiny", entity.id + " is only " + format(size) + " long", [entity.id], [],
-          solved.point(entity.first)[0], solved.point(entity.first)[1]));
+          pt[0], pt[1]));
+      }
     }
     // Curves on top of each other, from the native geometry.
     var geometry = SketchGeometry.build(sketch, solved);
@@ -104,8 +110,8 @@ class SketchCheck {
           ], [], hit.x, hit.y));
         }
       if (geometry.regions().length == 0)
-        issues.push(new SketchIssue("empty", "the sketch encloses nothing", [], [], (low[0] + high[0]) / 2,
-          (low[1] + high[1]) / 2));
+        issues.push(new SketchIssue("empty", "the sketch encloses nothing", [], [], (minX + maxX) / 2,
+          (minY + maxY) / 2));
     }
     return issues;
   }
@@ -145,7 +151,7 @@ class SketchCheck {
     if (entity.kind == "line") {
       var second = entity.second;
       if (second == null) return 0;
-      var a = solved.point(entity.first), b = solved.point(second);
+      var a = solved.viewPoint(entity.first), b = solved.viewPoint(second);
       return distance(a[0], a[1], b[0], b[1]);
     }
     if (entity.kind == "arc")

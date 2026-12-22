@@ -54,73 +54,109 @@ class SketchEquations {
         continue;
       var before = values.length;
       switch (c.kind) {
-        case "fixed": var p = point(c.first, x);
+        case "fixed":
+          var p = pointVar(c.first);
           var authored = needPoint(c.first, c.id);
-          values.push(p[0] - authored.x);
-          values.push(p[1] - authored.y);
-        case "coincident": vectorDifference(point(c.first, x), point(needSecond(c), x), values);
-        case "horizontal": var ends = line(c.first, x, c.id);
-          values.push(ends[1][1] - ends[0][1]);
-        case "vertical": var ends = line(c.first, x, c.id);
-          values.push(ends[1][0] - ends[0][0]);
-        case "distance": values.push(distance(point(c.first, x), point(needSecond(c), x)) - c.value);
-        case "radius": values.push(radius(c.first, x, c.id) - c.value);
-        case "equal": values.push(measure(c.first, x, c.id) - measure(needSecond(c), x, c.id));
-        case "parallel": var a = direction(c.first, x, c.id);
-          var b = direction(needSecond(c), x, c.id);
-          values.push(cross(a, b) / lengths(a, b, c.id));
-        case "perpendicular": var a = direction(c.first, x, c.id);
-          var b = direction(needSecond(c), x, c.id);
-          values.push(dot(a, b) / lengths(a, b, c.id));
-        case "angle": var a = direction(c.first, x, c.id);
-          var b = direction(needSecond(c), x, c.id);
-          var scale = lengths(a, b, c.id);
-          values.push(dot(a, b) / scale - Math.cos(c.value));
-          values.push(cross(a, b) / scale - Math.sin(c.value));
-        case "concentric": vectorDifference(center(c.first, x, c.id), center(needSecond(c), x, c.id), values);
+          values.push(x[p] - authored.x);
+          values.push(x[p + 1] - authored.y);
+        case "coincident":
+          var a = pointVar(c.first), b = pointVar(needSecond(c));
+          values.push(x[a] - x[b]);
+          values.push(x[a + 1] - x[b + 1]);
+        case "horizontal":
+          var e = lineEntity(c.first, c.id);
+          var a = pointVar(e.first), b = pointVar(needEntityPoint(e.second, c.id));
+          values.push(x[b + 1] - x[a + 1]);
+        case "vertical":
+          var e = lineEntity(c.first, c.id);
+          var a = pointVar(e.first), b = pointVar(needEntityPoint(e.second, c.id));
+          values.push(x[b] - x[a]);
+        case "distance":
+          var a = pointVar(c.first), b = pointVar(needSecond(c));
+          values.push(distXY(x[a], x[a + 1], x[b], x[b + 1]) - c.value);
+        case "radius":
+          values.push(radius(c.first, x, c.id) - c.value);
+        case "equal":
+          values.push(measureXY(c.first, x, c.id) - measureXY(needSecond(c), x, c.id));
+        case "parallel":
+          var e1 = lineEntity(c.first, c.id), e2 = lineEntity(needSecond(c), c.id);
+          var a0 = pointVar(e1.first), a1 = pointVar(needEntityPoint(e1.second, c.id));
+          var b0 = pointVar(e2.first), b1 = pointVar(needEntityPoint(e2.second, c.id));
+          var ax = x[a1] - x[a0], ay = x[a1 + 1] - x[a0 + 1];
+          var bx = x[b1] - x[b0], by = x[b1 + 1] - x[b0 + 1];
+          values.push(crossXY(ax, ay, bx, by) / lengthsXY(ax, ay, bx, by, c.id));
+        case "perpendicular":
+          var e1 = lineEntity(c.first, c.id), e2 = lineEntity(needSecond(c), c.id);
+          var a0 = pointVar(e1.first), a1 = pointVar(needEntityPoint(e1.second, c.id));
+          var b0 = pointVar(e2.first), b1 = pointVar(needEntityPoint(e2.second, c.id));
+          var ax = x[a1] - x[a0], ay = x[a1 + 1] - x[a0 + 1];
+          var bx = x[b1] - x[b0], by = x[b1 + 1] - x[b0 + 1];
+          values.push(dotXY(ax, ay, bx, by) / lengthsXY(ax, ay, bx, by, c.id));
+        case "angle":
+          var e1 = lineEntity(c.first, c.id), e2 = lineEntity(needSecond(c), c.id);
+          var a0 = pointVar(e1.first), a1 = pointVar(needEntityPoint(e1.second, c.id));
+          var b0 = pointVar(e2.first), b1 = pointVar(needEntityPoint(e2.second, c.id));
+          var ax = x[a1] - x[a0], ay = x[a1 + 1] - x[a0 + 1];
+          var bx = x[b1] - x[b0], by = x[b1 + 1] - x[b0 + 1];
+          var scale = lengthsXY(ax, ay, bx, by, c.id);
+          values.push(dotXY(ax, ay, bx, by) / scale - Math.cos(c.value));
+          values.push(crossXY(ax, ay, bx, by) / scale - Math.sin(c.value));
+        case "concentric":
+          var a = centerVar(c.first, c.id), b = centerVar(needSecond(c), c.id);
+          values.push(x[a] - x[b]);
+          values.push(x[a + 1] - x[b + 1]);
         case "pointOn": pointOn(c.first, needSecond(c), x, c.id, values);
         case "tangent": tangent(c.first, needSecond(c), x, c.id, values);
         case "symmetric": symmetry(c.first, needSecond(c), needThird(c), x, c.id, values);
-        case "horizontalDistance": values.push(point(needSecond(c), x)[0] - point(c.first, x)[0] - c.value);
-        case "verticalDistance": values.push(point(needSecond(c), x)[1] - point(c.first, x)[1] - c.value);
+        case "horizontalDistance":
+          var b = pointVar(needSecond(c)), a = pointVar(c.first);
+          values.push(x[b] - x[a] - c.value);
+        case "verticalDistance":
+          var b = pointVar(needSecond(c)), a = pointVar(c.first);
+          values.push(x[b + 1] - x[a + 1] - c.value);
         case "lineDistance": values.push(lineSide(c.first, needSecond(c), x, c.id) - c.value);
         case "diameter": values.push(2 * radius(c.first, x, c.id) - c.value);
         case "arcLength": values.push(radius(c.first, x, c.id) * arcSweep(c.first, x, c.id).sweep - c.value);
         case "midpoint":
-          var ends = line(needSecond(c), x, c.id), p = point(c.first, x);
-          values.push(p[0] - (ends[0][0] + ends[1][0]) / 2);
-          values.push(p[1] - (ends[0][1] + ends[1][1]) / 2);
+          var e = lineEntity(needSecond(c), c.id);
+          var e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, c.id)), p = pointVar(c.first);
+          values.push(x[p] - (x[e0] + x[e1]) / 2);
+          values.push(x[p + 1] - (x[e0 + 1] + x[e1 + 1]) / 2);
         case "collinear":
-          var other = line(needSecond(c), x, c.id);
-          values.push(lineSide2(other[0], c.first, x, c.id));
-          values.push(lineSide2(other[1], c.first, x, c.id));
+          var e = lineEntity(needSecond(c), c.id);
+          var o0 = pointVar(e.first), o1 = pointVar(needEntityPoint(e.second, c.id));
+          values.push(lineSideXY(x[o0], x[o0 + 1], c.first, x, c.id));
+          values.push(lineSideXY(x[o1], x[o1 + 1], c.first, x, c.id));
         case "pointSymmetric":
-          var a = point(c.first, x), b = point(needSecond(c), x), m = point(needThird(c), x);
-          values.push(a[0] + b[0] - 2 * m[0]);
-          values.push(a[1] + b[1] - 2 * m[1]);
+          var a = pointVar(c.first), b = pointVar(needSecond(c)), m = pointVar(needThird(c));
+          values.push(x[a] + x[b] - 2 * x[m]);
+          values.push(x[a + 1] + x[b + 1] - 2 * x[m + 1]);
         case "g1", "g2":
           var joined = joinRows(c, x);
           for (index in 0...joined.rows.length)
             values.push(joined.rows[index].v * (index == 1 ? layout.normalizationScale : 1.0));
         case "ellipseStart", "ellipseEnd":
-          var e = entity(c.first, c.id),
-            p = point(needEntityPoint(c.kind == "ellipseStart" ? e.third : e.fourth, c.id), x),
-            o = point(e.first, x),
-            m = point(needEntityPoint(e.second, c.id), x);
-          values.push(SketchEllipse.onEllipse(p[0], p[1], o[0], o[1], m[0], m[1], radius(c.first, x, c.id)).v);
+          var e = entity(c.first, c.id);
+          var p = pointVar(needEntityPoint(c.kind == "ellipseStart" ? e.third : e.fourth, c.id));
+          var o = pointVar(e.first), m = pointVar(needEntityPoint(e.second, c.id));
+          values.push(SketchEllipse.onEllipse(x[p], x[p + 1], x[o], x[o + 1], x[m], x[m + 1],
+            radius(c.first, x, c.id)).v);
         case "translated":
-          var a = point(c.first, x), b = point(needSecond(c), x), v = line(needThird(c), x, c.id);
-          values.push(a[0] - b[0] - (v[1][0] - v[0][0]));
-          values.push(a[1] - b[1] - (v[1][1] - v[0][1]));
+          var a = pointVar(c.first), b = pointVar(needSecond(c));
+          var e = lineEntity(needThird(c), c.id);
+          var v0 = pointVar(e.first), v1 = pointVar(needEntityPoint(e.second, c.id));
+          values.push(x[a] - x[b] - (x[v1] - x[v0]));
+          values.push(x[a + 1] - x[b + 1] - (x[v1 + 1] - x[v0 + 1]));
         case "rotated":
-          var a = point(c.first, x), b = point(needSecond(c), x), m = point(needThird(c), x);
-          var cs = Math.cos(c.value), sn = Math.sin(c.value), dx = b[0] - m[0], dy = b[1] - m[1];
-          values.push(a[0] - m[0] - (cs * dx - sn * dy));
-          values.push(a[1] - m[1] - (sn * dx + cs * dy));
+          var a = pointVar(c.first), b = pointVar(needSecond(c)), m = pointVar(needThird(c));
+          var cs = Math.cos(c.value), sn = Math.sin(c.value), dx = x[b] - x[m], dy = x[b + 1] - x[m + 1];
+          values.push(x[a] - x[m] - (cs * dx - sn * dy));
+          values.push(x[a + 1] - x[m + 1] - (sn * dx + cs * dy));
         case "arcStart", "arcEnd":
           var arc = entity(c.first, c.id);
-          values.push(distance(point(needEntityPoint(c.kind == "arcStart" ? arc.second : arc.third, c.id), x),
-            point(arc.first, x)) - radius(c.first, x, c.id));
+          var p = pointVar(needEntityPoint(c.kind == "arcStart" ? arc.second : arc.third, c.id));
+          var o = pointVar(arc.first);
+          values.push(distXY(x[p], x[p + 1], x[o], x[o + 1]) - radius(c.first, x, c.id));
         default: throw layout.invalid("unsupported constraint kind: " + c.kind, [c.id]);
       }
       if (hasLinearResidual(c.kind))
@@ -159,15 +195,19 @@ class SketchEquations {
     if (e == null) throw layout.invalid("missing entity: " + id, [owner]);
     return e;
   }
-  function line(id:String, x:Array<Float>, owner:String):Array<Array<Float>> {
+  function lineEntity(id:String, owner:String):SketchEntity {
     var e = entity(id, owner);
     if (e.kind != "line") throw layout.invalid("constraint requires a line", [owner]);
+    return e;
+  }
+  function line(id:String, x:Array<Float>, owner:String):Array<Array<Float>> {
+    var e = lineEntity(id, owner);
     return [point(e.first, x), point(needEntityPoint(e.second, owner), x)];
   }
-  function center(id:String, x:Array<Float>, owner:String):Array<Float> {
+  function centerVar(id:String, owner:String):Int {
     var e = entity(id, owner);
     if (e.kind == "line") throw layout.invalid("constraint requires a circle or arc", [owner]);
-    return point(e.first, x);
+    return pointVar(e.first);
   }
   function radius(id:String, x:Array<Float>, owner:String):Float {
     var found = layout.radiusIndex.get(id);
@@ -175,28 +215,31 @@ class SketchEquations {
     var i:Int = cast found;
     return x[i];
   }
-  function direction(id:String, x:Array<Float>, owner:String):Array<Float> {
-    var p = line(id, x, owner);
-    return [p[1][0] - p[0][0], p[1][1] - p[0][1]];
-  }
-  function measure(id:String, x:Array<Float>, owner:String):Float {
+  function measureXY(id:String, x:Array<Float>, owner:String):Float {
     var e = entity(id, owner);
-    return e.kind == "line" ? distance(point(e.first, x),
-      point(needEntityPoint(e.second, owner), x)) : radius(id, x, owner);
+    if (e.kind == "line") {
+      var a = pointVar(e.first), b = pointVar(needEntityPoint(e.second, owner));
+      return distXY(x[a], x[a + 1], x[b], x[b + 1]);
+    }
+    return radius(id, x, owner);
   }
-  function lengths(a:Array<Float>, b:Array<Float>, owner:String):Float {
-    var v = Math.pow(dot(a, a) * dot(b, b), 0.5);
+  function lengthsXY(ax:Float, ay:Float, bx:Float, by:Float, owner:String):Float {
+    var v = Math.pow(dotXY(ax, ay, ax, ay) * dotXY(bx, by, bx, by), 0.5);
     if (v < 1e-12) throw layout.invalid("collapsed line in constraint", [owner]);
     return v;
   }
   /** The signed perpendicular distance of point `pid` from line `lineId`: (p − a)×d / |d|, positive on the right of the line's direction. */
-  function lineSide(pid:String, lineId:String, x:Array<Float>, owner:String):Float
-    return lineSide2(point(pid, x), lineId, x, owner);
+  function lineSide(pid:String, lineId:String, x:Array<Float>, owner:String):Float {
+    var p = pointVar(pid);
+    return lineSideXY(x[p], x[p + 1], lineId, x, owner);
+  }
 
-  function lineSide2(p:Array<Float>, lineId:String, x:Array<Float>, owner:String):Float {
-    var ends = line(lineId, x, owner), d = direction(lineId, x, owner), length = Math.pow(dot(d, d), 0.5);
+  function lineSideXY(px:Float, py:Float, lineId:String, x:Array<Float>, owner:String):Float {
+    var e = lineEntity(lineId, owner);
+    var e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
+    var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], length = Math.pow(dotXY(dx, dy, dx, dy), 0.5);
     if (length < 1e-12) throw layout.invalid("collapsed line in constraint", [owner]);
-    return cross([p[0] - ends[0][0], p[1] - ends[0][1]], d) / length;
+    return crossXY(px - x[e0], py - x[e0 + 1], dx, dy) / length;
   }
 
   /**
@@ -207,9 +250,9 @@ class SketchEquations {
     var e = entity(id, owner);
     if (e.kind != "arc" || e.second == null || e.third == null) throw layout.invalid("an arc length measures an arc",
       [owner]);
-    var c = point(e.first, x), s = point(e.second, x), t = point(e.third, x);
-    var u = [s[0] - c[0], s[1] - c[1]], v = [t[0] - c[0], t[1] - c[1]];
-    var turn = Math.atan2(cross(u, v), dot(u, v));
+    var c = pointVar(e.first), s = pointVar(e.second), t = pointVar(e.third);
+    var ux = x[s] - x[c], uy = x[s + 1] - x[c + 1], vx = x[t] - x[c], vy = x[t + 1] - x[c + 1];
+    var turn = Math.atan2(crossXY(ux, uy, vx, vy), dotXY(ux, uy, vx, vy));
     var direction = e.clockwise ? -1.0 : 1.0;
     var sweep = direction * turn;
     while (sweep <= 1e-12) sweep += 2 * Math.PI;
@@ -217,20 +260,22 @@ class SketchEquations {
   }
 
   function pointOn(pid:String, eid:String, x:Array<Float>, owner:String, out:Array<Float>):Void {
-    var p = point(pid, x);
+    var p = pointVar(pid);
+    var px = x[p], py = x[p + 1];
     var e = entity(eid, owner);
     if (e.kind == "line") {
-      var a = point(e.first, x);
-      var d = direction(eid, x, owner);
-      out.push(cross([p[0] - a[0], p[1] - a[1]], d) / Math.pow(dot(d, d), 0.5));
-    }
-      else if (e.kind == "spline") out.push(splineFoot(p, e, x, owner).r);
-    else if (e.kind == "conic") out.push(conicFoot(p, e, x, owner).r);
+      var e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
+      var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
+      out.push(crossXY(px - x[e0], py - x[e0 + 1], dx, dy) / Math.pow(dotXY(dx, dy, dx, dy), 0.5));
+    } else if (e.kind == "spline") out.push(splineFoot([px, py], e, x, owner).r);
+    else if (e.kind == "conic") out.push(conicFoot([px, py], e, x, owner).r);
     else if (e.kind == "ellipse" || e.kind == "ellipseArc") {
-      var c = point(e.first, x), m = point(needEntityPoint(e.second, owner), x);
-      out.push(SketchEllipse.onEllipse(p[0], p[1], c[0], c[1], m[0], m[1], radius(eid, x, owner)).v);
+      var c = pointVar(e.first), m = pointVar(needEntityPoint(e.second, owner));
+      out.push(SketchEllipse.onEllipse(px, py, x[c], x[c + 1], x[m], x[m + 1], radius(eid, x, owner)).v);
+    } else {
+      var o = centerVar(eid, owner);
+      out.push(distXY(px, py, x[o], x[o + 1]) - radius(eid, x, owner));
     }
-      else out.push(distance(p, center(eid, x, owner)) - radius(eid, x, owner));
   }
   function tangent(aid:String, bid:String, x:Array<Float>, owner:String, out:Array<Float>):Void {
     var first = entity(aid, owner);
@@ -264,25 +309,27 @@ class SketchEquations {
     if (first.kind == "line" || second.kind == "line") {
       var lineId = first.kind == "line" ? aid : bid;
       var circleId = first.kind == "line" ? bid : aid;
-      var ends = line(lineId, x, owner);
-      var lineDirection = direction(lineId, x, owner);
-      var circleCenter = center(circleId, x, owner);
-      var signedDistance = cross([circleCenter[0] - ends[0][0], circleCenter[1] - ends[0][1]], lineDirection)
-        / Math.pow(dot(lineDirection, lineDirection), 0.5);
+      var le = lineEntity(lineId, owner);
+      var e0 = pointVar(le.first), e1 = pointVar(needEntityPoint(le.second, owner));
+      var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
+      var cc = centerVar(circleId, owner);
+      var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
+        / Math.pow(dotXY(dx, dy, dx, dy), 0.5);
       var storedSide = tangentSides.get(owner);
       var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : cast storedSide;
       var round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
-        var m = point(needEntityPoint(round.second, owner), x);
-        out.push(SketchEllipse.tangentLine(ends[0][0], ends[0][1], ends[1][0], ends[1][1], circleCenter[0],
-          circleCenter[1], m[0], m[1], radius(circleId, x, owner), side).v);
+        var m = pointVar(needEntityPoint(round.second, owner));
+        out.push(SketchEllipse.tangentLine(x[e0], x[e0 + 1], x[e1], x[e1 + 1], x[cc], x[cc + 1],
+          x[m], x[m + 1], radius(circleId, x, owner), side).v);
       } else
         out.push(signedDistance - side * radius(circleId, x, owner));
     } else {
       if (first.kind == "ellipse" || first.kind == "ellipseArc" || second.kind == "ellipse"
         || second.kind == "ellipseArc")
         throw layout.invalid("tangency of an ellipse is supported with a line only", [owner]);
-      var separation = distance(center(aid, x, owner), center(bid, x, owner));
+      var ca = centerVar(aid, owner), cb = centerVar(bid, owner);
+      var separation = distXY(x[ca], x[ca + 1], x[cb], x[cb + 1]);
       var firstRadius = radius(aid, x, owner);
       var secondRadius = radius(bid, x, owner);
       var storedBranch = tangentBranches.get(owner);
@@ -305,14 +352,16 @@ class SketchEquations {
       if (firstEntity.kind == "line" || secondEntity.kind == "line") {
         var lineId = firstEntity.kind == "line" ? constraint.first : second;
         var circleId = firstEntity.kind == "line" ? second : constraint.first;
-        var ends = line(lineId, x, constraint.id);
-        var lineDirection = direction(lineId, x, constraint.id);
-        var circleCenter = center(circleId, x, constraint.id);
-        var signedDistance = cross([circleCenter[0] - ends[0][0], circleCenter[1] - ends[0][1]], lineDirection)
-          / Math.pow(dot(lineDirection, lineDirection), 0.5);
+        var le = lineEntity(lineId, constraint.id);
+        var e0 = pointVar(le.first), e1 = pointVar(needEntityPoint(le.second, constraint.id));
+        var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
+        var cc = centerVar(circleId, constraint.id);
+        var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
+          / Math.pow(dotXY(dx, dy, dx, dy), 0.5);
         tangentSides.set(constraint.id, signedDistance < 0 ? -1 : 1);
       } else {
-        var separation = distance(center(constraint.first, x, constraint.id), center(second, x, constraint.id));
+        var ca = centerVar(constraint.first, constraint.id), cb = centerVar(second, constraint.id);
+        var separation = distXY(x[ca], x[ca + 1], x[cb], x[cb + 1]);
         var firstRadius = radius(constraint.first, x, constraint.id);
         var secondRadius = radius(second, x, constraint.id);
         var externalResidual = Math.abs(separation - (firstRadius + secondRadius));
@@ -323,12 +372,16 @@ class SketchEquations {
   }
 
   function symmetry(pa:String, pb:String, axis:String, x:Array<Float>, owner:String, out:Array<Float>):Void {
-    var a = point(pa, x), b = point(pb, x), ends = line(axis, x, owner), d = direction(axis, x, owner);
-    var dd = dot(d, d);
+    var a = pointVar(pa), b = pointVar(pb);
+    var le = lineEntity(axis, owner);
+    var e0 = pointVar(le.first), e1 = pointVar(needEntityPoint(le.second, owner));
+    var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
+    var dd = dotXY(dx, dy, dx, dy);
     if (dd < 1e-12) throw layout.invalid("collapsed symmetry axis", [owner]);
-    var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    out.push(cross([mid[0] - ends[0][0], mid[1] - ends[0][1]], d) / Math.pow(dd, 0.5));
-    out.push(dot([b[0] - a[0], b[1] - a[1]], d) / Math.pow(dd, 0.5));
+    var midX = (x[a] + x[b]) / 2, midY = (x[a + 1] + x[b + 1]) / 2;
+    var length = Math.pow(dd, 0.5);
+    out.push(crossXY(midX - x[e0], midY - x[e0 + 1], dx, dy) / length);
+    out.push(dotXY(x[b] - x[a], x[b + 1] - x[a + 1], dx, dy) / length);
   }
   /**
 		Analytic Jacobian with respect to the scaled variables (x / layout.normalizationScale),
@@ -407,7 +460,7 @@ class SketchEquations {
           // Row 0: the midpoint lies on the axis; each point carries half the weight.
           pointLineRow(w, x, a, 0.5, 0, needThird(c), 0, c.id);
           pointLineRow(w, x, b, 0.5, 0, needThird(c), 0, c.id);
-          pointLineAxisTerms(w, x, midpoint(x, a, b), needThird(c), 0, c.id);
+          pointLineAxisTerms(w, x, (x[a] + x[b]) / 2, (x[a + 1] + x[b + 1]) / 2, needThird(c), 0, c.id);
           // Row 1: (b − a)·d / |d| = 0.
           alongRow(w, x, a, b, needThird(c), 1, c.id);
           row += 2;
@@ -524,9 +577,6 @@ class SketchEquations {
     return found;
   }
 
-  static function midpoint(x:Array<Float>, a:Int, b:Int):Array<Float>
-    return [(x[a] + x[b]) / 2, (x[a + 1] + x[b + 1]) / 2];
-
   /** f = |a − b| (times `sign`): ∂f/∂a = (a − b)/|a − b|, ∂f/∂b = −∂f/∂a. */
   function distanceRow(w:SketchRowWriter, x:Array<Float>, a:Int, b:Int, sign:Float):Void {
     var dx = x[a] - x[b], dy = x[a + 1] - x[b + 1], length = Math.sqrt(dx * dx + dy * dy);
@@ -587,16 +637,16 @@ class SketchEquations {
     w.entry(r, p, pointWeight * dy / length);
     w.entry(r, p + 1, -pointWeight * dx / length);
     if (axisWeight != 0)
-      pointLineAxisTerms(w, x, [x[p], x[p + 1]], lineId, r, owner);
+      pointLineAxisTerms(w, x, x[p], x[p + 1], lineId, r, owner);
   }
 
-  /** The line's part of ∂f/∂(e0, e1) for f = (p − e0)×d/|d| at a fixed point p. */
-  function pointLineAxisTerms(w:SketchRowWriter, x:Array<Float>, p:Array<Float>, lineId:String, r:Int,
+  /** The line's part of ∂f/∂(e0, e1) for f = (p − e0)×d/|d| at a fixed point (px, py). */
+  function pointLineAxisTerms(w:SketchRowWriter, x:Array<Float>, px:Float, py:Float, lineId:String, r:Int,
       owner:String):Void {
     var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;
-    var wx = p[0] - x[e0], wy = p[1] - x[e0 + 1];
+    var wx = px - x[e0], wy = py - x[e0 + 1];
     var f = (wx * dy - wy * dx) / length;
     // ∂f/∂d, then d = e1 − e0; w = p − e0 adds −(dy, −dx)/|d| to e0.
     var ddx = -wy / length - f * dx / dd, ddy = wx / length - f * dy / dd;
@@ -856,16 +906,12 @@ class SketchEquations {
     w.entry(0, c + 1, -sign * (duy + dvy));
   }
 
-  static function vectorDifference(a:Array<Float>, b:Array<Float>, out:Array<Float>):Void {
-    out.push(a[0] - b[0]);
-    out.push(a[1] - b[1]);
+  static inline function distXY(ax:Float, ay:Float, bx:Float, by:Float):Float {
+    var dx = ax - bx, dy = ay - by;
+    return Math.pow(dx * dx + dy * dy, 0.5);
   }
-  static function distance(a:Array<Float>, b:Array<Float>):Float {
-    var x = a[0] - b[0], y = a[1] - b[1];
-    return Math.pow(x * x + y * y, 0.5);
-  }
-  static function dot(a:Array<Float>, b:Array<Float>):Float return a[0] * b[0] + a[1] * b[1];
-  static function cross(a:Array<Float>, b:Array<Float>):Float return a[0] * b[1] - a[1] * b[0];
+  static inline function dotXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * bx + ay * by;
+  static inline function crossXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * by - ay * bx;
 }
 
 private class JoinRows {

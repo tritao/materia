@@ -108,6 +108,42 @@ class SketchEntity {
   public function asConstruction(construction:Bool = true):SketchEntity
     return new SketchEntity(id, kind, first, second, third, radius, clockwise, construction, fourth, controls, degree);
 
+  /** Number of point ids referenced by this entity, without allocating. */
+  public function pointCount():Int {
+    if (kind == "spline") return controls.length;
+    var count = 1;
+    if (second != null) count++;
+    if (third != null) count++;
+    if (fourth != null) count++;
+    return count;
+  }
+
+  /** The entity's `index`-th point id, in the order of `pointIds()`, without allocating. */
+  public function pointAt(index:Int):String {
+    if (kind == "spline") return controls[index];
+    if (index == 0) return first;
+    var cur = 1;
+    var s = second;
+    if (s != null) {
+      if (cur == index) return s;
+      cur++;
+    }
+    var t = third;
+    if (t != null) {
+      if (cur == index) return t;
+      cur++;
+    }
+    var f = fourth;
+    if (f != null && cur == index) return f;
+    throw "entity point index out of range: " + index;
+  }
+
+  /** Whether this entity references `pointId`, without allocating. */
+  public function hasPoint(pointId:String):Bool {
+    if (kind == "spline") return controls.indexOf(pointId) >= 0;
+    return first == pointId || second == pointId || third == pointId || fourth == pointId;
+  }
+
   /** The entity's point ids, in the order of `first`, `second`, `third`. */
   public function pointIds():Array<String> {
     if (kind == "spline")

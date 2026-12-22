@@ -264,11 +264,20 @@ class SketchSolver {
       if (isFree[i] || isFree[i + 1]) point.id;
     }];
     var freeEntities:Array<String> = [];
+    var freePointSet:Null<Map<String, Bool>> = null;
+    if (freePoints.length > 0) {
+      var set = new Map<String, Bool>();
+      for (id in freePoints) set.set(id, true);
+      freePointSet = set;
+    }
     for (entity in layout.sketch.entities()) {
       var moves = false;
-      for (id in entity.pointIds())
-        if (freePoints.indexOf(id) >= 0)
-          moves = true;
+      if (freePointSet != null)
+        for (i in 0...entity.pointCount())
+          if (freePointSet.exists(entity.pointAt(i))) {
+            moves = true;
+            break;
+          }
       var r = layout.radiusIndex.get(entity.id);
       if (r != null && isFree[r]) moves = true;
       if (moves) freeEntities.push(entity.id);
@@ -293,7 +302,11 @@ class SketchSolver {
       var r = layout.radiusIndex.get(entity.id);
       if (r != null) radii.set(entity.id, x[r]);
       var failedHere = r != null && failedParts.indexOf(partition.partOf(r)) >= 0;
-      for (id in entity.pointIds()) if (failedPoints.indexOf(id) >= 0) failedHere = true;
+      for (i in 0...entity.pointCount())
+        if (failedPoints.indexOf(entity.pointAt(i)) >= 0) {
+          failedHere = true;
+          break;
+        }
       if (failedHere) failedEntities.push(entity.id);
     }
     return new SolvedSketch(coordinates, radii, diagnostic, null, null, null, null, null, failedPoints, failedEntities);

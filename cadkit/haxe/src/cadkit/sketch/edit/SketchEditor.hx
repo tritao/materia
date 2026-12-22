@@ -191,15 +191,17 @@ class SketchEditor {
       var doomedEntities = entities.copy();
       for (entity in draft.entities())
         if (doomedEntities.indexOf(entity.id) < 0)
-          for (id in entity.pointIds())
-            if (points.indexOf(id) >= 0 && doomedEntities.indexOf(entity.id) < 0)
+          for (i in 0...entity.pointCount())
+            if (points.indexOf(entity.pointAt(i)) >= 0 && doomedEntities.indexOf(entity.id) < 0)
               doomedEntities.push(entity.id);
       var candidates = points.copy();
       for (entity in draft.entities())
         if (doomedEntities.indexOf(entity.id) >= 0)
-          for (id in entity.pointIds())
+          for (i in 0...entity.pointCount()) {
+            var id = entity.pointAt(i);
             if (candidates.indexOf(id) < 0)
               candidates.push(id);
+          }
       for (constraint in draft.constraints()) {
         var doomed = constraints.indexOf(constraint.id) >= 0;
         for (id in [constraint.first, constraint.second, constraint.third])
@@ -220,7 +222,7 @@ class SketchEditor {
 
   private static function used(draft:ConstrainedSketch, pointId:String):Bool {
     for (entity in draft.entities())
-      if (entity.pointIds().indexOf(pointId) >= 0)
+      if (entity.hasPoint(pointId))
         return true;
     for (constraint in draft.constraints())
       if (constraint.first == pointId || constraint.second == pointId || constraint.third == pointId)

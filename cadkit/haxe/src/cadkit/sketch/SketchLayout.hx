@@ -130,8 +130,8 @@ class SketchLayout {
       if (!Math.isFinite(point.x) || !Math.isFinite(point.y))
         throw invalid("point coordinates must be finite", [point.id]);
     for (entity in sketch.entities()) {
-      for (pointId in entity.pointIds())
-        if (!points.exists(pointId))
+      for (i in 0...entity.pointCount())
+        if (!points.exists(entity.pointAt(i)))
           throw invalid("entity references a missing point", [entity.id]);
       if (entity.kind != "circle" && entity.second == null)
         throw invalid("entity references a missing point", [entity.id]);

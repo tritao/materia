@@ -7,20 +7,25 @@ package cadkit.sketch;
 */
 class SketchRowWriter {
   public var rows(default, null):Array<SketchSparseRow> = [];
+  public var rowCount(default, null):Int = 0;
   var storage:Array<SketchSparseRow> = [];
   var base:Int = 0;
   var scale:Float = 1;
 
   public function new() {}
 
-  /** Starts `count` empty rows, reusing storage. */
+  /** Starts `count` empty rows, reusing storage without slicing. */
   public function reset(count:Int):Void {
     while (storage.length < count) storage.push({index: [], value: []});
     for (r in 0...count) {
       storage[r].index.truncate(0);
       storage[r].value.truncate(0);
     }
-    rows = count == storage.length ? storage : storage.slice(0, count);
+    rowCount = count;
+    if (rows.length != count) {
+      rows.truncate(0);
+      for (r in 0...count) rows.push(storage[r]);
+    }
   }
 
   /** The next constraint's rows start at `row` and its entries are multiplied by `scale`. */
