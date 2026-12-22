@@ -27,7 +27,7 @@ class PathMergeBudgetChecks {
       ToolpathTestSupport.statedDrives(blueprint));
   }
   public static function run(binding:ToolpathMotionBinding):Void {
-    var solver = binding.solver, map = solver.affineMap(), length = 0.01;
+    var solver:motionkit.robot.AxisKinematics = cast binding.solver, map = solver.affineMap(), length = 0.01;
     if (map == null) throw "Axis solver did not supply its affine map";
     var q0 = map.offsets.copy(), q1 = [for (j in 0...q0.length) q0[j] + length * map.columns[0][j]];
     var zero = [for (_ in q0) 0.0];

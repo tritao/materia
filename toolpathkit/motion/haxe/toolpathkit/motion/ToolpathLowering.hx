@@ -32,6 +32,7 @@ private typedef PendingOutputEvent = {
   var channel:String;
   var value:EventValue;
   var span:Provenance;
+  var wire:Null<WireMotionContext>;
 }
 
 /** Converts plain CNC operations to MotionKit paths, barriers, and source map. */
@@ -41,6 +42,8 @@ class ToolpathLowering {
   var sourceMap:ToolpathSourceMap = new ToolpathSourceMap();
   var diagnostics:Array<ToolpathDiagnostic> = [];
   var pending:Array<PathPrimitive> = [];
+  var pendingWire:Array<PosePrimitive> = [];
+  var wireSpans:Array<Provenance> = [];
   var pendingSpans:Array<Provenance> = [];
   var pendingTolerances:Array<Float> = [];
   var pendingSpeeds:Array<Float> = [];
@@ -52,6 +55,7 @@ class ToolpathLowering {
   var queuedEvents:Array<PendingOutputEvent> = [];
   var pendingBlend:Float = 0.0;
   var spindleOn:Bool = false;
+  var activeWireContext:Null<WireMotionContext> = null;
   var spindleRpm:Float = 0;
   var gearRatios:Map<String, Float> = new Map();
   var revolutionFeed:Float = 0;
@@ -63,10 +67,13 @@ class ToolpathLowering {
     this.machine = machine;
   }
 
-  public function lower(ops:Array<ToolpathOp>):ToolpathLoweringResult {
+  public function lower(ops:Array<ToolpathOp>, ?wireMoves:Map<Int, RuledWirePrimitive>,
+      ?wireContexts:Map<Int, WireMotionContext>):ToolpathLoweringResult {
     motionOps = [];
     sourceMap = new ToolpathSourceMap();
     diagnostics = [];
+    pendingWire = [];
+    wireSpans = [];
     pending = [];
     pendingSpans = [];
     pendingTolerances = [];
@@ -75,175 +82,197 @@ class ToolpathLowering {
     pendingEvents = [];
     queuedEvents = [];
     spindleOn = false;
+    activeWireContext = null;
     bead = 0.0;
     pendingBlend = 0.0;
     stops = new Map();
     spindleRpm = 0;
     gearRatios = new Map();
     revolutionFeed = 0;
-    for (op in ops) switch op {
-      case SetSetup(_, _):
-        flush();
-      case MachineMove(_, _, _, _, _):
-        throw "machine moves must be projected before lowering";
-      case Move(Rapid, geometry, speed, blend, span), Move(Link, geometry, speed, blend, span), Move(Retract,
-        geometry,
-        speed,
-        blend,
-        span):
-        if (machine.rapidsAtFeed) addMove(primitive(geometry), Math.min(speed, machine.rapidSpeed), blend, span);
-        else addMove(primitive(geometry), machine.rapidSpeed, 0.0, span);
-      case Move(kind, geometry, speed, blend, span):
-        if (kind == Cut && revolutionFeed > 0) speed = revolutionSpeed(geometry);
-        var printer = machine.printer;
-        if (printer != null && kind == toolpathkit.path.MoveKind.Cut && bead > 0.0) {
-          // The hotend melts so much filament a second: a bead is laid no faster than that.
-          addMove(primitive(geometry),
-            Math.min(speed, printer.maxFlow / bead),
-            blend,
-            span,
-            printer.radiansPerMetre(bead));
-        } else addMove(primitive(geometry), speed, blend, span);
-      case PositionJoint(joint, position, span):
-        flush();
-        drainQueued();
-        var index = machine.gearJointIds.indexOf(joint);
-        if (index < 0 || joint == machine.spindleJointId) throw 'Unknown or process-owned auxiliary joint $joint';
-        add(MotionOp.MoveJ(MoveTarget.JointPosition(index, position), new MotionOptions(), Blend.ExactStop), span);
-      case WaitSignal(channel, expected, timeout, span):
-        flush();
-        drainQueued();
-        add(MotionOp.WaitInput(channel, InputPredicate.Equals(EventValue.Digital(expected)), timeout), span);
-      case FeedPerRevolution(master, axis, distance, span):
-        flush();
-        drainQueued();
-        if (axis != machine.xAxisId
-          && axis != machine.yAxisId && axis != machine.zAxisId) throw 'Unknown revolution-feed axis $axis';
-        revolutionFeed = distance;
-        revolutionMaster = master;
-        revolutionAxis = axis;
-      case ElectronicGear(follower, terms, span):
-        flush();
-        drainQueued();
-        var index = machine.gearJointIds.indexOf(follower);
-        if (index < 0
-          || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
-        var followerEncoder = machine.gearEncoders.get(follower);
-        if (followerEncoder == null || followerEncoder.loopHz
-          <= 0) throw 'Electronic gear follower $follower needs installed servo/controller timing';
-        var loopHz = followerEncoder.loopHz;
-        var resolved:Array<robotkit.execution.GearTerm> = [];
-        for (term in terms) {
-          var master = machine.gearJointIds.indexOf(term.master);
-          var encoder = machine.gearEncoders.get(term.master);
-          if (master < 0 || encoder == null || !Math.isFinite(encoder.loopHz) || encoder.loopHz
-            <= 0) throw 'Electronic gear master ${term.master} needs installed encoder and controller timing';
-          loopHz = Math.min(loopHz, encoder.loopHz);
-          resolved.push(new robotkit.execution.GearTerm(master, term.ratio, encoder.latencyNs, encoder.quantum));
-        }
-        if (terms.length == 1 && terms[0].master == machine.spindleJointId) gearRatios.set(follower, terms[0].ratio);
-        else gearRatios.remove(follower);
-        for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) switch value {
-          case Process(command, argument):
-            add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process(command, argument)),
+    for (opIndex in 0...ops.length) {
+      var op = ops[opIndex];
+      activeWireContext = wireContexts == null ? null : wireContexts.get(opIndex);
+      switch op {
+        case Move(_, Ruled(_, _), _, _, span):
+          var wireMove = wireMoves == null ? null : wireMoves.get(opIndex);
+          if (machine.wire == null || wireMove == null) throw "Ruled paths need a projected wire motion binding";
+          addWire(wireMove, span);
+        case SetSetup(_, _):
+          flush();
+        case MachineMove(_, _, _, _, _):
+          throw "machine moves must be projected before lowering";
+        case Move(Rapid, geometry, speed, blend, span), Move(Link, geometry, speed, blend, span), Move(Retract,
+          geometry,
+          speed,
+          blend,
+          span):
+          if (machine.rapidsAtFeed) addMove(primitive(geometry), Math.min(speed, machine.rapidSpeed), blend, span);
+          else addMove(primitive(geometry), machine.rapidSpeed, 0.0, span);
+        case Move(kind, geometry, speed, blend, span):
+          if (kind == Cut && revolutionFeed > 0) speed = revolutionSpeed(geometry);
+          var printer = machine.printer;
+          if (printer != null && kind == toolpathkit.path.MoveKind.Cut && bead > 0.0) {
+            // The hotend melts so much filament a second: a bead is laid no faster than that.
+            addMove(primitive(geometry),
+              Math.min(speed, printer.maxFlow / bead),
+              blend,
+              span,
+              printer.radiansPerMetre(bead));
+          } else addMove(primitive(geometry), speed, blend, span);
+        case PositionJoint(joint, position, span):
+          flush();
+          drainQueued();
+          var index = machine.gearJointIds.indexOf(joint);
+          if (index < 0 || joint == machine.spindleJointId) throw 'Unknown or process-owned auxiliary joint $joint';
+          add(MotionOp.MoveJ(MoveTarget.JointPosition(index, position), new MotionOptions(), Blend.ExactStop), span);
+        case WaitSignal(channel, expected, timeout, span):
+          flush();
+          drainQueued();
+          add(MotionOp.WaitInput(channel, InputPredicate.Equals(EventValue.Digital(expected)), timeout), span);
+        case FeedPerRevolution(master, axis, distance, span):
+          flush();
+          drainQueued();
+          if (axis != machine.xAxisId
+            && axis != machine.yAxisId && axis != machine.zAxisId) throw 'Unknown revolution-feed axis $axis';
+          revolutionFeed = distance;
+          revolutionMaster = master;
+          revolutionAxis = axis;
+        case ElectronicGear(follower, terms, span):
+          flush();
+          drainQueued();
+          var index = machine.gearJointIds.indexOf(follower);
+          if (index < 0
+            || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
+          var followerEncoder = machine.gearEncoders.get(follower);
+          if (followerEncoder == null || followerEncoder.loopHz
+            <= 0) throw 'Electronic gear follower $follower needs installed servo/controller timing';
+          var loopHz = followerEncoder.loopHz;
+          var resolved:Array<robotkit.execution.GearTerm> = [];
+          for (term in terms) {
+            var master = machine.gearJointIds.indexOf(term.master);
+            var encoder = machine.gearEncoders.get(term.master);
+            if (master < 0 || encoder == null || !Math.isFinite(encoder.loopHz) || encoder.loopHz
+              <= 0) throw 'Electronic gear master ${term.master} needs installed encoder and controller timing';
+            loopHz = Math.min(loopHz, encoder.loopHz);
+            resolved.push(new robotkit.execution.GearTerm(master, term.ratio, encoder.latencyNs, encoder.quantum));
+          }
+          if (terms.length == 1 && terms[0].master == machine.spindleJointId) gearRatios.set(follower, terms[0].ratio);
+          else gearRatios.remove(follower);
+          for (value in robotkit.execution.GearEvents.engage(index, resolved, loopHz)) switch value {
+            case Process(command, argument):
+              add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index),
+                EventValue.Process(command, argument)),
+                span);
+            case _:
+              throw "Unexpected gear event";
+          }
+        case ReleaseGear(follower, span):
+          gearRatios.remove(follower);
+          flush();
+          drainQueued();
+          var index = machine.gearJointIds.indexOf(follower);
+          if (index < 0
+            || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
+          add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
+            span);
+        case Dwell(seconds, span):
+          if (!Math.isFinite(seconds) || seconds < 0) throw "toolpath dwell must be finite and nonnegative";
+          // G4 P0 drains a controller's queue without requesting elapsed time.
+          // Keep the path boundary, but MotionKit's timed dwell must be positive.
+          flush();
+          drainQueued();
+          if (seconds > 0) add(MotionOp.Dwell(seconds), span, wireContexts == null ? null : wireContexts.get(opIndex));
+        case Spindle(direction, rpm, span):
+          if (machine.wire != null) throw "Wire programs use Heat power rather than spindle commands";
+          spindleRpm = direction == Off ? 0 : rpm;
+          var spindleDrive = machine.spindleDrive;
+          var speedValue = spindleDrive == null ? rpm : spindleDrive.speed(rpm);
+          var directionSign = switch direction {
+            case Off:
+              0.0;
+            case Clockwise:
+              1.0;
+            case CounterClockwise:
+              -1.0;
+          };
+          var directionValue = EventValue.Analog(spindleDrive == null
+            ? directionSign : spindleDrive.direction(directionSign));
+          if (direction != Off && !spindleOn) {
+            flush();
+            drainQueued();
+            add(MotionOp.SetOutput(machine.channels.spindleDirection, directionValue), span);
+            add(MotionOp.SetOutput(machine.channels.spindleSpeed, EventValue.Analog(speedValue)), span);
+            add(MotionOp.WaitInput(machine.channels.spindleAtSpeed, InputPredicate.Equals(EventValue.Digital(true)),
+              null),
               span);
-          case _:
-            throw "Unexpected gear event";
-        }
-      case ReleaseGear(follower, span):
-        gearRatios.remove(follower);
-        flush();
-        drainQueued();
-        var index = machine.gearJointIds.indexOf(follower);
-        if (index < 0
-          || machine.gearFollowers.indexOf(follower) < 0) throw 'Unknown electronic gear follower $follower';
-        add(MotionOp.SetOutput(robotkit.execution.GearEvents.channel(index), EventValue.Process("gear.release", 0)),
-          span);
-      case Dwell(seconds, span):
-        flush();
-        drainQueued();
-        add(MotionOp.Dwell(seconds), span);
-      case Spindle(direction, rpm, span):
-        spindleRpm = direction == Off ? 0 : rpm;
-        var spindleDrive = machine.spindleDrive;
-        var speedValue = spindleDrive == null ? rpm : spindleDrive.speed(rpm);
-        var directionSign = switch direction {
-          case Off:
-            0.0;
-          case Clockwise:
-            1.0;
-          case CounterClockwise:
-            -1.0;
-        };
-        var directionValue = EventValue.Analog(spindleDrive == null
-          ? directionSign : spindleDrive.direction(directionSign));
-        if (direction != Off && !spindleOn) {
+          } else {
+            outputEvent(machine.channels.spindleDirection, directionValue, span);
+            outputEvent(machine.channels.spindleSpeed, EventValue.Analog(speedValue), span);
+          }
+          spindleOn = direction != Off;
+        case Coolant(mist, flood, span):
+          if (machine.wire != null) throw "Wire programs do not use coolant";
+          outputEvent(machine.channels.coolantMist, EventValue.Digital(mist), span);
+          outputEvent(machine.channels.coolantFlood, EventValue.Digital(flood), span);
+        case ToolChange(number, span):
+          if (machine.wire != null) throw "Wire programs do not change point tools";
           flush();
           drainQueued();
-          add(MotionOp.SetOutput(machine.channels.spindleDirection, directionValue), span);
-          add(MotionOp.SetOutput(machine.channels.spindleSpeed, EventValue.Analog(speedValue)), span);
-          add(MotionOp.WaitInput(machine.channels.spindleAtSpeed, InputPredicate.Equals(EventValue.Digital(true)),
-            null),
+          add(MotionOp.WaitInput(machine.channels.toolChange(number),
+            InputPredicate.Equals(EventValue.Digital(true)), null),
             span);
-        } else {
-          outputEvent(machine.channels.spindleDirection, directionValue, span);
-          outputEvent(machine.channels.spindleSpeed, EventValue.Analog(speedValue), span);
-        }
-        spindleOn = direction != Off;
-      case Coolant(mist, flood, span):
-        outputEvent(machine.channels.coolantMist, EventValue.Digital(mist), span);
-        outputEvent(machine.channels.coolantFlood, EventValue.Digital(flood), span);
-      case ToolChange(number, span):
-        flush();
-        drainQueued();
-        add(MotionOp.WaitInput(machine.channels.toolChange(number),
-          InputPredicate.Equals(EventValue.Digital(true)), null),
-          span);
-      case ToolLengthOffset(_, _, _):
-      // ToolpathMotion already moved Z to the controlled point.
-      case OptionalStop(span), ProgramStop(span):
-        flush();
-        drainQueued();
-        add(MotionOp.WaitInput(machine.channels.operatorResume, InputPredicate.Equals(EventValue.Digital(true)), null),
-          span);
-      case End(_):
-        flush();
-        drainQueued();
-      case Layer(_, _, _), Feature(_, _), PrintObject(_, _, _):
-      // Markers for preview, restart and cancel-object: they take no motion.
-      case Deposit(area, _, _, span):
-        if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
-        bead = area;
-      case DepositOff(span):
-        if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
-        bead = 0.0;
-      case FilamentMove(length, speed, span):
-        var printer = machine.printer;
-        if (printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
-        // An extruder-only move: the printer holds still, so the path before it ends and the next begins after.
-        flush();
-        drainQueued();
-        add(MotionOp.MoveJ(MoveTarget.JointOffset(printer.extruderIndex, printer.radians(length)),
-          new MotionOptions(speed / printer.gearRadius),
-          Blend.ExactStop),
-          span);
-      case Heat(heater, setpoint, wait, span):
-        if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
-        var celsius = toolpathkit.path.HeatSetpoints.temperature(setpoint);
-        var value = EventValue.Analog(celsius);
-        if (wait && celsius > 0.0) {
-          // Later moves wait until it is there: a barrier, like a spindle coming up to speed.
+        case ToolLengthOffset(_, _, _):
+        // ToolpathMotion already moved Z to the controlled point.
+        case OptionalStop(span), ProgramStop(span):
           flush();
           drainQueued();
-          add(MotionOp.SetOutput(machine.channels.heaterTarget(heater), value), span);
-          add(MotionOp.WaitInput(machine.channels.heaterAtTemperature(heater),
-            InputPredicate.Equals(EventValue.Digital(true)),
+          add(MotionOp.WaitInput(machine.channels.operatorResume, InputPredicate.Equals(EventValue.Digital(true)),
             null),
             span);
-        } else outputEvent(machine.channels.heaterTarget(heater), value, span);
-      case Fan(fan, duty, span):
-        if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
-        outputEvent(machine.channels.fan(fan), EventValue.Analog(duty), span);
+        case End(_):
+          flush();
+          drainQueued();
+        case Layer(_, _, _), Feature(_, _), PrintObject(_, _, _):
+        // Markers for preview, restart and cancel-object: they take no motion.
+        case Deposit(area, _, _, span):
+          if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
+          bead = area;
+        case DepositOff(span):
+          if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
+          bead = 0.0;
+        case FilamentMove(length, speed, span):
+          var printer = machine.printer;
+          if (printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
+          // An extruder-only move: the printer holds still, so the path before it ends and the next begins after.
+          flush();
+          drainQueued();
+          add(MotionOp.MoveJ(MoveTarget.JointOffset(printer.extruderIndex, printer.radians(length)),
+            new MotionOptions(speed / printer.gearRadius),
+            Blend.ExactStop),
+            span);
+        case Heat(heater, setpoint, wait, span):
+          var heaterBinding = machine.heaters.get(heater);
+          if (heaterBinding == null) {
+            if (machine.printer == null)
+              throw 'toolpath line ${span.line}: heat operations need a printer binding or a declared heater binding';
+            heaterBinding = new HeaterBinding();
+          }
+          var command = heaterBinding.command(setpoint);
+          var value = EventValue.Analog(command);
+          if (wait && command > 0.0) {
+            // Later moves wait until it is there: a barrier, like a spindle coming up to speed.
+            flush();
+            drainQueued();
+            add(MotionOp.SetOutput(machine.channels.heaterTarget(heater), value), span);
+            add(MotionOp.WaitInput(heaterBinding.ready(machine.channels, heater),
+              InputPredicate.Equals(EventValue.Digital(true)),
+              null),
+              span);
+          } else outputEvent(machine.channels.heaterTarget(heater), value, span);
+        case Fan(fan, duty, span):
+          if (machine.printer == null) throw 'toolpath line ${span.line}: printing operations need a printer binding';
+          outputEvent(machine.channels.fan(fan), EventValue.Analog(duty), span);
+      }
     }
     flush();
     drainQueued();
@@ -266,14 +295,50 @@ class ToolpathLowering {
     pendingRates.push(rate);
     if (pending.length == 1 && queuedEvents.length > 0) {
       pendingEvents = [for (event in queuedEvents) {
-        boundary: 0, channel: event.channel, value: event.value, span: event.span
+        boundary: 0, channel: event.channel, value: event.value, span: event.span, wire: event.wire
       }];
       queuedEvents = [];
     }
     pendingBlend = Math.max(pendingBlend, blend);
   }
 
+  function addWire(primitive:RuledWirePrimitive, span:Provenance):Void {
+    if (pending.length > 0) throw "A motion binding cannot mix point and wire geometry";
+    pendingWire.push(primitive);
+    wireSpans.push(span);
+    if (pendingWire.length == 1 && queuedEvents.length > 0) {
+      pendingEvents = [for (event in queuedEvents) {
+        boundary: 0, channel: event.channel, value: event.value, span: event.span, wire: event.wire
+      }];
+      queuedEvents = [];
+    }
+  }
+
+  function flushWire():Void {
+    var path = new PosePath(machine.frameId, pendingWire), speed = 0.0;
+    for (primitive in pendingWire) speed = Math.max(speed, primitive.speedLimit());
+    var events:Array<PathEvent> = [], opIndex = motionOps.length;
+    for (i in 0...pendingWire.length) {
+      var primitive:RuledWirePrimitive = cast pendingWire[i];
+      sourceMap.add(opIndex, path.startOf(i), i + 1 == pendingWire.length ? path.length() : path.startOf(i + 1),
+        wireSpans[i], primitive.processContext);
+    }
+    for (event in pendingEvents) {
+      var distance = event.boundary == pendingWire.length ? path.length() : path.startOf(event.boundary);
+      events.push(new PathEvent(distance, event.channel, event.value));
+      sourceMap.add(opIndex, distance, distance, event.span);
+    }
+    motionOps.push(MotionOp.FollowPath(path, machine.frameId, speed, events));
+    pendingWire = [];
+    wireSpans = [];
+    pendingEvents = [];
+  }
+
   function flush():Void {
+    if (pendingWire.length > 0) {
+      flushWire();
+      return;
+    }
     if (pending.length == 0) return;
     // Moves of different speeds join in one rounded path: the path keeps each move's speed, and the arc
     // that rounds a corner between them goes at the slower of the two.
@@ -327,6 +392,8 @@ class ToolpathLowering {
       0.0,
       [for (index in 0...pending.length) index],
       pendingRates);
+    pendingWire = [];
+    wireSpans = [];
     pending = [];
     pendingSpans = [];
     pendingTolerances = [];
@@ -401,8 +468,14 @@ class ToolpathLowering {
   }
 
   function outputEvent(channel:String, value:EventValue, span:Provenance):Void {
-    if (pending.length > 0) {
-      pendingEvents.push({boundary: pending.length, channel: channel, value: value, span: span});
+    if (pending.length + pendingWire.length > 0) {
+      pendingEvents.push({
+        boundary: pending.length + pendingWire.length,
+        channel: channel,
+        value: value,
+        span: span,
+        wire: activeWireContext
+      });
       return;
     }
     var last = motionOps.length - 1;
@@ -415,16 +488,16 @@ class ToolpathLowering {
         return;
       case _:
     }
-    queuedEvents.push({boundary: 0, channel: channel, value: value, span: span});
+    queuedEvents.push({boundary: 0, channel: channel, value: value, span: span, wire: activeWireContext});
   }
 
   function drainQueued():Void {
-    for (event in queuedEvents) add(MotionOp.SetOutput(event.channel, event.value), event.span);
+    for (event in queuedEvents) add(MotionOp.SetOutput(event.channel, event.value), event.span, event.wire);
     queuedEvents = [];
   }
 
-  function add(op:MotionOp, span:Provenance):Void {
-    sourceMap.add(motionOps.length, 0.0, 0.0, span);
+  function add(op:MotionOp, span:Provenance, ?wire:WireMotionContext):Void {
+    sourceMap.add(motionOps.length, 0.0, 0.0, span, wire == null ? activeWireContext : wire);
     motionOps.push(op);
   }
 

@@ -35,6 +35,9 @@ class ToolpathChannels {
   /** The digital input that says a heater is within its band of a target above zero. */
   public function heaterAtTemperature(heater:String):String return heaterPrefix + heater + ".at_temperature";
 
+  /** Simulation input: an open-loop wire plant has settled. */
+  public function heaterSettled(heater:String):String return heaterPrefix + heater + ".settled";
+
   /** The analog channel a fan's duty (0 to 1) is set on. */
   public function fan(name:String):String return fanPrefix + name;
 }

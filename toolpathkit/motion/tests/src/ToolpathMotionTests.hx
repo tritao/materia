@@ -161,15 +161,51 @@ class ToolpathMotionTests {
       PathMergeBudgetChecks.run(PathMergeBudgetChecks.fixture());
       return;
     }
+    if (std.process.Environment.variable("TOOLPATH_WIRE_PROCESS_ONLY") == "1") {
+      WireProcessTests.run();
+      return;
+    }
+    if (std.process.Environment.variable("TOOLPATH_WIRE_TRAJECTORY_ONLY") == "1") {
+      WireTrajectoryTests.run();
+      return;
+    }
+    if (std.process.Environment.variable("TOOLPATH_WIRE_BINDING_ONLY") == "1") {
+      new WireBindingTests().run();
+      return;
+    }
     if (std.process.Environment.variable("TOOLPATH_VIRTUAL_CNC_ONLY") == "1") {
       new ToolpathProcessTests().testVirtualCncProgram();
       println('Virtual CNC tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
+    var wireChecks = WirePathTests.run();
+    WireTrajectoryTests.run();
+    WireProcessTests.run();
+    println('Wire path planning tests passed ($wireChecks assertions)');
+    if (std.process.Environment.variable("TOOLPATH_WIRE_ONLY") == "1") return;
+    new WireBindingTests().run();
     RapidClearanceTests.main();
     acceptsBinding(null);
     var origin = Provenance.cam(7, "face:2");
     var machine = new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels(""));
+    var wireProgram = new ToolpathProgram([
+      ToolpathOp.Move(Cut,
+        Ruled(Line(new Vec3(0, 0, 0), new Vec3(1, 0, 0)), Line(new Vec3(0, 0, 1), new Vec3(0.5, 0, 1))),
+        0.01,
+        0,
+        origin)
+    ],
+      new ToolLibrary(),
+      [
+        new Setup("wire",
+          new Vec3(0, 0, 0),
+          null,
+          new toolpathkit.setup.WireFrame(new Vec3(0, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0, 1))
+      ]);
+    var wireError = "";
+    try ToolpathMotion.lower(wireProgram, machine) catch (error:Dynamic) wireError = '$error';
+    if (wireError.indexOf("cam:7") < 0 || wireError.indexOf("wire motion binding") < 0)
+      throw 'Point motion must refuse paired stations with provenance: $wireError';
     var result = ToolpathMotion.lower(pathProgram([
       ToolpathOp.Spindle(Clockwise, 12000, origin),
       ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin),
@@ -359,7 +395,7 @@ class ToolpathMotionTests {
     }
     printerLowering(origin);
     extruderLowering(origin);
-    println("ToolpathKit Motion tests passed (22 assertions)");
+    println("ToolpathKit Motion tests passed (23 assertions)");
     println('Toolpath accuracy tests passed (${ToolpathAccuracyTests.run()} assertions)');
     MachiningRunTests.run();
     ToolpathScenarioTests.main();

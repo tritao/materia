@@ -1,0 +1,128 @@
+package toolpathkit.motion;
+
+import motionkit.robot.CompiledProgram;
+import motionkit.robot.WireAxisKinematics;
+import toolpathkit.foam.HotWireMaterial;
+import toolpathkit.motion.WireMotionKerf.WireStationKerf;
+import toolpathkit.path.Provenance;
+
+typedef WireKerfObservation = {
+  final planIndex:Int;
+  final timeSeconds:Float;
+  /** Common ruled distance within the original authored move, metres. */
+  final sourceDistance:Float;
+  final source:Provenance;
+  final phase:WireMotionContext;
+  final wires:Array<WireStationKerf>;
+}
+
+/** Sample actual compiled motion through the shared quasi-steady kerf law.
+    Samples include both ends and an interior point of every cutting phase, with a bounded
+    time step and total count. Cold/rapid phases are excluded; incomplete
+    phase metadata refuses. This is an explicit sampled forecast, not a
+    continuous deviation certificate or a transient dwell melt-back model.
+    The caller supplies calibrated effective W/m for each phase/wire. */
+class WireKerfForecast {
+  public static function sample(compiled:CompiledProgram, solver:WireAxisKinematics, binding:WireBinding,
+      sources:ToolpathSourceMap, material:HotWireMaterial, powerPerLength:WireMotionContext->Array<Float>,
+      stepSeconds:Float = 0.05, maxSamples:Int = 100000, ?initialJoints:Array<Float>):Array<WireKerfObservation> {
+    if (compiled == null || solver == null || binding == null || binding.process == null || sources == null
+      || material == null || powerPerLength == null || !Math.isFinite(stepSeconds) || stepSeconds <= 0
+      || maxSamples < 1)
+      throw "Wire kerf forecast needs compiled motion, process phases, material, power model and bounded sampling";
+    // Stationary output/dwell phases produce no cutting observations. In-stock
+    // dwells refuse: this forecast has no transient melt-back law.
+    WireCompiledClearance.validate(compiled, solver, binding, sources, initialJoints);
+    var result:Array<WireKerfObservation> = [], index = 0;
+    var geometry = WireTrajectoryChecks.installedWires(binding)[0], reversed = geometry.stationA > geometry.stationB;
+    for (block in compiled.blocks) for (i in 0...block.plans.length) {
+      var plan = block.plans[i], op = block.opIndices[i], times = block.pathTimes[i];
+      var distances = block.pathDistances[i];
+      if (WireCompiledClearance.isStationary(sources, op)) {
+        index++;
+        continue;
+      }
+      if (times.length == 0 || times.length != distances.length)
+        throw "Wire kerf forecast needs the compiled path/time map";
+      for (j in 0...times.length)
+        if (!Math.isFinite(times[j]) || !Math.isFinite(distances[j]) || times[j] < -1e-12
+          || times[j] > plan.durationSeconds + 1e-9 || distances[j] < 0
+          || (j > 0 && (times[j] < times[j - 1] || distances[j] < distances[j - 1])))
+          throw "Wire kerf forecast has an invalid compiled path/time map";
+      var phases:Array<{from:Float, to:Float, startDistance:Float, endDistance:Float, context:WireMotionContext}> = [];
+      for (entry in sources.entries) {
+        var wireContext = entry.wire;
+        if (entry.opIndex == op && wireContext != null) {
+          if (!Math.isFinite(entry.startDistance) || !Math.isFinite(entry.endDistance) || entry.startDistance < 0
+            || entry.endDistance < entry.startDistance || !Math.isFinite(wireContext.watts)
+            || wireContext.watts < 0)
+            throw "Wire kerf forecast has an invalid process phase";
+          var from = timeAt(times, distances, entry.startDistance, plan.durationSeconds);
+          var to = timeAt(times, distances, entry.endDistance, plan.durationSeconds);
+          if (to > from)
+            phases.push({
+              from: from,
+              to: to,
+              startDistance: entry.startDistance,
+              endDistance: entry.endDistance,
+              context: wireContext
+            });
+        }
+      }
+      phases.sort((a, b) -> a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+      var through = 0.0;
+      for (phase in phases) {
+        if (phase.from > through + 1e-12) throw "Wire kerf forecast has incomplete process phase coverage";
+        if (phase.from < through - 1e-12) throw "Wire kerf forecast has overlapping process phases";
+        through = phase.to;
+      }
+      if (through < plan.durationSeconds - 1e-12) throw "Wire kerf forecast has incomplete process phase coverage";
+      for (phase in phases) {
+        var context = phase.context;
+        if (context.rapid() || context.watts <= 0) continue;
+        var steps = Math.max(2, Math.ceil((phase.to - phase.from) / stepSeconds));
+        if (!Math.isFinite(steps) || steps + 1 > maxSamples - result.length)
+          throw "Wire kerf forecast sample budget exhausted";
+        var stepCount = steps.toInt();
+        var powers = powerPerLength(context);
+        for (j in 0...stepCount + 1) {
+          var at = j == stepCount ? phase.to : phase.from + (phase.to - phase.from) * j / steps;
+          var state = plan.evaluate(at);
+          var distance = Math.max(0, Math.min(phase.endDistance - phase.startDistance,
+            distanceAt(times, distances, at, plan.durationSeconds) - phase.startDistance));
+          result.push({
+            planIndex: index,
+            timeSeconds: at,
+            sourceDistance: distance,
+            source: context.source,
+            phase: context,
+            wires: WireMotionKerf.at(state.positions, state.velocities, solver, binding, material, powers,
+              reversed ? [context.stock.maxY, context.stock.minY] : [context.stock.minY, context.stock.maxY])
+          });
+        }
+      }
+      index++;
+    }
+    return result;
+  }
+
+  static function timeAt(times:Array<Float>, distances:Array<Float>, distance:Float, duration:Float):Float {
+    if (distance <= distances[0]) return 0;
+    if (distance >= distances[distances.length - 1]) return duration;
+    for (i in 1...distances.length) if (distance <= distances[i]) {
+      var length = distances[i] - distances[i - 1], fraction = length > 0 ? (distance - distances[i - 1]) / length : 0;
+      return times[i - 1] + fraction * (times[i] - times[i - 1]);
+    }
+    return duration;
+  }
+
+  static function distanceAt(times:Array<Float>, distances:Array<Float>, time:Float, duration:Float):Float {
+    if (time <= 0) return distances[0];
+    if (time >= duration) return distances[distances.length - 1];
+    for (i in 1...times.length) if (time <= times[i]) {
+      var dt = times[i] - times[i - 1], fraction = dt > 0 ? (time - times[i - 1]) / dt : 0;
+      return distances[i - 1] + fraction * (distances[i] - distances[i - 1]);
+    }
+    return distances[distances.length - 1];
+  }
+}

@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
+import motionkit.kinematics.KinematicsSolver;
 import motionkit.program.MotionProgram;
-import motionkit.robot.AxisKinematics;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
@@ -34,7 +34,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */
   var compileFrom:Vec3->ToolpathProgram;
   /** Machine coordinates from the axis joints' positions, and those joints' indices on the robot. */
-  var solver:AxisKinematics;
+  var solver:KinematicsSolver;
   var axisJoints:Array<Int>;
   var program:MotionProgram;
   var sourceMap:ToolpathSourceMap;
@@ -87,7 +87,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
 
   function new(robot:AssemblyRobot, session:SimSession, source:String, loop:Bool, check:Null<PlanCheckOptions>,
       setup:{
-        solver:AxisKinematics,
+        solver:KinematicsSolver,
         axisJoints:Array<Int>,
         program:MotionProgram,
         sourceMap:ToolpathSourceMap,

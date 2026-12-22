@@ -1,21 +1,30 @@
 package toolpathkit.motion;
 
+import motionkit.kinematics.KinematicsSolver;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.CompiledProgram;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.robot.WireAxisKinematics;
 import motionkit.trajectory.ValidationLimits;
 import spatialkit.Vec3;
 import std.Int64;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;
 
-/** Binds pure CncKit programs to the physical joints of a direct XYZ machine. */
+/** The exact lowering and owned plans that passed compilation and domain checks. */
+typedef ToolpathCompilation = {
+  var program:motionkit.program.MotionProgram;
+  var sourceMap:ToolpathSourceMap;
+  var compiled:CompiledProgram;
+}
+
+/** Binds authored point or ruled programs to a machine's physical joints. */
 class ToolpathMotionBinding {
   public final machine:MachineBinding;
   public final blueprint:MotionSystemBlueprint;
-  public final solver:AxisKinematics;
+  public final solver:KinematicsSolver;
   public final compiler:ProgramCompiler;
 
   static function statedJerk(bound:robotkit.model.JointLimits, id:String):Float {
@@ -50,11 +59,23 @@ class ToolpathMotionBinding {
     if (machine == null || blueprint == null) throw "CNC binding needs a machine and motion-system blueprint";
     this.machine = machine;
     this.blueprint = blueprint;
-    solver = new AxisKinematics(blueprint, machine.xAxisId, machine.yAxisId, machine.zAxisId);
+    var wire = machine.wire;
+    var chosen:KinematicsSolver;
+    var axes:Array<motionkit.axis.MotionAxis>;
+    if (wire == null) {
+      var point = new AxisKinematics(blueprint, machine.xAxisId, machine.yAxisId, machine.zAxisId);
+      chosen = point;
+      axes = [point.x, point.y, point.z];
+    } else {
+      var towers = new WireAxisKinematics(blueprint, wire.kinematics, wire.axisIds);
+      chosen = towers;
+      axes = towers.axes;
+    }
+    solver = chosen;
     var count = solver.jointCount();
     var envelopeLower:Array<Float> = [];
     var envelopeUpper:Array<Float> = [];
-    for (axis in [solver.x, solver.y, solver.z]) {
+    for (axis in axes) {
       var low = axis.lowerLimit, high = axis.upperLimit;
       var zero = [for (_ in 0...count) 0.0];
       var one = zero.copy();
@@ -80,10 +101,19 @@ class ToolpathMotionBinding {
       envelopeLower[axis] = Math.max(envelopeLower[axis], lower[axis]);
       envelopeUpper[axis] = Math.min(envelopeUpper[axis], upper[axis]);
     }
-    machine.setTravel(new TravelEnvelope(new Vec3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
-      new Vec3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])));
-    // A corner is taken in the XY plane, where the weaker of the two axes bounds the acceleration along any direction.
-    machine.setCornerAcceleration(Math.min(solver.x.maxAcceleration, solver.y.maxAcceleration));
+    if (wire == null) {
+      machine.setTravel(new TravelEnvelope(new Vec3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
+        new Vec3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])));
+      // A corner is taken in the XY plane, where the weaker of the two axes bounds the acceleration along any direction.
+      machine.setCornerAcceleration(Math.min(axes[0].maxAcceleration, axes[1].maxAcceleration));
+    } else {
+      var wireLower = wire.lower, wireUpper = wire.upper;
+      if (wireLower != null && wireUpper != null) for (i in 0...4) {
+        envelopeLower[i] = Math.max(envelopeLower[i], wireLower[i]);
+        envelopeUpper[i] = Math.min(envelopeUpper[i], wireUpper[i]);
+      }
+      wire.setTravel(envelopeLower, envelopeUpper);
+    }
     var limits = new ValidationLimits(count,
       modelRevision == null ? Int64.ofInt(blueprint.runtime.revision) : modelRevision,
       calibrationRevision == null ? Int64.ofInt(blueprint.runtime.calibrationRevision) : calibrationRevision);
@@ -97,7 +127,7 @@ class ToolpathMotionBinding {
     var jerk = [for (_ in 0...count) 0.0];
     var sources = [for (_ in 0...count) ""];
     var jump = [for (_ in 0...count) 0.1];
-    for (axis in [solver.x, solver.y, solver.z]) {
+    for (axis in axes) {
       if (axis.maxVelocity <= 0.0
         || axis.maxAcceleration <= 0.0) throw 'CNC axis "${axis.id}" needs velocity and acceleration limits';
       for (entry in 0...axis.jointIndices.length) {
@@ -242,7 +272,7 @@ class ToolpathMotionBinding {
       if (velocity[joint] <= 0.0 || acceleration[joint] <= 0.0) {
         if (blueprint.model.joints[joint].type != robotkit.model.JointType.Fixed
           && (heldJoints == null || heldJoints.indexOf(blueprint.model.joints[joint].id)
-          < 0)) throw 'CNC joint $joint is not bound to an XYZ axis';
+          < 0)) throw 'CNC joint $joint is not bound to a machine axis';
         // Assembly root and mounting joints remain stationary, but native
         // trajectory validation still needs finite positive limit arrays.
         velocity[joint] = 1.0;
@@ -254,12 +284,32 @@ class ToolpathMotionBinding {
         certifiedAcceleration[joint] = acceleration[joint];
       }
       var bounds = blueprint.model.joints[joint].limits;
-      if (bounds.lower < bounds.upper) limits.position(joint, bounds.lower, bounds.upper);
+      var lower = bounds.lower, upper = bounds.upper, bounded = lower < upper;
+      if (wire != null) for (i in 0...axes.length) {
+        var slot = axes[i].jointIndices.indexOf(joint);
+        if (slot < 0) continue;
+        var a = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeLower[i];
+        var b = axes[i].jointOffset(slot) + axes[i].jointScale(slot) * envelopeUpper[i];
+        lower = bounded ? Math.max(lower, Math.min(a, b)) : Math.min(a, b);
+        upper = bounded ? Math.min(upper, Math.max(a, b)) : Math.max(a, b);
+        bounded = true;
+      }
+      if (bounded) limits.position(joint, lower, upper);
       limits.velocity(joint, certifiedVelocity[joint]);
       limits.acceleration(joint, certifiedAcceleration[joint]);
       limits.jerk(joint, certifiedJerk[joint]);
     }
-    var startTolerances = new StartTolerances([for (_ in 0...count) machine.positionTolerance],
+    var startPositionTolerance = [for (_ in 0...count) machine.positionTolerance];
+    if (wire != null) {
+      var map = solver.affineMap();
+      if (map == null) throw "Wire binding needs an affine station map";
+      for (joint in 0...count) {
+        var scale = 0.0;
+        for (column in map.columns) scale += Math.abs(column[joint]);
+        startPositionTolerance[joint] = Math.max(1e-9, machine.positionTolerance * scale);
+      }
+    }
+    var startTolerances = new StartTolerances(startPositionTolerance,
       [for (joint in 0...count) acceleration[joint] * blueprint.fixedTimestepSeconds],
       [for (joint in 0...count) jerk[joint] * blueprint.fixedTimestepSeconds]);
     compiler = new ProgramCompiler(solver,
@@ -291,7 +341,7 @@ class ToolpathMotionBinding {
       // The axes with a shaper have their motion convolved with it; the other joints are delayed to keep in step.
       var shapers:Array<Null<motionkit.trajectory.InputShaper>> = [for (_ in 0...count) null];
       var any = false;
-      for (axis in [solver.x, solver.y, solver.z]) {
+      for (axis in axes) {
         var shaper = printer.shapers.get(axis.id);
         if (shaper == null) continue;
         any = true;
@@ -301,9 +351,51 @@ class ToolpathMotionBinding {
     }
   }
 
-  public function compile(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:Int64):CompiledProgram {
-    var lowered = ToolpathMotion.lower(program, machine);
-    if (lowered.program == null) throw "toolpath has no executable motion";
-    return compiler.compile(lowered.program, initialJoints, firstPlanId);
+  public function compile(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:Int64):CompiledProgram
+    return compileDetailed(program, initialJoints, firstPlanId).compiled;
+
+  public function compileDetailed(program:ToolpathProgram, initialJoints:Array<Float>,
+      firstPlanId:Int64):ToolpathCompilation {
+    var contexts = machine.wire == null ? null : WireProcessChecks.inspect(program, machine);
+    var lowered = ToolpathMotion.lower(program, machine, contexts);
+    var loweredProgram = lowered.program;
+    if (loweredProgram == null) throw "toolpath has no executable motion";
+    var compiled:CompiledProgram;
+    try compiled = compiler.compile(loweredProgram, initialJoints, firstPlanId) catch (error:Dynamic) {
+      var message = '$error', prefix = "Motion program op ", start = message.indexOf(prefix);
+      if (machine.wire != null && start >= 0) {
+        var index = parseLeadingInt(message.substring(start + prefix.length));
+        if (index != null) {
+          var source = lowered.sourceMap.provenanceAt(index, 0);
+          if (source != null)
+            throw new WireProcessError("WIRE_PLANNING", source,
+              "Planning failed in the motion group beginning here: " + message);
+        }
+      }
+      throw error;
+    }
+    var wire = machine.wire;
+    if (wire != null) try {
+      var process = wire.process;
+      WireTrajectoryChecks.validate(compiled, cast solver, wire, lowered.sourceMap,
+        process == null ? 24 : process.maxDepth, process == null ? 100000 : process.maxCells);
+      if (process != null) WireCompiledClearance.validate(compiled, cast solver, wire, lowered.sourceMap,
+        initialJoints);
+    } catch (error:Dynamic) {
+      compiled.dispose();
+      throw error;
+    }
+    return {program: loweredProgram, sourceMap: lowered.sourceMap, compiled: compiled};
+  }
+
+  static function parseLeadingInt(text:String):Null<Int> {
+    var value = 0, digits = 0;
+    while (digits < text.length) {
+      var code = text.charCodeAt(digits);
+      if (code == null || code < 48 || code > 57) break;
+      value = value * 10 + (code - 48);
+      digits++;
+    }
+    return digits > 0 ? value : null;
   }
 }

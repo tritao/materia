@@ -14,10 +14,12 @@ class MachineBinding {
   public var gearJointIds:Array<String> = [];
   public var gearEncoders:Map<String, GearEncoderTiming> = new Map();
   public final channels:ToolpathChannels;
+  public final heaters:Map<String, HeaterBinding> = new Map<String, HeaterBinding>();
   public final frameId:String;
   public final xAxisId:String;
   public final yAxisId:String;
   public final zAxisId:String;
+  /** Point-machine tip speed, or maximum guide speed for a wire machine. */
   public final rapidSpeed:Float;
   public final positionTolerance:Float;
   public final orientationTolerance:Float;
@@ -39,6 +41,8 @@ class MachineBinding {
   public var rapidsAtFeed(default, null):Bool = false;
   /** The extruder and heaters, when the machine prints. */
   public var printer(default, null):Null<PrinterBinding> = null;
+  /** Four tower axes instead of the XYZ controlled point. */
+  public var wire(default, null):Null<WireBinding> = null;
 
   public function new(frameId:String,
       xAxisId:String,
@@ -68,7 +72,20 @@ class MachineBinding {
     this.maxBlendTurnAngleRadians = maxBlendTurnAngleRadians;
   }
 
-  public function setTravel(value:Null<TravelEnvelope>):Void travel = value;
+  public static function forWire(frameId:String, wire:WireBinding, rapidSpeed:Float, channels:ToolpathChannels,
+      positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02):MachineBinding {
+    if (wire == null) throw "Wire machine needs its four-axis binding";
+    // The XYZ names belong only to point bindings. Wire bindings use axisIds.
+    var result = new MachineBinding(frameId, wire.axisIds[0], wire.axisIds[1], wire.axisIds[2], rapidSpeed, channels,
+      positionTolerance, orientationTolerance);
+    result.setWire(wire);
+    return result;
+  }
+
+  public function setTravel(value:Null<TravelEnvelope>):Void {
+    if (wire != null && value != null) throw "Wire travel has four axes; use WireBinding.setTravel";
+    travel = value;
+  }
 
   public function setCornerAcceleration(value:Float):Void {
     if (!(value >= 0.0)
@@ -78,5 +95,14 @@ class MachineBinding {
 
   public function setRapidsAtFeed(value:Bool):Void rapidsAtFeed = value;
 
-  public function setPrinter(value:Null<PrinterBinding>):Void printer = value;
+  public function setPrinter(value:Null<PrinterBinding>):Void {
+    if (value != null && wire != null) throw "A wire machine cannot also bind a printer";
+    printer = value;
+  }
+
+  public function setWire(value:Null<WireBinding>):Void {
+    if (value != null && (printer != null || travel != null))
+      throw "A wire binding needs its own four-axis travel and no printer";
+    wire = value;
+  }
 }
