@@ -54791,6 +54791,9 @@
      "name": "SimulatedSheet",
      "kind": "class",
      "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheet.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Physical developed stock: free rigid bodies outside the press, measured-depth motion inside it.",
      "fields": [
       {
@@ -54879,7 +54882,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

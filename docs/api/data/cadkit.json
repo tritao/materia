@@ -7617,6 +7617,9 @@
      "name": "EvaluationResult",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/EvaluationResult.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Staged feature result; ownership transfers to the feature on commit.",
      "fields": [
       {
@@ -7673,7 +7676,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -10503,6 +10507,9 @@
      "name": "TopologyReferenceUpdate",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/TopologyReferenceUpdate.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owned, prepared replacement for one topology reference during recompute.",
      "fields": [
       {

@@ -2637,6 +2637,9 @@
      "name": "NativeKinematics",
      "kind": "class",
      "file": "kinematicskit/native/haxe/kinematicskit/native/NativeKinematics.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A `KinematicModel` uploaded to the native core (packed once, see\n`kinematicskit.h`). Owns the native handle; call `dispose` when done.",
      "fields": [
       {
@@ -2665,7 +2668,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "packInts",
@@ -2687,6 +2691,9 @@
      "name": "NativeQpStep",
      "kind": "class",
      "file": "kinematicskit/native/haxe/kinematicskit/native/NativeQpStep.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The native bounded damped least-squares step (ProxQP, dense):\nminimize ½‖J·Δ − e‖² + ½λ²‖Δ‖² subject to lower ≤ Δ ≤ upper. Keep one per\nproblem width and reuse it; every solve warm-starts from the previous one.",
      "fields": [
       {
@@ -2715,7 +2722,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

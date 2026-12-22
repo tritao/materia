@@ -14309,6 +14309,9 @@
      "name": "PerceptionHost",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/perception/PerceptionHost.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Routes camera frames to configured pipelines; submit does not wait for inference.",
      "fields": [
       {
@@ -14329,7 +14332,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -14721,7 +14725,8 @@
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/perception/VisionKitFiducialDetector.hx",
      "implements": [
-      "FiducialDetector"
+      "FiducialDetector",
+      "Disposable"
      ],
      "doc": "Converts raw RGB camera frames into typed marker poses.",
      "fields": [
@@ -14750,7 +14755,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -14763,6 +14769,9 @@
      "name": "KinematicCell",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/planning/KinematicCell.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A continuous planning scene. CollisionKit owns geometry queries; this owner\nsupplies kinematic poses and attachments, without a rigid-body solver.\nRobot reach/IK remains the caller's robot-model responsibility.",
      "fields": [
       {
@@ -14838,7 +14847,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -15112,6 +15122,9 @@
      "name": "OnnxPolicy",
      "kind": "class",
      "file": "robotkit/policy/haxe/robotkit/policy/OnnxPolicy.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A learned policy: an ONNX model run on the CPU by ONNX Runtime. It is a\npure function from named float tensors to named float tensors; state a\ncontroller must carry between calls (a recurrent network's, say) is an\nordinary input the caller feeds back from an output.",
      "fields": [
       {
@@ -15154,7 +15167,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -21013,6 +21027,9 @@
      "name": "RobotRuntime",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntime.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Per-robot realtime execution boundary.\n\nA `RobotRuntime` owns one command mailbox and one immutable state stream.\nStandalone runtimes own a worker lifecycle; runtimes created by a\n`Simulation` are externally driven and advance only through that shared\nsimulation so all robots observe one physics tick.",
      "fields": [
       {
@@ -21299,7 +21316,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "check",
@@ -24227,6 +24245,9 @@
      "name": "KinematicGeometry",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/KinematicGeometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The same RobotModel's link geometry at commanded joints. Uses the canonical\nFK/collision adapters; never constructs runtime drives or integrates forces.\nOwns the supplied query world. Collision queries are discrete geometry at the\nsampled time, not a claim that the unsampled path is continuously clear.",
      "fields": [
       {
@@ -24270,7 +24291,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -24410,7 +24432,8 @@
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedElectricGripper.hx",
      "implements": [
-      "SimulationStepObserver"
+      "SimulationStepObserver",
+      "Disposable"
      ],
      "doc": "Position/effort controlled parallel jaws. Grasp feedback requires contact on both jaws;\na close command or nominal width alone never confirms possession. No kinematic attachment.",
      "fields": [
@@ -24460,7 +24483,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "grippedObjects",
@@ -24644,7 +24668,8 @@
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedRobotZoneAdapter.hx",
      "implements": [
-      "SimulationStepObserver"
+      "SimulationStepObserver",
+      "Disposable"
      ],
      "doc": "Samples a controller's `zone_input` sensors after each physics tick, like a safety area scanner:\na zone is occupied while a link of another robot, or a part one of them carries, comes within\n`margin` of any of its boxes. The links are their collision hulls and a carried part its simulated shape.\nThe zone's own machine and parts lying free (the stock in the vise) never occupy it.",
      "fields": [
@@ -24667,7 +24692,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -24857,6 +24883,9 @@
      "name": "Simulation",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The robots taking part in one SimKit session.\n\nThe session's owner (Simulation.inSession()'s caller) advances it, alongside\nits props and people, and controls its clock (step, start, stop, reset) and\nits environment (session objects and actors) directly.\n\nThe object creates RobotRuntime handles but remains their simulation owner:\ncallers should submit through those handles and advance the session once per\ntick. It is intentionally separate from SimulatedRobot, which is only a\nlive Robot adapter for RobotWorld.",
      "fields": [
       {
@@ -25246,7 +25275,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "rejection",
@@ -25393,6 +25423,9 @@
      "name": "SimulationHarness",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulationHarness.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Test/standalone convenience that owns a SimulationSpace and the Simulation\njoined to it end to end: construction, clock control (step, start, stop,\nreset), and simple box environment objects, mirroring the deleted\nself-owned rk_simulation mode for callers, mainly tests, that just want one\nthing to construct, step, and dispose. Production code should own a\nSimulationSpace and session directly and drive them itself, as the app\n(ApplicationSimulation, SimulationSpace) does.",
      "fields": [
       {
@@ -25480,7 +25513,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -25595,6 +25629,9 @@
      "name": "SimulationPresentationSnapshot",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulationPresentationSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owned, immutable native presentation copied at one simulation revision.",
      "fields": [
       {
@@ -25636,7 +25673,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -25694,6 +25732,9 @@
      "name": "SimulationSpace",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulationSpace.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The scene, physics world, and SimKit session one simulation runs in.\nRobots (through Simulation.inSpace()), environment props, and people all\njoin the session. Shared by the app and by anything else that needs to own\na session end to end, such as a test.",
      "fields": [
       {
@@ -29169,6 +29210,9 @@
      "name": "RobotWorldSubscription",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/world/RobotWorldSubscription.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Disposable observation subscription owned by one RobotWorld.",
      "fields": [
       {
@@ -29179,7 +29223,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

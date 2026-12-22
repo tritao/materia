@@ -328,6 +328,9 @@
      "name": "Stock",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/Stock.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "In-process stock on a `StockLattice`, held by StockKit core: a grid of rays\nalong Z, and along X and Y too when the lattice is tri-dexel. Each ray keeps\nsorted material intervals whose ends record the outward normal and the move\nthat made them. Every cut updates every grid; volumes, per-move removal and\ncontact, tiles and previews use the Z grid.\n\nOnly the cutting zone of each tool removes material; its shank and holder\nare swept too, and their overlap with the stock is reported per move. Moves\ncut in order; a Wire motion uses its own radius and ignores the tool profile\nand bands. Every cut move is kept in `history` and its index there is\nthe source recorded on the surfaces it made.",
      "fields": [
       {
@@ -548,7 +551,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "sweep",
@@ -1322,6 +1326,9 @@
      "name": "StockPreviewWorker",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/StockPreviewWorker.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A `StockPreview` contoured on a worker thread, so cutting never waits for\nmeshing. `refresh` hands the worker a snapshot of `source`, which costs a\npointer per tile since tiles are shared until the next cut changes them;\nthe worker restores it into a stock of its own, contours the chunks that\nchanged and posts their meshes, which `take` returns on the caller's\nthread. Only the caller's thread touches `source`.",
      "fields": [
       {
@@ -1365,6 +1372,9 @@
      "name": "StockSnapshot",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/StockSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A stock as it was, sharing tiles with it until either side changes them.\nRestoring it also restores the move history it had.",
      "fields": [
       {
@@ -1393,7 +1403,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1401,6 +1412,9 @@
      "name": "StockTimeline",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/StockTimeline.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Scrubs through a program: the stock after any number of its moves. Cuts\nthe whole program once, keeping a snapshot every `interval` moves; seeking\nrestores the nearest snapshot at or before the position and cuts forward.",
      "fields": [
       {
@@ -1449,7 +1463,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1886,6 +1901,9 @@
      "name": "HobbingSweep",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/HobbingSweep.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Sweeps the actual planar rake regions through sampled rigid poses. A native\nconvex-prism sweep supplies circle intervals; no target GearSpec or quality\nformula is passed to the cutter. The sampler must resolve motion between its\ntime knots; maxTimeStep also caps sampling of nonlinear/perturbed trajectories.",
      "fields": [
       {
@@ -1932,7 +1950,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2213,7 +2232,8 @@
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
      "implements": [
-      "GearRings"
+      "GearRings",
+      "Disposable"
      ],
      "doc": "Physical rake stock only at the circles read by GearMeasurement: all radial\nsamples at profile/pitch Z, all axial samples bracketing measurement radius.\nCircle subtraction is independent; no uncut circle or target boundary is\nsupplied to inspection. Every retained coordinate must be bit-identical to\nthe dense grid. Unsupported coordinates fail rather than fabricate coverage.\nNot a volume, load, mesh or force-feedback stock representation.",
      "fields": [
@@ -2268,7 +2288,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2498,6 +2519,9 @@
      "name": "HobbingForces",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/forces/HobbingForces.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Optional per-pass observer. A COW previous stock plus native interval comparison\ngives removed volume, without copying circle intervals into the managed heap.\nCall after EVERY pass in cutting order; unrelated stock edits invalidate attribution.\nSummary storage is bounded. Pass means are rectangular loads over their windows;\nmaxima sum overlapping windows at each start. These are NOT tooth-force peaks.",
      "fields": [
       {
@@ -2598,7 +2622,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2906,6 +2931,9 @@
      "name": "RingPreviewWorker",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/ring/RingPreviewWorker.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers.",
      "fields": [
       {
@@ -2931,7 +2959,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2939,6 +2968,9 @@
      "name": "RingSnapshot",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/ring/RingSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable copy-on-write radial layers. Survives destruction of the original stock.",
      "fields": [
       {
@@ -2954,7 +2986,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2963,7 +2996,8 @@
      "kind": "class",
      "file": "stockkit/haxe/stockkit/ring/RingStock.hx",
      "implements": [
-      "GearRings"
+      "GearRings",
+      "Disposable"
      ],
      "doc": "Circumferential stock for gear cutting. Millimetres, radians; unlike Cartesian Stock's metres.\nExact angular interval endpoints at cell-centred (r,z) samples. No angle raster.",
      "fields": [
@@ -3063,7 +3097,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }

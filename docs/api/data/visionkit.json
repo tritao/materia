@@ -389,6 +389,9 @@
      "name": "MarkerDetector",
      "kind": "class",
      "file": "visionkit/haxe/visionkit/MarkerDetector.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Synchronous ArUco or AprilTag detector. Call dispose after use.",
      "fields": [
       {
@@ -432,7 +435,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -506,6 +510,9 @@
      "name": "UndistortMap",
      "kind": "class",
      "file": "visionkit/haxe/visionkit/UndistortMap.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Reusable native remap. Dispose it after use.",
      "fields": [
       {
@@ -527,7 +534,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

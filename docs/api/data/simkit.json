@@ -8,6 +8,9 @@
      "name": "Body",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Body.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one body handle. The body remains bound to its scene node.",
      "fields": [
       {
@@ -23,7 +26,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -122,6 +126,9 @@
      "name": "Joint",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Joint.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one simulation joint handle.",
      "fields": [
       {
@@ -173,7 +180,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -298,6 +306,9 @@
       "T"
      ],
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/KinematicSession.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Geometry/scrub session over an authoritative timed-state source. No physics\nworld, device, integration substeps or contact observations are constructed.\nThe source owns its model and trajectory; a failed sample leaves the clock\nunchanged. The owner decides which sample times its geometry needs.",
      "fields": [
       {
@@ -341,7 +352,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -378,6 +390,9 @@
      "name": "MujocoSimWorld",
      "kind": "class",
      "file": "simkit/sim_mujoco/bindings/haxe/nativekit/sim/MujocoSimWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Creates the engine-neutral simulation façade with the MuJoCo backend.",
      "fields": [
       {
@@ -447,7 +462,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -460,6 +476,9 @@
      "name": "SceneChanges",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SceneChanges.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The single scene transaction committed by one simulation step.",
      "fields": [
       {
@@ -475,7 +494,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -488,6 +508,9 @@
      "name": "Shape",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Shape.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one simulation collision shape resource.",
      "fields": [
       {
@@ -498,7 +521,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -568,6 +592,9 @@
      "name": "SimActor",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimActor.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A group of kinematic parts a session moves along a timed trajectory. They\npush dynamic bodies in their way and nothing pushes them back.",
      "fields": [
       {
@@ -725,6 +752,9 @@
      "name": "SimFixedJoint",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimFixedJoint.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A removable rigid connection between two objects, owned by their session.",
      "fields": [
       {
@@ -739,6 +769,9 @@
      "name": "SimFrame",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimFrame.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable view of a session's bodies and clock after one tick.",
      "fields": [
       {
@@ -774,7 +807,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -795,6 +829,9 @@
      "name": "SimObject",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimObject.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One environment body owned by a session.",
      "fields": [
       {
@@ -960,6 +997,9 @@
      "name": "SimSession",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimSession.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One shared simulated space around a borrowed world and scene: the fixed\nclock, stepping, realtime ticking, and the objects and actors every\nparticipant shares. Dispose it before the world and scene.",
      "fields": [
       {
@@ -1203,7 +1243,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1304,6 +1345,9 @@
      "name": "SimSnapshot",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable simulation state captured after a fixed tick.",
      "fields": [
       {
@@ -1319,7 +1363,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1332,6 +1377,9 @@
      "name": "SimWorld",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Thin typed Haxeon façade over an explicitly stepped simulation world.",
      "fields": [
       {
@@ -1395,7 +1443,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",

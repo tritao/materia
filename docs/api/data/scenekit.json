@@ -58,6 +58,9 @@
      "name": "Camera",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Camera.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one scene camera asset.",
      "fields": [
       {
@@ -68,7 +71,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -104,6 +108,9 @@
      "name": "ChangeSet",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/ChangeSet.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable transaction result describing the changed scene domains.",
      "fields": [
       {
@@ -119,7 +126,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -177,6 +185,9 @@
      "name": "Geometry",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Geometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one geometry resource ID in a Scene.",
      "fields": [
       {
@@ -187,7 +198,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -336,6 +348,9 @@
      "name": "Image",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Image.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one scene image asset.",
      "fields": [
       {
@@ -346,7 +361,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -382,6 +398,9 @@
      "name": "Light",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Light.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one scene light asset.",
      "fields": [
       {
@@ -392,7 +411,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -443,6 +463,9 @@
      "name": "Material",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Material.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one material resource ID in a Scene.",
      "fields": [
       {
@@ -453,7 +476,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -973,6 +997,9 @@
      "name": "PickRequest",
      "kind": "class",
      "file": "scenekit/scene_render/bindings/haxe/nativekit/scene/PickRequest.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one asynchronous GPU ID-pass readback.",
      "fields": [
       {
@@ -984,7 +1011,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1089,6 +1117,9 @@
      "name": "Sampler",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Sampler.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one scene sampler asset.",
      "fields": [
       {
@@ -1099,7 +1130,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1140,6 +1172,9 @@
      "name": "Scene",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Scene.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one mutable NativeKit scene and its explicitly created resources.",
      "fields": [
       {
@@ -1262,6 +1297,9 @@
      "name": "SceneFrame",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/SceneFrame.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns the immutable snapshot and optional change set for one renderable\nscene frame.\n\nA frame keeps both native values alive until the render boundary has\nconsumed them. The change set may be null for an initial or explicitly\nrefreshed frame.",
      "fields": [
       {
@@ -1368,6 +1406,9 @@
      "name": "SceneRenderer",
      "kind": "class",
      "file": "scenekit/scene_render/bindings/haxe/nativekit/scene/SceneRenderer.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Keeps render-plan and NativeKit GPU synchronization behind one explicit\nrender boundary. Scene snapshots and change sets are owned by the caller.",
      "fields": [
       {
@@ -1473,7 +1514,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1486,6 +1528,9 @@
      "name": "SceneSession",
      "kind": "class",
      "file": "scenekit/scene_render/bindings/haxe/nativekit/scene/SceneSession.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Thin Haxeon owner for the NativeKit scene/render frame loop.\n\nThe session owns the mutable scene, render boundary, and reusable view.\nIndividual SceneFrame values remain caller-owned so an application can\nretain immutable frames for asynchronous work.",
      "fields": [
       {
@@ -1556,7 +1601,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -1569,6 +1615,9 @@
      "name": "SceneSnapshot",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/SceneSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable read-only scene state captured at one scene revision.",
      "fields": [
       {
@@ -1628,7 +1677,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -2204,6 +2254,9 @@
      "name": "SpatialIndex",
      "kind": "class",
      "file": "scenekit/scene_render/bindings/haxe/nativekit/scene/SpatialIndex.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Read-only spatial queries and CPU ray picking for one scene snapshot.",
      "fields": [
       {
@@ -2261,7 +2314,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -2274,6 +2328,9 @@
      "name": "Texture",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Texture.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one scene texture asset.",
      "fields": [
       {
@@ -2284,7 +2341,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
@@ -2310,6 +2368,9 @@
      "name": "Transaction",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Transaction.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Records scene mutations until commit or cancellation.",
      "fields": [
       {
@@ -2402,7 +2463,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isClosed",

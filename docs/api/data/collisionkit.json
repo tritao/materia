@@ -1356,7 +1356,8 @@
      "kind": "class",
      "file": "collisionkit/native/haxe/collisionkit/native/NativeCollisionWorld.hx",
      "implements": [
-      "RelativeMotionCollisionWorld"
+      "RelativeMotionCollisionWorld",
+      "Disposable"
      ],
      "doc": "A `CollisionWorld` on coal, through collisionkit's C ABI (`ck_*`, see\n`collisionkit.h`). Owns the native handle; call `dispose` when done.",
      "fields": [

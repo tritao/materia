@@ -1936,6 +1936,9 @@
      "name": "NativeJointPath",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/NativeJointPath.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Native C2 joint path. Owns the path handle and lowers against a time law.",
      "fields": [
       {
@@ -1981,7 +1984,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2130,6 +2134,9 @@
      "name": "PathTimeLaw",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PathTimeLaw.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Native piecewise-polynomial distance law.",
      "fields": [
       {
@@ -2192,7 +2199,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "borrow",
@@ -3938,6 +3946,9 @@
      "name": "PathTimingPreview",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathTimingStream.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owned candidate. Peek for certification, then commit to transfer its result.\nDiscarding an uncommitted candidate disposes both its motion and distance map.",
      "fields": [
       {
@@ -4016,7 +4027,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -4024,6 +4036,9 @@
      "name": "PathTimingSnapshot",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathTimingSnapshot.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Bounded, independently disposable source timing captured before publication\nretires it. This owns clock laws, not a certificate or runtime revision.\nA replacement must additionally bind to its certified executing plan and\nretain its scalar envelopes and delayed shaping/filter source context.",
      "fields": [
       {
@@ -4094,7 +4109,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -4102,6 +4118,9 @@
      "name": "PathTimingSource",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathTimingSource.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Independently owned affine preparation and delayed raw distance history.\nSafe rectangular bounds and finite-profile generating controls are distinct:\na previously certified finite profile may use controls outside those boxes.\nThese values supply provenance for replanning, not an execution certificate.",
      "fields": [
       {
@@ -4170,7 +4189,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -4178,6 +4198,9 @@
      "name": "PathTimingStream",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathTimingStream.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One planning worker's bounded native timing queue. Returned candidates own\ntheir results independently of the source path and this stream's lifetime.",
      "fields": [
       {
@@ -4218,7 +4241,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -4606,6 +4630,9 @@
      "name": "TimedPathSeries",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/TimedPathSeries.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One owner's retained clock laws. Streaming keeps only filter/event context;\na whole-path request drains the same laws and joins their polynomial output.",
      "fields": [
       {
@@ -4670,7 +4697,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -5921,6 +5949,9 @@
      "name": "CompiledProgram",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/CompiledProgram.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Validated plan blocks and nonfatal planning notes. Owns its plans.",
      "fields": [
       {
@@ -5949,7 +5980,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -6227,6 +6259,9 @@
      "name": "EaikChain",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/EaikChain.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Immutable compiled 6R geometry, independent of recipe or arm dimensions.",
      "fields": [
       {
@@ -6267,7 +6302,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "new",
@@ -7780,6 +7816,9 @@
      "name": "KinematicProgramReplay",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/KinematicProgramReplay.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Replays the normal compiler's ordered, bounded window stream. Owns planner\nand its plans. Sampling uses the plan's native polynomial, never step counts\nor a second planner. Input barriers require an explicit external observation;\nno heater, spindle or contact answers are fabricated. Not a physical preview.",
      "fields": [
       {
@@ -7834,7 +7873,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -8377,7 +8417,8 @@
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorPlannerSpace.hx",
      "implements": [
-      "BoxClearanceSpace"
+      "BoxClearanceSpace",
+      "Disposable"
      ],
      "doc": "Maps the active manipulator coordinates into the complete robot's collision-planner state.",
      "fields": [
@@ -8428,7 +8469,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -8479,6 +8521,9 @@
      "name": "ManipulatorServo",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖W·(J·Δ − twist·dt)‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\n`angularLength` gives angular error its metre-per-radian scale in W;\nthe default preserves the unit-weight metric.\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
      "fields": [
       {
@@ -8518,7 +8563,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -9557,7 +9603,8 @@
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/PathExecutionContext.hx",
      "implements": [
-      "ExecutionPlanContext"
+      "ExecutionPlanContext",
+      "Disposable"
      ],
      "doc": "Flat progress metadata for one materialized publication. Geometry is owned\nby ExecutionPlan, not reconstructed from the generating path on restart.\nNo previous plan, planner, generating limits or filter history is retained.",
      "fields": [
@@ -10835,7 +10882,8 @@
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramBlocks.hx",
      "implements": [
-      "ProgramSink"
+      "ProgramSink",
+      "Disposable"
      ],
      "doc": "A program's plans gathered into blocks as they are planned. The last block\nstays open until its barrier or the program's end. Owns its plans.",
      "fields": [
@@ -10912,7 +10960,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -10921,7 +10970,8 @@
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramCompilation.hx",
      "implements": [
-      "ProgramPlanningWork"
+      "ProgramPlanningWork",
+      "Disposable"
      ],
      "doc": "A program being planned one op at a time, so execution can start on the\nfirst plans while later ones are still to be made. Each step delivers what\nit plans to `sink`, which owns the plans from then on; a compilation owns\nonly the motion it has not finished planning.",
      "fields": [
@@ -11271,6 +11321,9 @@
      "name": "ProgramPlanner",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramPlanner.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Plans a program on a worker thread, `lookaheadSeconds` of motion ahead of the\nplans that have started executing, and hands each step to the frame thread,\nwhich `poll`s them into `blocks`. A single-threaded Wasm host advances the same\ncompilation cooperatively on demand, retaining bounded lookahead. The worker owns the compilation; the frame\nthread owns `blocks` and every plan in it, so neither touches the other's\nobjects.\n\nA worker is inside MotionKit's native library while it plans, and `dispose` returns at once without waiting for it:\nthe worker finishes the plan it is on and stops. A process that exits while workers are still planning runs the\nnative library's static destructors under them, which crashes the worker (a use after destruction of the\nlibrary's handle tables, seen as a segmentation fault or double free when a program exited just after a weld\nthat gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.",
      "fields": [
       {
@@ -12323,6 +12376,9 @@
      "name": "ServoSession",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ServoSession.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Live Cartesian servoing of an arm (jogging, teleoperation) as a cyclic\nreference (motionkit/plans/LANE_D_REDUNDANCY_SERVO.md, LD-D3), not a queue\nof trajectories to replace:\n\n- an operator submits tool twists (base frame, at the TCP) with a sequence\nand a deadline on the robot's clock; older sequences, non-finite twists\nand already-passed deadlines are rejected;\n- every robot tick, `update` reads the snapshot, takes one bounded,\nacceleration-limited `ManipulatorServo` step towards the live twist and\nsubmits the resulting joint velocities;\n- when the deadline passes without a newer command (or on `stop`), the\ntwist becomes zero and the arm brakes to rest within its acceleration\nlimits, so a lost operator leaves the arm standing, not moving on.\n\nThe clock is the snapshot's `sourceTimestampNs`. The joint targets carry\nthe deadline too (braking ones a two-period keepalive), so if the host\nstalls, the runtime brakes each joint to zero within its own acceleration\nlimit. That brake is plain per joint, so the tool leaves its line and a\njoint may reach its limit; while `update` runs, the session's brake keeps\nthe servo's limits. Joint targets are sticky in the runtime, so braking\nends with exact zeros, sent without a deadline.\n\nWith `ServoPlanOptions` the session drives robots that execute plans\ninstead (the virtual device): `update` keeps a short stream of one-period\n`ServoPlan` chunks queued ahead of execution, each stepping the servo from\nthe state at the end of the queue (so the servo acts `leadSeconds` ahead).\nBraking ends the stream with a chunk at rest. A stalled host lets the\nqueue run dry within the lead, and the runtime or device then brakes\nevery joint at its acceleration limit (reporting an underflow).",
      "fields": [
       {
@@ -12423,7 +12479,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -12785,6 +12842,9 @@
      "name": "StreamingPathMotion",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/StreamingPathMotion.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One worker's unpublished raw timing and continuous filter context. A step either\nprepares one timing window or offers one independently certified execution chunk.",
      "fields": [
       {
@@ -12806,7 +12866,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -13043,6 +13104,9 @@
      "name": "TimedMotion",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/TimedMotionTransforms.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "What `TimedMotionTransforms` makes of a timed motion; it owns the trajectories it made (not the motion it was given).",
      "fields": [
       {
@@ -13079,7 +13143,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -13087,6 +13152,9 @@
      "name": "TimedMotionBuffer",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/TimedMotionBuffer.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Worker-owned continuous filter context. Accepting raw timing here never\npublishes execution. Retire a preview only after the caller certifies its\ntransformed motion, joining state and events. No accepted output is retimed.",
      "fields": [
       {
@@ -13162,7 +13230,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -13170,6 +13239,9 @@
      "name": "TimedMotionChunk",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/TimedMotionBuffer.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Independently owned output and speculative retained context.",
      "fields": [
       {
@@ -13205,7 +13277,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -13213,6 +13286,9 @@
      "name": "TimedMotionHistory",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/TimedMotionHistory.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owned raw joint/filter history captured before publication retires it.\nArtificial context boundaries preserve their original global clock.",
      "fields": [
       {
@@ -13274,7 +13350,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -14680,7 +14757,8 @@
      "kind": "class",
      "file": "motionkit/haxe/motionkit/trajectory/Trajectory.hx",
      "implements": [
-      "TimedJointTrajectory"
+      "TimedJointTrajectory",
+      "Disposable"
      ],
      "doc": "Owns a native piecewise-polynomial joint trajectory.",
      "fields": [
@@ -14854,7 +14932,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "nanoseconds",

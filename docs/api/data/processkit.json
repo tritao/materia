@@ -1384,7 +1384,8 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/TrackedWeldingRunner.hx",
      "implements": [
-      "WeldRunner"
+      "WeldRunner",
+      "Disposable"
      ],
      "doc": "Checked air motion and measured welding share one exclusive arm owner.\nThe process lifecycle is ProcessRun's; laser failures fail safely, while arc\ninterruptions use its ordinary stopped-state backoff and re-engagement.",
      "fields": [
@@ -1501,7 +1502,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2619,6 +2621,9 @@
      "name": "WeldTrackingSchedule",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldTrackingSchedule.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Retains MotionKit's timing of the checked weld sections, including their\nexact stops. Live transverse correction never replaces this distance law.",
      "fields": [
       {
@@ -2657,7 +2662,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -15673,6 +15679,9 @@
      "name": "BendFollow",
      "kind": "class",
      "file": "processkit/haxe/processkit/skill/BendFollow.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A measured-ram tool follow, streamed as execution plans with bounded Cartesian feedback.",
      "fields": [
       {
