@@ -11,6 +11,8 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
+import materia.assembly.AssemblyDefinitionError;
+import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
@@ -45,37 +47,61 @@ class AssemblyDefinitionCodec {
   /** Whether `a` and `b` are the same definition: both are valid and save to the same text. */
   public static function same(a:AssemblyDefinition, b:AssemblyDefinition):Bool return encode(a) == encode(b);
 
-  public static function decode(text:String):AssemblyDefinition {
+  public static function tryDecode(text:String):Result<AssemblyDefinition, AssemblyDefinitionError> {
     var result:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(text) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): return Err(CorruptWire(error));
     };
-    validate(result);
-    return result;
+    return tryValidate(result);
   }
+
+  public static function decode(text:String):AssemblyDefinition return switch tryDecode(text) {
+    case Ok(value): value;
+    case Err(CorruptWire(error)): throw new WireFailure(error);
+    case Err(error): throw AssemblyDefinitionErrors.format(error);
+  };
 
   public static function encodeState(definition:AssemblyDefinition, state:AssemblyStateRecord):String {
     validateState(definition, state);
     return JsonWire.encode(state);
   }
 
-  public static function decodeState(definition:AssemblyDefinition, text:String):AssemblyStateRecord {
+  public static function tryDecodeState(definition:AssemblyDefinition,
+      text:String):Result<AssemblyStateRecord, AssemblyDefinitionError> {
     var decoded:AssemblyStateRecord = switch JsonWire.decode<AssemblyStateRecord>(text) {
       case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
+      case Err(error): return Err(CorruptWire(error));
     };
-    validateState(definition, decoded);
-    return decoded;
+    return tryValidateState(definition, decoded);
+  }
+
+  public static function decodeState(definition:AssemblyDefinition,
+      text:String):AssemblyStateRecord return switch tryDecodeState(definition, text) {
+        case Ok(value): value;
+        case Err(CorruptWire(error)): throw new WireFailure(error);
+        case Err(error): throw AssemblyDefinitionErrors.format(error);
+      };
+
+  public static function tryValidate(definition:AssemblyDefinition):Result<AssemblyDefinition, AssemblyDefinitionError> {
+    if (definition != null && !supportedVersion(definition.schemaVersion))
+      return Err(UnsupportedVersion(definition.schemaVersion, VERSION));
+    try {
+      if (definition != null && definition.assemblies != null && definition.assemblies.length > 0) {
+        validateFlat(AssemblyDefinitionFlattener.flattenView(definition));
+        return Ok(definition);
+      }
+      validateFlat(definition);
+      return Ok(definition);
+    } catch (error:Exception) {
+      return Err(ValidationFailed(error.message));
+    }
   }
 
   public static function validate(definition:AssemblyDefinition):Void {
-    if (definition != null && !supportedVersion(definition.schemaVersion))
-      throw 'schema v${definition.schemaVersion} is unsupported; expected v$VERSION';
-    if (definition != null && definition.assemblies != null && definition.assemblies.length > 0) {
-      validateFlat(AssemblyDefinitionFlattener.flattenView(definition));
-      return;
+    switch tryValidate(definition) {
+      case Ok(_):
+      case Err(error): throw AssemblyDefinitionErrors.format(error);
     }
-    validateFlat(definition);
   }
 
   static function validateFlat(definition:AssemblyDefinition):Void {
@@ -434,15 +460,52 @@ class AssemblyDefinitionCodec {
     for (coupling in couplings) visit(coupling.target);
   }
 
+  public static function tryValidateState(definition:AssemblyDefinition,
+      state:AssemblyStateRecord):Result<AssemblyStateRecord, AssemblyDefinitionError> {
+    switch tryValidate(definition) {
+      case Ok(_):
+      case Err(error): return Err(error);
+    }
+    if (state != null && !supportedVersion(state.schemaVersion))
+      return Err(UnsupportedVersion(state.schemaVersion, VERSION));
+    try {
+      var flattenedState = AssemblyDefinitionFlattener.flattenState(definition, state);
+      var flattenedDefinition = AssemblyDefinitionFlattener.flattenView(definition);
+      return tryValidateStateForValidatedDefinition(flattenedDefinition, flattenedState);
+    } catch (error:Exception) {
+      return Err(ValidationFailed(error.message));
+    }
+  }
+
   public static function validateState(definition:AssemblyDefinition, state:AssemblyStateRecord):Void {
-    validate(definition);
-    state = AssemblyDefinitionFlattener.flattenState(definition, state);
-    definition = AssemblyDefinitionFlattener.flattenView(definition);
-    validateStateForValidatedDefinition(definition, state);
+    switch tryValidateState(definition, state) {
+      case Ok(_):
+      case Err(error): throw AssemblyDefinitionErrors.format(error);
+    }
   }
 
   /** State boundary for an immutable, already validated and flattened compiled definition. */
+  public static function tryValidateStateForValidatedDefinition(definition:AssemblyDefinition,
+      state:AssemblyStateRecord):Result<AssemblyStateRecord, AssemblyDefinitionError> {
+    if (state != null && !supportedVersion(state.schemaVersion))
+      return Err(UnsupportedVersion(state.schemaVersion, VERSION));
+    try {
+      validateStateForValidatedDefinitionInner(definition, state);
+      return Ok(state);
+    } catch (error:Exception) {
+      return Err(ValidationFailed(error.message));
+    }
+  }
+
   public static function validateStateForValidatedDefinition(definition:AssemblyDefinition,
+      state:AssemblyStateRecord):Void {
+    switch tryValidateStateForValidatedDefinition(definition, state) {
+      case Ok(_):
+      case Err(error): throw AssemblyDefinitionErrors.format(error);
+    }
+  }
+
+  static function validateStateForValidatedDefinitionInner(definition:AssemblyDefinition,
       state:AssemblyStateRecord):Void {
     if (state == null
       || !supportedVersion(state.schemaVersion) || state.definition != definition.id || state.jointCoordinates == null

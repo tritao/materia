@@ -3205,6 +3205,7 @@ class ProjectKitTests {
     check(Appearances.preset("rubber") != null, "appearance preset");
     HardwareWireTests.run();
     AssemblyHxdTests.run();
+    AssemblyDefinitionCodecResultTests.run();
     println('ProjectKit tests passed ($assertions assertions)');
   }
 }

@@ -3,6 +3,7 @@ package materia.project;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 import materia.project.Appearance;
@@ -639,10 +640,9 @@ private class SceneArtifactReader {
       case Err(e): return Err(e);
     };
     if (defBytes.length > 0) {
-      try {
-        assemblyDefinition = AssemblyDefinitionCodec.decode(defBytes.getString(0, defBytes.length));
-      } catch (error:Exception) {
-        return Err(MalformedData(error.message));
+      switch AssemblyDefinitionCodec.tryDecode(defBytes.getString(0, defBytes.length)) {
+        case Ok(value): assemblyDefinition = value;
+        case Err(error): return Err(MalformedData(AssemblyDefinitionErrors.format(error)));
       }
     }
     var stateBytes = switch readChunk(SceneArtifact.MAX_ASSEMBLY_BYTES, "assembly state") {
@@ -651,11 +651,10 @@ private class SceneArtifactReader {
     };
     if (stateBytes.length > 0) {
       if (assemblyDefinition == null) return Err(MalformedData("Scene artifact assembly state has no definition"));
-      try {
-        assemblyState = AssemblyDefinitionCodec.decodeState(assemblyDefinition,
-          stateBytes.getString(0, stateBytes.length));
-      } catch (error:Exception) {
-        return Err(MalformedData(error.message));
+      switch AssemblyDefinitionCodec.tryDecodeState(assemblyDefinition,
+        stateBytes.getString(0, stateBytes.length)) {
+        case Ok(value): assemblyState = value;
+        case Err(error): return Err(MalformedData(AssemblyDefinitionErrors.format(error)));
       }
     }
     var presentation:Null<AssemblyPresentation> = null;
