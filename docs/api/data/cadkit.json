@@ -21946,6 +21946,24 @@
        "doc": "This entity as construction geometry (drawn dashed, left out of profiles), or back as ordinary geometry."
       },
       {
+       "name": "pointCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of point ids referenced by this entity, without allocating."
+      },
+      {
+       "name": "pointAt",
+       "kind": "method",
+       "signature": "(index:Int):String",
+       "doc": "The entity's `index`-th point id, in the order of `pointIds()`, without allocating."
+      },
+      {
+       "name": "hasPoint",
+       "kind": "method",
+       "signature": "(pointId:String):Bool",
+       "doc": "Whether this entity references `pointId`, without allocating."
+      },
+      {
        "name": "pointIds",
        "kind": "method",
        "signature": "():Array<String>",
@@ -22960,6 +22978,11 @@
        "signature": "(default, null):Array<SketchSparseRow>"
       },
       {
+       "name": "rowCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -22968,7 +22991,7 @@
        "name": "reset",
        "kind": "method",
        "signature": "(count:Int):Void",
-       "doc": "Starts `count` empty rows, reusing storage."
+       "doc": "Starts `count` empty rows, reusing storage without slicing."
       },
       {
        "name": "begin",

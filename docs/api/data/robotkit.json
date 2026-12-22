@@ -20862,6 +20862,12 @@
        "kind": "method",
        "signature": "(joint:Int, tripped:(String) -> Bool, referenced:(Int) -> Bool):Bool",
        "doc": "Whether `joint`'s limit input is active, with `tripped` saying which switches are tripped now."
+      },
+      {
+       "name": "activeForFrames",
+       "kind": "method",
+       "signature": "(joint:Int, frames:Map<String, SensorFrame>, ready:Bool):Bool",
+       "doc": "Allocation-free equivalent of `active` for hot sensor-frame publication paths."
       }
      ]
     },

@@ -1653,10 +1653,15 @@
        "signature": "(x:Float, y:Float, z:Float, a:Float, b:Float, c:Float, ?offset:HobbingPoseOffset)"
       },
       {
+       "name": "poseValuesInto",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Void",
+       "doc": "Hob +X faces the work centre; hob +Z points along the tilted -Y axis.\nThe final inverse C rotation expresses the cut in the workpiece frame."
+      },
+      {
        "name": "poseValues",
        "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Hob +X faces the work centre; hob +Z points along the tilted -Y axis.\nThe final inverse C rotation expresses the cut in the workpiece frame."
+       "signature": "():Array<Float>"
       },
       {
        "name": "nativePose",

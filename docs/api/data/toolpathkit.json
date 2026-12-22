@@ -629,6 +629,12 @@
        "signature": "(get, never):Null<MachiningStock>"
       },
       {
+       "name": "showStock",
+       "kind": "var",
+       "signature": "(get, set):Bool",
+       "doc": "Whether the cut stock is contoured for the scene as it changes; a measurement that only reads the stock turns it off."
+      },
+      {
        "name": "cuttingSeconds",
        "kind": "var",
        "signature": "(get, never):Float"
