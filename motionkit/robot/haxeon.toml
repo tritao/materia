@@ -15,4 +15,5 @@ motionkit = { path = ".." }
 robotkit-autonomy = { path = "../../robotkit/autonomy" }
 robotkit-core = { path = "../../robotkit/core" }
 robotkit-policy = { path = "../../robotkit/policy" }
+simkit = { path = "../../simkit" }
 spatialkit = { path = "../../spatialkit" }

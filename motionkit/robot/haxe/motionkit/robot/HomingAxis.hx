@@ -39,7 +39,8 @@ class HomingAxis {
       timestep:Float,
       ?dynamics:HomingDynamics,
       ?maximumCaptureOverrun:Float,
-      ?captureSpeedLimit:Float) {
+      ?captureSpeedLimit:Float,
+      positionResolution:Float = 0.0) {
     if (id == null || id.length == 0 || joint < 0
       || switches == null || switches.length == 0) throw "Homing axis requires an ID, joint and physical home switches";
     for (value in [velocity, acceleration, overtravel, timestep]) if (!Math.isFinite(value)
@@ -66,6 +67,8 @@ class HomingAxis {
       if (contact.repeatability > 0) precision = Math.min(precision, contact.repeatability);
     }
     if (!(margin > 0)) throw "Home switch leaves no braking distance before the end stop";
+    if (!Math.isFinite(positionResolution)
+      || positionResolution < 0.0) throw "Homing drive resolution must be finite and non-negative";
     if (!Math.isFinite(precision)) precision = 1e-6;
     // Two owner periods for command admission and one for a fresh switch observation.
     // The jerk limit is an explicit planning policy until a drive supplies a tighter limit.
@@ -75,7 +78,7 @@ class HomingAxis {
       || this.dynamics.timestep != timestep) throw "Homing dynamics must respect the physical drive and owner period";
     seekSpeed = this.dynamics.speedForRoom(margin, velocity);
     latchSpeed = Math.min(seekSpeed, precision / timestep * 0.25);
-    releaseDistance = Math.max(release, precision * 4);
+    releaseDistance = Math.max(release, Math.max(precision * 4, positionResolution * 2));
     // Finite backoff plans decelerate at their endpoint; they need no release-triggered stop.
     backoffSpeed = seekSpeed;
     // One coordinate may use the available end-stop room. Independent side holds
@@ -95,6 +98,6 @@ class HomingAxis {
     if (!Math.isFinite(maximumTravel) || !Math.isFinite(seekSpeed) || seekSpeed <= 0 || !Math.isFinite(latchSpeed)
       || latchSpeed <= 0 || !Math.isFinite(backoffSpeed) || backoffSpeed <= 0 || !Math.isFinite(capturedApproachSpeed)
       || capturedApproachSpeed <= 0) throw "Homing derived travel/speeds must be finite and positive";
-    positionTolerance = precision;
+    positionTolerance = precision + positionResolution;
   }
 }

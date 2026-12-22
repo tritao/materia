@@ -127,12 +127,13 @@ class MotionSystem {
       var tolerance = [for (_ in description.joints) 0.0];
       axis.writeLogicalDelta(tolerance, 1e-6);
       for (joint in axis.jointIndices) jointTolerances[joint] = Math.abs(tolerance[joint]);
-      // Discrete drive targets can differ from analytic setpoints by one emitted step.
-      // Derive admission from the machine's drives, independently of simulated counters.
-      var resolution = 0.0;
+      // A stopped motor's emitted counter can differ from the held setpoint by a step.
+      // This is position admission only, not a velocity/acceleration or path-error allowance.
+      var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[axis.jointIndices[0]]);
+      var resolution = load == null ? 0.0 : load.stepResolution() / Math.abs(axis.jointScale(0));
       for (slot in 0...axis.jointIndices.length) {
-        var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[axis.jointIndices[slot]]);
-        if (load != null) resolution = Math.max(resolution, load.stepResolution() / Math.abs(axis.jointScale(slot)));
+        var steps = blueprint.runtime.joints[axis.jointIndices[slot]].stepperStepsPerUnit;
+        if (steps != 0) resolution = Math.max(resolution, 1 / Math.abs(steps * axis.jointScale(slot)));
       }
       axis.writeLogicalDelta(tolerance, Math.max(1e-6, resolution));
       for (joint in axis.jointIndices) jointPositionTolerances[joint] = Math.abs(tolerance[joint]);
@@ -159,6 +160,9 @@ class MotionSystem {
         var coupledJerk = blueprint.model.coupledLimits(description.joints[joint]).maxJerk;
         if (coupledJerk != null) jerk = jerk == null ? coupledJerk : Math.min(jerk, coupledJerk);
         var racking = blueprint.model.joints[joint].limits.rackingTolerance;
+        var positionResolution = 0.0;
+        var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, description.joints[joint]);
+        if (load != null) positionResolution = load.stepResolution();
         homingAxes.push(new HomingAxis(axis.id,
           joint,
           homes,
@@ -175,7 +179,8 @@ class MotionSystem {
           response,
           fixedTimestepSeconds),
           homes.length > 1 && racking > 0 ? racking : null,
-          blueprint.homingCaptureSpeedLimits.get(axis.id)));
+          blueprint.homingCaptureSpeedLimits.get(axis.id),
+          positionResolution));
       }
     }
     for (contact in blueprint.runtime.switches) if (contact.role == "home") {

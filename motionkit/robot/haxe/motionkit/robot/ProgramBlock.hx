@@ -44,6 +44,23 @@ class ProgramBlock {
     pathTimes.push(times);
   }
 
+  /** Source-path progress metadata, shared by device execution and exact replay.
+   * This locates provenance; it never supplies joint positions or derivatives. */
+  public function distanceAt(planIndex:Int, seconds:Float):Float {
+    if (planIndex < 0 || planIndex >= plans.length) throw "Program progress needs a live plan";
+    var times = pathTimes[planIndex], distances = pathDistances[planIndex];
+    var distance = 0.0;
+    if (times.length > 1) {
+      distance = distances[distances.length - 1];
+      for (index in 1...times.length) if (seconds <= times[index]) {
+        var fraction = (seconds - times[index - 1]) / (times[index] - times[index - 1]);
+        distance = distances[index - 1] + fraction * (distances[index] - distances[index - 1]);
+        break;
+      }
+    }
+    return distance;
+  }
+
   /** Retire consumed native coefficients and their aligned path/event metadata. */
   public function retireFirstPlan():Void {
     if (plans.length == 0) throw "No consumed plan to retire";

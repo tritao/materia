@@ -9,16 +9,17 @@ class ExternalAxisGrid {
   static inline var STOP_ROUNDOFF_ABSOLUTE:Float = 1e-9;
 
   /** Snap solver/representation residue at a finite external-axis stop without accepting real overtravel. */
-  static function withinLimits(value:Float, joint:Int, limits:robotkit.model.JointLimits):Float {
+  static function withinLimits(value:Float,
+      joint:Int, limits:robotkit.model.JointLimits, admission:Float = 0.0):Float {
     if (limits.lower >= limits.upper) return value;
     if (Math.isFinite(limits.lower) && value < limits.lower) {
-      var tolerance = Math.max(STOP_ROUNDOFF_ABSOLUTE,
+      var tolerance = Math.max(Math.max(STOP_ROUNDOFF_ABSOLUTE, admission),
         1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.lower))));
       if (limits.lower - value <= tolerance) return limits.lower;
       throw 'External joint $joint value $value is below planning limit ${limits.lower}';
     }
     if (Math.isFinite(limits.upper) && value > limits.upper) {
-      var tolerance = Math.max(STOP_ROUNDOFF_ABSOLUTE,
+      var tolerance = Math.max(Math.max(STOP_ROUNDOFF_ABSOLUTE, admission),
         1e-12 * Math.max(1.0, Math.max(Math.abs(value), Math.abs(limits.upper))));
       if (value - limits.upper <= tolerance) return limits.upper;
       throw 'External joint $joint value $value is above planning limit ${limits.upper}';
@@ -26,14 +27,25 @@ class ExternalAxisGrid {
     return value;
   }
 
-  /** Canonical external seeds with sub-nanometre/sub-nanoradian stop residuals. */
+  /** Canonical IK seeds at an external stop. A nearest-step counter can report
+   * half an emitted step outside the stop; admit only that model-derived cell.
+   * This changes the search seed, never the physical observation, authored
+   * search ranges, certified limits or runtime start-state acceptance. */
   public static function normalizeSeed(group:KinematicGroup, seed:Array<Float>):Array<Float> {
     if (group == null
       || seed == null || seed.length != group.group.count()) throw "External grid requires a group and complete seed";
     var result = seed.copy();
     for (joint in 0...result.length) {
       if (!Math.isFinite(result[joint])) throw 'External grid seed joint $joint must be finite';
-      if (group.external[joint]) result[joint] = withinLimits(result[joint], joint, group.group.limitsOf(joint));
+      if (group.external[joint]) {
+        var limits = group.group.limitsOf(joint);
+        var admission = 0.0;
+        if (limits.lower < limits.upper && (result[joint] < limits.lower || result[joint] > limits.upper)) {
+          var load = robotkit.model.DriveLoads.basicForAxis(group.robot, group.group.jointIds[joint]);
+          if (load != null) admission = 0.5 * load.stepResolution();
+        }
+        result[joint] = withinLimits(result[joint], joint, limits, admission);
+      }
     }
     return result;
   }

@@ -323,9 +323,16 @@ class ProcessTests extends MotionKitTestSupport {
     for (axisBlueprint in blueprint.axes) {
       var axis = machine.axis(axisBlueprint.id);
       if (axis == null) throw 'XYZ gantry has no logical axis "${axisBlueprint.id}"';
+      near(axis.logicalPosition(home.setpointPositions.toArray()),
+        axisBlueprint.homePosition,
+        'XYZ gantry holds ${axisBlueprint.id} at its authored reference');
+      var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, axisBlueprint.jointIds[0]);
+      if (load == null || !(load.stepResolution() > 0)) throw "Gantry home fixture needs a modelled stepper resolution";
+      var halfStep = 0.5 * load.stepResolution() / Math.abs(axis.jointScale(0));
       near(axis.logicalPosition(homePositions),
         axisBlueprint.homePosition,
-        'XYZ gantry homes ${axisBlueprint.id} at its authored reference');
+        'XYZ gantry home counter is within its nearest emitted step on ${axisBlueprint.id}',
+        halfStep + 64 * 2.220446049250313e-16);
     }
     throws(() -> machine.moveAxes([new AxisTarget("x", 0.081)]), "XYZ gantry rejects an out-of-range axis target");
 
@@ -339,9 +346,10 @@ class ProcessTests extends MotionKitTestSupport {
 
     var linear = planned(machine.moveLinear(Pose.xyz(0.03, 0.02, 0.025), Feed.mmPerSecond(50)));
     var midpoint = linear.evaluate(linear.durationSeconds() * 0.5);
-    var xAlpha = (midpoint.positions[0] - 0.02) / 0.01;
-    var yAlpha = (midpoint.positions[1] - 0.01) / 0.01;
-    var zAlpha = (midpoint.positions[2] - 0.015) / 0.01;
+    // moveLinear begins at the measured counter, which need not equal the last ideal target.
+    var xAlpha = (midpoint.positions[0] - firstMove.positions.get(0)) / (0.03 - firstMove.positions.get(0));
+    var yAlpha = (midpoint.positions[1] - firstMove.positions.get(1)) / (0.02 - firstMove.positions.get(1));
+    var zAlpha = (midpoint.positions[2] - firstMove.positions.get(2)) / (0.025 - firstMove.positions.get(2));
     near(xAlpha, yAlpha, "Cartesian move preserves the X/Y line", 1e-5);
     near(xAlpha, zAlpha, "Cartesian move preserves the X/Z line", 1e-5);
     runMotion(machine, simulationHarness);
@@ -351,7 +359,7 @@ class ProcessTests extends MotionKitTestSupport {
     near(linearMove.positions.get(2), 0.025, "Cartesian move reaches Z target", 1e-5);
 
     var cornerPath = GeometricPath.lines([
-      new PathPoint(0.03, 0.02, 0.025),
+      new PathPoint(linearMove.positions.get(0), linearMove.positions.get(1), linearMove.positions.get(2)),
       new PathPoint(0.04, 0.02, 0.025),
       new PathPoint(0.04, 0.03, 0.025)
     ]);

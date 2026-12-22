@@ -154,6 +154,18 @@ class MotionKitBootstrapTests {
       println('Continuous jog tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
+    if (std.process.Environment.variable("MOTIONKIT_CHANGES_ONLY") == "1") {
+      sessionTests.testMotionChangesStayWithinLimits();
+      sessionTests.testContinuousJog();
+      sessionTests.testLateJogReplacementRejectsLateArrival();
+      println('Motion changes tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (std.process.Environment.variable("MOTIONKIT_HOLD_SWEEP_ONLY") == "1") {
+      sessionTests.testHoldDecelerationStaysWithinLimitsThroughoutMove();
+      println('Hold sweep tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (std.process.Environment.variable("MOTIONKIT_SESSION_END_ONLY") == "1") {
       sessionTests.testImmediateMotionReplacesNativeQueue();
       sessionTests.testSmoothReplacementRetriesLateSubmission();
@@ -240,6 +252,8 @@ class MotionKitBootstrapTests {
     var freedomTests = new ToolFreedomTests();
     // Each group is independent of the others, so that the workspace can run them as parallel shards.
     var everything = Shards.run([
+      {name: "KinematicReplayTests.run", run: () -> KinematicReplayTests.run(), weight: 0.05},
+      {name: "ExternalAxisAdmissionTests.run", run: () -> ExternalAxisAdmissionTests.run(), weight: 0.05},
       {name: "PathTimingStreamTests.run", run: () -> PathTimingStreamTests.run(), weight: 0.1},
       {name: "DistanceDriveCompilerTests.run", run: () -> DistanceDriveCompilerTests.run(), weight: 0.1},
       {name: "RevoluteReachBoundTests.main", run: () -> RevoluteReachBoundTests.main(), weight: 1.0},

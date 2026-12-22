@@ -920,7 +920,10 @@ class PlanCheckTests extends MotionKitTestSupport {
       blueprint.axes[0].jointIds[1], EncoderKind.Incremental, 2000.0));
     model.addEncoder(Encoder.perMillimetre("x.scale", "x", EncoderKind.Incremental, 200.0));
     var ids = [for (joint in model.joints) joint.id];
-    var harness = new SimulationHarness(0.01);
+    // Resolve the physical rotor response and the two-full-step encoder bound. At 10 ms the
+    // strong fixture's ordinary sampled tracking lag alone crosses that bound.
+    var step = 0.001;
+    var harness = new SimulationHarness(step);
     var runtime = harness.simulation.addRobot(blueprint.runtime);
     var robot = new SimulatedRobot("gantry",
       runtime,
@@ -934,7 +937,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     homing.home();
     while (homing.homingStatus() != "Complete" && tick < 60000) {
       harness.step(Int64.ofInt(++tick));
-      homing.update(0.01);
+      homing.update(step);
     }
     check(homing.homingStatus() == "Complete", "Slip fixture establishes physical home references");
     var solver = new AxisKinematics(blueprint);
@@ -985,21 +988,19 @@ class PlanCheckTests extends MotionKitTestSupport {
     var monitor = new EncoderMonitor(model, [for (_ in ids) 0.0]);
     motion.run(moving);
     var guard = 0;
-    var snapshot = robot.snapshot();
-    while (!motion.completed && motion.failure == null && guard++ < 3000) {
-      motion.update(0.01);
+    var snapshot = runtime.physicalTrackingObservation();
+    while (!motion.completed && motion.failure == null && guard++ < 30000) {
+      motion.update(step);
       harness.step(Int64.ofInt(++tick));
-      snapshot = robot.snapshot();
-      monitor.observe([for (joint in 0...ids.length) snapshot.positions.get(joint)],
-        [for (joint in 0...ids.length) snapshot.setpointPositions.get(joint)],
-        tick * 0.01);
+      snapshot = runtime.physicalTrackingObservation();
+      monitor.observe(snapshot.positions, snapshot.setpointPositions, tick * step);
     }
     var result = new GantryRun(monitor,
       slip,
       motion.completed,
       motion.failure,
-      snapshot.positions.get(0),
-      snapshot.setpointPositions.get(0));
+      snapshot.positions[0],
+      snapshot.setpointPositions[0]);
     result.motorJoint = blueprint.axes[0].jointIds[1];
     result.motorRatio = blueprint.axes[0].jointScales[1] / blueprint.axes[0].jointScales[0];
     result.diagnostics = [for (diagnostic in motion.checks.diagnostics) diagnostic.toString()];

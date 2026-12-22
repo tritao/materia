@@ -476,6 +476,9 @@ class SessionTests extends MotionKitTestSupport {
       .Gantry(new machinekit.gantry.GantrySpec(200, 150, 100)),
       0.1,
       limit);
+    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    if (load == null || !(load.stepResolution() > 0)) throw "Hold fixture needs an emitted-step resolution";
+    var halfStep = 0.5 * load.stepResolution();
     while (moveTicks == 0 || holdTick < moveTicks) {
       var simulationHarness = new SimulationHarness(0.01);
       var simulation = simulationHarness.simulation;
@@ -491,12 +494,18 @@ class SessionTests extends MotionKitTestSupport {
       if (moveTicks == 0) moveTicks = Math.ceil(move.durationSeconds() / 0.01);
       var tick = 0;
       var positions:Array<Float> = [];
+      var counters:Array<Float> = [];
+      function sample():Void {
+        var observation = robot.snapshot();
+        positions.push(observation.setpointPositions.get(0));
+        counters.push(observation.positions.get(0));
+      }
       for (_ in 0...holdTick) {
         try machine.update() catch (error:Dynamic)
           throw 'Hold sweep at hold=$holdTick tick=$tick fault=${robot.snapshot().faultCode}: $error';
         simulationHarness.step();
         tick++;
-        positions.push(robot.snapshot().positions.get(0));
+        sample();
       }
       machine.hold();
       for (_ in 0...40) {
@@ -504,7 +513,7 @@ class SessionTests extends MotionKitTestSupport {
           throw 'Hold sweep at hold=$holdTick tick=$tick fault=${robot.snapshot().faultCode}: $error';
         simulationHarness.step();
         tick++;
-        positions.push(robot.snapshot().positions.get(0));
+        sample();
       }
       var peak = 0.0;
       var backwards = false;
@@ -519,7 +528,21 @@ class SessionTests extends MotionKitTestSupport {
       }
       check(!backwards, 'hold at tick $holdTick never reverses along the path');
       var last = positions[positions.length - 1];
-      check(last <= target + 1e-9, 'hold at tick $holdTick stops within the planned move');
+      check(last <= target + 1e-9, 'hold at tick $holdTick commands a stop within the planned move');
+      var lastCounter = counters[counters.length - 1];
+      check(lastCounter <= target + halfStep + 1e-9,
+        'hold at tick $holdTick keeps the emitted endpoint within its half-step bound');
+      near(lastCounter, last, 'held counter follows its continuous stop reference at tick $holdTick', halfStep + 1e-9);
+      check(Math.abs(lastCounter - counters[counters.length - 2]) < 1e-9,
+        'hold at tick $holdTick leaves the emitted counter at rest');
+      for (index in 2...counters.length) {
+        check(counters[index] >= counters[index - 1] - 1e-9, 'hold at tick $holdTick never reverses emitted steps');
+        // Each position has at most half a step of error; weights 1,-2,1 sum to four halves.
+        var sampledAcceleration = Math.abs(counters[index] - 2 * counters[index - 1] + counters[index - 2])
+          / (0.01 * 0.01);
+        check(sampledAcceleration <= limit * 1.05 + 4 * halfStep / (0.01 * 0.01),
+          'hold at tick $holdTick respects the derived counter acceleration envelope');
+      }
       check(Math.abs(last - positions[positions.length - 2]) < 1e-9, 'hold at tick $holdTick comes to rest');
       var session = runtime.snapshot().sessionState;
       check(session == RobotKitRuntimeConstants.RK_SESSION_HELD
@@ -1152,7 +1175,7 @@ class SessionTests extends MotionKitTestSupport {
       var worstResumeTick = -1;
       var eventTick = 4;
       while (eventTick < 330) {
-        var replaced = gantryTrial(queueSupport,
+        var replaced = gantryReferenceTrial(queueSupport,
           eventTick,
           machine -> machine.moveAxes([new AxisTarget("x", 0.02)], new MotionOptions(0.05, limit)),
           false);
@@ -1169,14 +1192,14 @@ class SessionTests extends MotionKitTestSupport {
         for (position in replaced) furthest = Math.max(furthest, position);
         check(furthest <= 0.15 + 1e-9, '$label move replaced at tick $eventTick stays within the first move');
 
-        var jogged = gantryTrial(queueSupport, eventTick, machine -> machine.jog("x", -0.04, 0.5), false);
+        var jogged = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.jog("x", -0.04, 0.5), false);
         var jogPeak = peakSecondDifference(jogged);
         if (jogPeak > worstJog) {
           worstJog = jogPeak;
           worstJogTick = eventTick;
         }
 
-        var resumed = gantryTrial(queueSupport, eventTick, machine -> machine.hold(), true);
+        var resumed = gantryReferenceTrial(queueSupport, eventTick, machine -> machine.hold(), true);
         var resumePeak = peakSecondDifference(resumed);
         if (resumePeak > worstResume) {
           worstResume = resumePeak;
@@ -1209,7 +1232,7 @@ class SessionTests extends MotionKitTestSupport {
         var eventTick = 10;
         while (eventTick <= 150) {
           var continued = false;
-          var positions = gantryTrial(queueSupport, eventTick, machine -> {
+          var positions = gantryReferenceTrial(queueSupport, eventTick, machine -> {
             continued = machine.jog("x",
               secondVelocity,
               1.0) != null;
@@ -1251,12 +1274,21 @@ class SessionTests extends MotionKitTestSupport {
     var homeX = robot.snapshot().positions.get(0);
     var originalJog = planned(machine.jog("x", 0.04, 2.5));
     var positions:Array<Float> = [];
+    var counters:Array<Float> = [];
+    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    if (load == null || !(load.stepResolution() > 0)) throw "Delayed jog needs an emitted-step resolution";
+    var halfStep = 0.5 * load.stepResolution();
+    function sample():Void {
+      var observation = robot.snapshot();
+      positions.push(observation.setpointPositions.get(0));
+      counters.push(observation.positions.get(0));
+    }
     var tick = 0;
     function step():Void {
       machine.update();
       simulationHarness.step();
       tick++;
-      positions.push(robot.snapshot().positions.get(0));
+      sample();
       if (tick > 2000) throw "late jog splice did not settle";
     }
     // The slower physical axis needs a longer jog. Let the bounded stream
@@ -1272,12 +1304,18 @@ class SessionTests extends MotionKitTestSupport {
     for (_ in 0...250) {
       simulationHarness.step();
       tick++;
-      positions.push(robot.snapshot().positions.get(0));
+      sample();
     }
     check(peakSecondDifference(positions) <= 0.4 * 1.05,
       'original jog stays within the limit (peak ${peakSecondDifference(positions)})');
     near(positions[positions.length - 1],
       homeX + 0.1, "rejected replacement leaves the original jog to complete", 1e-5);
+    near(counters[counters.length - 1],
+      positions[positions.length - 1],
+      "rejected replacement preserves emitted endpoint within half a step",
+      halfStep + 1e-9);
+    check(peakSecondDifference(counters) <= peakSecondDifference(positions) + 4 * halfStep / (0.01 * 0.01) + 1e-9,
+      "rejected replacement preserves the counter acceleration envelope");
     simulationHarness.dispose();
   }
 
@@ -1337,21 +1375,37 @@ class SessionTests extends MotionKitTestSupport {
       for (entry in cases) {
         // Blend mode changes velocity at a corner by design, so compare with
         // the uninterrupted move rather than the bare limit.
-        var baseline = rigTrial(gantryRig(queueSupport), 0, _ -> {}, false, entry.begin);
+        var baselineTrace = rigTrialTrace(gantryRig(queueSupport), 0, _ -> {}, false, entry.begin);
+        var baseline = baselineTrace.references;
+        var halfSteps = [for (id in ["x", "y"]) {
+          var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, id);
+          if (load == null || !(load.stepResolution() > 0)) throw "Path hold needs an emitted-step resolution";
+          0.5 * load.stepResolution();
+        }];
         // Time-warping changes which 10 ms sample straddles a blended corner;
         // keep a small absolute allowance on this discrete second difference.
         var allowed = [for (joint in 0...2) Math.max(0.4, jointPeak(baseline, joint)) * 1.05 + 0.01];
         var eventTicks = baseline.length;
         var eventTick = 3;
         while (eventTick < eventTicks) {
-          var positions = rigTrial(gantryRig(queueSupport), eventTick, machine -> machine.hold(), true, entry.begin);
+          var trace = rigTrialTrace(gantryRig(queueSupport), eventTick, machine -> machine.hold(), true, entry.begin);
+          var positions = trace.references;
           var context = '$mode ${entry.label} held at tick $eventTick';
           for (joint in 0...2) check(jointPeak(positions, joint) <= allowed[joint],
             '$context keeps joint $joint within its limit (peak ${jointPeak(positions, joint)})');
+          for (joint in 0...2) {
+            check(jointPeak(trace.counters, joint) <= allowed[joint] + 4 * halfSteps[joint] / (0.01 * 0.01),
+              '$context keeps counter $joint within the quantization envelope');
+            near(trace.counters[trace.counters.length - 1][joint],
+              positions[positions.length - 1][joint],
+              '$context ends within half a step on joint $joint',
+              halfSteps[joint] + 1e-9);
+          }
           var furthest = 0.0;
-          for (position in positions) furthest = Math.max(furthest, entry.distance(position[0], position[1]));
+          for (position in trace.counters) furthest = Math.max(furthest, entry.distance(position[0], position[1]));
           check(furthest <= 2e-5, '$context stays on the path (off by $furthest)');
-          var end = positions[positions.length - 1], expectedEnd = baseline[baseline.length - 1];
+          var end = trace.counters[trace.counters.length - 1];
+          var expectedEnd = baselineTrace.counters[baselineTrace.counters.length - 1];
           check(Math.abs(end[0] - expectedEnd[0]) <= 1e-5 && Math.abs(end[1] - expectedEnd[1]) <= 1e-5,
             '$context reaches the path end');
           eventTick += 9;

@@ -221,9 +221,9 @@ class MotionKitTestSupport {
   /**
    * Starts a streamed x move, injects an event at eventTick, optionally
    * resumes once the machine has come to rest, and runs until everything has
-   * settled. Returns the observed x position after every tick.
+   * settled. Returns the commanded X reference after every tick, and checks emitted counters separately.
    */
-  public function gantryTrial(queueSupport:Bool,
+  public function gantryReferenceTrial(queueSupport:Bool,
       eventTick:Int,
       event:MotionSystem->Void,
       resumeAfterStop:Bool,
@@ -245,7 +245,12 @@ class MotionKitTestSupport {
     if (queueSupport) homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
     if (begin == null) machine.moveAxes([new AxisTarget("x", 0.15)], new MotionOptions(0.05, 0.4));
     else begin(machine);
+    var load = robotkit.model.DriveLoads.basicForAxis(blueprint.model, "x");
+    if (load == null || !(load.stepResolution() > 0)) throw "Gantry trial needs an emitted-step resolution";
+    var halfStep = 0.5 * load.stepResolution();
     var positions:Array<Float> = [];
+    var counters:Array<Float> = [];
+    var previousReference = robot.snapshot().setpointPositions.get(0);
     var tick = 0;
     var stillTicks = 0;
     function step():Void {
@@ -253,10 +258,18 @@ class MotionKitTestSupport {
       tick++;
       try simulationHarness.step() catch (error:Dynamic)
         throw 'gantry trial (queue $queueSupport, event at $eventTick) failed at tick $tick: $error';
-      var position = robot.snapshot().positions.get(0);
+      var observation = robot.snapshot();
+      var position = observation.setpointPositions.get(0), counter = observation.positions.get(0);
+      // The simulation samples emitted counters before staging the next owner-cycle reference.
+      check(counter >= Math.min(previousReference, position) - halfStep - 1e-9
+        && counter <= Math.max(previousReference, position) + halfStep + 1e-9,
+        'emitted counter follows the adjacent owner references at event $eventTick, tick $tick');
       stillTicks = positions.length > 0
-        && Math.abs(position - positions[positions.length - 1]) < 1e-12 ? stillTicks + 1 : 0;
+        && Math.abs(position - positions[positions.length - 1]) < 1e-12
+        && Math.abs(counter - counters[counters.length - 1]) < 1e-12 ? stillTicks + 1 : 0;
       positions.push(position);
+      counters.push(counter);
+      previousReference = position;
       if (tick > 3000) throw 'gantry trial at tick $eventTick did not settle';
     }
     for (_ in 0...eventTick) step();
@@ -268,6 +281,11 @@ class MotionKitTestSupport {
     }
     stillTicks = 0;
     while (machine.isMoving() || stillTicks < 3) step();
+    near(counters[counters.length - 1], positions[positions.length - 1],
+      "settled emitted counter follows the held reference", halfStep + 1e-9);
+    check(peakSecondDifference(counters) <= peakSecondDifference(positions)
+      + 4 * halfStep / (0.01 * 0.01) + 1e-9,
+      "emitted acceleration stays within the reference plus the quantization envelope");
     simulationHarness.dispose();
     return positions;
   }
@@ -280,7 +298,7 @@ class MotionKitTestSupport {
   }
 
   /**
-   * Like gantryTrial, over any rig, recording every joint each tick: begin a
+   * Over any rig, recording every observed joint each tick: begin a
    * motion, inject an event at eventTick, optionally resume once at rest, and
    * run until settled.
    */
@@ -289,21 +307,36 @@ class MotionKitTestSupport {
       event:MotionSystem->Void,
       resumeAfterStop:Bool,
       begin:MotionSystem->Void):Array<Array<Float>> {
+    return rigTrialTrace(rig, eventTick, event, resumeAfterStop, begin).counters;
+  }
+
+  /** Paired commanded references and emitted counters from each owner publication. */
+  public function rigTrialTrace(rig:TrialRig,
+      eventTick:Int,
+      event:MotionSystem->Void,
+      resumeAfterStop:Bool,
+      begin:MotionSystem->Void):{
+        references:Array<Array<Float>>,
+        counters:Array<Array<Float>>
+      } {
     var machine = rig.machine;
     begin(machine);
     var positions:Array<Array<Float>> = [];
+    var references:Array<Array<Float>> = [];
     var tick = 0;
     var stillTicks = 0;
     function step():Void {
       machine.update();
       rig.harness.step();
       tick++;
-      var current = rig.robot.snapshot().positions.toArray();
+      var snapshot = rig.robot.snapshot();
+      var current = snapshot.positions.toArray(), reference = snapshot.setpointPositions.toArray();
       var still = positions.length > 0;
       if (still) for (joint in 0...current.length) if (Math.abs(current[joint] - positions[positions.length - 1][joint])
-        >= 1e-12) still = false;
+        >= 1e-12 || Math.abs(reference[joint] - references[references.length - 1][joint]) >= 1e-12) still = false;
       stillTicks = still ? stillTicks + 1 : 0;
       positions.push(current);
+      references.push(reference);
       if (tick > 4000) throw 'rig trial at tick $eventTick did not settle';
     }
     for (_ in 0...eventTick) step();
@@ -316,7 +349,7 @@ class MotionKitTestSupport {
     stillTicks = 0;
     while (machine.isMoving() || stillTicks < 3) step();
     rig.harness.dispose();
-    return positions;
+    return {references: references, counters: positions};
   }
 
   public function jointPeak(positions:Array<Array<Float>>, joint:Int):Float {

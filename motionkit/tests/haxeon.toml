@@ -17,6 +17,7 @@ machinekit-motion = { path = "../../machinekit/motion" }
 motionkit-robot = { path = "../robot" }
 processkit = { path = "../../processkit" }
 robotkit = { path = "../../robotkit" }
+simkit = { path = "../../simkit" }
 spatialkit = { path = "../../spatialkit" }
 
 [native]

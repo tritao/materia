@@ -35,6 +35,11 @@ class HomingTests {
     var axis = new HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02);
     check(axis.positionTolerance == 0.00002 && axis.home == 0.0,
       "A homed axis rests at its authored home, the one coordinate the motion system knows as its home");
+    var counted = new HomingAxis("z", 0, [contact], 1.0, 2.0, 0.0, 0.5, 0.01, 0.0, 0.02,
+      null, null, null, 0.00005);
+    check(Math.abs(counted.positionTolerance - 0.00007) < 1e-12 && counted.releaseDistance >= 0.0001
+      && counted.latchSpeed == axis.latchSpeed,
+      "Counter resolution bounds attainable home and backoff positions without relaxing switch capture speed");
     check(axis.dynamics.stoppingDistance(axis.seekSpeed) <= 0.009 + 1e-12,
       "Search speed accounts for latency, acceleration and jerk before the end stop");
     check(axis.capturedApproachSpeed > axis.latchSpeed,

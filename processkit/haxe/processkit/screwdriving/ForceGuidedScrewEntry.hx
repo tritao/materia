@@ -49,6 +49,8 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   /** The measured TCP at rest after a seated entry. */
   public var measuredEntry(default, null):Null<Transform3> = null;
   final mappings:Null<ClockMappings>;
+  var contactEntry:Null<Transform3> = null;
+  var handoffEntry:Null<Transform3> = null;
   var active = false;
   var stopping = false;
   var sourceClock = "";
@@ -139,7 +141,22 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
   public function running():Bool return active;
   public function isComplete():Bool return complete;
   public function failureReason():Null<String> return failure;
-  public function entryPose():Null<Transform3> return measuredEntry;
+  /** Located insertion datum for the checked engage move, available only after the arm stops. */
+  public function entryPose():Null<Transform3> return complete ? handoffEntry : null;
+
+  /**
+   * Braking a queued servo stream can carry the bit sideways after insertion. That coast is not a new hole
+   * measurement. Retain the observed insertion location in the registered hole plane; use the stopped axial
+   * position so the following compression move does not double-count travel already made while stopping.
+   * The actual stopped pose remains `measuredEntry`; this result is a target, not an observation.
+   */
+  public static function handoffTarget(contact:Transform3, stopped:Transform3, registered:Transform3):Transform3 {
+    if (contact == null || stopped == null
+      || registered == null) throw "Screw handoff needs insertion, stopped and registered poses";
+    var normal = registered.transformVectorVec(new Vec3(0, 0, 1)).normalized();
+    var axial = stopped.translation().sub(contact.translation()).dot(normal);
+    return Transform3.from(contact.translation().add(normal.scale(axial)), stopped.rotation());
+  }
 
   /** Read one robot snapshot and, on a fresh force/torque sample, run one control step. */
   public function update(screwHeld:Bool):Void {
@@ -215,6 +232,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var twist = control.step(displacement, wrench, period > 0 ? period : dt);
       switch (control.phase) {
         case Seated:
+          contactEntry = tcp;
           requestStop(null);
           brake(snapshot);
           return;
@@ -291,10 +309,13 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
     var tick = servo.update();
     if (!tick.atRest || snapshot.trajectoryActive || !atRest(snapshot)) return;
     active = false;
-    measuredEntry = tip(snapshot);
-    var control = controller;
-    if (failure == null && control != null && control.phase == Seated) complete = true;
-    else if (failure == null) failure = "screw entry stopped before seating";
+    var stopped = tip(snapshot);
+    measuredEntry = stopped;
+    var control = controller, contact = contactEntry;
+    if (failure == null && control != null && control.phase == Seated && contact != null) {
+      handoffEntry = handoffTarget(contact, stopped, entry);
+      complete = true;
+    } else if (failure == null) failure = "screw entry stopped before seating";
   }
 
   /** The measured bit tip: the arm's TCP, plus the feed's measured travel when the tool has one. */

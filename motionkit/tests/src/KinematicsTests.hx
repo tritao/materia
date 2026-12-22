@@ -396,6 +396,8 @@ class KinematicsTests extends MotionKitTestSupport {
     }
   }
 
+  public function testExternalStopCounterCell():Void ExternalAxisAdmissionTests.run();
+
   public function testExternalUrIk():Void {
     var model = new RobotModel("ur-track-positioner");
     var root = model.addLink(new Link("cell")), carriage = model.addLink(new Link("carriage"));
