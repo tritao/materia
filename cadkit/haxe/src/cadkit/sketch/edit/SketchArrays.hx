@@ -41,12 +41,17 @@ class SketchArrays {
       return SketchActionResult.failure("an array needs at least two copies");
     if (step == 0)
       return SketchActionResult.failure("the step must be more than nothing");
+    // A constrained point can solve away from its authored seed.
+    var solved = editor.solution();
+    if (solved == null) return SketchActionResult.failure("the sketch has no solution");
+    var centre:Null<String> = null;
+    for (point in editor.peek().viewPoints())
+      if (Math.abs(solved.x(point.id) - cx) < 1e-9 && Math.abs(solved.y(point.id) - cy) < 1e-9) {
+        centre = point.id;
+        break;
+      }
     return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>):CopyRule {
-      var centre:Null<String> = null;
-      for (point in w.draft.viewPoints())
-        if (centre == null && Math.abs(point.x - cx) < 1e-9 && Math.abs(point.y - cy) < 1e-9)
-          centre = point.id;
-      var pivot:String = centre == null ? w.point(cx, cy) : centre;
+      var pivot:String = centre ?? w.point(cx, cy);
       return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> {
         var c = Math.cos(step * copy), t = Math.sin(step * copy);
         return [cx + (at[0] - cx) * c - (at[1] - cy) * t, cy + (at[0] - cx) * t + (at[1] - cy) * c];

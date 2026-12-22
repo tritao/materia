@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** Split: each click applies `SketchOperations.split` at the pointer; the tool stays active. */
-class SplitTool implements SketchTool {
+class SplitTool implements SketchOperationTool {
   public var lastResult:Null<SketchActionResult> = null;
 
   public function new() {}

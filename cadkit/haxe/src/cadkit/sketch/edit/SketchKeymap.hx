@@ -65,6 +65,8 @@ class SketchKeymap {
       case "tool:polygon": new PolygonTool();
       case "tool:trim": new TrimTool();
       case "tool:extend": new ExtendTool();
+      case "tool:linear-pattern": new PatternTool(false);
+      case "tool:circular-pattern": new PatternTool(true);
       case "tool:split": new SplitTool();
       case "tool:fillet": new FilletTool(0, dimensioned);
       case "tool:chamfer": new ChamferTool();

@@ -123,6 +123,11 @@ class SketchOperations {
     var entity:SketchEntity = maybeEntity;
     var first:String = entity.kind == "line" ? entity.first : cast entity.second;
     var last:String = entity.kind == "line" ? cast entity.second : cast entity.third;
+    for (id in [first, last]) {
+      var end = solved.viewPoint(id);
+      if (Math.abs(end[0] - target.x) + Math.abs(end[1] - target.y) < 1e-9)
+        return SketchActionResult.failure("split inside the curve, away from its endpoints");
+    }
     return editor.apply("Split", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
       var middle = w.point(target.x, target.y);

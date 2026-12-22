@@ -113,6 +113,7 @@ class SketchOperationsSmoke {
 
   static function splits():Void {
     var editor = crossed();
+    check(!SketchOperations.split(editor, 0, 0, 0.05).ok, "refuse an empty half at a line endpoint");
     check(SketchOperations.split(editor, 5, 0, 0.05).ok, "split a line");
     check(spans(editor) == "0-5,5-10", "two halves, got " + spans(editor));
     var collinear = false;
@@ -372,6 +373,20 @@ class SketchOperationsSmoke {
     var radii =
       [for (entity in round.sketch().entities()) if (entity.kind == "circle") roundSol.radius(entity.id)];
     check(radii.length == 4 && radii.filter(r -> near(r, 0.5)).length == 4, "equal radii");
+
+    var gestures = new SketchEditor(disc);
+    var input = new cadkit.sketch.edit.SketchToolHarness(gestures);
+    var pattern = new cadkit.sketch.edit.PatternTool(false);
+    gestures.selection.addEntity("c");
+    gestures.setTool(pattern);
+    input.click(1, 1).key("1").click(4, 1);
+    check(pattern.lastResult?.ok == false && gestures.sketch().entities().length == 1, "reject a total of one");
+    input.key("Escape").click(1, 1).key("2").key("5").key("7").click(4, 1);
+    check(pattern.lastResult?.ok == false, "refuse excessive expansion");
+    input.key("Escape").click(1, 1).move(4, 1);
+    check(pattern.preview().lines.length == 4, "preview the step");
+    input.key("Escape");
+    check(pattern.preview().lines.length == 0 && gestures.sketch().entities().length == 1, "cancel pending step");
 
     // Polar: a point at (3,0) round the origin, six copies.
     var dial = new ConstrainedSketch();
