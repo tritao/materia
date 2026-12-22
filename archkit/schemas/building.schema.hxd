@@ -409,6 +409,21 @@ schema "Building" {
     field "wallContribution" { type = "String" default = "" }
     field "steelAssembly" { type = "String" default = "" }
     field "steelCore" { type = "quantity:length" default = 90mm }
+    field "steelRivet" { type = "String" default = "R48" }
+    field "steelPitch" { type = "quantity:length" default = 600mm }
+    field "steelEndDistance" { type = "quantity:length" default = 100mm }
+    field "steelEdgeDistance" { type = "quantity:length" default = 8mm }
+    field "steelFlangeSide" { type = "String" default = "negative" }
+    field "steelRowSide" { type = "String" default = "owner" }
+    field "steelBrace" { type = "String" default = "none" }
+    field "steelBraceWidth" { type = "quantity:length" default = 30mm }
+    field "steelBraceGauge" { type = "quantity:length" default = 1mm }
+    field "steelBridgeHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockSpacing" { type = "quantity:length" default = 0mm }
+    field "steelPreset" { type = "String" default = "" }
+    field "studSpacing" { type = "quantity:length" default = 400mm }
+    field "steelTrack" { type = "String" default = "" }
   }
   block "layer" {
     labels = 1

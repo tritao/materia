@@ -320,7 +320,7 @@ class Plan {
       final upper = levels[i];
       if (lower.elevation + lower.height > upper.elevation) return Err('Levels #${lower.id} and #${upper.id} overlap');
     }
-    return Construction.build(id, binding.value, levels, assemblies, links, deferRooms, reuse,solver);
+    return Construction.build(id, binding.value, binding.document, levels, assemblies, links, deferRooms, reuse,solver);
   }
 
   public function lockWallLength(id:String,locked:Bool):Result<Plan,String>

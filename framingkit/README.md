@@ -42,6 +42,42 @@ The built-in [LGS workbench](../app/src/plugins/LgsWorkbench.hx) implements
 Its ribbon, controls, properties and viewport filters run inside the editor.
 External project UI workers keep their existing protocol.
 
+## Wall systems and templates
+
+Open [wall-systems.hxd](examples/wall-systems.hxd) and enable **LGS**.
+Both walls share the interior system. Select **Standard** and change
+**System spacing (mm)** to 450. The second wall retains its explicit
+400 mm spacing. **Wall spacing (mm)** edits just the selected wall.
+**Reset wall** clears its local system settings and restores inheritance.
+
+- In a project without systems, **Add interior and exterior systems** adds
+  gypsum and EPS examples. The command leaves the existing walls unchanged.
+- Choose a system and use **Apply system** for one wall. **Mark** multiple
+  walls and use **Apply to** for a single undoable batch. This replaces the
+  target assemblies and clears local system settings. An edit that would
+  overwrite a formula is rejected.
+- To reuse a configured wall, enter a unique name and choose **Save system**.
+  This creates a separate project assembly using the current values. Select
+  **Apply system** to link walls, including the original if desired.
+- Stud and track sections determine the gauge. The system also contains
+  spacing, layers or a catalog sheathing assembly, rivet and connection
+  settings, straps, bridging and blocking. Openings, individual stud moves,
+  panel breaks, anchorage, bearing, exterior orientation and roof fitting
+  stay with the wall.
+
+A system is an HXD assembly with a `steelPreset`. The usual assembly ID
+links each wall to its defaults. Edit the assembly in HXD to change shared
+settings. Explicit wall values take precedence, even if they equal a schema
+default. For example, the following assembly uses the 153 mm track with a
+150 mm stud. The ID must be unique within the project.
+
+```hxd
+assembly "Exterior 153 / EPS" #c2 {
+  steelAssembly = "ExteriorWithEPS60" steelCore = 153mm
+  steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm
+}
+```
+
 ## Run the examples
 
 From the Materia root, generate a cut list or load the sample building:

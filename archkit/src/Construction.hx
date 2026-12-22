@@ -42,6 +42,11 @@ internal class Construction {
       bridge:std.schema.Quantity,block:std.schema.Quantity,spacing:std.schema.Quantity):Result<Null<bimkit.core.WallBracing>,String> {
     final spec = new bimkit.core.WallBracing(pattern,try Plan.mm(width,id),gauge.amount,try Plan.mm(bridge,id),
       try Plan.mm(block,id),try Plan.mm(spacing,id));
+    return checkBracing(id,spec);
+  }
+
+  static function checkBracing(id:String,spec:bimkit.core.WallBracing):Result<Null<bimkit.core.WallBracing>,String> {
+    final pattern = spec.pattern;
     if (spec.blockHeight < 0 || (spec.blockSpacing != 0 && spec.blockSpacing < 100))
       return Err('Wall #$id needs nonnegative blocking height and either zero or at least 100 mm spacing');
     if (!["none","rising","falling","cross"].contains(pattern)) return Err('Invalid brace pattern on #$id');
@@ -52,16 +57,21 @@ internal class Construction {
     return Ok(spec.same(bimkit.core.WallBracing.defaults) ? null : spec);
   }
 
-  static function validateSteel(wall:Wall):Result<Void, String> {
+  static function validateSteel(wall:Wall, linked:Bool):Result<Void, String> {
     if (wall.openings.exists(o -> o.steelReinforced) && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
       return Err('Wall #${wall.id} needs steel framing for reinforced openings');
     if ((wall.fastening != null || wall.bracing != null) && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
       return Err('Wall #${wall.id} needs steel framing for fastening settings');
     if (wall.studSpacing != 400 && wall.assembly.wallContribution != framingkit.SteelFraming.ID)
       return Err('Stud spacing requires steel framing on #${wall.id}');
-    if (wall.assembly.coreThickness > 0 || wall.steelTrack != "" || wall.studSpacing != 400) {
+    if (wall.fastening != null) {
+      final problem = framingkit.WallFasteners.problem(wall.fastening);
+      if (problem != "") return Err('Wall #${wall.id}: $problem');
+    }
+    if (linked || wall.assembly.coreThickness > 0 || wall.steelTrack != "" || wall.studSpacing != 400) {
       try {
-        framingkit.SteelFraming.track(wall);
+        final section = framingkit.SteelFraming.track(wall);
+        if (wall.studSpacing < 2*section.flange) return Err('Stud spacing on #${wall.id} must allow two flanges');
       } catch (error:Exception) return Err(error.message);
     }
     return Ok();
@@ -202,8 +212,32 @@ internal class Construction {
     return Ok(assemblies);
   }
 
-  public static function build(id:String, input:BuildingInput, levels:Array<Layout>, assemblies:Map<String, Assembly>, links:MaterialLinks,
+  public static function build(id:String, input:BuildingInput, document:std.document.Document, levels:Array<Layout>, assemblies:Map<String, Assembly>, links:MaterialLinks,
       ?deferRooms:String, ?reuse:SpaceProjection, ?solver:OpeningConstraints):Result<Building, String> {
+    final systems = new Map<String,SteelSystem>();
+    for (a in input.assembly) {
+      final id = try Plan.identity(a.header);
+      final source = document.byId(id);
+      if (a.steelPreset == "") {
+        if (source != null && SteelSystem.fields.exists(name -> source.field(name) != null))
+          return Err('Set steelPreset for framing system #$id');
+        continue;
+      }
+      final assembly = assemblies.get(id);
+      if (assembly == null) return Err('Missing framing assembly #$id');
+      final system = new SteelSystem(a.steelPreset,a.steelTrack,try Plan.mm(a.studSpacing,id,true),
+        try fastening(id,a.steelRivet,a.steelPitch,a.steelEndDistance,a.steelEdgeDistance,a.steelFlangeSide,a.steelRowSide),
+        try bracing(id,a.steelBrace,a.steelBraceWidth,a.steelBraceGauge,a.steelBridgeHeight,a.steelBlockHeight,a.steelBlockSpacing));
+      try system.validate(assembly);
+      systems.set(id,system);
+    }
+    function inherit(wall:Wall,blockId:String):Result<Wall,String> {
+      final system = systems.get(wall.assembly.id);
+      if (system == null) return Ok(wall);
+      final resolved = system.inherit(wall,document.byId(blockId));
+      if (resolved.bracing != null) _ = try checkBracing(wall.id,resolved.bracing);
+      return Ok(resolved);
+    }
     final used:Array<String>= [];
     final storeys:Array<Storey>= [];
     // Resolve every baseline before following links. A driver may be above
@@ -252,12 +286,14 @@ internal class Construction {
         var backing:Array<bimkit.core.WallBackingStud> = [];
         var overrides:Array<bimkit.core.WallStudOverride> = [];
         var exteriorPositive = side == "north" || side == "west";
+        var definition = "";
         var matched = false;
         for (w in input.wall) {
           if (w.owner != edge.owner || w.face != side || w.neighbor != other) continue;
           if (w.span != "" && w.span != span) continue;
           final blockId = try Plan.identity(w.header);
           if (matched || used.contains(blockId)) return Err('Ambiguous or duplicate wall #$blockId');
+          definition = blockId;
           matched = true;
           used.push(blockId);
           if (w.span == "") wallId = blockId;
@@ -291,8 +327,8 @@ internal class Construction {
         if (key == "") continue;
         final assembly = assemblies.get(key);
         if (assembly == null) return Err('Unknown assembly #$key');
-        walls.push(new Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1, edge.x1 == edge.x2,
-          edge.lengthMm(), cuts, 0, 0, machining:, steelPreset:, exteriorPositive:, panelBreak: seam, backingStuds: backing, studOverrides: overrides, steelRoofHead:,steelBase:,fastening:rules,bracing:straps,bearing:,steelTrack:,studSpacing:));
+        walls.push(try inherit(new Wall(wallId, label, edge.owner, side, other, assembly, edge.x1, edge.y1, edge.x1 == edge.x2,
+          edge.lengthMm(), cuts, 0, 0, machining:, steelPreset:, exteriorPositive:, panelBreak: seam, backingStuds: backing, studOverrides: overrides, steelRoofHead:,steelBase:,fastening:rules,bracing:straps,bearing:,steelTrack:,studSpacing:),definition));
       }
       // Normalize only the physical baseline. HXD retains the authored direction.
       for (p in level.partitions) {
@@ -315,11 +351,11 @@ internal class Construction {
           new bimkit.core.CabinetRun(id, baseRun.header.labels[0], try Plan.mm(baseRun.along, id),
             baseRun.count, baseRun.side == "positive");
         };
-        walls.push(new Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey), x == ex,
+        walls.push(try inherit(new Wall(key, p.header.labels[0], "", "", "", assembly, x.min(ex), y.min(ey), x == ex,
           length.toInt(), try openings(p.door, p.window, length.toInt(), links, solver), 0, 0, cabinetRun, try steelMachining(p.steelMachining, key), p.steelPreset, try exteriorSide(p.steelExterior, true, key),
           try panelBreak(p.panelBreak, key), try backingStuds(p.backingStud), try studOverrides(p.moveStud, p.suppressStud), p.steelRoofHead,p.steelBase,
           try fastening(key,p.steelRivet,p.steelPitch,p.steelEndDistance,p.steelEdgeDistance,p.steelFlangeSide,p.steelRowSide),
-          try bracing(key,p.steelBrace,p.steelBraceWidth,p.steelBraceGauge,p.steelBridgeHeight,p.steelBlockHeight,p.steelBlockSpacing),p.bearing,p.steelTrack,try Plan.mm(p.studSpacing,key,true)));
+          try bracing(key,p.steelBrace,p.steelBraceWidth,p.steelBraceGauge,p.steelBridgeHeight,p.steelBlockHeight,p.steelBlockSpacing),p.bearing,p.steelTrack,try Plan.mm(p.studSpacing,key,true)),key));
       }
       hosts.set(level.id,walls);
     }
@@ -341,7 +377,7 @@ internal class Construction {
         if (underside <= level.elevation) return Err('Slab above #${level.id} leaves no clear height');
         if (underside < level.elevation + clear) clear = underside - level.elevation;
       }
-      for (wall in walls) try validateSteel(wall);
+      for (wall in walls) try validateSteel(wall,systems.exists(wall.assembly.id));
       final slabs:Array<Slab> = [];
       final polygons:Array<bimkit.core.PolygonRoom> = [];
       final sourceLevel = input.level.find(l -> l.header.id == level.id);

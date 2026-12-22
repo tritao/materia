@@ -525,6 +525,21 @@ struct AssemblyInput {
   public final wallContribution:String;
   public final steelAssembly:String;
   public final steelCore:Quantity;
+  public final steelPreset:String;
+  public final studSpacing:Quantity;
+  public final steelTrack:String;
+  public final steelRivet:String;
+  public final steelPitch:Quantity;
+  public final steelEndDistance:Quantity;
+  public final steelEdgeDistance:Quantity;
+  public final steelFlangeSide:String;
+  public final steelRowSide:String;
+  public final steelBrace:String;
+  public final steelBraceWidth:Quantity;
+  public final steelBraceGauge:Quantity;
+  public final steelBridgeHeight:Quantity;
+  public final steelBlockHeight:Quantity;
+  public final steelBlockSpacing:Quantity;
 }
 
 struct MaterialInput {

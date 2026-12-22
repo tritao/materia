@@ -114,28 +114,33 @@ private struct StudAnchor {
 /** FreeCAD's C+C chamfered framing layout for straight, non-load-bearing walls. */
 class SteelFraming implements WallContribution {
   public static inline final ID = "lgs-90";
-  public static function preset(wall:Wall):SteelPreset {
-    final key = wall.steelPreset;
-    final core = wall.assembly.coreThickness;
-    final depth = core == 153 || (core == 0 && wall.steelTrack == "U153S41") ? 150 : core;
+  public static function preset(wall:Wall):SteelPreset
+    return selectStud(wall.id,wall.assembly,wall.steelPreset,wall.steelTrack);
+
+  static function selectStud(id:String,assembly:bimkit.core.Assembly,key:String,trackName:String):SteelPreset {
+    final core = assembly.coreThickness;
+    final depth = core == 153 || (core == 0 && trackName == "U153S41") ? 150 : core;
     final selected = key == "" && depth == 0 ? SteelPreset.DEFAULT
       : SteelPreset.studs().find(p -> key == "" ? p.web == depth : p.profile == key);
-    if (selected == null) throw new Exception('Unknown steel framing preset "$key" on wall #${wall.id}');
-    if (wall.assembly.wallContribution != ID)
-      throw new Exception('Steel framing settings on wall #${wall.id} need the $ID contribution');
+    if (selected == null) throw new Exception('Unknown steel framing preset "$key" on wall #${id}');
+    if (assembly.wallContribution != ID)
+      throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
     if (core != 0 && depth != selected.web)
-      throw new Exception('Wall #${wall.id} needs a ${selected.web} mm steel core for ${selected.profile}');
+      throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     return selected;
   }
 
-  public static function track(wall:Wall):SteelPreset {
-    final stud = preset(wall), core = wall.assembly.coreThickness;
-    final key = wall.steelTrack != "" ? wall.steelTrack : core == 153 ? "U153S41" : stud.profile;
+  public static function track(wall:Wall):SteelPreset
+    return selectTrack(wall.id,wall.assembly,wall.steelPreset,wall.steelTrack);
+
+  public static function selectTrack(id:String,assembly:bimkit.core.Assembly,profile:String,trackName:String):SteelPreset {
+    final stud = selectStud(id,assembly,profile,trackName), core = assembly.coreThickness;
+    final key = trackName != "" ? trackName : core == 153 ? "U153S41" : stud.profile;
     final section = SteelPreset.catalog().find(s -> s.profile == key);
     if (section == null || !SteelPreset.compatible(stud,section))
-      throw new Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${wall.id}');
-    if ((core > 0 && section.web != core) || section.web > wall.assembly.thickness)
-      throw new Exception('Wall #${wall.id} is too small for ${section.profile} framing or has a different core depth');
+      throw new Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${id}');
+    if ((core > 0 && section.web != core) || section.web > assembly.thickness)
+      throw new Exception('Wall #${id} is too small for ${section.profile} framing or has a different core depth');
     return section;
   }
 
