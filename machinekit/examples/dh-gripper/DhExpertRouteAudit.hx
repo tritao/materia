@@ -96,7 +96,8 @@ class DhExpertRouteAudit {
     } else {
       // Independently check the installed service against actual retained tool CAD at three jaw openings.
       var toolScene = SceneArtifact.decode(std.fs.Files.read(directory + "/dual-expert-tool.mtrg").unwrap());
-      var toolDefinition:materia.assembly.AssemblyDefinition = toolScene.assemblyDefinition;
+      var toolDefinition = toolScene.assemblyDefinition;
+      if (toolDefinition == null) throw "Retained Expert scene is missing assembly definition";
       var ts = new AssemblyState(toolDefinition, toolScene.assemblyState);
       var toolCad = new Map<String, Shape>();
       var toolChecks:Array<{

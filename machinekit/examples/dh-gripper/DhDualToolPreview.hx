@@ -304,7 +304,7 @@ class DhDualToolPreview {
           j.axis,
           j.defaultValue,
           j.limits);
-        for (c in definition.couplings) model.couple(prefix + c.id,
+        if (definition.couplings != null) for (c in definition.couplings) model.couple(prefix + c.id,
           prefix + c.source,
           prefix + c.target,
           c.ratio,

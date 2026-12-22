@@ -29,7 +29,7 @@ class TendingElectricAccessPlanner {
       armScene:SceneArtifactData,
       armState:AssemblyState,
       converted:cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
-      carrier:cadbridge.AssemblySimulationBridge.AssemblyPartCarrier,
+      carrier:cadbridge.AssemblySimulationBridge.AssemblyPartLink,
       manipulator:Manipulator,
       tool:SceneArtifactData,
       ts:AssemblyState,
