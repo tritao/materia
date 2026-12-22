@@ -64,7 +64,8 @@ compares the opening and final snapshots. It maps temporary IDs together, stages
 structural changes, then resolves literal edits against the updated source.
 The owner checks regenerated points and radii before installing history.
 The HXD tool set currently covers Select, Line, Arc, Rectangle, Circle, Dimension, Guide, Move,
-Trim, Extend, Fillet, Chamfer, Mirror, Offset and Remove contour. Ordinary CAD selection and deletion remain available.
+Trim, Extend, Split, Fillet, Chamfer, Mirror, Offset, Linear pattern, Circular
+pattern and Remove contour. Ordinary CAD selection and deletion remain available.
 
 ### 4. Open existing constraints and tools incrementally
 
@@ -107,6 +108,12 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
 - [x] Reopen a chamfer, mirrored hole and rounded offset together. Verify
   both setbacks, symmetry, equal radii and volume. Offset measures from the
   chosen chain and shares endpoint IDs between adjacent lines and arcs.
+- [x] Persist pattern point relationships using translated and rotated
+  constraints. Verify a pitch edit after reopening, a shared pivot, and
+  line and arc splits that preserve the extrusion.
+- [ ] Support changing pattern count after creation. Persist pattern identity
+  explicitly before offering group edits. CadKit's transient array ID prefixes
+  are replaced with persistent HXD block IDs on Apply.
 - [ ] In Haxeon’s shared schema writer, shorten converted literals when the
   shorter text evaluates to exactly the same quantity. For example, a −60°
   edit can currently serialize as `-59.99999999999999deg`.

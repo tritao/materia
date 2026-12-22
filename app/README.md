@@ -187,6 +187,17 @@ dimension to edit it, including a dimension on a newly drawn profile.
 - **Offset** (**I**) copies a connected chain. Click a curve, then click where
   the new edge should pass. The second click sets the side and distance.
   The copy is independent. Use **Escape** after the first click to start over.
+- **Split** (**B**) divides a line or arc at an interior point. Both pieces
+  share the new point. Lines stay collinear and arcs share a center and radius.
+- **Linear pattern** repeats the selection along a step. Click the start
+  of a step, type the total (default 3), then click its end. The construction
+  line carries the horizontal and vertical spacing dimensions.
+- **Circular pattern** repeats the selection evenly around a full turn.
+  Click the center, type the total (default 4), then press **Enter**. Snap to an existing
+  point to use it as the pivot.
+- Both patterns count the original in the total. The interactive range is
+  2 through 256. Select geometry before choosing the tool. The copies remain
+  linked through constraints after reopening. Choose the count at creation.
 - **Remove contour** previews a whole closed contour or one guide in red. Review the
   counts and choose **Confirm removal** or press **Enter**. Shared points survive.
   Dependencies, ambiguous junctions and the last contour can block deletion.

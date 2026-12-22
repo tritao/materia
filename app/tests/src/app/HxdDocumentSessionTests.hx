@@ -675,6 +675,62 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function patternsAndSplit(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    final original = part.current.source;
+    check(part.beginSketch() && scene.sketchKey("b"), "split shortcut");
+    sketchClick(part, -30, -20, 0.05);
+    sketchClick(part, 20, 0, 0.05);
+    drawProfile(part, "circle", -48, 8, -46, 8, true);
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    editor.selection.selectEntity("circle0");
+    pickTool(part, "linear-pattern");
+    sketchClick(part, -48, 8, 0.05, true);
+    check(scene.sketchKey("4"), "type linear total");
+    sketchClick(part, -38, 8, 0.05, true);
+    check(editor.selection.entities().length == 3, "linear total includes original");
+    check(scene.sketchUndo() && scene.sketchRedo(), "one linear undo step");
+    drawProfile(part, "circle", 13, 0, 15, 0, true);
+    editor.selection.selectEntity("circle4");
+    pickTool(part, "circular-pattern");
+    sketchClick(part, 0, 0, 0.05);
+    check(scene.sketchKey("3") && scene.sketchKey("Enter"), "confirm circular total");
+    check(editor.selection.entities().length == 2, "circular total includes original");
+    publishSketch(part);
+    final expected = initial - 7 * Math.PI * 4 * 12;
+    near(volume(part), expected, "seven patterned holes and unchanged split outline");
+    check(session.document.undo() && part.current.source == original && session.document.redo(), "one pattern transaction");
+    final path = std.process.Environment.temporaryDirectory().join("patterns-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing patterns");
+    near(volume(loaded), expected, "reopen patterns");
+    check(loaded.beginSketch(), "inspect patterns");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
+    final rows = sketch.constraints();
+    final rotations = rows.filter(c -> c.kind == "rotated" && c.third == "14");
+    final shifts = rows.filter(c -> c.kind == "translated");
+    check(shifts.length == 3 && rotations.length == 2, "persist pattern links and pivot");
+    check(rows.find(c -> c.kind == "collinear" && c.first == "21") != null
+      && rows.find(c -> c.kind == "equal" && c.first == "24") != null, "split halves stay linked");
+    final pitch = rows.find(c -> c.kind == "horizontalDistance") ?? throw new Exception("Missing pitch");
+    check(session.scene.sketchCommand("dimension", pitch.id + "=9"), "change reopened pattern spacing");
+    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing solution");
+    for (shift in shifts)
+      near(pose.x(shift.first) - pose.x(shift.second ?? throw new Exception("Missing original")), 9, "live step");
+    near(pose.y(rotations[0].first), 13 * Math.sin(2 * Math.PI / 3), "rotated center");
+    publishSketch(loaded);
+    near(volume(loaded), expected, "spacing edit preserves holes");
+  }
+
   static function chamferMirrorOffset(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1476,6 +1532,7 @@ part "Mini Block" #c001 {
     modifySketch(root);
     defineAndFillet(root);
     chamferMirrorOffset(root);
+    patternsAndSplit(root);
     dimensionsAndClipboard(root);
     drivingDimensions(root);
     geometricConstraints(root);

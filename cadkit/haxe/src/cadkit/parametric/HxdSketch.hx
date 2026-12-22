@@ -65,6 +65,10 @@ class HxdSketch {
     for (c in data.angle) sketch.addConstraint(SketchConstraint.angle(id(c.header), c.first, c.second, c.angle.value).asReference(c.reference));
     for (c in data.collinear) sketch.addConstraint(SketchConstraint.collinear(id(c.header), c.first, c.second));
     for (c in data.concentric) sketch.addConstraint(SketchConstraint.concentric(id(c.header), c.first, c.second));
+    for (c in data.translated)
+      sketch.addConstraint(SketchConstraint.translated(id(c.header), c.point, c.source, c.vector));
+    for (c in data.rotated)
+      sketch.addConstraint(SketchConstraint.rotated(id(c.header), c.point, c.source, c.center, c.angle.value));
     for (c in data.pointSymmetric)
       sketch.addConstraint(SketchConstraint.pointSymmetric(id(c.header), c.first, c.second, c.center));
     for (c in data.symmetric) sketch.addConstraint(SketchConstraint.symmetric(id(c.header), c.first, c.second, c.axis));

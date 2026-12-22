@@ -74,7 +74,7 @@ schema "part" {
       "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
       "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
       "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
-      "angle", "collinear", "concentric", "symmetric", "pointSymmetric"
+      "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated"
     ]
     field "plane" { type = "String" default = "XY" }
     field "x" { type = "quantity:length" default = 0mm }
@@ -192,6 +192,19 @@ schema "part" {
     labels = 0
     field "first" { type = "String" }
     field "second" { type = "String" }
+  }
+  block "translated" {
+    labels = 0
+    field "point" { type = "String" }
+    field "source" { type = "String" }
+    field "vector" { type = "String" }
+  }
+  block "rotated" {
+    labels = 0
+    field "point" { type = "String" }
+    field "source" { type = "String" }
+    field "center" { type = "String" }
+    field "angle" { type = "quantity:angle" }
   }
   block "pointSymmetric" {
     labels = 0

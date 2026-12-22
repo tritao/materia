@@ -197,7 +197,7 @@ class SketchEditController implements Observable {
   public function supportsTool(name:String):Bool {
     if (draft?.profilesOnly != true) return true;
     return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour",
-      "trim", "extend", "fillet", "chamfer", "mirror", "offset"].contains(name);
+      "trim", "extend", "fillet", "chamfer", "mirror", "offset", "split", "linear-pattern", "circular-pattern"].contains(name);
   }
 
   public function removal():Null<cadkit.sketch.edit.ContourRemoval> {

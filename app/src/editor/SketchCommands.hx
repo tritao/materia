@@ -33,6 +33,8 @@ import haxeon.ui.core.UiKey;
       ["chamfer", "Chamfer", "modify"],
       ["mirror", "Mirror", "modify"],
       ["offset", "Offset", "modify"],
+      ["linear-pattern", "Linear pattern", "modify"],
+      ["circular-pattern", "Circular pattern", "modify"],
       ["blend", "Blend", "modify"],
       ["dimension", "Dimension", "constrain"]
     ];

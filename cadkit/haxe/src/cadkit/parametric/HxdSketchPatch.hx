@@ -131,10 +131,10 @@ class HxdSketchPatch {
       final old = constraints.get(c.id);
       final id = assign(c.id, old != null);
       if (old == c) continue;
-      if ((c.reference && HxdSketch.dimensionField(c.kind) == null) || c.inactive || (c.third != null && c.kind != "symmetric" && c.kind != "pointSymmetric")) return Err("Unsupported sketch constraint");
+      if ((c.reference && HxdSketch.dimensionField(c.kind) == null) || c.inactive) return Err("Unsupported sketch constraint");
       if (old != null) {
         final field = HxdSketch.dimensionField(c.kind);
-        if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
+        if (field == null || old.reference || c.reference || old.first != c.first || old.second != c.second || old.third != c.third || old.kind != c.kind) return Err('Unsupported change to constraint #$id');
         if (old.value != c.value) change(id, field, c.value);
         continue;
       }
@@ -148,6 +148,10 @@ class HxdSketchPatch {
           add('${c.kind} #$id { point = "$first" $field = "${ref(c.second)}" }');
         case "angle":
           add('angle "Angle $id" #$id { first = "$first" second = "${ref(c.second)}" angle = ${c.value * 180 / Math.PI}deg$reference }');
+        case "translated":
+          add('translated #$id { point = "$first" source = "${ref(c.second)}" vector = "${ref(c.third)}" }');
+        case "rotated":
+          add('rotated #$id { point = "$first" source = "${ref(c.second)}" center = "${ref(c.third)}" angle = ${c.value * 180 / Math.PI}deg }');
         case "pointSymmetric":
           add('pointSymmetric #$id { first = "$first" second = "${ref(c.second)}" center = "${ref(c.third)}" }');
         case "symmetric":
