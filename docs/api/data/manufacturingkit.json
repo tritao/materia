@@ -3277,12 +3277,6 @@
      ]
     },
     {
-     "name": "InsertAnchorScreenLogic",
-     "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorScreenLogic.hx",
-     "doc": "Exact planar-boundary primitive screen implementations for `InsertAnchorScreen`."
-    },
-    {
      "name": "InsertAnchorScrew",
      "kind": "typedef",
      "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
@@ -3390,12 +3384,6 @@
      ]
     },
     {
-     "name": "InsertAnchorSelectionLogic",
-     "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorSelectionLogic.hx",
-     "doc": "Demand rule validation and back-face anchor pattern selection for `InsertAnchorSelection`."
-    },
-    {
      "name": "InsertAnchorStockChoice",
      "kind": "typedef",
      "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
@@ -3464,12 +3452,6 @@
        "signature": ""
       }
      ]
-    },
-    {
-     "name": "InsertAnchorageCheckLogic",
-     "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorageCheckLogic.hx",
-     "doc": "Material-capacity and source-policy check implementations for `InsertAnchorageChecks`."
     },
     {
      "name": "InsertAnchorageChecks",

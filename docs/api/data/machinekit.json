@@ -2142,24 +2142,6 @@
      ]
     },
     {
-     "name": "AssemblyIntegrityDrives",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyIntegrityDrives.hx",
-     "doc": "Transmission coupling consistency checks (racks, gears, lead screws) for `AssemblyIntegrity`."
-    },
-    {
-     "name": "AssemblyIntegrityFasteners",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyIntegrityFasteners.hx",
-     "doc": "Derived fastener and dowel-pin fit checks for `AssemblyIntegrity`."
-    },
-    {
-     "name": "AssemblyIntegrityGeometry",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyIntegrityGeometry.hx",
-     "doc": "Support, isolation, interference, running-gap, contact-area, and flange-cutout checks for `AssemblyIntegrity`."
-    },
-    {
      "name": "AssemblyInventory",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/AssemblyInventory.hx",

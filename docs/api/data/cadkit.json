@@ -16345,8 +16345,7 @@
       {
        "name": "sheetRip",
        "kind": "method",
-       "signature": "(source:SheetFeature, bend:Int):SheetRipFeature",
-       "doc": "Cut the child-side seam of one permanent bend without deleting its allowance strip."
+       "signature": "(source:SheetFeature, bend:Int):SheetRipFeature"
       },
       {
        "name": "sheetCorner",
@@ -16708,30 +16707,6 @@
        "static": true
       }
      ]
-    },
-    {
-     "name": "DocumentBuilderFeatures",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderFeatures.hx",
-     "doc": "Solid, pattern, transform, and dress-up feature recording helpers for `DocumentBuilder`."
-    },
-    {
-     "name": "DocumentBuilderHoles",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderHoles.hx",
-     "doc": "Hole feature recording helpers for `DocumentBuilder`."
-    },
-    {
-     "name": "DocumentBuilderSheetMetal",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderSheetMetal.hx",
-     "doc": "Sheet-metal feature recording helpers for `DocumentBuilder`."
-    },
-    {
-     "name": "DocumentBuilderSketches",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilderSketches.hx",
-     "doc": "Sketch, profile, wire, and polygon recording helpers for `DocumentBuilder`."
     },
     {
      "name": "Outline",

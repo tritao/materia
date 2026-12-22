@@ -3,8 +3,14 @@ package machinekit.assembly;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics.Diagnostic;
 import machinekit.assembly.PosedParts.PartBox;
+import machinekit.component.MountingFace;
+import machinekit.design.DesignRequirement;
+import machinekit.motion.LeadScrew;
+import machinekit.transmission.Rack;
+import machinekit.transmission.SpurGear;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
@@ -126,7 +132,6 @@ class IntegrityReport {
  * bodies that move relative to each other, a minimum contact area for fixed mates that carry other members, and the
  * cut-out a flanged part (`MachineComponent.mountingFace`) needs in the host it is fixed to.
  */
-@:allow(machinekit.assembly)
 class AssemblyIntegrity {
   public static inline var CONTACT_TOLERANCE:Float = 0.05;
   public static inline var OVERLAP_LIMIT:Float = 1e-3;
@@ -135,6 +140,16 @@ class AssemblyIntegrity {
   public static inline var RUNNING_GAP:Float = 1.0;
   /** Default contact area for a fixed mate that carries other members, mm² (25 x 25). */
   public static inline var MIN_CONTACT_AREA:Float = 625.0;
+  /** How far the contact area probe pushes the child into its parent, mm. */
+  static inline var CONTACT_PROBE:Float = 0.5;
+  /** Depth of the layer of the host a flange's cut-out is checked in, mm. */
+  static inline var FLANGE_PROBE:Float = 1.0;
+  /** Share of the footprint's material a flange's host must supply. */
+  static inline var FLANGE_SEAT_SHARE:Float = 0.5;
+  /** Leader step for the drive consistency check, in the leader's units (mm or rad). */
+  static inline var DRIVE_STEP:Float = 0.01;
+  /** A drive's material points may part by this share of their travel (the test is first order). */
+  static inline var DRIVE_SLIP:Float = 0.01;
 
   public static function check(assembly:MachineAssembly, ?options:IntegrityOptions):IntegrityReport {
     var checker = new AssemblyIntegrity(assembly, options == null ? ({}:IntegrityOptions) : options);
@@ -320,15 +335,15 @@ class AssemblyIntegrity {
 
     var parts = poseAll(posed, state);
     try {
-      AssemblyIntegrityGeometry.checkSupport(this, parts.parts, parts.boxes);
-      if (minContactArea != null) AssemblyIntegrityGeometry.checkContactAreas(this, parts.parts, parts.boxes);
-      if (flangeCutouts) AssemblyIntegrityGeometry.checkFlangeCutouts(this, parts.parts, parts.boxes, restPoses);
+      checkSupport(parts.parts, parts.boxes);
+      if (minContactArea != null) checkContactAreas(parts.parts, parts.boxes);
+      if (flangeCutouts) checkFlangeCutouts(parts.parts, parts.boxes, restPoses);
       if (fastenerFit) {
-        AssemblyIntegrityFasteners.checkFasteners(this, parts.parts, parts.boxes, restPoses);
-        AssemblyIntegrityFasteners.checkDowels(this, parts.parts, parts.boxes, restPoses);
+        checkFasteners(parts.parts, parts.boxes, restPoses);
+        checkDowels(parts.parts, parts.boxes, restPoses);
       }
-      AssemblyIntegrityGeometry.checkInterference(this, parts.parts, parts.boxes, null);
-      AssemblyIntegrityGeometry.checkIsolation(this, parts.parts, parts.boxes);
+      checkInterference(parts.parts, parts.boxes, null);
+      checkIsolation(parts.parts, parts.boxes);
     } catch (error:Exception) {
       closeAll(parts.parts);
       throw error;
@@ -343,10 +358,8 @@ class AssemblyIntegrity {
       state.forwardKinematics();
       var moved = movedBodies(state, restPoses);
       var posedNow = poseAll(posed, state);
-      try AssemblyIntegrityGeometry.checkInterference(this,
-        posedNow.parts,
-        posedNow.boxes,
-        {moved: moved, sample: sample, reported: reported}) catch (error:Exception) {
+      try checkInterference(posedNow.parts,
+        posedNow.boxes, {moved: moved, sample: sample, reported: reported}) catch (error:Exception) {
         closeAll(posedNow.parts);
         throw error;
       }
@@ -356,7 +369,7 @@ class AssemblyIntegrity {
     state.forwardKinematics();
     ServiceChecks.run(assembly, flat, state, posed, diagnostics, overlapLimit, runningGap, rest, allowed,
       serviceProcedures);
-    AssemblyIntegrityDrives.checkDrives(this, state, rest);
+    checkDrives(state, rest);
     return states.length + 1;
   }
 
@@ -380,8 +393,8 @@ class AssemblyIntegrity {
     for (id in ids) restPoses.set(id, state.worldPose(id));
     var parts = poseAll(posed, state);
     try {
-      AssemblyIntegrityFasteners.checkFasteners(this, parts.parts, parts.boxes, restPoses);
-      AssemblyIntegrityFasteners.checkDowels(this, parts.parts, parts.boxes, restPoses);
+      checkFasteners(parts.parts, parts.boxes, restPoses);
+      checkDowels(parts.parts, parts.boxes, restPoses);
     } catch (error:Exception) {
       closeAll(parts.parts);
       throw error;
@@ -406,8 +419,6 @@ class AssemblyIntegrity {
 
   static function closeAll(parts:Map<String, Part>):Void for (part in parts) part.close();
 
-  static function closeList(parts:Array<Part>):Void for (part in parts) part.close();
-
   /** The value at `key`, which the check put there. */
   static function need<T>(map:Map<String, T>, key:String):T {
     var value = map.get(key);
@@ -431,9 +442,196 @@ class AssemblyIntegrity {
       b:AssemblyFrame):Bool return Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9
     && Math.abs(a.z - b.z) < 1e-9 && Math.abs(a.qx * b.qx + a.qy * b.qy + a.qz * b.qz + a.qw * b.qw) > 1 - 1e-12;
 
+  // ---- support ---------------------------------------------------------------------------------------------------
+
   function touching(parts:Map<String, Part>, boxes:Map<String, PartBox>, a:String, b:String):Float {
     if (PosedParts.apart(need(boxes, a), need(boxes, b), contactTolerance)) return Math.POSITIVE_INFINITY;
     return need(parts, a).distance(need(parts, b));
+  }
+
+  function checkSupport(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
+    var parent = new Map<String, String>();
+    function find(id:String):String {
+      var current = id;
+      while (true) {
+        var next = parent.get(current);
+        if (next == null || next == current) return current;
+        current = next;
+      }
+    }
+    function join(a:String, b:String):Void parent.set(find(a), find(b));
+    for (id in ids) parent.set(id, id);
+    // A closed belt's fixed mate places its stationary envelope. Its physical supports are the
+    // pulleys/clamp declared by its path, whose real contacts must still reach grounded members.
+    var belts = new Map<String, Bool>();
+    for (path in flat.beltPaths) {
+      belts.set(path.belt, true);
+      var supports = [for (wrap in path.wraps) wrap.instanceId];
+      if (path.clamp != null) supports.push(path.clamp.instanceId);
+      for (support in supports) {
+        if (touching(parts, boxes, path.belt, support) <= contactTolerance) join(path.belt, support);
+        else diagnostics.error("integrity.support.gap", path.belt,
+          'Belt ${path.belt} does not touch its declared support $support');
+      }
+    }
+    var carried = new Map<String, Bool>();
+    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) {
+      carried.set(joint.child, true);
+      if (belts.exists(joint.child) && joint.type == AssemblyJointType.Fixed) continue;
+      var gap = touching(parts, boxes, joint.parent, joint.child);
+      if (gap <= contactTolerance) join(joint.parent, joint.child);
+      else if (joint.type == AssemblyJointType.Fixed
+        && interfaceLayers(joint.parent, joint.child, parts, boxes).length > 0) {
+        for (layer in interfaceLayers(joint.parent, joint.child, parts, boxes)) {
+          join(joint.parent, layer);
+          join(layer, joint.child);
+        }
+      } else diagnostics.error("integrity.support.gap",
+        joint.id,
+        'Mate ${joint.id} (${joint.type}) holds ${joint.child} on ${joint.parent}, ' + (Math.isFinite(gap)
+        ? 'which it does not touch: ${round(gap)} mm apart' : 'which it does not reach'));
+    }
+    var grounded = new Map<String, Bool>();
+    var floor = floorZ;
+    for (id in ids) {
+      var bottom = need(boxes, id).minZ;
+      var ground = if (floor == null) !carried.exists(id) else {
+        if (bottom < floor - contactTolerance) diagnostics.error("integrity.support.floor",
+          id,
+          '$id reaches ${round(floor - bottom)} mm below the floor');
+        Math.abs(bottom - floor) <= contactTolerance;
+      }
+      if (ground) grounded.set(find(id), true);
+    }
+    var loose = new Map<String, Array<String>>();
+    for (id in ids) {
+      var root = find(id);
+      if (grounded.exists(root)) continue;
+      if (!loose.exists(root)) loose.set(root, []);
+      need(loose, root).push(id);
+    }
+    for (group in loose) diagnostics.error("integrity.support.ground",
+      group[0],
+      'Nothing holds up ${group.length} member(s) from the ' + (floorZ
+      == null ? "ground" : "floor") + ': ${group.slice(0, 6).join(", ")}${group.length > 6 ? ", ..." : ""}');
+  }
+
+  // ---- interference -----------------------------------------------------------------------------------------------
+
+  /** Each `electricallyApart` pair, through the members that conduct and touch each other at rest. */
+  function checkIsolation(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
+    if (apart.length == 0) return;
+    for (pair in apart) for (id in [pair.live, pair.ground]) if (!parts.exists(id))
+      throw 'Electrical isolation names "$id", which is not a member';
+    var conductors = [for (id in ids) if (flat.member(id).conducts()) id];
+    var touches = new Map<String, Array<String>>();
+    for (id in conductors) touches.set(id, []);
+    for (i in 0...conductors.length) for (j in i + 1...conductors.length) {
+      var a = conductors[i], b = conductors[j];
+      if (touching(parts, boxes, a, b) <= contactTolerance) {
+        need(touches, a).push(b);
+        need(touches, b).push(a);
+      }
+    }
+    for (pair in apart) {
+      if (!touches.exists(pair.live) || !touches.exists(pair.ground)) continue;
+      // Breadth first from the live member, so the path reported is a shortest one.
+      var from = new Map<String, String>();
+      from.set(pair.live, pair.live);
+      var queue = [pair.live], head = 0;
+      while (head < queue.length && !from.exists(pair.ground)) {
+        var at = queue[head++];
+        for (next in need(touches, at)) if (!from.exists(next)) {
+          from.set(next, at);
+          queue.push(next);
+        }
+      }
+      if (!from.exists(pair.ground)) continue;
+      var path = [pair.ground];
+      while (path[0] != pair.live) path.unshift(need(from, path[0]));
+      diagnostics.error("integrity.live-path",
+        pair.live,
+        '${pair.live} is electrically joined to ${pair.ground} through ${path.join(" - ")} (all conducting, touching at rest)');
+    }
+  }
+
+  /**
+	 * Pairs that share more volume than they may. At rest (`sweep` null) every pair; in a sweep only pairs whose bodies moved
+	 * relative to each other, and each pair once.
+	 */
+  function checkInterference(parts:Map<String, Part>, boxes:Map<String, PartBox>, sweep:Null<SweepSample>):Void {
+    for (i in 0...ids.length) for (j in i + 1...ids.length) {
+      var a = ids[i], b = ids[j];
+      if (sweep != null) {
+        var bodyA = need(bodyOf, a), bodyB = need(bodyOf, b);
+        if (bodyA == bodyB || sameMotion(need(sweep.moved, bodyA), need(sweep.moved, bodyB))) continue;
+        if (sweep.reported.exists(a + "|" + b)) continue;
+      }
+      var shared = PosedParts.commonVolume(need(parts, a), need(boxes, a), need(parts, b), need(boxes, b));
+      var limit = allowed(a, b);
+      if (shared <= limit) {
+        if (sweep != null && runningGap != null) checkRunningGap(parts, boxes, a, b, sweep);
+        continue;
+      }
+      if (sweep == null) diagnostics.error("integrity.overlap",
+        '$a|$b',
+        '$a and $b share ${round(shared)} mm³ at rest' + (limit
+        > overlapLimit ? ' (their mesh may share ${round(limit)})' : ''));
+      else {
+        sweep.reported.set(a + "|" + b, true);
+        diagnostics.error("integrity.sweep",
+          '$a|$b',
+          '$a and $b share ${round(shared)} mm³ at ${describe(sweep.sample)} (sampled sweep)');
+      }
+    }
+  }
+
+  /** Bodies that move relative to each other keep `runningGap` apart, unless a moving mate joins them or they mesh. */
+  function checkRunningGap(parts:Map<String, Part>,
+      boxes:Map<String, PartBox>,
+      a:String,
+      b:String,
+      sweep:SweepSample):Void {
+    var margin = runningGap;
+    if (margin == null || interfaces.exists(a + "|" + b) || movingPairs.exists(a + "|" + b)
+      || gapReported.exists(a + "|" + b) || PosedParts.apart(need(boxes, a), need(boxes, b), margin)) return;
+    var gap = need(parts, a).distance(need(parts, b));
+    if (gap >= margin) return;
+    // A shaft in the bearing it turns in (a turning body next to a part that carries a journal) and a guide block on its rail
+    // run close by design; an overlap is still an error, found by the interference check.
+    if (journalAgainst(a, b) || journalAgainst(b, a) || guided(a, b)) return;
+    gapReported.set(a + "|" + b, true);
+    diagnostics.error("integrity.gap",
+      '$a|$b',
+      '$a and $b move relative to each other and come within ${round(gap)} mm (running gap ${round(margin)} mm) at '
+      + describe(sweep.sample) + " (sampled sweep)");
+  }
+
+  /**
+	 * Parts that run close by design: a guide block and its guide rail (the block rides the rail it touches), and a sealed scale's
+	 * reading head in its housing's slot (they keep the datasheet's running gap and never touch).
+	 */
+  function guided(a:String, b:String):Bool {
+    var first = flat.member(a), second = flat.member(b);
+    if ((first is machinekit.motion.SealedScalePart)
+      && (second is machinekit.motion.SealedScalePart)) {
+      var one:machinekit.motion.SealedScalePart = cast first, two:machinekit.motion.SealedScalePart = cast second;
+      return one.variant != two.variant;
+    }
+    return ((first is machinekit.motion.LinearRail)
+      && (second is machinekit.motion.LinearRailBlock))
+      || ((second is machinekit.motion.LinearRail) && (first is machinekit.motion.LinearRailBlock));
+  }
+
+  /**
+	 * `bearing` carries a journal and `other` is in a body that turns relative to the bearing's own body: the shaft runs in its
+	 * bearing. A turning body next to some other part with bearings (another axis's motor) is still a rubbing contact.
+	 */
+  function journalAgainst(bearing:String, other:String):Bool {
+    if (!flat.member(bearing).carriesJournal()) return false;
+    var body = bodyOf.get(other), host = bodyOf.get(bearing);
+    var parents = body == null ? null : turning.get(body);
+    return parents != null && host != null && parents.exists(host);
   }
 
   static function describe(sample:Map<String, Float>):String {
@@ -443,4 +641,424 @@ class AssemblyIntegrity {
   }
 
   static function round(value:Float):Float return Math.round(value * 1000) / 1000;
+
+  // ---- fixed mates ------------------------------------------------------------------------------------------------
+
+  static final PUSHES:Array<Array<Float>> = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+  /**
+	 * A fixed mate whose child carries other members must touch its parent over `minContactArea`: a block on a plate's edge
+	 * that holds up a frame is a mounting in name only. The area is the volume the child shares with the parent when pushed
+	 * `CONTACT_PROBE` into it, over the push, summed over the six axis directions.
+	 */
+  function checkContactAreas(parts:Map<String, Part>, boxes:Map<String, PartBox>):Void {
+    var least = minContactArea;
+    if (least == null) return;
+    var carries = new Map<String, Bool>();
+    for (joint in definition.joints) if (joint.role == AssemblyJointRole.Tree) carries.set(joint.parent, true);
+    for (joint in definition.joints) {
+      if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed
+        || !carries.exists(joint.child) || flat.member(joint.child).fastensByForm()) continue;
+      var gap = touching(parts, boxes, joint.parent, joint.child);
+      var area = 0.0;
+      if (gap > contactTolerance) {
+        for (layer in interfaceLayers(joint.parent, joint.child, parts, boxes))
+          area += Math.min(contactArea(parts, boxes, joint.parent, layer, touching(parts, boxes, joint.parent, layer)),
+            contactArea(parts, boxes, joint.child, layer, touching(parts, boxes, joint.child, layer)));
+        if (area == 0) continue; // support-gap diagnostic already identifies this mate
+      } else area = contactArea(parts, boxes, joint.child, joint.parent, gap);
+      if (area < least) diagnostics.error("integrity.contact.area",
+        joint.id,
+        'Mate ${joint.id} holds ${joint.child}, which carries other members, on ${joint.parent} over only '
+        + '${round(area)} mm² (at least ${round(least)} mm² wanted)');
+    }
+  }
+
+  /** Only an explicitly declared layer fixed to one mate member can bridge its
+   * gap. Both physical contacts are checked in every sampled state. */
+  function interfaceLayers(a:String, b:String, parts:Map<String, Part>, boxes:Map<String, PartBox>):Array<String> {
+    var result:Array<String> = [];
+    for (joint in definition.joints) {
+      if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed
+        || (joint.parent != a && joint.parent != b)) continue;
+      var layer = joint.child;
+      if (layer == a || layer == b || machinekit.component.InterfaceLayer.of(flat.member(layer)) == null) continue;
+      if (touching(parts, boxes, a, layer) <= contactTolerance
+        && touching(parts, boxes, b, layer) <= contactTolerance) result.push(layer);
+    }
+    return result;
+  }
+
+  function contactArea(parts:Map<String, Part>,
+      boxes:Map<String, PartBox>,
+      child:String,
+      parent:String,
+      gap:Float):Float {
+    var total = 0.0;
+    for (push in PUSHES) {
+      var moved = need(parts, child).translated(new Vector(push[0] * CONTACT_PROBE, push[1] * CONTACT_PROBE,
+        push[2] * CONTACT_PROBE));
+      defer moved.close();
+      var shared = PosedParts.commonVolume(moved, PosedParts.boxOf(moved), need(parts, parent), need(boxes, parent));
+      total += shared / Math.max(CONTACT_PROBE - gap, 1e-6);
+    }
+    return total;
+  }
+
+  // ---- flanges ----------------------------------------------------------------------------------------------------
+
+  /** A part with a `mountingFace` fixed to a host: the host is cut for the flange's pilot and bolts, and lies under it. */
+  function checkFlangeCutouts(parts:Map<String, Part>, boxes:Map<String, PartBox>,
+      poses:Map<String, AssemblyFrame>):Void {
+    for (joint in definition.joints) {
+      if (joint.role != AssemblyJointRole.Tree || joint.type != AssemblyJointType.Fixed) continue;
+      checkFlange(parts, boxes, poses, joint.child, joint.parent, joint.id);
+      checkFlange(parts, boxes, poses, joint.parent, joint.child, joint.id);
+    }
+  }
+
+  function checkFlange(parts:Map<String, Part>,
+      boxes:Map<String, PartBox>,
+      poses:Map<String, AssemblyFrame>,
+      flanged:String,
+      host:String,
+      mate:String):Void {
+    var face:Null<MountingFace> = flat.member(flanged).mountingFace();
+    if (face == null) return;
+    var pose = AssemblyFrames.compose(need(poses, flanged), face.pose);
+    var owned:Array<Part> = [];
+    try {
+      var localTool = face.hostTool(FLANGE_PROBE);
+      owned.push(localTool);
+      var tool = PosedParts.moved(localTool, pose);
+      owned.push(tool);
+      var slab = Part.box(face.width, face.height, FLANGE_PROBE);
+      owned.push(slab);
+      var seat = PosedParts.moved(slab, pose);
+      owned.push(seat);
+      var hostPart = need(parts, host), hostBox = need(boxes, host);
+      var cut = PosedParts.commonVolume(hostPart, hostBox, tool, PosedParts.boxOf(tool));
+      var under = PosedParts.commonVolume(hostPart, hostBox, seat, PosedParts.boxOf(seat));
+      // The tools start ahead of the flange face; only their part inside the probed layer takes host material away.
+      var available = slab.volume() - PosedParts.commonVolume(slab, PosedParts.boxOf(slab), localTool,
+        PosedParts.boxOf(localTool));
+      // A host with no material at the flange at all is some other mate of this part (a motor on a mount, a ring on a support).
+      if (cut <= overlapLimit && under <= overlapLimit) {
+        closeList(owned);
+        return;
+      }
+      if (cut > overlapLimit) diagnostics.error("integrity.mount.cutout",
+        mate,
+        '$flanged is bolted to $host, which has ${round(cut)} mm³ of material in the pilot and bolt holes the flange needs '
+        + "(the host is not cut for it)");
+      else if (under < FLANGE_SEAT_SHARE * available) diagnostics.error("integrity.mount.seat",
+        mate,
+        '$flanged is bolted to $host, which supplies ${round(under)} of the ${round(available)} mm³ under the flange face');
+    } catch (error:Exception) {
+      closeList(owned);
+      throw error;
+    }
+    closeList(owned);
+  }
+
+  // ---- fasteners -----------------------------------------------------------------------------------------------------
+
+  /**
+	 * The envelope of every derived fastener (`FastenedJoint.volumes`), carried to the receiving face's pose, against the
+	 * members: the holes must be free of material, heads and nuts must have room, and a driver must reach them.
+	 */
+  function checkFasteners(parts:Map<String, Part>, boxes:Map<String, PartBox>, poses:Map<String, AssemblyFrame>):Void {
+    var derivation = assembly.derivedFasteners();
+    if (derivation == null) return;
+    var group = JointFasteners.rigidGroups(assembly);
+    // A part cannot be installed after the joint it is a member of: it is part of what the screw clamps or threads into.
+    for (joint in derivation.joints) for (rule in fittedBefore) for (member in [
+      joint.clampedMember,
+      joint.receivingMember
+    ]) {
+      if (rule.faces != null && rule.faces.indexOf(joint.clampedFace) < 0
+        && rule.faces.indexOf(joint.receivingFace) < 0) continue;
+      var matches = rule.member.endsWith("/") ? member.startsWith(rule.member) : member
+        == rule.member;
+      if (matches && (rule.fastened.indexOf(joint.clampedMember) >= 0
+        || rule.fastened.indexOf(joint.receivingMember) >= 0)) diagnostics.error("fasteners.order",
+        joint.id,
+        '${joint.id}: $member is a member of the joint but is declared installed after its fasteners are fitted');
+    }
+    var faces = new Map<String, machinekit.component.BoltedFace>();
+    for (joint in derivation.joints) {
+      var key = joint.receivingMember + "#" + joint.receivingFace;
+      if (!faces.exists(key)) for (face in flat.member(joint.receivingMember).fasteningFaces()) if (face.id
+        == joint.receivingFace)
+        faces.set(key, face);
+      var face = faces.get(key);
+      if (face == null) throw 'Assembly integrity lost the face "$key" of joint ${joint.id}';
+      var frame = AssemblyFrames.compose(need(poses, joint.receivingMember), face.frame);
+      JointFasteners.checkEdgeSupport(joint, face, frame, flat.member(joint.clampedMember),
+        flat.member(joint.receivingMember), parts, diagnostics);
+      var reported = new Map<String, Bool>();
+      for (volume in joint.volumes) for (point in joint.hostHoles) {
+        var local = Part.cylinderSpan(volume.diameter / 2, volume.from, volume.to, point.x, point.y);
+        var tool = PosedParts.moved(local, frame);
+        local.close();
+        var box = PosedParts.boxOf(tool);
+        defer tool.close();
+        for (id => part in parts) {
+          if (reported.exists(volume.name + "|" + id)) continue;
+          if (volume.access && (group.get(id) != group.get(joint.clampedMember) || removable.exists(id)
+            || installedLater(id, joint))) continue;
+          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
+          if (shared <= overlapLimit) continue;
+          reported.set(volume.name + "|" + id, true);
+          diagnostics.error(volume.code,
+            joint.id,
+            '${joint.id}: the ${joint.size} x ${Math.round(joint.length)} fastener\'s ${volume.name} '
+            + (volume.access
+            ? 'cannot be reached: $id stands in its ${Math.round(volume.to - volume.from)} mm access' : 'meets $id')
+            + ' (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
+        }
+      }
+    }
+  }
+
+  /** Whether member `id` is installed after the fasteners of `joint` are fitted (`IntegrityOptions.fittedBefore`). */
+  function installedLater(id:String, joint:JointFasteners.FastenedJoint):Bool {
+    for (rule in fittedBefore) {
+      if (rule.faces != null && rule.faces.indexOf(joint.clampedFace) < 0
+        && rule.faces.indexOf(joint.receivingFace) < 0) continue;
+      var matches = rule.member.endsWith("/") ? id.startsWith(rule.member) : id
+        == rule.member;
+      if (matches && (rule.fastened.indexOf(joint.clampedMember) >= 0
+        || rule.fastened.indexOf(joint.receivingMember) >= 0)) return true;
+    }
+    return false;
+  }
+
+  /** The dowel pins of the dowelled joints: their holes must be free of the other members' material (`fasteners.hole`). */
+  function checkDowels(parts:Map<String, Part>, boxes:Map<String, PartBox>, poses:Map<String, AssemblyFrame>):Void {
+    var derivation = assembly.derivedFasteners();
+    if (derivation == null) return;
+    for (joint in derivation.dowels) {
+      var face:Null<machinekit.component.BoltedFace.PinnedFace> = null;
+      for (candidate in flat.member(joint.memberB).pinnedFaces()) if (candidate.id == joint.faceB) face = candidate;
+      if (face == null)
+        throw 'Assembly integrity lost the pinned face "${joint.memberB}#${joint.faceB}" of joint ${joint.id}';
+      var frame = AssemblyFrames.compose(need(poses, joint.memberB), face.frame);
+      for (volume in joint.volumes) for (point in joint.hostHoles) {
+        var local = Part.cylinderSpan(volume.diameter / 2, volume.from, volume.to, point.x, point.y);
+        var tool = PosedParts.moved(local, frame);
+        local.close();
+        var box = PosedParts.boxOf(tool);
+        defer tool.close();
+        for (id => part in parts) {
+          // The two parts the pin joins hold it in their own holes (a catalogue foot's is reamed at assembly and not modelled).
+          if (id == joint.memberA || id == joint.memberB) continue;
+          var shared = PosedParts.commonVolume(part, need(boxes, id), tool, box);
+          if (shared <= overlapLimit) continue;
+          diagnostics.error(volume.code,
+            joint.id,
+            '${joint.id}: the ${joint.diameter} x ${Math.round(joint.length)} dowel pin\'s ${volume.name} meets $id (${round(shared)} mm³ at (${round(point.x)}, ${round(point.y)}))');
+        }
+      }
+    }
+  }
+
+  static function closeList(parts:Array<Part>):Void for (part in parts) part.close();
+
+  // ---- drive consistency -------------------------------------------------------------------------------------------
+
+  function checkDrives(state:AssemblyState, rest:Map<String, Float>):Void {
+    if (definition.couplings == null) return;
+    var bySource = new Map<String, AssemblyJointCoupling>();
+    for (coupling in definition.couplings) bySource.set(coupling.id, coupling);
+    var drivenBy = new Map<String, String>();
+    for (coupling in definition.couplings) drivenBy.set(coupling.target, coupling.source);
+    var limitsOf = new Map<String, AssemblyJointLimits>();
+    for (joint in definition.joints) limitsOf.set(joint.id, joint.limits);
+    for (record in flat.transmissions) {
+      var coupling = bySource.get(record.coupling);
+      if (coupling == null) continue;
+      var leader = coupling.source;
+      for (_ in 0...definition.joints.length) {
+        var up = drivenBy.get(leader);
+        if (up == null) break;
+        leader = up;
+      }
+      var at = rest.get(leader);
+      if (at == null) continue;
+      var limits = limitsOf.get(leader);
+      var upper = limits == null ? null : limits.upper;
+      var step = upper != null && at + DRIVE_STEP > upper ? -DRIVE_STEP : DRIVE_STEP;
+      var leaderMove = {id: leader, from: at, step: step};
+      switch record.source {
+        case RackAndPinion(pinion, rack):
+          if (rack != null) checkRack(state, rest, leaderMove, record.coupling, pinion, rack);
+        case GearMesh(driver, driven):
+          checkGears(state, rest, leaderMove, record.coupling, driver, driven);
+        case LeadScrew(screw, nut):
+          checkScrew(state, rest, leaderMove, record.coupling, screw, nut);
+        case _:
+      }
+    }
+  }
+
+  /** World poses of `members` at rest and with the leader moved by its step. */
+  function stepped(state:AssemblyState, rest:Map<String, Float>, leader:LeaderMove, members:Array<String>):{
+    before:Array<AssemblyFrame>,
+    after:Array<AssemblyFrame>
+  } {
+    for (id => value in rest) state.setJoint(id, value);
+    state.forwardKinematics();
+    var before = [for (id in members) state.worldPose(id)];
+    state.setJoint(leader.id, leader.from + leader.step);
+    state.forwardKinematics();
+    var after = [for (id in members) state.worldPose(id)];
+    for (id => value in rest) state.setJoint(id, value);
+    state.forwardKinematics();
+    return {before: before, after: after};
+  }
+
+  /**
+	 * Where the material point at world `point` (at rest) of each of two members is after the step: how far apart the two
+	 * copies end up, against how far the members moved. A pitch point is at rest on a fixed rack to first order, so the
+	 * scale is the larger of the point's travel and each member's own origin's travel, which is first order in the step.
+	 */
+  static function slip(point:{x:Float, y:Float, z:Float},
+      poses:{before:Array<AssemblyFrame>, after:Array<AssemblyFrame>}):{
+        apart:Float,
+        travel:Float
+      } {
+    var moved = [for (index in 0...2) {
+      var local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(poses.before[index]), point.x, point.y, point.z);
+      AssemblyFrames.transformPoint(poses.after[index], local.x, local.y, local.z);
+    }];
+    var travel = Math.max(distance(moved[0], point), distance(moved[1], point));
+    for (index in 0...2) {
+      var before = poses.before[index], after = poses.after[index];
+      travel = Math.max(travel,
+        distance({x: before.x, y: before.y, z: before.z}, {x: after.x, y: after.y, z: after.z}));
+    }
+    return {apart: distance(moved[0], moved[1]), travel: travel};
+  }
+
+  static function distance(a:{x:Float,
+    y:Float, z:Float}, b:{x:Float, y:Float, z:Float}):Float return Math.sqrt((a.x
+    - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
+
+  function gear(id:String):Null<SpurGear> {
+    var member = flat.member(id);
+    return (member is SpurGear) ? cast member : null;
+  }
+
+  function checkRack(state:AssemblyState,
+      rest:Map<String, Float>,
+      leader:LeaderMove,
+      coupling:String,
+      pinion:String,
+      rack:String):Void {
+    var wheel = flat.member(pinion), bar = flat.member(rack);
+    if ((!(wheel is SpurGear) && !(wheel is machinekit.transmission.HelicalPinion))
+      || (!(bar is Rack) && !(bar is machinekit.transmission.HelicalRack) && !(bar is machinekit.transmission.GearRack)
+      && !(bar is machinekit.transmission.GearRackRun))) return;
+    var radius = machinekit.transmission.RackGeometry.pinion(wheel).diameter / 2;
+    var poses = stepped(state, rest, leader, [pinion, rack]);
+    var wheelPose = poses.before[0], rackPose = poses.before[1];
+    var centre = AssemblyFrames.transformPoint(wheelPose, 0, 0, 0);
+    var axis = AssemblyFrames.transformVector(wheelPose, 0, 0, 1);
+    var up = AssemblyFrames.transformVector(rackPose, 0, 1, 0),
+      across = AssemblyFrames.transformVector(rackPose,
+        1,
+        0,
+        0);
+    // The pitch line is the rack's local y = 0; its teeth point along local +Y, its face runs along local +X.
+    var height = (centre.x - rackPose.x) * up.x + (centre.y - rackPose.y) * up.y + (centre.z - rackPose.z) * up.z;
+    if (Math.abs(height - radius) > contactTolerance
+      || Math.abs(Math.abs(axis.x * across.x + axis.y * across.y + axis.z * across.z) - 1) > 1e-6)
+      diagnostics.error("integrity.drive.mesh",
+        coupling,
+        '$pinion does not stand on $rack\'s pitch line: its centre is ${round(height)} mm '
+        + 'above it, its pitch radius ${round(radius)} mm');
+    var contact = {x: centre.x - radius * up.x, y: centre.y - radius * up.y, z: centre.z - radius * up.z};
+    reportSlip(coupling, '$pinion on $rack', slip(contact, poses));
+  }
+
+  function checkGears(state:AssemblyState,
+      rest:Map<String, Float>,
+      leader:LeaderMove,
+      coupling:String,
+      driver:String,
+      driven:String):Void {
+    var a = gear(driver), b = gear(driven);
+    if (a == null || b == null) return;
+    var poses = stepped(state, rest, leader, [driver, driven]);
+    var ca = AssemblyFrames.transformPoint(poses.before[0], 0, 0, 0),
+      cb = AssemblyFrames.transformPoint(poses.before[1],
+        0,
+        0,
+        0);
+    var axis = AssemblyFrames.transformVector(poses.before[0], 0, 0, 1);
+    var dx = cb.x - ca.x, dy = cb.y - ca.y, dz = cb.z - ca.z;
+    var along = dx * axis.x + dy * axis.y + dz * axis.z;
+    dx -= along * axis.x;
+    dy -= along * axis.y;
+    dz -= along * axis.z;
+    var centres = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (Math.abs(centres - (a.pitchDiameter + b.pitchDiameter) / 2) > contactTolerance)
+      diagnostics.error("integrity.drive.mesh",
+        coupling,
+        '$driver and $driven stand ${round(centres)} mm apart, their pitch radii sum to '
+        + '${round((a.pitchDiameter + b.pitchDiameter) / 2)} mm');
+    var r = a.pitchDiameter / 2 / centres;
+    reportSlip(coupling, '$driver and $driven', slip({x: ca.x + r * dx, y: ca.y + r * dy, z: ca.z + r * dz}, poses));
+  }
+
+  function reportSlip(coupling:String, what:String, result:{apart:Float, travel:Float}):Void {
+    if (!(result.travel > 0)) {
+      diagnostics.error("integrity.drive.still", coupling, 'Moving the leader of $coupling does not move $what');
+      return;
+    }
+    if (result.apart > DRIVE_SLIP * result.travel) diagnostics.error("integrity.drive.slip",
+      coupling,
+      'The coupling $coupling disagrees with its parts: $what part by '
+      + '${round(result.apart / result.travel * 100)} % of their travel at the pitch point (a wrong sense or ratio)');
+  }
+
+  function checkScrew(state:AssemblyState,
+      rest:Map<String, Float>,
+      leader:LeaderMove,
+      coupling:String,
+      screw:String,
+      nut:String):Void {
+    var member = flat.member(screw);
+    if (!(member is LeadScrew)) return;
+    var thread = (cast member:LeadScrew).thread;
+    var poses = stepped(state, rest, leader, [screw, nut]);
+    // The nut in the screw's frame before and after: it must turn about the screw's +Z and travel along it as the
+    // thread says.
+    var before = AssemblyFrames.compose(AssemblyFrames.inverse(poses.before[0]), poses.before[1]);
+    var after = AssemblyFrames.compose(AssemblyFrames.inverse(poses.after[0]), poses.after[1]);
+    if (Math.sqrt(before.x * before.x + before.y * before.y) > contactTolerance)
+      diagnostics.error("integrity.drive.mesh",
+        coupling,
+        '$nut is ${round(Math.sqrt(before.x * before.x + before.y * before.y))} mm off $screw\'s axis');
+    var turn = AssemblyFrames.compose(after, AssemblyFrames.inverse(before));
+    // The nut's turn relative to the screw, about the screw's +Z.
+    var nutTurn = 2 * Math.atan2(turn.qz, turn.qw);
+    if (nutTurn > Math.PI) nutTurn -= 2 * Math.PI;
+    if (nutTurn < -Math.PI) nutTurn += 2 * Math.PI;
+    var travel = after.z - before.z;
+    // A screw turning by θ against its nut moves the nut by signedLead·θ/2π along +Z; the nut turning by -θ is the same.
+    var expected = -thread.signedLead() * nutTurn / (2 * Math.PI);
+    var scale = Math.max(Math.abs(travel), Math.abs(expected));
+    if (!(scale > 0)) {
+      diagnostics.error("integrity.drive.still",
+        coupling,
+        'Moving the leader of $coupling neither turns $screw nor moves $nut');
+      return;
+    }
+    if (Math.abs(travel - expected) > DRIVE_SLIP * scale) diagnostics.error("integrity.drive.slip",
+      coupling,
+      'The coupling $coupling disagrees with $screw\'s thread: $nut travels ${round(travel)} mm '
+      + 'for a turn that should move it ${round(expected)} mm (a wrong sense or lead)');
+  }
 }
