@@ -303,6 +303,7 @@ schema "part" {
 
   block "extrude" {
     labels = 1
+    field "operation" { type = "String" default = "new" }
     field "source" { type = "String" }
     field "amount" { type = "quantity:length" }
     field "direction" { type = "List<Float>" default = [0, 0, 1] }

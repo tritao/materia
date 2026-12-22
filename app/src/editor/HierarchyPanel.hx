@@ -18,6 +18,7 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 @:access(app.Main.ReferenceEditorApp) class HierarchyPanel {
@@ -92,6 +93,21 @@ import haxeon.ui.widgets.text.Text;
         }, enabled, ButtonVariant.Primary)));
         else rows.push(new Keyed("draft", new Text(app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
+      }
+      if (!part.editingSketch && selectedSketch != null && selectedSketch.onOutput) {
+        final project:app.HxdPartProject = part;
+        final doc = project.current.partDocument;
+        final label = "Depth (" + (doc == null ? "mm" : doc.part.length_unit) + ")";
+        rows.push(new Keyed("depth-label", new Text(label)));
+        rows.push(new Keyed("depth", new TextField(project.extrusionDepth, text -> project.extrusionDepth = text, label: label)));
+        function extrude(operation:String):Void {
+          _ = project.extrudeSketch(operation, project.extrusionDepth);
+          app.invalidateView();
+        }
+        rows.push(new Keyed("extrude-actions", new Row([
+          new Keyed("pad", new Button("Pad", null, () -> extrude("pad"), enabled, ButtonVariant.Primary)),
+          new Keyed("pocket", new Button("Pocket", null, () -> extrude("pocket"), enabled))
+        ], ReferenceEditorApp.actionRowStyle())));
       }
       if (!part.editingSketch) {
         final ready = app.scene.canCreateFaceSketch();

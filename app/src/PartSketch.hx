@@ -14,21 +14,23 @@ class PartSketch {
   public final sketch:ConstrainedSketch;
   public final revision:Int;
   final solved:Null<SolvedSketch>;
-  final attached:Bool;
+  public final onOutput:Bool;
   var cachedDeflection:Float = -1;
   var profile:Array<Array<Float>> = [];
 
   public static function fromFeature(id:String, feature:ConstrainedSketchFeature, units:String, revision:Int):PartSketch {
     final sketch = feature.sketch().withPlane(feature.workplane());
-    return new PartSketch(id, sketch, units, revision, feature.support != null, feature.solvedSketch() ?? throw new Exception("Unsolved sketch"));
+    final output = feature.document?.outputFeatureOrNull();
+    final onOutput = output != null && feature.support == output;
+    return new PartSketch(id, sketch, units, revision, onOutput, feature.solvedSketch() ?? throw new Exception("Unsolved sketch"));
   }
 
-  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, attached:Bool, ?solved:SolvedSketch) {
+  public function new(id:String, sketch:ConstrainedSketch, units:String, revision:Int, onOutput:Bool, ?solved:SolvedSketch) {
     this.id = id;
     this.revision = revision;
     this.sketch = sketch;
     this.solved = solved;
-    this.attached = attached;
+    this.onOutput = onOutput;
     final plane = sketch.plane;
     final mm = spatialkit.LengthUnit.millimetresPerUnit(units);
     space = new SketchSpace(new cadkit.modeling.Plane(plane.origin.scale(mm), plane.xDirection, plane.normal), units);
@@ -36,7 +38,7 @@ class PartSketch {
 
   /** A standalone face profile has no solid edges to show it after Apply. */
   public function profileLines(deflection:Float):Array<Array<Float>> {
-    if (!attached || solved == null || cachedDeflection == deflection) return profile;
+    if (!onOutput || solved == null || cachedDeflection == deflection) return profile;
     final geometry = cadkit.sketch.SketchGeometry.build(sketch, solved);
     defer geometry.close();
     final lines = geometry.polylines(deflection);

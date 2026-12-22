@@ -22,6 +22,7 @@ class HxdPartProject implements std.Observable {
   var binding:Null<HxdSketchDraft>;
   public var editingSketch(get, never):Bool;
   function get_editingSketch():Bool return binding != null;
+  @:unobservable public var extrusionDepth:String = "5 mm";
   var feedback:String = "";
   var feedbackRevision:Int = -1;
   public var sketchMessage(get, never):String;
@@ -212,6 +213,46 @@ class HxdPartProject implements std.Observable {
     if (part == null) return Err("Missing part");
     final after = (try part.hxd.editField(id, field, value)).source;
     return publish("Edit part " + field, after);
+  }
+
+  /** A pad or pocket consumes a saved profile on the current solid. Keep explicit output selection in sync. */
+  public function extrudeSketch(operation:String, text:String):Result<Bool, String> {
+    final result = addExtrusion(operation, text);
+    switch result {
+      case Ok(_): report("");
+      case Err(reason): report(reason);
+    }
+    return result;
+  }
+
+  function addExtrusion(operation:String, text:String):Result<Bool, String> {
+    if (editingSketch) return Err("Apply the sketch before extruding");
+    final view = selectedSketch;
+    final doc = current.partDocument;
+    if (doc == null || view == null || !view.onOutput || view.revision != revision)
+      return Err("Choose a sketch on the current solid");
+    final label = switch operation {
+      case "pad": "Pad";
+      case "pocket": "Pocket";
+      default: return Err("Unknown extrusion operation");
+    };
+    final depth = cadkit.sketch.edit.DimensionInput.parse(text, cadkit.parametric.ParameterKind.Length, doc.part.length_unit);
+    if (!depth.ok || depth.name != null || !Math.isFinite(depth.canonical) || depth.canonical <= 0)
+      return Err("Enter a positive extrusion depth");
+    final nodes = current.sceneTree();
+    var number = 1;
+    while (doc.blockById("b" + number) != null || nodes.find(n -> n.label == label + " " + number) != null) number++;
+    final id = "b" + number;
+    final block = 'extrude "$label $number" #$id { source = "${view.id}" operation = "$operation" amount = ${depth.canonical}mm }';
+    var staged = try doc.hxd.restructure([std.document.StructureEdit.Insert(doc.hxd.document.roots[0], block)]);
+    final output = staged.document.roots[0].field("output");
+    if (output != null) {
+      switch output.expression {
+        case Text(_): staged = try staged.edit([{field:output, value:Value.Text(id)}]);
+        default: return Err("Edit the part output expression before extruding");
+      }
+    }
+    return publish(label + " sketch", staged.source);
   }
 
   function publish(label:String, after:String, ?preview:HxdSketchPatch):Result<Bool, String> {

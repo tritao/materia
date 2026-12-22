@@ -301,6 +301,19 @@ solid. Changing the body height moves a sketch on its top face. The support
 needs a persistent feature ID and a uniquely selectable planar face.
 A saved sketch by itself leaves the solid unchanged.
 
+### Adding a pad or cutting a pocket
+
+Open the [face sketch lug](../cadkit/examples/face-sketch-lug.part.hxd) and
+select **Boss profile** in the hierarchy. Set **Depth** (for example, `5 mm`
+or `0.5 cm`). **Pad** adds material outwards from the supporting face.
+**Pocket** removes material inwards. Click **Undo** to try the other operation.
+
+The buttons appear for a saved face sketch on the current solid. To build
+another feature, select a face on the result and create a sketch there.
+Change **Amount** in the new feature's inspector section to adjust its depth,
+or edit the original sketch to change its profile. A pad must join the body
+and a pocket must remove material without removing the entire body.
+
 ### Following an edge from an earlier feature
 
 To create a reference, open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).

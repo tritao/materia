@@ -37,6 +37,21 @@ Exactly one face must match. The origin is its center of mass. Local X
 follows projected world X, using world Y when X is nearly normal to the
 face. Omit the fixed `plane`, `x`, `y` and `z` fields for attached sketches.
 
+### Pad and pocket
+
+An `extrude` with `operation = "pad"` or `operation = "pocket"` takes its
+target and normal from the face sketch. In the [face sketch lug](examples/face-sketch-lug.part.hxd),
+add this block inside the part and change the part's explicit output to `"b4"`.
+
+```hxd
+extrude "Pad 4" #b4 { source = "f1" operation = "pad" amount = 5mm }
+```
+
+A pad fuses the extrusion to the support. A pocket cuts to the specified
+depth. Both require a positive amount and derive their direction from the
+face. Omit `direction`, `reversed` and `symmetric`. Existing extrusions default
+to `operation = "new"` and continue to create a separate solid.
+
 ### Projecting an edge into a sketch
 
 The [projected-edge lug](examples/projected-edge-lug.part.hxd) measures the drill center

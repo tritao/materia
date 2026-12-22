@@ -24,6 +24,7 @@ import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.ProfileFeature;
@@ -272,6 +273,7 @@ class DocumentHxd {
         applyDirtyFeatureParameters(entry, evaluator, mmPerUnit);
       }
       document.recompute();
+      checkFaceExtrusions(entriesByPath);
       transaction.commit();
       return Ok(new DocumentHxd(nextHxd, {
         document: document,
@@ -385,8 +387,7 @@ class DocumentHxd {
         cylFeature.from.set(requireLength(evaluator, prefix + ".from", mmPerUnit));
         cylFeature.to.set(requireLength(evaluator, prefix + ".to", mmPerUnit));
       case "extrude":
-        final extFeature:ExtrudeFeature = cast feature;
-        final amt = extFeature.amount;
+        final amt = feature is PocketFeature ? cast(feature, PocketFeature).depth : cast(feature, ExtrudeFeature).amount;
         if (amt != null) amt.set(requireLength(evaluator, prefix + ".amount", mmPerUnit));
       case "revolve":
         final revFeature:RevolveFeature = cast feature;
@@ -522,6 +523,7 @@ class DocumentHxd {
     final prefix = headerPath(prev.header);
     if (!dirty.exists(prefix)) return prev;
     return new HxdPartExtrude(prev.header,
+      prev.operation,
       prev.source,
       requireMillimetres(evaluator, prefix + ".amount"),
       prev.direction,
@@ -841,14 +843,30 @@ class DocumentHxd {
             final data = extrudes.get(path);
             if (data == null) throw new ParametricError('Missing bound extrude at $path');
             final src = compileByRef(data.source, 'extrude "${labelOf(data.header)}" source');
-            final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
-            final feat = cadDoc.add(ExtrudeFeature.along(src,
-              data.amount.value / mmPerUnit,
-              dir,
-              data.reversed,
-              data.symmetric));
+            final amount = data.amount.value / mmPerUnit;
+            final extrusion:{editable:Feature, output:Feature} = switch data.operation {
+              case "new":
+                final dir = resolveVector(data.direction, 'extrude "${labelOf(data.header)}" direction');
+                final solid = cadDoc.add(ExtrudeFeature.along(src, amount, dir, data.reversed, data.symmetric));
+                {editable:solid, output:solid};
+              case "pad", "pocket":
+                if (!(src is ConstrainedSketchFeature)) throw new ParametricError("Choose a sketch on a solid face");
+                final sketch:ConstrainedSketchFeature = cast src;
+                final target = sketch.support ?? throw new ParametricError("Pad and pocket require a face sketch");
+                if (node.field("direction") != null || data.reversed || data.symmetric)
+                  throw new ParametricError("Pad and pocket use the supporting face normal");
+                if (data.operation == "pad") {
+                  final tool = cadDoc.add(ExtrudeFeature.along(src, amount, sketch.workplane().normal));
+                  final joined = cadDoc.add(new BooleanFeature(target, tool, BooleanOperation.Fuse));
+                  {editable:tool, output:joined};
+                } else {
+                  final cut = cadDoc.add(PocketFeature.blind(target, sketch, amount));
+                  {editable:cut, output:cut};
+                }
+              case other: throw new ParametricError('Unknown extrusion operation "$other"');
+            };
             {
-              header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
+              header:data.header, outputFeature:extrusion.output, editableFeature:extrusion.editable, isActive:data.active, isSolid:true
             };
           case "revolve":
             final data = revolves.get(path);
@@ -1008,6 +1026,7 @@ class DocumentHxd {
       }
 
       cadDoc.recompute();
+      checkFaceExtrusions(entriesByPath);
       for (sketch in projectedSketches)
         for (edge in sketch.externals())
           if (edge.state == "dangling") throw new ParametricError('projectEdge #${edge.id}: ${edge.message}');
@@ -1022,6 +1041,26 @@ class DocumentHxd {
     } catch (error:Exception) {
       if (!cadDoc.isClosed()) cadDoc.close();
       return Err(error.message);
+    }
+  }
+
+  /** A successful kernel operation can still miss the body or create a detached solid. */
+  static function checkFaceExtrusions(entries:Map<String, FeatureEntry>):Void {
+    for (entry in entries) {
+      final feature = entry.outputFeature;
+      if (entry.kind != "extrude" || !feature.active) continue;
+      final pocket = feature is PocketFeature;
+      if (!pocket && !(feature is BooleanFeature)) continue;
+      final target = pocket ? cast(feature, PocketFeature).target : cast(feature, BooleanFeature).first;
+      final before = target.currentShape() ?? throw new ParametricError("Missing supporting solid");
+      final after = feature.currentShape() ?? throw new ParametricError("Missing extrusion result");
+      final count = after.subshapeCount(CadKit.ShapeKind.Solid);
+      if (count == 0) throw new ParametricError("The operation would remove the entire solid");
+      if (!pocket && count > before.subshapeCount(CadKit.ShapeKind.Solid))
+        throw new ParametricError("The pad must join the supporting solid");
+      final change = after.volume() - before.volume();
+      if (!Math.isFinite(change) || (pocket ? change >= 0 : change <= 0))
+        throw new ParametricError("The profile must overlap the supporting solid");
     }
   }
 

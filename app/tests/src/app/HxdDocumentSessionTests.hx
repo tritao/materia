@@ -716,6 +716,51 @@ part "Mini Block" #c001 {
     part.cancelSketch();
   }
 
+  static function faceExtrusions(root:String):Void {
+    final fixture = root + "/cadkit/examples/face-sketch-lug.part.hxd";
+    final path = std.process.Environment.temporaryDirectory().join("extrude-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(fixture).unwrap();
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    for (operation in ["pad", "pocket"]) {
+      final session = new ProjectDocumentSession(null, false);
+      defer session.dispose();
+      session.open(fixture);
+      final part = session.scene.part ?? throw new Exception("Missing part");
+      final initial = volume(part);
+      final area = (operation == "pad" ? 1 : -1) * Math.PI * 9;
+      check(part.extrudeSketch(operation, "3").isErr(), "reject a freestanding sketch");
+      check(part.selectSketch("f1") && part.extrudeSketch(operation, "-1").isErr()
+        && part.extrudeSketch(operation, "0").isErr() && !session.document.canUndo, "reject nonpositive depth");
+      check(part.extrudeSketch(operation, "0.5 cm").unwrap(), "apply " + operation);
+      final after = part.current.source;
+      check(after.contains('output = "b4"') && after.contains('operation = "$operation"') && after.contains("amount = 5mm"),
+        "persist extrusion and explicit output");
+      near(volume(part), initial + area * 5, "signed volume");
+      check(part.extrudeSketch(operation, "2").isErr() && part.current.source == after, "protect downstream solid");
+      check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+        "undo and redo operation and output together");
+      check(part.edit("b4", "amount", Units.lengthMm(2), part.revision).unwrap(), "edit extrusion depth");
+      near(volume(part), initial + area * 2, "edited depth");
+      check(part.edit("d3", "length", Units.lengthMm(4), part.revision).unwrap(), "edit profile");
+      near(volume(part), initial + area * 32 / 9, "updated profile");
+      session.save(path);
+      session.open(path);
+      near(volume(session.scene.part ?? throw new Exception("Missing reopened part")), initial + area * 32 / 9, "reopen " + operation);
+      final side = after.replace("[0, 0, 1]", "[-1, 0, 0]").replace('  output = "b4"', "");
+      final vertical = cadkit.parametric.DocumentHxd.parse(side).unwrap();
+      defer vertical.close();
+      near(vertical.result().volume(), initial + area * 5, "side face " + operation);
+      final changed = vertical.editField("b4", "amount", Units.lengthMm(3)).unwrap();
+      defer changed.close();
+      near(changed.result().volume(), initial + area * 3, "incremental depth");
+      check(cadkit.parametric.DocumentHxd.parse(after.replace("point #d0 { x = 0mm", "point #d0 { x = 500mm")).isErr(),
+        "reject a disconnected pad or a pocket missing the solid");
+    }
+  }
+
   static function faceSketch(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1806,6 +1851,7 @@ part "Mini Block" #c001 {
     defineAndFillet(root);
     chamferMirrorOffset(root);
     pickProjectedEdge(root);
+    faceExtrusions(root);
     faceSketch(root);
     pickProjectedFace(root);
     projectedEdges(root);
