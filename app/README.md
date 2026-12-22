@@ -170,6 +170,15 @@ dimension to edit it, including a dimension on a newly drawn profile.
   curve attachments stay in effect. Hold **Shift** when starting a drag on
   fixed points to reposition them while keeping their fixed constraints.
   A guide pulls both endpoints, so a locked endpoint can act as a pivot.
+- **Trim** (**T**) removes the section you click between crossings. Without
+  a crossing it removes the whole curve. A circle needs at least two crossings
+  to leave an arc. Use sketch undo to restore a cut.
+- **Extend** (**E**) lengthens the end you click toward the next intersection.
+  Both tools attach new endpoints to the intersecting curves.
+- **Fillet** (**F**) rounds a corner shared by exactly two lines. The initial
+  cut runs a quarter of the shorter line. Double-click the radius to adjust it.
+  The original corner stays on both extended lines so its dimensions still
+  drive the profile.
 - **Remove contour** previews a whole closed contour or one guide in red. Review the
   counts and choose **Confirm removal** or press **Enter**. Shared points survive.
   Dependencies, ambiguous junctions and the last contour can block deletion.
@@ -221,6 +230,12 @@ The clipboard lasts for the current sketch draft. Use **Move** to position
 the copy before applying.
 
 ### Constraining a profile
+
+Choose **Fully define** in the **Solver** section to add constraints to the
+entire sketch in one undoable step. For example, paste a hole, move it into
+position and use **Fully define** to dimension its center. Check the remaining
+degrees of freedom before applying. The solver can stop with some freedom
+left, and existing redundant constraints can still appear in the report.
 
 Choose **Select** and Shift-click to select multiple points or curves. In the
 **Sketch** panel, choose **Parallel** for opposite edges or **Equal** for two

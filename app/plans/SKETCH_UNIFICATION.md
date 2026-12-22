@@ -63,8 +63,8 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 compares the opening and final snapshots. It maps temporary IDs together, stages
 structural changes, then resolves literal edits against the updated source.
 The owner checks regenerated points and radii before installing history.
-The HXD tool set currently covers Select, Line, Arc, Rectangle, Circle, Dimension, Guide, Move and
-Remove contour. Ordinary CAD selection and deletion remain available.
+The HXD tool set currently covers Select, Line, Arc, Rectangle, Circle, Dimension, Guide, Move,
+Trim, Extend, Fillet and Remove contour. Ordinary CAD selection and deletion remain available.
 
 ### 4. Open existing constraints and tools incrementally
 
@@ -98,7 +98,12 @@ symbols, degrees of freedom and undoable conflict repair in both draft modes.
   source fields and reject changes to formula-driven flags.
 - [x] Enable the draft-local CadKit clipboard. Paste remaps internal references
   and leaves fixed anchors behind. Verify the copied relationships after Apply.
-- [ ] Verify all constraints produced by automatic full definition before enabling it.
+- [x] Enable Fully define through the shared solver. Verify a pasted center
+  reaches zero degrees of freedom despite unrelated redundant constraints,
+  survives Apply and reopens with its dimensions.
+- [x] Persist Trim, Extend and Fillet through the same patch. Check endpoint
+  references, circle-to-arc conversion, comments, expression guards and
+  tangency on reopen. Check the regenerated solid volume to catch reversed arcs.
 - [ ] In Haxeon’s shared schema writer, shorten converted literals when the
   shorter text evaluates to exactly the same quantity. For example, a −60°
   edit can currently serialize as `-59.99999999999999deg`.

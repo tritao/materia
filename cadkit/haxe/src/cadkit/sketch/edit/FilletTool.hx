@@ -5,14 +5,16 @@ class FilletTool implements SketchTool {
   public var size:Float = 0;
   public var lastResult:Null<SketchActionResult> = null;
 
-  public function new(size:Float = 0) {
+  final keepCorner:Bool;
+  public function new(size:Float = 0, keepCorner:Bool = false) {
     this.size = size;
+    this.keepCorner = keepCorner;
   }
 
   public function name():String return "fillet";
 
   public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void
-    lastResult = SketchOperations.fillet(editor, event.x, event.y, event.pixel, size);
+    lastResult = SketchOperations.fillet(editor, event.x, event.y, event.pixel, size, keepCorner);
 
   public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void {}
   public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}

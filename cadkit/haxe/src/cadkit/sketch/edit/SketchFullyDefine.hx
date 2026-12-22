@@ -31,8 +31,6 @@ class SketchFullyDefine {
     } catch (_:SketchSolveError) {
       return SketchActionResult.failure("the sketch does not solve");
     }
-    if (current.diagnostic.status == "redundant")
-      return SketchActionResult.failure("remove the redundant constraints first");
     var steps = 0;
     var datumSet = hasFixed(work);
     while (current.diagnostic.degreesOfFreedom > 0 && steps++ < MAX_STEPS) {
@@ -104,8 +102,10 @@ class SketchFullyDefine {
     trial.addConstraint(constraint);
     try {
       var result = trial.solve(solved);
-      if (result.diagnostic.status == "redundant" || result.diagnostic.degreesOfFreedom >= dof)
-        return null;
+      // Existing dependencies elsewhere must not disqualify an independent
+      // addition. Every row of this candidate must remove one free direction.
+      final rows = constraint.kind == "fixed" || constraint.kind == "coincident" ? 2 : 1;
+      if (dof - result.diagnostic.degreesOfFreedom != rows) return null;
       return new Step(trial, result, constraint);
     } catch (_:SketchSolveError) {
       return null;

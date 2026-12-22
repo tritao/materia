@@ -675,6 +675,114 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function modifySketch(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    final path = std.process.Environment.temporaryDirectory().join("modify-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final lug = Files.readText(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    final extra = '
+    // Repère — these IDs and comments must survive
+    point #70 { x = -40mm y = 5mm }
+    point #71 { x = -30mm y = 5mm }
+    point #72 { x = -35mm y = -5mm }
+    point #73 { x = -35mm y = 10mm }
+    point #74 { x = -25mm y = -5mm }
+    point #75 { x = -25mm y = 10mm }
+    point #76 { x = -15mm y = 0mm }
+    point #77 { x = 15mm y = 0mm }
+    line #80 { start = "70" end = "71" construction = true }
+    line #81 { start = "72" end = "73" construction = true }
+    line #82 { start = "74" end = "75" construction = true }
+    line #83 { start = "76" end = "77" construction = true }
+    circle #84 { center = "14" radius = 12mm // keep inside
+      construction = true }';
+    final source = lug.replace('circle #25', extra + '\n    circle #25');
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing modify fixture");
+    check(part.beginSketch() && scene.sketchKey("t"), "trim shortcut");
+    sketchClick(part, -39, 5, 0.05);
+    check(scene.sketchKey("e"), "extend shortcut");
+    sketchClick(part, -30, 5, 0.05);
+    check(scene.sketchKey("t"), "trim circle");
+    sketchClick(part, 0, 12, 0.05);
+    check(scene.sketchUndo() && scene.sketchRedo() && part.current.source == source, "modify stays local");
+    publishSketch(part);
+    final edited = part.current.source;
+    check(edited.indexOf("arc #84") >= 0 && edited.indexOf("// keep inside") >= 0
+      && edited.indexOf("Repère —") >= 0 && edited.indexOf("point #70") < 0 && edited.indexOf("point #71") < 0,
+      "trim retains IDs and comments, drops obsolete points");
+    check(session.document.undo() && part.current.source == source && session.document.redo()
+      && part.current.source == edited, "one exact modify edit");
+    session.save();
+    session.open(path);
+    final reopened = session.scene.part ?? throw new Exception("Missing reopened sketch");
+    check(reopened.beginSketch(), "reopen trim and extend");
+    final sketch = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing sketch");
+    final pose = session.scene.sketchDraftSolution() ?? throw new Exception("Missing pose");
+    final edge = sketch.entities().find(e -> e.id == "80") ?? throw new Exception("Missing trimmed edge");
+    near(pose.x(edge.first), -35, "trim to crossing");
+    near(pose.x(edge.second ?? throw new Exception("Missing end")), -25, "extend to crossing");
+    check(sketch.entities().find(e -> e.id == "84" && e.kind == "arc" && e.construction) != null
+      && sketch.constraints().filter(c -> c.kind == "pointOn").length == 4, "reopen cut bindings");
+    reopened.cancelSketch();
+    final formula = source.replace("radius = 12mm", "radius = 6mm * 2");
+    Files.writeText(path, formula).unwrap();
+    session.open(path);
+    final guarded = session.scene.part ?? throw new Exception("Missing formula circle");
+    pickTool(guarded, "trim");
+    sketchClick(guarded, 0, 12, 0.05);
+    check(guarded.applySketch().isErr() && guarded.current.source == formula && guarded.editingSketch
+      && !session.document.canUndo, "do not replace a computed circle radius");
+    guarded.cancelSketch();
+  }
+
+  static function defineAndFillet(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    function volume(host:HxdPartProject):Float
+      return (host.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    final initial = volume(part);
+    final original = part.current.source;
+    drawProfile(part, "circle", -35, -5, -33, -5);
+    pickTool(part, "select");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing editor");
+    editor.selection.selectEntity("circle0");
+    check(scene.sketchKey("ctrl+c") && scene.sketchKey("ctrl+v"), "paste free hole");
+    check(editor.diagnostic()?.degreesOfFreedom == 2 && scene.sketchCommand("fully-define")
+      && editor.diagnostic()?.degreesOfFreedom == 0, "define free center despite unrelated redundancies");
+    check(scene.sketchUndo() && editor.diagnostic()?.degreesOfFreedom == 2 && scene.sketchRedo(),
+      "fully define is one draft edit");
+    check(!scene.sketchCommand("fully-define"), "fully defined is a no-op");
+    publishSketch(part);
+    check(part.beginSketch() && scene.sketchEditor()?.diagnostic()?.degreesOfFreedom == 0, "reopen fully defined");
+    check(scene.sketchKey("f"), "fillet shortcut");
+    sketchClick(part, -60, -20, 0.05);
+    publishSketch(part);
+    final expected = initial - (8 * Math.PI + 100 * (1 - Math.PI / 4)) * 12;
+    near(volume(part), expected, "fillet removes corner");
+    final edited = part.current.source;
+    check(edited.indexOf('distance "Reach" #41') >= 0 && edited.indexOf("point #11") >= 0,
+      "preserve dimensioned virtual corner");
+    check(session.document.undo() && session.document.undo() && part.current.source == original
+      && session.document.redo() && session.document.redo(), "history restores source");
+    final path = std.process.Environment.temporaryDirectory().join("fillet-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    session.save(path);
+    defer Files.delete(path).unwrap();
+    session.open(path);
+    final loaded = session.scene.part ?? throw new Exception("Missing fillet part");
+    check(loaded.beginSketch(), "reopen fillet");
+    final saved = session.scene.sketchDraftSnapshot() ?? throw new Exception("Missing fillet");
+    check(saved.constraints().filter(c -> c.kind == "tangent").length == 2, "both tangencies survive");
+    near(volume(loaded), expected, "reopened fillet");
+    loaded.cancelSketch();
+  }
+
   static function drivingDimensions(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1305,6 +1413,8 @@ part "Mini Block" #c001 {
     final root = repoRoot();
     sketchProfiles(root);
     sketchRelationships(root);
+    modifySketch(root);
+    defineAndFillet(root);
     dimensionsAndClipboard(root);
     drivingDimensions(root);
     geometricConstraints(root);

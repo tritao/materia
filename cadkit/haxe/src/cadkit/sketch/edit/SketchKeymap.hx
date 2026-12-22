@@ -66,7 +66,7 @@ class SketchKeymap {
       case "tool:trim": new TrimTool();
       case "tool:extend": new ExtendTool();
       case "tool:split": new SplitTool();
-      case "tool:fillet": new FilletTool();
+      case "tool:fillet": new FilletTool(0, dimensioned);
       case "tool:chamfer": new ChamferTool();
       case "tool:mirror": new MirrorTool();
       case "tool:offset": new OffsetTool();

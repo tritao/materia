@@ -2,6 +2,8 @@ package cadkit.parametric;
 
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
+import std.bytes.Bytes;
+import std.document.Document;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Value;
@@ -34,12 +36,38 @@ class HxdSketchPatch {
     }
   }
 
+  /** A trimmed circle keeps its ID, center, construction flag and comments.
+      Change radius to start and insert end before rebinding the new block kind. */
+  static function trimmedCircle(document:Document, id:String, start:String, end:String):Result<String, String> {
+    final block = document.byId(id);
+    if (block == null || block.kind != "circle") return Err('Missing circle #$id');
+    switch block.field("radius")?.expression {
+      case Decimal(_, _), Negative(Decimal(_, _)):
+      default: return Err('Edit the expression for #$id.radius before trimming');
+    }
+    final first = switch document.setField(block, "start", '"$start"', "radius") {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(document.source));
+    };
+    final circle = first.byId(id) ?? throw new ParametricError('Missing circle #$id');
+    final second = switch first.setField(circle, "end", '"$end"') {
+      case Ok(next): next;
+      case Err(problem): return Err(problem.describe(first.source));
+    };
+    // std.document has field edits but no block-kind edit. Its spans use UTF-8 bytes.
+    final bytes = Bytes.ofString(second.source);
+    final offset = circle.start;
+    if (bytes.getString(offset, 6) != "circle") return Err('Invalid circle span for #$id');
+    return Ok(bytes.getString(0, offset) + "arc" + bytes.getString(offset + 6, bytes.length - offset - 6));
+  }
+
   function write(part:DocumentHxd, sketchId:String, original:ConstrainedSketch):Result<String, String> {
     final parent = part.blockById(sketchId);
     if (parent == null || parent.kind != "constrained") return Err("Missing sketch");
     final target:std.document.Block = parent;
     final structure:Array<StructureEdit> = [];
     final changes:Array<{id:String, name:String, value:Value}> = [];
+    final arcs:Array<{id:String, start:String, end:String}> = [];
     final toggles:Array<{id:String, construction:Bool}> = [];
     final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
     final points = [for (p in original.points()) p.id => p];
@@ -73,8 +101,18 @@ class HxdSketchPatch {
       final old = edges.get(e.id);
       final id = assign(e.id, old != null);
       if (old != null) {
-        if (old.kind != e.kind || old.first != e.first || old.second != e.second || old.third != e.third
-            || old.radius != e.radius || old.clockwise != e.clockwise) return Err('Unsupported change to entity #$id');
+        if (old == e) continue;
+        if (old.kind == "circle" && e.kind == "arc" && old.first == e.first && !e.clockwise) {
+          arcs.push({id:id, start:ref(e.second), end:ref(e.third)});
+        } else {
+          if (old.kind != e.kind || old.radius != e.radius || old.clockwise != e.clockwise
+              || (e.kind != "line" && old.first != e.first)) return Err('Unsupported change to entity #$id');
+          final line = e.kind == "line";
+          if ((line ? old.first : old.second) != (line ? e.first : e.second))
+            changes.push({id:id, name:"start", value:Value.Text(ref(line ? e.first : e.second))});
+          if ((line ? old.second : old.third) != (line ? e.second : e.third))
+            changes.push({id:id, name:"end", value:Value.Text(ref(line ? e.second : e.third))});
+        }
         if (old.construction != e.construction) toggles.push({id:id, construction:e.construction});
         continue;
       }
@@ -134,12 +172,21 @@ class HxdSketchPatch {
     }
     for (child in target.children) {
       final id = child.id;
-      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id)))
+      if (id != null && !ids.exists(id) && (points.exists(id) || edges.exists(id) || constraints.exists(id))) {
+        for (field in child.fields) switch field.expression {
+          case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
+          default: return Err('Edit the expression for #$id.${field.name} before removing it');
+        }
         structure.push(Delete(child));
+      }
     }
     // Structural transactions invalidate field spans. Resolve the surviving IDs against the new binding.
     var staged = part.hxd;
     if (structure.length > 0) staged = try staged.restructure(structure);
+    for (arc in arcs) {
+      final next = try trimmedCircle(staged.document, arc.id, arc.start, arc.end);
+      staged = try staged.rebindSource(next, false);
+    }
     for (toggle in toggles) {
       final field = staged.blockById(toggle.id)?.field("construction");
       if (field == null) {
@@ -153,7 +200,7 @@ class HxdSketchPatch {
       final field = staged.blockById(item.id)?.field(item.name);
       if (field == null) return Err('Missing field #${item.id}.${item.name}');
       switch field.expression {
-        case Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
+        case Boolean(_), Text(_), Decimal(_, _), Negative(Decimal(_, _)):
           edits.push({field:field, value:item.value});
         default: return Err('Edit the expression for #${item.id}.${item.name}');
       }
