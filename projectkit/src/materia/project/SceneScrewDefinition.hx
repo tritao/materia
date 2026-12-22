@@ -20,6 +20,8 @@ import std.wire.WireFailure;
   @:id(8) var maximumRunDownAngle:Float;
   @:id(9) var minimumStroke:Float;
   @:id(10) var maximumStroke:Float;
+  /** Specification/reference identity. CAD-derived programs require it; directly authored programs may omit it. */
+  @:id(11) @:optional var targetTorqueSource:String;
 }
 
 /** Qualified simulation response, independent of the published torque table. */
@@ -85,6 +87,11 @@ import std.wire.WireFailure;
 class SceneScrewDefinition {
   public static function validateProgram(settings:TighteningSettings):Void {
     if (settings == null) throw "Tightening program needs qualified settings";
+    var source = settings.targetTorqueSource;
+    if (source != null) {
+      if (source.trim().length == 0 || source.length > 4096)
+        throw "Tightening torque source must identify its specification or simulation reference";
+    }
     for (value in [
       settings.runDownSpeed,
       settings.finalSpeed,
@@ -104,6 +111,7 @@ class SceneScrewDefinition {
   public static function copyProgram(settings:TighteningSettings):TighteningSettings {
     validateProgram(settings);
     return {
+      targetTorqueSource: settings.targetTorqueSource,
       runDownSpeed: settings.runDownSpeed,
       finalSpeed: settings.finalSpeed,
       targetTorque: settings.targetTorque,

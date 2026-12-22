@@ -40,6 +40,7 @@ class SceneScrewTests {
         runDownSpeed: 20,
         finalSpeed: 2,
         targetTorque: 10,
+        targetTorqueSource: "test:joint-specification",
         minimumAngle: 0.2,
         maximumAngle: 1,
         runDownTorqueLimit: 2,
@@ -145,7 +146,8 @@ class SceneScrewTests {
       "Named screw, clamped member and face survive decoding");
     check(SceneScrewDefinition.runDownMm(restored) == 10 && restored.approach == 0.04,
       "Run-down converts metre frames to mm without changing approach units");
-    check(restored.program.targetTorque == 10 && restored.simulation.stiffnessNmPerRad == 20,
+    check(restored.program.targetTorque == 10 && restored.program.targetTorqueSource == "test:joint-specification"
+      && restored.simulation.stiffnessNmPerRad == 20,
       "Qualified program and simulation response remain independent");
     bad(s -> s.screw = "missing", 'occurrence "missing"');
     bad(s -> s.threadFace = "", "topological face names");
@@ -158,6 +160,17 @@ class SceneScrewTests {
     bad(s -> s.seat.qx = 1, "unit rotation");
     bad(s -> s.hand = 0, "thread hand");
     bad(s -> s.leadMm = 0, "lead and approach");
+    var copied = SceneScrewDefinition.copyProgram(source.program);
+    check(copied.targetTorqueSource == "test:joint-specification",
+      "Program copies preserve target specification identity");
+    var omitted = job();
+    omitted.program.targetTorqueSource = null;
+    var restoredOmitted = SceneScrewDefinition.decode(std.wire.JsonWire.encode(omitted));
+    SceneScrewDefinition.validate(restoredOmitted, ["screw1", "work", "clamp", "nest"]);
+    check(restoredOmitted.program.targetTorqueSource == null,
+      "Directly authored programs may omit target specification identity");
+    bad(s -> s.program.targetTorqueSource = " ", "torque source");
+    bad(s -> s.program.targetTorqueSource = "", "torque source");
     bad(s -> s.program.minimumStroke = 18, "no room to follow");
     bad(s -> s.program.minimumAngle = 2, "inconsistent windows");
     bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
