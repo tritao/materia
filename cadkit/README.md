@@ -16,6 +16,33 @@ moves the straight edge from its initial −56 mm to −60 mm. Changing its `len
 leaves the authored coordinates intact. Nested constraint changes rebuild the projection,
 while ordinary feature parameters can still use incremental recomputation.
 
+### Projecting an edge into a sketch
+
+The [projected-edge lug](examples/projected-edge-lug.part.hxd) measures the drill center
+from the extruded outline. Inside a `constrained` block, select exactly one edge
+using the same filters as a fillet. Here the minimum along X + Z distinguishes
+the bottom left edge from the top left edge.
+
+```hxd
+projectEdge #e1 {
+  source = "b1"
+  edge_geometry = "line"
+  edge_parallel = [0, 1, 0]
+  edge_position = "min"
+  edge_axis = [1, 0, 1]
+}
+horizontalDistance "Inset" #51 { start = "e1.a" end = "50" length = 14mm }
+```
+
+The projected curve is construction geometry. Lines and arcs expose endpoints
+`.a` and `.b`. Arcs and circles expose a center `.c`, and circles have a rim
+point `.r`. CadKit generates and fixes these points. Only the selector and
+user-authored constraints belong in the file.
+
+Parts containing projections rebuild on parameter edits so that opening the
+saved file resolves the same selector. Missing or ambiguous matches, cyclic
+dependencies and unsupported projections fail the build.
+
 ## Build the first smoke test
 
 ```sh

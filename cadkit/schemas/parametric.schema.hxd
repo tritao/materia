@@ -71,7 +71,7 @@ schema "part" {
   block "constrained" {
     labels = 1
     children = [
-      "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
+      "projectEdge", "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
       "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn",
       "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
       "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
@@ -81,6 +81,15 @@ schema "part" {
     field "y" { type = "quantity:length" default = 0mm }
     field "z" { type = "quantity:length" default = 0mm }
     field "active" { type = "Bool" default = true }
+  }
+
+  block "projectEdge" {
+    labels = 0
+    field "source" { type = "String" }
+    field "edge_geometry" { type = "String" required = false }
+    field "edge_parallel" { type = "List<Float>" required = false }
+    field "edge_position" { type = "String" required = false }
+    field "edge_axis" { type = "List<Float>" required = false }
   }
 
   block "point" {

@@ -3,6 +3,8 @@ package cadkit.parametric;
 import cadkit.modeling.Plane;
 import cadkit.parametric.DocumentHxdSchema.HxdPartConstrained;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExternalGeometry;
+import cadkit.parametric.features.ExternalProjection;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
@@ -23,12 +25,25 @@ class HxdSketch {
     return header.id ?? throw new ParametricError('Missing persistent ID on sketch item ${header.kind}');
   }
 
-  public static function build(data:HxdPartConstrained, plane:Plane, units:String):ConstrainedSketchFeature {
+  public static function build(data:HxdPartConstrained, plane:Plane, units:String,
+      projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>):ConstrainedSketchFeature {
     final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
     // SketchProfile scales its local coordinates to mm. DocumentHxd already
     // normalizes all geometry (including the plane and extrusion) to model
     // coordinates, so the profile must have a scale of one here.
     final sketch = new ConstrainedSketch(plane, "mm");
+    final externals:Array<ExternalGeometry> = [];
+    for (p in projections) {
+      final key = p.key;
+      final source = p.source;
+      final shape = source.currentShape() ?? throw new ParametricError('Missing source shape for projectEdge #$key');
+      final edge = p.recipe.resolve(shape)[0];
+      defer edge.close();
+      final curve = ExternalProjection.edge(edge, plane, 1);
+      final external = new ExternalGeometry(key, "edge", curve.shape, source, "reference", 0, TopologyFingerprint.capture(edge));
+      ExternalProjection.build(external, curve, sketch);
+      externals.push(external);
+    }
     for (p in data.point)
       sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
     for (l in data.line)
@@ -79,6 +94,8 @@ class HxdSketch {
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
     for (p in data.pattern)
       sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    return new ConstrainedSketchFeature(sketch);
+    final feature = new ConstrainedSketchFeature(sketch);
+    if (externals.length > 0) feature.restoreExternals(externals);
+    return feature;
   }
 }

@@ -675,6 +675,41 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function projectedEdges(root:String):Void {
+    final path = root + "/cadkit/examples/projected-edge-lug.part.hxd";
+    final source = Files.readText(path).unwrap();
+    final doc = cadkit.parametric.DocumentHxd.parse(source).unwrap();
+    defer doc.close();
+    final thicker = doc.editField("b1", "amount", Units.lengthMm(16)).unwrap();
+    defer thicker.close();
+    check(!thicker.lastEditWasIncremental, "reselect projected edges on solid parameter changes");
+    check(HxdDocumentSession.openPart(source.replace("[0, 1, 0]", "[1, 1, 1]")).isErr(), "missing projected edge");
+    check(HxdDocumentSession.openPart(source.replace("[1, 0, 1]", "[1, 0, 0]")).isErr(), "ambiguous projected edge");
+    check(HxdDocumentSession.openPart(source.replace('source = "b1"', 'source = "b2"')).isErr(), "cyclic projection");
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing projected edge lug");
+    check(part.selectSketch("a2") && part.beginSketch(), "edit downstream sketch");
+    near(scene.sketchDraftSolution()?.x("50") ?? 0, -46, "original inset");
+    final editor = scene.sketchEditor() ?? throw new Exception("Missing sketch editor");
+    editor.selection.selectEntity("e1");
+    check(editor.toggleConstruction() && part.applySketch().isErr() && part.current.source == source,
+      "projected geometry is read-only");
+    part.cancelSketch();
+    check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "extend upstream solid");
+    check(part.selectSketch("a2") && scene.sketchBeginDimensionEdit("51"), "edit inset from projected endpoint");
+    near(scene.sketchDraftSolution()?.x("e1.a") ?? 0, -70, "projection follows upstream edge");
+    near(scene.sketchDraftSolution()?.x("50") ?? 0, -56, "preserve inset");
+    for (key in ["1", "6", "Enter"]) check(scene.sketchKey(key), "type inset");
+    check(part.applySketch().unwrap() && part.current.source == source.replace("60mm", "70mm").replace("14mm", "16mm"),
+      "only edit the authored dimensions");
+    check(part.selectSketch("a2") && part.beginSketch(), "reopen projected sketch");
+    near(scene.sketchDraftSolution()?.x("50") ?? 0, -54, "updated inset");
+    part.cancelSketch();
+  }
+
   static function patternsAndSplit(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -1632,6 +1667,7 @@ part "Mini Block" #c001 {
     modifySketch(root);
     defineAndFillet(root);
     chamferMirrorOffset(root);
+    projectedEdges(root);
     patternsAndSplit(root);
     dimensionsAndClipboard(root);
     drivingDimensions(root);

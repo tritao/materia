@@ -22,6 +22,7 @@ import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
+import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
@@ -66,6 +67,7 @@ private typedef CompileOutput = {
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
+  final hasProjections:Bool;
 }
 
 private typedef ProjectionResult = {
@@ -93,6 +95,7 @@ class DocumentHxd {
   final entriesByPath:Map<String, FeatureEntry>;
   final entriesByBlockId:Map<String, FeatureEntry>;
   final elementsByBodyId:Map<String, Element>;
+  final hasProjections:Bool;
 
   function new(hxd:HxdDocument<HxdPart>,
       compiled:CompileOutput,
@@ -103,6 +106,7 @@ class DocumentHxd {
       lastEditWasIncremental:Bool) {
     this.hxd = hxd;
     this.document = compiled.document;
+    this.hasProjections = compiled.hasProjections;
     this.mmPerUnit = compiled.mmPerUnit;
     this.entriesByPath = compiled.entriesByPath;
     this.entriesByBlockId = compiled.entriesByBlockId;
@@ -271,6 +275,7 @@ class DocumentHxd {
       transaction.commit();
       return Ok(new DocumentHxd(nextHxd, {
         document: document,
+        hasProjections: hasProjections,
         mmPerUnit: mmPerUnit,
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,
@@ -290,7 +295,9 @@ class DocumentHxd {
   function projectIncremental(evaluator:Evaluator):ProjectionResult {
     final evaluated = evaluator.evaluatedKeys();
     final dirtyFieldsByPath = new Map<String, Map<String, Bool>>();
-    var canApplyInPlace = true;
+    // A changed solid can make a selector ambiguous. Resolve against the new
+    // shape just as opening the edited file would, before publishing it.
+    var canApplyInPlace = !hasProjections;
     for (key in evaluated) {
       final dot = key.lastIndexOf(".");
       if (dot <= 0) {
@@ -672,6 +679,7 @@ class DocumentHxd {
     final featureLookup = new Map<String, Feature>();
     final elementsByBodyId = new Map<String, Element>();
     var lastSolidFeature:Null<Feature> = null;
+    final projectedSketches:Array<ConstrainedSketchFeature> = [];
 
     // Collect every authored feature block with its enclosing body label so we can resolve
     // feature dependencies topologically (e.g. after StructureTransaction.Move appends a block).
@@ -756,7 +764,16 @@ class DocumentHxd {
             if (data == null) throw new ParametricError('Missing bound constrained sketch at $path');
             final plane = resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit,
               data.z.value / mmPerUnit);
-            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit));
+            final projections = [for (p in data.projectEdge) {
+              final key = p.header.id ?? throw new ParametricError("Missing persistent ID on projectEdge");
+              final source = compileByRef(p.source, 'projectEdge #$key');
+              final recipe = buildEdgeSelection(p.edge_geometry, p.edge_parallel, p.edge_position,
+                p.edge_axis, 1, 'projectEdge #$key') ?? throw new ParametricError('Missing selector for projectEdge #$key');
+              {key:key, source:source, recipe:recipe};
+            }];
+            if (projections.length > 0) cadDoc.recompute();
+            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections));
+            if (projections.length > 0) projectedSketches.push(feat);
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
             };
@@ -976,8 +993,12 @@ class DocumentHxd {
       }
 
       cadDoc.recompute();
+      for (sketch in projectedSketches)
+        for (edge in sketch.externals())
+          if (edge.state == "dangling") throw new ParametricError('projectEdge #${edge.id}: ${edge.message}');
       return Ok({
         document: cadDoc,
+        hasProjections: projectedSketches.length > 0,
         mmPerUnit: mmPerUnit,
         entriesByPath: entriesByPath,
         entriesByBlockId: entriesByBlockId,

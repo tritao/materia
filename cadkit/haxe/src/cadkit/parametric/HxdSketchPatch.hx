@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import std.bytes.Bytes;
@@ -73,6 +74,28 @@ class HxdSketchPatch {
     final points = [for (p in original.points()) p.id => p];
     final edges = [for (e in original.entities()) e.id => e];
     final constraints = [for (c in original.constraints()) c.id => c];
+    // Projected items have no writable blocks. A drag can recreate every
+    // point, so compare coordinates even when point identities change.
+    final feature = part.featureByBlockId(sketchId);
+    if (feature is ConstrainedSketchFeature) {
+      final externals = cast(feature, ConstrainedSketchFeature).externals();
+      if (externals.length > 0) {
+        final nextPoints = [for (p in candidate.viewPoints()) p.id => p];
+        final nextEdges = [for (e in candidate.viewEntities()) e.id => e];
+        final nextConstraints = [for (c in candidate.viewConstraints()) c.id => c];
+        for (external in externals) {
+          final reason = 'Edit the source of projected edge #${external.id} instead';
+          if (nextEdges.get(external.id) != edges.get(external.id)) return Err(reason);
+          for (key in external.pointIds()) {
+            final before = points.get(key);
+            final after = nextPoints.get(key);
+            if (before == null || after == null || before.x != after.x || before.y != after.y) return Err(reason);
+          }
+          for (key in external.constraintIds())
+            if (nextConstraints.get(key) != constraints.get(key)) return Err(reason);
+        }
+      }
+    }
     var serial = 0;
     function assign(key:String, existing:Bool):String {
       var id = key;

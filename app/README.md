@@ -288,6 +288,17 @@ geometry with new IDs, offset by five sketch units along each axis per paste.
 The clipboard lasts for the current sketch draft. Use **Move** to position
 the copy before applying.
 
+### Following an edge from an earlier feature
+
+Open the [projected-edge lug](../cadkit/examples/projected-edge-lug.part.hxd).
+Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
+the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
+sketch** to see the construction line. Edit **Inset** to change the offset.
+
+The HXD file chooses the edge with a `projectEdge` block. Edit that block in
+source to change the selection. The sketch can constrain other geometry to the
+projection. Applying a change to the projection itself is blocked.
+
 ### Constraining a profile
 
 Choose **Fully define** in the **Solver** section to add constraints to the
