@@ -20833,6 +20833,23 @@
      ]
     },
     {
+     "name": "GantryBox",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
+     "fields": [
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ]
+    },
+    {
      "name": "GantryCableChain",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/gantry/GantryCableChain.hx",
@@ -20931,6 +20948,38 @@
        "name": "HelicalRack",
        "kind": "case",
        "signature": "(normalModule:Float, pinionTeeth:Int, width:Float, helixAngle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "GantryDrives",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantryDrives.hx",
+     "doc": "Drive sizing, motor driver selection, screw/belt/rack drive builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "driverPart",
+       "kind": "method",
+       "signature": "(gantry:Gantry, part:MachineComponent):MotorDriver",
+       "static": true
+      },
+      {
+       "name": "axisPower",
+       "kind": "method",
+       "signature": "(gantry:Gantry):{peak:Float, regeneration:Float}",
+       "static": true
+      },
+      {
+       "name": "addDriver",
+       "kind": "method",
+       "signature": "(gantry:Gantry, motorId:String):String",
+       "static": true
+      },
+      {
+       "name": "buildDrive",
+       "kind": "method",
+       "signature": "(gantry:Gantry, axis:AxisSpec, drive:GantryDrive, suffix:String, fixed:String, moving:String, origin:Array<Float>, direction:Array<Float>):Void",
+       "static": true
       }
      ]
     },
@@ -21044,6 +21093,26 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "GantryLayout",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantryLayout.hx",
+     "doc": "Frame, rails, beam, carriages, head/flange, power supply, and cable-chain builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "buildStructure",
+       "kind": "method",
+       "signature": "(gantry:Gantry, headDepth:Float, headRadius:Float):Void",
+       "static": true
+      },
+      {
+       "name": "buildCableChains",
+       "kind": "method",
+       "signature": "(gantry:Gantry):Void",
+       "static": true
       }
      ]
     },
@@ -21771,6 +21840,44 @@
      ]
     },
     {
+     "name": "GantrySupports",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
+     "doc": "Component envelope bounds and motor/clamp support bracket builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "mountMotor",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, face:AssemblyFrame, ?clearanceDiameter:Float):MachineComponent",
+       "static": true
+      },
+      {
+       "name": "mountBounds",
+       "kind": "method",
+       "signature": "(member:MachineComponent, pose:AssemblyFrame):GantryBox",
+       "static": true
+      },
+      {
+       "name": "supportMotor",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, plate:GantryPlate, face:AssemblyFrame, motor:MachineComponent, ?clearanceDiameter:Float):String",
+       "static": true
+      },
+      {
+       "name": "supportClamp",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, direction:Array<Float>, transverse:Array<Float>, normal:Array<Float>, beltWidth:Float):String",
+       "static": true
+      },
+      {
+       "name": "supportBox",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, radiusX:Float, radiusY:Float, height:Float, z:Float):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "GantrySwitchTrigger",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
@@ -21800,6 +21907,20 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "GantrySwitches",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySwitches.hx",
+     "doc": "Home/limit switch triggers, bored switch brackets, and carried envelope bounds for `Gantry`.",
+     "fields": [
+      {
+       "name": "buildSwitches",
+       "kind": "method",
+       "signature": "(gantry:Gantry, axis:AxisSpec, suffix:String, fixed:String, moving:String, outboardAxis:Int, sign:Int, direction:Array<Float>):Void",
+       "static": true
       }
      ]
     },

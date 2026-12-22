@@ -7212,6 +7212,346 @@
      ]
     },
     {
+     "name": "DocumentDefinitions",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentDefinitions.hx",
+     "doc": "Definition, subgraph, instance, cache-key, default, and override helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, recipe:String, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>):Definition",
+       "static": true
+      },
+      {
+       "name": "createSubgraphDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, graph:Document, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>, inputBindings:Map<String, String>, outputFeatures:Map<String, Int>):Definition",
+       "static": true
+      },
+      {
+       "name": "installDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, id:DefinitionId, name:String, recipe:String, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>, ?subgraph:DefinitionSubgraph):Definition",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "createInstance",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, definition:Definition):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "installInstance",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "duplicateInstance",
+       "kind": "method",
+       "signature": "(doc:Document, source:InstanceElement, ?name:String):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "makeInstanceUnique",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, ?definitionName:String):Definition",
+       "static": true
+      },
+      {
+       "name": "restoreInstanceDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, definitionId:DefinitionId):Void",
+       "static": true
+      },
+      {
+       "name": "instanceKey",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, output:String):String",
+       "static": true
+      },
+      {
+       "name": "resolveInstanceShape",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement):Shape",
+       "static": true
+      },
+      {
+       "name": "definitionOutput",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, output:String):Shape",
+       "static": true
+      },
+      {
+       "name": "refreshDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionDefault",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, name:String, value:Float, ?unit:String, userEdited:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionDefaultTyped",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, name:String, value:Dynamic, userEdited:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Float, ?unit:String):Void",
+       "static": true
+      },
+      {
+       "name": "setInstanceOverrideTyped",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "static": true
+      },
+      {
+       "name": "removeInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentElements",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentElements.hx",
+     "doc": "Element, datum, placement hierarchy, property, and reference validation helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createElement",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, output:Feature):Element",
+       "static": true
+      },
+      {
+       "name": "createObject",
+       "kind": "method",
+       "signature": "(doc:Document, name:String):Element",
+       "static": true
+      },
+      {
+       "name": "installObject",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId):Element",
+       "static": true
+      },
+      {
+       "name": "installElement",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, output:Feature, id:ElementId):Element",
+       "static": true
+      },
+      {
+       "name": "createLevel",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement",
+       "static": true
+      },
+      {
+       "name": "createReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, plane:Plane):ReferencePlaneElement",
+       "static": true
+      },
+      {
+       "name": "installLevel",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement",
+       "static": true
+      },
+      {
+       "name": "installReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, plane:Plane):ReferencePlaneElement",
+       "static": true
+      },
+      {
+       "name": "installRecord",
+       "kind": "method",
+       "signature": "(doc:Document, result:Element):Void",
+       "static": true
+      },
+      {
+       "name": "setLevelElevation",
+       "kind": "method",
+       "signature": "(doc:Document, level:LevelElement, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, datum:ReferencePlaneElement, value:Plane):Void",
+       "static": true
+      },
+      {
+       "name": "worldPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Placement",
+       "static": true
+      },
+      {
+       "name": "setElementPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, value:Placement):Void",
+       "static": true
+      },
+      {
+       "name": "reparentElement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, parent:Null<ElementReference>, preserveWorld:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, value:Placement, parent:Null<ElementReference>):Void",
+       "static": true
+      },
+      {
+       "name": "duplicateElement",
+       "kind": "method",
+       "signature": "(doc:Document, source:Element, ?name:String):Element",
+       "static": true
+      },
+      {
+       "name": "removeElement",
+       "kind": "method",
+       "signature": "(doc:Document, id:ElementId):Void",
+       "static": true
+      },
+      {
+       "name": "renameElement",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "setElementOutput",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, output:Feature):Void",
+       "static": true
+      },
+      {
+       "name": "resolveElement",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference, ?expectedKind:String):Element",
+       "static": true
+      },
+      {
+       "name": "levelElevation",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference):Float",
+       "static": true
+      },
+      {
+       "name": "restoreElementInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Void",
+       "static": true
+      },
+      {
+       "name": "setElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String, value:Null<TypedProperty>):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, name:String, value:Null<TypedProperty>):Void",
+       "static": true
+      },
+      {
+       "name": "validateProperty",
+       "kind": "method",
+       "signature": "(property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "validateOwnedDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "validatePropertyReferences",
+       "kind": "method",
+       "signature": "(doc:Document, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "validatePersistentReferences",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "validateOwnedElement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "DocumentHxd",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
@@ -7407,6 +7747,192 @@
        "name": "toString",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "DocumentParameters",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentParameters.hx",
+     "doc": "Named parameter definitions, expression evaluation, synchronization, and binding helpers for `Document`.",
+     "fields": [
+      {
+       "name": "defineTypedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, value:Float, kind:String, unit:String):NamedParameter",
+       "static": true
+      },
+      {
+       "name": "defineExpression",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, kind:String, unit:String, source:String):NamedParameter",
+       "static": true
+      },
+      {
+       "name": "installParameterExpression",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, source:String, record:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setNamedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:Parameter, next:Float):Bool",
+       "static": true
+      },
+      {
+       "name": "setStandaloneNamedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:NamedParameter, next:Float):Void",
+       "static": true
+      },
+      {
+       "name": "expressionValue",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:NamedParameter):Float",
+       "static": true
+      },
+      {
+       "name": "synchronizeExpressions",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentRecompute",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentRecompute.hx",
+     "doc": "Recompute execution, staging/commit/rollback, hooks, dependency graph, and feature naming helpers for `Document`.",
+     "fields": [
+      {
+       "name": "featureByTag",
+       "kind": "method",
+       "signature": "(doc:Document, tag:String):Null<Feature>",
+       "static": true
+      },
+      {
+       "name": "nameFeature",
+       "kind": "method",
+       "signature": "(doc:Document, feature:Feature, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "brokenReferences",
+       "kind": "method",
+       "signature": "(doc:Document):Array<TopologyReference>",
+       "static": true
+      },
+      {
+       "name": "removeHook",
+       "kind": "method",
+       "signature": "(hooks:Array<{callback:() -> Void, id:Int}>, hookId:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "runBeforeRecomputeHooks",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "recomputeCore",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "discardCancelledFeatures",
+       "kind": "method",
+       "signature": "(doc:Document, start:Int):Void",
+       "static": true
+      },
+      {
+       "name": "invalidateFrom",
+       "kind": "method",
+       "signature": "(doc:Document, source:DependencyNode):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentRelationships",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentRelationships.hx",
+     "doc": "Relationship CRUD, endpoint updates, and relationship property helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, typeName:String, source:ElementReference, target:ElementReference):Relationship",
+       "static": true
+      },
+      {
+       "name": "installRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, id:RelationshipId, typeName:String, source:ElementReference, target:ElementReference):Relationship",
+       "static": true
+      },
+      {
+       "name": "relationshipsForElement",
+       "kind": "method",
+       "signature": "(doc:Document, id:ElementId):Array<Relationship>",
+       "static": true
+      },
+      {
+       "name": "removeRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, id:RelationshipId):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship):Void",
+       "static": true
+      },
+      {
+       "name": "setRelationshipEndpoints",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, source:ElementReference, target:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipEndpoints",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, source:ElementReference, target:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "validateRelationshipEndpoint",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "setRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, name:String, value:Null<TypedProperty>):Void",
+       "static": true
       }
      ]
     },

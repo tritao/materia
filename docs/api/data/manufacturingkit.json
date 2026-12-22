@@ -8498,6 +8498,20 @@
      ]
     },
     {
+     "name": "CastingMoldAssembly",
+     "kind": "class",
+     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldAssembly.hx",
+     "doc": "Multi-core bridge, EPS access, and rigid-former allocation builder for `CastingMoldPlanner`.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(d:ToolingDocument, o:CastingMoldOptions, geometryChecks:Array<ToolingValidation>):CastingMoldPlan",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CastingMoldAssessment",
      "kind": "typedef",
      "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlanner.hx",
@@ -8569,6 +8583,38 @@
        "name": "support",
        "kind": "var",
        "signature": ":CoreSupport"
+      }
+     ]
+    },
+    {
+     "name": "CastingMoldFormers",
+     "kind": "class",
+     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldFormers.hx",
+     "doc": "Datum fixture placement, board-contact splitting, envelope filler formers, and final readiness assembly.",
+     "fields": [
+      {
+       "name": "addFixture",
+       "kind": "method",
+       "signature": "(result:CastingMoldPlan, d:ToolingDocument, e:Box3, b:Box3, bodies:Map<String, Box3>, ordered:Array<CastingFeature>, strategies:Array<ResolvedFeatureStrategy>, postObstacles:Null<Array<Box3>>, i:CastingToolingInsert):Void",
+       "static": true
+      },
+      {
+       "name": "splitBoardContacts",
+       "kind": "method",
+       "signature": "(plan:CastingMoldPlan):Void",
+       "static": true
+      },
+      {
+       "name": "addEnvelopeFormers",
+       "kind": "method",
+       "signature": "(plan:CastingMoldPlan, outside:CastingRegion):Void",
+       "static": true
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(result:CastingMoldPlan, strategies:Array<ResolvedFeatureStrategy>):CastingMoldPlan",
+       "static": true
       }
      ]
     },
@@ -8878,8 +8924,7 @@
        "name": "box",
        "kind": "method",
        "signature": "(width:Float, depth:Float, height:Float, pose:AssemblyFrame):Box3",
-       "static": true,
-       "doc": "Single-pocket construction: the individual bridge or routed bed socket."
+       "static": true
       },
       {
        "name": "volume",
@@ -8897,6 +8942,162 @@
        "name": "planSinglePocket",
        "kind": "method",
        "signature": "(input:ToolingDocument):CastingMoldPlan",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CastingMoldSinglePocket",
+     "kind": "class",
+     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSinglePocket.hx",
+     "doc": "Single-pocket bridge/bed-socket mold template planner.",
+     "fields": [
+      {
+       "name": "planSinglePocket",
+       "kind": "method",
+       "signature": "(input:ToolingDocument):CastingMoldPlan",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CastingMoldSupport",
+     "kind": "class",
+     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSupport.hx",
+     "doc": "Box/region geometry helpers, source queries, plan seeding, ownership ordering, and change-request helpers.",
+     "fields": [
+      {
+       "name": "sourceSupport",
+       "kind": "method",
+       "signature": "(input:CastingToolingInput):Array<ToolingValidation>",
+       "static": true
+      },
+      {
+       "name": "envelope",
+       "kind": "method",
+       "signature": "(d:ToolingDocument):Box3",
+       "static": true
+      },
+      {
+       "name": "shellBounds",
+       "kind": "method",
+       "signature": "(document:ToolingDocument):Box3",
+       "static": true
+      },
+      {
+       "name": "insertStockBounds",
+       "kind": "method",
+       "signature": "(document:ToolingDocument, id:String):Box3",
+       "static": true
+      },
+      {
+       "name": "insertBox",
+       "kind": "method",
+       "signature": "(document:ToolingDocument, id:String):Box3",
+       "static": true
+      },
+      {
+       "name": "featureBox",
+       "kind": "method",
+       "signature": "(d:ToolingDocument, f:CastingFeature):Box3",
+       "static": true
+      },
+      {
+       "name": "box",
+       "kind": "method",
+       "signature": "(width:Float, depth:Float, height:Float, pose:AssemblyFrame):Box3",
+       "static": true
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "(b:Box3):Float",
+       "static": true
+      },
+      {
+       "name": "clipped",
+       "kind": "method",
+       "signature": "(a:Box3, b:Box3):Box3",
+       "static": true
+      },
+      {
+       "name": "resinAtFill",
+       "kind": "method",
+       "signature": "(document:ToolingDocument):Array<Box3>",
+       "static": true
+      },
+      {
+       "name": "canPlanRegions",
+       "kind": "method",
+       "signature": "(d:ToolingDocument):Bool",
+       "static": true
+      },
+      {
+       "name": "requiresRegions",
+       "kind": "method",
+       "signature": "(d:ToolingDocument):Bool",
+       "static": true
+      },
+      {
+       "name": "reservedDifference",
+       "kind": "method",
+       "signature": "(source:CastingRegion, cuts:Array<CastingRegion>):CastingRegion",
+       "static": true
+      },
+      {
+       "name": "bedPostObstacles",
+       "kind": "method",
+       "signature": "(d:ToolingDocument):Null<Array<Box3>>",
+       "static": true
+      },
+      {
+       "name": "formerRegion",
+       "kind": "method",
+       "signature": "(former:MoldFormer):CastingRegion",
+       "static": true
+      },
+      {
+       "name": "seed",
+       "kind": "method",
+       "signature": "(d:ToolingDocument, o:CastingMoldOptions, e:Box3, b:Box3, geometryChecks:Array<ToolingValidation>, walls:RaisedWalls = RaisedWalls.EastWest):CastingMoldPlan",
+       "static": true
+      },
+      {
+       "name": "ownershipOrder",
+       "kind": "method",
+       "signature": "(features:Array<CastingFeature>, strategies:Array<ResolvedFeatureStrategy>):Array<CastingFeature>",
+       "static": true
+      },
+      {
+       "name": "coreUnits",
+       "kind": "method",
+       "signature": "(input:CastingToolingInput, cores:Array<CastingMoldCore>, ?allocations:Array<FeatureTooling>):Array<CastingCoreUnit>",
+       "static": true
+      },
+      {
+       "name": "request",
+       "kind": "method",
+       "signature": "(p:CastingMoldPlan, id:String, kind:DesignChangeKind, ids:Array<String>, message:String, rule:String, unsupported:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "requestDecision",
+       "kind": "method",
+       "signature": "(p:CastingMoldPlan, id:String, kind:DesignChangeKind, check:ToolingValidation):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CastingMoldValidation",
+     "kind": "class",
+     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldValidation.hx",
+     "doc": "Full multi-core and single-pocket validation for `CastingMoldPlan`.",
+     "fields": [
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(p:CastingMoldPlan):Void",
        "static": true
       }
      ]
