@@ -2,6 +2,7 @@ package machinekit.assembly;
 
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.CompiledAssembly;
 import cadkit.modeling.Vector;
 import cadkit.InertiaTensor;
 import machinekit.assembly.JointFasteners.FastenerDerivation;
@@ -1499,10 +1500,7 @@ typedef MachineAssemblyMassProperties = {
   /** Solve every member pose from one AssemblyState, or read them from a supplied state. */
   public function solvedPoses(?state:AssemblyState):Map<String, AssemblyFrame> {
     var flat = derived();
-    if (state == null) {
-      state = new AssemblyState(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(flat.definition)));
-      state.checkClosures();
-    }
+    if (state == null) return CompiledAssembly.solveDefaultPoses(flat.definition);
     var result:Map<String, AssemblyFrame> = [];
     for (member in flat.members) result.set(member.id, state.worldPose(member.id));
     return result;

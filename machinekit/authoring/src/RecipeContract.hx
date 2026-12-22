@@ -1,0 +1,202 @@
+package machinekit.authoring;
+
+import componentkit.ComponentContract;
+import componentkit.ComponentContract.ParameterHints;
+import componentkit.TypeFamily;
+import machinekit.assembly.AssemblyValidation;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentParameterType;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue;
+import std.expression.Value;
+import std.json.Json;
+import std.schema.Schema;
+
+struct RecipeFamily {
+  public final recipe:ComponentType;
+  public final contract:ComponentContract;
+}
+
+/** One schema and evaluator for the host's allowlist. Each recipe owns
+    a distinct pair of type and occurrence rules and its own parameter hints. */
+class RecipeContract {
+  static final validAlias = std.regex.Regex.compile("[a-zA-Z_][a-zA-Z0-9_]*").unwrap();
+  public final schema:Schema;
+  public final mixed:Bool;
+  public final validation:AssemblyValidation;
+  final families:Map<String,RecipeFamily> = [];
+
+  function new(schema:Schema,mixed:Bool,validation:Null<AssemblyValidation>) {
+    this.validation = validation ?? new AssemblyValidation();
+    this.schema = schema;
+    this.mixed = mixed;
+  }
+
+  /** Single-recipe accessors for existing callers. A mixed document must
+      select its recipe by block kind or persistent member ID. */
+  public var recipe(get,never):ComponentType;
+  public var contract(get,never):ComponentContract;
+  function get_recipe():ComponentType return single().recipe;
+  function get_contract():ComponentContract return single().contract;
+
+  function single():RecipeFamily {
+    if (mixed) throw new Exception("Select a recipe family for an assembly");
+    return families.get("component") ?? throw new Exception("Missing component contract");
+  }
+
+  public function family(kind:String):Null<RecipeFamily> return families.get(kind);
+
+  public function isMember(kind:String):Bool {
+    final entry = family(kind);
+    return entry != null && entry.contract.family.instance == kind;
+  }
+
+  static function unit(dimension:String):Null<String> return switch dimension {
+    case "length": "mm";
+    case "angle": "deg";
+    default: null;
+  };
+
+  static function scalar(type:ComponentParameterType):ComponentParameterType return switch type {
+    case Optional(inner): inner;
+    default: type;
+  };
+
+  static function fieldType(p:ComponentParameter):Result<String,String> {
+    final name = switch scalar(p.type) {
+      case Length if (p.unit == "mm"): "quantity:length";
+      case Angle if (p.unit == "deg"): "quantity:angle";
+      case Scalar: "Float";
+      case Count: "Int";
+      case Bool: "Bool";
+      case Text, Choice(_), CatalogDesignation(_): "String";
+      default: return Err('Unsupported parameter type or unit for ${p.name}');
+    };
+    return Ok(p.type.match(Optional(_)) ? 'Null<$name>' : name);
+  }
+
+  static function hints(p:ComponentParameter):ParameterHints {
+    final type = scalar(p.type);
+    final choices = switch type {
+      case Choice(options): options.copy();
+      case CatalogDesignation(index): index.designations().copy();
+      default: [];
+    };
+    return new ParameterHints(choices,p.minimum,p.maximum,type.match(CatalogDesignation(_)));
+  }
+
+  static function fallback(p:ComponentParameter):Value return switch p.defaultValue {
+    case Unset: Nil;
+    case Token(text): Text(text);
+    case Integer(n): Number(n,"");
+    case Boolean(b): Boolean(b);
+    case Number(n): Number(n,switch scalar(p.type) {
+      case Length: "length";
+      case Angle: "angle";
+      default: "";
+    });
+  };
+
+  /** Decode only after schema validation. MachineKit still checks ranges,
+      catalog membership and cross-field engineering restrictions. */
+  internal static function decode(p:ComponentParameter,value:Value):Result<ComponentValue,String> {
+    return switch value {
+      case Nil: Ok(Unset);
+      case Boolean(b): Ok(Boolean(b));
+      case Text(text): Ok(Token(text));
+      case Number(n,_) if (scalar(p.type).match(Count)): Ok(Integer(n.toInt()));
+      case Number(n,_): Ok(Number(n));
+      default: Err('Expected scalar for ${p.name}');
+    };
+  }
+
+  public static function compile(recipe:ComponentType,?validation:AssemblyValidation):Result<RecipeContract,String>
+    return build(["component" => recipe],false,validation);
+
+  /** Aliases are host-defined HXD identifiers. A document must pin each used
+      alias to its generator ID and version before any recipe runs. */
+  public static function compileAssembly(recipes:Map<String,ComponentType>,?validation:AssemblyValidation):Result<RecipeContract,String>
+    return build(recipes,true,validation);
+
+  static function declarations(recipe:ComponentType,family:TypeFamily):Result<String,String> {
+    final fields:Array<String> = [];
+    for (p in recipe.parameters()) {
+      if (p.name == family.field) return Err('Reserved component field ${p.name}');
+      final name = Json.print(Text(p.name));
+      final type = try fieldType(p);
+      final defaultField = if (p.defaultValue.match(Unset) && !p.type.match(Optional(_))) ""
+        else " default = " + (try TypeFamily.encode(fallback(p),unit));
+      fields.push('field $name { type = "$type"$defaultField }');
+    }
+    final body = fields.join("\n");
+    return Ok('block "${family.definition}" { labels = 1 $body }
+      block "${family.instance}" { labels = 1 field "type" { type = "String" } $body }');
+  }
+
+  static function build(recipes:Map<String,ComponentType>,mixed:Bool,validation:Null<AssemblyValidation>):Result<RecipeContract,String> {
+    final names = [for (name in recipes.keys()) name];
+    if (names.length == 0) return Err("Missing recipes");
+    names.sort((a,b) -> std.Comparison.compare(a,b));
+    final root = mixed ? "assembly" : "components";
+    final children = ["placement","fixedMate"];
+    final rules:Array<String> = [];
+    if (mixed) {
+      children.push("recipe");
+      rules.push('block "recipe" { labels = 2 field "version" { type = "Int" } }');
+    }
+    final specs = new Map<String,TypeFamily>();
+    for (name in names) {
+      if (!validAlias.matchesWhole(name)) return Err("Invalid recipe alias " + name);
+      final family = new TypeFamily(name + "Type",name);
+      for (kind in [family.instance,family.definition]) {
+        if (kind == root || children.contains(kind)) return Err("Conflicting recipe alias " + name);
+        children.push(kind);
+      }
+      final recipe = recipes.get(name) ?? throw new Exception("Missing recipe");
+      if (mixed && machinekit.document.MachineKitRecipes.typeOrNull(recipe.id) != recipe)
+        return Err("Unregistered assembly recipe " + recipe.id);
+      specs.set(name,family);
+      rules.push(try declarations(recipe,family));
+    }
+    final allowed = [for (kind in children) Json.print(Text(kind))].join(",");
+    final schema = try Schema.parse('schema "$root" {
+      block "$root" {
+        labels = 1
+        children = [$allowed]
+        field "version" { type = "Int" }
+      }
+      block "placement" {
+        labels = 0
+        field "member" { type = "String" }
+        field "x" { type = "quantity:length" default = 0mm }
+        field "y" { type = "quantity:length" default = 0mm }
+        field "z" { type = "quantity:length" default = 0mm }
+        field "yaw" { type = "quantity:angle" default = 0deg }
+      }
+      block "fixedMate" {
+        labels = 0
+        field "parent" { type = "String" }
+        field "parentConnector" { type = "String" }
+        field "child" { type = "String" }
+        field "childConnector" { type = "String" }
+      }
+      ${rules.join("\n")}
+    }');
+    final contextual = schema.withDefaults((block,key) -> {
+      final family = specs.get(block.kind);
+      return family == null ? null : family.inherited(schema,block,key,(kind,id) -> [kind,"id_" + id]);
+    });
+    final result = new RecipeContract(contextual,mixed,validation);
+    for (name in names) {
+      final family = specs.get(name) ?? throw new Exception("Missing family");
+      _ = try family.check(schema);
+      final recipe = recipes.get(name) ?? throw new Exception("Missing recipe");
+      final metadata = [for (p in recipe.parameters()) p.name => hints(p)];
+      final entry = new RecipeFamily(recipe,new ComponentContract(family,contextual,unit,
+        key -> metadata.get(key) ?? new ParameterHints()));
+      result.families.set(family.instance,entry);
+      result.families.set(family.definition,entry);
+    }
+    return Ok(result);
+  }
+}

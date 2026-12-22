@@ -1,0 +1,12 @@
+version = 1
+nullSafety = "warn"
+entry = "AuthoringScale"
+sourceRoots = ["src"]
+target = "host"
+
+[package]
+name = "machinekit-authoring-scale"
+
+[dependencies]
+"machinekit" = { path = "../.." }
+"machinekit.authoring" = { path = "../../authoring" }

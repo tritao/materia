@@ -1,0 +1,12 @@
+version = 1
+nullSafety = "warn"
+entry = "MotorPlateAuthoring"
+sourceRoots = ["src"]
+target = "host"
+
+[package]
+name = "machinekit-authoring-tests"
+
+[dependencies]
+"machinekit" = { path = "../.." }
+"machinekit.authoring" = { path = "../../authoring" }

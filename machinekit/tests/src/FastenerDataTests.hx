@@ -5,6 +5,7 @@ import machinekit.standard.PropertyClass;
 import machinekit.standard.PropertyClass.PropertyClasses;
 import machinekit.standard.FastenerTightening;
 import machinekit.standard.ScrewFastener;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentValues;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
@@ -18,6 +19,7 @@ class FastenerDataTests {
 
   public static function run():Void {
     assertions = 0;
+    checkSocketHulls();
     for (size in SocketHeadCapScrew.catalog().designations()) {
       var screw = SocketHeadCapScrew.metric(size, 40);
       checkFastener(screw, size);
@@ -118,6 +120,30 @@ class FastenerDataTests {
       check(spec.internal == false, "lead screw is external");
     }
     trace('Fastener data: $assertions assertions passed');
+  }
+
+  static function checkSocketHulls():Void {
+    function hulls(screw:SocketHeadCapScrew):Array<Array<Float>>
+      return (CollisionHullFacet.of(screw) ?? throw new Exception("Missing screw collision hulls")).hulls;
+    function checkBounds(pieces:Array<Array<Float>>,length:Float,height:Float):Void {
+      var low = 0.0, high = 0.0;
+      for (piece in pieces) for (i in 0...(piece.length / 3).toInt()) {
+        low = Math.min(low,piece[i * 3 + 2]);
+        high = Math.max(high,piece[i * 3 + 2]);
+      }
+      near(low,-length,"individual screw length");
+      near(high,height,"socket head height");
+    }
+    final first = hulls(SocketHeadCapScrew.metric("M8", 16));
+    checkBounds(first,16,8);
+    final ring = first[first.length - 1];
+    final original = ring[0];
+    ring[0] += 100;
+    final longer = hulls(SocketHeadCapScrew.metric("M8", 50));
+    checkBounds(longer,50,8);
+    near(longer[longer.length - 1][0],original,"screws must own independent socket vertices");
+    checkBounds(hulls(SocketHeadCapScrew.lowHead("M8", 16)),16,5);
+    checkBounds(hulls(SocketHeadCapScrew.metric("M8", 16)),16,8);
   }
 
   static function checkFastener(fastener:ScrewFastener, size:String):Void {

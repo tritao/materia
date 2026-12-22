@@ -1,0 +1,24 @@
+assembly "Motor mount" {
+  version = 1
+  recipe "motor" "machinekit.motion.nema-stepper" #b1 { version = 1 }
+  recipe "plate" "machinekit.assembly.motor-plate" #b2 { version = 1 }
+  recipe "screw" "machinekit.standard.socket-head-cap-screw" #b3 { version = 1 }
+
+  motorType "NEMA 17" #a1 { model = "17HS19-1684S1" }
+  plateType "Mount" #a2 { motor = motor.id_c1.model thickness = 6mm }
+  screwType "Mounting screw" #a3 { size = "M3" length = plate.id_c2.thickness + 4mm }
+
+  motor "Drive" #c1 { type = "a1" }
+  plate "Carrier" #c2 { type = "a2" }
+  screw "First" #c3 { type = "a3" }
+  screw "Second" #c4 { type = "a3" }
+  screw "Third" #c5 { type = "a3" }
+  screw "Fourth" #c6 { type = "a3" }
+
+  placement #e1 { member = "c1" x = 10cm y = -20mm z = 3mm yaw = 90deg }
+  fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }
+  fixedMate #d2 { parent = "c2" parentConnector = "bolt1" child = "c3" childConnector = "head" }
+  fixedMate #d3 { parent = "c2" parentConnector = "bolt2" child = "c4" childConnector = "head" }
+  fixedMate #d4 { parent = "c2" parentConnector = "bolt3" child = "c5" childConnector = "head" }
+  fixedMate #d5 { parent = "c2" parentConnector = "bolt4" child = "c6" childConnector = "head" }
+}

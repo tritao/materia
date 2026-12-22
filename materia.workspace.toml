@@ -113,6 +113,11 @@ name = "humankit-sim"
 tags = ["mujoco"]
 
 [[projects]]
+path = "machinekit/tests/authoring/haxeon.toml"
+name = "machinekit-authoring"
+tags = ["cadkit"]
+
+[[projects]]
 path = "machinekit/tests/haxeon.toml"
 name = "machinekit"
 tags = ["cadkit"]
@@ -145,6 +150,10 @@ name = "processkit"
 [[projects]]
 path = "processkit/tests/moonraker/haxeon.toml"
 name = "processkit-moonraker"
+
+[[projects]]
+path = "projectkit/authoring/tests/haxeon.toml"
+name = "projectkit-authoring"
 
 [[projects]]
 path = "projectkit/tests/haxeon.toml"

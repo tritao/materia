@@ -1,6 +1,7 @@
 package machinekit.standard;
 
 import cadkit.threads.ThreadSpec;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
@@ -30,6 +31,9 @@ import machinekit.component.Solids;
  */
 class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
   static final table = new machinekit.cache.Once<Catalog<MetricScrewSpec>>();
+
+  // Private vertex data only. CollisionHullFacet copies every hull into the screw.
+  static final socketRings = new machinekit.cache.Memo<CollisionHullFacet>("socket-head-rings", 64);
 
   public final spec:MetricScrewSpec;
   public final length:Float;
@@ -277,20 +281,21 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     var plainStart = -length + threadLength;
     // Teeth are semantic, not collision geometry. Use the standard thread-root
     // envelope where a screw must enter its mating tap-drill bore.
-    var pieces = [machinekit.component.CollisionHullFacet.cylinder(thread.externalMinorDiameter() / 2,
+    var pieces = [CollisionHullFacet.cylinder(thread.externalMinorDiameter() / 2,
       -length,
       plainStart)];
-    if (plainStart < 0) pieces.push(machinekit.component.CollisionHullFacet.cylinder(diameter / 2, plainStart, 0));
-    pieces = pieces.concat([machinekit.component.CollisionHullFacet.cylinder(spec.headDiameter / 2, 0, floor)]);
-    // The head ring round the socket, drawn on its own: the part's recording asks for its recipe, which builds a sample screw.
-    var part = machinekit.component.PartRecordings
-      .evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));
-    {
+    if (plainStart < 0) pieces.push(CollisionHullFacet.cylinder(diameter / 2, plainStart, 0));
+    pieces = pieces.concat([CollisionHullFacet.cylinder(spec.headDiameter / 2, 0, floor)]);
+    // Length and thread affect the shank only. Custom heads can share a size
+    // designation while differing in any of these four dimensions.
+    final key = machinekit.component.PartNumbers.exactKey([spec.headDiameter, spec.headHeight, spec.socketSize, spec.socketDepth]);
+    final ring = socketRings.get(key, () -> {
+      final part = machinekit.component.PartRecordings
+        .evaluate(b -> b.cutAll(b.cylinderZ(spec.headDiameter / 2, 0, spec.headHeight), [socket(b)]));
       defer part.close();
-      pieces = pieces.concat(machinekit.component.CollisionHullFacet.fromExtrusion(part,
-        floor, spec.headHeight).hulls);
-    }
-    addFacet(new machinekit.component.CollisionHullFacet(pieces));
+      return CollisionHullFacet.fromExtrusion(part, floor, spec.headHeight);
+    });
+    addFacet(new CollisionHullFacet(pieces.concat(ring.hulls)));
   }
 
   override public function hasGeometry():Bool return true;

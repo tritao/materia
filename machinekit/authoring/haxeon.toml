@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+
+[package]
+name = "machinekit.authoring"
+
+[dependencies]
+"machinekit" = { path = ".." }
+"componentkit" = { path = "../../componentkit" }

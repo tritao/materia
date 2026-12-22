@@ -1,0 +1,98 @@
+# Mechanical component authoring prototype
+
+This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. General assembly and joint documents use ProjectKit’s `.assembly.hxd` schema. The desktop loader does not dispatch recipe fixtures. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../componentkit/ADR-001-component-authoring.md).
+
+```haxe
+final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
+final initial = RecipeDocument.load(binding,source).unwrap();
+final pinned = initial.edit("c2",["thickness" => Number(6,"length")]).unwrap();
+final changed = pinned.edit("a1",["thickness" => Number(8,"length")]).unwrap();
+final cad = changed.project().unwrap();
+defer cad.close();
+```
+
+The host supplies the recipe. A source document cannot request arbitrary generator execution. For a single recipe, the `components` root label identifies the recipe and `version` must match its generator version. Definition and occurrence blocks require persistent hexadecimal IDs. Each occurrence must reference a local type by literal ID.
+
+[RecipeContract](src/RecipeContract.hx) builds the runtime schema from the recipe's settled parameters. Catalog designations retain their identity and choices. Optional HXD `null` maps to MachineKit `Unset`. A number equal to zero stays numeric. The prototype supports scalar, count, Boolean, text, choice, catalog, millimetre length and degree angle inputs, including single-level optional forms. Unsupported unit or type combinations fail contract compilation. Recipe fields must use HXD identifiers and leave `type` available for the reference.
+
+[RecipeDocument](src/RecipeDocument.hx) validates every type and occurrence through the existing generator, including unused types. Inspect a parameter to see its resolved value and origin. Persist `document.source`. Each edit returns a candidate snapshot. Production callers must handle errors instead of unwrapping results as in the example. Keep the prior snapshot until projection succeeds.
+
+Projection requires the registered recipe. It returns an independent CAD document with occurrence IDs stored as `machinekit.occurrence`. The caller closes it. Editing a generated CAD document never rewrites the source. Each projection creates a fresh CAD document. For assemblies, a validated snapshot holds its graph until the first projection attempt. The writer consumes that graph even if the export fails. Retries, further projections and history replay build a new graph from the snapshot. An unprojected candidate retains its graph until projected or discarded.
+
+## Fixed assemblies
+
+The [plate stack](../tests/authoring/plate-stack.hxd) uses the same component declarations as the standalone fixture. Adding a placement or a fixed mate selects the assembly writer. Give each block a persistent hexadecimal ID.
+
+- A `placement` names a root occurrence in `member`. The optional lengths `x`, `y`, `z` and angle `yaw` default to zero. Yaw rotates about the local Z axis before translation.
+- A `fixedMate` identifies `parent` and `child` occurrences and their named `parentConnector` and `childConnector`. A driven child takes its pose from one mate. Explicit child placements, duplicate drivers, cycles and missing endpoints fail validation.
+- `snapshot.makeUnique("c2","a2","Independent")` copies the shared type into a new type and reassigns just the selected member. Expressions and local overrides survive. The member ID and mate endpoints stay the same.
+
+[RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXD source to retain type inheritance. The prototype currently supports fixed mates only.
+
+## Mixed recipes
+
+The [motor mount](../tests/authoring/motor-mount.hxd) attaches a plate to a NEMA 17 motor and seats four M3 screws. The host chooses the generators once when compiling the contract.
+
+```haxe
+final binding = RecipeContract.compileAssembly([
+  "motor" => NemaStepper.namedRecipeType(),
+  "plate" => MotorPlate.recipeType(),
+  "screw" => SocketHeadCapScrew.recipeType()
+]).unwrap();
+final mount = RecipeDocument.load(binding,source).unwrap();
+final thicker = mount.edit("a2",["thickness" => Number(8,"length")]).unwrap();
+```
+
+An `assembly` root has a display label and format version 1. Each used alias has one declaration, such as `recipe "motor" "machinekit.motion.nema-stepper" #b1 { version = 1 }`. These declarations pin generator identity and version. The host supplies the matching registered generator. An alias introduces an occurrence block and a type block, such as `motor` and `motorType`. References to a different family's type fail validation.
+
+One schema and evaluator resolve the whole assembly. Use `mount.family("c1")` for the recipe and parameter contract of a particular member. The plate reads `motor.id_c1.model`. Screw length follows `plate.id_c2.thickness + 4mm`, so the 6 mm and 8 mm plates use 10 mm and 12 mm screws respectively. The 4 mm engagement belongs to this fixture. A fixed mate constrains connector frames. MachineKit also checks the nominal fit of the directly mounted parts.
+
+## Assembly validation
+
+[AssemblyValidation](../haxe/src/machinekit/assembly/AssemblyValidation.hx) solves the candidate first. An unsolvable graph stops validation. On a solved assembly the built-in checks run first, followed by any additional rules in registration order. Each rule reads the assembly and returns MachineKit diagnostics. A throwing rule produces an error and later rules still run. Warnings are reported without blocking publication.
+
+Supply a validation policy when compiling a contract. The policy copies the list of rules. Rules must treat the assembly as read-only and use stable inputs for the lifetime of the contract.
+
+```haxe
+final validation = new machinekit.assembly.AssemblyValidation([assembly -> {
+  final out = new machinekit.assembly.Diagnostics();
+  for (part in assembly.components()) if (part.id == "c2" && part.component.values().number("thickness") > 8)
+    out.error("shop.stock",part.id,"Only stock up to 8 mm is available");
+  return out;
+}]);
+final contract = RecipeContract.compileAssembly(recipes,validation);
+```
+
+The example rule applies to the motor mount fixture. A host can also run `validation.check(assembly)` on a directly constructed MachineKit assembly. Single-recipe documents without placements or mates use the standalone part path.
+
+## Motor mount validation
+
+[MotorMountChecks](../haxe/src/machinekit/assembly/MotorMountChecks.hx) runs on the solved assembly before an HXD candidate can be published. Direct MachineKit callers can use `MotorMountChecks.check(assembly)` to obtain the same diagnostics. The checks apply to a motor mounted directly on a MotorPlate and screws seated on that plate's motor bolt holes. They accept either mate direction and allow empty holes during construction.
+
+The checker compares the motor's mounting pattern and pilot against the plate. It checks seat occupancy, head placement, thread compatibility, shank clearance, minimum engagement and remaining tip clearance. It rejects a direct screw into a drilled flange. Through bolts with nuts, spacers, rail mounts, collision analysis and strength qualification are outside this check.
+
+## Diagnostics
+
+Pass an optional final array to `RecipeDocument.load`, `edit`, `reset`, `makeUnique`, `family`, `inspect`, `values` or `project`. Each call appends [diagnostics](../../componentkit/src/ComponentDiagnostic.hx) to that array. Existing callers can still use the string in `Err`. Assembly warnings appear only in the array. Parse and schema failures can be document-wide. Literal type references are checked before evaluating dependent defaults so errors identify the offending member.
+
+```haxe
+final issues:Array<componentkit.ComponentDiagnostic> = [];
+final candidate = mount.edit("c3",["size" => Text("M4")],issues);
+// The example's tapped M3 flange rejects this edit with mount.thread on c3.
+```
+
+From the Materia root, run `haxeon/scripts/haxeon run --project machinekit/tests/authoring` with the native CadKit environment configured.
+
+## Verification
+
+The [native fixture](../tests/authoring/src/MotorPlateAuthoring.hx) exercises the prototype and the existing CAD-only workflow separately.
+
+- A type pin equal to the generator default survives save and reopen. A local pin survives a later type edit. Removing the local pin restores inheritance.
+- A formula stays intact through unrelated edits. A literal control cannot reset a formula.
+- A profile mounting pattern that fails with the original margin succeeds when the margin and hole pattern change together.
+- Editing a generated CAD copy cannot change the authored snapshot. Regeneration restores the original values and BOM grouping. Motor and bolt connectors are checked against the selected thickness.
+- A hex flange bolt retains catalog metadata. A parallel gripper finger distinguishes absent, explicitly null and zero inputs.
+- The stack test saves HXD and a CAD export, closes the documents, deletes the export and reloads HXD with a fresh contract. It checks joint identity, connector coincidence, rotated placement, geometry and BOM grouping, and solves the reconstructed CAD assembly independently.
+- The [mixed assembly test](../tests/authoring/src/MotorMountAuthoring.hx) compares all six occurrences with direct MachineKit construction before and after a thickness edit and a motor catalog change. It reports load, projection, edit and regeneration times for this small fixture.
+- [Motor mount validation](../tests/authoring/src/MotorMountValidation.hx) compares direct and HXD checks at the engagement and tip limits and exercises connector, pitch, pattern and catalog mismatches.
+- [Validation pipeline tests](../tests/authoring/src/ValidationPipeline.hx) cover isolated host rules, warnings, exceptions, error ordering and diagnostic IDs.

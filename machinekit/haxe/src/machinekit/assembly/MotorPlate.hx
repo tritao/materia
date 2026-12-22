@@ -108,9 +108,10 @@ class MotorPlate extends MachineComponent {
     }];
   }
   /** Plate-side radius of a motor bolt hole: the clearance of the flange's screw. */
-  static function boltRadius(flange:MotorFlange):Float return SocketHeadCapScrew.metric(flange.thread != null
-    ? flange.thread : flange.screw != null ? flange.screw : throughSize(flange),
-    10).clearanceDiameter(Medium) / 2;
+  static function boltRadius(flange:MotorFlange):Float {
+    final size = flange.thread ?? flange.screw ?? throughSize(flange);
+    return SocketHeadCapScrew.catalog().get(size).clearanceMedium / 2;
+  }
 
   /** The largest metric screw size a drilled flange's holes clear. */
   static function throughSize(flange:MotorFlange):String {
@@ -192,14 +193,17 @@ class MotorPlate extends MachineComponent {
     throw "A drilled motor flange needs through bolts and nuts";
   }
 
+  public function pilotBoreDiameter():Float return flange.pilotDiameter + 0.2;
+  public function boltBoreDiameter():Float return 2 * boltRadius(flange);
+
   override public function hasGeometry():Bool return true;
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     var plate = b.label(b.boxBetween(-size / 2, size / 2, -size / 2, size / 2, 0, thickness), "Plate");
     if (detail == Envelope) return plate;
-    var holes = [machinekit.component.MountingHoles.bore("pilot", flange.pilotDiameter + 0.2, thickness)]
+    var holes = [machinekit.component.MountingHoles.bore("pilot", pilotBoreDiameter(), thickness)]
       .concat(machinekit.component.MountingHoles.clearance([for (p in flange.holes) {x: p.x, y: p.y}],
-      2 * boltRadius(flange), thickness));
+      boltBoreDiameter(), thickness));
     if (profileMount != null) {
       var m:ProfilePlateMount = cast profileMount;
       holes = holes.concat(machinekit.component.MountingHoles.clearance([for (p in profileHolePositions()) {
