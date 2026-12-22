@@ -111,7 +111,7 @@ class FoundationDatums {
       case Prisms(pieces):
         var ids:Array<String> = [];
         for (face in CastingCavities.boundary(pieces)) if (ids.indexOf(face.id) < 0) ids.push(face.id);
-        ids.sort(Reflect.compare);
+        std.Comparison.sort(ids);
         result.featureFaces.set(cavity.featureId, ids);
       case SolidIntersection(_, _, _):
         result.unsupportedFeatures.set(cavity.featureId,
@@ -127,7 +127,7 @@ class FoundationDatums {
       result.insertInterfaces.set(insert.id,
         [for (requirement in InterfaceRequirements.copy(insert.interfaces)) requirement.id]);
     }
-    result.bodyFaces.sort(Reflect.compare);
+    std.Comparison.sort(result.bodyFaces);
     return result;
   }
 

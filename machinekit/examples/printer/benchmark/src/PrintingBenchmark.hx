@@ -344,7 +344,7 @@ class PrintingBenchmark {
       }
     }
     var stops = [for (reason in lowered.stops.keys()) '$reason ${lowered.stops.get(reason)}'];
-    stops.sort(Reflect.compare);
+    std.Comparison.sort(stops);
     var notes = sink.blocks.notes.length;
     Sys.println('printing benchmark: $name');
     Sys.println('  slicing: ${Math.round(sliceSeconds * 1000)} ms; $moveCount moves, ${estimate.segments} segments for the estimate');
@@ -366,7 +366,7 @@ class PrintingBenchmark {
       check(sink.checks.plans == sink.run.length, "The drive audit checks every emitted plan");
       var audit = sink.checks;
       var subjects = [for (key in sink.findingSubjects.keys()) key];
-      subjects.sort(Reflect.compare);
+      std.Comparison.sort(subjects);
       Sys.println("PRINTING_PLAN_CHECKS " + materia.project.CanonicalJson.write({
         plans: audit.plans,
         flagged: audit.flagged,
@@ -816,7 +816,7 @@ class PrintingBenchmark {
         if (ms < 1.0) under++;
       }
     }
-    all.sort(Reflect.compare);
+    std.Comparison.sort(all);
     Sys.println('segments: $total in $plans plans over ${seconds} s, shortest ${shortest} ms, median ${all[all.length >> 1]} ms, 90th ${all[Std.int(all.length * 0.9)]} ms, $under under 1 ms');
     for (block in compiled.blocks) for (plan in block.plans) {
       taken += plan.evaluate(plan.durationSeconds).positions[extruder] - plan.evaluate(0.0).positions[extruder];

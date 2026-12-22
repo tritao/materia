@@ -45,7 +45,7 @@ class FlexsplineHobberChecks {
   static function checkRefactorInventory(machine:FlexsplineHobber):Void {
     var groups = machine.functionalGroups();
     var members = [for (m in machine.components()) m.id + "\t" + groups.get(m.id) + "\t" + m.component.bom.partNumber];
-    members.sort(Reflect.compare);
+    std.Comparison.sort(members);
     var lines = [for (b in machine.billOfMaterials().lines())
       [
         b.partNumber,
@@ -56,7 +56,7 @@ class FlexsplineHobberChecks {
         b.manufacturingVariant,
         b.manufacturingProcess
       ].join("\t")];
-    lines.sort(Reflect.compare);
+    std.Comparison.sort(lines);
     var hardware = machine.derivedFasteners();
     if (hardware == null) throw "Missing refactor fastener inventory";
     var inventory = members.join("\n") + "\nBOM\n" + lines.join("\n")

@@ -388,7 +388,7 @@ class WeldSeams {
 
   static function key(c:SeamCandidate):String {
     var first = '${c.a.member}:${c.a.face}', second = '${c.b.member}:${c.b.face}';
-    return Reflect.compare(first, second) < 0 ? '$first|$second' : '$second|$first';
+    return std.Comparison.compare(first, second) < 0 ? '$first|$second' : '$second|$first';
   }
 
   /** Builds the seams: faces ordered by name, the direction of travel from the faces, pieces numbered along their pair. */
@@ -397,7 +397,7 @@ class WeldSeams {
     var oriented:Array<SeamCandidate> = [];
     for (c in found) {
       var first = '${c.a.member}:${c.a.face}', second = '${c.b.member}:${c.b.face}';
-      oriented.push(Reflect.compare(first, second) <= 0 ? c : {
+      oriented.push(std.Comparison.compare(first, second) <= 0 ? c : {
         a: c.b,
         b: c.a,
         normalA: c.normalB,

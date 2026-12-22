@@ -66,7 +66,7 @@ class SealedScaleStepTests {
       if (Math.abs(c.r - 7.5) < 1e-6) bores.push(c);
     }
     var ends = unique([for (c in holes) round(c.o[2] - z0)]);
-    ends.sort(Reflect.compare);
+    std.Comparison.sort(ends);
     check(ends.length == 2, 'ML $ml has two fixing holes, found ${ends.length}');
     near(ends[0], 11.5, 'ML $ml first hole from the start end');
     near(ends[1], housing.overallLength() - 11.5, 'ML $ml second hole from the far end');
@@ -113,7 +113,7 @@ class SealedScaleStepTests {
     for (top in boreTop) thinnest = Math.min(thinnest, hb.get_max().get_y() - top);
     Sys.println('ML $ml head counterbore wall to the top edge (maker STEP): ' + Math.round(thinnest * 100) / 100
       + ' mm');
-    slotsAt.sort(Reflect.compare);
+    std.Comparison.sort(slotsAt);
     check(slotsAt.length == 4, 'ML $ml head has two slots of two arcs, found ${slotsAt.length} arcs');
     near(slotsAt[1] - slotsAt[0], m.headHoleSlot, 'ML $ml slot length (arc centres)', 0.01);
     var pitch = (slotsAt[2] + slotsAt[3]) / 2 - (slotsAt[0] + slotsAt[1]) / 2;

@@ -123,7 +123,7 @@ class CastHandling {
       if (inserts.length == 1 && InsertFixturePlanner.holes(inserts[0]).filter(hole -> hole.id == point.holeId
         && hole.thread != null).length == 1) ids.push(point.id);
     }
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return ids;
   }
 

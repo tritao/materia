@@ -274,7 +274,7 @@ class PourPlanning {
       total += fraction;
     }
     if (Math.abs(total - 1) > RELATIVE_TOLERANCE) throw "Mix mass fractions must sum to one";
-    ingredients.sort((a, b) -> Reflect.compare(a.id, b.id));
+    ingredients.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {
       reference: text(raw, "reference"),
       compoundReference: text(raw, "compoundReference"),

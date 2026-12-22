@@ -69,7 +69,7 @@ class SketchFreedomSmoke {
 
   static function sorted(values:Array<String>):String {
     var copy = values.copy();
-    copy.sort(Reflect.compare);
+    std.Comparison.sort(copy);
     return copy.join(",");
   }
 

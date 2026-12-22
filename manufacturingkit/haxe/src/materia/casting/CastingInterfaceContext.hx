@@ -53,7 +53,7 @@ class CastingInterfaceContexts {
       members.set(member, true);
       result.inserts.push({id: id, member: member});
     }
-    result.inserts.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.inserts.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var sourceKeys:Map<String, InterfaceContextSource> = [];
     for (row in bounded(raw, "sources")) {
       var source = readSource(row), key = sourceKey(source);
@@ -61,7 +61,7 @@ class CastingInterfaceContexts {
       sourceKeys.set(key, source);
       result.sources.push(source);
     }
-    result.sources.sort((a, b) -> Reflect.compare(sourceKey(a), sourceKey(b)));
+    result.sources.sort((a, b) -> std.Comparison.compare(sourceKey(a), sourceKey(b)));
     ids = [];
     var used:Map<String, Bool> = [];
     for (row in bounded(raw, "relationships")) {
@@ -86,7 +86,7 @@ class CastingInterfaceContexts {
       if (!local) throw "Interface relationship does not concern the casting: " + id;
       result.relationships.push({id: id, relationship: relationship});
     }
-    result.relationships.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.relationships.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (source in result.sources) switch source {
       case Precision(member, requirement, _):
         if (members.exists(member)) {

@@ -45,7 +45,7 @@ class LinearMountAssemblyTests {
       [TransferAfterCasting],
       allocation);
     var stations = derived.holes.map(h -> h.frame.y), anchors:Array<Float> = [];
-    stations.sort(Reflect.compare);
+    std.Comparison.sort(stations);
     for (i in 0...stations.length - 1) anchors.push((stations[i] + stations[i + 1]) / 2);
     var holes = derived.holes.copy();
     for (i in 0...anchors.length) {

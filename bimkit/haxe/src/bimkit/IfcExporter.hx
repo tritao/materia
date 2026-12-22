@@ -198,7 +198,7 @@ private class Ifc4Document {
 
   function createTypes():Void {
     var definitions = document.allDefinitions();
-    definitions.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    definitions.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     for (definition in definitions) {
       var classification = definitionClass(definition);
       if (classification != BimSchema.WindowType && classification != BimSchema.DoorType) continue;
@@ -227,7 +227,7 @@ private class Ifc4Document {
 
   function createProducts():Void {
     var elements = document.allElements();
-    elements.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    elements.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     for (element in elements) {
       var classification = elementClass(element);
       if (classification == null || classification == BimSchema.Project) continue;
@@ -374,7 +374,7 @@ private class Ifc4Document {
     }
 
     var relationships = document.allRelationships();
-    relationships.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    relationships.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     for (relationship in relationships) if (relationship.typeName
       == BimSchema.Hosts) createOpeningRelations(relationship);
 
@@ -413,7 +413,7 @@ private class Ifc4Document {
 
   function prepareHostedPlacements():Void {
     var relationships = document.allRelationships();
-    relationships.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    relationships.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     var hostedOpenings = new Map<String, Bool>();
     for (relationship in relationships) {
       if (relationship.typeName != BimSchema.Hosts) continue;
@@ -577,7 +577,7 @@ private class Ifc4Document {
       }
       values.push(property);
     }
-    for (values in result) values.sort((a, b) -> Reflect.compare(a.name, b.name));
+    for (values in result) values.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return result;
   }
 
@@ -917,7 +917,7 @@ private class Ifc4Document {
 
   static function sortedKeys<T>(map:Map<String, T>):Array<String> {
     var keys = [for (key in map.keys()) key];
-    keys.sort(Reflect.compare);
+    std.Comparison.sort(keys);
     return keys;
   }
 

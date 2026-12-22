@@ -184,7 +184,7 @@ class ProbeMotionPlanner {
       for (i in 0...q.length) result += Math.pow((q[i] - start[i]) / compiler.maxVelocity[i], 2);
       return result;
     }
-    goals.sort((a, b) -> Reflect.compare(cost(a), cost(b)));
+    goals.sort((a, b) -> std.Comparison.compare(cost(a), cost(b)));
     return goals;
   }
 

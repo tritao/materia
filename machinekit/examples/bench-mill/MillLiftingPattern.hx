@@ -32,8 +32,8 @@ class MillLiftingPattern {
     for (footprint in footprints) if (!Math.isFinite(footprint.width + footprint.depth)
       || footprint.width <= 0 || footprint.depth <= 0) throw "Invalid source lifting plate footprint";
     footprints.sort((a, b) -> {
-      var area = Reflect.compare(a.width * a.depth, b.width * b.depth);
-      return area != 0 ? area : Reflect.compare(a.width, b.width);
+      var area = std.Comparison.compare(a.width * a.depth, b.width * b.depth);
+      return area != 0 ? area : std.Comparison.compare(a.width, b.width);
     });
     var share = mass.mass * rule.gravityMps2 / Math.min(rule.liftingLoadPaths, 4);
     if (details.liftingLandStepMm <= 0
@@ -48,10 +48,10 @@ class MillLiftingPattern {
         turn: turn
       });
     seeds.sort((a, b) -> {
-      var sum = Reflect.compare(a.x + a.y, b.x + b.y);
+      var sum = std.Comparison.compare(a.x + a.y, b.x + b.y);
       if (sum != 0) return sum;
-      var x = Reflect.compare(a.x, b.x);
-      return x != 0 ? x : Reflect.compare(a.turn, b.turn);
+      var x = std.Comparison.compare(a.x, b.x);
+      return x != 0 ? x : std.Comparison.compare(a.turn, b.turn);
     });
     // The centred service drilling is identical at every site. Reject a
     // thread/blank that cannot carry demand before searching placements.

@@ -36,7 +36,7 @@ class SensorStreams {
   public function latestFrames():Array<SensorFrame> {
     var result:Array<SensorFrame> = [];
     for (sample in latest) if (sample.frame != null) result.push(sample.frame.copy());
-    result.sort((a, b) -> Reflect.compare(a.sensorId, b.sensorId));
+    result.sort((a, b) -> std.Comparison.compare(a.sensorId, b.sensorId));
     return result;
   }
   public function sequences():Array<StreamSequence> {
@@ -44,7 +44,7 @@ class SensorStreams {
       sample.kind,
       sample.sequence,
       sample.sourceClockId)];
-    result.sort((a, b) -> Reflect.compare(a.streamId, b.streamId));
+    result.sort((a, b) -> std.Comparison.compare(a.streamId, b.streamId));
     return result;
   }
   public function clear():Void {

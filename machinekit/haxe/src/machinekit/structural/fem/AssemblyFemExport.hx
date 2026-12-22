@@ -35,7 +35,7 @@ class AssemblyFemExport {
       materials:Array<Dynamic> = [],
       materialIds:Array<String> = [];
     var members = assembly.components(), parents = assembly.mateParents();
-    members.sort((a, b) -> Reflect.compare(a.id, b.id));
+    members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var mounts:Array<Dynamic> = [], memberIds:Map<String, Bool> = [];
     for (member in members) memberIds.set(member.id, true);
     // Resolve interfaces before expensive CAD work. Mass remains owned by bodies;
@@ -157,7 +157,7 @@ class AssemblyFemExport {
         });
       }
     });
-    materials.sort((a, b) -> Reflect.compare(a.id, b.id));
+    materials.sort((a, b) -> std.Comparison.compare((a.id:String), (b.id:String)));
     return {parts: parts, materials: materials, totalMassKg: totalMass, solidMassKg: solidMass, mounts: mounts};
   }
 }

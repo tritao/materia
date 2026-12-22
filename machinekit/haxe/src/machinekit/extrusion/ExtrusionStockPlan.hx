@@ -51,7 +51,7 @@ class ExtrusionStockPlan {
       positive(value);
       if (stocks.indexOf(value) < 0) stocks.push(value);
     }
-    stocks.sort(Reflect.compare);
+    std.Comparison.sort(stocks);
     this.kerf = kerf;
     this.reusableMinimum = reusableMinimum;
     var groups:Map<String, Array<Float>> = [], inventory:Array<ExtrusionOffcut> = [];
@@ -79,14 +79,14 @@ class ExtrusionStockPlan {
       inventory.push(item);
     }
     var profiles = [for (profile in groups.keys()) profile];
-    profiles.sort(Reflect.compare);
+    std.Comparison.sort(profiles);
     for (profile in profiles) {
       var pending = groups.get(profile);
-      pending.sort((a, b) -> Reflect.compare(b, a));
+      pending.sort((a, b) -> std.Comparison.compare(b, a));
       var available:Array<Float> = [];
       for (item in inventory) if (item.profile == profile) for (_ in 0...item.quantity) available.push(item.length);
       // Short offcuts first, preserving long stock when a shorter one can do the job.
-      available.sort(Reflect.compare);
+      std.Comparison.sort(available);
       for (length in available) {
         var bar = pack(profile, length, true, pending, false);
         if (bar.cuts.length > 0) {
@@ -161,8 +161,8 @@ class ExtrusionStockPlan {
       }
       if (!found) result.push({profile: bar.profile, length: bar.length, quantity: 1});
     }
-    result.sort((a, b) -> a.profile == b.profile ? Reflect.compare(a.length, b.length)
-      : Reflect.compare(a.profile, b.profile));
+    result.sort((a, b) -> a.profile == b.profile ? std.Comparison.compare(a.length, b.length)
+      : std.Comparison.compare(a.profile, b.profile));
     return result;
   }
 

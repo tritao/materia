@@ -345,7 +345,7 @@ class AssemblyDocuments {
     if (exposed != null) definition.exposedConnectors = decodeExposed(exposed);
     sortScope(rootScope);
     for (scope in scopes) if (scope != rootScope) sortScope(scope);
-    subdefinitions.sort((a, b) -> Reflect.compare(a.id, b.id));
+    subdefinitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     AssemblyDefinitionCodec.validate(definition);
     return definition;
   }
@@ -574,11 +574,11 @@ class AssemblyDocuments {
   }
 
   static function sortScope(scope:AssemblyDocumentScope):Void {
-    scope.definitions.sort((a, b) -> Reflect.compare(a.id, b.id));
-    scope.occurrences.sort((a, b) -> Reflect.compare(a.id, b.id));
-    scope.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
-    scope.couplings.sort((a, b) -> Reflect.compare(a.id, b.id));
-    scope.mates.sort((a, b) -> Reflect.compare(a.id, b.id));
+    scope.definitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    scope.occurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    scope.joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    scope.couplings.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    scope.mates.sort((a, b) -> std.Comparison.compare(a.id, b.id));
   }
 
   static function put(element:Element, name:String,

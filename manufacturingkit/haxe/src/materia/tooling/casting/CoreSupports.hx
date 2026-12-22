@@ -615,7 +615,8 @@ class CoreSupports {
         || width < r.hardware.minimumBridgeWidth) throw "Core row cannot provide the minimum bridge width: " + core.id;
       rows.push({bottom: y - width / 2, top: y + width / 2, memberIds: [core.id]});
     }
-    rows.sort((a, b) -> a.bottom != b.bottom ? Reflect.compare(a.bottom, b.bottom) : Reflect.compare(a.top, b.top));
+    rows.sort((a, b) -> a.bottom != b.bottom ? std.Comparison.compare(a.bottom,
+      b.bottom) : std.Comparison.compare(a.top, b.top));
     var merged:Array<{bottom:Float, top:Float, memberIds:Array<String>}> = [];
     for (row in rows) {
       if (merged.length > 0 && row.bottom <= merged[merged.length - 1].top + 1e-7) {

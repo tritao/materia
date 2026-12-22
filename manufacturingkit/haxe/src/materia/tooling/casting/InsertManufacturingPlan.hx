@@ -129,7 +129,7 @@ class InsertManufacturingPlan {
       case Known(_):
     }
     var holes = insert.holes.copy();
-    holes.sort((a, b) -> Reflect.compare(a.id, b.id));
+    holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
       var routes = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
       if (routes.length == 0) {
@@ -143,7 +143,7 @@ class InsertManufacturingPlan {
       if (hole.thread != null) add("tap-" + suffix, Tap, stage, [hole.id]);
     }
     var requirements = insert.interfaces.copy();
-    requirements.sort((a, b) -> Reflect.compare(a.id, b.id));
+    requirements.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (requirement in requirements) {
       var kind:Null<InsertOperationKind> = switch requirement.route {
         case InterfaceRoute.Machined:
@@ -393,7 +393,7 @@ class InsertManufacturingPlan {
       [],
       InsertInspectionStage.BeforeCasting);
     var holes = insert.holes.copy();
-    holes.sort((a, b) -> Reflect.compare(a.id, b.id));
+    holes.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (hole in holes) {
       var route = spec.holeRoutes.filter(choice -> choice.holeId == hole.id);
       var stage = route.length == 0 ? InsertInspectionStage.Undecided : route[0].route
@@ -402,7 +402,7 @@ class InsertManufacturingPlan {
       if (hole.thread != null) add(InsertInspectionKind.ThreadGauge, [hole.id], stage);
     }
     var interfaces = insert.interfaces.copy();
-    interfaces.sort((a, b) -> Reflect.compare(a.id, b.id));
+    interfaces.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (requirement in interfaces) switch requirement.geometry {
       case Plane(_):
         add(InsertInspectionKind.FaceFlatness, [requirement.id], InsertInspectionStage.BeforeCasting);

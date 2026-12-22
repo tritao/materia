@@ -111,7 +111,7 @@ class ToolingReleaseExport {
         for (tool in contacts) if (!ReleasePlans.isBonding(tool.face.substrate) && mayTouch(steel.bounds,
           tool.bounds) && steel.part.shape.distance(tool.part.shape)
           <= CONTACT_MM) steel.face.adjacentCoatedFaceIds.push(tool.face.id);
-        steel.face.adjacentCoatedFaceIds.sort(Reflect.compare);
+        std.Comparison.sort(steel.face.adjacentCoatedFaceIds);
       }
       var result = ReleasePlans.build(sourceId, system, coveringThicknessMm, faces);
       scope.close();

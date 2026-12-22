@@ -2779,7 +2779,7 @@ class MachineKitSmoke {
     AssemblyPreview.shareDefinitions(merged, ["b" => "a"]);
     check(merged.definitions.length == 1, "shared occurrences keep one definition");
     var names = [for (connector in merged.definitions[0].connectors) connector.name];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     check(names.join(",") == "onlyA,onlyB,shared", 'shared definition carries every connector, got $names');
     check([for (occurrence in merged.occurrences) occurrence.definition].join(",") == "a,a", "both occurrences use it");
     throws(() -> AssemblyPreview.shareDefinitions(model(AssemblyFrames.axial(0, 0, 5)), ["b" => "a"]),

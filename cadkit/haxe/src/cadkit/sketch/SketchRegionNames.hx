@@ -23,7 +23,7 @@ class SketchRegionNames {
           list.push(piece.t);
       }
     for (list in along)
-      list.sort(Reflect.compare);
+      std.Comparison.sort(list);
     for (region in regions)
       for (piece in region.pieces) {
         var list = along.get(piece.entityId);
@@ -36,11 +36,11 @@ class SketchRegionNames {
       var parts:Array<String> = [];
       for (loop in loops) {
         var tokens = [for (piece in loop) piece.token];
-        tokens.sort(Reflect.compare);
+        std.Comparison.sort(tokens);
         parts.push(tokens.join("+"));
       }
       var holes = parts.slice(1);
-      holes.sort(Reflect.compare);
+      std.Comparison.sort(holes);
       var name = "r." + (parts.length == 0 ? "" : parts[0]) + (holes.length == 0 ? "" : "|" + holes.join("|"));
       var count = seen.exists(name) ? seen.get(name) + 1 : 1;
       seen.set(name, count);

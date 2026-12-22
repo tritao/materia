@@ -39,8 +39,8 @@ class FillTooling {
     function prism(contour:Array<CastingSegment>,
         depth:Float, pose:materia.assembly.AssemblyRecord.AssemblyFrame):Array<MoldBox> {
       var xs = [for (edge in contour) edge.start.x], ys = [for (edge in contour) edge.start.y];
-      xs.sort(Reflect.compare);
-      ys.sort(Reflect.compare);
+      std.Comparison.sort(xs);
+      std.Comparison.sort(ys);
       var boxes:Array<MoldBox> = [];
       for (i in 0...xs.length - 1) for (j in 0...ys.length - 1) if (xs[i + 1] - xs[i] > 1e-7
         && ys[j + 1] - ys[j] > 1e-7 && CastingProfileGeometry.inside(contour,
@@ -140,7 +140,7 @@ class FillTooling {
     }
     var unique:Array<String> = [];
     for (id in unsupportedIds) if (unique.indexOf(id) < 0) unique.push(id);
-    unique.sort(Reflect.compare);
+    std.Comparison.sort(unique);
     return {blockers: BoxAlgebra.subtract(blockers, []), unsupportedIds: unique};
   }
 }

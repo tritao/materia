@@ -30,7 +30,7 @@ class CastingLiftingPoints {
       holes.set(key, true);
       result.push({id: id, insertId: insert, holeId: hole});
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

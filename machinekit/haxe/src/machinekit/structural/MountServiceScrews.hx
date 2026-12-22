@@ -18,7 +18,7 @@ class MountServiceScrews {
     var thread = hole.thread;
     if (thread == null) throw "Element mounting needs a source steel thread: " + id;
     var lengths = preferredLengths.copy();
-    lengths.sort(Reflect.compare);
+    std.Comparison.sort(lengths);
     for (length in lengths) {
       if (!Math.isFinite(length) || length <= 0) throw "Invalid preferred service screw length";
       var screw = SocketHeadCapScrew.metric(thread.spec.designation, length, PropertyClass.Steel88);

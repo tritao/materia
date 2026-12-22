@@ -302,7 +302,7 @@ class SheetSolid {
       var suffix = "";
       if (multiple) {
         var identities = region.identities()[0];
-        identities.sort(Reflect.compare);
+        std.Comparison.sort(identities);
         suffix = ":patch:" + identities[0];
       }
       for (i in 0...ids.length) {

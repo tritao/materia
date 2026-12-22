@@ -346,7 +346,7 @@ class BimDocument implements Observable {
     for (relationship in cad.relationshipsForElement(sourceId)) if (relationship.typeName == typeName
       && relationship.source.documentId.value == cad.id.value
       && relationship.source.elementId.value == sourceId.value) result.push(cad.element(relationship.target.elementId));
-    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
     return result;
   }
 
@@ -462,7 +462,7 @@ class BimDocument implements Observable {
       var classification = element.property("bim.class");
       if (classification != null && classification.value == "wall") result.push(wallRole(element.id));
     }
-    result.sort((a, b) -> Reflect.compare(a.elementId.value, b.elementId.value));
+    result.sort((a, b) -> std.Comparison.compare(a.elementId.value, b.elementId.value));
     return result;
   }
 
@@ -477,7 +477,7 @@ class BimDocument implements Observable {
     for (relationship in cad.allRelationships()) if (relationship.typeName == "bim.host"
       && relationship.target.documentId.value == cad.id.value
       && relationship.target.elementId.value == wallId.value) result.push(toHostRelationship(relationship));
-    result.sort((a, b) -> Reflect.compare(a.openingId.value, b.openingId.value));
+    result.sort((a, b) -> std.Comparison.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 
@@ -485,7 +485,7 @@ class BimDocument implements Observable {
     var result:Array<HostRelationship> = [];
     for (relationship in cad.allRelationships()) if (relationship.typeName
       == "bim.host") result.push(toHostRelationship(relationship));
-    result.sort((a, b) -> Reflect.compare(a.openingId.value, b.openingId.value));
+    result.sort((a, b) -> std.Comparison.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 

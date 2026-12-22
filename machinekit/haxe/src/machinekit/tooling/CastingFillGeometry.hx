@@ -84,7 +84,7 @@ class CastingFillGeometry {
         heights.push(lower + edge.shape.distance(bottom.shape));
         heights.push(upper - edge.shape.distance(top.shape));
       }
-      heights.sort(Reflect.compare);
+      std.Comparison.sort(heights);
       var result:Array<Float> = [];
       for (height in heights) if (result.length == 0 || height - result[result.length - 1] > EPS) result.push(height);
       scope.close();
@@ -200,7 +200,7 @@ class CastingFillGeometry {
     var keyed = [for (vertex in vertices) {
       vertex: vertex, key: materia.tooling.ToolingCodec.canonical(vertex)
     }];
-    keyed.sort((a, b) -> Reflect.compare(a.key, b.key));
+    keyed.sort((a, b) -> std.Comparison.compare(a.key, b.key));
     vertices = [for (row in keyed) row.vertex];
     // No bounding box enters identity: native bounds may include triangulation
     // tolerances and are reserved for sizing Boolean tools.
@@ -223,7 +223,7 @@ class CastingFillGeometry {
         var vertex = scope.own(new Model(common.shape.subshape(CadKit.ShapeKind.Vertex, index)));
         points.push(Vector.fromNative(vertex.shape.position()));
       }
-      points.sort((a, b) -> a.x != b.x ? Reflect.compare(a.x, b.x) : Reflect.compare(a.y, b.y));
+      points.sort((a, b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : std.Comparison.compare(a.y, b.y));
       if (points.length == 0
         || Math.abs(points[0].z - height) > 1e-5) throw "Unsupported exact fill ceiling point: " + sourceId;
       var result = points[0];

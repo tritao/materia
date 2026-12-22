@@ -88,7 +88,7 @@ class ToolingFabricationExport {
       f.locatorCoupon.fixed,
       f.locatorCoupon.moving
     ]);
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 
@@ -299,7 +299,7 @@ class ToolingFabricationExport {
       message: record.message,
       evidence: record.evidence.copy()
     });
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return {
       format: "materia.tooling.insert-anchorage",
       version: 4,
@@ -328,7 +328,7 @@ class ToolingFabricationExport {
       p.options.foundationJointProcesses).concat(FoundationJointCad.review(p.document.input));
     var missing = materia.tooling.casting.FoundationJointQualification.missingSource(p.document.input);
     if (missing != null) checks.push(missing);
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return {
       format: "materia.tooling.foundation-joints",
       version: 1,
@@ -609,7 +609,7 @@ class ToolingFabricationExport {
       ]);
       var rows = [operations[0]];
       var sorted = panel.operations.copy();
-      sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
+      sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       for (op in sorted) {
         var row = [
           panel.id,
@@ -725,7 +725,7 @@ class ToolingFabricationExport {
     ]];
     var bill = new machinekit.component.Bom(), assembly = CastingMoldCad.assembly(p);
     var members = assembly.components();
-    members.sort((a, b) -> Reflect.compare(a.id, b.id));
+    members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (member in members) {
       var component = member.component, dimensions = classify(component);
       if (dimensions.classification == NonHardware) continue;
@@ -759,7 +759,7 @@ class ToolingFabricationExport {
     data(dir, "eps-supports.json", coreSupportRecords(p.cores, p.panels.members.concat(p.supportPanels)));
     data(dir, "hardware-unsupported.json", unknown);
     var lines = bill.lines();
-    lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     data(dir, "hardware-bom.json", lines);
     var bomRows = [["part_number", "description", "material", "quantity"]];
     for (line in lines) bomRows.push([

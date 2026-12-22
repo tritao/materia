@@ -58,7 +58,7 @@ class Element implements Observable {
 
   public function properties():Array<TypedProperty> {
     var names = [for (name in propertyValues.keys()) name];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     return [for (name in names) propertyValues.get(name)];
   }
 

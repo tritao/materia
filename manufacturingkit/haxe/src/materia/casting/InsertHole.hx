@@ -175,7 +175,7 @@ class InsertHoleCodec {
           || cb.diameter <= h.diameter || cb.depth <= 0 || cb.depth >= h.depth) throw "Invalid insert counterbore";
       }
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 
@@ -225,7 +225,7 @@ class InsertHoleCodec {
       seen.set(name, true);
       result.overrides.push({name: name, value: value});
     }
-    result.overrides.sort((a, b) -> Reflect.compare(a.name, b.name));
+    result.overrides.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return result;
   }
 }

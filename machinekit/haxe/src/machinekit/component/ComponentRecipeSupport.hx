@@ -42,7 +42,7 @@ class ComponentRecipeSupport {
 	 */
   public static function designationFor(id:String, tag:String, values:ComponentValues):String {
     var names = values.names();
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     var key = materia.project.CanonicalJson.write([for (name in names) {
       name: name, value: Std.string(values.get(name))
     }]);

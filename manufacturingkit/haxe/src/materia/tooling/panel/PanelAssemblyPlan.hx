@@ -89,7 +89,7 @@ class PanelAssemblyPlan {
         var hits:Array<Float> = [];
         for (edge in outline) for (hit in CastingProfileGeometry.intersections(section,
           edge)) if (hits.filter(x -> Math.abs(x - hit.x) < 1e-7).length == 0) hits.push(hit.x);
-        hits.sort(Reflect.compare);
+        std.Comparison.sort(hits);
         if (hits.length != 2 || Math.abs(hits[0] - fit.tabCenter + fit.tabWidth / 2) > 1e-7
           || Math.abs(hits[1] - fit.tabCenter - fit.tabWidth / 2) > 1e-7) throw "Joint tab geometry disagrees: " + j.id;
       }
@@ -142,7 +142,7 @@ class PanelAssemblyPlan {
 
   public static function topological(sourceIds:Array<String>, blocking:Array<PanelBlockingRelation>):Array<String> {
     var ids = sourceIds.copy();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     if (blocking == null || blocking.length > ids.length * ids.length) throw "Invalid blocking graph";
     for (e in blocking) if (ids.indexOf(e.movingId) < 0
       || ids.indexOf(e.blockerId) < 0) throw "Unknown blocking graph member";
@@ -179,7 +179,7 @@ class PanelAssemblyPlan {
         var edges = [for (edge in blocking) if (cyclic.indexOf(edge.movingId) >= 0
           && cyclic.indexOf(edge.blockerId) >= 0 && reaches(edge.blockerId,
           edge.movingId)) edge.movingId + " -> " + edge.blockerId];
-        edges.sort(Reflect.compare);
+        std.Comparison.sort(edges);
         throw "Cyclic panel blocking graph: " + cyclic.join(", ") + "; edges: " + edges.join(", ");
       }
     }

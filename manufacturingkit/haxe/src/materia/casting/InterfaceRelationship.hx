@@ -152,7 +152,7 @@ class InterfaceRelationships {
           members.length >= 2;
       };
       if (!validCount) throw "Invalid relationship member count: " + id;
-      members.sort((a, b) -> Reflect.compare(memberKey(a), memberKey(b)));
+      members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
       var tolerance = readTolerance(Reflect.field(row, "tolerance"));
       var angular = switch kind {
         case Parallel, Perpendicular, InPlaneParallelism, InPlaneSquareness:
@@ -188,17 +188,17 @@ class InterfaceRelationships {
         }
       });
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 
   public static function records(relationships:Array<InterfaceRelationship>):Array<Dynamic> {
     var result:Array<Dynamic> = [];
     var ordered = relationships.copy();
-    ordered.sort((a, b) -> Reflect.compare(a.id, b.id));
+    ordered.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (r in ordered) {
       var members = r.members.copy();
-      members.sort((a, b) -> Reflect.compare(memberKey(a), memberKey(b)));
+      members.sort((a, b) -> std.Comparison.compare(memberKey(a), memberKey(b)));
       result.push({
         id: r.id,
         kind: kindRecord(r.kind),

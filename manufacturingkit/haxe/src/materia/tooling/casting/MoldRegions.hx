@@ -318,11 +318,17 @@ class MoldVolumeRecords {
     for (i in 0...pieces.length) for (j in i + 1...pieces.length) if (BoxAlgebra.intersection(pieces[i],
       pieces[j]) != null) throw "Mold volume pieces overlap";
     pieces.sort((a, b) -> {
-      for (key in ["x", "y", "z", "width", "depth", "height"]) {
-        var compare = Reflect.compare(Reflect.field(a, key), Reflect.field(b, key));
-        if (compare != 0) return compare;
-      }
-      return 0;
+      var compare = std.Comparison.compare(a.x, b.x);
+      if (compare != 0) return compare;
+      compare = std.Comparison.compare(a.y, b.y);
+      if (compare != 0) return compare;
+      compare = std.Comparison.compare(a.z, b.z);
+      if (compare != 0) return compare;
+      compare = std.Comparison.compare(a.width, b.width);
+      if (compare != 0) return compare;
+      compare = std.Comparison.compare(a.depth, b.depth);
+      if (compare != 0) return compare;
+      return std.Comparison.compare(a.height, b.height);
     });
     var cuts:Array<MoldVolumeCut> = [], cutIds = new Map<String, Bool>();
     for (c in array(r, "cuts", 128)) {
@@ -334,7 +340,7 @@ class MoldVolumeRecords {
       cutIds.set(id, true);
       cuts.push({operation: operation, pose: frame(Reflect.field(c, "pose"))});
     }
-    cuts.sort((a, b) -> Reflect.compare(a.operation.id, b.operation.id));
+    cuts.sort((a, b) -> std.Comparison.compare(a.operation.id, b.operation.id));
 
     for (p in array(r, "profiles", 32)) {
       object(p, ["panelId", "operationId", "contour", "pose", "depth", "subtract"]);
@@ -343,7 +349,7 @@ class MoldVolumeRecords {
       if (depth <= 0) throw "Invalid mold profile depth";
       var subtract = [for (region in array(p,
         "subtract", 128)) materia.casting.CastingRegion.CastingRegionCodec.snapshot(region)];
-      subtract.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+      subtract.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
       profiles.push({
         panelId: text(p, "panelId"),
         operationId: text(p, "operationId"),
@@ -355,7 +361,7 @@ class MoldVolumeRecords {
     }
     var regions = [for (region in array(r,
       "regions", 128)) materia.casting.CastingRegion.CastingRegionCodec.snapshot(region)];
-    regions.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    regions.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     if (pieces.length == 0 && profiles.length == 0 && regions.length == 0) throw "Invalid mold volume pieces";
     return {id: text(r, "id"), material: material, pieces: pieces, regions: regions, profiles: profiles, cuts: cuts};
   }

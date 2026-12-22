@@ -86,8 +86,8 @@ class DatumFixtureLocation {
         xs.push(local.x);
         ys.push(local.y);
       }
-      xs.sort(Reflect.compare);
-      ys.sort(Reflect.compare);
+      std.Comparison.sort(xs);
+      std.Comparison.sort(ys);
       if (!materia.casting.CastingProfileGeometry.containsRect(outline, xs[0], ys[0],
         xs[3] - xs[0], ys[3] - ys[0])) throw "Insert contact footprint is outside its receiver panel: " + source.id;
     }
@@ -243,9 +243,9 @@ class DatumFixtureLocation {
           ys.push(point.y);
           zs.push(point.z);
         }
-        xs.sort(Reflect.compare);
-        ys.sort(Reflect.compare);
-        zs.sort(Reflect.compare);
+        std.Comparison.sort(xs);
+        std.Comparison.sort(ys);
+        std.Comparison.sort(zs);
         if (plane >= zs[0] - EPS && plane <= zs[7] + EPS) excluded.push({
           x: xs[0] - EPS,
           y: ys[0] - EPS,
@@ -255,7 +255,8 @@ class DatumFixtureLocation {
           height: 1
         });
       }
-      for (boxes in [patches, excluded]) boxes.sort((a, b) -> Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
+      for (boxes in [patches, excluded]) boxes.sort((a,
+        b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
         materia.tooling.ToolingCodec.canonical(b)));
       var certified:Array<Box3> = [];
       for (candidate in BoxAlgebra.subtract(patches, excluded)) {
@@ -264,8 +265,8 @@ class DatumFixtureLocation {
       }
       patches = certified;
       patches.sort((a, b) -> {
-        var area = Reflect.compare(b.width * b.depth, a.width * a.depth);
-        return area != 0 ? area : Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
+        var area = std.Comparison.compare(b.width * b.depth, a.width * a.depth);
+        return area != 0 ? area : std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
           materia.tooling.ToolingCodec.canonical(b));
       });
       if (patches.length
@@ -295,7 +296,7 @@ class DatumFixtureLocation {
         normal: {x: -axis.x, y: -axis.y, z: -axis.z}
       });
     }
-    contacts.sort((a, b) -> Reflect.compare(a.id, b.id));
+    contacts.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {
       contacts: contacts,
       origin: origin,

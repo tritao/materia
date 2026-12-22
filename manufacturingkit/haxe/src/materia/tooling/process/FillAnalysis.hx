@@ -184,7 +184,7 @@ class FillAnalysis {
 
   static function sorted(boxes:Array<MoldBox>):Array<MoldBox> {
     var out = [for (b in boxes) BoxAlgebra.copy(b)];
-    out.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    out.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     return out;
   }
 
@@ -206,7 +206,7 @@ class FillAnalysis {
   }
 
   static function unique(values:Array<Float>):Array<Float> {
-    values.sort(Reflect.compare);
+    std.Comparison.sort(values);
     var out:Array<Float> = [];
     for (v in values) if (out.length == 0 || v - out[out.length - 1] > EPS) out.push(v);
     return out;
@@ -220,7 +220,7 @@ class FillAnalysis {
       face.y + face.depth) - Math.max(b.box.y,
       face.y) > EPS) if (ids.indexOf(b.id) < 0) ids.push(b.id);
     if (ids.length == 0) ids.push(sourceId);
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return ids;
   }
 
@@ -251,7 +251,7 @@ class FillAnalysis {
         faces.push({box: face, sourceIds: owners(face, boundaries, sourceId)});
       }
     }
-    faces.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    faces.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     return faces;
   }
 
@@ -322,7 +322,7 @@ class FillAnalysis {
         for (face in faces) if (face.box.z > highest.box.z) highest = face;
         var ids:Array<String> = [];
         for (face in faces) for (id in face.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
-        ids.sort(Reflect.compare);
+        std.Comparison.sort(ids);
         var hash = ToolingCodec.digest(sorted(component)).substr(0, 16);
         pockets.push({
           id: ToolingIds.derive("air-", hash, ""),
@@ -339,7 +339,7 @@ class FillAnalysis {
         prior.push(component);
       }
     }
-    pockets.sort((a, b) -> Reflect.compare(a.id, b.id));
+    pockets.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var checks:Array<ToolingValidation> = [];
     if (pockets.length == 0) checks.push(check("process.fill.connected-air",
       [sourceId],
@@ -385,7 +385,7 @@ class FillAnalysis {
             && face.box.depth == b.depth) for (id in face.sourceIds) if (offending.indexOf(id) < 0) offending.push(id);
         }
       }
-      offending.sort(Reflect.compare);
+      std.Comparison.sort(offending);
       checks.push(check("process.fill.air-escape-width",
         offending.length > 0 ? offending : [sourceId],
         offending.length > 0 ? ToolingCheckStatus.Fail : ToolingCheckStatus.Pass,
@@ -404,7 +404,7 @@ class FillAnalysis {
       outputLevels.push(h);
     }
     cores = cores.copy();
-    cores.sort((a, b) -> Reflect.compare(a.id, b.id));
+    cores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var seen = new Map<String, Bool>();
     for (c in cores) {
       ToolingIds.validate(c.id);
@@ -413,7 +413,7 @@ class FillAnalysis {
     }
     var trapped = BoxAlgebra.subtract([for (group in prior) for (box in group) box], []);
     var panelRecords = panels == null ? [] : panels.copy();
-    panelRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
+    panelRecords.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var levels:Array<FillLevel> = [];
     for (h in unique(outputLevels)) if (h >= floor - EPS && h <= fillHeightMm + EPS) {
       var v = submerged(boxes, h) - submerged(trapped, h);

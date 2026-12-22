@@ -49,7 +49,7 @@ class MoldPlayback {
       review:CastingMoldReview, memberIds:Array<String>):Array<MoldPlaybackFrame> {
     if (review.fingerprint != CastingMoldPlanner.fingerprint(p)) throw "Stale playback review";
     var ids = memberIds.copy();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     var groups = new Map<String, Array<String>>();
     for (group in review.permanentGroups.concat(review.assemblyGroups)) {
       if (groups.exists(group.id)) throw "Duplicate playback group";
@@ -78,7 +78,7 @@ class MoldPlayback {
         for (part in ids) if (part == id || part.startsWith(id + "-")) out.push(part);
       } else if (ids.indexOf(id) >= 0) out.push(id);
       if (out.length == 0) throw "Unknown playback member: " + id;
-      out.sort(Reflect.compare);
+      std.Comparison.sort(out);
       return out;
     }
     var visible = new Map<String, Bool>(), result:Array<MoldPlaybackFrame> = [];
@@ -89,9 +89,9 @@ class MoldPlayback {
         active:Array<String>,
         status:ToolingCheckStatus):Void {
       var present = [for (id in visible.keys()) id];
-      present.sort(Reflect.compare);
+      std.Comparison.sort(present);
       active = active.copy();
-      active.sort(Reflect.compare);
+      std.Comparison.sort(active);
       result.push({
         phase: phase,
         stepId: step,

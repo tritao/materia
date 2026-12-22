@@ -99,9 +99,9 @@ class CastingCavities {
           y,
           z)];
         var xx = [for (p in corners) p.x], yy = [for (p in corners) p.y], zz = [for (p in corners) p.z];
-        xx.sort(Reflect.compare);
-        yy.sort(Reflect.compare);
-        zz.sort(Reflect.compare);
+        std.Comparison.sort(xx);
+        std.Comparison.sort(yy);
+        std.Comparison.sort(zz);
         var low = Math.max(0, zz[0]), high = Math.min(prism.height, zz[7]);
         if (high - low <= 1e-9) continue;
         var profile = CastingPolygons.halfPlane(prism.profile, 1, 0, xx[7]);
@@ -151,8 +151,8 @@ class CastingCavities {
     for (p in prisms(cavity)) {
       if (!isBoxPrism(p)) throw "Unsupported non-box finished cavity: " + cavity.featureId;
       var xs = [for (v in p.profile) v.x], ys = [for (v in p.profile) v.y];
-      xs.sort(Reflect.compare);
-      ys.sort(Reflect.compare);
+      std.Comparison.sort(xs);
+      std.Comparison.sort(ys);
       result.push(CastingBounds.box({
         solid: Cut(CastingSolid.Box(xs[3] - xs[0], ys[3] - ys[0], p.height)),
         pose: F.compose(p.pose, F.translation((xs[0] + xs[3]) / 2, (ys[0] + ys[3]) / 2, 0))
@@ -173,8 +173,8 @@ class CastingCavities {
   static function isBoxPrism(p:CastingPrism):Bool {
     if (p.profile.length != 4) return false;
     var xs = [for (point in p.profile) point.x], ys = [for (point in p.profile) point.y];
-    xs.sort(Reflect.compare);
-    ys.sort(Reflect.compare);
+    std.Comparison.sort(xs);
+    std.Comparison.sort(ys);
     for (point in p.profile) if ((Math.abs(point.x - xs[0]) > 1e-8 && Math.abs(point.x - xs[3]) > 1e-8)
       || (Math.abs(point.y - ys[0]) > 1e-8 && Math.abs(point.y - ys[3]) > 1e-8)) return false;
     for (axis in [
@@ -189,7 +189,7 @@ class CastingCavities {
   public static function reachedOpenings(body:Array<CastingPrism>, geometry:CastingGeometry):Array<CastingOpening> {
     var b = CastingBounds.box(geometry), ids:Array<String> = [];
     for (face in boundary(body)) if (faceMeetsBox(face, b) && ids.indexOf(face.id) < 0) ids.push(face.id);
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return [for (id in ids) {
       kind: BodyFace, target: id
     }];
@@ -202,7 +202,7 @@ class CastingCavities {
       Math.min(a.z + a.height, b.z + b.height) - Math.max(a.z, b.z)
     ];
     if (overlaps.filter(length -> length < -1e-9).length > 0) return false;
-    overlaps.sort((a, b) -> Reflect.compare(b, a));
+    overlaps.sort((a, b) -> std.Comparison.compare(b, a));
     return overlaps[0] * overlaps[1] > 1e-9;
   }
 

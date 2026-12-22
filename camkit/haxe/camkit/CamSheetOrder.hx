@@ -40,7 +40,7 @@ class CamSheetOrder {
       }
       ready.sort((a,
         b) -> a.releases != b.releases ? (a.releases ? 1 : -1) : (a.kind == "outside") != (b.kind == "outside")
-        ? (a.kind == "outside" ? 1 : -1) : a.area != b.area ? (a.area < b.area ? -1 : 1) : Reflect.compare(a.id,
+        ? (a.kind == "outside" ? 1 : -1) : a.area != b.area ? (a.area < b.area ? -1 : 1) : std.Comparison.compare(a.id,
         b.id));
       var selected:Null<CamSheetOperation> = null;
       for (op in ready) {

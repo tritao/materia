@@ -100,7 +100,7 @@ class ErrorBudget {
     var lines = ['Error budget: trace superposition ${additive?"within tolerance":"outside tolerance"}; '
       + '${absoluteTolerance} um + ${relativeTolerance*100}% of summed trace envelope'];
     var keys = [for (key in combined.values.keys()) key];
-    keys.sort(Reflect.compare);
+    std.Comparison.sort(keys);
     for (key in keys) {
       var id = dominant.get(key), part = "none";
       for (row in contributions) if (row.source.id == id) part = row.source.part;

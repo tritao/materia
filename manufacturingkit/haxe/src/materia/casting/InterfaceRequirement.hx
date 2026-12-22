@@ -100,7 +100,7 @@ class InterfaceRequirements {
         finishes.push(finish);
       }
       if (finishes.length == 0) throw "Interface requires permitted finishes: " + id;
-      finishes.sort((a, b) -> Reflect.compare((a:String), (b:String)));
+      finishes.sort((a, b) -> std.Comparison.compare((a:String), (b:String)));
       var allowance = CastingRecordCodec.number(row, "allowanceMm");
       var tolerance = CastingRecordCodec.number(row, "positionToleranceMm");
       if (!Reflect.hasField(row, "finishingProcessErrorMm")) throw "Missing finishing process error allocation: " + id;
@@ -136,7 +136,7 @@ class InterfaceRequirements {
         relationshipIds: relationships
       });
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

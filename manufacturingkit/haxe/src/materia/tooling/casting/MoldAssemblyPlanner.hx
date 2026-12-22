@@ -257,7 +257,7 @@ class MoldAssemblyPlanner {
     var pending = steps.copy();
     pending.sort((a, b) -> {
       var difference = rank(a.kind) - rank(b.kind);
-      return difference == 0 ? Reflect.compare(a.id, b.id) : difference;
+      return difference == 0 ? std.Comparison.compare(a.id, b.id) : difference;
     });
     var done = new Map<String, Bool>(), result:Array<MoldAssemblyStep> = [];
     while (result.length < steps.length) {

@@ -175,7 +175,7 @@ class ProductionAnchorTests {
         throw "Missing long-seat pattern";
     };
     var stations = [for (hole in longPattern.holes) if (anchorIds.indexOf(hole.id) >= 0) hole.frame.y];
-    stations.sort(Reflect.compare);
+    std.Comparison.sort(stations);
     var largest = Math.max(stations[0] + 450, 450 - stations[stations.length - 1]);
     for (index in 1...stations.length) largest = Math.max(largest, stations[index] - stations[index - 1]);
     check(largest <= rule.maximumPitchInShortWidths * 40,

@@ -1206,7 +1206,7 @@ class HobberSkeleton {
     function governingGaps(a:Float):Array<{name:String, gap:Float}> {
       var holes = holesGap(a), best = holes - zHoleMargin, exact:Array<Null<Float>> = [for (_ in obstacles) null];
       var order = [for (index in 0...obstacles.length) index];
-      order.sort((i, j) -> Reflect.compare(boxGap(i, a), boxGap(j, a)));
+      order.sort((i, j) -> std.Comparison.compare(boxGap(i, a), boxGap(j, a)));
       for (index in order) {
         if (boxGap(index, a) - zRunningGap > best) continue;
         var gap = obstacleGap(obstacles[index], a);

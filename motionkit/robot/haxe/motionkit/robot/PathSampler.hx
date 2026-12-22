@@ -66,7 +66,7 @@ class PathSampler {
         locals.push(stations[extra] - start);
         extra++;
       }
-      if (extra > stationAt) locals.sort(Reflect.compare);
+      if (extra > stationAt) std.Comparison.sort(locals);
       // Exactly the end: `length * pieces / pieces` can round one ulp past it.
       locals.push(length);
       var previous = 0.0;

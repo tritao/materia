@@ -20,7 +20,7 @@ class ControllerWiring {
       cast member.component);
     else if (Std.isOfType(member.component, DigitalSensor)) heads.set(member.id, cast member.component);
     var ids = [for (id in cabinets.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     if (ids.length == 0) return null;
     var flat = assembly.derived();
     var owner = new Map<String, String>();
@@ -157,11 +157,11 @@ class ControllerWiring {
       var channels:Array<String> = [];
       for (channel in entry.channels) if (channels.indexOf(channel) < 0) channels.push(channel);
       entry.channels = channels;
-      entry.joints.sort(Reflect.compare);
-      entry.sensors.sort(Reflect.compare);
-      entry.channels.sort(Reflect.compare);
+      std.Comparison.sort(entry.joints);
+      std.Comparison.sort(entry.sensors);
+      std.Comparison.sort(entry.channels);
     }
-    signals.sort((a, b) -> Reflect.compare(a.name, b.name));
+    signals.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return {controllers: controllers, signals: signals};
   }
 }

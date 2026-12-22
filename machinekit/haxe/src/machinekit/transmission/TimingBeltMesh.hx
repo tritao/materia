@@ -47,7 +47,7 @@ class TimingBeltMesh {
       if (distance > 1e-8 && distance < belt.length - 1e-8) distances.push(distance);
     }
     distances.push(belt.length);
-    distances.sort(Reflect.compare);
+    std.Comparison.sort(distances);
     function depth(distance:Float):Float {
       var fraction = (distance - phase) / toothPitch;
       fraction -= Math.floor(fraction);

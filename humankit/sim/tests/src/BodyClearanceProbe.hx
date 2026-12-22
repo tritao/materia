@@ -42,7 +42,7 @@ class BodyClearanceProbe {
       var lines:Array<String> = [];
       for (name => entry in worst)
         lines.push('$name ${Math.round(entry.depth * 1000)} mm at ${entry.tick} (${entry.phase})');
-      lines.sort((a, b) -> Reflect.compare(a, b));
+      lines.sort((a, b) -> std.Comparison.compare(a, b));
       Sys.println('CLEAR hand=$hand surface=$surface half=$half: ' + (lines.length
         == 0 ? "no capsule inside a box" : lines.join("; ")));
     }

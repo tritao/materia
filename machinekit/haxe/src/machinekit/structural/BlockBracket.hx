@@ -31,7 +31,7 @@ class BlockBracket extends MachineComponent {
     }];
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.blocks.sort((a, b) -> Reflect.compare(blockKey(a), blockKey(b)));
+    this.blocks.sort((a, b) -> std.Comparison.compare(blockKey(a), blockKey(b)));
     // Preserve the space inside an L-shaped support in simulation and planning.
     addFacet(CollisionHullFacet.fromBoxes([for (block in this.blocks)[
       block.min[0],
@@ -50,7 +50,7 @@ class BlockBracket extends MachineComponent {
 
   static function numberFor(name:String, blocks:Array<BracketBlock>):String {
     var keys = [for (block in blocks) blockKey(block)];
-    keys.sort(Reflect.compare);
+    std.Comparison.sort(keys);
     return machinekit.component.PartNumbers.geometry("BRACKET", name, keys.join(";"));
   }
 

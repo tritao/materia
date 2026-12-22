@@ -82,7 +82,7 @@ class AssemblyBodies {
       counts.set(label, count == null ? 1 : count + 1);
     }
     var ordered = ids.copy();
-    ordered.sort(Reflect.compare);
+    std.Comparison.sort(ordered);
     var result = new Map<String, String>();
     var used = new Map<String, Bool>();
     for (id in ordered) {

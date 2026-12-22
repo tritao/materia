@@ -150,9 +150,9 @@ class InsertFixtureCad {
     }
     for (part in owned) part.close();
     cache.close();
-    release.sort(Reflect.compare);
+    std.Comparison.sort(release);
     var ids = [for (id in directions.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return {removal: report, releaseBeforeTranslation: release, directions: [for (id in ids) {
       var direction = directions.get(id);
       if (direction == null) throw "Missing fixture withdrawal direction";

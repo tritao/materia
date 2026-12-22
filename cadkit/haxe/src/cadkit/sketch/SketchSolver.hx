@@ -204,7 +204,7 @@ class SketchSolver {
     if (failed) {
       var status = stationary ? "conflicting" : "nonconvergent";
       var badIds = stationary && conflictingIds.length > 0 ? conflictingIds : failingIds;
-      badIds.sort(Reflect.compare);
+      std.Comparison.sort(badIds);
       var message = stationary
         ? "solve stopped at a locally stationary residual; the listed constraints are locally incompatible, which is not proof of global inconsistency"
         : "constraint solve exhausted its iteration limit while a local descent direction remained";

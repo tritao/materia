@@ -82,8 +82,8 @@ class CastingMoldPlanner {
     var rows = d.input.envelope;
     if (rows.length != 1 || rows[0].profile.length != 4) throw "Multi-core box template needs one rectangular envelope";
     var e = rows[0], xs = [for (p in e.profile) p.x], ys = [for (p in e.profile) p.y];
-    xs.sort(Reflect.compare);
-    ys.sort(Reflect.compare);
+    std.Comparison.sort(xs);
+    std.Comparison.sort(ys);
     for (p in e.profile) if ((p.x != xs[0]
       && p.x != xs[3]) || (p.y != ys[0] && p.y != ys[3])) throw "Nonrectangular envelope unsupported by box template";
     return CastingMoldPlanner.box(xs[3] - xs[0],
@@ -915,7 +915,7 @@ class CastingMoldPlanner {
         1e-7,
         source.id)) feature.memberIds.push(materia.tooling.ToolingIds.derive("insert-",
         insert.id));
-      feature.memberIds.sort(Reflect.compare);
+      std.Comparison.sort(feature.memberIds);
       if (feature.memberIds.length == 0) {
         feature.kind = UnsupportedFeature;
         request(result,
@@ -1063,7 +1063,7 @@ class CastingMoldPlanner {
     function expand(ids:Array<String>):Array<String> {
       var result:Array<String> = [];
       for (id in ids) result = result.concat(replacements.exists(id) ? replacements.get(id) : [id]);
-      result.sort(Reflect.compare);
+      std.Comparison.sort(result);
       return result;
     }
     for (feature in plan.features) feature.memberIds = expand(feature.memberIds);
@@ -1099,7 +1099,7 @@ class CastingMoldPlanner {
         regions.push(MoldRegions.section(contours, slice.pose, slice.depth));
       }
     }
-    regions.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    regions.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     for (index in 0...regions.length) {
       var region = regions[index], bounds = MoldRegions.exactBounds(region, plan.document.input.id);
       var shell = plan.cavity, body = plan.envelope;
@@ -1139,7 +1139,7 @@ class CastingMoldPlanner {
       b) -> {
         var aa = strategies.filter(v -> v.featureId == a.id), bb = strategies.filter(v -> v.featureId == b.id);
         var ap = aa.length == 0 ? 0 : aa[0].priority, bp = bb.length == 0 ? 0 : bb[0].priority;
-        return ap == bp ? Reflect.compare(a.id, b.id) : Reflect.compare(bp, ap);
+        return ap == bp ? std.Comparison.compare(a.id, b.id) : std.Comparison.compare(bp, ap);
       });
     return ordered;
   }
@@ -1167,9 +1167,9 @@ class CastingMoldPlanner {
     }
     var result = [for (group in groups) group];
     for (group in result) {
-      group.coreIds.sort(Reflect.compare);
+      std.Comparison.sort(group.coreIds);
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

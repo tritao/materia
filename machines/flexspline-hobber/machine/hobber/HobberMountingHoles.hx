@@ -209,13 +209,13 @@ class HobberMountingHoles {
 
   static function addFixture(skeleton:HobberSkeleton, id:String, part:CastInsert):CastInsert {
     var spec = part.insertSpec(), stations = [for (hole in spec.holes) hole.frame.y];
-    stations.sort(Reflect.compare);
+    std.Comparison.sort(stations);
     var gaps:Array<Float> = [];
     for (index in 1...stations.length) if (stations[index] - stations[index - 1]
       > 1e-7) gaps.push((stations[index] + stations[index - 1]) / 2);
     gaps.sort((a, b) -> {
-      var distance = Reflect.compare(Math.abs(a), Math.abs(b));
-      return distance == 0 ? Reflect.compare(a, b) : distance;
+      var distance = std.Comparison.compare(Math.abs(a), Math.abs(b));
+      return distance == 0 ? std.Comparison.compare(a, b) : distance;
     });
     if (gaps.length == 0) throw "No inter-station land for the declared fixture thread: " + id;
     var thickness = part.boxDimensions(id).height;

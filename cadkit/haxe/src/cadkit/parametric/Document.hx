@@ -391,7 +391,7 @@ class Document implements Observable {
         if (reference.documentId == owner.documentId
           && reference.targetId == owner.targetId) children.push(cast element);
       }
-      children.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
+      children.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
       for (child in children) {
         var frame = PlacementFrames.toAssemblyFrame(child.localPlacement);
         parts.push(child.id.value + ":" + frame.x + "," + frame.y

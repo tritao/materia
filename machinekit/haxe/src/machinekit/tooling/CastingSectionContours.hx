@@ -94,7 +94,7 @@ class CastingSectionContours {
 
   static function compare(a:CastingSegment, b:CastingSegment):Int {
     for (pair in [[a.start.x, b.start.x], [a.start.y, b.start.y], [a.end.x, b.end.x], [a.end.y, b.end.y]]) {
-      var order = Reflect.compare(pair[0], pair[1]);
+      var order = std.Comparison.compare(pair[0], pair[1]);
       if (order != 0) return order;
     }
     return 0;

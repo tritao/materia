@@ -203,7 +203,7 @@ class CastingShopRecipe {
     var diameters:Array<Float> = [];
     for (p in panels) for (op in p.operations) if (diameters.indexOf(op.toolDiameter)
       < 0) diameters.push(op.toolDiameter);
-    diameters.sort((a, b) -> Reflect.compare(a, b));
+    diameters.sort((a, b) -> std.Comparison.compare(a, b));
     return {
       chordTolerance: 0.00002,
       arcTolerance: 0.00002,

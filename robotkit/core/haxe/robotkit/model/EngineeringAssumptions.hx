@@ -21,7 +21,7 @@ class EngineeringAssumptions {
     var result:Array<String> = [];
     for (value in values) if (quantities.indexOf(value.quantity) >= 0
       && result.indexOf(value.label) < 0) result.push(value.label);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 }

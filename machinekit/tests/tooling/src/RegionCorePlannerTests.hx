@@ -62,8 +62,8 @@ class RegionCorePlannerTests {
     reversed.reverse();
     materia.tooling.casting.CoreSupports.sharedBridges(plan.cavity, pair.recipe, plan.cores.copy(), forward, []);
     materia.tooling.casting.CoreSupports.sharedBridges(plan.cavity, pair.recipe, reversed, backward, []);
-    forward.sort((a, b) -> Reflect.compare(a.panel.id, b.panel.id));
-    backward.sort((a, b) -> Reflect.compare(a.panel.id, b.panel.id));
+    forward.sort((a, b) -> std.Comparison.compare(a.panel.id, b.panel.id));
+    backward.sort((a, b) -> std.Comparison.compare(a.panel.id, b.panel.id));
     check(ToolingCodec.canonical(forward) == ToolingCodec.canonical(backward),
       "real core-order reversal after decoding preserves support geometry and IDs");
     var review = machinekit.tooling.CastingMoldCad.review(plan);

@@ -35,7 +35,7 @@ class PostCureBonds {
         adhesive: CastingInput.CastingInputs.text(Reflect.field(row, "adhesive"))
       });
     }
-    result.sort((a, b) -> Reflect.compare(a.insertId, b.insertId));
+    result.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));
     return result;
   }
 }

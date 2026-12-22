@@ -190,8 +190,8 @@ class CastingShopExport {
           var actual = [for (setup in setups) for (id in setup.operationIds) id];
           var expected = [for (operation in panel.operations) operation.id];
           var ordered = actual.copy();
-          actual.sort(Reflect.compare);
-          expected.sort(Reflect.compare);
+          std.Comparison.sort(actual);
+          std.Comparison.sort(expected);
           if (ToolingCodec.canonical(actual)
             != ToolingCodec.canonical(expected))
             throw "Panel CAM must preserve every source operation exactly once";

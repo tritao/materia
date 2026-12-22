@@ -35,7 +35,7 @@ class SketchToolsSmoke {
     for (constraint in editor.sketch().constraints())
       counts.set(constraint.kind, (counts.exists(constraint.kind) ? counts.get(constraint.kind) : 0) + 1);
     var names = [for (name in counts.keys()) name];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     return [for (name in names) name + "=" + counts.get(name)].join(",");
   }
 

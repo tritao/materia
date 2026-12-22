@@ -141,7 +141,7 @@ class DrillTapProcessPlan {
         var a = at(setup, f);
         if (indices.indexOf(a) < 0) indices.push(a);
       }
-      indices.sort((a, b) -> Reflect.compare(a, b));
+      indices.sort((a, b) -> std.Comparison.compare(a, b));
       var removal = setup.id == "op1" ? op1Removal : op2Removal;
       // Every (index, tool) pair with its features and cutting time; tool ids run in cutting order for each feature.
       var pairs:Array<PlannedOperation> = [];
@@ -178,7 +178,8 @@ class DrillTapProcessPlan {
         return {seconds: seconds, changes: changes};
       }
       var byTool = pairs.copy();
-      byTool.sort((a, b) -> a.tool == b.tool ? Reflect.compare(a.index, b.index) : Reflect.compare(a.tool, b.tool));
+      byTool.sort((a, b) -> a.tool == b.tool ? std.Comparison.compare(a.index, b.index) : std.Comparison.compare(a.tool,
+        b.tool));
       var indexMajor = run(pairs),
         toolMajor = run(byTool),
         best = toolMajor.seconds < indexMajor.seconds ? toolMajor : indexMajor;

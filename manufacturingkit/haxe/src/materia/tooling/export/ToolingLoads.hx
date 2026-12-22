@@ -124,7 +124,7 @@ class ToolingLoads {
     var extra = s.compactionPressurePa == null ? 0.0 : s.compactionPressurePa;
     var demands = new Map<String, LoadEstimate>();
     var cores = p.cores.copy();
-    cores.sort((a, b) -> Reflect.compare(a.id, b.id));
+    cores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var occupied:Array<materia.casting.CastingRegion> = [];
     var coreVolumes = new Map<String, Float>(), coreForces = new Map<String, Float>();
     var bounds = materia.tooling.casting.CastingMoldPlanner.shellBounds(p.document);
@@ -274,7 +274,7 @@ class ToolingLoads {
         evidence));
     }
     var rigid = [for (former in p.formers) former.volume].concat(MoldFixtures.allVolumes(p));
-    rigid.sort((a, b) -> Reflect.compare(a.id, b.id));
+    rigid.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (member in rigid) {
       var clipped:Array<materia.tooling.casting.CastingMoldPlan.MoldBox> = [];
       for (box in materia.tooling.casting.MoldVolumeBounds.pieces(member)) {
@@ -412,8 +412,8 @@ class ToolingLoads {
       Pending,
       "No qualified closure/fastener capacities supplied.",
       []));
-    r.estimates.sort((a, b) -> Reflect.compare(a.id, b.id));
-    r.validation.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    r.estimates.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    r.validation.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return r;
   }
 }

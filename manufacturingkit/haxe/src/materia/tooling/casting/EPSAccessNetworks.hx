@@ -93,7 +93,7 @@ class EPSAccessNetworks {
         if (point.y > domain.y && point.y < domain.y + domain.depth) ys.push(point.y);
       }
       function unique(values:Array<Float>):Array<Float> {
-        values.sort(Reflect.compare);
+        std.Comparison.sort(values);
         var out:Array<Float> = [];
         for (value in values) if (out.length == 0 || value - out[out.length - 1] > EPS) out.push(value);
         return out;
@@ -121,9 +121,9 @@ class EPSAccessNetworks {
       candidates = candidates.concat(BoxAlgebra.coalesce(BoxAlgebra.subtract(cells, exclusions)));
     }
     candidates = candidates.filter(box -> box.width > minimumSide + EPS && box.depth > minimumSide + EPS);
-    candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? Reflect.compare(b.width * b.depth,
-      a.width * a.depth) : a.x != b.x ? Reflect.compare(a.x,
-      b.x) : Reflect.compare(a.y,
+    candidates.sort((a, b) -> a.width * a.depth != b.width * b.depth ? std.Comparison.compare(b.width * b.depth,
+      a.width * a.depth) : a.x != b.x ? std.Comparison.compare(a.x,
+      b.x) : std.Comparison.compare(a.y,
       b.y));
     if (candidates.length == 0) throw "EPS socket has no certified rectangular contact: " + id;
     return candidates[0];
@@ -214,12 +214,13 @@ class EPSAccessNetworks {
       }
       // Prefer the largest real opening, avoiding a small stem as the load path
       // when the same unit has a full pour-face opening. IDs stabilize equal areas.
-      portals.sort((a, b) -> a.area == b.area ? Reflect.compare(a.featureId, b.featureId) : Reflect.compare(b.area,
+      portals.sort((a, b) -> a.area == b.area ? std.Comparison.compare(a.featureId,
+        b.featureId) : std.Comparison.compare(b.area,
         a.area));
       var portal = portals[0], featureIds = [for (feature in members) feature.id];
-      featureIds.sort(Reflect.compare);
+      std.Comparison.sort(featureIds);
       var limits = [for (box in group) BoxAlgebra.limits(box)];
-      limits.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+      limits.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
       result.push({
         id: "access-core-" + ToolingCodec.digest(limits).substr(0, 20),
         featureIds: featureIds,
@@ -229,7 +230,7 @@ class EPSAccessNetworks {
         receiver: portal.box
       });
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 }

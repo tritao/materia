@@ -56,8 +56,8 @@ class ExtrusionSchedule {
       quantity: line.quantity,
       totalLength: line.totalLength
     }];
-    result.sort((a, b) -> a.profile != b.profile ? Reflect.compare(a.profile, b.profile)
-      : Reflect.compare(a.length, b.length));
+    result.sort((a, b) -> a.profile != b.profile ? std.Comparison.compare(a.profile, b.profile)
+      : std.Comparison.compare(a.length, b.length));
     return result;
   }
 
@@ -76,7 +76,7 @@ class ExtrusionSchedule {
   public function bomCsv():String {
     var rows = ["part_number,description,quantity,material,supplier,sku,article_number,product_url"];
     var lines = bom.lines();
-    lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     for (line in lines) {
       var supplier = supplierByPartNumber.get(line.partNumber);
       rows.push([

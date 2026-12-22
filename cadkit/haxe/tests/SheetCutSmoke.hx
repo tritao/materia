@@ -75,7 +75,7 @@ class SheetCutSmoke {
   }
   static function names(cut:SheetCutFeature):String {
     var result = cut.currentShape().elementNames(CadKit.ShapeKind.Face);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result.join("|");
   }
   public static function run():Int {

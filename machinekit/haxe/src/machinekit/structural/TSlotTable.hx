@@ -265,7 +265,7 @@ class TSlotTable extends MachineAssembly {
       }
     }
     paths = [for (path in groups.keys()) path];
-    paths.sort((a, b) -> a.split("/").length == b.split("/").length ? Reflect.compare(a,
+    paths.sort((a, b) -> a.split("/").length == b.split("/").length ? std.Comparison.compare(a,
       b) : b.split("/").length - a.split("/").length);
     for (path in paths) {
       var group = groups.get(path);

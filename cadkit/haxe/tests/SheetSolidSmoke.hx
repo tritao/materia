@@ -114,7 +114,7 @@ class SheetSolidSmoke {
   static function sortedNames(shape:Shape):String {
     var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
     names.sort((a:String, b:String) -> {
-      return Reflect.compare(a, b);
+      return std.Comparison.compare(a, b);
     });
     return names.join("\n");
   }

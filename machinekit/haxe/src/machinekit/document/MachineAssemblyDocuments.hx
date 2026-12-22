@@ -380,8 +380,8 @@ class MachineAssemblyDocuments {
   }
 
   static function sortLevels(description:MachineAssemblyDescription):Void for (level in levels(description)) {
-    level.machine.members.sort((a, b) -> Reflect.compare(a.occurrence, b.occurrence));
-    level.machine.portConnections.sort((a, b) -> Reflect.compare(a.id, b.id));
+    level.machine.members.sort((a, b) -> std.Comparison.compare(a.occurrence, b.occurrence));
+    level.machine.portConnections.sort((a, b) -> std.Comparison.compare(a.id, b.id));
   }
 
   public static function rebuildAssembly(root:Element,

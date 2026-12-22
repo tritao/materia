@@ -88,7 +88,7 @@ class ScrewdrivingMission {
   /** Stable source order outside circles; group only common members, direction and seat plane. */
   public static function order(found:Array<Fastening>):Array<Fastening> {
     var sorted = found.copy();
-    sorted.sort((a, b) -> Reflect.compare(a.screw.member, b.screw.member));
+    sorted.sort((a, b) -> std.Comparison.compare(a.screw.member, b.screw.member));
     var groups:Array<Array<Fastening>> = [];
     for (fastening in sorted) {
       var group:Null<Array<Fastening>> = null;

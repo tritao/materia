@@ -59,7 +59,7 @@ class SketchOperationsSmoke {
         continue;
       result.push(Math.round(Math.min(a[0], b[0]) * 100) / 100 + "-" + Math.round(Math.max(a[0], b[0]) * 100) / 100);
     }
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result.join(",");
   }
 
@@ -327,7 +327,7 @@ class SketchOperationsSmoke {
       && entity.id != "cd" && entity.id != "da" && !entity.construction) entity];
     check(lines.length == 3, "three copies of the side: " + lines.length);
     var starts = [for (entity in lines) Math.round(s.x(entity.first) * 1000) / 1000];
-    starts.sort(Reflect.compare);
+    std.Comparison.sort(starts);
     check(starts.join(",") == "0,6,12", "6 apart: " + starts.join(","));
     // Changing the step (the dimensions on the step line) moves all the copies.
     var edited = editor.peek();
@@ -394,7 +394,7 @@ class SketchOperationsSmoke {
         "each spoke keeps its length and radius");
       angles.push(Math.round(Math.atan2(a[1], a[0]) * 1000) / 1000);
     }
-    angles.sort(Reflect.compare);
+    std.Comparison.sort(angles);
     check(near(angles[1] - angles[0], Math.PI / 3, 1e-3) || near(angles[1] - angles[0], Math.PI / 3 - 0.001, 1e-3),
       "60 degrees apart: " + angles.join(","));
     // Changing the angle step respaces every copy.
@@ -426,8 +426,8 @@ class SketchOperationsSmoke {
         xs.push(s.x(entity.first));
         ys.push(s.y(entity.first));
       }
-    xs.sort(Reflect.compare);
-    ys.sort(Reflect.compare);
+    std.Comparison.sort(xs);
+    std.Comparison.sort(ys);
     check(near(xs[0], 0.5) && near(xs[3], 3.5) && near(ys[0], 0.5) && near(ys[3], 1.5),
       "inset by 0.5: " + xs + " " + ys);
     check(editor.sketch().points().length == 8, "corners are shared: " + editor.sketch().points().length);

@@ -66,7 +66,7 @@ class BendRadialCuts {
       }
     }
     result.sort(function(a:RadialCutEvent, b:RadialCutEvent):Int {
-      return a.value < b.value ? -1 : a.value > b.value ? 1 : Reflect.compare(a.identity, b.identity);
+      return a.value < b.value ? -1 : a.value > b.value ? 1 : std.Comparison.compare(a.identity, b.identity);
     });
     var unique:Array<RadialCutEvent> = [];
     for (event in result) if (unique.length == 0

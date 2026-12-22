@@ -53,8 +53,8 @@ class PrecisionErrors implements ComponentFacet {
       if (f != null) for (e in f.all()) result.push({part: m.id, error: e});
     }
     result.sort((a, b) -> {
-      var order = Reflect.compare(a.part, b.part);
-      return order == 0 ? Reflect.compare(a.error.quantity, b.error.quantity) : order;
+      var order = std.Comparison.compare(a.part, b.part);
+      return order == 0 ? std.Comparison.compare(a.error.quantity, b.error.quantity) : order;
     });
     return result;
   }

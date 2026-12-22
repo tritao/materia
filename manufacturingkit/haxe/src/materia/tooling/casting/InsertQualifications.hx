@@ -39,8 +39,8 @@ class InsertQualifications {
     var expected:Array<ToolingValidation> = [];
     for (insert in inserts) expected = expected.concat(InsertAnchorageChecks.check(insert));
     var actual = validation.filter(check -> check.rule.startsWith("tooling.insert.anchorage."));
-    expected.sort((a, b) -> Reflect.compare(a.rule, b.rule));
-    actual.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    expected.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
+    actual.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected)
       != materia.tooling.ToolingCodec.canonical(actual)) throw "Insert anchorage validation differs from source";
   }

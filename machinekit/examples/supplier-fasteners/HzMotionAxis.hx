@@ -96,8 +96,8 @@ class HzMotionAxis extends MachineAssembly {
       "Required machining profile has a distinct BOM identity");
     var saved = axis.encode(), rebuilt = MachineAssembly.decode(saved, MachineKitComponents.standard());
     var before = axis.billOfMaterials().lines(), after = rebuilt.billOfMaterials().lines();
-    before.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    after.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    before.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
+    after.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     assert(materia.project.CanonicalJson.write(before) == materia.project.CanonicalJson.write(after),
       "Complete drive BOM survives saved reconstruction");
     assert(new LeadScrew(BallScrew.race(), 400).componentType() != null, "Default base screw recipe remains available");

@@ -18,7 +18,7 @@ class SketchCheckSmoke {
 
   static function kinds(issues:Array<SketchIssue>):String {
     var result = [for (issue in issues) issue.kind];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result.join(",");
   }
 

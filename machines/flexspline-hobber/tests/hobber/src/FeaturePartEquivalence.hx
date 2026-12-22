@@ -104,7 +104,7 @@ class FeaturePartEquivalence {
           F.compose(pose, p.frame)) + " " + [for (h in p.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" "));
     }
     if (seen == 0) throw "No designed parts found";
-    lines.sort(Reflect.compare);
+    std.Comparison.sort(lines);
     return lines;
   }
 
@@ -165,8 +165,8 @@ class FeaturePartEquivalence {
       }
     }
     for (key in a.keys()) if (!e.exists(key)) failures.push('extra $key');
-    failures.sort(Reflect.compare);
-    notes.sort(Reflect.compare);
+    std.Comparison.sort(failures);
+    std.Comparison.sort(notes);
     return {failures: failures, notes: notes};
   }
 

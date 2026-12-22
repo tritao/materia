@@ -210,7 +210,7 @@ class MillFemExport {
         blockLengthMm: block.spec.blockLength
       });
     }
-    materials.sort((a, b) -> Reflect.compare(a.id, b.id));
+    materials.sort((a, b) -> std.Comparison.compare((a.id:String), (b.id:String)));
     var identity:Dynamic = capturedProvenance;
     if (identity == null) identity = {
       revision: command(repository, ["rev-parse", "HEAD"]).trim(),

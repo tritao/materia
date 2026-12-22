@@ -123,7 +123,7 @@ class CastingProcessAnalysis {
         var owner = id;
         if (ids.indexOf(owner) < 0) ids.push(owner);
       }
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       compound.affectedIds = ids;
     }
     var checks = p.validation.concat(fillAssessment.validation).concat(sectionAssessment.validation)
@@ -138,7 +138,7 @@ class CastingProcessAnalysis {
       unique.set(check.rule, check);
     }
     checks = [for (check in unique) check];
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return {
       sourceFingerprint: sourceFingerprint,
       processFingerprint: fingerprint,
@@ -261,7 +261,7 @@ class CastingProcessAnalysis {
           if (mass > maximum + 1e-7) failures.push("Lift mass exceeds the compound datasheet");
         }
     }
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     var status:ToolingCheckStatus = failures.length
       > 0 ? Fail : unsupported.length > 0 ? Unsupported : missing.length > 0 ? Pending : Pass;
     if (missing.length > 0) notes.push("Missing inputs: " + missing.join("; "));

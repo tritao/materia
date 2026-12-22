@@ -38,7 +38,7 @@ class CastingProfileOffsets {
       var candidates = intersections(a, b);
       if (candidates.length == 0) throw "Draft section walls do not meet";
       var corner = source[index].start;
-      candidates.sort((x, y) -> Reflect.compare(CastingProfiles.distance(corner, x),
+      candidates.sort((x, y) -> std.Comparison.compare(CastingProfiles.distance(corner, x),
         CastingProfiles.distance(corner, y)));
       joins.push(candidates[0]);
     }

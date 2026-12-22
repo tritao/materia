@@ -34,7 +34,7 @@ class Fleet {
 
   public function robotIds():Array<String> {
     var result = [for (id in memberIds.keys()) id];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 

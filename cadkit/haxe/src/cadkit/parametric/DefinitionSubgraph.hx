@@ -30,13 +30,13 @@ class DefinitionSubgraph {
 
   public function inputNames():Array<String> {
     var result = [for (name in inputBindings.keys()) name];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
   public function outputNames():Array<String> {
     var result = [for (name in outputFeatureIds.keys()) name];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 }

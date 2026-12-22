@@ -62,14 +62,14 @@ class MotorMountChecks {
     }
     var saved = assembly.encode(), loaded = MachineAssembly.decode(saved);
     var originalLines = assembly.billOfMaterials().lines(), restoredLines = loaded.billOfMaterials().lines();
-    originalLines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    restoredLines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    originalLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
+    restoredLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     var originalBom = materia.project.CanonicalJson.write(originalLines),
       restoredBom = materia.project.CanonicalJson.write(restoredLines);
     check(originalBom == restoredBom, "Motor plate BOM survives assembly reload");
     var before = assembly.components(), after = loaded.components();
-    before.sort((a, b) -> Reflect.compare(a.id, b.id));
-    after.sort((a, b) -> Reflect.compare(a.id, b.id));
+    before.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    after.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (i in 0...before.length) {
       var a = before[i].component, b = after[i].component;
       check(a.geometryKey() == b.geometryKey(), "Mount geometry identity survives reload");

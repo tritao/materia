@@ -318,7 +318,7 @@ class PlanCheckOptions {
           if (time > 0) times.push(Math.max(0, time - 1e-10));
         }
       }
-      times.sort(Reflect.compare);
+      std.Comparison.sort(times);
       var samples:Array<Float> = [];
       for (time in times) if (samples.length == 0 || time > samples[samples.length - 1]) samples.push(time);
       for (sample in 0...samples.length) {
@@ -533,7 +533,7 @@ class PlanCheckOptions {
           == diagnostic.subject) for (label in robotkit.model.EngineeringAssumptions.labels(motor.assumptions,
           PlanDiagnostic.quantities(diagnostic.kind))) if (labels.indexOf(label) < 0) labels.push(label);
       }
-      labels.sort(Reflect.compare);
+      std.Comparison.sort(labels);
       diagnostic.assumed = labels;
     }
     var result = new PlanCheckResult(diagnostics, overallRatio, overallMotor, overallDeviation, overallAxis, slips);

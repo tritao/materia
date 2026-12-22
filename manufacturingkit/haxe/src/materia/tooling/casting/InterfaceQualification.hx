@@ -152,7 +152,7 @@ class InterfaceQualification {
             && affected.indexOf(binding.id) < 0) affected.push(binding.id);
         case MachineAxis(_):
       }
-      affected.sort(Reflect.compare);
+      std.Comparison.sort(affected);
       var budget = metrologyBudget(instance.relationship, affected);
       budget.rule = "tooling.relationship.metrology-budget." + key;
       budget.message = instance.id + ": " + budget.message;

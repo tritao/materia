@@ -172,7 +172,7 @@ class WeldProbePatterns {
             && pair.second.subtract(first).length() < 1e-8) duplicate = true;
           if (!duplicate) pairs.push({first: first, second: second, span: span});
         }
-        pairs.sort((a, b) -> Reflect.compare(b.span, a.span));
+        pairs.sort((a, b) -> std.Comparison.compare(b.span, a.span));
         var pairCount = 0;
         for (pair in pairs) {
           if (pairCount >= ALTERNATE_PAIR_COUNT) break;
@@ -191,10 +191,10 @@ class WeldProbePatterns {
           candidates.sort((a, b) -> {
             var da = a.subtract(face.centre), db = b.subtract(face.centre);
             var sa = da.dot(da), sb = db.dot(db);
-            if (sa != sb) return Reflect.compare(sa, sb);
-            if (a.x != b.x) return Reflect.compare(a.x, b.x);
-            if (a.y != b.y) return Reflect.compare(a.y, b.y);
-            return Reflect.compare(a.z, b.z);
+            if (sa != sb) return std.Comparison.compare(sa, sb);
+            if (a.x != b.x) return std.Comparison.compare(a.x, b.x);
+            if (a.y != b.y) return std.Comparison.compare(a.y, b.y);
+            return std.Comparison.compare(a.z, b.z);
           });
           var last = candidates.length - 1;
           var unique = new Map<Int, Bool>();
@@ -239,7 +239,8 @@ class WeldProbePatterns {
       }
       stages.push(new WeldProbeStage(face, points, travel, score));
     }
-    stages.sort((a, b) -> a.score == b.score ? Reflect.compare(a.face.name(), b.face.name()) : Reflect.compare(b.score,
+    stages.sort((a, b) -> a.score == b.score ? std.Comparison.compare(a.face.name(),
+      b.face.name()) : std.Comparison.compare(b.score,
       a.score));
     return stages;
   }

@@ -242,7 +242,7 @@ class CastingProfileGeometry {
           var delta = angle(s.sweep > 0 ? t - a : a - t), f = delta / Math.abs(s.sweep);
           if (f > 1e-10 && f < 1 - 1e-10) fractions.push(f);
         }
-        fractions.sort(Reflect.compare);
+        std.Comparison.sort(fractions);
         for (i in 0...fractions.length - 1) {
           // Adjacent edges share one logical vertex. Re-evaluating its
           // sine at 2pi can put the same endpoint on opposite sides of

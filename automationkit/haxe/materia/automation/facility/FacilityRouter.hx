@@ -36,7 +36,7 @@ class FacilityRouter {
       var currentTime = 1.0e300;
       for (stationId in remaining) {
         var candidate = travelTimes.exists(stationId) ? travelTimes.get(stationId) : 1.0e300;
-        if (candidate < currentTime || (candidate == currentTime && current != null && Reflect.compare(stationId,
+        if (candidate < currentTime || (candidate == currentTime && current != null && std.Comparison.compare(stationId,
           cast current) < 0)) {
           current = stationId;
           currentTime = candidate;

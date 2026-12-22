@@ -723,7 +723,7 @@ class DrawingProjection {
 
   static function layoutCallouts(callouts:Array<DrawingCallout>, right:Float, bottom:Float, top:Float):Void {
     if (callouts.length == 0) return;
-    callouts.sort((a, b) -> Reflect.compare(a.faceName, b.faceName));
+    callouts.sort((a, b) -> std.Comparison.compare(a.faceName, b.faceName));
     var centre = (bottom + top) / 2;
     var spacing = Math.max(4.0, (top - bottom) / (callouts.length + 1));
     for (index in 0...callouts.length) {
@@ -861,7 +861,7 @@ class DrawingProjection {
 
   static function segmentKey(segment:Segment3):String {
     var first = pointKey(segment.a), second = pointKey(segment.b);
-    return Reflect.compare(first, second) <= 0 ? first + "|" + second : second + "|" + first;
+    return std.Comparison.compare(first, second) <= 0 ? first + "|" + second : second + "|" + first;
   }
 
   static function pointKey(value:Point3):String return Std.string(Math.round(value.x

@@ -67,7 +67,7 @@ class FoundationJointSourceCodec {
         owners.set(id, true);
         body.insertMembers.push(id);
       }
-      body.insertMembers.sort(Reflect.compare);
+      std.Comparison.sort(body.insertMembers);
       result.bodies.push(body);
     }
     for (row in bounded(raw, "inserts")) {
@@ -104,9 +104,9 @@ class FoundationJointSourceCodec {
         > screw.shankLength) throw "Invalid foundation joint external screw geometry: " + screw.member;
       result.screws.push(screw);
     }
-    result.bodies.sort((a, b) -> Reflect.compare(a.member, b.member));
-    result.inserts.sort((a, b) -> Reflect.compare(a.member, b.member));
-    result.screws.sort((a, b) -> Reflect.compare(a.member, b.member));
+    result.bodies.sort((a, b) -> std.Comparison.compare(a.member, b.member));
+    result.inserts.sort((a, b) -> std.Comparison.compare(a.member, b.member));
+    result.screws.sort((a, b) -> std.Comparison.compare(a.member, b.member));
     return result;
   }
   public static function copy(source:FoundationJointSources):FoundationJointSources return snapshot(record(source));
@@ -137,7 +137,7 @@ class FoundationJointSourceCodec {
       seen.set(id, true);
       result.push({id: id, joint: FoundationJoint.FoundationJoints.snapshot(Reflect.field(row, "joint"))});
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
   static function member(row:Dynamic, seen:Map<String, Bool>):String {

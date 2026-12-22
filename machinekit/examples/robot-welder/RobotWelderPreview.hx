@@ -297,9 +297,9 @@ class RobotWelderChecks {
     near(welder.stickoutMm, WeldingTorch.STICKOUT, "stickout", 0);
     // The grounded work is the weldment, not the table or the fixtures it lies in.
     var expected = cell.weldment().members.copy();
-    expected.sort(Reflect.compare);
+    std.Comparison.sort(expected);
     var grounded = welder.groundedWork.copy();
-    grounded.sort(Reflect.compare);
+    std.Comparison.sort(grounded);
     if (grounded.join(",") != expected.join(","))
       throw 'The grounded work should be the weldment ${expected.join(",")}, got ${grounded.join(",")}';
     for (other in ["table", "fixtureNear", "fixtureFar",

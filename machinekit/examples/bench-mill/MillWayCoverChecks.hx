@@ -123,7 +123,7 @@ class MillWayCoverChecks {
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
     var expected:Array<String> = cast baseline.findings;
     var actual = [for (item in report.errors()) item.code + " " + item.message];
-    actual.sort((a, b) -> Reflect.compare(a, b));
+    actual.sort((a, b) -> std.Comparison.compare(a, b));
     var added = [for (finding in actual) if (expected.indexOf(finding) < 0) finding];
     var missing = [for (finding in expected) if (actual.indexOf(finding) < 0) finding];
     check(report.statesChecked == baseline.statesChecked, "the regression baseline checks every requested state");

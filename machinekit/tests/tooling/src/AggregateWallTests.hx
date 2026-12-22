@@ -151,7 +151,7 @@ class AggregateWallTests {
         function signature(rows:Array<materia.tooling.process.AggregateGate.AggregateGap>):String {
           var values = [for (row in rows) row.kind
             + "/" + Math.round(row.measuredMm * 1e6) + "/" + row.sourceIds.join(",")];
-          values.sort(Reflect.compare);
+          std.Comparison.sort(values);
           return values.join(";");
         }
         check(signature(localGaps) == signature(sample.expected),

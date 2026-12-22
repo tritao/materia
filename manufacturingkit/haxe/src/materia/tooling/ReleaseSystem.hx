@@ -263,7 +263,7 @@ class ReleaseSystems {
       }
     }
     if (needsEPS) text(system.epsCovering.reference, "EPS covering");
-    result.sort((a, b) -> Reflect.compare(a.reason, b.reason));
+    result.sort((a, b) -> std.Comparison.compare(a.reason, b.reason));
     return result;
   }
 }

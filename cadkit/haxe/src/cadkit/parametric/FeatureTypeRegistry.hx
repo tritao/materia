@@ -49,7 +49,7 @@ class FeatureTypeRegistry {
   public static function types():Array<String> {
     registerOwnTypes();
     var result = [for (type in codecs.keys()) type];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 }

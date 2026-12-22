@@ -426,13 +426,13 @@ import materia.tooling.casting.MoldRegions;
       ];
       var assembly = machinekit.tooling.SweptRemoval.analyze(members, 1e-4);
       var edges = [for (edge in assembly.blocking) edge.movingId + "->" + edge.blockerId];
-      edges.sort(Reflect.compare);
+      std.Comparison.sort(edges);
       check(edges.join(",") == "bed->datum,bed->mask,bed->steel,datum->mask,datum->steel",
         "Elevated datum assembly has the exact expected blocking edges");
       for (member in members) if (member.id != "steel") member.direction = new cadkit.modeling.Vector(0, 0, -1);
       var removal = machinekit.tooling.SweptRemoval.analyze(members, 1e-4);
       edges = [for (edge in removal.blocking) edge.movingId + "->" + edge.blockerId];
-      edges.sort(Reflect.compare);
+      std.Comparison.sort(edges);
       check(edges.join(",") == "datum->bed,mask->bed,mask->datum",
         "After cure the bed and datum release before the entry-side mask");
       scope.close();

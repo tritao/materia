@@ -168,7 +168,7 @@ class WeldProbeGeometry {
           face.chords));
       }
     }
-    faces.sort((a, b) -> Reflect.compare(a.name(), b.name()));
+    faces.sort((a, b) -> std.Comparison.compare(a.name(), b.name()));
     return new WeldProbeGeometry(faces);
   }
 

@@ -122,7 +122,7 @@ class SketchProfile {
         if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
           holes.push(curveData(boundaries[candidate], canonical));
       var ids = boundaries[index].entityIds.copy();
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       regions.push(new ProfileRegion("r." + ids.join("+"), curveData(boundaries[index], canonical), holes));
     }
     return new ProfileGeometry(authored.plane, regions);
@@ -441,7 +441,7 @@ class SketchProfile {
             holes.push(curves[candidate]);
         // Edges are named by their entities (makeCurve); a region by the entities of its outer loop.
         var regionIds = boundaries[index].entityIds.copy();
-        regionIds.sort(Reflect.compare);
+        std.Comparison.sort(regionIds);
         var face = Sketch.named(Sketch.face(curves[index], holes, plane), "r." + regionIds.join("+"));
         if (result == null) {
           result = face;

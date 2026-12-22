@@ -18,7 +18,7 @@ class SfuFamilyChecks {
   }
   static function bom(axis:MachineAssembly):String {
     var lines = axis.billOfMaterials().lines();
-    lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    lines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {

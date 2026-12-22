@@ -80,7 +80,7 @@ class FoundationSizing {
       ?liftingPoints:Array<materia.casting.CastingLiftingPoint>):Array<CastInsertPlacement> {
     if (commonSize) {
       var sizes = rule.allowedNominalDiametersMm.copy(), failures:Array<String> = [];
-      sizes.sort(Reflect.compare);
+      std.Comparison.sort(sizes);
       for (size in sizes) {
         var single = singleThreadRule(rule, size);
         try return anchors(rows, single, castingValues, false, liftingPoints) catch (error:Dynamic) {

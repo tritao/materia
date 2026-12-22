@@ -319,7 +319,7 @@ class SketchEditorSmoke {
 
   static function sorted(ids:Array<String>):String {
     var copy = ids.copy();
-    copy.sort(Reflect.compare);
+    std.Comparison.sort(copy);
     return copy.join(",");
   }
 

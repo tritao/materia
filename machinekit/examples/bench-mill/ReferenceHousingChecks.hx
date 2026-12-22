@@ -155,7 +155,7 @@ class ReferenceHousingChecks {
       var keys:Array<Float> = [];
       for (i in 0...housing.features.length) if (housing.features[i].setup == setup.id
         && keys.indexOf(angles[i]) < 0) keys.push(angles[i]);
-      keys.sort((a, b) -> Reflect.compare(a, b));
+      keys.sort((a, b) -> std.Comparison.compare(a, b));
       indexCounts.push(keys.length);
       for (key in keys) {
         Sys.println('  A ${fmt(key)}°:');

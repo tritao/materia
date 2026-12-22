@@ -143,7 +143,7 @@ class DiagnosisInvarianceSmoke {
       diagnostic = error.diagnostic;
     }
     var ids = diagnostic.constraintIds.copy();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     if (!diagnostic.converged)
       return diagnostic.status + " ids=" + ids.join(",");
     return diagnostic.status + " dof=" + diagnostic.degreesOfFreedom + " ids=" + ids.join(",");
@@ -333,7 +333,7 @@ class DiagnosisInvarianceSmoke {
         state.setJoint(joint, state.joint(joint) + seed);
     var result = state.solveClosures(dependent);
     var ids = result.closureIds.copy();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     if (!result.converged)
       return result.status + " ids=" + ids.join(",");
     return result.status + " dof=" + result.degreesOfFreedom + " ids=" + ids.join(",");

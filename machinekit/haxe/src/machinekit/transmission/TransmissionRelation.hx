@@ -41,7 +41,7 @@ class TransmissionRelation {
       var label = labels.get(field);
       if (label != null && result.indexOf(label) < 0) result.push(label);
     }
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -52,7 +52,7 @@ class TransmissionRelation {
       var label = labels.get(field);
       if (label != null) result.push({quantity: field == "followerSpeedCap" ? "speed limit" : field, label: label});
     }
-    result.sort((a, b) -> Reflect.compare(a.quantity + "/" + a.label, b.quantity + "/" + b.label));
+    result.sort((a, b) -> std.Comparison.compare(a.quantity + "/" + a.label, b.quantity + "/" + b.label));
     return result;
   }
 

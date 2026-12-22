@@ -328,7 +328,7 @@ class MachineKitRobotCompiler {
         var first = ids.indexOf(a.id.split("/")[0]), second = ids.indexOf(b.id.split("/")[0]);
         if (a.type != JointType.Prismatic) first += ids.length;
         if (b.type != JointType.Prismatic) second += ids.length;
-        return first == second ? Reflect.compare(a.id, b.id) : first - second;
+        return first == second ? std.Comparison.compare(a.id, b.id) : first - second;
       });
     var bindings:Array<AssemblyAxisBinding> = [];
     for (index in 0...ids.length) {

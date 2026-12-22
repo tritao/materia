@@ -50,7 +50,7 @@ class DocsComponents {
     var entries:Array<Dynamic> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
     var types = registry.all();
-    types.sort((a, b) -> Reflect.compare(a.id, b.id));
+    types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (type in types) {
       try {
         var exported = export(type, registry);

@@ -33,7 +33,7 @@ class MountThroughBolts {
     var nut = HexNut.metric(size), washer = FlatWasher.metric(size);
     if (!nut.thread.matches(element.thread)) throw "Mounted element and nut threads differ: " + id;
     var lengths = preferredLengths.copy();
-    lengths.sort(Reflect.compare);
+    std.Comparison.sort(lengths);
     for (length in lengths) if (!Math.isFinite(length) || length <= 0) throw "Invalid through-bolt preferred length";
     for (length in lengths) {
       var screw = SocketHeadCapScrew.metric(size, length, Steel88), bore = element.bore;

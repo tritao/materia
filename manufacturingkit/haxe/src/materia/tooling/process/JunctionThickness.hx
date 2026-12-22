@@ -108,7 +108,7 @@ class JunctionThickness {
           extent[u] = piece.box.width;
           extent[v] = piece.box.depth;
           if (piece.ids.length == 0) piece.ids.push(sourceId);
-          piece.ids.sort(Reflect.compare);
+          std.Comparison.sort(piece.ids);
           faces.push({
             axis: axis == 0 ? X : axis == 1 ? Y : Z,
             planeMm: plane,
@@ -125,7 +125,7 @@ class JunctionThickness {
         }
       }
     }
-    faces.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    faces.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     return faces;
   }
 
@@ -166,7 +166,7 @@ class JunctionThickness {
   static function better(a:SearchCell, b:SearchCell):Bool {
     if (a.upper != b.upper) return a.upper > b.upper;
     for (axis in 0...3) {
-      var order = Reflect.compare(lo(a.box, axis), lo(b.box, axis));
+      var order = std.Comparison.compare(lo(a.box, axis), lo(b.box, axis));
       if (order != 0) return order < 0;
     }
     return ToolingCodec.canonical(a.box) < ToolingCodec.canonical(b.box);
@@ -218,9 +218,9 @@ class JunctionThickness {
       if (b.width <= EPS || b.depth <= EPS || b.height <= EPS) throw "Invalid junction box";
     }
     var ordered = [for (b in region) BoxAlgebra.copy(b)];
-    ordered.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    ordered.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     var sortedOwners = owners.copy();
-    sortedOwners.sort((a, b) -> Reflect.compare(a.id, b.id));
+    sortedOwners.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (o in sortedOwners) ToolingIds.validate(o.id);
     var boxes = BoxAlgebra.subtract(ordered,
       []),
@@ -294,7 +294,7 @@ class JunctionThickness {
     var maxRadius = heap.length == 0 ? best.radius : Math.max(best.radius, heap[0].upper), ids:Array<String> = [];
     for (f in faces) if (distance(best.point, f)
       <= best.radius + settings.diameterToleranceMm / 2) for (id in f.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return {
       sourceFingerprint: fingerprint,
       settings: {diameterToleranceMm: settings.diameterToleranceMm, maximumCells: settings.maximumCells},

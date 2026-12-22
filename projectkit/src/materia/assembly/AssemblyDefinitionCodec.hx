@@ -364,7 +364,7 @@ class AssemblyDefinitionCodec {
         seenDependencies.set(id, true);
       }
       var sorted = dependencies.copy();
-      sorted.sort(Reflect.compare);
+      std.Comparison.sort(sorted);
       if (homeDependencies.exists(contact.joint) && homeDependencies.get(contact.joint).join("\n")
         != sorted.join("\n")) throw "Home switches on one coordinate must agree on dependencies";
       homeDependencies.set(contact.joint, sorted);

@@ -143,7 +143,7 @@ class FabricationSpecs {
 
   static function texts(v:Dynamic):Array<String> {
     var result:Array<String> = [for (x in list(v)) cast(x, String)];
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -258,12 +258,12 @@ class FabricationSpecs {
           Float), evidence: texts(row.evidence)
       }]
     };
-    result.plates.sort((a, b) -> Reflect.compare(a.panelId, b.panelId));
-    result.braces.sort((a, b) -> Reflect.compare(a.id, b.id));
-    result.fasteners.sort((a, b) -> Reflect.compare(a.id, b.id));
-    result.rigidRestraints.sort((a, b) -> Reflect.compare(a.memberId, b.memberId));
-    result.coreRestraints.sort((a, b) -> Reflect.compare(a.coreId, b.coreId));
-    result.couponClearancesMm.sort((a, b) -> Reflect.compare(a, b));
+    result.plates.sort((a, b) -> std.Comparison.compare(a.panelId, b.panelId));
+    result.braces.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    result.fasteners.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    result.rigidRestraints.sort((a, b) -> std.Comparison.compare(a.memberId, b.memberId));
+    result.coreRestraints.sort((a, b) -> std.Comparison.compare(a.coreId, b.coreId));
+    result.couponClearancesMm.sort((a, b) -> std.Comparison.compare(a, b));
     return result;
   }
 

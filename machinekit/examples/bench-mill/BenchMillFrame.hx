@@ -225,7 +225,7 @@ private class MillCastingSizing {
       ?zAxis:MillZAxisLayout,
       ?xyAxis:MillXYStageLayout):MillCastingSizing {
     var sizes = details.anchorRule.allowedNominalDiametersMm.copy(), failures:Array<String> = [];
-    sizes.sort(Reflect.compare);
+    std.Comparison.sort(sizes);
     for (size in sizes) try {
       return new MillCastingSizing(layout, details, zAxis, xyAxis, size);
     } catch (error:Dynamic) {

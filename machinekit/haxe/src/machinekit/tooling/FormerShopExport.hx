@@ -242,7 +242,7 @@ class FormerShopExport {
     f.validation = f.validation.filter(row -> oldLoadRules.indexOf(row.rule) < 0).concat(f.loads.validation);
     var rules = [for (row in report.validation) row.rule];
     f.validation = f.validation.filter(row -> rules.indexOf(row.rule) < 0).concat(report.validation);
-    f.validation.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    f.validation.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     f.fabrication = materia.tooling.ToolingValidation.ToolingReadiness.evaluate(f.validation);
   }
 

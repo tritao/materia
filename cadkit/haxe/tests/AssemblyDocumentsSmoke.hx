@@ -72,9 +72,9 @@ class AssemblyDocumentsSmoke {
         ]
       }]
     };
-    original.definitions.sort((a, b) -> Reflect.compare(a.id, b.id));
-    original.occurrences.sort((a, b) -> Reflect.compare(a.id, b.id));
-    original.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
+    original.definitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    original.occurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    original.joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var document = new Document();
     var root = AssemblyDocuments.fromDefinition(document, original);
     if (!AssemblyDefinitionCodec.same(AssemblyDocuments.toDefinition(root),

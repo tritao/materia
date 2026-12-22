@@ -70,7 +70,7 @@ class CastingRegionCodec {
     var rows = CastingRecordCodec.array(raw, field);
     if (rows.length > MAX_NODES || (required && rows.length == 0)) throw "Invalid casting region operand count";
     var result = [for (row in rows) read(row, depth + 1, budget)];
-    result.sort((a, b) -> Reflect.compare(key(write(a)), key(write(b))));
+    result.sort((a, b) -> std.Comparison.compare(key(write(a)), key(write(b))));
     return result;
   }
   static function write(region:CastingRegion, depth:Int = 0, ?budget:{nodes:Int}):Dynamic {

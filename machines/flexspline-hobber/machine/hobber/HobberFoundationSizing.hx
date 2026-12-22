@@ -205,8 +205,8 @@ class HobberFoundationSizing {
     proposed.sort((a, b) -> {
       var da = (a.x - centreX) * (a.x - centreX) + (a.y - centreY) * (a.y - centreY);
       var db = (b.x - centreX) * (b.x - centreX) + (b.y - centreY) * (b.y - centreY);
-      var distance = Reflect.compare(db, da);
-      return distance == 0 ? Reflect.compare(a.y, b.y) : distance;
+      var distance = std.Comparison.compare(db, da);
+      return distance == 0 ? std.Comparison.compare(a.y, b.y) : distance;
     });
     var missing = LIFT_POINT_COUNT - sites.length;
     if (missing < 0 || proposed.length < missing) throw "Unexpected source lifting count: plinth";

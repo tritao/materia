@@ -77,7 +77,7 @@ class SheetRouterFramePreparation {
         member.profile,
         placed);
     }
-    stocks.sort((a, b) -> rank(a.id) == rank(b.id) ? Reflect.compare(a.id, b.id) : rank(a.id) - rank(b.id));
+    stocks.sort((a, b) -> rank(a.id) == rank(b.id) ? std.Comparison.compare(a.id, b.id) : rank(a.id) - rank(b.id));
     for (i in 0...stocks.length) {
       var row = stocks[i], body = new Part(row.raw.shape.cloneShape()), cutters:Array<String> = [];
       for (j in 0...i) {

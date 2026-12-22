@@ -66,7 +66,7 @@ class ThreadedHolePolicy {
       var value:Null<Float> = Reflect.field(limits.overrides, name);
       if (value != null) overrides.push({name: name, value: value});
     }
-    overrides.sort((a, b) -> Reflect.compare(a.name, b.name));
+    overrides.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return {
       policyId: limits.policyId,
       threaded: {minEngagement: limits.minEngagement, minTipGap: limits.minTipGap},

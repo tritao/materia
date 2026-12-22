@@ -20,7 +20,7 @@ class MeshClosure {
       * 24 + a * 8) / tolerance))].join(","));
     var edges = new Map<String, Int>(), uses = new Map<String, Int>(), triangles = 0, signedVolume = 0.0;
     function edge(a:String, b:String):Void {
-      var forward = Reflect.compare(a, b) < 0, key = forward ? a + "|" + b : b + "|" + a;
+      var forward = std.Comparison.compare(a, b) < 0, key = forward ? a + "|" + b : b + "|" + a;
       var n = edges.get(key), count = uses.get(key);
       edges.set(key, (n == null ? 0 : n) + (forward ? 1 : -1));
       uses.set(key, (count == null ? 0 : count) + 1);

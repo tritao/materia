@@ -44,7 +44,7 @@ class NamingGoldenSmoke {
       var shape = output.currentShape();
       if (shape == null) throw 'NamingGoldenSmoke: $model produced no shape';
       var names = shape.elementNames(CadKit.ShapeKind.Face);
-      names.sort(Reflect.compare);
+      std.Comparison.sort(names);
       var text = names.join(" ; ");
       if (printing) Sys.println('\t\t"$model" => "$text",');
       else if (GOLDEN.get(model)

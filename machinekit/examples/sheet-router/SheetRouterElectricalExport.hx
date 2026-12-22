@@ -20,7 +20,7 @@ class SheetRouterElectricalExport {
         id: contact.id,
         kind: "fast-input"
       });
-      channels.sort((a, b) -> Reflect.compare(a.id, b.id));
+      channels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       beds.push({bed: bed, channels: channels});
     }
     std.fs.Files.writeText(args[0],

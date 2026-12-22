@@ -112,11 +112,11 @@ class FormerConstruction {
     }
     if (stocks.length == 0
       || stocks.length > 16 || cutters.length == 0 || cutters.length > 32) throw "Invalid former stock/cutter count";
-    stocks.sort((a, b) -> Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
+    stocks.sort((a, b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
       materia.tooling.ToolingCodec.canonical(b)));
     for (index in 1...stocks.length) if (materia.tooling.ToolingCodec.canonical(stocks[index - 1])
       == materia.tooling.ToolingCodec.canonical(stocks[index])) throw "Duplicate former stock";
-    cutters.sort((a, b) -> Reflect.compare(a.id, b.id));
+    cutters.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var allowance = materia.casting.CastingRecordCodec.number(raw, "finishingStockMm");
     var tolerance = materia.casting.CastingRecordCodec.number(raw, "toleranceMm");
     if (allowance < 0 || tolerance <= 0) throw "Invalid former finishing stock/tolerance";
@@ -155,8 +155,8 @@ class FormerConstruction {
       && ((stock.allowedRotations.indexOf(0) >= 0 && widthMm <= stock.width && depthMm <= stock.height)
       || (stock.allowedRotations.indexOf(90) >= 0 && depthMm <= stock.width && widthMm <= stock.height)));
     suitable.sort((a, b) -> a.measuredThickness == b.measuredThickness
-      ? Reflect.compare(materia.tooling.ToolingCodec.canonical(a),
-      materia.tooling.ToolingCodec.canonical(b)) : Reflect.compare(a.measuredThickness,
+      ? std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a),
+      materia.tooling.ToolingCodec.canonical(b)) : std.Comparison.compare(a.measuredThickness,
       b.measuredThickness));
     return suitable.length == 0 ? null : suitable[0];
   }

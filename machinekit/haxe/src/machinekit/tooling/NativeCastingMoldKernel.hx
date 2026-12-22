@@ -167,7 +167,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       source.close();
       throw error;
     }
-    levels.sort(Reflect.compare);
+    std.Comparison.sort(levels);
     var unique:Array<Float> = [];
     for (level in levels) if (unique.length == 0 || level - unique[unique.length - 1] > 1e-7) unique.push(level);
     levels = unique;

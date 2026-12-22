@@ -79,7 +79,7 @@ class ProfileFeature extends Feature {
       case Named(_, _): throw new ParametricError('profile edge "${edge.name}" is named twice');
     }];
     var ids = [for (edge in edges) edge.name];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return new ProfileGeometry(plane, [new ProfileRegion("r." + ids.join("+"), curves, [])]);
   }
 

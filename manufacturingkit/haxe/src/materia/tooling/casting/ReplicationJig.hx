@@ -120,7 +120,7 @@ class ReplicationJigCodec {
           master.members.push(member);
         }
         if (master.members.length == 0) throw "Replication master requires source members: " + master.id;
-        master.members.sort((a, b) -> Reflect.compare(Relationships.memberKey(a), Relationships.memberKey(b)));
+        master.members.sort((a, b) -> std.Comparison.compare(Relationships.memberKey(a), Relationships.memberKey(b)));
         var jackIds:Map<String, Bool> = [];
         for (value in bounded(m, "jacks", 16)) {
           Fields.fields(value, ["id", "position", "lockReference"]);
@@ -135,14 +135,14 @@ class ReplicationJigCodec {
           jackIds.set(jack.id, true);
           master.jacks.push(jack);
         }
-        master.jacks.sort((a, b) -> Reflect.compare(a.id, b.id));
+        master.jacks.sort((a, b) -> std.Comparison.compare(a.id, b.id));
         jig.masters.push(master);
       }
       if (jig.masters.length == 0) throw "Replication jig requires masters: " + jig.id;
-      jig.masters.sort((a, b) -> Reflect.compare(a.id, b.id));
+      jig.masters.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       result.push(jig);
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

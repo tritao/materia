@@ -97,7 +97,7 @@ class InsertAnchorageCodec {
           loadIds.set(holeId, true);
           loads.push({holeId: holeId, preloadN: positive(load, "preloadN")});
         }
-        loads.sort((a, b) -> Reflect.compare(a.holeId, b.holeId));
+        loads.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
         var lifting = CastingRecordCodec.number(d, "liftingShareN"), factor = positive(d, "factor");
         if (lifting < 0 || factor < 1) throw "Invalid anchor design demand";
         var demand:InsertAnchorDemand = {
@@ -167,7 +167,7 @@ class InsertAnchorageCodec {
           anchors.push({id: id, holeId: holeId, insertionMm: insertion, screw: screw, locking: locking});
         }
         if (anchors.length == 0 || anchors.length > 256) throw "Bolted anchorage requires 1..256 anchors";
-        anchors.sort((a, b) -> Reflect.compare(a.id, b.id));
+        anchors.sort((a, b) -> std.Comparison.compare(a.id, b.id));
         Bolted(rules, anchors);
       default:
         throw "Unknown insert anchorage kind";
@@ -384,7 +384,7 @@ class EmbeddedAnchors {
             var events = [0.0, end];
             if (raw.counterbore != null && raw.counterbore.depth < end) events.push(raw.counterbore.depth);
             if (raw.relief != null && raw.relief.start < end) events.push(raw.relief.start);
-            events.sort(Reflect.compare);
+            std.Comparison.sort(events);
             for (index in 0...events.length - 1) {
               var low = events[index], high = events[index + 1], mid = (low + high) / 2;
               var diameter = raw.diameter;
@@ -425,7 +425,7 @@ class EmbeddedAnchors {
       }
       result.push({owner: owner, pose: CastingRecordCodec.frame(Reflect.field(row, "pose")), spec: spec});
     }
-    result.sort((a, b) -> Reflect.compare(a.owner, b.owner));
+    result.sort((a, b) -> std.Comparison.compare(a.owner, b.owner));
     return result;
   }
   public static function records(rows:Array<EmbeddedInsertAnchors>):Array<Dynamic> {
@@ -510,7 +510,7 @@ class InsertAnchorageChecks {
           }
         }
     }
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
 
@@ -521,7 +521,8 @@ class InsertAnchorageChecks {
     if (input.length == 0) return 0;
     var circles = input.copy();
     circles.sort((a,
-      b) -> a.x != b.x ? Reflect.compare(a.x, b.x) : a.y != b.y ? Reflect.compare(a.y, b.y) : Reflect.compare(a.radius,
+      b) -> a.x != b.x ? std.Comparison.compare(a.x, b.x) : a.y != b.y ? std.Comparison.compare(a.y,
+      b.y) : std.Comparison.compare(a.radius,
       b.radius));
     var originX = circles[0].x, originY = circles[0].y, area = 0.0, tau = 2 * Math.PI;
     for (index in 0...circles.length) {
@@ -551,7 +552,7 @@ class InsertAnchorageChecks {
         if (finish > tau) intervals.push({a: 0, b: finish - tau});
       }
       if (covered) continue;
-      intervals.sort((a, b) -> Reflect.compare(a.a, b.a));
+      intervals.sort((a, b) -> std.Comparison.compare(a.a, b.a));
       function integral(from:Float, to:Float):Float return 0.5 * (c.radius * c.radius * (to - from) + c.radius * (c.x
         - originX) * (Math.sin(to) - Math.sin(from)) - c.radius * (c.y - originY) * (Math.cos(to) - Math.cos(from)));
       var end = 0.0;
@@ -648,7 +649,7 @@ class InsertAnchorageChecks {
           [insert.id],
           "Bolted anchor geometry never establishes compound-specific pull-out/shear capacity; record physical coupon evidence."));
     }
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
   static function record(rule:String, id:String, status:ToolingCheckStatus, message:String):ToolingValidation return {
@@ -846,7 +847,7 @@ class InsertAnchorSelection {
                 var low = axis == 0 ? stock.x : stock.y, span = axis == 0 ? stock.width : stock.depth;
                 if (span <= pitch || points.length == 0) continue;
                 var positions = [for (point in points) axis == 0 ? point.xMm : point.yMm];
-                positions.sort(Reflect.compare);
+                std.Comparison.sort(positions);
                 if (positions[0] - low > pitch
                   || low + span - positions[positions.length - 1] > pitch) supported = false;
                 for (index in 1...positions.length) if (positions[index] - positions[index - 1]
@@ -977,7 +978,7 @@ class InsertAnchorScreen {
       var t = distance / denominator;
       if (t > EPS && inFace(add(p, scale(direction, t)), face)) hits.push(t);
     }
-    hits.sort(Reflect.compare);
+    std.Comparison.sort(hits);
     var count = 0, last = Math.NEGATIVE_INFINITY;
     for (hit in hits) if (hit - last > EPS) {
       count++;

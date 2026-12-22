@@ -112,8 +112,8 @@ class ToolingFabrication {
     if (!Math.isFinite(kerf) || kerf < 0) throw "Invalid blank kerf";
     var sorted = parts.copy();
     sorted.sort((a, b) -> {
-      var h = Reflect.compare(b.blankHeight, a.blankHeight);
-      return h == 0 ? Reflect.compare(a.id, b.id) : h;
+      var h = std.Comparison.compare(b.blankHeight, a.blankHeight);
+      return h == 0 ? std.Comparison.compare(a.id, b.id) : h;
     });
     var sheet = 1, x = 0.0, y = 0.0, row = 0.0, result:Array<BlankPlacement> = [];
     for (p in sorted) {
@@ -208,9 +208,9 @@ class ToolingFabrication {
         != p.document.recipe.panel.measuredThickness) throw "Mixed panel stocks need separate blank layouts";
     }
     var requirements = [for (panel in panels) requirement(panel, s.blankMarginMm, s.sheetMaterialId)];
-    requirements.sort((a, b) -> Reflect.compare(a.id, b.id));
+    requirements.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var placements = layout(requirements, p.document.recipe.panel.width, p.document.recipe.panel.height, s.blankKerfMm);
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     var source = CastingMoldPlanner.fingerprint(p);
     return {
       lengthUnit: "mm",

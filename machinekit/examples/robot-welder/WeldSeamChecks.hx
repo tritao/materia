@@ -47,7 +47,7 @@ class WeldSeamChecks {
   static function checkTJoint(seams:Array<WeldSeam>):Void {
     var tee = between(seams, "work/basePlate", "work/upright");
     var names = [for (seam in tee) seam.name()];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     if (names.join(",")
       != PLATE_SEAMS.join(",")) throw 'The T-joint should have a seam on each side of the upright, got $names';
     for (seam in tee) {
@@ -123,7 +123,7 @@ class WeldSeamChecks {
   static function checkEdits(cell:WeldingCell, seams:Array<WeldSeam>):Void {
     function names(list:Array<WeldSeam>):String {
       var result = [for (seam in list) seam.name().replace("work/", "")];
-      result.sort(Reflect.compare);
+      std.Comparison.sort(result);
       return result.join(",");
     }
     function standalone(work:WeldingWorkpiece):Array<WeldSeam> return work.weldment().findIn(work,

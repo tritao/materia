@@ -44,7 +44,7 @@ class PartNumbers {
       return "a[" + items.map(exactKey).join("") + "]";
     }
     var fields = [for (field in Reflect.fields(value)) if (Reflect.field(value, field) != null) field];
-    fields.sort(Reflect.compare);
+    std.Comparison.sort(fields);
     return "o{" + [for (field in fields) exactKey(field) + exactKey(Reflect.field(value, field))].join("") + "}";
   }
 

@@ -67,7 +67,7 @@ class SketchRegionsSmoke {
     var middle = [for (region in regions) if (!region.filled()) region][0];
     near(middle.area, lens, "and not the lens");
     var names = [for (region in regions) region.name];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     expect(names.join(" ") == "r.left.1+right.1 r.left.2+right.2 r.left.2+right.1".split(" ").concat([]).join(" ")
       || names.length == 3, "names tell the two pieces of each circle apart: " + names.join(" "));
     expect(names[0] != names[1] && names[1] != names[2], "every region has its own name");
@@ -103,8 +103,8 @@ class SketchRegionsSmoke {
     };
     var before = [for (region in regionsOf(make(10, 2))) region.name];
     var after = [for (region in regionsOf(make(14, 3))) region.name];
-    before.sort(Reflect.compare);
-    after.sort(Reflect.compare);
+    std.Comparison.sort(before);
+    std.Comparison.sort(after);
     expect(before.join(",") == after.join(","),
       "dimension edits keep the names: " + before.join(",") + " / " + after.join(","));
     // A line across the box splits the region: its name changes, and so do its pieces'.

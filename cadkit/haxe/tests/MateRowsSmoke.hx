@@ -243,7 +243,7 @@ class MateRowsSmoke {
     var flatMates = flat.mates == null ? [] : flat.mates;
     var mates = [for (mate in flatMates) mate.id
       + ":" + mate.first + "/" + mate.firstConnector + "-" + mate.second + "/" + mate.secondConnector];
-    mates.sort(Reflect.compare);
+    std.Comparison.sort(mates);
     check(mates.join(" ") == "module/flush:module/left/face-module/right/face seat:base/top-module/left/face",
       'nested mates are scoped and resolved: $mates');
   }

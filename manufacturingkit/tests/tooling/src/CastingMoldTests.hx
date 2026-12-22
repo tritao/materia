@@ -534,7 +534,7 @@ class CastingMoldTests {
     var freeCoordinates:Array<String> = [];
     for (motion in fixtureLocation.report.freeMotions) for (coordinate in motion.affectedCoordinates)
       if (freeCoordinates.indexOf(coordinate) < 0) freeCoordinates.push(coordinate);
-    freeCoordinates.sort(Reflect.compare);
+    std.Comparison.sort(freeCoordinates);
     check(freeCoordinates.join(",") == "rotation-z,translation-x,translation-y",
       "real insert fixture exposes its two lateral translations and yaw");
     check(fixtureLocation.report.preloadIds.length == 2 && fixtureLocation.report.redundantLocations.length == 0,

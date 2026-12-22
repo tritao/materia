@@ -54,7 +54,7 @@ class ConfigReadback {
     var problems:Array<String> = [];
     if (settings == null) return ["Klipper reports no running configuration"];
     var sections = [for (name in expected.keys()) name];
-    sections.sort(Reflect.compare);
+    std.Comparison.sort(sections);
     for (name in sections) {
       var running = settings.object(name.toLowerCase());
       if (running == null) {
@@ -64,7 +64,7 @@ class ConfigReadback {
       var keys = expected.get(name);
       if (keys == null) continue;
       var names = [for (key in keys.keys()) key];
-      names.sort(Reflect.compare);
+      std.Comparison.sort(names);
       for (key in names) {
         var rawWanted = keys.get(key);
         var wanted = (rawWanted == null ? "" : rawWanted).trim();

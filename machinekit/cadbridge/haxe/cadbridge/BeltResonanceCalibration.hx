@@ -133,7 +133,7 @@ class BeltResonanceCalibration {
         decayStart: measurement.decayStart,
         decayEnd: measurement.decayEnd
       };
-      value.pose.sort((a, b) -> Reflect.compare(a.joint, b.joint));
+      value.pose.sort((a, b) -> std.Comparison.compare(a.joint, b.joint));
       BeltCalibrations.validate(value);
       updates.set(belt, value);
     }
@@ -167,7 +167,7 @@ class BeltResonanceCalibration {
   /** Standalone overlay also works for source-defined printers with code-only, non-rebuildable CAD members. */
   public function encode():String {
     var ids = [for (id in updates.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     var data:materia.assembly.BeltCalibration.BeltCalibrationSet = {
       schemaVersion: 1,
       assemblyHash: fingerprint,

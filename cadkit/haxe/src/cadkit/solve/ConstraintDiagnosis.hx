@@ -92,7 +92,7 @@ class DiagnosisReport {
         for (owner in group.owners)
           if (result.indexOf(owner) < 0)
             result.push(owner);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 }
@@ -196,7 +196,7 @@ class ConstraintDiagnosis {
       subsystems.push(new DiagnosisSubsystem(uniqueOwners(input.owners, component.rows), component.columns.length,
         result.rank));
     }
-    subsystems.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
+    subsystems.sort((a, b) -> std.Comparison.compare(a.owners.join(","), b.owners.join(",")));
 
     var groups = mergeCircuits(input.owners, circuits, unsatisfiedRow);
     var unsatisfied = uniqueOwners(input.owners, [for (row in 0...rows) if (unsatisfiedRow[row]) row]);
@@ -579,7 +579,7 @@ class ConstraintDiagnosis {
     var result = [for (i in 0...members.length) new DiagnosisSubsystem(uniqueOwners(owners, members[i]),
       columnCounts[i],
       [for (row in members[i]) if (!dropped[row]) row].length)];
-    result.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
+    result.sort((a, b) -> std.Comparison.compare(a.owners.join(","), b.owners.join(",")));
     return result;
   }
 
@@ -602,13 +602,13 @@ class ConstraintDiagnosis {
     }
     // Sort by precomputed keys: joining owner lists inside the comparator dominated merging many parts.
     var subsystemKeys = [for (subsystem in subsystems) {key: subsystem.owners.join(","), value: subsystem}];
-    subsystemKeys.sort((a, b) -> Reflect.compare(a.key, b.key));
+    subsystemKeys.sort((a, b) -> std.Comparison.compare(a.key, b.key));
     subsystems = [for (entry in subsystemKeys) entry.value];
     var groupKeys = [for (group in groups) {key: group.owners.join(","), value: group}];
-    groupKeys.sort((a, b) -> Reflect.compare(a.key, b.key));
+    groupKeys.sort((a, b) -> std.Comparison.compare(a.key, b.key));
     groups = [for (entry in groupKeys) entry.value];
-    unsatisfied.sort(Reflect.compare);
-    suggestions.sort(Reflect.compare);
+    std.Comparison.sort(unsatisfied);
+    std.Comparison.sort(suggestions);
     return new DiagnosisReport(variables, rank, subsystems, groups, unsatisfied, nearDegenerate, suggestions);
   }
 
@@ -802,10 +802,10 @@ class ConstraintDiagnosis {
       }
     }
     var groups = [for (group in 0...members.length) {
-      members[group].sort(Reflect.compare);
+      std.Comparison.sort(members[group]);
       new DependencyGroup(members[group], counts[group], satisfied[group]);
     }];
-    groups.sort((a, b) -> Reflect.compare(a.owners.join(","), b.owners.join(",")));
+    groups.sort((a, b) -> std.Comparison.compare(a.owners.join(","), b.owners.join(",")));
     return groups;
   }
 
@@ -851,7 +851,7 @@ class ConstraintDiagnosis {
         index++;
       }
     }
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -878,7 +878,7 @@ class ConstraintDiagnosis {
     for (row in rows)
       if (result.indexOf(owners[row]) < 0)
         result.push(owners[row]);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 }

@@ -92,8 +92,8 @@ class MoldSceneSources {
       }
       if (sources.length == 0) sources.push(core.featureId);
       if (parents.length == 0) parents.push(core.featureId);
-      sources.sort(Reflect.compare);
-      parents.sort(Reflect.compare);
+      std.Comparison.sort(sources);
+      std.Comparison.sort(parents);
       var path = "EPS cores/" + parents.join(" + ");
       for (id in MoldCores.assemblyMembers(core)) assign(id, path, sources);
       for (id in core.support.panelIds) if (supportPanels.exists(id)) assign(id, path, sources);
@@ -131,7 +131,7 @@ class MoldSceneSources {
       var source = links.get(occurrence.id);
       occurrence.includePath = groups.exists(occurrence.id) ? groups.get(occurrence.id) : "Hardware";
       if (source == null) source = [];
-      source.sort(Reflect.compare);
+      std.Comparison.sort(source);
       members.push({occurrence: occurrence.id, sources: source, shared: source.length == 0});
     }
     data.project = {dynamicParts: [], motions: [], sources: {features: features, members: members}};

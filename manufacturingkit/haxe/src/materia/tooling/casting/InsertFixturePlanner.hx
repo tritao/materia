@@ -229,17 +229,17 @@ class InsertFixturePlanner {
     if (!Math.isFinite(options.contactZ) || options.insertIds == null || options.insertIds.length == 0
       || options.screwStock == null) throw "Fixture plate needs a contact plane and selected inserts";
     var ids = options.insertIds.copy();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     options.insertIds = ids.copy();
     for (choice in options.screwStock) {
       if (choice.lengths == null || choice.lengths.length == 0) throw "Fixture screw stock needs declared lengths";
       if (!Math.isFinite(choice.threadedLength)
         || choice.threadedLength <= 0) throw "Fixture screw stock needs a positive threaded length";
-      choice.lengths.sort(Reflect.compare);
+      std.Comparison.sort(choice.lengths);
       for (i in 0...choice.lengths.length) if (!Math.isFinite(choice.lengths[i]) || choice.lengths[i] <= 0 || i > 0
         && choice.lengths[i] == choice.lengths[i - 1]) throw "Fixture screw stock lengths must be positive and unique";
     }
-    options.screwStock.sort((a, b) -> Reflect.compare(materia.tooling.ToolingCodec.canonical(a.thread),
+    options.screwStock.sort((a, b) -> std.Comparison.compare(materia.tooling.ToolingCodec.canonical(a.thread),
       materia.tooling.ToolingCodec.canonical(b.thread)));
     for (i in 0...ids.length) if (i > 0 && ids[i] == ids[i - 1]) throw "Duplicate fixture insert: " + ids[i];
     var xs:Array<Float> = [], ys:Array<Float> = [], zs:Array<Float> = [];
@@ -252,9 +252,9 @@ class InsertFixturePlanner {
         zs.push(at.z);
       }
     }
-    xs.sort(Reflect.compare);
-    ys.sort(Reflect.compare);
-    zs.sort(Reflect.compare);
+    std.Comparison.sort(xs);
+    std.Comparison.sort(ys);
+    std.Comparison.sort(zs);
     var minX = xs[0] - options.edgeMargin, minY = ys[0] - options.edgeMargin;
     var width = xs[xs.length - 1] - xs[0] + 2 * options.edgeMargin;
     var depth = ys[ys.length - 1] - ys[0] + 2 * options.edgeMargin;
@@ -328,7 +328,7 @@ class InsertFixturePlanner {
           || value <= 0) throw "Fixture screw hardware dimensions must be positive";
         if (choice.driverDiameter <= fixing.clearanceDiameter) throw "Fixture driver access must pass the screw head";
         var lengths = choice.lengths.copy();
-        lengths.sort(Reflect.compare);
+        std.Comparison.sort(lengths);
         var length:Null<Float> = null;
         var limits = InsertHoleCodec.threadLimits(hole);
         var tipDepth = hole.relief == null ? (cast hole.threadDepth:Float) : hole.depth;

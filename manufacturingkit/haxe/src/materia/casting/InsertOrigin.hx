@@ -90,7 +90,7 @@ class InsertOriginCodec {
       if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(hash)) throw "Invalid insert evidence SHA-256";
       result.evidence.push({reference: text(row, "reference"), sha256: hash});
     }
-    result.evidence.sort((a, b) -> Reflect.compare(a.reference, b.reference));
+    result.evidence.sort((a, b) -> std.Comparison.compare(a.reference, b.reference));
     if (basis == NominalStudy) {
       if (result.geometryFingerprint != null
         || result.evidence.length != 0) throw "Nominal insert geometry cannot claim verified geometry evidence";

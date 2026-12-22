@@ -137,14 +137,14 @@ class AggregateGate {
     var result:Array<Array<String>> = [], seen = new Map<String, Bool>();
     for (first in a.featureIds) for (second in b.featureIds) {
       var pair = [first, second];
-      pair.sort(Reflect.compare);
+      std.Comparison.sort(pair);
       var key = ToolingCodec.canonical(pair);
       if (!seen.exists(key)) {
         seen.set(key, true);
         result.push(pair);
       }
     }
-    result.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    result.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     return result;
   }
 
@@ -167,7 +167,7 @@ class AggregateGate {
     for (span in sections.spans) for (region in materia.casting.BoxAlgebra.coalesce(span.strips)) {
       var a = boundary(span.lowerSourceIds), b = boundary(span.upperSourceIds), ids = a.ids.copy();
       for (id in b.ids) if (ids.indexOf(id) < 0) ids.push(id);
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       for (kind in classes(a, b)) for (featurePair in pairs(a, b)) {
         var gap:AggregateGap = {
           id: "gap",
@@ -210,7 +210,7 @@ class AggregateGate {
       ?fill:FillAnalysis.FillReport,
       ?coverage:Array<ToolingValidation>):AggregateReport {
     var sorted = gaps.copy();
-    sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
+    sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var grouped = new Map<String, AggregateGroup>(), failures:Array<AggregateFinding> = [];
     for (gap in sorted) {
       var key = ToolingCodec.canonical([gap.kind, gap.featurePair]);
@@ -252,8 +252,8 @@ class AggregateGate {
     for (group in groups) if (group.status != Fail
       && coverage.filter(check -> check.affectedIds.filter(id -> group.sourceIds.indexOf(id)
       >= 0).length > 0).length > 0) group.status = Unsupported;
-    for (group in groups) group.sourceIds.sort(Reflect.compare);
-    groups.sort((a, b) -> Reflect.compare(ToolingCodec.canonical([a.kind, a.featurePair]),
+    for (group in groups) std.Comparison.sort(group.sourceIds);
+    groups.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical([a.kind, a.featurePair]),
       ToolingCodec.canonical([b.kind, b.featurePair])));
     var checks:Array<ToolingValidation> = [];
     for (kind in kinds()) {
@@ -262,7 +262,7 @@ class AggregateGate {
         unsupported = rows.filter(group -> group.status == Unsupported),
         ids:Array<String> = [];
       for (group in failed) for (id in group.sourceIds) if (ids.indexOf(id) < 0) ids.push(id);
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       var status = failed.length
         > 0 ? Fail : unsupported.length > 0 ? Unsupported : pending.length > 0 ? Pending : Pass;
       if (kind != WithinAssembly && required(kind, limits) == null) status = Pending;

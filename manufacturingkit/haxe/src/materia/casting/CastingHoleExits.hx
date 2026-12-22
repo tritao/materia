@@ -67,7 +67,7 @@ class CastingHoleExits {
     }
     x /= points.length;
     y /= points.length;
-    points.sort((a, b) -> Reflect.compare(Math.atan2(a.y - y, a.x - x), Math.atan2(b.y - y, b.x - x)));
+    points.sort((a, b) -> std.Comparison.compare(Math.atan2(a.y - y, a.x - x), Math.atan2(b.y - y, b.x - x)));
     var clean = CastingPolygons.clean(points);
     return clean.length >= 3 && CastingPolygons.area(clean) > 1e-9 ? clean : [];
   }

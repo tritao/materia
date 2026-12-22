@@ -20,7 +20,7 @@ class PresentationGeometry {
     chunk(Bytes.ofString(definition == null
       ? "" : materia.project.CanonicalJson.encodeText(AssemblyDefinitionCodec.encode(definition))));
     var parts = artifact.parts.copy();
-    parts.sort((a, b) -> Reflect.compare(a.id, b.id));
+    parts.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (part in parts) {
       chunk(Bytes.ofString(part.id));
       chunk(part.vertices);

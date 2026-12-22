@@ -82,7 +82,7 @@ class ReleasePlans {
       coveringThicknessMm:Float,
       faces:Array<ReleaseFace>):ReleasePlan {
     var sorted = faces.copy();
-    sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
+    sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var coated = [for (face in sorted) if (face.wettedAreaMm2 > 0 && !isBonding(face.substrate)) face.id];
     var protected = [for (face in sorted) if (isBonding(face.substrate)) face.id];
     var parts:Array<String> = [], steel:Array<String> = [], steps:Array<ReleaseStep> = [];
@@ -92,8 +92,8 @@ class ReleasePlans {
       if (parts.indexOf(face.partId) < 0) parts.push(face.partId);
       if (isBonding(face.substrate) && steel.indexOf(face.partId) < 0) steel.push(face.partId);
     }
-    parts.sort(Reflect.compare);
-    steel.sort(Reflect.compare);
+    std.Comparison.sort(parts);
+    std.Comparison.sort(steel);
     function add(partId:String, kind:ReleaseAction, ids:Array<String>, coat:Int, seconds:Null<CastingInput>):Void {
       steps.push({
         id: ToolingIds.derive("release-", partId, "-step-" + steps.length),

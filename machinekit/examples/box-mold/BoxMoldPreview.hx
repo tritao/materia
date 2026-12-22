@@ -70,7 +70,7 @@ class BoxMoldPreview {
       part.close();
       var record = materia.tooling.casting.MoldCores.singlePocketRecord(c, p.document.recipe);
       var fields = Reflect.fields(record);
-      fields.sort(Reflect.compare);
+      std.Comparison.sort(fields);
       var cutting:Dynamic = {};
       for (field in fields) Reflect.setField(cutting, field, Reflect.field(record, field));
       std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",

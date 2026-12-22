@@ -43,7 +43,7 @@ class ToolingSectionReview {
       });
       cuttingFiles.set(id, id + ".cutting.json");
     }
-    items.sort((a, b) -> Reflect.compare(a.volume.id, b.volume.id));
+    items.sort((a, b) -> std.Comparison.compare(a.volume.id, b.volume.id));
     var result:ToolingSectionReviewResult = {records: [], sheets: [], validation: []};
     for (item in items) {
       var id = item.volume.id, rule = "fabrication.tooling-drawing." + id;
@@ -61,7 +61,7 @@ class ToolingSectionReview {
       }
       var ids:Array<String> = [];
       for (source in item.ids) if (ids.indexOf(source) < 0) ids.push(source);
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       var evidence = status == Pass ? [filename(id) + ".svg", filename(id) + ".dxf"] : [];
       if (cuttingFiles.exists(id)) evidence.push(cuttingFiles.get(id));
       var check = materia.tooling.process.FillAnalysis.check(rule, ids, status, message, evidence);

@@ -584,7 +584,7 @@ class AssemblyIntegrity {
 
   static function describe(sample:Map<String, Float>):String {
     var entries = [for (key => value in sample) '$key = ${round(value)}'];
-    entries.sort(Reflect.compare);
+    std.Comparison.sort(entries);
     return entries.join(", ");
   }
 

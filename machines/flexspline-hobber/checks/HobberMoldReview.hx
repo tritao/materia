@@ -21,7 +21,7 @@ class HobberMoldReview {
       var entry = materia.assembly.AssemblyFrames.compose(insert.pose, hole.frame);
       points.push({id: point.id, x: entry.x, y: entry.y});
     }
-    points.sort((a, b) -> Reflect.compare(Math.atan2(a.y - center.y, a.x - center.x),
+    points.sort((a, b) -> std.Comparison.compare(Math.atan2(a.y - center.y, a.x - center.x),
       Math.atan2(b.y - center.y, b.x - center.x)));
     var inside = points.length >= 3;
     for (index in 0...points.length) {

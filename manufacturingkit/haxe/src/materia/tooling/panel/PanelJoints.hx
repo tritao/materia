@@ -182,7 +182,7 @@ class PanelJoints {
       s.routerDiameter,
       s.minimumLigament);
     var tabs = s.tabs.copy();
-    tabs.sort((a, b) -> Reflect.compare(a.center, b.center));
+    tabs.sort((a, b) -> std.Comparison.compare(a.center, b.center));
     var points = [{x: 0.0, y: t}], last = 0.0;
     for (i in 0...tabs.length) {
       var tab = tabs[i], left = tab.center - tab.width / 2, right = tab.center + tab.width / 2;

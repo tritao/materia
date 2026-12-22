@@ -242,7 +242,7 @@ class ToolingCodec {
     var sources = context.jointSources;
     for (body in sources.bodies) if (body.member == context.bodyMember) {
       var owners = [for (binding in context.inserts) binding.member];
-      owners.sort(Reflect.compare);
+      std.Comparison.sort(owners);
       if (!sameFrame(body.pose, materia.assembly.AssemblyFrames.identity())
         || canonical(owners) != canonical(body.insertMembers) || canonical(body.interfaces)
         != canonical(interfaces)) throw "Joint context differs from source casting interfaces or ownership";
@@ -429,7 +429,7 @@ class ToolingCodec {
         && rotation != 90) || rotations.indexOf(rotation) >= 0) throw "Invalid or duplicate panel stock rotation";
       rotations.push(rotation);
     }
-    rotations.sort(Reflect.compare);
+    std.Comparison.sort(rotations);
     var direction = stockDirection(string(p, "directionConstraint"));
     if (rotations.length == 0
       || (direction == "width-aligned" && rotations.indexOf(90) >= 0)) throw "Invalid panel direction constraint";
@@ -744,7 +744,7 @@ class ToolingCodec {
       if (result.indexOf(text) >= 0) throw 'Duplicate evidence reference: $text';
       result.push(text);
     }
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -786,7 +786,7 @@ class ToolingCodec {
       if (ids.exists(id)) throw 'Duplicate tooling $label ID: $id';
       ids.set(id, true);
     }
-    items.sort((a, b) -> Reflect.compare(key(a), key(b)));
+    items.sort((a, b) -> std.Comparison.compare(key(a), key(b)));
   }
 
   /**

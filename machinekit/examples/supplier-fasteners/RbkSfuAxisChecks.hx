@@ -41,8 +41,8 @@ class RbkSfuAxisChecks {
     trace("Axis assembled and validated");
     var saved = axis.encode(), loaded = MachineAssembly.decode(saved, registry);
     var before = axis.billOfMaterials().lines(), after = loaded.billOfMaterials().lines();
-    before.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    after.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    before.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
+    after.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     check(materia.project.CanonicalJson.write(before) == materia.project.CanonicalJson.write(after),
       "Complete axis BOM survives reload");
     var state = new AssemblyState(loaded.definition());

@@ -241,7 +241,7 @@ class InsertAnchorGeometry {
             if (volume > 1e-6 && conflicts.indexOf(member.id) < 0) conflicts.push(member.id);
           }
         }
-        conflicts.sort(Reflect.compare);
+        std.Comparison.sort(conflicts);
         var finding = check(hardware.insertId,
           hardware.anchorId,
           "tooling-interference",
@@ -256,7 +256,7 @@ class InsertAnchorGeometry {
       throw error;
     }
     for (part in parts) part.close();
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return checks;
   }
 
@@ -363,7 +363,7 @@ class InsertAnchorGeometry {
     }
     for (shape in shapes) shape.close();
     for (part in parts) part.close();
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
 
@@ -463,7 +463,7 @@ class InsertAnchorGeometry {
         preloadN: machinekit.design.ThreadedHolePolicy.assemblyPreloadN(InsertHoles.threadSpec(thread))
       });
     }
-    loads.sort((a, b) -> Reflect.compare(a.holeId, b.holeId));
+    loads.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
     return {
       ruleId: ruleId,
       factor: factor,
@@ -734,7 +734,7 @@ class InsertAnchorGeometry {
   static function availableSizes():Array<String> {
     var catalog = HexFlangeBolt.catalog();
     var sizes = catalog.designations();
-    sizes.sort((a, b) -> Reflect.compare(catalog.get(a).diameter, catalog.get(b).diameter));
+    sizes.sort((a, b) -> std.Comparison.compare(catalog.get(a).diameter, catalog.get(b).diameter));
     return sizes;
   }
 
@@ -816,7 +816,7 @@ class InsertAnchorGeometry {
       var lengths = rule.screwLengthsMm.filter(length -> length > insertion && HexFlangeBolt.metric(size,
         length,
         Steel88).threadedLength() >= insertion);
-      lengths.sort(Reflect.compare);
+      std.Comparison.sort(lengths);
       if (lengths.length == 0) {
         failures.push(size + ": no declared screw length leaves the flange outside the insert");
         continue;

@@ -317,7 +317,7 @@ class CastInsert extends MachineComponent {
         sizes.get(size).push(hole);
       }
       var names = [for (name in sizes.keys()) name];
-      names.sort(Reflect.compare);
+      std.Comparison.sort(names);
       for (size in names) {
         var holes = sizes.get(size), first = holes[0];
         var points = [for (hole in holes) {

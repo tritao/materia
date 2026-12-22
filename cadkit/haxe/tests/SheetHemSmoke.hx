@@ -73,7 +73,7 @@ class SheetHemSmoke {
   }
   static function names(feature:SheetHemFeature):String {
     var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result.join("|");
   }
   static function documentCases():Void {

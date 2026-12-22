@@ -78,7 +78,7 @@ class CastingRecordCodec {
       if (values.indexOf(id) >= 0) throw "Duplicate casting reference: " + field;
       values.push(id);
     }
-    values.sort(Reflect.compare);
+    std.Comparison.sort(values);
     return values;
   }
 

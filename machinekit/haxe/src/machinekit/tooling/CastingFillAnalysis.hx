@@ -41,7 +41,7 @@ class CastingFillAnalysis {
   }
 
   static function unique(values:Array<Float>):Array<Float> {
-    values.sort(Reflect.compare);
+    std.Comparison.sort(values);
     var result:Array<Float> = [];
     for (value in values) if (result.length == 0 || value - result[result.length - 1] > EPS) result.push(value);
     return result;
@@ -88,7 +88,7 @@ class CastingFillAnalysis {
       }
     }
     if (ids.length == 0) ids.push(sourceId);
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return ids;
   }
 
@@ -181,7 +181,7 @@ class CastingFillAnalysis {
       var actualBlockers = blockers == null ? [] : blockers.copy();
       if (blockers == null) {
         var footprints = settings.fillObstructions.copy();
-        footprints.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+        footprints.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
         for (index in 0...footprints.length) {
           var box = footprints[index];
           actualBlockers.push({
@@ -192,7 +192,7 @@ class CastingFillAnalysis {
           });
         }
       }
-      actualBlockers.sort((a, b) -> Reflect.compare(a.id, b.id));
+      actualBlockers.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       var blockerIds = new Map<String, Bool>();
       for (blocker in actualBlockers) {
         ToolingIds.validate(blocker.id);
@@ -244,7 +244,7 @@ class CastingFillAnalysis {
           trapped.push(part);
         }
       }
-      pockets.sort((a, b) -> Reflect.compare(a.id, b.id));
+      pockets.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       var fluid = own(resources, source.subtractAll(trapped));
       var fluidGeometry = new CastingFillGeometry(sourceId, fluid);
       geometries.push(fluidGeometry);
@@ -253,7 +253,7 @@ class CastingFillAnalysis {
         actualCores.push({id: core.id,
           part: own(resources, machinekit.structural.CastingRegionCad.part(core.geometry))});
       }
-      actualCores.sort((a, b) -> Reflect.compare(a.id, b.id));
+      actualCores.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       var coreGeometries:Array<{id:String, geometry:CastingFillGeometry}> = [];
       var outputs = critical.copy(), coreIds = new Map<String, Bool>();
       for (core in actualCores) {
@@ -271,7 +271,7 @@ class CastingFillAnalysis {
         outputs.push(height);
       }
       var panels = settings.panels.copy();
-      panels.sort((a, b) -> Reflect.compare(a.id, b.id));
+      panels.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       var levels:Array<FillLevel> = [];
       for (height in unique(outputs)) if (height >= floor - EPS && height <= fillHeight + EPS) {
         var below = fluidGeometry.below(height), volume = below.volume();
@@ -329,7 +329,7 @@ class CastingFillAnalysis {
             var ids = boundaryIds(ceiling.face, boundaries, sourceId);
             for (id in ids) if (offending.indexOf(id) < 0) offending.push(id);
           }
-          offending.sort(Reflect.compare);
+          std.Comparison.sort(offending);
           checks.push(FillAnalysis.check("process.fill.air-escape-width",
             offending.length == 0 ? [sourceId] : offending,
             offending.length == 0 ? Pass : Fail,

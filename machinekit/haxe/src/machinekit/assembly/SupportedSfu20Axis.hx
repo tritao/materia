@@ -152,7 +152,7 @@ class SupportedSfu20Axis extends MachineAssembly {
   // Connector joint axes are +Y; fastener CAD axes are +Z.
   static function fastenerPose(seat:AssemblyFrame):AssemblyFrame return F.compose(seat,
     F.inverse(F.axial(0, 0, 0)));
-  static function pair(a:String, b:String):String return Reflect.compare(a, b) < 0 ? a + "/" + b : b + "/" + a;
+  static function pair(a:String, b:String):String return std.Comparison.compare(a, b) < 0 ? a + "/" + b : b + "/" + a;
   function attach(id:String, component:MachineComponent, parent:String, pose:AssemblyFrame):Void {
     addComponent(id, component);
     addMemberConnector(parent, id + "Seat", pose);

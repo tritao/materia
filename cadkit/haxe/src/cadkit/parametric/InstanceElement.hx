@@ -22,7 +22,7 @@ class InstanceElement extends Element {
   public function overrideNames():Array<String> {
     var result = [];
     for (name in overrides.keys()) result.push(name);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 

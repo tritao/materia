@@ -141,7 +141,7 @@ class CastingFeatureCodec {
     }
     for (f in copy) for (o in f.openings) if (o.kind == Feature && (openingTargets(copy,
       o.target).length == 0 || o.target == f.id)) throw "Unknown feature opening: " + f.id;
-    copy.sort((a, b) -> Reflect.compare(a.id, b.id));
+    copy.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return copy;
   }
 

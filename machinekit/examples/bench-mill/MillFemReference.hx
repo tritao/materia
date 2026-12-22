@@ -29,7 +29,7 @@ class MillFemReference {
       if (!duplicate) poses.push(requested);
     }
     var members = assembly.components();
-    members.sort((a, b) -> Reflect.compare(a.id, b.id));
+    members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var records:Array<Dynamic> = [];
     // Physical preview records must build without importing the optional FEM exporter.
     var model = new AssemblyModel("mm");

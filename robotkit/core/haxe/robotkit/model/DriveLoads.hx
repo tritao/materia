@@ -435,7 +435,7 @@ class DriveLoads {
     if (sliding && axis.frictionLoss <= 0.0) for (motor in motors) EngineeringAssumptions.add(motor.assumptions,
       "drag",
       "rail drag");
-    load.assumed.sort(Reflect.compare);
+    std.Comparison.sort(load.assumed);
     return load;
   }
 

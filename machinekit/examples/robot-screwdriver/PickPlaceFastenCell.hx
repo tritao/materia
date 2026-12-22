@@ -123,7 +123,7 @@ class PickPlaceFastenCell extends ScrewdrivingCell {
   override public function configureSupplies():Void {
     var names = [for (entry in components()) if (entry.id.endsWith("/escapement")) entry.id.substr(0,
       entry.id.length - "/escapement".length)];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     for (name in names) if (!wiredPresenters.exists(name)) {
       var terminal = [for (_ in wiredPresenters) true].length + 2;
       connectPorts(name + "-gate-control", FASTENING_CONTROLLER, 'output$terminal', name + "/escapement", "control");

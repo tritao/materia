@@ -860,10 +860,10 @@ class CastingMoldCad {
         case OnDatum(_, _, _):
       }
       var roots = [for (id in loads.keys()) id];
-      roots.sort(Reflect.compare);
+      std.Comparison.sort(roots);
       for (root in roots) {
         var steel = loads.get(root);
-        steel.sort(Reflect.compare);
+        std.Comparison.sort(steel);
         var ids = [root].concat(steel), selected = members.filter(member -> ids.indexOf(member.id) >= 0);
         var panel = selected.filter(member -> member.id == root)[0];
         var shape = Solids.building([],

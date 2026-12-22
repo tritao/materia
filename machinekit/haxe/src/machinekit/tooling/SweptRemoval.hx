@@ -228,8 +228,8 @@ class SweptRemoval {
       }
     }
     blocking.sort((a, b) -> {
-      var moving = Reflect.compare(a.movingId, b.movingId);
-      return moving == 0 ? Reflect.compare(a.blockerId, b.blockerId) : moving;
+      var moving = std.Comparison.compare(a.movingId, b.movingId);
+      return moving == 0 ? std.Comparison.compare(a.blockerId, b.blockerId) : moving;
     });
     var order = PanelAssemblyPlan.topological(ids, blocking), assembly = order.copy();
     assembly.reverse();

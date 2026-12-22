@@ -52,7 +52,7 @@ class ToolingPackageManifest {
     var records:Array<ToolingArtifact> = [];
     function visit(relative:String):Void {
       var names = [for (_e in std.fs.Files.list(dir + (relative == "" ? "" : "/" + relative)).unwrap()) _e.name];
-      names.sort(Reflect.compare);
+      std.Comparison.sort(names);
       for (name in names) {
         var path = relative == "" ? name : relative + "/" + name;
         if (path == "manifest.json" || path == "README.md" || path == "START-HERE.md") continue;
@@ -78,7 +78,7 @@ class ToolingPackageManifest {
       byRule.set(check.rule, check);
       all.push(check);
     }
-    all.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    all.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     var seen = new Map<String, Bool>();
     for (check in all) {
       if (seen.exists(check.rule)) throw "Duplicate fabrication rule";
@@ -96,7 +96,7 @@ class ToolingPackageManifest {
       var bytes = std.fs.Files.read(dir + "/" + name).unwrap();
       records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
     }
-    records.sort((a, b) -> Reflect.compare(a.path, b.path));
+    records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
     var manifest:ToolingManifest = {
       format: "materia.tooling-manifest",
       version: 16,
@@ -300,10 +300,10 @@ class ToolingPackageManifest {
       ["fabrication-validation.json"]);
     var result = [for (group in groups) group];
     for (group in result) {
-      group.checks.sort(Reflect.compare);
-      group.artifacts.sort(Reflect.compare);
+      std.Comparison.sort(group.checks);
+      std.Comparison.sort(group.artifacts);
     }
-    result.sort((a, b) -> Reflect.compare(a.reason, b.reason));
+    result.sort((a, b) -> std.Comparison.compare(a.reason, b.reason));
     return result;
   }
 
@@ -326,7 +326,7 @@ class ToolingPackageManifest {
     }
     var result:Array<String> = [];
     for (family in families) {
-      family.sort(Reflect.compare);
+      std.Comparison.sort(family);
       if (family.length == 1) {
         result.push("`" + family[0] + "` (1 check)");
         continue;
@@ -341,7 +341,7 @@ class ToolingPackageManifest {
       if (tail > 0) parts = parts.concat(first.slice(first.length - tail));
       result.push("`" + parts.join(".") + "` (" + family.length + " checks)");
     }
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -357,7 +357,7 @@ class ToolingPackageManifest {
       output.append("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
       var artifacts = files.filter(file -> input.artifacts.filter(prefix -> file.startsWith(prefix)
         || file.endsWith(prefix)).length > 0);
-      artifacts.sort(Reflect.compare);
+      std.Comparison.sort(artifacts);
       var links = artifacts.length <= 4 ? [for (file in artifacts) "[" + file + "](" + file + ")"].join(", ")
         : artifacts.length + " files in [the inventory](manifest.json), selected by "
         + [for (prefix in input.artifacts) "`" + prefix + "`"].join(", ");
@@ -472,7 +472,7 @@ class ToolingPackageManifest {
     for (file in files) {
       var name:String = file.path;
       if (name == null || name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
-        || Reflect.compare(previous,
+        || std.Comparison.compare(previous,
         name) >= 0) throw "Invalid tooling manifest path/order";
       for (part in name.split("/")) if (part == ""
         || part == "." || part == "..") throw "Invalid tooling manifest path";

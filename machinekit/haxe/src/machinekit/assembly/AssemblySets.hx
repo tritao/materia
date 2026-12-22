@@ -21,7 +21,7 @@ class AssemblySets {
       categories.get(kind).push(occurrence.id);
     }
     var names = [for (kind in categories.keys()) kind];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     for (kind in names) result.push({id: "kind:" + kind, label: kind, members: categories.get(kind)});
     var parents:Map<String, String> = [];
     for (joint in flat.joints) if (joint.role == "tree") parents.set(joint.child, joint.parent);
@@ -41,8 +41,8 @@ class AssemblySets {
       }
       result.push({id: "moves:" + joint.id, label: "Moves with " + joint.id, members: members});
     }
-    for (selection in result) selection.members.sort(Reflect.compare);
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    for (selection in result) std.Comparison.sort(selection.members);
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

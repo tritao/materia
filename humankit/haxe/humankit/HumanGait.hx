@@ -160,7 +160,7 @@ class HumanGait {
       }
     }
     if (speeds.length == 0) throw 'Clip "${asset.clipNames[clip]}" never plants a foot';
-    speeds.sort(Reflect.compare);
+    std.Comparison.sort(speeds);
     var median = speeds[Std.int(speeds.length / 2)];
     if (!(median > 0.0)) throw 'Clip "${asset.clipNames[clip]}" does not move ${backward ? "backwards" : "forwards"}';
     var start = 0.0;

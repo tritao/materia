@@ -153,7 +153,7 @@ class HobbingJob {
         for (j in 0...segments + 1) stations.push(s.faceBottom + spec.faceWidth * j / segments);
       }
       stations.push(pass.zEnd);
-      stations.sort(Reflect.compare);
+      std.Comparison.sort(stations);
       if (!s.climb) stations.reverse();
       for (z in stations) {
         if (Math.abs(z - LengthUnit.metresToMm(current.z)) < 1e-10) continue;

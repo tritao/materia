@@ -104,7 +104,7 @@ class CastingStrategies {
         useEPSAboveBoardThickness: cast limit
       });
     }
-    result.sort((a, b) -> Reflect.compare((a.kind:String) + "/" + a.opening, (b.kind:String) + "/" + b.opening));
+    result.sort((a, b) -> std.Comparison.compare((a.kind:String) + "/" + a.opening, (b.kind:String) + "/" + b.opening));
     return result;
   }
 
@@ -195,7 +195,7 @@ class CastingStrategies {
       }
       result.push({featureId: feature.id, strategy: strategy, priority: rule.priority, withdrawal: direction});
     }
-    result.sort((a, b) -> Reflect.compare(a.featureId, b.featureId));
+    result.sort((a, b) -> std.Comparison.compare(a.featureId, b.featureId));
     return result;
   }
 }

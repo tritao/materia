@@ -83,7 +83,7 @@ class OrthogonalSections {
       all.push(lo(b, axis));
       all.push(lo(b, axis) + size(b, axis));
     }
-    all.sort(Reflect.compare);
+    std.Comparison.sort(all);
     var out:Array<Float> = [];
     for (v in all) if (out.length == 0 || v - out[out.length - 1] > EPS) out.push(v);
     return out;
@@ -111,7 +111,7 @@ class OrthogonalSections {
       if (ids.indexOf(b.id) < 0) ids.push(b.id);
     }
     if (ids.length == 0) ids.push(sourceId);
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return ids;
   }
 
@@ -122,7 +122,7 @@ class OrthogonalSections {
     ToolingIds.validate(sourceId);
     if (region.length == 0 || region.length > 2048 || boundaries.length > 512) throw "Invalid section geometry count";
     var canonical = region.copy();
-    canonical.sort((a, b) -> Reflect.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
+    canonical.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical(a), ToolingCodec.canonical(b)));
     for (boundary in boundaries) ToolingIds.validate(boundary.id);
     for (b in canonical.concat([for (boundary in boundaries) boundary.box])) {
       for (value in [b.x, b.y, b.z, b.width, b.depth, b.height]) if (!Math.isFinite(value)) throw "Invalid section box";
@@ -154,7 +154,7 @@ class OrthogonalSections {
             end: lo(b, axis) + size(b, axis)
           });
         intervals.sort((a,
-          b) -> a.start == b.start ? Reflect.compare(a.end, b.end) : Reflect.compare(a.start, b.start));
+          b) -> a.start == b.start ? std.Comparison.compare(a.end, b.end) : std.Comparison.compare(a.start, b.start));
         var runs:Array<{start:Float, end:Float}> = [];
         for (interval in intervals) {
           if (runs.length == 0 || interval.start > runs[runs.length - 1].end + EPS) runs.push({
@@ -215,7 +215,7 @@ class OrthogonalSections {
       coverage.push({axis: axes[axis], volumeMm3: total});
       for (span in spans) result.push(span);
     }
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var minimum = [for (a in 0...3) values(boxes, a)[0]], maximum = [for (a in 0...3) {
       var x = values(boxes, a);
       x[x.length - 1];

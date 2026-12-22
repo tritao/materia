@@ -26,8 +26,8 @@ class LiftingSourceTests {
       var mass = machinekit.structural.FoundationSizing.asCastMass(foundation),
         xs = [for (row in rows) row.pose.x],
         ys = [for (row in rows) row.pose.y];
-      xs.sort(Reflect.compare);
-      ys.sort(Reflect.compare);
+      std.Comparison.sort(xs);
+      std.Comparison.sort(ys);
       check(mass.mass > 0 && mass.unaccounted.length == 0 && mass.centreOfMass.x > xs[0] && mass.centreOfMass.x
         < xs[xs.length - 1] && mass.centreOfMass.y > ys[0] && mass.centreOfMass.y < ys[ys.length - 1],
         "final anchored casting CoM lies inside its lifting footprint");

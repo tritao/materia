@@ -98,7 +98,7 @@ class PanelCodec {
       if (openings.indexOf(id) >= 0) throw "Duplicate contact opening";
       openings.push(id);
     }
-    openings.sort(Reflect.compare);
+    std.Comparison.sort(openings);
     var raw = Reflect.field(r, "stock");
     obj(raw,
       [
@@ -119,7 +119,7 @@ class PanelCodec {
       if (rotations.indexOf(Std.int(a)) >= 0) throw "Duplicate panel rotation";
       rotations.push(Std.int(a));
     }
-    rotations.sort(Reflect.compare);
+    std.Comparison.sort(rotations);
     var t = pos(raw, "measuredThickness"), variation = nonneg(raw, "thicknessVariation");
     var coating = ToolingCodec.coatedFace(s(raw, "coatedFace")),
       direction = ToolingCodec.stockDirection(s(raw,
@@ -189,7 +189,7 @@ class PanelCodec {
     }
     for (id in openings) if (!ids.exists(id)
       || p.operations.filter(o -> o.id == id && o.kind != OutsideProfile).length != 1) throw "Unknown contact opening";
-    p.operations.sort((a, b) -> Reflect.compare(a.id, b.id));
+    p.operations.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var outline = PanelContours.outside(p), b = CastingProfileGeometry.bounds(outline);
     if (Math.abs(b.x) > 1e-7 || Math.abs(b.y) > 1e-7) throw "Panel blank origin must be lower-left";
     if (!((b.width <= p.stock.width && b.height <= p.stock.height && rotations.indexOf(0) >= 0) || (b.width

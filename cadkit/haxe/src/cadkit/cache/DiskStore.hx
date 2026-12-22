@@ -182,7 +182,8 @@ class DiskStore {
       total += meta.size.toFloat();
     }
     if (total <= capBytes) return;
-    items.sort((a, b) -> a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : Reflect.compare(a.path, b.path));
+    items.sort((a, b) -> a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : std.Comparison.compare(a.path,
+      b.path));
     var target = capBytes * 0.9;
     for (item in items) {
       if (total <= target) break;

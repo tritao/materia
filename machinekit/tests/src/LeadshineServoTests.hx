@@ -13,7 +13,7 @@ class LeadshineServoTests {
     if (names.length != 55) throw "Expected 54 PDF variants and one explicit MS1AE variant";
     MachineKitComponents.standard();
     var stated = [for (name in names) if (LeadshineServo.model(name).windingSource() != null) name];
-    stated.sort(Reflect.compare);
+    std.Comparison.sort(stated);
     if (stated.join(",") != ["ELM2H-0850LD130E-HD", "ELM2H-0850LD130F-HD", "ELM2H-1300LD130F-HD"].join(","))
       throw 'Windings from product pages: $stated';
     var y = LeadshineServo.model("ELM2H-1300LD130F-HD").electricalRating();

@@ -55,7 +55,7 @@ class MotedisCatalog {
   public static function categories():Array<String> {
     var result:Array<String> = [];
     for (row in all()) for (category in row.categories) if (result.indexOf(category) < 0) result.push(category);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 

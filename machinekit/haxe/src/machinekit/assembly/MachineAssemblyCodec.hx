@@ -63,7 +63,7 @@ class MachineAssemblyCodec {
     if (table.length > 0) mechanical.assemblies = table;
     canonicalize(mechanical);
     AssemblyDefinitionCodec.validate(mechanical);
-    records.sort((a, b) -> Reflect.compare(a.path, b.path));
+    records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
     return {
       schemaVersion: MachineAssembly.SCHEMA_VERSION,
       mechanical: mechanical,
@@ -158,7 +158,7 @@ class MachineAssemblyCodec {
     var shared:Map<String, Array<AssemblyComponentDefinition>> = [];
     // Sorted, so the member that names a shared definition does not depend on the order of edits.
     var order = mechanical.order.copy();
-    order.sort(Reflect.compare);
+    std.Comparison.sort(order);
     for (id in order) {
       var member = mechanical.member(id);
       if (member == null) {
@@ -198,7 +198,7 @@ class MachineAssemblyCodec {
         name: record.name,
         frame: MachineAssembly.copyFrame(record.frame)
       });
-      connectors.sort((a, b) -> Reflect.compare(a.name, b.name));
+      connectors.sort((a, b) -> std.Comparison.compare(a.name, b.name));
       var collision = machinekit.component.CollisionHullFacet.of(member.component);
       var collisionHulls = collision == null ? null : collision.hulls;
       var key = MachineAssembly.definitionKey(id, member.component);
@@ -301,21 +301,21 @@ class MachineAssemblyCodec {
       if (machining.length > 0) record.machining = machining;
       record;
     }];
-    members.sort((a, b) -> Reflect.compare(a.occurrence, b.occurrence));
+    members.sort((a, b) -> std.Comparison.compare(a.occurrence, b.occurrence));
     var connections = [for (entry in assembly.services.connections) {
       id: entry.id,
       fromInstance: entry.fromInstance, fromPort: entry.fromPort, toInstance: entry.toInstance, toPort: entry.toPort
     }];
-    connections.sort((a, b) -> Reflect.compare(a.id, b.id));
+    connections.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var transmissions = [for (entry in assembly.drives.transmissions) DriveSystem.copyTransmission(entry, id -> id)];
-    transmissions.sort((a, b) -> Reflect.compare(a.coupling, b.coupling));
+    transmissions.sort((a, b) -> std.Comparison.compare(a.coupling, b.coupling));
     var motors = [for (entry in assembly.drives.motors) DriveSystem.copyMotor(entry, id -> id)];
-    motors.sort((a, b) -> Reflect.compare(a.actuator, b.actuator));
+    motors.sort((a, b) -> std.Comparison.compare(a.actuator, b.actuator));
     var encoders = [for (entry in assembly.drives.encoders) DriveSystem.copyEncoder(entry, id -> id)];
-    encoders.sort((a, b) -> Reflect.compare(a.encoder, b.encoder));
+    encoders.sort((a, b) -> std.Comparison.compare(a.encoder, b.encoder));
     var counterbalances = [for (entry in assembly.drives.counterbalances) DriveSystem.copyCounterbalance(entry,
       id -> id)];
-    counterbalances.sort((a, b) -> Reflect.compare(a.id, b.id));
+    counterbalances.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {members: members,
       designRequirements: [for (r in assembly.designRequirementList) machinekit.design.DesignRequirements.copy(r,
       id -> id)], memberConnectors: [for (entry in assembly.mechanical.memberConnectors) {
@@ -331,10 +331,10 @@ class MachineAssemblyCodec {
       counterbalances: counterbalances,
       cylinders: {var saved = [for (entry in assembly.drives.cylinders) DriveSystem.copyCylinder(entry,
       id -> id)];
-    saved.sort((a, b) -> Reflect.compare(a.actuator, b.actuator));
+    saved.sort((a, b) -> std.Comparison.compare(a.actuator, b.actuator));
     saved;
     }, sensors: {var saved = [for (entry in assembly.drives.sensors) DriveSystem.copySensor(entry, id -> id)];
-    saved.sort((a, b) -> Reflect.compare(a.id, b.id));
+    saved.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     saved;
     }, switches: [for (entry in assembly.drives.switches) DriveSystem.copySwitch(entry,
       id -> id)], bomExtras: [for (entry in assembly.inventory.items) {item: {
@@ -369,7 +369,7 @@ class MachineAssemblyCodec {
     if (recipe == null) return MemberSource.Code(component.designation);
     var values = component.values();
     var names = values.names();
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     return MemberSource.Typed(recipe.id, [for (name in names) {
       name: name, value: savedValue(name, values.get(name))
     }]);
@@ -643,20 +643,22 @@ class MachineAssemblyCodec {
   }
 
   static function canonicalize(definition:AssemblyDefinition):Void {
-    definition.definitions.sort((a, b) -> Reflect.compare(a.id, b.id));
-    for (component in definition.definitions) component.connectors.sort((a, b) -> Reflect.compare(a.name, b.name));
-    definition.occurrences.sort((a, b) -> Reflect.compare(a.id, b.id));
-    definition.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
-    if (definition.couplings != null) definition.couplings.sort((a, b) -> Reflect.compare(a.id, b.id));
-    if (definition.exposedConnectors != null) definition.exposedConnectors.sort((a, b) -> Reflect.compare(a.name,
+    definition.definitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    for (component in definition.definitions) component.connectors.sort((a, b) -> std.Comparison.compare(a.name,
+      b.name));
+    definition.occurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    definition.joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    if (definition.couplings != null) definition.couplings.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    if (definition.exposedConnectors != null) definition.exposedConnectors.sort((a, b) -> std.Comparison.compare(a.name,
       b.name));
     if (definition.assemblies != null) for (nested in definition.assemblies) {
-      nested.definitions.sort((a, b) -> Reflect.compare(a.id, b.id));
-      for (component in nested.definitions) component.connectors.sort((a, b) -> Reflect.compare(a.name, b.name));
-      nested.occurrences.sort((a, b) -> Reflect.compare(a.id, b.id));
-      nested.joints.sort((a, b) -> Reflect.compare(a.id, b.id));
-      if (nested.couplings != null) nested.couplings.sort((a, b) -> Reflect.compare(a.id, b.id));
-      if (nested.exposedConnectors != null) nested.exposedConnectors.sort((a, b) -> Reflect.compare(a.name, b.name));
+      nested.definitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      for (component in nested.definitions) component.connectors.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+      nested.occurrences.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      nested.joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      if (nested.couplings != null) nested.couplings.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+      if (nested.exposedConnectors != null) nested.exposedConnectors.sort((a, b) -> std.Comparison.compare(a.name,
+        b.name));
     }
   }
 

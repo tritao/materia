@@ -108,10 +108,10 @@ class SteppedShaft extends MachineComponent {
     var resolvedKeyways = keyways == null ? [] : keyways.copy();
     var resolvedGrooves = grooves == null ? [] : grooves.copy();
     var resolvedFaces = namedFaces == null ? [] : namedFaces.copy();
-    resolvedFaces.sort((a, b) -> Reflect.compare(materia.project.CanonicalJson.write(a),
+    resolvedFaces.sort((a, b) -> std.Comparison.compare(materia.project.CanonicalJson.write(a),
       materia.project.CanonicalJson.write(b)));
-    resolvedKeyways.sort((a, b) -> Reflect.compare(a.name, b.name));
-    resolvedGrooves.sort((a, b) -> Reflect.compare(materia.project.CanonicalJson.write(a),
+    resolvedKeyways.sort((a, b) -> std.Comparison.compare(a.name, b.name));
+    resolvedGrooves.sort((a, b) -> std.Comparison.compare(materia.project.CanonicalJson.write(a),
       materia.project.CanonicalJson.write(b)));
     super(geometryNumber(sections, resolvedFaces, resolvedKeyways, resolvedGrooves, resolvedDetail),
       "Stepped shaft " + sizes.join(" / ") + detailDescription(resolvedDetail),
@@ -287,7 +287,7 @@ class SteppedShaft extends MachineComponent {
     var readable = "SHAFT-" + [for (section in sections)
       Dimension.format(section.diameter) + "x" + Dimension.format(section.length)].join("-");
     if (!featured && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
-    features.sort(Reflect.compare);
+    std.Comparison.sort(features);
     var sectionKeys = [for (section in sections) number(section.diameter) + ":" + number(section.length)];
     var key = materia.project.CanonicalJson.write({
       sections: sectionKeys,

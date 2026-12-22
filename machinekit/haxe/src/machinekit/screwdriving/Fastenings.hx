@@ -75,7 +75,7 @@ class Fastenings {
         }
       }
       var memberIds = [for (member in components.keys()) member];
-      memberIds.sort(Reflect.compare);
+      std.Comparison.sort(memberIds);
       var visited:Map<String, Bool> = [], ambiguousSeats:Map<String, Bool> = [];
       for (joint in assembly.definition().joints) {
         if (joint.type != "fixed") continue;
@@ -146,8 +146,8 @@ class Fastenings {
         }
         candidates.sort((a, b) -> a.bore.minimum
           < b.bore.minimum ? -1 : a.bore.minimum > b.bore.minimum
-          ? 1 : (a.member != b.member ? Reflect.compare(a.member,
-          b.member) : Reflect.compare(a.thread.attribute.faceName,
+          ? 1 : (a.member != b.member ? std.Comparison.compare(a.member,
+          b.member) : std.Comparison.compare(a.thread.attribute.faceName,
           b.thread.attribute.faceName)));
         if (candidates.length == 0) {
           diagnostics.error("fastening.no-thread",
@@ -253,7 +253,7 @@ class Fastenings {
         'Declared fastening $id has no fixed head seat');
       for (part in parts) part.close();
       fastenings = [for (fastening in fastenings) if (!ambiguousSeats.exists(fastening.screw.member)) fastening];
-      fastenings.sort((a, b) -> Reflect.compare(a.name(), b.name()));
+      fastenings.sort((a, b) -> std.Comparison.compare(a.name(), b.name()));
       return new FasteningsResult(fastenings, diagnostics);
     } catch (error:Dynamic) {
       for (part in parts) part.close();

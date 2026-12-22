@@ -472,7 +472,7 @@ class MoldOptions {
       if (jointIds.exists(j.jointId)) throw "Duplicate foundation joint process ID";
       jointIds.set(j.jointId, true);
     }
-    joints.sort((a, b) -> Reflect.compare(a.jointId, b.jointId));
+    joints.sort((a, b) -> std.Comparison.compare(a.jointId, b.jointId));
     if (text(o, "overlapRule") != "inserts-eps-datums-then-priority-id") throw "Unsupported overlap ownership rule";
     var pose = Reflect.field(o, "serviceOrientation");
     obj(pose, ["x", "y", "z", "qx", "qy", "qz", "qw"]);
@@ -527,7 +527,7 @@ class MoldOptions {
         verificationReference: text(item, "verificationReference")
       });
     }
-    precision.sort((a, b) -> Reflect.compare(a.insertId, b.insertId));
+    precision.sort((a, b) -> std.Comparison.compare(a.insertId, b.insertId));
     return {
       foundationJointProcesses: joints,
       replicationJigs: ReplicationJig.ReplicationJigCodec.snapshot(Reflect.field(o, "replicationJigs")),

@@ -83,7 +83,7 @@ class Facility {
 
   static function sortedValues<T>(values:Map<String, T>):Array<T> {
     var keys = [for (key in values.keys()) key];
-    keys.sort(Reflect.compare);
+    std.Comparison.sort(keys);
     return [for (key in keys) values.get(key)];
   }
 }

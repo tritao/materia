@@ -284,10 +284,10 @@ class CoreXyPrinterChecks {
     for (part in scene.parts) if (part.volume == null
       || part.volume <= 0 || part.inertia == null) throw 'CoreXY printer part "${part.id}" has no mass properties';
     var prismatic = [for (joint in definition.joints) if (Std.string(joint.type) == "prismatic") joint.id];
-    prismatic.sort(Reflect.compare);
+    std.Comparison.sort(prismatic);
     if (prismatic.join(",") != "x,y,z") throw 'CoreXY printer should have prismatic joints x, y, z, got $prismatic';
     var turning = [for (joint in definition.joints) if (Std.string(joint.type) == "continuous") joint.id];
-    turning.sort(Reflect.compare);
+    std.Comparison.sort(turning);
     var expected = [for (term in TERMS) term.id + "-turn"].concat([
       "e",
       "motorE-turn",
@@ -295,11 +295,11 @@ class CoreXyPrinterChecks {
       "screwZRearLeft-turn",
       "screwZRearRight-turn"
     ]);
-    expected.sort(Reflect.compare);
+    std.Comparison.sort(expected);
     if (turning.join(",") != expected.join(","))
       throw 'CoreXY printer turning joints should be ${expected.join(",")}, got ${turning.join(",")}';
     var motors = [for (entry in printer.components()) if (Std.isOfType(entry.component, NemaStepper)) entry.id];
-    motors.sort(Reflect.compare);
+    std.Comparison.sort(motors);
     if (motors.join(",")
       != "motorA,motorB,motorE,motorZFront,motorZRearLeft,motorZRearRight")
       throw 'CoreXY printer should have six steppers, got $motors';

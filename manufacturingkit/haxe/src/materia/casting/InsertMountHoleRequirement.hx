@@ -77,7 +77,7 @@ class InsertMountHoleRequirements {
         if (routes.indexOf(route) >= 0) throw "Duplicate permitted mounting-hole route: " + id;
         routes.push(route);
       }
-      routes.sort(Reflect.compare);
+      std.Comparison.sort(routes);
       result.push({
         holeId: id,
         componentPath: component,
@@ -89,7 +89,7 @@ class InsertMountHoleRequirements {
         budget: HoleClearanceBudgets.snapshot(Reflect.field(row, "budget"))
       });
     }
-    result.sort((a, b) -> Reflect.compare(a.holeId, b.holeId));
+    result.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
     return result;
   }
 

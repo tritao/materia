@@ -131,7 +131,7 @@ class FormerManufacturing {
       heightMm: bodyBounds.height
     };
     var stocks = recipe.former.stocks.copy();
-    stocks.sort((a, b) -> Reflect.compare(a.measuredThickness, b.measuredThickness));
+    stocks.sort((a, b) -> std.Comparison.compare(a.measuredThickness, b.measuredThickness));
     var reasons:Array<String> = [];
     for (sheet in stocks) {
       try {

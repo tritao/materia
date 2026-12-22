@@ -161,7 +161,7 @@ class MoldCoreLayers {
       band.topMm - cover,
       band.topMm + cover
     ]) if (value > low + EPS && value < high - EPS) levels.push(value);
-    levels.sort(Reflect.compare);
+    std.Comparison.sort(levels);
     var unique:Array<Float> = [];
     for (value in levels) if (unique.length == 0 || value - unique[unique.length - 1] > EPS) unique.push(value);
     levels = unique;

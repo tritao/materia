@@ -89,7 +89,7 @@ class ReplicationContactCad {
         for (part in parts) part.close();
       }
     }
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return checks;
   }
 

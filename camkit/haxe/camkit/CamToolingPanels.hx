@@ -216,14 +216,14 @@ class CamToolingPanels {
       var bOps = groups.get(b);
       var ao = aOps == null ? 0 : aOps.filter(o -> o.kind == OutsideProfile).length;
       var bo = bOps == null ? 0 : bOps.filter(o -> o.kind == OutsideProfile).length;
-      return ao == bo ? Reflect.compare(a, b) : ao - bo;
+      return ao == bo ? std.Comparison.compare(a, b) : ao - bo;
     });
     var result:Array<PanelCamSetup> = [];
     for (key in keys) {
       var operations = groups.get(key);
       if (operations == null) continue;
       var ordered:Array<PanelOperation> = [];
-      operations.sort((a, b) -> Reflect.compare(a.id, b.id));
+      operations.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       ordered = PanelToolOrder.order(operations, op -> matched(op).number);
       var batches:Array<Array<PanelOperation>> = [];
       for (op in ordered) {

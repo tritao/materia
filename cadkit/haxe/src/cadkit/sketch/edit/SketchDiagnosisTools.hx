@@ -42,7 +42,7 @@ class SketchDiagnosisTools {
     var candidates:Array<Array<String>> = [];
     var add = function(ids:Array<String>):Void {
       var sorted = ids.copy();
-      sorted.sort(Reflect.compare);
+      std.Comparison.sort(sorted);
       for (known in candidates)
         if (known.join(",") == sorted.join(","))
           return;

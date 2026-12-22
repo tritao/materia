@@ -228,7 +228,7 @@ class OutlineBoolean {
     if (keys.length == 0) throw new SheetDiagnosis("sheet.cut-boundary",
       "Cut fragment endpoint has no authored intersection");
     keys.sort(function(a:String, b:String):Int {
-      return Reflect.compare(a, b);
+      return std.Comparison.compare(a, b);
     });
     return keys.join("|");
   }

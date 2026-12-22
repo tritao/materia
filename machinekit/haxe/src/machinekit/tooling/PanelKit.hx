@@ -59,7 +59,7 @@ class PanelKit {
     // remain in the validated neutral panel plan and shop records.
     var parented = new Map<String, Bool>();
     var joints = plan.joints.copy();
-    joints.sort((a, b) -> Reflect.compare(a.id, b.id));
+    joints.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     for (j in joints) {
       if (parented.exists(j.movingId)) continue;
       parented.set(j.movingId, true);

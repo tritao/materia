@@ -31,7 +31,7 @@ class PendantDevice {
   /** The device for this profile and these bindings, started on first use and shared until every user has released it. */
   public static function acquire(config:LiveDisplayConfig):PendantDevice {
     var names = [for (name in config.bindings.keys()) name];
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     var key = config.profile + "|" + [for (name in names) name + "=" + config.bindings.get(name)].join(",");
     var device = shared.get(key);
     if (device == null) {

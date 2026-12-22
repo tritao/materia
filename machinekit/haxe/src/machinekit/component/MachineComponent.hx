@@ -129,7 +129,7 @@ class MachineComponent {
           + Std.string(kind) + "|" + Std.string(screw) + "|" + Std.string(fit) + "|" + Std.string(through));
       }
     }
-    if (!forGeometry) out.sort(Reflect.compare);
+    if (!forGeometry) std.Comparison.sort(out);
     return out.join(";");
   }
 

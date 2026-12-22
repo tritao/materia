@@ -180,11 +180,11 @@ class CastingWallReview {
         tooling = tooling || obstacle.tooling;
       }
       if (ids.length == 0) ids.push(sourceId);
-      ids.sort(Reflect.compare);
+      std.Comparison.sort(ids);
       if (insert && steelFeatures.length > 0) features = steelFeatures;
       if (features.length == 0) features.push(sourceId);
-      features.sort(Reflect.compare);
-      assemblies.sort(Reflect.compare);
+      std.Comparison.sort(features);
+      std.Comparison.sort(assemblies);
       return {ids: ids, featureIds: features, assemblyIds: assemblies, insert: insert, tooling: tooling};
     }
     function add(a:AggregateBoundary,
@@ -198,7 +198,7 @@ class CastingWallReview {
       if (distance < 0 || distance <= EPS && !allowContact || distance >= maximum - EPS) return;
       var sourceIds = a.ids.copy();
       for (id in b.ids) if (sourceIds.indexOf(id) < 0) sourceIds.push(id);
-      sourceIds.sort(Reflect.compare);
+      std.Comparison.sort(sourceIds);
       for (kind in AggregateGate.classes(a, b)) for (featurePair in AggregateGate.pairs(a, b)) {
         var row:AggregateGap = {
           id: "gap",
@@ -447,7 +447,7 @@ class CastingWallReview {
       }
     }
     var result = [for (row in rows) row];
-    result.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 }

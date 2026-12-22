@@ -23,7 +23,7 @@ class ProbePosePlanner {
     var y = z.cross(x);
     var base = Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]);
     var result = [for (i in 0...rolls) base.multiply(Quat.fromAxisAngle(new Vec3(0, 0, 1), 2 * Math.PI * i / rolls))];
-    result.sort((a, b) -> Reflect.compare(a.angularDistance(current), b.angularDistance(current)));
+    result.sort((a, b) -> std.Comparison.compare(a.angularDistance(current), b.angularDistance(current)));
     return result;
   }
 

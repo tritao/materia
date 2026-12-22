@@ -25,7 +25,7 @@ class EndEffectorExampleChecks {
 
   static function sortedLines(lines:Array<BomItem>):Array<BomItem> {
     var result = lines.copy();
-    result.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    result.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     return result;
   }
 

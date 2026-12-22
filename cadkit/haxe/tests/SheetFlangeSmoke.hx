@@ -95,7 +95,7 @@ class SheetFlangeSmoke {
   }
   static function names(feature:SheetFeature):String {
     var result = feature.currentShape().elementNames(CadKit.ShapeKind.Face);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result.join("\n");
   }
   static function compare(actual:Sheet, reference:Sheet):Void {

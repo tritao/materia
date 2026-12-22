@@ -151,7 +151,7 @@ class ReplicationJigs {
         instance.id + ": source members share jig frame "
         + common.join(", ") + "; relationship geometry and measured alignment are checked separately."));
     }
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
 
@@ -161,7 +161,7 @@ class ReplicationJigs {
       actual:Array<ToolingValidation>):Void {
     var expected = analyze(input, jigs, process);
     var stored = actual.filter(check -> check.rule.startsWith("tooling.replication."));
-    stored.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling.ToolingCodec
       .canonical(stored)) throw "Replication jig validation differs from source and authored jig inventory";
   }

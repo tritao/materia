@@ -33,7 +33,7 @@ class TrafficManager {
     if (blockedByLane.exists(laneId)) return false;
     var resources = [laneKey(laneId)];
     for (areaId in conflictRegionsForLane(laneId)) resources.push(intersectionKey('area:$areaId'));
-    resources.sort(Reflect.compare);
+    std.Comparison.sort(resources);
     if (!respectsResourceOrder(resources, robotId)) return false;
     return acquire(resources, robotId, priority, null);
   }
@@ -68,7 +68,7 @@ class TrafficManager {
         < 0) resources.push(intersectionKey('area:$areaId'));
       if (index < legs.length - 1) resources.push(intersectionKey(leg.toStationId));
     }
-    resources.sort(Reflect.compare);
+    std.Comparison.sort(resources);
     var signature = routeSignature(route, legs);
     var currentSignature = routeSignatureByRobot.get(robotId);
     if (currentSignature != null) {
@@ -98,7 +98,7 @@ class TrafficManager {
 
   public function speedZones():Array<TrafficSpeedZone> {
     var ids = [for (id in speedZonesById.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return [for (id in ids) speedZonesById.get(id)];
   }
 
@@ -198,7 +198,7 @@ class TrafficManager {
   public function reservedLanes(robotId:String):Array<String> {
     var result:Array<String> = [];
     for (laneId in ownerByLane.keys()) if (ownerByLane.get(laneId) == robotId) result.push(laneId);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -206,7 +206,7 @@ class TrafficManager {
     var result:Array<String> = [];
     for (stationId in ownerByIntersection.keys()) if (ownerByIntersection.get(stationId)
       == robotId) result.push(stationId);
-    result.sort(Reflect.compare);
+    std.Comparison.sort(result);
     return result;
   }
 
@@ -255,7 +255,7 @@ class TrafficManager {
         < 0) resources.push(intersectionKey('area:$areaId'));
       if (index < legs.length - 1) resources.push(intersectionKey(legs[index].toStationId));
     }
-    resources.sort(Reflect.compare);
+    std.Comparison.sort(resources);
     return resources;
   }
 
@@ -296,7 +296,7 @@ class TrafficManager {
     var held:Array<String> = [];
     for (laneId in reservedLanes(robotId)) held.push(laneKey(laneId));
     for (stationId in reservedIntersections(robotId)) held.push(intersectionKey(stationId));
-    for (owned in held) for (resource in requested) if (Reflect.compare(owned, resource) > 0) return false;
+    for (owned in held) for (resource in requested) if (std.Comparison.compare(owned, resource) > 0) return false;
     return true;
   }
 
@@ -322,8 +322,8 @@ class TrafficManager {
     if (left.length != right.length) return false;
     var a = left.copy();
     var b = right.copy();
-    a.sort(Reflect.compare);
-    b.sort(Reflect.compare);
+    std.Comparison.sort(a);
+    std.Comparison.sort(b);
     for (index in 0...a.length) if (a[index] != b[index]) return false;
     return true;
   }

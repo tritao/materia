@@ -60,7 +60,8 @@ class BoxAlgebra {
   public static function groups(boxes:Array<Box3>):Array<Array<Box3>> {
     var remaining = boxes.copy(), out:Array<Array<Box3>> = [];
     remaining.sort((a,
-      b) -> a.z != b.z ? Reflect.compare(a.z, b.z) : a.y != b.y ? Reflect.compare(a.y, b.y) : Reflect.compare(a.x,
+      b) -> a.z != b.z ? std.Comparison.compare(a.z, b.z) : a.y != b.y ? std.Comparison.compare(a.y,
+      b.y) : std.Comparison.compare(a.x,
       b.x));
     function connected(a:Box3, b:Box3):Bool {
       var x = Math.min(a.x + a.width,
@@ -159,7 +160,7 @@ class BoxAlgebra {
 
   public static function compare(a:Box3, b:Box3):Int {
     var aa = limits(a), bb = limits(b);
-    for (i in 0...6) if (aa[i] != bb[i]) return Reflect.compare(aa[i], bb[i]);
+    for (i in 0...6) if (aa[i] != bb[i]) return std.Comparison.compare(aa[i], bb[i]);
     return 0;
   }
 
@@ -181,7 +182,7 @@ class BoxAlgebra {
       };
       if (!CastingCavities.supportsBoxes(residue)) {
         var ids = [for (cavity in cavities) cavity.featureId];
-        ids.sort(Reflect.compare);
+        std.Comparison.sort(ids);
         throw ids.length == 0 ? "Unsupported non-box casting material envelope: " + prism.id
           : "Unsupported non-box casting material residue after features: " + ids.join(", ");
       }
@@ -195,7 +196,7 @@ class BoxAlgebra {
     if (!Math.isFinite(x0 + x1) || x0 >= x1) throw "Invalid section interval";
     var material = subtract(cells, []), cuts = [x0, x1];
     for (b in material) for (x in [b.x, b.x + b.width]) if (x > x0 && x < x1 && cuts.indexOf(x) < 0) cuts.push(x);
-    cuts.sort(Reflect.compare);
+    std.Comparison.sort(cuts);
     var minimum = Math.POSITIVE_INFINITY;
     for (i in 0...cuts.length - 1) {
       // Use the same coincident-plane resolution as the Boolean algebra.

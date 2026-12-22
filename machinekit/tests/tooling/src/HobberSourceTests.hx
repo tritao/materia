@@ -119,8 +119,8 @@ import materia.assembly.AssemblyFrames as F;
         && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
         "Delivered lifting polygon uses all four source threads");
       var xs = [for (point in points) point.x], ys = [for (point in points) point.y];
-      xs.sort(Reflect.compare);
-      ys.sort(Reflect.compare);
+      std.Comparison.sort(xs);
+      std.Comparison.sort(ys);
       var x0 = xs[0], x1 = xs[xs.length - 1], y0 = ys[0], y1 = ys[ys.length - 1], c = mass.centreOfMass;
       check(mass.unaccounted.length == 0 && c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1,
         "Actual source CoM lies inside the four-thread lifting polygon");

@@ -71,8 +71,8 @@ class MachineAssemblyDescriptionTests {
     }
     var originalBom = assembly.billOfMaterials().lines();
     var rebuiltBom = rebuilt.billOfMaterials().lines();
-    originalBom.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    rebuiltBom.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    originalBom.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
+    rebuiltBom.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     if (!Same.bom(originalBom, rebuiltBom)) throw '$label BOM changed after round trip: '
       + [for (line in originalBom) line.partNumber + "x"
       + line.quantity].join(",") + ' versus '
@@ -120,17 +120,17 @@ class MachineAssemblyDescriptionTests {
     var signatures:Array<String> = [];
     for (piece in result.pieces) {
       var members = piece.memberIds.copy();
-      members.sort(Reflect.compare);
+      std.Comparison.sort(members);
       var vertices:Array<String> = [];
       for (index in 0...Std.int(piece.vertices.length / 3)) {
         var at = index * 3;
         vertices.push(Std.string(Math.round(piece.vertices[at] * 1e7)) + "," + Std.string(Math.round(piece.vertices[at
           + 1] * 1e7)) + "," + Std.string(Math.round(piece.vertices[at + 2] * 1e7)));
       }
-      vertices.sort(Reflect.compare);
+      std.Comparison.sort(vertices);
       signatures.push(members.join(",") + ":" + vertices.join(";"));
     }
-    signatures.sort(Reflect.compare);
+    std.Comparison.sort(signatures);
     return signatures;
   }
 
@@ -1351,8 +1351,8 @@ class MachineAssemblyDescriptionTests {
     }
     var originalLines = set.configuration("manual").billOfMaterials().lines();
     var restoredLines = restored.configuration("manual").billOfMaterials().lines();
-    originalLines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
-    restoredLines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
+    originalLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
+    restoredLines.sort((a, b) -> std.Comparison.compare(a.partNumber, b.partNumber));
     if (!Same.bom(originalLines, restoredLines)) throw "EOAT BOM changed after document round trip";
     if (restored.configuration("manual").upstream("tool/half",
       "airOut1").port.instanceId != "robot/master") throw "EOAT service path changed after document round trip";

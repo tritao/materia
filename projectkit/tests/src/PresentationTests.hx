@@ -20,7 +20,7 @@ class PresentationTests {
   }
   static function signature(frame:materia.presentation.PresentationEvaluator.PresentationFrame):String {
     var ids = [for (id in frame.poses.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     var values:Array<String> = [];
     for (id in ids) {
       var item = frame.poses.get(id);

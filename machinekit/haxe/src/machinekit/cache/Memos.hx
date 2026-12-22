@@ -41,7 +41,7 @@ class Memos {
     var known = tables;
     if (known == null) return [];
     var result = [for (table in known) table.stats()];
-    result.sort((a, b) -> Reflect.compare(a.name, b.name));
+    result.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return result;
   }
 

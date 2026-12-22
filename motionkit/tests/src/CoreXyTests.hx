@@ -488,7 +488,7 @@ class CoreXyTests extends MotionKitTestSupport {
     var expanded = motionkit.robot.MotionAxisCouplings.expand(blueprints, runtime, names);
     var derived = motionkit.robot.MotionAxisCouplings.derived(expanded, runtime, names);
     var ids = [for (joint in derived.followers) names[joint]];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     check(ids.join(",")
       == "idlerAFront-turn,idlerARear-turn,idlerBFront-turn,idlerBRear-turn,pulleyA-turn,pulleyB-turn",
       'the motor pulleys and the idlers that turn with both belts follow both axes, got $ids');
@@ -571,7 +571,7 @@ class CoreXyTests extends MotionKitTestSupport {
 
       var names = [for (diagnostic in result.diagnostics) if (diagnostic.kind
         == motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind.StepperStall) diagnostic.subject];
-      names.sort(Reflect.compare);
+      std.Comparison.sort(names);
       rough.dispose();
       return names.join(",");
     }

@@ -42,7 +42,7 @@ class NativeIdentity {
       stamps.push(stamp);
     }
     if (stamps.length == 0) return off("no OCCT library is loaded");
-    stamps.sort(Reflect.compare);
+    std.Comparison.sort(stamps);
     return "cadkit:" + cadkit + "|occt:"
       + [for (stamp in stamps) std.fs.Files.readText(stamp).unwrap().trim()].join("+")
       + "|naming:"

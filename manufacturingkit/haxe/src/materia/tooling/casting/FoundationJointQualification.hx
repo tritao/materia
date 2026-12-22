@@ -23,7 +23,7 @@ class FoundationJointQualification {
       if (!found) missing.push(insert.id);
     }
     if (missing.length == 0) return null;
-    missing.sort(Reflect.compare);
+    std.Comparison.sort(missing);
     return ToolingReadiness.pending("tooling.foundation-joint.source",
       missing,
       "Declare the assembly foundation joint for these source mounting interfaces, including gap, jacks, anchor holes and cure-before-final-torque: "
@@ -66,13 +66,13 @@ class FoundationJointQualification {
         == 0 ? "Declare the joint compound and bind its cure-before-final-torque evidence to the actual joint."
         : "Joint process references are recorded; qualify the compound, cure and final torque against the actual joint geometry.")));
     }
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
   public static function source(input:CastingToolingInput):Array<ToolingValidation> {
     var result = analyze(input, []), missing = missingSource(input);
     if (missing != null) result.push(missing);
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
   public static function validate(input:CastingToolingInput,
@@ -80,9 +80,9 @@ class FoundationJointQualification {
       actual:Array<ToolingValidation>):Void {
     var expected = analyze(input, processes), missing = missingSource(input);
     if (missing != null) expected.push(missing);
-    expected.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    expected.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     var stored = actual.filter(check -> check.rule.startsWith("tooling.foundation-joint."));
-    stored.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    stored.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     if (materia.tooling.ToolingCodec.canonical(expected) != materia.tooling
       .ToolingCodec.canonical(stored)) throw "Foundation joint validation differs from source and process choices";
   }

@@ -27,7 +27,7 @@ class PanelToolOrder {
         }
         if (next.length == done.length) continue;
         var ids = [for (op in next) op.id];
-        ids.sort(Reflect.compare);
+        std.Comparison.sort(ids);
         var key = ids.join("|");
         if (!seen.exists(key)) {
           seen.set(key, true);

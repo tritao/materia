@@ -60,7 +60,7 @@ class WorldSnapshot {
   public function robotIds():Array<RobotId> {
     var result:Array<RobotId> = [];
     for (id in robotMap.keys()) result.push(id);
-    result.sort((left, right) -> Reflect.compare(left, right));
+    result.sort((left, right) -> std.Comparison.compare(left, right));
     return result;
   }
 

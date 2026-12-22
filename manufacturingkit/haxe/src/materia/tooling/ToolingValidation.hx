@@ -45,7 +45,7 @@ class ToolingReadiness {
       validate(check);
       if (check.status != Pass && blocked.indexOf(check.rule) < 0) blocked.push(check.rule);
     }
-    blocked.sort(Reflect.compare);
+    std.Comparison.sort(blocked);
     return {ready: blocked.length == 0, blockingRules: blocked};
   }
 }

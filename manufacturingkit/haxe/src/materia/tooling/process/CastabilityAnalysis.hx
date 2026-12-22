@@ -94,7 +94,7 @@ class CastabilityAnalysis {
   static function sources(ids:Array<String>):Array<String> {
     var out:Array<String> = [];
     for (id in ids) if (out.indexOf(id) < 0) out.push(id);
-    out.sort(Reflect.compare);
+    std.Comparison.sort(out);
     return out;
   }
 
@@ -177,7 +177,8 @@ class CastabilityAnalysis {
     } else {
       var spans = sections.spans.copy();
       spans.sort((a,
-        b) -> a.thicknessMm != b.thicknessMm ? Reflect.compare(a.thicknessMm, b.thicknessMm) : Reflect.compare(a.id,
+        b) -> a.thicknessMm != b.thicknessMm ? std.Comparison.compare(a.thicknessMm,
+        b.thicknessMm) : std.Comparison.compare(a.id,
         b.id));
       minimum = spans[0].thicknessMm;
       maximum = sections.maximumInscribedThicknessMm;
@@ -237,7 +238,7 @@ class CastabilityAnalysis {
         pocket.proposedVentPoint));
     }
     var strategies = materia.tooling.casting.CastingStrategies.resolve(d);
-    strategies.sort((a, b) -> Reflect.compare(a.featureId, b.featureId));
+    strategies.sort((a, b) -> std.Comparison.compare(a.featureId, b.featureId));
     for (strategy in strategies) {
       var source = d.input.features.filter(feature -> feature.id == strategy.featureId)[0];
       var parent = source.id;
@@ -278,8 +279,8 @@ class CastabilityAnalysis {
           "Select an explicit supported tooling strategy and rerun planning before designing its release."));
       }
     }
-    checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
-    proposals.sort((a, b) -> Reflect.compare(a.id, b.id));
+    checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
+    proposals.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return {
       sourceFingerprint: expectedSourceFingerprint,
       processFingerprint: expectedProcessFingerprint,
@@ -307,8 +308,8 @@ class CastabilityAnalysis {
       blockedRemovalDirections: 0
     };
     function report():CastingDesignReport {
-      checks.sort((a, b) -> Reflect.compare(a.rule, b.rule));
-      proposals.sort((a, b) -> Reflect.compare(a.id, b.id));
+      checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
+      proposals.sort((a, b) -> std.Comparison.compare(a.id, b.id));
       return {validation: checks, proposals: proposals, metrics: metrics};
     }
     function finding(rule:String,
@@ -353,7 +354,7 @@ class CastabilityAnalysis {
       == null ? radius : Math.min(metrics.minimumCornerRadiusMm,
       radius);
     var parents = [for (parent in radiusByFeature.keys()) parent];
-    parents.sort(Reflect.compare);
+    std.Comparison.sort(parents);
     for (parent in parents) finding("process.level1.corner-radius." + parent,
       parent,
       radiusByFeature.get(parent),
@@ -380,7 +381,7 @@ class CastabilityAnalysis {
         var parent = id;
         if (parents.indexOf(parent) < 0) parents.push(parent);
       }
-      parents.sort(Reflect.compare);
+      std.Comparison.sort(parents);
       var key = ToolingCodec.canonical(parents);
       geometryOwners.set(key, parents);
       var messages = geometryMessages.get(key);
@@ -393,7 +394,7 @@ class CastabilityAnalysis {
     for (key in geometryOwners.keys()) {
       var parents = geometryOwners.get(key), messages = geometryMessages.get(key);
       if (parents == null || messages == null) continue;
-      messages.sort(Reflect.compare);
+      std.Comparison.sort(messages);
       var suffix = parents.length == 1
         ? parents[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
       checks.push(FillAnalysis.check("process.level1.geometry." + suffix,
@@ -430,7 +431,7 @@ class CastabilityAnalysis {
           dimensions.depth,
           dimensions.height,
           hole)];
-        lands.sort(Reflect.compare);
+        std.Comparison.sort(lands);
         var land = lands[0];
         metrics.minimumFixingAccessLandMm = metrics.minimumFixingAccessLandMm == null
           ? land : Math.min(metrics.minimumFixingAccessLandMm,

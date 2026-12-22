@@ -78,7 +78,7 @@ class ShapeBytesSmoke {
       keys.set([for (k in 0...3) Std.string(Math.round(vertices.getDouble(i * 24 + k * 8) * 1e6) + 0.0)].join(","),
         true);
     var list = [for (key in keys.keys()) key];
-    list.sort(Reflect.compare);
+    std.Comparison.sort(list);
     return list.join(";");
   }
 

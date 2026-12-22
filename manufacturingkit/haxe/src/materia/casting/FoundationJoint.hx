@@ -136,14 +136,14 @@ class FoundationJoints {
         anchor.through.push(hole);
       }
       if (anchor.through.length == 0) throw "Foundation joint anchor requires source clearance holes";
-      anchor.through.sort((a, b) -> Reflect.compare(key(a), key(b)));
+      anchor.through.sort((a, b) -> std.Comparison.compare(key(a), key(b)));
       result.anchors.push(anchor);
     }
     if (result.seats.length == 0 || result.jacks.length == 0
       || result.anchors.length == 0) throw "Foundation joint requires seats, jacking screws and anchors";
-    result.seats.sort((a, b) -> Reflect.compare(a.id, b.id));
-    result.jacks.sort((a, b) -> Reflect.compare(a.id, b.id));
-    result.anchors.sort((a, b) -> Reflect.compare(a.id, b.id));
+    result.seats.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    result.jacks.sort((a, b) -> std.Comparison.compare(a.id, b.id));
+    result.anchors.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     return result;
   }
 

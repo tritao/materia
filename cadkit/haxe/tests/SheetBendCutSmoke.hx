@@ -42,7 +42,7 @@ class SheetBendCutSmoke {
   }
   static function names(shape:Shape):String {
     var names = shape.elementNames(CadKit.ShapeKind.Face);
-    names.sort(Reflect.compare);
+    std.Comparison.sort(names);
     for (i in 0...names.length) check(names[i] != "" && (i == 0 || names[i] != names[i - 1]),
       "trimmed faces have unique identities");
     return names.join("|");

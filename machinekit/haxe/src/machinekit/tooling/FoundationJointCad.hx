@@ -111,7 +111,7 @@ class FoundationJointCad {
         contact.report.status,
         instance.id + "/" + contact.id + ": " + contact.report.message));
     }
-    result.sort((a, b) -> Reflect.compare(a.rule, b.rule));
+    result.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
     return result;
   }
 

@@ -89,7 +89,7 @@ class InsertManufacturingCodec {
       };
       routes.push({holeId: id, route: route});
     }
-    routes.sort((a, b) -> Reflect.compare(a.holeId, b.holeId));
+    routes.sort((a, b) -> std.Comparison.compare(a.holeId, b.holeId));
     var inspections:Array<InsertInspection> = [], keys:Map<String, Bool> = [];
     for (row in limited(raw, "inspections")) {
       var kind = CastingRecordCodec.string(row, "kind");
@@ -120,7 +120,7 @@ class InsertManufacturingCodec {
       keys.set(key, true);
       inspections.push(inspection);
     }
-    inspections.sort((a, b) -> Reflect.compare(inspectionKey(a), inspectionKey(b)));
+    inspections.sort((a, b) -> std.Comparison.compare(inspectionKey(a), inspectionKey(b)));
     var reference = CastingInput.CastingInputs.text(Reflect.field(raw, "processReference"));
     switch reference {
       case Known(value):

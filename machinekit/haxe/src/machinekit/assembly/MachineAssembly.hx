@@ -156,7 +156,7 @@ typedef MachineAssemblyMassProperties = {
     var result = new Diagnostics(), groups = functionalGroups();
     // In member order, so the same assembly reports the same findings in the same order.
     var ids = [for (id in groups.keys()) id];
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     for (id in ids) {
       var path = groups.get(id);
       if (path != null && path.split("/").indexOf("Ungrouped") >= 0)

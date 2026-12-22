@@ -29,7 +29,7 @@ class EndEffectorSet extends EndEffector {
     var changer = changerRef;
     if (changer == null) throw "End effector set needs a changer";
     var ids = toolIds();
-    ids.sort(Reflect.compare);
+    std.Comparison.sort(ids);
     return {
       base: describeEndEffector(),
       changer: {

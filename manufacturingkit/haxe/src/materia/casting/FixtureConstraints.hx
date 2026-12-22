@@ -78,7 +78,7 @@ class FixtureConstraints {
       if (Math.abs(n.x * n.x + n.y * n.y + n.z * n.z - 1)
         > 1e-8) throw "Fixture contact normal must be unit length: " + c.id;
     }
-    sorted.sort((a, b) -> Reflect.compare(a.id, b.id));
+    sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var locating = sorted.filter(c -> c.role == Location);
     var preloads = [for (c in sorted) if (c.role == Preload) c.id];
     var original:Array<Array<Float>> = [];
@@ -162,7 +162,7 @@ class FixtureConstraints {
         affectedCoordinates: coordinates(directions, rankTolerance)
       });
     }
-    redundant.sort((a, b) -> Reflect.compare(a.constraintIds.join("|"), b.constraintIds.join("|")));
+    redundant.sort((a, b) -> std.Comparison.compare(a.constraintIds.join("|"), b.constraintIds.join("|")));
     return {rank: rank, freeMotions: free, redundantLocations: redundant, preloadIds: preloads};
   }
 
