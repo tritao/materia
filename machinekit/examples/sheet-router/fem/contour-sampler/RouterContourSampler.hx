@@ -82,7 +82,10 @@ class RouterContourSampler {
   }
   static function peakRssKiB():Int {
     for (line in Files.readText("/proc/self/status").unwrap().split("\n")) if (line.startsWith("VmHWM:")) {
-      var value = Std.parseInt(line.substr(6).split("kB")[0].trim());
+      var value = (switch Int.parse(line.substr(6).split("kB")[0].trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (value != null && value > 0) return value;
     }
     throw "Linux compilation peak RSS is unavailable";
@@ -139,12 +142,15 @@ class RouterContourSampler {
       var widthText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESERVE_WIDTH"),
         restartText = std.process.Environment.variable("MOTIONKIT_ROUTER_RESTART_HORIZON"),
         windowText = std.process.Environment.variable("MOTIONKIT_ROUTER_PUBLICATION_SECONDS");
-      var width = widthText == null ? 60 : Std.parseInt(widthText);
+      var width = widthText == null ? 60 : (switch Int.parse(widthText.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (width == null) throw "Invalid diagnostic filter width";
       reserveSettings = new PublicationReserveAblation(ablation,
         width,
-        restartText == null ? 1.0 : Std.parseFloat(restartText));
-      publicationSeconds = windowText == null ? 1.0 : Std.parseFloat(windowText);
+        restartText == null ? 1.0 : Float.parse(restartText.trim()).unwrapOr(Float.NaN));
+      publicationSeconds = windowText == null ? 1.0 : Float.parse(windowText.trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(publicationSeconds) || publicationSeconds <= 0) throw "Invalid diagnostic publication window";
       for (value in driveJerks) if (!Math.isFinite(value)
         || value <= 0) throw "Explicit positive physical drive jerk required";

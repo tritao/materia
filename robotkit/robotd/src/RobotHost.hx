@@ -283,7 +283,10 @@ class RobotHost {
   /** `robotd identify DEVICE_PATH BAUD`: prints the unique id of the board on a serial port. */
   function identify():Void {
     if (args.length != 3) throw "usage: robotd identify DEVICE_PATH BAUD";
-    var baud = Std.parseInt(args[2]);
+    var baud = (switch Int.parse(args[2].trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (baud == null || [115200, 230400,
       460800, 921600].indexOf(baud) < 0) throw "robotd: identify baud must be one of 115200, 230400, 460800, 921600";
     println(robotkit.serial.SerialRuntimeEndpoint.identify(args[1], baud));
@@ -292,7 +295,10 @@ class RobotHost {
   function parsePort():Int {
     for (arg in args) {
       if (arg.indexOf("--port=") == 0) {
-        var value = Std.parseInt(arg.substr(7));
+        var value = (switch Int.parse(arg.substr(7).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (value == null || value <= 0 || value > 65535) throw "robotd: --port requires an integer from 1 to 65535";
         return value;
       }
@@ -303,7 +309,10 @@ class RobotHost {
   function parseBulkBudget():Int {
     var raw = optionValue("--bulk-budget-bytes=");
     if (raw == null) return 0;
-    var value = Std.parseInt(raw);
+    var value = (switch Int.parse(raw.trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (value == null || value <= 0 || value > 4 * 1024 * 1024 - OutboundScheduler.MIN_ESSENTIAL_RESERVE)
       throw "robotd: --bulk-budget-bytes must leave at least 65536 bytes for essential traffic";
     return value;
@@ -318,7 +327,10 @@ class RobotHost {
       if (part.length == 0
         || part.length > 3 || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(part))
         throw "robotd: --listen requires an IPv4 address";
-      var octet = Std.parseInt(part);
+      var octet = (switch Int.parse(part.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (octet == null || octet > 255) throw "robotd: --listen requires an IPv4 address";
     }
     return value;
@@ -327,7 +339,10 @@ class RobotHost {
   function parseRobotId():Int {
     for (arg in args) {
       if (arg.indexOf("--robot-id=") == 0) {
-        var value = Std.parseInt(arg.substr(11));
+        var value = (switch Int.parse(arg.substr(11).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (value == null || value <= 0) throw "robotd: --robot-id requires a positive integer";
         return value;
       }

@@ -17,8 +17,13 @@ class WalkCommand {
     var scenario:WalkScenario = {
       model: args[0],
       spec: args[1],
-      seconds: Std.parseFloat(args[2]),
-      commands: [{from: 0.0, vx: Std.parseFloat(args[3]), vy: Std.parseFloat(args[4]), wz: Std.parseFloat(args[5])}],
+      seconds: Float.parse(args[2].trim()).unwrapOr(Float.NaN),
+      commands: [{
+        from: 0.0,
+        vx: Float.parse(args[3].trim()).unwrapOr(Float.NaN),
+        vy: Float.parse(args[4].trim()).unwrapOr(Float.NaN),
+        wz: Float.parse(args[5].trim()).unwrapOr(Float.NaN)
+      }],
       pushes: [],
       record: null,
       truthObservations: false,
@@ -30,16 +35,20 @@ class WalkCommand {
       switch args[i] {
         case "--push":
           scenario.pushes.push({
-            at: Std.parseFloat(args[i + 1]),
-            force: [Std.parseFloat(args[i + 2]), Std.parseFloat(args[i + 3]), 0.0],
-            duration: Std.parseFloat(args[i + 4])
+            at: Float.parse(args[i + 1].trim()).unwrapOr(Float.NaN),
+            force: [
+              Float.parse(args[i + 2].trim()).unwrapOr(Float.NaN),
+              Float.parse(args[i + 3].trim()).unwrapOr(Float.NaN),
+              0.0
+            ],
+            duration: Float.parse(args[i + 4].trim()).unwrapOr(Float.NaN)
           });
           i += 5;
         case "--record":
           scenario.record = args[i + 1];
           i += 2;
         case "--warmup":
-          scenario.warmup = Std.parseFloat(args[i + 1]);
+          scenario.warmup = Float.parse(args[i + 1].trim()).unwrapOr(Float.NaN);
           i += 2;
         case "--truth":
           scenario.truthObservations = true;

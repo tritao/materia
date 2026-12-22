@@ -39,7 +39,11 @@ class SlotHardwareChecks {
       for (v in variants) if (v.supplier_product_id == r.supplier_product_id) variant = v;
       check(variant != null, "Exact sourcing variant exists");
       var price:Dynamic = variant.price.raw;
-      var minor:Null<Int> = price.price == null || price.price == "" ? null : Std.parseInt(price.price);
+      var minor:Null<Int> = price.price == null
+        || price.price == "" ? null : (switch Int.parse('${price.price}'.trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
       if (minor != null && '$minor' != price.price) throw "Invalid price minor units";
       plan.add({
         id: "vallder:" + r.sku,

@@ -17,13 +17,17 @@ class HobbingForceTests {
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)),
     label);
   static function forceThreads():Int {
-    var raw = std.process.Environment.variable("HOBBER_FORCE_THREADS"), value = raw == null ? 4 : Std.parseInt(raw);
+    var raw = std.process.Environment.variable("HOBBER_FORCE_THREADS"),
+      value = raw == null ? 4 : (switch Int.parse(raw.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
     if (value == null || value < 1 || value > 128) throw "HOBBER_FORCE_THREADS must be 1..128";
     return value;
   }
   static function forceTolerance():Float {
     var raw = std.process.Environment.variable("HOBBER_FORCE_TOLERANCE_MM"),
-      value = raw == null ? 0.00005 : Std.parseFloat(raw);
+      value = raw == null ? 0.00005 : Float.parse(raw.trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(value) || value <= 0) throw "invalid force sweep tolerance";
     return value;
   }

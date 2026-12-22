@@ -516,7 +516,7 @@ class FakeMoonrakerServer {
       if (!((code >= 48
         && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) return null;
     }
-    var value = Std.parseFloat(text);
+    var value = Float.parse(text.trim()).unwrapOr(Float.NaN);
     return Math.isFinite(value) ? value : null;
   }
 
@@ -577,7 +577,10 @@ class FakeMoonrakerServer {
     while (index < bytes.length) {
       var code = bytes.get(index);
       if (code == 37 && index + 2 < bytes.length + 0) {
-        var decodedByte = Std.parseInt("0x" + text.substr(index + 1, 2));
+        var decodedByte = (switch Int.parse(text.substr(index + 1, 2).trim(), 16) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (decodedByte == null) throw 'Invalid percent escape in "$text"';
         out.addByte(decodedByte);
         index += 3;

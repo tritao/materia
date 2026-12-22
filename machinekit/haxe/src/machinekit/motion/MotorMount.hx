@@ -527,7 +527,7 @@ class MotorMount extends MachineComponent {
       tools.push(b.cylinderAlong(axis, up, seatRadius(), s.rearStart - 1, s.rearEnd + 1));
       labels.push("seat pocket");
     }
-    var thread = Std.parseFloat(s.thread.substr(1)),
+    var thread = Float.parse(s.thread.substr(1).trim()).unwrapOr(Float.NaN),
       root = s.threadRootRadius != null ? s.threadRootRadius : thread == 6 ? 2.5 : thread == 5 ? 2.1 : 1.65;
     for (k => bolt in s.motorBolts) {
       tools.push(b.cylinderAlong(new Vector(bolt.x, h + bolt.y, 0), up, root, -1, s.flange + 1));

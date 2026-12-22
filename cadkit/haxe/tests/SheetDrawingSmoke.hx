@@ -50,7 +50,7 @@ class SheetDrawingSmoke {
   }
 
   static function number(fields:Map<Int, String>, code:Int):Float {
-    var result = Std.parseFloat(value(fields, code));
+    var result = Float.parse(value(fields, code).trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(result)) throw "Invalid DXF number";
     return result;
   }
@@ -65,7 +65,10 @@ class SheetDrawingSmoke {
     var inEntities = false;
     var entities:Array<DrawingEntity> = [];
     while (cursor + 1 < lines.length) {
-      var code = Std.parseInt(lines[cursor]);
+      var code = (switch Int.parse(lines[cursor].trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       var text = lines[cursor + 1];
       cursor += 2;
       if (code == 9 && text == "$ACADVER") {
@@ -82,7 +85,10 @@ class SheetDrawingSmoke {
       }
       var fields:Map<Int, String> = [];
       while (cursor + 1 < lines.length && lines[cursor] != "0") {
-        var group = Std.parseInt(lines[cursor]);
+        var group = (switch Int.parse(lines[cursor].trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (group == null) throw "Invalid DXF group";
         fields.set(group, lines[cursor + 1]);
         cursor += 2;

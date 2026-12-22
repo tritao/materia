@@ -116,14 +116,16 @@ class PrinterKlipperTests {
     var materialDiameter = customExtruder.get("filament_diameter"),
       materialThreshold = customExtruder.get("min_extrude_temp");
     if (materialDiameter == null || materialThreshold == null) throw "Material config lost feedstock properties";
-    near(Std.parseFloat(materialDiameter), 1.73, "Klipper filament diameter comes from the job in millimetres");
-    near(Std.parseFloat(materialThreshold), 180, "Klipper cold-extrusion guard comes from the selected material");
+    near(Float.parse(materialDiameter.trim()).unwrapOr(Float.NaN), 1.73,
+      "Klipper filament diameter comes from the job in millimetres");
+    near(Float.parse(materialThreshold.trim()).unwrapOr(Float.NaN), 180,
+      "Klipper cold-extrusion guard comes from the selected material");
     for (name in ["extruder", "heater_bed"]) {
       var heaterSection = customConfig.get(name);
       if (heaterSection == null) throw "Custom config lost a heater";
       var pullup = heaterSection.get("pullup_resistor");
       if (pullup == null) throw "Custom config lost its pull-up";
-      near(Std.parseFloat(pullup), 2200, "custom circuit survives Klipper export");
+      near(Float.parse(pullup.trim()).unwrapOr(Float.NaN), 2200, "custom circuit survives Klipper export");
     }
 
     // The belts, the screws and the extruder's gears, in Klipper's terms.
@@ -132,7 +134,10 @@ class PrinterKlipperTests {
       if (found == null) throw 'the config has no section [$name]';
       return found;
     }
-    function value(name:String, key:String):Float return Std.parseFloat(section(name).get(key));
+    function value(name:String, key:String):Float {
+      var raw = section(name).get(key);
+      return raw == null ? Float.NaN : Float.parse(raw.trim()).unwrapOr(Float.NaN);
+    }
     for (name in ["x", "y"]) near(value("stepper_" + name, "rotation_distance"),
       40.0,
       'a GT2 belt on a 20-tooth pulley moves 40 mm a turn ($name)',

@@ -96,7 +96,8 @@ class HobberMountingHoles {
         thread;
       case _: throw "Bellows source must follow a clamped face";
     };
-    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(Std.parseFloat(size.substr(1)))
+    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+      .coarse(Float.parse(size.substr(1).trim()).unwrapOr(Float.NaN))
       .mating()),
       n = 0;
     for (point in face.holes) {
@@ -135,7 +136,8 @@ class HobberMountingHoles {
         thread;
       case _: throw "Sole source needs its clamped joint face";
     };
-    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(Std.parseFloat(size.substr(1)))
+    var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
+      .coarse(Float.parse(size.substr(1).trim()).unwrapOr(Float.NaN))
       .mating());
     var part = row.part;
     var spec = part.insertSpec();
@@ -173,7 +175,7 @@ class HobberMountingHoles {
       thickness = part.boxDimensions(row.id).height;
     for (support in ["fixed", "floating"]) {
       var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads
-        .coarse(Std.parseFloat(HobberPadBolts.thread(d, support).substr(1))).mating()),
+        .coarse(Float.parse((HobberPadBolts.thread(d, support).substr(1)).trim()).unwrapOr(Float.NaN)).mating()),
         n = 0;
       for (point in HobberPadBolts.points(d, support)) {
         var q = F.transformPoint(inverse, point.x, point.y, point.z);

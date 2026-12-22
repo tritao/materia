@@ -46,10 +46,11 @@ class ArmJoint extends MachineComponent implements MotorDrive {
       + ":" + (servo == null ? "none" : servo.designation)
       + (pocket == null ? "" : ":" + machinekit.component.ComponentNumberKey.encode(pocket.diameter)
       + ":" + machinekit.component.ComponentNumberKey.encode(pocket.length));
-    var lossless = Std.parseFloat(Dimension.format(diameter)) == diameter
-      && Std.parseFloat(Dimension.format(length)) == length
-      && (pocket == null || (Std.parseFloat(Dimension.format(pocket.diameter)) == pocket.diameter
-      && Std.parseFloat(Dimension.format(pocket.length)) == pocket.length));
+    var lossless = Float.parse(Dimension.format(diameter).trim()).unwrapOr(Float.NaN) == diameter
+      && Float.parse(Dimension.format(length).trim()).unwrapOr(Float.NaN) == length
+      && (pocket == null
+      || (Float.parse(Dimension.format(pocket.diameter).trim()).unwrapOr(Float.NaN) == pocket.diameter
+      && Float.parse(Dimension.format(pocket.length).trim()).unwrapOr(Float.NaN) == pocket.length));
     var number = readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH && lossless ? readable
       : machinekit.component.PartNumbers.geometry("ARM-JOINT", pocket == null ? "HOUSING" : "GEARED", exact);
     super(number,

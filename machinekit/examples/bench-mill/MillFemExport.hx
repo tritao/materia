@@ -89,7 +89,7 @@ class MillFemExport {
   public static function coordinate(text:String):Float {
     if (!std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap().isMatch(text))
       throw "FEM coordinates must be numeric millimetres without a unit suffix";
-    var value = Std.parseFloat(text);
+    var value = Float.parse(text.trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(value)) throw "FEM coordinate must be finite";
     return value;
   }

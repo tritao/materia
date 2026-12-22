@@ -1089,7 +1089,10 @@ class Document implements Observable {
         if (definitionsById.get(reference.targetId)
           == null) throw new ParametricError("property references a missing definition: " + reference.targetId);
       case PersistentReference.FeatureTarget:
-        var featureId = Std.parseInt(reference.targetId);
+        var featureId = (switch Int.parse(reference.targetId.trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (featureId == null || byId.get(featureId)
           == null) throw new ParametricError("property references a missing feature: " + reference.targetId);
       default:
@@ -1193,7 +1196,10 @@ class Document implements Observable {
     var named = featuresByName.get(tag);
     if (named != null) return named;
     if (!std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag)) return null;
-    var id = Std.parseInt(tag.substr(1));
+    var id = (switch Int.parse(tag.substr(1).trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     return id == null ? null : featureById(id);
   }
 

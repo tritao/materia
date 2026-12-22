@@ -41,7 +41,7 @@ class SceneWireJson {
         while (index < source.length && digit(source.charCodeAt(index))) index++;
       }
       if (!floating) {
-        var number = Std.parseFloat(source.substr(start, index - start));
+        var number = Float.parse(source.substr(start, index - start).trim()).unwrapOr(Float.NaN);
         if (number > 2147483647.0 || number < -2147483648.0) {
           output.appendSub(source, copied, index - copied);
           output.append(".0");
@@ -77,7 +77,7 @@ class SceneWireJson {
           || (prefix.length > 1 && prefix.charCodeAt(0) == 48)) throw "Scene wire field ID is not decimal";
         for (index in 0...prefix.length) if (!digit(prefix.charCodeAt(index)))
           throw "Scene wire field ID is not decimal";
-        var value = Std.parseFloat(prefix);
+        var value = Float.parse(prefix.trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(value) || value < 1 || value > 2147483647.0) throw "Scene wire field ID is outside Int32";
         return value.toInt();
       case _:

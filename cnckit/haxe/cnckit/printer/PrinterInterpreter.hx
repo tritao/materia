@@ -375,13 +375,16 @@ class PrinterInterpreter {
     var upper = text.toUpperCase();
     if (upper == "LAYER_CHANGE") pending.push(PendingLayer(layerCounter++, comment.span));
     else if (upper.startsWith("Z:")) {
-      var height = Std.parseFloat(text.substr(2).trim());
+      var height = Float.parse(text.substr(2).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height)) flushMarkers(height * 0.001);
     } else if (upper.startsWith("HEIGHT:")) {
-      var height = Std.parseFloat(text.substr(7).trim());
+      var height = Float.parse(text.substr(7).trim()).unwrapOr(Float.NaN);
       if (Math.isFinite(height) && height > 0.0) layerHeight = height * 0.001;
     } else if (upper.startsWith("LAYER:")) {
-      var index = Std.parseInt(text.substr(6).trim());
+      var index = (switch Int.parse(text.substr(6).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (index != null && index >= 0) {
         pending.push(PendingLayer(index, comment.span));
         layerCounter = index + 1;
@@ -505,7 +508,7 @@ class PrinterInterpreter {
       case "EXCLUDE_OBJECT":
         ignored(block, name, "excluding an object happens while printing");
       case "SET_HEATER_TEMPERATURE":
-        var target = Std.parseFloat(required("TARGET"));
+        var target = Float.parse(required("TARGET").trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(target)) fail(line, 1, "TARGET is not a number");
         heat(heaterName(required("HEATER")), target, false, block);
       case "TEMPERATURE_WAIT":
@@ -520,7 +523,7 @@ class PrinterInterpreter {
         }
         if (!waited) ignored(block, name, "it waits for a heater the program did not just set");
       case "SET_FAN_SPEED":
-        var duty = Std.parseFloat(required("SPEED"));
+        var duty = Float.parse(required("SPEED").trim()).unwrapOr(Float.NaN);
         if (!(duty >= 0.0 && duty <= 1.0)) fail(line, 1, "SPEED is 0 to 1");
         placeMarkers();
         ops.push(ToolpathOp.Fan(required("FAN"), duty, block.span));
@@ -534,7 +537,8 @@ class PrinterInterpreter {
 
   static function heaterName(klipper:String):String {
     if (klipper == "extruder") return "hotend";
-    if (klipper.startsWith("extruder") && Std.parseInt(klipper.substr(8)) != null) return "hotend" + klipper.substr(8);
+    if (klipper.startsWith("extruder") && Int.parse(klipper.substr(8).trim()).isOk()) return "hotend"
+      + klipper.substr(8);
     if (klipper == "heater_bed") return "bed";
     return klipper;
   }

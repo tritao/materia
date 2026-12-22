@@ -527,7 +527,10 @@ class CncProgramPlayer extends ToolpathPlayer {
             var reader = readCellInput;
             return reader == null ? null : reader(channel);
           }
-          var number = Std.parseInt(channel.substr(channels.toolChangePrefix.length));
+          var number = (switch Int.parse(channel.substr(channels.toolChangePrefix.length).trim()) {
+            case Ok(v): v;
+            case Err(_): null;
+          });
           if (number == null
             || !toolsByNumber.exists(number)) throw 'The machining program loads unknown tool $channel';
           if (number != loadedTool) {

@@ -156,7 +156,7 @@ class TendingElectricSimCell {
       bodyNames.set(harness.simulation.objectBody(object).rawValue, o.id);
       if (blank) {
         var slot = o.id.substr("infeed/blank-".length).split("-"),
-          index = Std.parseInt(slot[0]) * 3 + Std.parseInt(slot[1]);
+          index = Int.parse(slot[0].trim()).unwrap() * 3 + Int.parse(slot[1].trim()).unwrap();
         stock.set(index, object);
         stockMassProperties.set(index, cast properties);
       } else fixtures.set(o.id, object);

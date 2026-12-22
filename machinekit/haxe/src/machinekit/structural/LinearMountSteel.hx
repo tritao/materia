@@ -57,7 +57,7 @@ class LinearMountSteel extends MachineComponent {
     var sizes = [v.number("width"), v.number("length"), v.number("thickness")];
     var readable = 'LM-$stock-$role-' + [for (size in sizes) Dimension.format(size)].join("x");
     var exact = true;
-    for (size in sizes) if (Std.parseFloat(Dimension.format(size)) != size) exact = false;
+    for (size in sizes) if (Float.parse(Dimension.format(size).trim()).unwrapOr(Float.NaN) != size) exact = false;
     if (exact && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     return machinekit.component.PartNumbers.geometry("LM-" + stock, role,
       machinekit.component.PartNumbers.exactKey(sizes));

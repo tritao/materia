@@ -36,14 +36,15 @@ class Conformance {
     var headerLine = rows.shift();
     if (headerLine == null) throw 'reference CSV ${args[1]} is empty';
     var header = headerLine.split(",");
-    var reference = [for (row in rows)[for (value in row.split(",")) Std.parseFloat(value)]];
-    var period = Std.parseFloat(args[2]);
-    var substeps = Std.parseInt(args[3]);
-    var amplitude = Std.parseFloat(args[4]);
-    var integrator = Std.parseInt(args[5]);
-    var solverIterations = Std.parseInt(args[6]), lineSearchIterations = Std.parseInt(args[7]);
-    var positionTolerance = Std.parseFloat(args[8]);
-    var angleTolerance = Std.parseFloat(args[9]);
+    var reference = [for (row in rows)[for (value in row.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)]];
+    var period = Float.parse(args[2].trim()).unwrapOr(Float.NaN);
+    var substeps = Int.parse(args[3].trim()).unwrap();
+    var amplitude = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
+    var integrator = Int.parse(args[5].trim()).unwrap();
+    var solverIterations = Int.parse(args[6].trim()).unwrap(),
+      lineSearchIterations = Int.parse(args[7].trim()).unwrap();
+    var positionTolerance = Float.parse(args[8].trim()).unwrapOr(Float.NaN);
+    var angleTolerance = Float.parse(args[9].trim()).unwrapOr(Float.NaN);
 
     // Reference columns 8.. are joints in actuator order.
     var jointColumns:Array<Int> = [];

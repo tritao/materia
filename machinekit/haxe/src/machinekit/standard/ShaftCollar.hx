@@ -88,7 +88,7 @@ class ShaftCollar extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.shaft-collar",
       [ComponentRecipeSupport.catalog("bore", ShaftCollar.catalog(), "8")],
-      v -> ShaftCollar.forShaft(Std.parseFloat(v.token("bore"))),
+      v -> ShaftCollar.forShaft(Float.parse(v.token("bore").trim()).unwrapOr(Float.NaN)),
       true).procured(_ -> Buy(null, null, null)));
   }
 

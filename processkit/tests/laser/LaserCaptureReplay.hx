@@ -90,7 +90,7 @@ class LaserCaptureReplay {
     var nominal = vector(start), tangent = vector(stop).sub(nominal).normalized();
     var limits = std.process.Environment.arguments().length == 2
       ? processkit.perception.LaserSeamEstimator.LaserSeamLimits
-      .forFillet(Std.parseFloat(std.process.Environment.arguments()[1])) : null;
+      .forFillet(Float.parse((std.process.Environment.arguments()[1]).trim()).unwrapOr(Float.NaN)) : null;
     var result = new LaserSeamEstimator(limits).estimate(profile, calibration, camera, nominal, tangent, vector(a),
       vector(b));
     println('Recorded CAD capture: correction ${result.correction.norm() * 1000} mm, residual ${result.maxResidualMeters * 1000} mm');

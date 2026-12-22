@@ -107,7 +107,7 @@ class RetainingRing extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipeTypeCache.get(() -> new ComponentType("machinekit.standard.retaining-ring",
       [ComponentRecipeSupport.catalog("shaft", RetainingRing.catalog(), "8")],
-      v -> RetainingRing.forShaft(Std.parseFloat(v.token("shaft"))),
+      v -> RetainingRing.forShaft(Float.parse(v.token("shaft").trim()).unwrapOr(Float.NaN)),
       true).procured(_ -> Buy(null, null, "DIN 471")));
   }
 

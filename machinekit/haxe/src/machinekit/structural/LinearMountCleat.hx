@@ -54,7 +54,7 @@ class LinearMountCleat extends MachineComponent {
     var height = v.number("height");
     var size = Dimension.format(height);
     var bias = v.token("endBias").toUpperCase();
-    if (Std.parseFloat(size) == height) return "LM-C45-CLEAT-H" + size + "-" + bias;
+    if (Float.parse(size.trim()).unwrapOr(Float.NaN) == height) return "LM-C45-CLEAT-H" + size + "-" + bias;
     return machinekit.component.PartNumbers.geometry("LM", "CLEAT-" + bias,
       machinekit.component.ComponentNumberKey.encode(height) + "|" + bias);
   }

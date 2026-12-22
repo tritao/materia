@@ -74,9 +74,15 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(parameters(), overrides);
     variant = v.token("variant");
-    var parsedRatio = Std.parseInt(v.token("ratio"));
+    var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';
-    var parsedEncoderBits = Std.parseInt(v.token("encoderBits"));
+    var parsedEncoderBits = (switch Int.parse(v.token("encoderBits").trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (parsedEncoderBits == null) throw 'Invalid eRob encoder bits "${v.token("encoderBits")}"';
     ratio = parsedRatio;
     encoderBits = parsedEncoderBits;
@@ -475,7 +481,10 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     return recipe.get(() -> new ComponentType("machinekit.motion.erob-actuator-part", parameters(),
       v -> new ErobActuatorPart(v), true)
       .procured(_ -> Buy("ZeroErr", null, null)).requiring(v -> {
-        var parsedRatio = Std.parseInt(v.token("ratio"));
+        var parsedRatio = (switch Int.parse(v.token("ratio").trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (parsedRatio == null) throw 'Invalid eRob ratio "${v.token("ratio")}"';
         var row = D.row(parsedRatio);
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;

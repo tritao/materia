@@ -96,12 +96,12 @@ class TendingElectricAccess {
   }
   static function readNumbers(value:Dynamic):Array<Float> {
     var values:Array<Dynamic> = cast value;
-    var result = [for (v in values) Std.parseFloat('$v')];
+    var result = [for (v in values) Float.parse('$v'.trim()).unwrapOr(Float.NaN)];
     for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
     return result;
   }
   static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(key:String):Float return Std.parseFloat('${Reflect.field(value, key)}');
+    function n(key:String):Float return Float.parse('${Reflect.field(value, key)}'.trim()).unwrapOr(Float.NaN);
     return {x: n("x"), y: n("y"), z: n("z"), qx: n("qx"), qy: n("qy"), qz: n("qz"), qw: n("qw")};
   }
   static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
@@ -288,7 +288,7 @@ class TendingElectricAccess {
       < 0) throw "--audit-process requires --plan-saved and a saved proposal report";
     var setback = 0.0;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--tray-setback=")) setback =
-      Std.parseFloat(arg.substr("--tray-setback=".length));
+      Float.parse(arg.substr("--tray-setback=".length).trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(setback) || setback < 0 || setback > 80) throw "Tray setback study range is 0 to 80 mm";
     var selectedCase:Null<String> = null;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--case=")) selectedCase =
@@ -342,7 +342,7 @@ class TendingElectricAccess {
         + "/build/reference-frame.json").unwrap());
       function numbers(name:String):Array<Float> {
         var values:Array<Dynamic> = cast Reflect.field(saved, name);
-        return [for (value in values) Std.parseFloat('$value')];
+        return [for (value in values) Float.parse('$value'.trim()).unwrapOr(Float.NaN)];
       }
       reference = {offset: numbers("offset"), flange: numbers("flange"), grasp: numbers("grasp")};
     }
@@ -700,7 +700,7 @@ class TendingElectricAccess {
           // compiled-model FK and the live target before fresh collision checks.
           var localBlank = TendingStockDatum.local(reference, profile);
           var desiredWrist = AssemblyFrames.compose(AssemblyFrames.compose(station.pose,
-            yaw(Std.parseFloat('${raw.yawDegrees}') * Math.PI / 180)),
+            yaw(Float.parse('${raw.yawDegrees}'.trim()).unwrapOr(Float.NaN) * Math.PI / 180)),
             AssemblyFrames.inverse(AssemblyFrames.compose(ts.worldPose(row.side + "-blank-60"), localBlank)));
           requirePose(row.wrist, desiredWrist, row.station + " target changed");
           for (i in 0...row.routeQ.length) {

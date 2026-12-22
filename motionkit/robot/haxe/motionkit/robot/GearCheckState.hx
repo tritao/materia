@@ -32,7 +32,10 @@ class GearCheckState {
       }
       return;
     }
-    var follower = Std.parseInt(channel.substr(12));
+    var follower = (switch Int.parse(channel.substr(12).trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (follower == null || follower < 0 || follower >= model.joints.length) throw 'Invalid gear channel $channel';
     switch value {
       case Process(command, argument):
@@ -63,7 +66,16 @@ class GearCheckState {
             var terms = staged.get(follower);
             if (fields.length != 4
               || fields[0] != "gear.term" || terms == null || terms.length >= 8) throw "Invalid gear term event";
-            var master = Std.parseInt(fields[1]), latency = Std.parseInt(fields[2]), predict = Std.parseInt(fields[3]);
+            var master = (switch Int.parse(fields[1].trim()) {
+              case Ok(v): v;
+              case Err(_): null;
+            }), latency = (switch Int.parse(fields[2].trim()) {
+              case Ok(v): v;
+              case Err(_): null;
+            }), predict = (switch Int.parse(fields[3].trim()) {
+              case Ok(v): v;
+              case Err(_): null;
+            });
             if (master == null || latency == null || predict == null || master >= model.joints.length
               || master == follower || (predict != 0 && predict != 1)) throw "Invalid gear term inputs";
             for (term in terms) if (term.master == master) throw "Duplicate gear master";

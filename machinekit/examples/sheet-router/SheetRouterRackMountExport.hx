@@ -220,7 +220,7 @@ class SheetRouterRackMountExport {
   }
   public static function main():Void {
     var bed = std.process.Environment.arguments().length > 0
-      ? Std.parseFloat(std.process.Environment.arguments()[0]) : 2600.0;
+      ? Float.parse((std.process.Environment.arguments()[0]).trim()).unwrapOr(Float.NaN) : 2600.0;
     if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
     var machine = new SheetRouter(new SheetRouterSpec(bed));
     machine.check().throwIfErrors();

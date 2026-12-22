@@ -30,7 +30,7 @@ class DropCheck {
     }
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     if (!model.floatingBase) throw "DropCheck needs a floating-base robot";
-    var height = args.length > 1 ? Std.parseFloat(args[1]) : 0.8;
+    var height = args.length > 1 ? Float.parse(args[1].trim()).unwrapOr(Float.NaN) : 0.8;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     // A leg pressed onto its compliant knee stop passes it slightly.
     blueprint.observedLimitTolerance = 0.05;

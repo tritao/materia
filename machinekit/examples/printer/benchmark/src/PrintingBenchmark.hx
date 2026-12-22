@@ -140,7 +140,7 @@ class TimedSink implements ProgramSink {
 
   public function new() {
     var value = std.process.Environment.variable("PRINTING_BENCHMARK_CHECK_POLYNOMIAL_DISTANCE");
-    tracePolynomialDistance = value == null ? -1.0 : Std.parseFloat(value);
+    tracePolynomialDistance = value == null ? -1.0 : Float.parse(value.trim()).unwrapOr(Float.NaN);
     if (value != null && (!Math.isFinite(tracePolynomialDistance)
       || tracePolynomialDistance < 0.0)) throw "Invalid diagnostic polynomial distance";
   }
@@ -248,7 +248,7 @@ class PrintingBenchmark {
   static function motionOnly(program:ToolpathProgram):ToolpathProgram {
     // `PRINTING_BENCHMARK_LAYERS=n` plans only the first n layers, for profiling.
     var limit = std.process.Environment.variable("PRINTING_BENCHMARK_LAYERS");
-    var layers = limit == null ? -1 : Std.parseInt(limit), seen = 0;
+    var layers = limit == null ? -1 : Int.parse(limit.trim()).unwrapOr(-1), seen = 0;
     var ops:Array<ToolpathOp> = [];
     for (op in program.ops) {
       switch op {
@@ -864,7 +864,7 @@ class PrintingBenchmark {
   public static function main():Void {
     // `PRINTING_BENCHMARK_GC=f` sets the fraction of the heap that may be allocated between collections.
     var threshold = std.process.Environment.variable("PRINTING_BENCHMARK_GC");
-    if (threshold != null) std.memory.Collector.setTriggerFraction(Std.parseFloat(threshold));
+    if (threshold != null) std.memory.Collector.setTriggerFraction(Float.parse(threshold.trim()).unwrapOr(Float.NaN));
     var census = std.process.Environment.variable("PRINTING_BENCHMARK_CENSUS");
     if (census != null) std.memory.Collector.startCensus(4096);
     mainLoads();
@@ -891,7 +891,7 @@ class PrintingBenchmark {
 
   static function streamingAcceptance(machine:PrinterAxes, settings:SlicerSettings, profile:PrinterProfile):Void {
     var value = std.process.Environment.variable("PRINTING_BENCHMARK_SCALE");
-    var scale = value == null ? 1 : Std.parseInt(value);
+    var scale = value == null ? 1 : Int.parse(value.trim()).unwrapOr(0);
     if (scale != 1 && scale != 4 && scale != 8) throw "Stream cube scale must be 1, 4 or 8";
     var program = streamingProgram(machine, settings, profile, scale);
     var bounded = std.process.Environment.variable("PRINTING_BENCHMARK_WINDOW_SECONDS") != "whole";

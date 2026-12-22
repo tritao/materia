@@ -1,12 +1,12 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Vector;
-import materia.casting.CastingPatterns as P;
-import materia.casting.CastingFeature.CastingFeatureKind;
-import materia.tooling.process.AggregateGate;
-import materia.tooling.process.CastingProcessSpec.CastabilityLimits;
 import machinekit.tooling.CastingWallReview;
 import machinekit.tooling.CastingWallReview.WallObstacle;
+import materia.casting.CastingFeature.CastingFeatureKind;
+import materia.casting.CastingPatterns as P;
+import materia.tooling.process.AggregateGate;
+import materia.tooling.process.CastingProcessSpec.CastabilityLimits;
 
 class AggregateWallTests {
   static var assertions = 0;

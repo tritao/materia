@@ -24,14 +24,15 @@ class StandCheck {
     }
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     var pose = Pose.load(args[1], args[2]);
-    var seconds = Std.parseFloat(args[3]), period = Std.parseFloat(args[4]);
+    var seconds = Float.parse(args[3].trim()).unwrapOr(Float.NaN),
+      period = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
     var harness = new SimulationHarness(period,
-      Std.parseInt(args[5]),
+      Int.parse(args[5].trim()).unwrap(),
       SimulationSpace.MUJOCO,
       {
-        integrator: Std.parseInt(args[6]),
-        solverIterations: Std.parseInt(args[7]),
-        lineSearchIterations: Std.parseInt(args[8])
+        integrator: Int.parse(args[6].trim()).unwrap(),
+        solverIterations: Int.parse(args[7].trim()).unwrap(),
+        lineSearchIterations: Int.parse(args[8].trim()).unwrap()
       });
     var simulation = harness.simulation;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());

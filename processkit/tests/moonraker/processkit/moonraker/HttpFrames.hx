@@ -131,7 +131,10 @@ class HttpFrameStream {
       if (name == "transfer-encoding" && value.toLowerCase().indexOf("chunked")
         >= 0) throw "HTTP chunked transfer coding is not supported";
       if (name == "content-length") {
-        var parsed = Std.parseInt(value);
+        var parsed = (switch Int.parse(value.trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (parsed == null
           || parsed < 0 || parsed > MAX_BODY) throw 'HTTP Content-Length "$value" is invalid';
         length = parsed;
@@ -162,7 +165,10 @@ class HttpFrameStream {
     if (message == null) return null;
     var parts = message.start.split(" ");
     if (parts.length < 2 || !parts[0].startsWith("HTTP/")) throw 'HTTP status line "${message.start}" is malformed';
-    var status = Std.parseInt(parts[1]);
+    var status = (switch Int.parse(parts[1].trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (status == null) throw 'HTTP status "${parts[1]}" is not a number';
     return new FakeHttpResponse(status, parts.slice(2).join(" "), message.headers, message.body);
   }

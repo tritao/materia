@@ -923,7 +923,7 @@ class TendingReach {
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-gap-mm=")) {
       if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-gap-mm is only available for a read-only --diagnose run";
-      edgeGap = Std.parseFloat(argument.substr("--tray-gap-mm=".length));
+      edgeGap = Float.parse(argument.substr("--tray-gap-mm=".length).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(edgeGap) || edgeGap < 0) throw "--tray-gap-mm needs a finite non-negative distance";
     }
     var trayOffset = cell.openingWidth / 2 + trayWidth / 2 + edgeGap;
@@ -1004,7 +1004,7 @@ class TendingReach {
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--tray-front-reserve-mm=")) {
       if (std.process.Environment.arguments().indexOf("--diagnose") < 0)
         throw "--tray-front-reserve-mm is only available for a read-only --diagnose run";
-      frontReserve = Std.parseFloat(argument.substr("--tray-front-reserve-mm=".length));
+      frontReserve = Float.parse(argument.substr("--tray-front-reserve-mm=".length).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(frontReserve) || frontReserve < 0)
         throw "--tray-front-reserve-mm needs a finite non-negative distance";
     }
@@ -1310,13 +1310,19 @@ class TendingReach {
       progress("trying the design candidate nearest the previous placement first; recertifying all poses and paths");
     var placementLimit = candidates.length;
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--max-placements=")) {
-      var limit = Std.parseInt(argument.substr("--max-placements=".length));
+      var limit = (switch Int.parse(argument.substr("--max-placements=".length).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (limit == null || limit < 1) throw "--max-placements needs a positive count";
       placementLimit = Math.min(placementLimit, limit).toInt();
     }
     var searchCandidates = candidates.slice(0, placementLimit);
     for (argument in std.process.Environment.arguments()) if (argument.startsWith("--placement-index=")) {
-      var index = Std.parseInt(argument.substr("--placement-index=".length));
+      var index = (switch Int.parse(argument.substr("--placement-index=".length).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (index == null || index < 1 || index > candidates.length)
         throw "--placement-index is outside the design grid";
       searchCandidates = [candidates[index - 1]];

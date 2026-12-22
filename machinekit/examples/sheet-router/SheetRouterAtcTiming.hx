@@ -69,9 +69,9 @@ class SheetRouterAtcTiming {
     var duration = Math.NaN;
     for (line in output.split("\n")) {
       line = line.trim();
-      if (line.startsWith("# duration ")) duration = Std.parseFloat(line.substr(11));
+      if (line.startsWith("# duration ")) duration = Float.parse(line.substr(11).trim()).unwrapOr(Float.NaN);
       else {
-        var values = [for (value in line.split(",")) Std.parseFloat(value)];
+        var values = [for (value in line.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)];
         if (values.length < 5 || !Math.isFinite(values[0])) continue;
         if (Math.abs(values[2]) > speed / 1000 + 1e-6 || Math.abs(values[3]) > 3.00001
           || Math.abs(values[4]) > 20.00001) throw "ATC native planner exceeds configured limits";

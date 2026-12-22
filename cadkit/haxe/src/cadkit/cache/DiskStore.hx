@@ -85,7 +85,7 @@ class DiskStore {
     var megabytes:Float = defaultCapMegabytes;
     var text = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_CACHE_MAX_MB") #end);
     if (text != null && text != "") {
-      var parsed = Std.parseFloat(text);
+      var parsed = Float.parse(text.trim()).unwrapOr(Float.NaN);
       if (!Math.isNaN(parsed) && parsed >= 0) megabytes = parsed;
     }
     return new DiskStore(directory, megabytes * 1024 * 1024);

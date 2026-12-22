@@ -18,7 +18,10 @@ class PersistentReference {
     if (targetId == null
       || targetId.trim() == "") throw new ParametricError("persistent reference needs a target ID");
     if (targetType == FeatureTarget) {
-      var featureId = Std.parseInt(targetId);
+      var featureId = (switch Int.parse(targetId.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (featureId == null || featureId < 1 || '$featureId'
         != targetId) throw new ParametricError("feature reference needs a positive canonical feature ID");
     }

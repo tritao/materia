@@ -450,7 +450,10 @@ class BimDocument implements Observable {
     var reference:PersistentReference = cast authored.value;
     if (reference.documentId != cad.id.value || reference.targetType != PersistentReference.FeatureTarget)
       throw new BimError("wall authored feature reference is invalid: " + id.value);
-    var featureId = Std.parseInt(reference.targetId);
+    var featureId = (switch Int.parse(reference.targetId.trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     var feature = featureId == null ? null : cad.featureById(featureId);
     if (feature == null) throw new BimError("wall authored feature is unresolved: " + id.value);
     return new WallRole(id, feature);

@@ -34,7 +34,10 @@ class Main {
       if (remoteAddress != null && deploymentPath != null) {
         var separator = remoteAddress.lastIndexOf(":");
         if (separator <= 0) throw "worldd: --remote must be HOST:PORT";
-        var port = Std.parseInt(remoteAddress.substr(separator + 1));
+        var port = (switch Int.parse(remoteAddress.substr(separator + 1).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
         runtime = Runtime.start();
         var identity = std.process.Environment.variable("ROBOTKIT_IDENTITY");
@@ -77,7 +80,10 @@ class Main {
   static function option(args:Array<String>, prefix:String, fallback:Int):Int {
     for (arg in args) {
       if (arg.indexOf(prefix) != 0) continue;
-      var value = Std.parseInt(arg.substr(prefix.length));
+      var value = (switch Int.parse(arg.substr(prefix.length).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (value == null) throw 'worldd: $prefix requires an integer';
       return value;
     }

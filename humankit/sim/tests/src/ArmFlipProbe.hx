@@ -12,9 +12,9 @@ class ArmFlipProbe {
     var envCharacter = std.process.Environment.variable("HUMANKIT_CHARACTER");
     var layout:RackLayout = {
       hand: parts[0],
-      surface: Std.parseFloat(parts[1]),
-      yaw: Std.parseFloat(parts[3]),
-      surfaceHalf: Std.parseFloat(parts[2]),
+      surface: Float.parse(parts[1].trim()).unwrapOr(Float.NaN),
+      yaw: Float.parse(parts[3].trim()).unwrapOr(Float.NaN),
+      surfaceHalf: Float.parse(parts[2].trim()).unwrapOr(Float.NaN),
       character: envCharacter != null ? envCharacter : "quaternius-ual/ual-work.glb"
     };
     var scenario = RackScenario.build(true, layout);
@@ -85,7 +85,10 @@ class ArmFlipProbe {
     println('GATE ${spec}: worst plane turn ${f(gate.worst().turn)} rad/s; ' + (failures.length
       == 0 ? "no failures" : failures.join(" | ")));
     println('PROBE ${spec}: job done=${worker.currentJobDone()} failure=${worker.currentJobFailure()} worst plane turn ${f(worstRate)} rad/s at row $worstAt of ${rows.length}');
-    var parsedCentre = parts.length > 4 ? Std.parseInt(parts[4]) : null;
+    var parsedCentre = parts.length > 4 ? (switch Int.parse(parts[4].trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    }) : null;
     var centre = parsedCentre != null ? parsedCentre - 1 : worstAt;
     for (row in (std.process.Environment.variable("PROBE_ALL") != null ? 0 : Math.max(0,
       centre - 60).toInt())...(std.process.Environment.variable("PROBE_ALL") != null

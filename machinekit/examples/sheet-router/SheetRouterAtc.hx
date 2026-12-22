@@ -413,7 +413,10 @@ class SheetRouterAtc {
             var parts = name.split(":");
             if (parts.length != 2) false;
             else {
-              var pocket = Std.parseInt(parts[1]);
+              var pocket = (switch Int.parse(parts[1].trim()) {
+                case Ok(v): v;
+                case Err(_): null;
+              });
               if (pocket == null || pocket < 1 || pocket > s.pocketOccupied.length) false;
               else if (parts[0] == "pocket_occupied") s.pocketOccupied[pocket - 1];
               else if (parts[0] == "pocket_empty") !s.pocketOccupied[pocket - 1];

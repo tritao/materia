@@ -21,7 +21,7 @@ class ConfigReadback {
       if (!((code >= 48
         && code <= 57) || code == 43 || code == 45 || code == 46 || code == 101 || code == 69)) return null;
     }
-    var value = Std.parseFloat(trimmed);
+    var value = Float.parse(trimmed.trim()).unwrapOr(Float.NaN);
     return Math.isFinite(value) ? value : null;
   }
 

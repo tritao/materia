@@ -68,7 +68,7 @@ class CellRegistration {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
   public static function readFrame(raw:Dynamic):AssemblyFrame {
     function n(key:String):Float {
-      var value = Std.parseFloat('${Reflect.field(raw, key)}');
+      var value = Float.parse('${Reflect.field(raw, key)}'.trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(value)) throw "Nonfinite registration frame " + key;
       return value;
     }
@@ -274,7 +274,10 @@ class CellRegistration {
     var numericOnly = std.process.Environment.arguments().indexOf("--numeric-only") >= 0;
     var candidateIndex:Null<Int> = null;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-index=")) {
-      candidateIndex = Std.parseInt(arg.substr(23));
+      candidateIndex = (switch Int.parse(arg.substr(23).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (candidateIndex == null
         || candidateIndex < 0 || candidateIndex > 8 || !original) throw "Original candidate index must be 0..8";
     }
@@ -296,7 +299,10 @@ class CellRegistration {
       && (!planning || numericOnly)) throw "Candidate workers require ordinary original transfer planning";
     var candidateCount = 1;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--plan-candidate-count=")) {
-      var parsed = Std.parseInt(arg.substr(23));
+      var parsed = (switch Int.parse(arg.substr(23).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 1 || parsed > 9) throw "Planning candidate count must be 1..9";
       candidateCount = parsed;
     }

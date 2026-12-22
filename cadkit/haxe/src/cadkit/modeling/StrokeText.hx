@@ -64,8 +64,8 @@ class StrokeText {
         var numbers:Array<Float> = [];
         for (point in stroke.trim().split(" ")) {
           var pair = point.split(",");
-          numbers.push(Std.parseFloat(pair[0]));
-          numbers.push(Std.parseFloat(pair[1]));
+          numbers.push(Float.parse(pair[0].trim()).unwrapOr(Float.NaN));
+          numbers.push(Float.parse(pair[1].trim()).unwrapOr(Float.NaN));
         }
         strokes.push(numbers);
       }

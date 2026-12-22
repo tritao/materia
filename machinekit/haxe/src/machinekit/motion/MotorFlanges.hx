@@ -26,7 +26,7 @@ class MotorFlanges {
     }
     if (face.thread != null && flange.thread != null) out.push("Face and motor are both tapped");
     else if (face.thread != null) {
-      var diameter = Std.parseFloat(face.thread.substr(1));
+      var diameter = Float.parse(face.thread.substr(1).trim()).unwrapOr(Float.NaN);
       if (flange.holeDiameter < diameter) out.push("Face thread exceeds motor clearance hole");
       if (face.threadDepth == null) out.push("Motor thread depth is not published; screw engagement unqualified");
     } else if (flange.thread == null) out.push("Neither face nor motor is tapped");

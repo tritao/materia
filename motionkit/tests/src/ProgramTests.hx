@@ -346,7 +346,10 @@ class ProgramTests extends MotionKitTestSupport {
     var requestOffsetMs = curve == null ? 0 : 1500;
     var requestOffset = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_START_MS");
     if (requestOffset != null) {
-      var parsed = Std.parseInt(requestOffset);
+      var parsed = (switch Int.parse(requestOffset.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (curve == null
         || parsed == null || parsed < 0 || parsed > 4000) throw "Curved request offset must be 0–4000 owner ticks";
       requestOffsetMs = parsed;
@@ -354,14 +357,17 @@ class ProgramTests extends MotionKitTestSupport {
     var resumeFeed = 0.75;
     var resumeFeedText = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_RESUME_FEED");
     if (resumeFeedText != null) {
-      var parsed = Std.parseFloat(resumeFeedText);
+      var parsed = Float.parse(resumeFeedText.trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(parsed) || parsed <= 0 || parsed > 1) throw "Path-control resume feed must be in (0,1]";
       resumeFeed = parsed;
     }
     var postOverrideTicks = 20;
     var postOverride = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_POST_OVERRIDE_MS");
     if (postOverride != null) {
-      var parsed = Std.parseInt(postOverride);
+      var parsed = (switch Int.parse(postOverride.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 0 || parsed > 100) throw "Post-override hold delay must be 0–100 owner ticks";
       postOverrideTicks = parsed;
     }
@@ -371,19 +377,28 @@ class ProgramTests extends MotionKitTestSupport {
     var phases = starvation ? [0] : [200];
     var frame = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_FRAME_MS");
     if (frame != null) {
-      var parsed = Std.parseInt(frame);
+      var parsed = (switch Int.parse(frame.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 1 || parsed > 50) throw "Path-control host update must be 1–50 owner ticks";
       hostTicks = parsed;
     }
     var stride = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PHASE_STRIDE");
     if (stride != null) {
-      var parsed = Std.parseInt(stride);
+      var parsed = (switch Int.parse(stride.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 1 || parsed > 1000) throw "Path-control phase stride must be 1–1000 owner ticks";
       phases = [for (tick in 0...1001) if (tick % parsed == 0 || tick >= 995) tick];
     }
     var selectedPhase = std.process.Environment.variable("MOTIONKIT_PATH_CONTROL_PHASE");
     if (selectedPhase != null) {
-      var parsed = Std.parseInt(selectedPhase);
+      var parsed = (switch Int.parse(selectedPhase.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 0 || parsed > 1000) throw "Path-control phase must be an owner tick in [0,1000]";
       phases = [parsed];
     }

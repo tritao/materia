@@ -21,7 +21,10 @@ class ModifiedInvoluteStudy {
   /** Wave-generator angles over one circular pitch; the `SAMPLES` environment variable overrides it (a resolution check). */
   static function samples():Int {
     var e = std.process.Environment.variable("SAMPLES");
-    var parsed = e == null ? null : Std.parseInt(e);
+    var parsed = e == null ? null : (switch Int.parse(e.trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     return parsed == null ? 12 : parsed;
   }
 
@@ -32,11 +35,12 @@ class ModifiedInvoluteStudy {
 
   static function parseTip(tip:String):{rounding:Null<Float>, relief:Null<TipRelief>} {
     var rounding:Null<Float> = null, relief:Null<TipRelief> = null;
-    if (tip.charAt(0) == "r") rounding = Std.parseFloat(tip.substr(1)) / 1000 * M;
+    if (tip.charAt(0) == "r") rounding = Float.parse(tip.substr(1).trim()).unwrapOr(Float.NaN) / 1000 * M;
     else if (tip.charAt(0) == "c") {
       var q = tip.substr(1).split("x"), e = q[1].split("p");
-      relief = new TipRelief(Std.parseFloat(q[0]) / 1000, Std.parseFloat(e[0]) / 1000,
-        e.length > 1 ? Std.parseFloat(e[1]) : 1.0);
+      relief = new TipRelief(Float.parse(q[0].trim()).unwrapOr(Float.NaN) / 1000,
+        Float.parse(e[0].trim()).unwrapOr(Float.NaN) / 1000,
+        e.length > 1 ? Float.parse(e[1].trim()).unwrapOr(Float.NaN) : 1.0);
     } else if (tip != "d") throw 'unknown tip $tip';
     return {rounding: rounding, relief: relief};
   }
@@ -55,10 +59,10 @@ class ModifiedInvoluteStudy {
     for (kv in spec.split(",")) {
       var p = kv.split("=");
       switch p[0] {
-        case "ha": ha = Std.parseFloat(p[1]);
-        case "x": x = Std.parseFloat(p[1]);
+        case "ha": ha = Float.parse(p[1].trim()).unwrapOr(Float.NaN);
+        case "x": x = Float.parse(p[1].trim()).unwrapOr(Float.NaN);
         case "tip": tip = p[1];
-        case "cha": cha = Std.parseFloat(p[1]);
+        case "cha": cha = Float.parse(p[1].trim()).unwrapOr(Float.NaN);
         case "ctip": ctip = p[1];
         default: throw 'unknown variant key ${p[0]}';
       }

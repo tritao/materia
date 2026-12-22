@@ -91,7 +91,8 @@ class EnclosurePanel extends MachineComponent {
     var formattedHeight = Dimension.format(height);
     var readable = 'P-${v.token("construction").toUpperCase()}-${formattedWidth}x${formattedHeight}';
     if (readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH
-      && Std.parseFloat(formattedWidth) == width && Std.parseFloat(formattedHeight) == height) return readable;
+      && Float.parse(formattedWidth.trim()).unwrapOr(Float.NaN) == width
+      && Float.parse(formattedHeight.trim()).unwrapOr(Float.NaN) == height) return readable;
     var key = v.token("construction") + ":" + machinekit.component.ComponentNumberKey.encode(width)
       + ":" + machinekit.component.ComponentNumberKey.encode(height);
     return machinekit.component.PartNumbers.geometry("P", v.token("construction"), key);

@@ -61,7 +61,10 @@ class IntegrationMain {
   static function parsePort(arguments:Array<String>):Int {
     for (argument in arguments) {
       if (argument.indexOf("--port=") == 0) {
-        var value = Std.parseInt(argument.substr(7));
+        var value = (switch Int.parse(argument.substr(7).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (value == null || value <= 0 || value > 65535) throw "RobotKit integration test requires a valid --port";
         return value;
       }

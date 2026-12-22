@@ -211,7 +211,10 @@ class Simulation {
         for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(i,
           virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
         for (i in 0...16) {
-          var byteValue = Std.parseInt("0x" + virtualDevice.controller.substr(i * 2, 2));
+          var byteValue = (switch Int.parse(virtualDevice.controller.substr(i * 2, 2).trim(), 16) {
+            case Ok(v): v;
+            case Err(_): null;
+          });
           if (byteValue == null) throw "Simulation virtual device controller id is invalid";
           robotDesc.set_virtual_device_controller(i, byteValue);
         }

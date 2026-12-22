@@ -75,7 +75,7 @@ class CncLexer {
         } else break;
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
-      var number = Std.parseFloat(line.substring(start, index));
+      var number = Float.parse(line.substring(start, index).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(number)) fail(lineNumber, column, index - column + 1, 'non-finite $letter number');
       words.push(new CncWord(letter, number, new Provenance(lineNumber, column, index - column + 1)));
     }
@@ -155,7 +155,7 @@ class CncLexer {
         } else break;
       }
       if (digits == 0 || dots > 1) fail(lineNumber, column, index - column + 1, 'invalid $letter number');
-      var number = Std.parseFloat(line.substring(start, index));
+      var number = Float.parse(line.substring(start, index).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(number)) fail(lineNumber, column, index - column + 1, 'non-finite $letter number');
       var word = new CncWord(letter, number, new Provenance(lineNumber, column, index - column + 1));
       words.push(word);

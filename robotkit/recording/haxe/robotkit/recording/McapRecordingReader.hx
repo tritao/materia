@@ -145,7 +145,7 @@ class McapRecordingReader {
   static function parseWide(fields:Map<String, String>, name:String):Int64 return fields.exists(name)
     ? Int64.parseString(fields.get(name)) : Int64.ofInt(0);
   static function parseInt(fields:Map<String, String>, name:String):Int {
-    var value = fields.exists(name) ? Std.parseInt(fields.get(name)) : null;
-    return value == null ? 0 : value;
+    var raw = fields.get(name);
+    return raw == null ? 0 : Int.parse(raw.trim()).unwrapOr(0);
   }
 }

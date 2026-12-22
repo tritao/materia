@@ -162,10 +162,16 @@ private class UrdfXmlParser {
             case "apos": "'";
             case _:
               if (entity.startsWith("#x") || entity.startsWith("#X")) {
-                var code = Std.parseInt("0x" + entity.substr(2));
+                var code = (switch Int.parse(entity.substr(2).trim(), 16) {
+                  case Ok(v): v;
+                  case Err(_): null;
+                });
                 code != null ? String.fromCharCode(code) : null;
               } else if (entity.startsWith("#")) {
-                var code = Std.parseInt(entity.substr(1));
+                var code = (switch Int.parse(entity.substr(1).trim()) {
+                  case Ok(v): v;
+                  case Err(_): null;
+                });
                 code != null ? String.fromCharCode(code) : null;
               } else null;
           };
@@ -491,7 +497,7 @@ class UrdfLoader {
   static function text(element:UrdfElement):String return element.texts.join("").trim();
 
   static function parseNumber(text:String, what:String):Float {
-    var value = Std.parseFloat(text.trim());
+    var value = Float.parse(text.trim()).unwrapOr(Float.NaN);
     if (!Math.isFinite(value)) throw 'URDF value "$text" for $what is not a number';
     return value;
   }

@@ -2,7 +2,8 @@
 class RouterRackMountChecks {
   public static function main():Void {
     var args = std.process.Environment.arguments();
-    run(args.length == 0 ? "contracts" : args[0], args.length > 1 ? Std.parseFloat(args[1]) : 2600.0);
+    run(args.length == 0 ? "contracts" : args[0],
+      args.length > 1 ? Float.parse(args[1].trim()).unwrapOr(Float.NaN) : 2600.0);
   }
 
   public static function run(mode:String = "contracts", bed:Float = 2600.0):Void {

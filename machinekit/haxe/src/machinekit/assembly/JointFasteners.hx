@@ -1147,7 +1147,7 @@ class JointFasteners {
       joints:Array<FastenedJoint>):Void {
     var diameter = 0.0;
     for (joint in joints) if (joint.drilledToSuit && joint.receivingMember + "#" + joint.receivingFace == host)
-      diameter = Math.max(diameter, Std.parseFloat(joint.size.substr(1)));
+      diameter = Math.max(diameter, Float.parse(joint.size.substr(1).trim()).unwrapOr(Float.NaN));
     for (i in 0...holes.length) for (j in i + 1...holes.length) {
       var dx = holes[i].x - holes[j].x, dy = holes[i].y - holes[j].y, distance = Math.sqrt(dx * dx + dy * dy);
       if (distance < 1e-3) result.diagnostics.error("fasteners.duplicate",

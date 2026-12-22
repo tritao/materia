@@ -35,7 +35,10 @@ class CncController {
   }
 
   public function gCodeForSetup(id:String):Int {
-    var number = Std.parseInt(id);
+    var number = (switch Int.parse(id.trim()) {
+      case Ok(v): v;
+      case Err(_): null;
+    });
     if (number == null
       || number < 1 || number > 6 || '$number' != id) throw 'CNC controller cannot map setup $id to G54-G59';
     return switch dialect {

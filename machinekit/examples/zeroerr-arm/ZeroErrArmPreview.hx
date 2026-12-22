@@ -251,8 +251,8 @@ class ZeroErrArmPreview {
     }
     var shard = 0, shards = 1;
     for (arg in std.process.Environment.arguments()) {
-      if (arg.startsWith("--shard=")) shard = Std.parseInt(arg.substr(8));
-      if (arg.startsWith("--shards=")) shards = Std.parseInt(arg.substr(9));
+      if (arg.startsWith("--shard=")) shard = Int.parse(arg.substr(8).trim()).unwrapOr(-1);
+      if (arg.startsWith("--shards=")) shards = Int.parse(arg.substr(9).trim()).unwrapOr(-1);
     }
     if (shards < 1 || shard < 0 || shard >= shards) throw "Invalid motion screen shard";
     samples = [for (i in 0...samples.length) if (i % shards == shard) samples[i]];

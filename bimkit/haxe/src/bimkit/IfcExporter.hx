@@ -109,7 +109,10 @@ private class Ifc4Document {
     var matched = rawMatched;
     function parseGroup(index:Int):Null<Int> {
       var group = matched.group(index);
-      return group == null ? null : Std.parseInt(group);
+      return group == null ? null : (switch Int.parse(group.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
     }
     var year = parseGroup(1);
     var month = parseGroup(2);
@@ -722,7 +725,10 @@ private class Ifc4Document {
       var reference:PersistentReference = cast property.value;
       if (reference.documentId != document.id.value || reference.targetType != PersistentReference.FeatureTarget)
         throw new BimError("IFC Wall has an invalid authored feature reference: " + element.id.value);
-      var featureId = Std.parseInt(reference.targetId);
+      var featureId = (switch Int.parse(reference.targetId.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       var feature = featureId == null ? null : document.featureById(featureId);
       return feature == null ? null : featureDimensions(feature);
     }
@@ -868,7 +874,10 @@ private class Ifc4Document {
         var sourceBit = character * 6 + bit - 4;
         value = value << 1;
         if (sourceBit >= 0 && sourceBit < 128) {
-          var nibble = Std.parseInt("0x" + digest.charAt(sourceBit >> 2));
+          var nibble = (switch Int.parse(digest.charAt(sourceBit >> 2).trim(), 16) {
+            case Ok(v): v;
+            case Err(_): null;
+          });
           if (nibble == null) throw new BimError("Invalid SHA-256 hex digest");
           value = value | ((nibble >> (3 - (sourceBit & 3))) & 1);
         }

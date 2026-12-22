@@ -70,7 +70,11 @@ class SupplierFasteners {
       assembly.addComponent('screw-$i-a', screw, AssemblyFrames.translation(i * 25, 0, 0));
       assembly.addComponent('screw-$i-b', screw, AssemblyFrames.translation(i * 25, 25, 0));
       var price:Dynamic = mapping.price.raw;
-      var minor:Null<Int> = price.price == null || price.price == "" ? null : Std.parseInt(price.price);
+      var minor:Null<Int> = price.price == null
+        || price.price == "" ? null : (switch Int.parse('${price.price}'.trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
       if (minor != null && '$minor' != price.price) throw "Invalid price minor units";
       var offerId = mapping.supplier_id + ":" + mapping.supplier_product_id;
       plan.add({

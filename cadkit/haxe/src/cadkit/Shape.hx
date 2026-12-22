@@ -275,7 +275,10 @@ class Shape {
     for (line in bytes.getString(0, bytes.length).split("\n")) {
       var tab = line.indexOf("\t");
       if (tab <= 0) continue;
-      var index = Std.parseInt(line.substr(0, tab));
+      var index = (switch Int.parse(line.substr(0, tab).trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (index != null && index >= 0 && index < result.length) result[index].push(line.substr(tab + 1));
     }
     return result;

@@ -84,7 +84,10 @@ class FlexsplineHobberBudget {
     var radialStep = 0.0015, axialStep = 0.04, tolerance = 0.000025, threads = 8;
     var configuredThreads = std.process.Environment.variable("HOBBER_BUDGET_THREADS");
     if (configuredThreads != null) {
-      var parsed = Std.parseInt(configuredThreads);
+      var parsed = (switch Int.parse(configuredThreads.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (parsed == null || parsed < 1 || parsed > 20) throw "threads must be 1..20";
       threads = parsed;
     }

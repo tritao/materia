@@ -13,7 +13,7 @@ import spatialkit.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
-  static function number(value:Dynamic):Float return Std.parseFloat('$value');
+  static function number(value:Dynamic):Float return Float.parse('$value'.trim()).unwrapOr(Float.NaN);
   static function frame(v:Dynamic):AssemblyFrame return {
     x: number(v.x),
     y: number(v.y),

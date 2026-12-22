@@ -35,7 +35,7 @@ class BrakeServo extends AssumedCatalogComponent {
       .procured(_ -> Buy(null, null, null)).requiring(v -> {
         var req = machinekit.component.Procurement.ProcurementCodec.requirement;
         return [
-          req("power", "W", Std.parseFloat(v.token("power"))),
+          req("power", "W", Float.parse(v.token("power").trim()).unwrapOr(Float.NaN)),
           req("brakeLength", "mm", null, null, v.number("brakeLength")),
           req("brakeTorque", "N m", v.number("brakeTorque")),
           req("releaseDelay", "s", null, v.number("releaseDelay")),

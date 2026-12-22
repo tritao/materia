@@ -120,7 +120,7 @@ class FeaturePartEquivalence {
     if (as.length != bs.length) return false;
     var tol = tolerance(name);
     for (k in 0...as.length) {
-      var x = Std.parseFloat(as[k]), y = Std.parseFloat(bs[k]);
+      var x = Float.parse(as[k].trim()).unwrapOr(Float.NaN), y = Float.parse(bs[k].trim()).unwrapOr(Float.NaN);
       if (Math.isNaN(x) || Math.isNaN(y)) return false;
       if (Math.abs(x - y) > tol.abs + tol.rel * Math.max(Math.abs(x), Math.abs(y))) return false;
     }

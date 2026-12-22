@@ -37,7 +37,7 @@ class DhExpertRouteAudit {
     for (i in 0...bytes.length) out.append(std.text.Format.hex(bytes.get(i), 2));
     return out.toString();
   }
-  static function n(v:Dynamic):Float return Std.parseFloat('$v');
+  static function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
   static function f(v:Dynamic):AssemblyFrame return {
     x: n(Reflect.field(v, "x")),
     y: n(Reflect.field(v, "y")),

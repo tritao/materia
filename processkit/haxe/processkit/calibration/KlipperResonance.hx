@@ -32,7 +32,7 @@ class KlipperResonance {
       for (column in columns) {
         var token = column.trim();
         if (!number.isMatch(token)) throw "Invalid numeric Klipper CSV cell";
-        var value = Std.parseFloat(token);
+        var value = Float.parse(token.trim()).unwrapOr(Float.NaN);
         if (!Math.isFinite(value)) throw "Non-finite Klipper CSV value";
         row.push(value);
       }

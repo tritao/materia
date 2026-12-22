@@ -157,7 +157,10 @@ class TendingPoses {
     for (tray in [InfeedTray, OutfeedTray]) {
       var prefix = trayName(tray) + " look-";
       if (name.startsWith(prefix)) {
-        var view = Std.parseInt(name.substr(prefix.length));
+        var view = (switch Int.parse(name.substr(prefix.length).trim()) {
+          case Ok(v): v;
+          case Err(_): null;
+        });
         if (view == null || view < 0 || view > CALIBRATION_VIEWS || '$prefix$view' != name)
           throw 'Unknown tending pose "$name"';
         return Look(tray, view);
@@ -175,8 +178,14 @@ class TendingPoses {
     if (name == "vise-load") return ViseLoad;
     for (prefix in ["infeed-", "outfeed-"]) if (name.startsWith(prefix)) {
       var parts = name.substr(prefix.length).split("-");
-      var row = parts.length == 2 ? Std.parseInt(parts[0]) : null,
-        column = parts.length == 2 ? Std.parseInt(parts[1]) : null;
+      var row = parts.length == 2 ? (switch Int.parse(parts[0].trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      }) : null,
+        column = parts.length == 2 ? (switch Int.parse(parts[1].trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      }) : null;
       if (row == null || column == null || row < 0 || column < 0 || '$row-$column' != name.substr(prefix.length))
         throw 'Unknown tending site "$name"';
       return prefix == "infeed-" ? Infeed(row, column) : Outfeed(row, column);

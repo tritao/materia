@@ -183,7 +183,7 @@ class ExtrusionAccessory extends MachineComponent {
     return bracketRecipe.get(() -> new ComponentType("machinekit.extrusion.angle-bracket", [
       ComponentRecipeSupport.choice("series", ExtrusionCatalog.seriesIds(), "I5"),
       ComponentRecipeSupport.choice("width", ["1", "2"], "1")
-    ], v -> bracket(v.token("series"), Std.parseInt(v.token("width")) ?? 0), true));
+    ], v -> bracket(v.token("series"), Int.parse(v.token("width").trim()).unwrapOr(0)), true));
   }
 
   public static function capType():ComponentType {

@@ -29,7 +29,10 @@ class Parallel {
     threadLock.acquire();
     if (threadCount == 0) {
       var configured = (#if wasm (null:Null<String>) #else std.process.Environment.variable("MACHINEKIT_THREADS") #end);
-      var parsed = configured == null ? null : Std.parseInt(configured);
+      var parsed = configured == null ? null : (switch Int.parse(configured.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       threadCount = parsed != null && parsed >= 1 ? parsed : Math.min(MAX_THREADS, cores()).toInt();
     }
     var result = threadCount;

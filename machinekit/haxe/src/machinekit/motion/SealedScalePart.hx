@@ -76,8 +76,8 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
     series = SealedScaleData.series(v.token("series"));
     measuringLength = v.number("measuringLength");
     mountingPlate = v.boolean("mountingPlate");
-    accuracy = Std.parseFloat(v.token("accuracy"));
-    resolutionNm = Std.parseFloat(v.token("resolution"));
+    accuracy = Float.parse(v.token("accuracy").trim()).unwrapOr(Float.NaN);
+    resolutionNm = Float.parse(v.token("resolution").trim()).unwrapOr(Float.NaN);
     side = v.token("headSide") == "-x" ? -1.0 : 1.0;
     airPort = v.token("airPort");
     cableBend = v.token("cableBend");
@@ -409,8 +409,8 @@ class SealedScalePart extends MachineComponent implements EncoderPart {
         return [
           choice("series", v.token("series")),
           req("measuringLength", "mm", null, null, v.number("measuringLength")),
-          req("accuracy", "um", null, Std.parseFloat(v.token("accuracy"))),
-          req("resolution", "nm", null, Std.parseFloat(v.token("resolution"))),
+          req("accuracy", "um", null, Float.parse(v.token("accuracy").trim()).unwrapOr(Float.NaN)),
+          req("resolution", "nm", null, Float.parse(v.token("resolution").trim()).unwrapOr(Float.NaN)),
           choice("interface", v.token("interface")),
           choice("mountingPlate", v.boolean("mountingPlate") ? "true" : "false")
         ];

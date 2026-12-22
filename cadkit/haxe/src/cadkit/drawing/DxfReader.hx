@@ -38,7 +38,7 @@ class DxfReader {
     return numeric(raw, e.line);
   }
   static function numeric(raw:String, line:Int):Float {
-    var n = Std.parseFloat(raw);
+    var n = Float.parse(raw.trim()).unwrapOr(Float.NaN);
     if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
       .isMatch(raw.trim())
       || !Math.isFinite(n)) throw 'DXF invalid number at line $line';
@@ -248,7 +248,10 @@ class DxfReader {
     while (lines.length > 0 && lines[lines.length - 1].trim() == "") lines.pop();
     if (lines.length % 2 != 0) throw "DXF must contain code/value pairs";
     for (i in 0...(lines.length / 2).toInt()) {
-      var codeText = lines[i * 2].trim(), code = Std.parseInt(codeText);
+      var codeText = lines[i * 2].trim(), code = (switch Int.parse(codeText.trim()) {
+        case Ok(v): v;
+        case Err(_): null;
+      });
       if (code == null
         || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(codeText)) throw 'Invalid DXF group at line ${i*2+1}';
       pairs.push({code: code, value: lines[i * 2 + 1].trim(), line: i * 2 + 1});
@@ -275,7 +278,10 @@ class DxfReader {
         var variable = pairs[cursor++].value;
         if (variable == "$INSUNITS" && cursor < pairs.length) {
           var raw = pairs[cursor++];
-          var n = Std.parseInt(raw.value);
+          var n = (switch Int.parse(raw.value.trim()) {
+            case Ok(v): v;
+            case Err(_): null;
+          });
           if (raw.code != 70 || n == null
             || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(raw.value)) throw "Invalid $INSUNITS";
           units = n;
@@ -292,7 +298,10 @@ class DxfReader {
           section = value(e, 2);
           if (section == "HEADER") for (i in 0...e.fields.length - 1) if (e.fields[i].code == 9
             && e.fields[i].value == "$INSUNITS") {
-            var raw = e.fields[i + 1], n = Std.parseInt(raw.value);
+            var raw = e.fields[i + 1], n = (switch Int.parse(raw.value.trim()) {
+              case Ok(v): v;
+              case Err(_): null;
+            });
             if (raw.code != 70 || n == null
               || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(raw.value)) throw "Invalid $INSUNITS";
             units = n;

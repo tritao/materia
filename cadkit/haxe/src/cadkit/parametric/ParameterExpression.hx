@@ -107,7 +107,7 @@ class ParameterExpression {
         if (index == exponentStart) throw new ParametricError("invalid expression number");
       }
       if (source.charCodeAt(index) == 46) throw new ParametricError("invalid expression number");
-      var number = Std.parseFloat(source.substring(start, index));
+      var number = Float.parse(source.substring(start, index).trim()).unwrapOr(Float.NaN);
       if (!Math.isFinite(number)) throw new ParametricError("invalid expression number");
       return withUnit(number);
     }

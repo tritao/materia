@@ -2135,7 +2135,7 @@ class SceneArtifact {
         if (driver.bit == null || ["hex-socket", "hexalobular", "cross", "hex-head", "slot"].indexOf(driver.bit.kind)
           < 0 || driver.bit.size == null || driver.bit.size.length == 0) driverProblem("has an invalid bit drive");
         if (driver.bit.kind != "hexalobular") {
-          var size = Std.parseFloat(driver.bit.size);
+          var size = Float.parse(driver.bit.size.trim()).unwrapOr(Float.NaN);
           if (!finite(size) || '$size' != driver.bit.size || (driver.bit.kind == "cross" ? size < 0
             || size != Math.floor(size) : size <= 0)) driverProblem("has an invalid numeric bit size");
         }

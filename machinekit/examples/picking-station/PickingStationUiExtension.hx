@@ -100,7 +100,13 @@ class PickingStationUiExtension {
   static function compactPosition(id:String):String {
     var parts = id.split("/");
     return parts.length < 3
-      ? id : "S" + '${Std.parseInt(parts[1].substr(6))}' + "/B" + '${Std.parseInt(parts[2].substr(4))}';
+      ? id : "S" + (switch Int.parse(parts[1].substr(6).trim()) {
+        case Ok(v): '$v';
+        case Err(_): "null";
+      }) + "/B" + (switch Int.parse(parts[2].substr(4).trim()) {
+      case Ok(v): '$v';
+      case Err(_): "null";
+    });
   }
 
   static function shortFeedback(status:PickingScenarioStatus, feedback:String):String {
