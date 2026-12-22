@@ -33,6 +33,7 @@ import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedTools;
+import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SimulationAssemblyParts;
 import robotkit.core.Robot;
 import robotkit.core.SensorFrame;
@@ -87,6 +88,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   public static inline var DETERMINISTIC:Int = 0;
   public static inline var MUJOCO:Int = 1;
   static inline final SIGNALS_ID = "signals";
+  static inline final TOOL_RUNTIMES_ID = "tool-runtimes";
   public final world:RobotWorld;
   /** Supply selection belongs to the cell, while its authored mission stays unchanged. */
   public var virtualWelder:Bool = false;
@@ -119,6 +121,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var cameras:Null<SimulatedCameras> = null;
   /** The cell's air and oil supplies, or null when no simulated cylinder has one. */
   var fluidSupplies:Null<SimulatedFluidSupplies> = null;
+  var toolRuntimes:Null<AssemblyToolRuntimes> = null;
   var beltVisuals:Array<BeltVisuals> = [];
   var cableChainVisuals:Array<CableChainVisuals> = [];
   /** The project's wheeled assembly's drive, when it has one. */
@@ -273,6 +276,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     var candidateBuild:Null<SessionBuild> = null;
     var candidateMobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
     var candidateSignals:Null<CellSignals> = null;
+    var candidateToolRuntimes:Null<AssemblyToolRuntimes> = null;
     var candidateAssembly:Null<AssemblyRobot> = null;
     var assemblyIndex = -1;
     var candidateByController = new Map<String, AssemblyRobot>();
@@ -290,6 +294,10 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         break;
       }
       var assembly = session == null ? null : session.projectAssemblyDefinition;
+      var missions = session == null ? null : session.missions;
+      if (assembly != null && session != null && missions != null
+        && [for (program in missions) if (program.toolChanger != null) program].length > 0)
+        candidateToolRuntimes = new AssemblyToolRuntimes(assembly, session.projectAssemblyState, missions);
       var buildContext = session == null ? null : new ProjectSessionBuildContext(session);
       var restContactGroup = std.Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0
@@ -356,6 +364,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         virtualNutrunner,
         welderSupplyFactory);
       candidateBuild = build;
+      if (candidateToolRuntimes != null) build.add(TOOL_RUNTIMES_ID, candidateToolRuntimes, SessionOrder.TOOL_RUNTIMES);
       if (candidateSignals != null) build.add(SIGNALS_ID, candidateSignals, SessionOrder.SIGNALS);
       var plant = candidate;
       var plantPoses = () -> {
@@ -408,7 +417,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           var built = AssemblyRobotBuilder.add(candidate,
             scene,
             session,
-            assembly,
+            candidateToolRuntimes == null ? assembly : candidateToolRuntimes.partition.armDefinition,
             backend == MUJOCO,
             appliedRevision + 1,
             robotIndex,
@@ -416,7 +425,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             virtualWelder,
             control,
             restContactGroup,
-            virtualNutrunner);
+            virtualNutrunner,
+            null,
+            candidateToolRuntimes == null ? null : candidateToolRuntimes.partition.armState);
           candidateRobots.push(built.robot);
           var holding = ServoGravityFeedforward.of(candidate, robotIndex, built.runtime, built.model, built.blueprint);
           if (holding != null) build.add("gravity", holding, SessionOrder.GRAVITY);
@@ -450,6 +461,45 @@ class ApplicationSimulation implements Observable implements SessionMembers {
                 ownedChains));
             }
           }
+        }
+        if (candidateToolRuntimes != null) {
+          var toolRobots = new Map<String, {robot:AssemblyRobot, index:Int}>();
+          for (entry in candidateToolRuntimes.tools) {
+            var owner = entry.program.controllerId == null ? null : [
+              for (controller in session.controllers) if (controller.id == entry.program.controllerId) controller
+            ][0];
+            var robotIndex = candidateRobots.length;
+            var built = AssemblyRobotBuilder.add(candidate,
+              scene,
+              session,
+              entry.source.definition,
+              backend == MUJOCO,
+              appliedRevision + 1,
+              robotIndex,
+              null,
+              virtualWelder,
+              owner,
+              restContactGroup,
+              virtualNutrunner,
+              entry.source);
+            if (world.robot(built.robot.id()) != null
+              && simulatedIds.indexOf(built.robot.id()) < 0)
+              throw 'Robot "${built.robot.id()}" is remote and read-only';
+            entry.robot = built;
+            entry.robotIndex = robotIndex;
+            toolRobots.set(entry.tool.channel, {robot: built, index: robotIndex});
+            build.addAssemblyRobot(built);
+            candidateRobots.push(built.robot);
+            candidateLinks.push([for (link in built.model.links) link.id]);
+            candidateRobotModels.push(built.model);
+            build.robotIds.push(built.robot.id());
+            build.robotModels.push(built.model);
+            candidateRuntimes.push(built.runtime);
+            candidateBlueprints.push(built.blueprint);
+            for (part in built.parts) candidateAssemblyParts.push(prepareAssemblyVisual(part));
+            for (warning in built.warnings) candidateWarnings.push(warning);
+          }
+          build.put(SimulatedToolsSessionProvider.TOOL_ROBOTS, toolRobots);
         }
       }
       var environmentRecords = scene.records();
@@ -551,6 +601,24 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           candidateObjects.push({id: pending.object.id, object: stock.sheet.root});
         }
         build.put(SheetStockSessionProvider.STOCKS, candidateSheets);
+      }
+      if (candidateToolRuntimes != null && assembly != null && session != null) {
+        final previewSession = session;
+        var supports = new Map<String, SimObject>();
+        for (entry in candidateObjects) supports.set(entry.id, entry.object);
+        var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(assembly);
+        var physical = previewSession.projectPhysical;
+        if (physical == null) throw "Tool runtimes require CAD physical properties";
+        candidateToolRuntimes.attachInitial(candidate,
+          assembly,
+          physical.metresPerUnit,
+          build.assemblyRobots(),
+          supports,
+          occurrence -> {
+            for (part in flat.occurrences) if (part.id == occurrence)
+              return previewSession.assemblyPreviewCenter(part.definition);
+            return null;
+          });
       }
       // The robot's tools act on the free objects after each step, as their channels say.
       var candidateTools = new SimulatedTools([for (entry in candidateObjects) {
@@ -667,6 +735,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
       }
       fluidSupplies = candidateSupplies;
+      toolRuntimes = candidateToolRuntimes;
       mobile = candidateMobile;
       refreshMembers();
       assemblyParts = candidateAssemblyParts;
@@ -1449,6 +1518,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     if (cameras != null) cameras.dispose();
     cameras = null;
     fluidSupplies = null;
+    toolRuntimes = null;
     appliedDocumentRevision = -1;
     appliedEnvironmentRevision = -1;
     appliedBackend = -1;

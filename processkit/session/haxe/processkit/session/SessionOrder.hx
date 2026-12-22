@@ -8,31 +8,33 @@ package processkit.session;
 class SessionOrder {
   /** Servo gravity compensation of every simulated robot's drives. */
   public static inline final GRAVITY = 0;
+  /** Independent removable CAD tool runtimes and their initial mounts. */
+  public static inline final TOOL_RUNTIMES = 1;
   /** The cell's wired controller signals. */
-  public static inline final SIGNALS = 1;
+  public static inline final SIGNALS = 2;
   /** The document's robot motion tracks. */
-  public static inline final MOTIONS = 2;
+  public static inline final MOTIONS = 3;
   /** The simulated tools on the robots. */
-  public static inline final TOOLS = 3;
+  public static inline final TOOLS = 4;
   /** Physical sheet-metal stock bodies. */
-  public static inline final SHEETS = 4;
+  public static inline final SHEETS = 5;
   /** A mobile power system's battery. */
-  public static inline final POWER = 5;
-  public static inline final CNC = 6;
-  public static inline final GUARD = 7;
-  public static inline final HOBBING = 8;
-  public static inline final PRINT = 9;
+  public static inline final POWER = 6;
+  public static inline final CNC = 7;
+  public static inline final GUARD = 8;
+  public static inline final HOBBING = 9;
+  public static inline final PRINT = 10;
   /** A machine's axis program. */
-  public static inline final MACHINE_PROGRAM = 10;
-  public static inline final DIGITAL_PROGRAM = 11;
-  public static inline final PRESS = 12;
+  public static inline final MACHINE_PROGRAM = 11;
+  public static inline final DIGITAL_PROGRAM = 12;
+  public static inline final PRESS = 13;
   /** One program per robot controller. */
-  public static inline final MISSIONS = 13;
+  public static inline final MISSIONS = 14;
   /** The weld metal a welding program lays. */
-  public static inline final BEADS = 14;
+  public static inline final BEADS = 15;
   /** Rendered laser profilers that observe the plant after beads publish geometry. */
-  public static inline final LASERS = 15;
-  public static inline final WORKFORCE = 16;
+  public static inline final LASERS = 16;
+  public static inline final WORKFORCE = 17;
 
   /**
    * Retired on replace before the old robots leave the world: a mission finishes its planning while the

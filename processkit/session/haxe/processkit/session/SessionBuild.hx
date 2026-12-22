@@ -59,6 +59,7 @@ class SessionBuild {
   public final warnings:Array<String> = [];
   final robotsByController = new Map<String, AssemblyRobot>();
   final indexByController = new Map<String, Int>();
+  final allAssemblyRobots:Array<AssemblyRobot> = [];
   final entries:Array<SessionEntry> = [];
   final claims:Array<{owner:String, kind:SessionClaimKind}> = [];
   final channelsByRobot = new Map<String, Array<ProcessChannelDeclaration>>();
@@ -133,6 +134,7 @@ class SessionBuild {
 
   /** The builder records a built controller's robot. */
   public function controllerReady(controller:SessionController, robot:AssemblyRobot):Void {
+    addAssemblyRobot(robot);
     var id = controller.id();
     if (id != null) {
       robotsByController.set(id, robot);
@@ -143,6 +145,14 @@ class SessionBuild {
       assemblyIndex = controller.robotIndex;
     }
   }
+
+  /** Records an assembly robot (controller-owned or independent mounted tool runtime). */
+  public function addAssemblyRobot(robot:AssemblyRobot):Void {
+    if (allAssemblyRobots.indexOf(robot) < 0) allAssemblyRobots.push(robot);
+  }
+
+  /** Every built assembly robot in simulation order, including independent mounted tool runtimes. */
+  public function assemblyRobots():Array<AssemblyRobot> return allAssemblyRobots.copy();
 
   /** The robot of controller `id`, or null. */
   public function robotOf(id:String):Null<AssemblyRobot> return robotsByController.get(id);

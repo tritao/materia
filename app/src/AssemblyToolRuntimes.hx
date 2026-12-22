@@ -1,0 +1,175 @@
+package app;
+
+import NativeKitSim;
+import cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree;
+import cadbridge.AssemblyToolPartition;
+import cadbridge.AssemblyToolPartition.AssemblyToolPartitionResult;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactPlace;
+import materia.project.SceneArtifact.SceneArtifactToolChangerTool;
+import nativekit.sim.SimObject;
+import processkit.session.AssemblyRobot;
+import processkit.session.AssemblyRobot.AssemblyPart;
+import processkit.session.SessionMember;
+import robotkit.simulation.Simulation;
+
+typedef AssemblyToolRuntime = {
+  var program:SceneArtifactMission;
+  var tool:SceneArtifactToolChangerTool;
+  var source:AssemblySimulationSubtree;
+  var robot:Null<AssemblyRobot>;
+  var robotIndex:Int;
+  var mount:Null<nksim_joint>;
+}
+
+/** Physical ownership and initial placement; mission selection is a separate measured operation. */
+class AssemblyToolRuntimes implements SessionMember {
+  public final partition:AssemblyToolPartitionResult;
+  public final tools:Array<AssemblyToolRuntime> = [];
+  var restoreMounts:Null<Void->Void>;
+  var releaseMounts:Null<Void->Void>;
+
+  public function new(definition:AssemblyDefinition,
+      state:Null<AssemblyStateRecord>,
+      programs:Array<SceneArtifactMission>) {
+    var roots:Array<String> = [];
+    for (program in programs) {
+      var changer = program.toolChanger;
+      if (changer != null) for (tool in changer.tools) roots.push(tool.occurrence);
+    }
+    partition = AssemblyToolPartition.split(definition, roots, state);
+    var index = 0;
+    for (program in programs) {
+      var changer = program.toolChanger;
+      if (changer != null) for (tool in changer.tools) tools.push({
+        program: program,
+        tool: tool,
+        source: partition.tools[index++],
+        robot: null,
+        robotIndex: -1,
+        mount: null
+      });
+    }
+  }
+
+  public function forChannel(channel:String):Null<AssemblyToolRuntime> {
+    for (entry in tools) if (entry.tool.channel == channel) return entry;
+    return null;
+  }
+
+  /** Align connectors once, then let the native fixed joint carry the articulated tool. */
+  public function attachInitial(simulation:Simulation,
+      definition:AssemblyDefinition,
+      metres:Float,
+      robots:Array<AssemblyRobot>,
+      objects:Map<String, SimObject>,
+      center:String->Null<Array<Float>>):Void {
+    var centers = new Map<String, Array<Float>>();
+    for (part in AssemblyDefinitionFlattener.flatten(definition).occurrences) {
+      var value = center(part.id);
+      if (value != null) centers.set(part.id, value.copy());
+    }
+    restoreMounts = () -> createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
+    createInitial(simulation, definition, metres, robots, objects, id -> centers.get(id));
+    releaseMounts = () -> {
+      for (entry in tools) {
+        var mount = entry.mount;
+        if (mount != null) {
+          simulation.destroyRobotJoint(mount);
+          entry.mount = null;
+        }
+      }
+    };
+  }
+
+  public function feed():Void {}
+
+  public function present():Void {}
+
+  public function beforeReset():Void {
+    var release = releaseMounts;
+    if (release != null) release();
+  }
+
+  public function reset():Void {
+    var restore = restoreMounts;
+    if (restore != null) restore();
+  }
+
+  public function dispose(?releases:Array<Void->Void>):Void {}
+
+  function createInitial(simulation:Simulation,
+      definition:AssemblyDefinition,
+      metres:Float,
+      robots:Array<AssemblyRobot>,
+      objects:Map<String, SimObject>,
+      center:String->Null<Array<Float>>):Void {
+    function local(at:SceneArtifactPlace):AssemblyFrame {
+      var frame = AssemblyRobot.connectorFrame(definition, at);
+      return {
+        x: frame.x * metres,
+        y: frame.y * metres,
+        z: frame.z * metres,
+        qx: frame.qx,
+        qy: frame.qy,
+        qz: frame.qz,
+        qw: frame.qw
+      };
+    }
+    for (entry in tools) {
+      var robot = entry.robot, changer = entry.program.toolChanger;
+      if (robot == null || changer == null
+        || entry.robotIndex < 0) throw "Tool runtime must be built before attachment";
+      var at = entry.tool.id == changer.initialToolId ? changer.master : entry.tool.dock;
+      var carrier:Null<AssemblyPart> = null;
+      for (owner in robots) for (part in owner.parts) if (part.id == "project:" + at.occurrence) {
+        if (carrier != null) throw 'Tool support "${at.occurrence}" has multiple physical owners';
+        carrier = part;
+      }
+      var body = objects.get("project:" + at.occurrence);
+      var world:AssemblyFrame;
+      if (carrier != null) {
+        var pose = AssemblyRobot.partPose(simulation, carrier);
+        world = {
+          x: pose.position[0],
+          y: pose.position[1],
+          z: pose.position[2],
+          qx: pose.rotation[0],
+          qy: pose.rotation[1],
+          qz: pose.rotation[2],
+          qw: pose.rotation[3]
+        };
+      } else if (body != null) {
+        var pose = simulation.objectPose(body), offset = center(at.occurrence);
+        if (offset == null) throw 'Tool dock "${at.occurrence}" has no CAD preview centre';
+        world = AssemblyFrames.compose({
+          x: pose.x,
+          y: pose.y,
+          z: pose.z,
+          qx: pose.qx,
+          qy: pose.qy,
+          qz: pose.qz,
+          qw: pose.qw
+        }, AssemblyFrames.translation(-offset[0] * metres, -offset[1] * metres, -offset[2] * metres));
+      } else throw 'Tool support "${at.occurrence}" has no physical body';
+      var root = robot.part("project:" + entry.tool.occurrence);
+      var mount = AssemblyFrames.compose(root.offset,
+        local({occurrence: entry.tool.occurrence, connector: entry.tool.connector}));
+      var base = AssemblyFrames.compose(AssemblyFrames.compose(world, local(at)), AssemblyFrames.inverse(mount));
+      simulation.teleportRobot(entry.robotIndex, [base.x, base.y, base.z], [base.qx, base.qy, base.qz, base.qw]);
+      var rootIndex = [for (link in robot.model.links) link.id].indexOf(robot.rootLink);
+      if (carrier != null)
+        entry.mount = simulation.createRobotFixedFollower(carrier.robotIndex,
+          carrier.linkIndex,
+          entry.robotIndex,
+          rootIndex);
+      else if (body != null)
+        entry.mount = simulation.createRobotBodyFixedFollower(body, entry.robotIndex, rootIndex);
+    }
+  }
+}

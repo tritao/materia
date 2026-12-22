@@ -120,13 +120,19 @@ class AssemblyRobotBuilder {
       virtualWelder:Bool = false,
       ?control:SceneArtifactCellController,
       ?restContactGroup:Int64,
-      virtualNutrunner:Bool = false):AssemblyRobot {
+      virtualNutrunner:Bool = false,
+      ?floating:cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
+      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):AssemblyRobot {
+    var ownerProgram = programOf(session, control);
+    var program = floating == null ? ownerProgram : null;
+    var localToolsOnly = control != null || floating != null
+      || (ownerProgram != null && ownerProgram.toolChanger != null);
     var warnings:Array<String> = [];
     var parts:Array<AssemblyPart> = [];
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
-    var unowned = unownedOccurrences(session, assembly, free);
+    var unowned = floating == null ? unownedOccurrences(session, assembly, free) : free;
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
     var physicalParts = new Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart>();
@@ -154,20 +160,23 @@ class AssemblyRobotBuilder {
         || chosenMass < 0) throw 'Assembly occurrence "${occurrence.id}" has an invalid mass';
       masses.set(occurrence.id, chosenMass);
     }
-    var ownedJoints = control == null ? null : control.joints;
+    var ownedJoints = control == null || floating != null ? null : control.joints;
     if (ownedJoints != null) {
       var movable = [for (joint in AssemblyDefinitionFlattener.flatten(assembly).joints) if ('${joint.role}'
         == "tree" && '${joint.type}' != "fixed") joint.id];
+      if (ownerProgram != null && ownerProgram.toolChanger != null)
+        ownedJoints = [for (joint in ownedJoints) if (movable.indexOf(joint) >= 0) joint];
       if (movable.length == ownedJoints.length) ownedJoints = null;
     }
     var converted = AssemblySimulationBridge.toRobotModel(assembly,
       physical,
-      session.projectAssemblyState,
+      floating != null ? floating.state : savedState != null ? savedState : session.projectAssemblyState,
       [for (id in free.keys()) id],
       id -> masses.get(id),
-      control == null ? session.mobileBase : null,
+      control == null && floating == null ? session.mobileBase : null,
       ownedJoints,
-      control == null || ownedJoints == null ? null : control.sensors);
+      control == null || ownedJoints == null ? null : control.sensors,
+      floating != null);
     // Link collision geometry is installed with generated-part hulls in the
     // collision phase; the runtime's generic 10 cm robot box is not a part shape.
     converted.model.collisionApproximation = CollisionApproximation.None;
@@ -258,7 +267,7 @@ class AssemblyRobotBuilder {
     // Each tool reports on its sensor (a suction tool's vacuum, a torch's weld circuit), mounted at the tool's
     // contact on the link that carries it.
     for (tool in session.robotTools) {
-      if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
       var sensorId = tool.sensor;
       if (sensorId == null) continue;
       var carrier = converted.partLinks.get(tool.contact.occurrence);
@@ -279,7 +288,7 @@ class AssemblyRobotBuilder {
     }
     // A print job's heaters report on sensors of their own, mounted on the parts that carry the thermistors. In a cell
     // of several controllers, the job runs on the one whose robot drives the extruder.
-    var printJob = session.printJob;
+    var printJob = floating == null ? session.printJob : null;
     if (printJob != null && control != null
       && [for (joint in converted.model.joints) if (joint.id == printJob.extruder) joint].length == 0) printJob = null;
     if (printJob != null) for (heater in printJob.heaters) {
@@ -318,14 +327,14 @@ class AssemblyRobotBuilder {
     }
     // Each tool's contact is a frame of the robot, where its arm's programs put the tool.
     var toolFrames = new Map<String, robotkit.model.Frame>();
-    for (tool in session.robotTools) if (control == null
+    for (tool in session.robotTools) if (!localToolsOnly
       || converted.partLinks.get(tool.contact.occurrence) != null) toolFrames.set(tool.contact.occurrence,
       mountFrame(tool.contact.occurrence + " contact", tool.contact));
     // Each scanner, camera and laser senses from its mount connector. A depth camera is two co-registered imagers, its
     // colour and depth streams, each a camera sensor of the robot. Rendered laser profiles are hosted by SensorKit.
     var sensorFrames = new Map<String, robotkit.model.Frame>();
     for (declared in session.robotSensors) {
-      if (control != null && converted.partLinks.get(declared.mount.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(declared.mount.occurrence) == null) continue;
       var lidar = declared.lidar, camera = declared.camera;
       var frame = mountFrame(declared.id + " mount", declared.mount);
       sensorFrames.set(declared.id, frame);
@@ -361,13 +370,12 @@ class AssemblyRobotBuilder {
         sensor.frame = frame;
       }
     }
-    if (control != null) for (wire in session.signals) if (wire.to.controller
+    if (control != null && floating == null) for (wire in session.signals) if (wire.to.controller
       == control.id) converted.model.addSensor(new robotkit.model.Sensor(wire.name,
       wire.analog ? "analog_input" : "digital_input",
       0.0,
       wire.name));
     var missionFrames = new Map<String, robotkit.model.Frame>();
-    var program = programOf(session, control);
     if (program != null) {
       function missionFrame(at:SceneArtifactPlace):Void {
         var name = AssemblyRobot.missionFrameName(at);
@@ -386,7 +394,7 @@ class AssemblyRobotBuilder {
             && toolFrames.exists(tool.contact.occurrence)) missionFrame(tool.contact);
       }
     }
-    var machine = session.machineMotion;
+    var machine = floating == null ? session.machineMotion : null;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
     var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
     if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(converted.model);
@@ -465,7 +473,7 @@ class AssemblyRobotBuilder {
     // keeps holding through a commanded stop, as when its base arrives somewhere carrying a part; a torch's arc and wire
     // go off on any stop. A declaration made above that disagrees with the tool is refused.
     for (tool in session.robotTools) {
-      if (control != null && converted.partLinks.get(tool.contact.occurrence) == null) continue;
+      if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
       var driver = tool.screwdriver;
       if (driver != null) {
         for (name in [driver.feedJoint, driver.spindleJoint]) {
@@ -493,14 +501,16 @@ class AssemblyRobotBuilder {
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
       robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
-    if (control != null) for (name in control.channels) {
+    if (control != null && floating == null) for (name in control.channels) {
       var found = false;
       for (entry in blueprint.channels) if (entry.id == name) found = true;
       if (!found) blueprint.addChannel(new ProcessChannelDeclaration(name,
         control.analogChannels.indexOf(name) >= 0 ? ProcessEventValue.Analog(0) : ProcessEventValue.Digital(false)));
     }
-    if (virtualWelder) {
-      var torches = [for (tool in session.robotTools) if (tool.torch != null) tool];
+    if (virtualWelder && (!localToolsOnly || [for (tool in session.robotTools) if (tool.torch != null
+      && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
+      var torches = [for (tool in session.robotTools) if (tool.torch != null
+        && (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (torches.length != 1 || device == null) throw "A virtual welding device needs exactly one torch";
       var torch = torches[0];
       var welding = torch.torch;
@@ -510,9 +520,11 @@ class AssemblyRobotBuilder {
         {arc: torch.channel, wireSpeed: welding.wireSpeedChannel, voltage: welding.voltageChannel},
         welding.efficiency);
     }
-    if (virtualNutrunner) {
+    if (virtualNutrunner && (!localToolsOnly || [for (tool in session.robotTools) if (tool.screwdriver != null
+      && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
       if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
-      var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null) tool];
+      var drivers = [for (tool in session.robotTools) if (tool.screwdriver != null
+        && (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
       if (drivers.length != 1 || device == null) throw "A virtual nutrunner needs exactly one screwdriver";
       var tool = drivers[0], driver = tool.screwdriver;
       if (driver == null) throw "Virtual nutrunner capability is missing";
@@ -530,9 +542,31 @@ class AssemblyRobotBuilder {
         processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
     }
     // A mobile robot stands at its origin on the floor; its root link is framed there.
-    var origin = session.mobileBase == null ? null : session.mobileBase.origin;
-    var position = origin == null ? [0.0, 0.0, 0.0] : [origin.x, origin.y, 0.0];
-    var rotation = origin == null ? [0.0, 0.0, 0.0, 1.0] : [
+    var origin = session.mobileBase == null || floating != null ? null : session.mobileBase.origin;
+    var position = floating != null ? [
+      floating.rootPose.x * physical.metresPerUnit,
+      floating.rootPose.y * physical.metresPerUnit,
+      floating.rootPose.z * physical.metresPerUnit
+    ] : origin == null ? [
+      0.0,
+      0.0,
+      0.0
+    ] : [
+      origin.x,
+      origin.y,
+      0.0
+    ];
+    var rotation = floating != null ? [
+      floating.rootPose.qx,
+      floating.rootPose.qy,
+      floating.rootPose.qz,
+      floating.rootPose.qw
+    ] : origin == null ? [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ] : [
       0.0,
       0.0,
       Math.sin(origin.yaw / 2),
@@ -553,10 +587,21 @@ class AssemblyRobotBuilder {
       true,
       simulationExcludes(converted.model, simulationShapes),
       restContactGroup);
-    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = session.cncJob != null
-      ? session.cncJob.powerUpOffsets : program == null ? null : program.powerUpOffsets;
-    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = session.cncJob
-      != null ? session.cncJob.powerUpSideOffsets : program == null ? null : program.powerUpSideOffsets;
+    var offsetJob = session.cncJob;
+    if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
+      offsetJob = null;
+    var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = offsetJob != null
+      ? offsetJob.powerUpOffsets : ownerProgram == null ? null : ownerProgram.powerUpOffsets;
+    var sideOffsets:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>> = offsetJob
+      != null ? offsetJob.powerUpSideOffsets : ownerProgram == null ? null : ownerProgram.powerUpSideOffsets;
+    if (ownerProgram != null && ownerProgram.toolChanger != null) {
+      var joints = [for (joint in converted.model.joints) joint.id];
+      if (authored != null) authored = [for (entry in authored) if (joints.indexOf(entry.joint) >= 0) entry];
+      if (sideOffsets != null) sideOffsets = [
+        for (entry in sideOffsets) if ([for (contact in blueprint.switches) if (contact.id == entry.homeSwitch)
+          contact].length == 1) entry
+      ];
+    }
     if ((authored != null && authored.length > 0) || (sideOffsets != null && sideOffsets.length > 0)) {
       var named = new Map<String, Float>();
       if (authored != null) for (entry in authored) {

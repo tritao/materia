@@ -2901,8 +2901,11 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     if (endpoint_output.kind == RK_COMMAND_JOINT_TARGETS)
         for (uint32_t index = 0; index < endpoint_output.target_count; ++index) {
             auto &target = endpoint_output.targets[index];
-            if (target.mode == RK_TARGET_POSITION || target.mode == RK_TARGET_SERVO)
+            if (target.mode == RK_TARGET_POSITION || target.mode == RK_TARGET_SERVO) {
                 target.target -= coordinate_offsets_[target.joint];
+                if (index < RK_MAX_SERVO_JOINTS && endpoint_output.reference_duration > 0.0)
+                    endpoint_output.reference_end_position[index] -= coordinate_offsets_[target.joint];
+            }
         }
     const auto result = device_executes ? RK_OK : endpoint_->apply(endpoint_output);
     if (result != RK_OK) {

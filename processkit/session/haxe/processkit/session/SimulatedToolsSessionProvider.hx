@@ -12,6 +12,9 @@ class SimulatedToolsSessionProvider implements SessionProvider {
   /** Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies. */
   public static final SUCTION_PAYLOADS =
     new SessionKey<Map<String, robotkit.simulation.SimulatedSuctionPayload>>("tools.suctionPayloads");
+  /** Independent mounted CAD tool runtimes by tool channel, overriding controller lookup. */
+  public static final TOOL_ROBOTS =
+    new SessionKey<Map<String, {robot:AssemblyRobot, index:Int}>>("tools.toolRobots");
 
   public function new() {}
 
@@ -47,10 +50,15 @@ class SimulatedToolsSessionProvider implements SessionProvider {
     var context = build.context, assembly = build.assembly, supplyFactory = build.welderSupplyFactory;
     var driverByChannel = new Map<String, processkit.simulation.SimulatedScrewdriver>();
     var welderByChannel = new Map<String, processkit.simulation.SimulatedWelder>();
+    var toolRobots = build.get(TOOL_ROBOTS);
     if (context != null && assembly != null) for (tool in context.robotTools()) {
       var toolRobot = assembly;
       var toolIndex = build.assemblyIndex;
-      if (context.controllers().length > 0) for (control in context.controllers()) {
+      var independent = toolRobots == null ? null : toolRobots.get(tool.channel);
+      if (independent != null) {
+        toolRobot = independent.robot;
+        toolIndex = independent.index;
+      } else if (context.controllers().length > 0) for (control in context.controllers()) {
         var bound = build.robotOf(control.id);
         if (bound != null && bound.toolFrames.exists(tool.contact.occurrence)) {
           toolRobot = bound;

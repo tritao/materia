@@ -119,7 +119,7 @@ class MissionSessionProvider implements SessionProvider {
       if (screwFeeders != null) {
         if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
         var feederParts = new SimulationAssemblyParts(build.simulation,
-          [programRobot],
+          build.assemblyRobots(),
           tools.objectsByScene(),
           context);
         for (definition in screwFeeders) {
@@ -133,7 +133,8 @@ class MissionSessionProvider implements SessionProvider {
       var blowFeeds = work.blowFeeds;
       if (blowFeeds != null) {
         if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-        var parts = new SimulationAssemblyParts(build.simulation, [programRobot], tools.objectsByScene(), context);
+        var parts = new SimulationAssemblyParts(build.simulation, build.assemblyRobots(), tools.objectsByScene(),
+          context);
         for (definition in blowFeeds) {
           var delivery = new SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
           tools.blowFeeds.push(delivery);
@@ -178,7 +179,7 @@ class MissionSessionProvider implements SessionProvider {
         build.floorObstacles,
         tools.objectsByScene(),
         context,
-        build.controllerRobots(),
+        build.assemblyRobots(),
         services,
         build.signals == null || work.controllerId == null ? null : build.signals.inputFor(work.controllerId),
         build.signals == null || work.controllerId == null ? null : build.signals.outputFor(work.controllerId),

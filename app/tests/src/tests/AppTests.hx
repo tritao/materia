@@ -73,6 +73,7 @@ class AppTests {
       {name: "HobbingSpindleSamplingTests", run: HobbingSpindleSamplingTests.run},
       {name: "WorkerObjectTests", run: () -> checkExit("WorkerObjectTests", WorkerObjectTests.main)},
       {name: "SceneCollisionTests", run: () -> checkExit("SceneCollisionTests", SceneCollisionTests.main)},
+      {name: "ToolRuntimeTests", run: () -> checkExit("ToolRuntimeTests", ToolRuntimeTests.main)},
       {name: "ScriptedSetupTests", run: ScriptedSetupTests.run},
       {name: "HumanSimulationTests", run: () -> checkExit("HumanSimulationTests", HumanSimulationTests.main)},
       {name: "WorkerDemoTests", run: () -> checkExit("WorkerDemoTests", WorkerDemoTests.main)},
