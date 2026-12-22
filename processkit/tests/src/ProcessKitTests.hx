@@ -102,7 +102,29 @@ class ProcessKitTests {
         run: WireFoamThermalTests.run
       },
       {name: "WireHeatTests", run: WireHeatTests.run},
-      {name: "WireHeatingDeviceTests", run: WireHeatingDeviceTests.run}]);
+      {name: "WireHeatingDeviceTests", run: WireHeatingDeviceTests.run},
+      {
+        name: "FasteningEvidenceTests",
+        run: FasteningEvidenceTests.run
+      },
+      {
+        name: "ScrewStartBindingTests",
+        run: ScrewStartBindingTests.run
+      },
+      {
+        name: "ClockedTighteningTests",
+        run: ClockedTighteningTests.run
+      },
+      {
+        name: "PlanningScrewTests",
+        run: PlanningScrewTests.run
+      },
+      {name: "JointMotionTests", run: JointMotionTests.run},
+      {
+        name: "KinematicMotionTests",
+        run: KinematicMotionTests.run
+      },
+      {name: "ScrewStopTests", run: ScrewStopTests.run}]);
     if (everything) println('ProcessKit tests passed ($assertions assertions)');
   }
 

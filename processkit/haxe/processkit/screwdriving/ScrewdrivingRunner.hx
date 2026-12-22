@@ -52,7 +52,13 @@ class ScrewdrivingRunner {
   public final motion:ScrewdrivingMotion;
   public final outputs:ScrewdriverOutputs;
   final present:Void->Bool;
+  final stopAcknowledged:Null<Void->Bool>;
   final entrySearchFactory:Null<ScrewPlan->Null<ScrewEntrySearch>>;
+  /**
+   * Non-null only for a kinematic process owner: qualify the named entry,
+   * then use its geometric socket pose without a physical preload stroke.
+   */
+  final processEntry:Null<ScrewPlan->Void>;
   var entrySearch:Null<ScrewEntrySearch>;
   var phase:ScrewPhase = Idle;
   var plan:Null<ScrewPlan> = null;
@@ -76,13 +82,19 @@ class ScrewdrivingRunner {
   public function new(motion:ScrewdrivingMotion,
       outputs:ScrewdriverOutputs,
       present:Void->Bool,
-      ?entrySearchFactory:ScrewPlan->Null<ScrewEntrySearch>) {
+      ?entrySearchFactory:ScrewPlan->Null<ScrewEntrySearch>,
+      ?stopAcknowledged:Void->Bool,
+      ?processEntry:ScrewPlan->Void) {
     if (motion == null
       || outputs == null || present == null) throw "Screw runner needs arm motion, tool outputs and presenter presence";
+    if (processEntry != null && entrySearchFactory != null)
+      throw "Kinematic process entry cannot claim a measured force search";
+    this.processEntry = processEntry;
     this.motion = motion;
     this.outputs = outputs;
     this.present = present;
     this.entrySearchFactory = entrySearchFactory;
+    this.stopAcknowledged = stopAcknowledged;
   }
   public function running():Bool return phase != Idle && phase != Done && phase != Failed && phase != Recovered;
   /** True after the work approach, while the force-search handoff can be prepared. */
@@ -94,7 +106,7 @@ class ScrewdrivingRunner {
   public function recoveryCompleted():Bool return phase == Recovered;
   public function failure():Null<String> return failureMessage;
   /** Only an interrupted drive retains enough process state to resume in place. */
-  public function canResume():Bool return interruptedDriving
+  public function canResume():Bool return processEntry == null && interruptedDriving
     && phase == Failed && plan != null && tighteningResult == null;
   public function resume():Void {
     if (!canResume()) throw "Screw resume needs an interrupted, unfinished drive";
@@ -111,6 +123,8 @@ class ScrewdrivingRunner {
   }
   public function run(requested:ScrewPlan):Void {
     if (running() || requested == null) throw "Screw runner needs an idle runner and qualified plan";
+    if (processEntry != null && (requested.toolFed || requested.finalContact != null))
+      throw "Kinematic process entry needs a fresh presented screw";
     interruptedDriving = false;
     var entrySearch = entrySearchFactory == null ? null : entrySearchFactory(requested);
     plan = requested;
@@ -248,8 +262,10 @@ class ScrewdrivingRunner {
               phase = EntrySearch;
               entrySearchStartPending = true;
             } else {
+              var qualifyEntry = processEntry;
+              if (qualifyEntry != null) qualifyEntry(selected);
               phase = Engage;
-              motion.move(ScrewPlan.along(selected.entry, selected.strokeMm / 1000), true);
+              motion.move(ScrewPlan.along(selected.entry, qualifyEntry == null ? selected.strokeMm / 1000 : 0), true);
             }
           }
         case EntrySearch:
@@ -299,7 +315,7 @@ class ScrewdrivingRunner {
           }
         case Engage:
           if (motion.completed()) {
-            followDepth = selected.strokeMm / 1000;
+            followDepth = processEntry == null ? selected.strokeMm / 1000 : 0;
             outputs.start(true);
             phase = Driving;
             elapsed = 0;
@@ -325,13 +341,13 @@ class ScrewdrivingRunner {
             var correction = (selected.strokeMm - reading.strokeMm) / 1000;
             var band = Math.min(0.0005,
               (selected.program.settings.maximumStroke - selected.program.settings.minimumStroke) / 4000);
-            if (motion.completed() && correction > band) {
+            if (processEntry == null && motion.completed() && correction > band) {
               followDepth += correction;
               motion.move(ScrewPlan.along(driveEntry(selected), followDepth), true);
             }
           }
         case Stopping:
-          if (Math.abs(reading.speed) <= STOP_SPEED && motion.completed()) {
+          if (driveAtRest(reading) && motion.completed()) {
             var result = tighteningResult;
             if (result == null) throw "Stopped screwdriver has no result";
             if (result.outcome != ScrewdriverContract.OK) {
@@ -341,7 +357,7 @@ class ScrewdrivingRunner {
             outputs.vacuum(false);
             phase = Releasing;
             elapsed = 0;
-          } else if (elapsed > 2) throw 'Fastening "${selected.fastening}" spindle did not stop';
+          } else if (elapsed > 2) throw 'Fastening "${selected.fastening}" spindle stop was not confirmed';
         case Releasing:
           if (!reading.vacuum) {
             phase = Retracting;
@@ -350,14 +366,14 @@ class ScrewdrivingRunner {
         case Retracting:
           if (motion.completed()) phase = Done;
         case ProcessStop:
-          if (motion.stopped()) {
+          if (motion.stopped() && (stopAcknowledged == null || driveAtRest(reading))) {
             var result = tighteningResult;
             if (result == null) throw "Stopped arm lost its process failure result";
             phase = Failed;
             failureMessage = 'Fastening "${selected.fastening}": ${resultMessage(result.outcome)}';
-          } else if (elapsed > 2) throw "Arm did not stop after screw transport loss";
+          } else if (elapsed > 2) throw "Arm/drive stop was not confirmed after screw transport loss";
         case RecoveryStop:
-          if (Math.abs(reading.speed) <= STOP_SPEED) {
+          if (driveAtRest(reading)) {
             var result = tighteningResult;
             if (result == null) throw "Recovery lost its tightening result";
             recoveryHeld = reading.vacuum;
@@ -401,7 +417,7 @@ class ScrewdrivingRunner {
               phase = Reversing;
               elapsed = 0;
             }
-          } else if (elapsed > 2) throw "Recovery spindle did not stop";
+          } else if (elapsed > 2) throw "Recovery spindle stop was not confirmed";
         case Reversing:
           if (!reading.vacuum) throw "Failed screw lost vacuum while reversing";
           if (!Math.isFinite(reading.angle)
@@ -427,10 +443,10 @@ class ScrewdrivingRunner {
           }
         case ReverseStop:
           if (!reading.vacuum) throw "Failed screw lost vacuum before withdrawal";
-          if (Math.abs(reading.speed) <= STOP_SPEED && motion.completed()) {
+          if (driveAtRest(reading) && motion.completed()) {
             phase = RecoveryRetract;
             motion.move(ScrewPlan.along(driveEntry(selected), -selected.approach), true);
-          } else if (elapsed > 2) throw "Reversed spindle did not stop";
+          } else if (elapsed > 2) throw "Reversed spindle stop was not confirmed";
         case RecoveryRetract:
           if (recoveryHeld && !reading.vacuum) throw "Failed screw lost vacuum during withdrawal";
           if (motion.completed()) {
@@ -462,6 +478,15 @@ class ScrewdrivingRunner {
         case _:
       }
     } catch (error:Dynamic) fail('$error');
+  }
+  /**
+   * An optional owner acknowledgement supplements measured speed; this
+   * observer owns no actuator and never treats a zero command as its receipt.
+   */
+  function driveAtRest(reading:ScrewdriverReading):Bool {
+    var acknowledged = stopAcknowledged;
+    return Math.isFinite(reading.speed) && Math.abs(reading.speed) <= STOP_SPEED
+      && (acknowledged == null || acknowledged());
   }
   public function abort():Void {
     interruptedDriving = phase == Driving && tighteningResult == null;
