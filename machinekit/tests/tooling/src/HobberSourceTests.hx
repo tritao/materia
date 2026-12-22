@@ -233,6 +233,7 @@ import materia.assembly.AssemblyFrames as F;
     }
   }
   public static function main():Void {
+    if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "HobberSourceTests")) return;
     bodyIntent();
     println("Hobber source cavity intent passed");
     foundationIntent();

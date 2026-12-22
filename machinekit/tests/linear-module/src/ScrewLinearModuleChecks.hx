@@ -87,6 +87,8 @@ class ScrewLinearModuleChecks {
   public static function main():Void run(std.process.Environment.arguments());
 
   public static function run(?requested:Array<String>):Void {
+    if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "ScrewLinearModuleChecks")
+      || !SupplierCadAvailability.hasHg(["HGH15CA"], "ScrewLinearModuleChecks")) return;
     HobberComponents.install();
     var requested = requested == null ? [] : requested, selected = 0;
     for (size in [

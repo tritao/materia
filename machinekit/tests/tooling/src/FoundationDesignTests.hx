@@ -401,7 +401,8 @@ class FoundationDesignTests {
       {id: "mill-base", part: frame.base},
       {id: "mill-column", part: frame.column}
     ];
-    if (!millOnly) {
+    if (!millOnly
+      && SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "FoundationDesignTests (hobber foundations)")) {
       foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }

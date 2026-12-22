@@ -694,13 +694,17 @@ class PartNumberKeyTests {
         .setToken("partId", id)).bom.partNumber;
       if (PartNumberLint.problems(number).length != 0) throw 'Lifting insert identity: $number';
     }
-    var bedSeat = "", columnSeat = "";
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat =
-      row.part.bom.partNumber;
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat =
-      row.part.bom.partNumber;
-    if (bedSeat != "CAST-INSERT-HOBBER-BED-RAILLEFT" || columnSeat != "CAST-INSERT-HOBBER-COLUMN-RAILLEFT"
-      || bedSeat == columnSeat) throw "Foundation scope must distinguish repeated local insert IDs";
+    var hasHobberCad = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+      "PartNumberKeyTests (hobber CAD-derived checks)");
+    if (hasHobberCad) {
+      var bedSeat = "", columnSeat = "";
+      for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat =
+        row.part.bom.partNumber;
+      for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat =
+        row.part.bom.partNumber;
+      if (bedSeat != "CAST-INSERT-HOBBER-BED-RAILLEFT" || columnSeat != "CAST-INSERT-HOBBER-COLUMN-RAILLEFT"
+        || bedSeat == columnSeat) throw "Foundation scope must distinguish repeated local insert IDs";
+    }
     var structural = [
       machinekit.structural.RectTubeMember.recipeType().create().bom.partNumber,
       machinekit.structural.BlockBracket.recipeType().create().bom.partNumber,
@@ -829,15 +833,18 @@ class PartNumberKeyTests {
     if (mandrel != "MANDREL-ASSUMED-D59-E0.05" || rotaryClamp != "CLAMP-ASSUMED-100NM-120x150"
       || PartNumberLint.problems(mandrel).length != 0 || PartNumberLint.problems(rotaryClamp).length != 0)
       throw 'Mandrel or rotary clamp identity: $mandrel, $rotaryClamp';
-    var saddleZ = hobber.HobberZSaddle.saddleType().create().bom.partNumber;
-    var saddleX = hobber.HobberXCarriage.carriageType().create().bom.partNumber;
     var spindlePart = machinekit.hobbing.HobSpindlePart.recipeType().create().bom.partNumber;
     var floatingBearing = machinekit.hobbing.FloatingRadialBearing.recipeType().create().bom.partNumber;
-    if (saddleZ != "HOBBER-GE-Z-SADDLE" || saddleX != "HOBBER-GE-X-CARRIAGE"
-      || spindlePart != "BT30-D80-INCLUDED-ROTOR" || floatingBearing != "FLOAT-BRG-ASSUMED-15x32x9"
-      || PartNumberLint.problems(saddleZ).length != 0 || PartNumberLint.problems(saddleX).length != 0
+    if (spindlePart != "BT30-D80-INCLUDED-ROTOR" || floatingBearing != "FLOAT-BRG-ASSUMED-15x32x9"
       || PartNumberLint.problems(spindlePart).length != 0 || PartNumberLint.problems(floatingBearing).length != 0)
       throw "Hobber design and bearing identities must reflect their specified roles";
+    if (hasHobberCad) {
+      var saddleZ = hobber.HobberZSaddle.saddleType().create().bom.partNumber;
+      var saddleX = hobber.HobberXCarriage.carriageType().create().bom.partNumber;
+      if (saddleZ != "HOBBER-GE-Z-SADDLE" || saddleX != "HOBBER-GE-X-CARRIAGE"
+        || PartNumberLint.problems(saddleZ).length != 0 || PartNumberLint.problems(saddleX).length != 0)
+        throw "Hobber design and bearing identities must reflect their specified roles";
+    }
     var hobberParts = [
       machinekit.hobbing.MandrelSleeve.recipeType().create().bom.partNumber,
       machinekit.hobbing.TableHousing.recipeType().create().bom.partNumber,

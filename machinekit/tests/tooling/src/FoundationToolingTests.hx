@@ -636,25 +636,30 @@ class FoundationToolingTests {
       "chamfered-foundation");
     check(chamferedInput.envelope[0].profile.length == 8, "chamfer represented by actual profile");
 
-    // Existing independent machine family exercises the same adapter unchanged.
-    var hobber = FoundationToolingAdapter.snapshot(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
-      "typed-hobber", 1);
-    check(hobber.inserts.filter(i -> i.id == "tablePlate")[0].role == materia.casting.InsertSpec.InsertRole.TableMount,
-      "hobber table plate role explicit");
-    check(hobber.inserts.filter(i -> i.id == "columnPlate").length == 0,
-      "moving-column hobber has no static bed column plate");
-    for (id in ["railLeft", "railRight"]) {
-      var seats = hobber.inserts.filter(i -> i.id == id);
-      check(seats.length == 1, "hobber bed declares column carriage guide " + id);
-      check(seats[0].role == materia.casting.InsertSpec.InsertRole.GuideSeat, "column carriage guide role explicit");
+    var hasHobberCad = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+      "FoundationToolingTests (hobber foundations)");
+    if (hasHobberCad) {
+      // Existing independent machine family exercises the same adapter unchanged.
+      var hobber = FoundationToolingAdapter.snapshot(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
+        "typed-hobber", 1);
+      check(hobber.inserts.filter(i -> i.id == "tablePlate")[0].role
+        == materia.casting.InsertSpec.InsertRole.TableMount,
+        "hobber table plate role explicit");
+      check(hobber.inserts.filter(i -> i.id == "columnPlate").length == 0,
+        "moving-column hobber has no static bed column plate");
+      for (id in ["railLeft", "railRight"]) {
+        var seats = hobber.inserts.filter(i -> i.id == id);
+        check(seats.length == 1, "hobber bed declares column carriage guide " + id);
+        check(seats[0].role == materia.casting.InsertSpec.InsertRole.GuideSeat, "column carriage guide role explicit");
+      }
+      var skeleton = hobber.HobberSkeleton.reference();
+      var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
+      var pads = [for (pad in skeleton.columnSolePads()) pad.id];
+      var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
+      check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
+      check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
+        "hobber carriage sole pads are column mounts");
     }
-    var skeleton = hobber.HobberSkeleton.reference();
-    var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
-    var pads = [for (pad in skeleton.columnSolePads()) pad.id];
-    var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
-    check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
-    check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
-      "hobber carriage sole pads are column mounts");
     var missingRole = false;
     try new CastInsert() catch (error:Exception) missingRole = '$error'.indexOf("Missing component parameter")
       >= 0;
@@ -667,8 +672,10 @@ class FoundationToolingTests {
     var rejectedRole = false;
     try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (_:Exception) rejectedRole = true;
     check(rejectedRole, "unknown source roles fail at the typed source parameter");
-    equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
-    equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");
+    if (hasHobberCad) {
+      equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
+      equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");
+    }
     var finished = new CastInsert(new ComponentValues().setToken("role", "generic-mount").setToken("finish",
       "replicated-after-casting"));
     var finishFoundation = new MineralFoundation(values,
