@@ -435,16 +435,11 @@ class PlanCheckTests extends MotionKitTestSupport {
     model.materializeLimits();
     check(model.joints[0].limits.maxJerk != null, "materialization preserves the derived jerk ceiling");
     var stored = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
-    var previousObj = std.json.Json.parse(robotkit.model.RobotModelCodec.encode(model).toString()).unwrap().asObject();
-    if (previousObj == null) throw "Encoded RobotModel must be a JSON object";
-    var updatedFields = [
-      for (entry in previousObj) entry.name == "schemaVersion" ? new std.json.JsonField("schemaVersion",
-        std.json.JsonValue.Integer(Int64.ofInt(robotkit.model.RobotModel.CURRENT_VERSION - 1))) : entry
-    ];
+    var previousJson = robotkit.model.RobotModelCodec.encode(model).toString()
+      .replace('["1:schemaVersion",${robotkit.model.RobotModel.CURRENT_VERSION}]',
+      '["1:schemaVersion",${robotkit.model.RobotModel.CURRENT_VERSION - 1}]');
     var previousRefused = false;
-    try robotkit.model.RobotModelCodec
-      .decode(std.bytes.Bytes
-      .ofString(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of(updatedFields)))))
+    try robotkit.model.RobotModelCodec.decode(std.bytes.Bytes.ofString(previousJson))
     catch (error:Exception) previousRefused =
       '$error'.indexOf("Unsupported RobotModel schema version") >= 0;
     check(previousRefused, "the previous model format cannot silently acquire or discard jerk provenance");
