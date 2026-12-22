@@ -2204,6 +2204,1051 @@
      ]
     }
    ]
+  },
+  {
+   "name": "camkit.foam",
+   "types": [
+    {
+     "name": "FoamBoards",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamBoards.hx",
+     "doc": "One shared horizontal pass makes one finished board beneath each wire.\nComb pitch equals finished thickness plus kerf. The first wire includes\nonly half a kerf above the bottom board; material above the last is waste.",
+     "fields": [
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(setup:Setup, initial:StationPoints, settings:FoamCutSettings, thickness:Float)"
+      }
+     ]
+    },
+    {
+     "name": "FoamBoundaryDistance",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamBoundaryDistance.hx",
+     "doc": "Planar distances for validating compensated polylines against exact\nnominal lines/arcs. Units are metres. Intersection includes endpoints\nand collinear overlap, unlike a proper-crossing-only polygon test.",
+     "fields": [
+      {
+       "name": "pointLine",
+       "kind": "method",
+       "signature": "(p:Vec3, a:Vec3, b:Vec3):Float",
+       "static": true
+      },
+      {
+       "name": "lines",
+       "kind": "method",
+       "signature": "(a:Vec3, b:Vec3, c:Vec3, d:Vec3):Float",
+       "static": true
+      },
+      {
+       "name": "intersection",
+       "kind": "method",
+       "signature": "(a:Vec3, b:Vec3, c:Vec3, d:Vec3):Null<{point:Vec3, t:Float, u:Float}>",
+       "static": true
+      },
+      {
+       "name": "segment",
+       "kind": "method",
+       "signature": "(a:Vec3, b:Vec3, curve:PathGeometry):Float",
+       "static": true
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(profile:FoamProfile, p:Vec3):Bool",
+       "static": true,
+       "doc": "Exact-curve horizontal ray parity; half-open crossings avoid counting\na shared vertex twice. Callers test boundary clearance separately."
+      }
+     ]
+    },
+    {
+     "name": "FoamCompensation",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamCompensation.hx",
+     "doc": "Compensate at both material faces, retaining the authored feature pairs.\nEach synchronized vertex projects to a normal-biased nearest point on\nits offset boundary. The result splits exactly there, then pairs intervening curves\nby local arc-length fraction. Collapsed or reordered anchors are refused;\nkernel edge indices and arbitrary CAD seams never become correspondence.\nOffsets are signed normal distances in metres (typically half the kerf).",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "syncPoints",
+       "kind": "var",
+       "signature": ":Array<ProfileSync>",
+       "final": true
+      },
+      {
+       "name": "curves",
+       "kind": "var",
+       "signature": ":RuledCurves",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(root:FoamProfile, tip:FoamProfile, offsetA:Float, offsetB:Float, ?syncPoints:Array<ProfileSync>, tolerance:Float = 0.000001, maxSegments:Int = 100000)"
+      }
+     ]
+    },
+    {
+     "name": "FoamCopies",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamCopies.hx",
+     "doc": "Stacked copies from a shared wire program, optionally over several\nindexed passes. Per-wire protected target boxes prevent one wire or lead\nfrom cutting another copy. Mandatory stops permit removal between passes.\nBounds are conservative: interlocking target boxes are refused.",
+     "fields": [
+      {
+       "name": "program",
+       "kind": "var",
+       "signature": ":ToolpathProgram",
+       "final": true
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<Vec3>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(setup:Setup, initial:StationPoints, settings:FoamCutSettings, a:FoamProfile, b:FoamProfile, passes:Array<Vec3>, ?sync:Array<ProfileSync>, featureRef:String = \"copies\")"
+      }
+     ]
+    },
+    {
+     "name": "FoamCutSettings",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamCutSettings.hx",
+     "doc": "SI cutting settings. Power is watts per wire. Null kerfs compensate the\nphysical wire diameter; explicit zero traces nominal geometry. Calibrated\nthermal kerfs can be supplied independently at the two material faces.",
+     "fields": [
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "warmupSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sensorless preheat after voltage settles, supplied from a thermal model\nor measurement. Output settling itself does not establish temperature."
+      },
+      {
+       "name": "kerfA",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerfB",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxSegments",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxCalculations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kerfField",
+       "kind": "var",
+       "signature": ":Null<FoamKerfField>",
+       "final": true,
+       "doc": "Explicit effective cutting-power model. Null retains uniform kerfs."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feed:Float, power:Float, wireDiameter:Float, warmupSeconds:Float, ?kerfA:Float, ?kerfB:Float, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, ?kerfField:FoamKerfField, maxCalculations:Int = 1000000)"
+      },
+      {
+       "name": "radius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "parallelKerf",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Horizontal, parallel-wire slicing has no tilt or along-wire speed."
+      },
+      {
+       "name": "forMaterial",
+       "kind": "method",
+       "signature": "(feed:Float, power:Float, warmupSeconds:Float, field:FoamKerfField, clearance:Float = 0.01, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000):FoamCutSettings",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FoamJob",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamJob.hx",
+     "doc": "Closed-profile hot-wire CAM. All authored geometry is local to the setup's\nwire frame, in metres. Initial points are measured station coordinates in\nthat same frame; setup.workOrigin places the program in machine space.\nFailed operations leave the job unchanged. Returned programs keep exact\npaired lines/arcs, with cold traverses, power waits and heated leads.",
+     "fields": [
+      {
+       "name": "setup",
+       "kind": "var",
+       "signature": ":Setup",
+       "final": true
+      },
+      {
+       "name": "settings",
+       "kind": "var",
+       "signature": ":FoamCutSettings",
+       "final": true
+      },
+      {
+       "name": "reports",
+       "kind": "var",
+       "signature": ":Array<RulednessReport>",
+       "final": true
+      },
+      {
+       "name": "heater",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(setup:Setup, initial:StationPoints, settings:FoamCutSettings, heater:String = \"wire\", ?protectedParts:Array<Array<Fixture>>)"
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "(profile:FoamProfile, ?featureRef:String):FoamJob",
+       "doc": "A constant section between the setup's two material stations."
+      },
+      {
+       "name": "ruled",
+       "kind": "method",
+       "signature": "(a:FoamProfile, b:FoamProfile, ?syncPoints:Array<ProfileSync>, ?featureRef:String):FoamJob",
+       "doc": "Pair station profiles using original segment-start synchronization."
+      },
+      {
+       "name": "slice",
+       "kind": "method",
+       "signature": "(start:StationPoints, end:StationPoints, ?featureRef:String):FoamJob",
+       "doc": "An open straight cut whose ends are outside stock for every wire."
+      },
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "():StationPoints"
+      },
+      {
+       "name": "fromSolid",
+       "kind": "method",
+       "signature": "(part:Part, ?featureRef:String):FoamJob",
+       "doc": "Borrow a CAD part in mm, independently check its ruledness, then emit."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "():ToolpathProgram"
+      }
+     ]
+    },
+    {
+     "name": "FoamKerfChord",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/foam/FoamKerfTrace.hx",
+     "fields": [
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":FoamKerfSample"
+      },
+      {
+       "name": "errorBound",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sourceSpan",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":FoamKerfSample"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "FoamKerfField",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamKerfField.hx",
+     "doc": "Local station-face compensation targets from the shared material law.\nPower is effective cutting watts per metre of wire, supplied by a model\nor calibration, not total heater watts divided by stock thickness.\nSamples use the supplied common path speed; authored feed is only a\nnominal forecast until actual compiled timing is supplied. Corners need\njoins and continuous profile validation before these targets can emit.",
+     "fields": [
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":HotWireMaterial",
+       "final": true
+      },
+      {
+       "name": "powerPerLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireDiameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(material:HotWireMaterial, powerPerLength:Float, wireDiameter:Float)"
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(geometry:PathGeometry, distance:Float, speed:Float, winding:Float):FoamKerfSample",
+       "doc": "Winding is the signed area of the matching closed profiles. An outward\nstation-plane normal keeps full kerf distinct from offset radius."
+      }
+     ]
+    },
+    {
+     "name": "FoamKerfSample",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/foam/FoamKerfField.hx",
+     "fields": [
+      {
+       "name": "centerA",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "centerB",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "kerfA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kerfB",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normalSpeedA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normalSpeedB",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "FoamKerfTrace",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamKerfTrace.hx",
+     "doc": "Bounded linear approximation of the local variable-offset field on\nexact paired lines/arcs. Fractions retain the original correspondence.\nAdjacent source spans remain separate: sharp corners require joins;\nthese chords alone are not a closed executable compensation path.\nBounds concern the nominal-speed field, not transient thermal accuracy.",
+     "fields": [
+      {
+       "name": "chords",
+       "kind": "var",
+       "signature": ":Array<FoamKerfChord>",
+       "final": true
+      },
+      {
+       "name": "cells",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "maxError",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(curves:RuledCurves, field:FoamKerfField, feed:Float, winding:Float, tolerance:Float = 0.000001, maxCells:Int = 100000, maxDepth:Int = 40)"
+      }
+     ]
+    },
+    {
+     "name": "FoamLeadRoute",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamLeadRoute.hx",
+     "doc": "A cyclic seam and a certified waste-side lead, with cold approach points.\nCandidate normals follow each face separately. The continuous-station\nverifier decides whether their interpolation clears the ruled contour.",
+     "fields": [
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<PathGeometry>",
+       "final": true
+      },
+      {
+       "name": "seam",
+       "kind": "var",
+       "signature": ":StationPoints",
+       "final": true
+      },
+      {
+       "name": "outside",
+       "kind": "var",
+       "signature": ":StationPoints",
+       "final": true
+      },
+      {
+       "name": "above",
+       "kind": "var",
+       "signature": ":StationPoints",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(curves:RuledCurves, winding:Float, setup:Setup, settings:FoamCutSettings, ?protectedParts:Array<Array<Fixture>>)"
+      },
+      {
+       "name": "raised",
+       "kind": "method",
+       "signature": "(point:Vec3, height:Float, frame:WireFrame):Vec3",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FoamOffset",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamOffset.hx",
+     "doc": "Exact planar compensation at a material station, before tower\nextrapolation. Positive distance grows the retained section. Distances\nare metres; only the CAD boundary converts to millimetres. Offsetting\ncan change features and seams: callers must establish correspondence\non the resulting profiles, not reuse their old segment indices.",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(profile:FoamProfile, distance:Float, chordTolerance:Float = 0.000001, maxSegments:Int = 100000):FoamProfile",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FoamProfile",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamProfile.hx",
+     "doc": "Closed section in local XY, at station Z. Exact lines/arcs, SI units.\nCAD section input uses millimetres; its noncircular curves are sampled by\nCadKit to the requested chord tolerance. No native handles are retained.",
+     "fields": [
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<PathGeometry>",
+       "final": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "signedArea",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(segments:Array<PathGeometry>)"
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(local:Shape, station:Float, chordTolerance:Float, maxSegments:Int = 100000):FoamProfile",
+       "static": true,
+       "doc": "A single outer boundary of a borrowed CAD shape already in the section\nframe. Station and chordTolerance are metres; shape coordinates are mm."
+      },
+      {
+       "name": "fromRegion",
+       "kind": "method",
+       "signature": "(region:PlanarRegion, station:Float, chordTolerance:Float, maxSegments:Int = 100000):FoamProfile",
+       "static": true,
+       "doc": "Borrow a CAD planar region in mm and restore its profile at station (m).\nDisconnected regions, holes and collapsed offsets are refused."
+      },
+      {
+       "name": "reversed",
+       "kind": "method",
+       "signature": "():FoamProfile"
+      },
+      {
+       "name": "startingAt",
+       "kind": "method",
+       "signature": "(index:Int):FoamProfile"
+      },
+      {
+       "name": "pointAt",
+       "kind": "method",
+       "signature": "(fraction:Float):Vec3"
+      },
+      {
+       "name": "toContour",
+       "kind": "method",
+       "signature": "(chordTolerance:Float, maxPoints:Int = 100000):CamContour"
+      },
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(chordTolerance:Float, maxPoints:Int = 100000):SampledFoamProfile",
+       "doc": "Knot indices retain the exact segment boundaries for synchronized pairing."
+      }
+     ]
+    },
+    {
+     "name": "FoamProfileAlignment",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamProfileAlignment.hx",
+     "doc": "Restore authored features on an offset boundary, independently of the\nboundary producer's new joins and seams. Collapsed/reordered anchors fail.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "knots",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "queries",
+       "kind": "method",
+       "signature": "(profile:FoamProfile, indices:Array<Int>, distances:Array<Float>):Array<Vec3>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(input:FoamProfile, points:Array<Vec3>, maxSegments:Int = 100000)"
+      }
+     ]
+    },
+    {
+     "name": "FoamVariableCompensation",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/FoamVariableCompensation.hx",
+     "doc": "Nominal-feed material compensation with bounded body/join chords.\nRe-entrant corners trim intersecting offset branches; convex corners\ninterpolate endpoint radii around the original vertex. Each resulting\nstation boundary is simple, outside the nominal part, and checked for\nkerf-radius clearance. Lost features or unresolved calculations refuse.\nActual acceleration/heat/corner transients require process simulation.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "syncPoints",
+       "kind": "var",
+       "signature": ":Array<ProfileSync>",
+       "final": true
+      },
+      {
+       "name": "curves",
+       "kind": "var",
+       "signature": ":RuledCurves",
+       "final": true
+      },
+      {
+       "name": "trace",
+       "kind": "var",
+       "signature": ":FoamKerfTrace",
+       "final": true
+      },
+      {
+       "name": "calculations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(root:FoamProfile, tip:FoamProfile, field:FoamKerfField, feed:Float, ?syncPoints:Array<ProfileSync>, tolerance:Float = 0.00001, maxSegments:Int = 100000, maxCalculations:Int = 1000000)"
+      }
+     ]
+    },
+    {
+     "name": "PairedProfileSpan",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "fields": [
+      {
+       "name": "a0",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "a1",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "b0",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "b1",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ]
+    },
+    {
+     "name": "ProfileSync",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "RuledCurves",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/RuledCurves.hx",
+     "doc": "Exact paired station curves for CAM output. Sync points name segment\nstarts, not polygon samples. Matching segment counts synchronize every\nfeature by default; otherwise both closed profiles start together and\nadvance by local arc-length fraction. Every boundary on either side\nsplits the other side, preserving lines and circular arcs exactly.\nThis constructs a correspondence; it does not certify a CAD solid.",
+     "fields": [
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<PathGeometry>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:FoamProfile, b:FoamProfile, ?syncPoints:Array<ProfileSync>, maxSpans:Int = 100000)"
+      }
+     ]
+    },
+    {
+     "name": "RuledLeadClearance",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/RuledLeadClearance.hx",
+     "doc": "Certify a straight paired lead from the closed contour's seam to two\noutside points. Bounds cover every station, including twisted parts.\nFalse means obstructed or unresolved within tolerance; exhausting the\nexplicit calculation budget throws. This checks centerlines against the\nsupplied contour; the producer supplies compensation and stock/fixtures.\nAll coordinates are local SI station coordinates.",
+     "fields": [
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(spans:Array<PathGeometry>, outsideA:Vec3, outsideB:Vec3, winding:Float, tolerance:Float = 0.000001, maxCells:Int = 100000):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RuledProfiles",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "doc": "Pair closed polygonal profiles without skipping either profile's corners.\nEqual vertex counts pair vertex to vertex by default. Otherwise both\nprofiles start together and explicit sync points can align features.\nSync points name matching vertices, in increasing contour order, starting\nat (0,0). Within each synchronized region, both sides use the same local\narc-length fraction. Input winding and starting vertices are deliberate;\npairing never guesses an orientation or rotates a contour.",
+     "fields": [
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<PairedProfileSpan>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:CamContour, b:CamContour, ?syncPoints:Array<ProfileSync>)"
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(fraction:Float):CamContour",
+       "doc": "A proposed intermediate section, validated as a closed planar contour."
+      }
+     ]
+    },
+    {
+     "name": "RuledSolid",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/RuledSolid.hx",
+     "doc": "CAD section profiles and a correspondence checked against the solid.\nOwns pure geometry only; the caller retains its CAD part.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":FoamProfile",
+       "final": true
+      },
+      {
+       "name": "paired",
+       "kind": "var",
+       "signature": ":RuledProfiles",
+       "final": true
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":RulednessReport",
+       "final": true
+      },
+      {
+       "name": "attempts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fromPart",
+       "kind": "method",
+       "signature": "(part:Part, frame:Plane, stationA:Float, stationB:Float, tolerance:Float = 0.00005, intermediatePlanes:Int = 9, maxSamples:Int = 100000, maxCandidates:Int = 256):RuledSolid",
+       "static": true,
+       "doc": "CAD part/frame origin in mm; station coordinates and tolerance in m.\nCandidate seam alignments are ranked geometrically, then accepted only\nby the independent CAD section check. Budgets never silently truncate a\nfailed search into a claim that the solid is non-ruled."
+      }
+     ]
+    },
+    {
+     "name": "Ruledness",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/Ruledness.hx",
+     "doc": "Compare a proposed ruled surface against independent B-rep sections.\nThe CAD part and frame origin use millimetres; profiles and tolerance use\nmetres. Profiles lie in local XY at their two local Z stations.",
+     "fields": [
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(part:Part, frame:Plane, profiles:RuledProfiles, tolerance:Float = 0.00005, intermediatePlanes:Int = 9, maxSamples:Int = 100000):RulednessReport",
+       "static": true
+      },
+      {
+       "name": "measure",
+       "kind": "method",
+       "signature": "(part:Part, frame:Plane, profiles:RuledProfiles, tolerance:Float = 0.00005, intermediatePlanes:Int = 9, maxSamples:Int = 100000):RulednessReport",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RulednessReport",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/foam/Ruledness.hx",
+     "doc": "Evidence at the checked section planes, not a proof between those planes.\nLengths are metres in the supplied section frame.",
+     "fields": [
+      {
+       "name": "worstDeviation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deviationBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Station where the largest upper bound occurred."
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sections",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(worstDeviation:Float, deviationBound:Float, station:Float, tolerance:Float, sections:Int, samples:Int)"
+      },
+      {
+       "name": "requireRuled",
+       "kind": "method",
+       "signature": "():RulednessReport"
+      }
+     ]
+    },
+    {
+     "name": "SampledFoamProfile",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/foam/FoamProfile.hx",
+     "fields": [
+      {
+       "name": "contour",
+       "kind": "var",
+       "signature": ":CamContour"
+      },
+      {
+       "name": "knots",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "camkit.hotwire",
+   "types": [
+    {
+     "name": "HotWireTestParts",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/hotwire/HotWireTestParts.hx",
+     "doc": "Parts to cut with a hot wire for testing, built in code so tests need no files. Millimetres. The wire runs along +Y,\nso each part's profiles lie in XZ planes and the part runs along +Y from y = 0; a straight extrusion is a ruled loft\nbetween two equal profiles. The caller closes them.",
+     "fields": [
+      {
+       "name": "starOutline",
+       "kind": "method",
+       "signature": "(tips:Int = 5, outer:Float = 80, inner:Float = 35):Array<{x:Float, z:Float}>",
+       "static": true,
+       "doc": "The outline of a star with `tips` points, `outer` and `inner` radii, centred at (0, `outer`) so it stands on z = 0."
+      },
+      {
+       "name": "starPrism",
+       "kind": "method",
+       "signature": "(length:Float = 300):Part",
+       "static": true,
+       "doc": "Star prism: a star extruded `length` along the wire. Sharp inner and outer corners for corner lag and melt-back."
+      },
+      {
+       "name": "frustum",
+       "kind": "method",
+       "signature": "(bottom:Float = 200, top:Float = 100, length:Float = 400):Part",
+       "static": true,
+       "doc": "Frustum: a `bottom` square on y = 0 tapering to a `top` square at y = `length`, both centred above z = 0."
+      },
+      {
+       "name": "wingPanel",
+       "kind": "method",
+       "signature": "():Part",
+       "static": true,
+       "doc": "Wing panel: NACA 2412, a 250 mm root at y = 0 and a 160 mm tip at y = 600, the tip's leading edge swept 40 mm back\n(+X) and turned 2 degrees nose down (washout) about its quarter chord."
+      },
+      {
+       "name": "wingSectionPoints",
+       "kind": "method",
+       "signature": "(aerofoil:Naca4, chord:Float, y:Float, sweep:Float, twistDegrees:Float):Array<Vector>",
+       "static": true,
+       "doc": "One section of `wingPanel`: the points it lofts through, in assembly coordinates."
+      },
+      {
+       "name": "mismatched",
+       "kind": "method",
+       "signature": "(radius:Float = 80, length:Float = 300):Part",
+       "static": true,
+       "doc": "Mismatched profiles: a circle of `radius` at y = 0 and a square of the same width at y = `length`, centred above z = 0."
+      },
+      {
+       "name": "notRuled",
+       "kind": "method",
+       "signature": "(radius:Float = 100):Part",
+       "static": true,
+       "doc": "Not ruled: a sphere, which no straight wire traces."
+      },
+      {
+       "name": "boardBlock",
+       "kind": "method",
+       "signature": "():Part",
+       "static": true,
+       "doc": "Board slicing: an EPS block 1200 along X, 1000 along the wire and 1000 high, standing on z = 0."
+      },
+      {
+       "name": "corniceOutline",
+       "kind": "method",
+       "signature": "():Array<{x:Float, z:Float}>",
+       "static": true,
+       "doc": "The cornice's crown-moulding profile: a cove between two fillets and a top band, 150 high and 120 deep."
+      },
+      {
+       "name": "cornice",
+       "kind": "method",
+       "signature": "(length:Float = 1200):Part",
+       "static": true,
+       "doc": "Cornice: the crown-moulding profile run `length` along the wire."
+      }
+     ]
+    },
+    {
+     "name": "Naca4",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/hotwire/Naca4.hx",
+     "doc": "A NACA 4-digit aerofoil: maximum camber `camber` at `camberPosition` along the chord and maximum thickness\n`thickness`, each a share of the chord (\"2412\": 2 % camber at 40 %, 12 % thick). Sections use the closed trailing\nedge form (its last thickness coefficient -0.1036 instead of -0.1015), so the outline meets itself there.",
+     "fields": [
+      {
+       "name": "camber",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "camberPosition",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(camber:Float, camberPosition:Float, thickness:Float)"
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(code:String):Naca4",
+       "static": true,
+       "doc": "The aerofoil a 4-digit code names, \"2412\" or \"0012\"."
+      },
+      {
+       "name": "halfThickness",
+       "kind": "method",
+       "signature": "(x:Float):Float",
+       "doc": "Half thickness at `x` (a share of the chord), as a share of the chord."
+      },
+      {
+       "name": "camberLine",
+       "kind": "method",
+       "signature": "(x:Float):{height:Float, slope:Float}",
+       "doc": "The mean camber line's height and slope at `x`."
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(chord:Float, perSide:Int = 60):Array<{x:Float, y:Float}>",
+       "doc": "The closed outline of a section `chord` long: the leading edge at the origin, the chord along +X, thickness along +Y.\nIt runs from the trailing edge over the upper surface to the leading edge and back under the lower one, each point\nonce (`perSide` intervals a surface, cosine spaced so they gather at both edges)."
+      }
+     ]
+    }
+   ]
   }
  ]
 }

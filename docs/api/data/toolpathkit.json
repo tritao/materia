@@ -13,6 +13,216 @@
    ]
   },
   {
+   "name": "toolpathkit.foam",
+   "types": [
+    {
+     "name": "HotWireMaterial",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/foam/HotWireMaterial.hx",
+     "doc": "Shared CAM/simulation kerf law, independent of either consumer.\nSI units throughout: k0 in m, k1 in m³/J, power per length in W/m,\nnormal speed in m/s. Width is the full kerf, not a cutter radius.\nBounds apply after tilt correction; stationary powered wire saturates\nat maxKerf. This quasi-steady model does not model dwell duration.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "k0",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "k1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minKerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxKerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, k0:Float, k1:Float, minKerf:Float, maxKerf:Float, assumed:Bool = true)"
+      },
+      {
+       "name": "checkTilt",
+       "kind": "method",
+       "signature": "(tilt:Float):Void",
+       "static": true
+      },
+      {
+       "name": "kerf",
+       "kind": "method",
+       "signature": "(powerPerLength:Float, normalSpeed:Float, tilt:Float = 0):Float"
+      },
+      {
+       "name": "calibrate",
+       "kind": "method",
+       "signature": "(name:String, a:KerfMeasurement, b:KerfMeasurement, minKerf:Float, maxKerf:Float):HotWireMaterial",
+       "static": true,
+       "doc": "Fit two unsaturated measurements. Bounds are supplied explicitly: a\nclamped observation cannot identify the underlying coefficients."
+      },
+      {
+       "name": "eps",
+       "kind": "method",
+       "signature": "():HotWireMaterial",
+       "static": true,
+       "doc": "Synthetic starting profiles, not measurements or accuracy guarantees."
+      },
+      {
+       "name": "xps",
+       "kind": "method",
+       "signature": "():HotWireMaterial",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "KerfMeasurement",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/foam/KerfMeasurement.hx",
+     "doc": "A measured full kerf width. SI units: m/s, W/m, m; tilt in radians.",
+     "fields": [
+      {
+       "name": "normalSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powerPerLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(normalSpeed:Float, powerPerLength:Float, width:Float, tilt:Float = 0)"
+      }
+     ]
+    },
+    {
+     "name": "WireKerf",
+     "kind": "class",
+     "file": "toolpathkit/haxe/toolpathkit/foam/WireKerf.hx",
+     "doc": "Shared instantaneous kerf query for planned or simulated motion.\nGuides/velocities are [left XYZ, right XYZ], in metres and m/s.\nStation normal need not be normalized. Power is effective cutting W/m,\nsupplied by calibration/plant, not inferred from total supply power.\nThis quasi-steady query does not model the duration of a dwell.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, velocities:Array<Float>, stationNormal:Array<Float>)"
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(fraction:Float, material:HotWireMaterial, powerPerLength:Float, wireDiameter:Float):WireKerfSample"
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "(from:Float, to:Float, material:HotWireMaterial, powerPerLength:Float, wireDiameter:Float):WireKerfRange",
+       "doc": "At one instant, projected velocity is affine along the wire. Its norm\nhas endpoint maxima and an analytic interior minimum. Monotonicity of\nthe clamped law then bounds the complete axial interval, including a\nstationary interior point that two endpoint queries would miss."
+      }
+     ]
+    },
+    {
+     "name": "WireKerfRange",
+     "kind": "typedef",
+     "file": "toolpathkit/haxe/toolpathkit/foam/WireKerf.hx",
+     "fields": [
+      {
+       "name": "maxKerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxNormalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minKerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minNormalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "WireKerfSample",
+     "kind": "typedef",
+     "file": "toolpathkit/haxe/toolpathkit/foam/WireKerf.hx",
+     "fields": [
+      {
+       "name": "kerf",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "normalSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "powered",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "toolpathkit.geometry",
    "types": [
     {
