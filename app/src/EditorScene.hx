@@ -61,7 +61,6 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 import app.CadPlateModel.CadPlateParameters;
@@ -305,28 +304,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   @:allow(app.editor.InspectorPanel) var selectedFeatureKey(get, never):Null<String>;
   function get_selectedFeatureKey():Null<String> return selection.selectedFeatureKey;
   final sketchController:SketchEditController;
-  var activeSketchEdit(get, set):Null<CadSketchEditSession>;
-  /** The draft point being dragged, or null. */
-  var sketchPointDrag:Null<String> = null;
-  function get_activeSketchEdit():Null<CadSketchEditSession> return sketchController.activeSketchEdit;
-  function set_activeSketchEdit(value:Null<CadSketchEditSession>):Null<CadSketchEditSession> return sketchController.activeSketchEdit
-    = value;
-  var activeSketchObjectId(get, set):Null<String>;
-  function get_activeSketchObjectId():Null<String> return sketchController.activeSketchObjectId;
-  function set_activeSketchObjectId(value:Null<String>):Null<String> return sketchController.activeSketchObjectId =
-    value;
-  var sketchEditPlaneValue(get, set):Null<Plane>;
-  function get_sketchEditPlaneValue():Null<Plane> return sketchController.sketchEditPlaneValue;
-  function set_sketchEditPlaneValue(value:Null<Plane>):Null<Plane> return sketchController.sketchEditPlaneValue = value;
-  var sketchDraftRevision(get, set):Int;
+  var activeSketchEdit:Null<CadSketchEditSession>;
+  var activeSketchObjectId:Null<String>;
+  var sketchPointDrag:Null<String>;
+  var savedSketchDraftRevision:Int = 0;
+  var savedSketchDraftPresent:Bool = false;
+  var sketchDraftRevision(get, never):Int;
   function get_sketchDraftRevision():Int return sketchController.sketchDraftRevision;
-  function set_sketchDraftRevision(value:Int):Int return sketchController.sketchDraftRevision = value;
-  var savedSketchDraftRevision(get, set):Int;
-  function get_savedSketchDraftRevision():Int return sketchController.savedSketchDraftRevision;
-  function set_savedSketchDraftRevision(value:Int):Int return sketchController.savedSketchDraftRevision = value;
-  var savedSketchDraftPresent(get, set):Bool;
-  function get_savedSketchDraftPresent():Bool return sketchController.savedSketchDraftPresent;
-  function set_savedSketchDraftPresent(value:Bool):Bool return sketchController.savedSketchDraftPresent = value;
+
   /** Changes to hierarchy, geometry or appearance; pose-only previews keep this stable. */
   public var contentRevision(default, null):Int = 0;
   public var revision(default, null):Int;
@@ -386,7 +371,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     document = sharedDocument == null ? new EditorDocument("scene") : sharedDocument;
     model = new SceneModel();
     presentation = new ScenePresentation();
-    sketchController = new SketchEditController();
+    sketchController = new SketchEditController(() -> refreshSelectionRevision());
     cadSessions = new Map();
     extrusionPlacementValue = new app.editor.ExtrusionPlacement(this);
     objects = [];
@@ -770,10 +755,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     clearSelectedCadFace();
     selection.selectedFeatureKey = null;
     var plane = Plane.XY();
-    sketchEditPlaneValue = plane;
-    activeSketchEdit = session.beginNewSketchEdit(plane, "mm");
-    activeSketchObjectId = id;
-    sketchDraftRevision = sketchDraftRevision + 1;
+    openCadSketch(id, session.beginNewSketchEdit(plane, "mm"), plane);
     refreshSelectionRevision();
     return true;
   }
@@ -784,14 +766,14 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchEditor():Null<cadkit.sketch.edit.SketchEditor> return sketchController.editor();
 
   /** Where the active sketch is in the scene (see `SketchSpace`), or null outside sketch edit. */
-  public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space(this);
+  public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space();
 
   /** The draft's curves as display polylines within `deflection` sketch units, with how each is drawn. */
   public function sketchOverlay(deflection:Float):Array<app.editor.SketchOverlayCurve>
     return sketchController.overlay(deflection);
 
   /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
-  public function sketchBeginDimensionEdit(id:String):Bool return sketchController.beginDimensionEdit(this, id);
+  public function sketchBeginDimensionEdit(id:String):Bool return sketchController.beginDimensionEdit(id);
 
   public function sketchEditingDimension():Null<String> return sketchController.editingDimension();
 
@@ -805,11 +787,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   public function sketchLabelOffset(id:String):Array<Float> return sketchController.labelOffset(id);
 
-  public function sketchSetLabelOffset(id:String, x:Float, y:Float):Void sketchController.setLabelOffset(this, id, x,
+  public function sketchSetLabelOffset(id:String, x:Float, y:Float):Void sketchController.setLabelOffset(id, x,
     y);
 
   public function sketchSelectConstraint(id:String, additive:Bool = false):Bool
-    return sketchController.selectConstraint(this, id, additive);
+    return sketchController.selectConstraint(id, additive);
 
   public function sketchSelectedConstraints():Array<String> return sketchController.selectedConstraints();
 
@@ -819,12 +801,12 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** A sketch command by name (see `SketchEditController.command`); `sketchMessage` says what it said. */
   public function sketchCommand(name:String, argument:String = ""):Bool
-    return sketchController.command(this, name, argument);
+    return sketchController.command(name, argument);
 
   public function sketchMessage():String return sketchController.message;
 
   /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
-  public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(this, enabled, metres);
+  public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(enabled, metres);
 
   public function sketchToolName():Null<String> return sketchController.toolName();
 
@@ -835,24 +817,24 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchPreviewRevision():Int return sketchController.previewRevision;
 
   /** Activates a sketch tool by keymap action, e.g. "tool:line". */
-  public function sketchSetTool(action:String):Bool return sketchController.setTool(this, action);
+  public function sketchSetTool(action:String):Bool return sketchController.setTool(action);
 
   /** A pointer event in sketch coordinates: phase 0 down, 1 move, 2 up; `pixel` is sketch units per screen pixel. */
   public function sketchPointer(phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false, ctrl:Bool = false,
-      clicks:Int = 1):Bool return sketchController.pointer(this, phase, x, y, pixel, shift, ctrl, clicks);
+      clicks:Int = 1):Bool return sketchController.pointer(phase, x, y, pixel, shift, ctrl, clicks);
 
   /** A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it. */
-  public function sketchKey(name:String):Bool return sketchController.key(this, name);
+  public function sketchKey(name:String):Bool return sketchController.key(name);
 
   public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
 
-  public function sketchUndo():Bool return sketchController.undo(this);
+  public function sketchUndo():Bool return sketchController.undo();
 
-  public function sketchRedo():Bool return sketchController.redo(this);
+  public function sketchRedo():Bool return sketchController.redo();
 
   public function canAddSketchDraftRectangle():Bool return sketchController.canAddRectangle();
 
-  public function addSketchDraftRectangle():Bool return sketchController.addRectangle(this);
+  public function addSketchDraftRectangle():Bool return sketchController.addRectangle();
 
   /**
    * Starts dragging sketch point `pointId` of the active draft (plan C5.3); false when there is no draft or no
@@ -873,8 +855,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var draft = activeSketchEdit, pointId = sketchPointDrag;
     if (draft == null || pointId == null || !Math.isFinite(x) || !Math.isFinite(y)) return false;
     var moved = draft.sketch.dragPreview([pointId => [x, y]]);
-    sketchDraftRevision = sketchDraftRevision + 1;
-    refreshSelectionRevision();
+    sketchController.changed();
     return moved;
   }
 
@@ -887,8 +868,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (keep) draft.sketch.commitDrag();
       else draft.sketch.cancelDrag();
     }
-    sketchDraftRevision = sketchDraftRevision + 1;
-    refreshSelectionRevision();
+    sketchController.changed();
   }
 
   /** The draft point nearest (x, y) on the sketch plane within `radius`, from the current solution; null if none. */
@@ -910,15 +890,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function addSketchDraftRectangleBetween(startX:Float,
-      startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(this,
-    startX,
-    startY,
-    endX,
-    endY);
+      startY:Float, endX:Float, endY:Float):Bool return sketchController.addRectangleBetween(startX, startY, endX, endY);
 
   public function canClearSketchDraft():Bool return sketchController.canClearDraft();
 
-  public function clearSketchDraft():Bool return sketchController.clearDraft(this);
+  public function clearSketchDraft():Bool return sketchController.clearDraft();
 
   public function canCreateFaceSketch():Bool {
     var face = selectedCadFace;
@@ -945,7 +921,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var normal = Vector.fromNative(face.faceNormal()).normalized();
     var xDirection = Math.abs(normal.dot(Vector.X())) > 0.99 ? Vector.Y() : Vector.X();
     var fallback = supportSelectionForFace(supportShape, face, normal);
-    var feature = new ConstrainedSketchFeature(starterSketch(6),
+    var feature = new ConstrainedSketchFeature(SketchEditController.starterSketch(6),
       support,
       fallback,
       xDirection,
@@ -955,9 +931,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (!addCadFeature(id, "Create face sketch", feature, false)) return false;
     var featureIndex = selectCadFeature(id, feature);
     clearSelectedCadFace();
-    activeSketchEdit = session.beginSketchEdit(featureIndex);
-    sketchEditPlaneValue = feature.workplane();
-    activeSketchObjectId = id;
+    openCadSketch(id, session.beginSketchEdit(featureIndex), feature.workplane());
     refreshSelectionRevision();
     return true;
   }
@@ -1532,27 +1506,6 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     throw "created CAD feature is missing from its document";
   }
 
-  static function starterSketch(side:Float = 20):ConstrainedSketch {
-    var sketch = new ConstrainedSketch(Plane.XY(), "mm");
-    var halfSide = side / 2;
-    sketch.addPoint(new SketchPoint("p0", -halfSide, -halfSide));
-    sketch.addPoint(new SketchPoint("p1", halfSide, -halfSide));
-    sketch.addPoint(new SketchPoint("p2", halfSide, halfSide));
-    sketch.addPoint(new SketchPoint("p3", -halfSide, halfSide));
-    sketch.addEntity(SketchEntity.line("bottom", "p0", "p1"));
-    sketch.addEntity(SketchEntity.line("right", "p1", "p2"));
-    sketch.addEntity(SketchEntity.line("top", "p2", "p3"));
-    sketch.addEntity(SketchEntity.line("left", "p3", "p0"));
-    sketch.addConstraint(SketchConstraint.fixed("anchor", "p0"));
-    sketch.addConstraint(SketchConstraint.horizontal("bottom-horizontal", "bottom"));
-    sketch.addConstraint(SketchConstraint.vertical("right-vertical", "right"));
-    sketch.addConstraint(SketchConstraint.horizontal("top-horizontal", "top"));
-    sketch.addConstraint(SketchConstraint.vertical("left-vertical", "left"));
-    sketch.addConstraint(SketchConstraint.distance("width", "p0", "p1", side));
-    sketch.addConstraint(SketchConstraint.distance("height", "p1", "p2", side));
-    return sketch;
-  }
-
   public function importStep(path:String, ?supplierId:String):Bool {
     if (!canCreate()) return false;
     var supplier = supplierId == null ? null : machinekit.catalog.MotedisCatalog.product(supplierId);
@@ -1957,7 +1910,15 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
-    sketchController.runCadEdit(requireCadSession(id), () -> syncCadSession(id), edit, rollback);
+    final session = requireCadSession(id);
+    session.perform(edit);
+    try syncCadSession(id) catch (error:Exception) {
+      try {
+        session.perform(rollback);
+        syncCadSession(id);
+      } catch (_:Exception) {}
+      throw error;
+    }
   }
   function applyConstrainedSketchSnapshot(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void {
     var candidate = session.document.featureById(featureId);
@@ -2603,13 +2564,31 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       case Err(_): null;
     });
     if (index == null) return false;
-    activeSketchEdit = requireCadSession(selectedId).beginSketchEdit(index);
-    var draft:CadSketchEditSession = cast activeSketchEdit;
+    final draft = requireCadSession(selectedId).beginSketchEdit(index);
     var feature:ConstrainedSketchFeature = cast draft.feature;
-    sketchEditPlaneValue = feature.workplane();
-    activeSketchObjectId = selectedId;
+    openCadSketch(selectedId, draft, feature.workplane());
     refreshSelectionRevision();
     return true;
+  }
+
+  function openCadSketch(id:String, session:CadSketchEditSession, plane:Plane):Void {
+    final units = session.draft.editor.peek().units;
+    sketchController.open(session.draft, () -> {
+      final item = object(id);
+      var rotation:Null<Array<Float>> = item == null ? null : item.rotation;
+      if (rotation != null && rotation.length != 4) rotation = null;
+      return new cadkit.sketch.edit.SketchSpace(plane, units,
+        item == null ? null : new Vector(item.x, item.y, item.z), rotation);
+    });
+    activeSketchEdit = session;
+    activeSketchObjectId = id;
+  }
+
+  function closeCadSketch():Void {
+    sketchController.close();
+    activeSketchEdit = null;
+    activeSketchObjectId = null;
+    sketchPointDrag = null;
   }
 
   public function hasActiveSketchEdit():Bool return activeSketchEdit != null;
@@ -2622,8 +2601,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (restored.featureIndex < 0) {
       if (!ObjectKindRegistry.require(owner.type).supportsSketchEdit())
         throw "new sketch drafts require a generic CAD part";
-      activeSketchEdit = session.beginNewSketchEdit(restored.sketch.plane, restored.sketch.units, restored.sketch);
-      sketchEditPlaneValue = restored.sketch.plane;
+      openCadSketch(owner.id, session.beginNewSketchEdit(restored.sketch.plane, restored.sketch.units, restored.sketch),
+        restored.sketch.plane);
       selection.selectedFeatureKey = null;
     } else {
       if (restored.featureIndex >= session.document.featureCount()) throw "sketch draft references a missing feature";
@@ -2631,13 +2610,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       if (!(feature is ConstrainedSketchFeature)
         || !feature.active) throw "sketch draft must reference an active constrained sketch feature";
       var sketchFeature:ConstrainedSketchFeature = cast feature;
-      activeSketchEdit = session.beginSketchEdit(restored.featureIndex, restored.sketch);
-      sketchEditPlaneValue = sketchFeature.workplane();
+      openCadSketch(owner.id, session.beginSketchEdit(restored.featureIndex, restored.sketch), sketchFeature.workplane());
       selection.selectedFeatureKey = owner.id + ":feature:" + restored.featureIndex;
     }
-    activeSketchObjectId = owner.id;
     selection.selectedId = owner.id;
-    sketchDraftRevision = 1;
     savedSketchDraftRevision = sketchDraftRevision;
     savedSketchDraftPresent = true;
     refreshSelectionRevision();
@@ -2664,7 +2640,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public function sketchEditSummary():Null<String> return sketchController.summary();
 
   public function cancelSelectedSketchEdit():Bool {
-    if (!sketchController.cancel()) return false;
+    if (activeSketchEdit == null) return false;
+    closeCadSketch();
     refreshSelectionRevision();
     return true;
   }
@@ -2682,10 +2659,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       var feature = new ConstrainedSketchFeature(draft.sketch.snapshot());
       if (!addCadFeature(ownerId, "Create constrained sketch", feature)) return false;
       selectCadFeature(ownerId, feature);
-      draft.cancel();
-      activeSketchEdit = null;
-      activeSketchObjectId = null;
-      sketchEditPlaneValue = null;
+      closeCadSketch();
       refreshSelectionRevision();
       return true;
     }
@@ -2703,10 +2677,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
         session -> applyConstrainedSketchSnapshot(session, featureId, afterSketch));
     });
     document.apply(operation);
-    draft.cancel();
-    activeSketchEdit = null;
-    activeSketchObjectId = null;
-    sketchEditPlaneValue = null;
+    closeCadSketch();
     refreshSelectionRevision();
     return true;
   }
@@ -3340,13 +3311,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     throw "Sketch draft constraint no longer exists: " + id;
   }
 
-  function editSketchDraft(change:ConstrainedSketch->Void):Void {
-    if (activeSketchEdit == null) throw "Sketch draft is no longer active";
-    var draft:CadSketchEditSession = cast activeSketchEdit;
-    draft.edit(change);
-    sketchDraftRevision = sketchDraftRevision + 1;
-    refreshSelectionRevision();
-  }
+  function editSketchDraft(change:ConstrainedSketch->Void):Void sketchController.edit(change);
 
   function dimensionProperty(id:String, axis:Int, prefix:String):PropertyDescriptor {
     var settings = new PropertyDescriptorOptions();
@@ -4011,13 +3976,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     var changes = pendingRenderChanges;
     if (changes != null) changes.dispose();
     pendingRenderChanges = null;
-    var sketchEdit = activeSketchEdit;
-    if (sketchEdit != null) {
-      try sketchEdit.cancel() catch (_:Exception) {}
-      activeSketchEdit = null;
-      activeSketchObjectId = null;
-      sketchEditPlaneValue = null;
-    }
+    closeCadSketch();
     var face = selectedCadFace;
     if (face != null) {
       face.close();

@@ -38,9 +38,11 @@ Both paths already use CadKit's ConstrainedSketch, solver and geometry. Keep tho
 
 ### 1. Extract the existing draft boundary
 
-- [ ] Add characterization tests for CAD new and existing features, local undo, Cancel, failed Apply, scene draft restore and project undo. Keep the HXD gesture tests running.
-- [ ] Split the editor and draft lifetime out of CadSketchEditSession. Let SketchEditController consume that shared draft. Keep CadDocumentSession, feature indices, scene object lookup and history installation in the CAD owner. Pass SketchSpace in explicitly.
-- [ ] Run the controller against an in-memory sketch without a CAD document. Verify input, selection, solved overlay, undo and cleanup. No user-visible change in this commit.
+- [x] Add characterization tests for CAD new and existing features, local undo, Cancel, failed Apply, scene draft restore and project undo. Keep the HXD gesture tests running.
+- [x] Split the editor and draft lifetime out of CadSketchEditSession. Let SketchEditController consume that shared draft. Keep CadDocumentSession, feature indices, scene object lookup and history installation in the CAD owner. Pass SketchSpace in explicitly.
+- [x] Run the controller against an in-memory sketch without a CAD document. Verify input, selection, solved overlay, undo and cleanup. No user-visible change in this commit.
+
+[SketchDraft](../src/editor/SketchDraft.hx) owns the editor and releases its picking resources on close. The controller receives a placement provider and refresh callback. [SketchSceneTests](../tests/src/tests/SketchSceneTests.hx) exercises the controller without a document. [CadPlateWorkflowTests](../tests/src/tests/CadPlateWorkflowTests.hx) covers CAD publication, rejected Apply and draft recovery.
 
 ### 2. Prove the boundary with one HXD dimension
 

@@ -173,6 +173,12 @@ class CadPlateWorkflowTests {
         && scene.sketchEditSummary().indexOf("empty") >= 0 && scene.cadSession(id).document.featureCount() == 0,
         "an empty sketch remains a transient draft without creating an invalid feature");
       check(!scene.canApplySelectedSketchEdit(), "an empty draft cannot be applied as a profile");
+      final editor = scene.sketchEditor();
+      final revision = scene.cadSession(id).revision;
+      var rejected = false;
+      try scene.applySelectedSketchEdit() catch (_:Exception) rejected = true;
+      check(rejected && editor != null && scene.sketchEditor() == editor && scene.cadSession(id).revision == revision
+        && scene.cadSession(id).document.featureCount() == 0, "failed Apply keeps the unpublished draft editable");
       check(!scene.addSketchDraftRectangleBetween(4, 5, 4, 15), "a zero-width viewport rectangle is ignored");
       check(scene.addSketchDraftRectangleBetween(3, 4, -17, 24),
         "draw a rectangle by dragging between arbitrary workplane points");

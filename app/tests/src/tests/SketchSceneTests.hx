@@ -276,7 +276,42 @@ class SketchSceneTests {
     check(scene.sketchOverlay(0.01) != curves, "a change rebuilds it");
   }
 
+  /** The controller works without a scene, CAD session or source document. */
+  static function independentDraft():Void {
+    var refreshes = 0;
+    final controller = new app.editor.SketchEditController(() -> { refreshes++; });
+    defer controller.close();
+    final source = new cadkit.sketch.ConstrainedSketch(cadkit.modeling.Plane.XY(), "cm");
+    final draft = new app.editor.SketchDraft(source);
+    var placement = new SketchSpace(source.plane, source.units);
+    controller.open(draft, () -> placement);
+    check(controller.editor() == draft.editor && controller.space() == placement, "attached draft and space");
+    placement = new SketchSpace(source.plane, source.units, new cadkit.modeling.Vector(2, 0, 0));
+    check(controller.space() == placement, "placement tracks its owner");
+    controller.setGrid(true, 0.01);
+    check(draft.editor.gridStep == 1, "grid uses supplied sketch units");
+    check(controller.setTool("tool:circle"), "choose shared circle tool");
+    for (x in [0.0, 5.0]) {
+      controller.pointer(0, x, 0, 0.01);
+      controller.pointer(2, x, 0, 0.01);
+    }
+    check(controller.canApply() && controller.overlay(0.01).length == 1 && refreshes > 0, "solved circle overlay");
+    check(source.entities().length == 0 && controller.undo() && controller.overlay(0.01).length == 0,
+      "undo stays inside the draft");
+    check(controller.redo() && controller.canApply(), "redo restores a closed profile");
+    controller.pointer(1, 5, 0, 0.01);
+    controller.setLabelOffset("width", 2, 3);
+    controller.close();
+    check(!draft.active && controller.editor() == null && controller.space() == null && !controller.undo(),
+      "closing releases the draft");
+    final next = new app.editor.SketchDraft(source);
+    controller.open(next, () -> placement);
+    check(controller.overlay(0.01).length == 0 && controller.labelOffset("width")[0] == 0
+      && controller.hoverId == null && !controller.redo(), "fresh draft has no previous tool state");
+  }
+
   static function run():Void {
+    independentDraft();
     var scene = new EditorScene([]);
     try {
       check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,
