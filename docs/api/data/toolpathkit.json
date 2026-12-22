@@ -773,6 +773,30 @@
      ]
     },
     {
+     "name": "KinematicDeposition",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/KinematicDeposition.hx",
+     "doc": "Same deposition model, fed from the compiler's solver and exact planned\nfilament state. Reports geometry, never measured nozzle error or heater state.",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":SimulationFidelity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(stock:PrintingStock, solver:KinematicsSolver, extruder:Int, gearRadius:Float)"
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(sample:KinematicReplaySample, height:Float, provenance:Provenance):Void"
+      }
+     ]
+    },
+    {
      "name": "MachineBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/MachineBinding.hx",
@@ -1164,7 +1188,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, stockPart:SimulationAssemblyPart, spindlePart:SimulationAssemblyPart, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}, ?stockMesh:{indices:Array<Int>, positions:Array<Float>})",
+       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, stockPart:StockPoseSource, spindlePart:StockPoseSource, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}, ?stockMesh:{indices:Array<Int>, positions:Array<Float>})",
        "doc": "`minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview\ncentre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that\nbox. `spacing` is the stock's ray spacing."
       },
       {
@@ -1225,19 +1249,93 @@
      "name": "PhysicalJoints",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/PhysicalJoints.hx",
-     "doc": "Where physics has some of a robot's joints, read from its links: a device robot's snapshot is the device's\nreconstruction from step counts (what the controller knows), while a belt that stretches or a carriage that swings\nmoves the links. A prismatic joint's value is the child link's travel along the joint's axis relative to its parent, a\nrevolute joint's the child's turn about it (unwrapped, so a continuous joint like an extruder keeps counting).\nValues are relative to the first reading, where each joint has the value the caller gives (its reported one when the\nmachine stands at rest, the device having taken it over).",
+     "doc": "Where physics has some of a robot's joints, read from its links: a device robot's snapshot is the device's\nreconstruction from step counts (what the controller knows), while a belt that stretches or a carriage that swings\nmoves the links. A prismatic joint's value is the child link's travel along the joint's axis relative to its parent, a\nrevolute joint's the child's turn about it (unwrapped, so a continuous joint like an extruder keeps counting).\nValues are absolute: the links' pose when the reader is made is the robot as built, every joint at its coordinate zero\n(the assembly's initial pose, where the device also powers on), so a value is that zero plus the links' travel since. A\nturning joint's whole turns are not in its links' pose: the first reading takes the count nearest the reported value.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
        "signature": "(simulation:Simulation, robotIndex:Int, model:RobotModel, joints:Array<Int>)",
-       "doc": "The joints (indices into `model.joints`) to read from `simulation`'s robot `robotIndex`."
+       "doc": "The joints (indices into `model.joints`) to read from `simulation`'s robot `robotIndex`, which stands as built."
       },
       {
        "name": "read",
        "kind": "method",
-       "signature": "(reported:Array<Float>, time:Float):Array<Float>",
-       "doc": "The joints' physical values, in the order given, `time` seconds into the run, when the device reports `reported`.\nUntil the links have stood still for `SETTLE` seconds the joints are taken to be where the device reports them; then\nthe links as they stand are where it reports them (a machine that is built in its initial pose and taken over by a\ndevice that counts from the machine's origin settles to the pose its springs hold it in, and is referenced there, as\na machine is by homing), and from then on a value is the reported one plus the links' travel since."
+       "signature": "(reported:Array<Float>):Array<Float>",
+       "doc": "The joints' physical values, in the order given, when the device reports `reported` (which only counts turns)."
+      }
+     ]
+    },
+    {
+     "name": "PrintMotionDefinition",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintMotionDefinition.hx",
+     "doc": "Shared parser/lowering for device execution and geometry preview. No runtime owner.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneArtifactPrinting, configured:PrintingMotionBinding)"
+      },
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(position:Vec3):{program:MotionProgram, sourceMap:ToolpathSourceMap, toolpath:ToolpathProgram}"
+      }
+     ]
+    },
+    {
+     "name": "PrintProgramGeometry",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintProgramGeometry.hx",
+     "doc": "Immutable print bounds and source-line deposition metadata, shared by both fidelities.",
+     "fields": [
+      {
+       "name": "STOCK_SPACING",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(compiled:ToolpathProgram)"
+      },
+      {
+       "name": "createStock",
+       "kind": "method",
+       "signature": "(center:Array<Float>, filament:Float, lag:Float, spacing:Float):PrintingStock"
+      },
+      {
+       "name": "countThrough",
+       "kind": "method",
+       "signature": "(lines:Array<Int>, line:Int):Int",
+       "static": true,
+       "doc": "How many of `lines` (ascending) are at or before `line`."
+      },
+      {
+       "name": "featureAt",
+       "kind": "method",
+       "signature": "(line:Int):Null<PrintFeature>",
+       "doc": "The feature a G-code line is printed as, or null before any is named."
+      },
+      {
+       "name": "heightAt",
+       "kind": "method",
+       "signature": "(line:Int, fallback:Float = 0.0):Float",
+       "doc": "The height of the bead the program lays at a G-code line: the last it set at or before it."
       }
      ]
     },

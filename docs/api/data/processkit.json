@@ -14031,7 +14031,8 @@
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "implements": [
-      "SimulationObjectFixture"
+      "SimulationObjectFixture",
+      "StockPoseSource"
      ],
      "doc": "A CAD occurrence's live frame and collision pieces, delegated to its actual physical carrier.",
      "fields": [
@@ -14266,6 +14267,19 @@
        "name": "result",
        "kind": "method",
        "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "StockPoseSource",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/StockPoseSource.hx",
+     "doc": "A part frame, from observed dynamics or explicit Kinematic replay. Metres,\nxyzw quaternion; geometry consumers do not own or step the source.",
+     "fields": [
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
       }
      ]
     },
