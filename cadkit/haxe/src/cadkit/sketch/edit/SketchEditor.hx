@@ -1,6 +1,7 @@
 package cadkit.sketch.edit;
 
 import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.PatternError;
 import cadkit.sketch.SketchCheck;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchGeometry;
@@ -118,7 +119,12 @@ class SketchEditor {
 		`reseed`: solve from the draft's own coordinates rather than the last solution (for edits that move points).
 	*/
   public function apply(label:String, change:ConstrainedSketch->Void, reseed:Bool = false):SketchActionResult {
-    var solved = edit(label, change, null, reseed);
+    var solved:Bool;
+    try {
+      solved = edit(label, change, null, reseed);
+    } catch (problem:PatternError) {
+      return SketchActionResult.failure(problem.message);
+    }
     if (!solved) {
       var ids = session.diagnostic == null ? [] : session.diagnostic.constraintIds;
       undo();
@@ -190,35 +196,42 @@ class SketchEditor {
     if (selection.isEmpty())
       return false;
     var points = selection.points(), entities = selection.entities(), constraints = selection.constraints();
-    edit("Delete", function(draft:ConstrainedSketch):Void {
-      var doomedEntities = entities.copy();
-      for (entity in draft.entities())
-        if (doomedEntities.indexOf(entity.id) < 0)
-          for (id in entity.pointIds())
-            if (points.indexOf(id) >= 0 && doomedEntities.indexOf(entity.id) < 0)
-              doomedEntities.push(entity.id);
-      var candidates = points.copy();
-      for (entity in draft.entities())
-        if (doomedEntities.indexOf(entity.id) >= 0)
-          for (id in entity.pointIds())
-            if (candidates.indexOf(id) < 0)
-              candidates.push(id);
-      for (constraint in draft.constraints()) {
-        var doomed = constraints.indexOf(constraint.id) >= 0;
-        for (id in [constraint.first, constraint.second, constraint.third])
-          if (id != null && (doomedEntities.indexOf(id) >= 0 || points.indexOf(id) >= 0))
-            doomed = true;
-        if (doomed)
-          draft.removeConstraint(constraint.id);
-      }
-      for (id in doomedEntities)
-        draft.removeEntity(id);
-      for (id in candidates)
-        if (!used(draft, id))
-          draft.removePoint(id);
-    });
+    try {
+      edit("Delete", draft -> deleteItems(draft, points, entities, constraints));
+    } catch (_:PatternError) {
+      return false;
+    }
     selection.clear();
     return true;
+  }
+
+  private static function deleteItems(draft:ConstrainedSketch, points:Array<String>, entities:Array<String>,
+      constraints:Array<String>):Void {
+    var doomedEntities = entities.copy();
+    for (entity in draft.entities())
+      if (doomedEntities.indexOf(entity.id) < 0)
+        for (id in entity.pointIds())
+          if (points.indexOf(id) >= 0 && doomedEntities.indexOf(entity.id) < 0)
+            doomedEntities.push(entity.id);
+    var candidates = points.copy();
+    for (entity in draft.entities())
+      if (doomedEntities.indexOf(entity.id) >= 0)
+        for (id in entity.pointIds())
+          if (candidates.indexOf(id) < 0)
+            candidates.push(id);
+    for (constraint in draft.constraints()) {
+      var doomed = constraints.indexOf(constraint.id) >= 0;
+      for (id in [constraint.first, constraint.second, constraint.third])
+        if (id != null && (doomedEntities.indexOf(id) >= 0 || points.indexOf(id) >= 0))
+          doomed = true;
+      if (doomed)
+        draft.removeConstraint(constraint.id);
+    }
+    for (id in doomedEntities)
+      draft.removeEntity(id);
+    for (id in candidates)
+      if (!used(draft, id))
+        draft.removePoint(id);
   }
 
   private static function used(draft:ConstrainedSketch, pointId:String):Bool {

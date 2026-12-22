@@ -202,6 +202,13 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(8) var group:String;
 }
 
+@:wire typedef SketchPatternRecord = {
+  @:id(1) var id:String;
+  @:id(2) var count:Int;
+  @:id(3) var members:Array<String>;
+  @:id(4) var links:Array<String>;
+}
+
 @:wire typedef ConstrainedSketchRecord = {
   @:id(1) var units:String;
   @:id(2) var plane:SolidPlaneRecord;
@@ -217,4 +224,5 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(12) var supportFlipped:Bool;
   @:id(13) var regions:Null<Array<String>>;
   @:id(14) var externals:Null<Array<SketchExternalRecord>>;
+  @:id(15) var patterns:Null<Array<SketchPatternRecord>>;
 }

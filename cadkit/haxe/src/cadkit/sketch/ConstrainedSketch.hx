@@ -12,6 +12,7 @@ class ConstrainedSketch {
   private final pointValues:Array<SketchPoint>;
   private final entityValues:Array<SketchEntity>;
   private final constraintValues:Array<SketchConstraint>;
+  private final patternValues:Array<SketchPattern> = [];
   private var committed:Null<SolvedSketch>;
   /** Every point, entity and constraint id in use, so an id is checked and a sketch copied in time linear in its size. */
   private final usedIds:Map<String, Bool>;
@@ -27,6 +28,24 @@ class ConstrainedSketch {
     constraintValues = [];
     committed = null;
     usedIds = new Map();
+  }
+
+  public function patterns():Array<SketchPattern> return patternValues.copy();
+
+  public function addPattern(pattern:SketchPattern):Void {
+    requireUnique(pattern.id);
+    pattern.validate(this);
+    patternValues.push(pattern);
+    usedIds.set(pattern.id, true);
+  }
+
+  public function removePattern(id:String):Void {
+    removeById(patternValues, id, p -> p.id, "pattern");
+  }
+
+  public function replacePattern(pattern:SketchPattern):Void {
+    pattern.validate(this);
+    replaceById(patternValues, pattern.id, pattern, p -> p.id, "pattern");
   }
 
   public function addPoint(point:SketchPoint):ConstrainedSketch {
@@ -69,6 +88,7 @@ class ConstrainedSketch {
       result.entityValues.push(entity);
     for (constraint in constraintValues)
       result.constraintValues.push(constraint);
+    for (pattern in patternValues) result.patternValues.push(pattern);
     for (id in usedIds.keys())
       result.usedIds.set(id, true);
     return result;
@@ -83,6 +103,7 @@ class ConstrainedSketch {
       result.entityValues.push(entity);
     for (constraint in constraintValues)
       result.constraintValues.push(constraint);
+    for (pattern in patternValues) result.patternValues.push(pattern);
     for (id in usedIds.keys())
       result.usedIds.set(id, true);
     return result;

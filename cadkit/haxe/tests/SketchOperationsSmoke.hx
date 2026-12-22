@@ -317,6 +317,21 @@ class SketchOperationsSmoke {
   }
 
   static function arrays():Void {
+    var multi = rectangle();
+    check(SketchArrays.linear(multi, 8, 0, 2).ok, "repeat a closed contour");
+    var pattern = multi.sketch().patterns()[0];
+    check(SketchArrays.resize(multi, pattern.id, 4).ok, "append two complete contours");
+    var expanded = multi.sketch().patterns()[0];
+    check(expanded.members.length == 16 && expanded.links.length == 12, "one transform per shared corner");
+    check(SketchArrays.resize(multi, pattern.id, 2).ok
+      && multi.sketch().patterns()[0].members.join(",") == pattern.members.join(","), "preserve shared endpoints");
+    multi.selection.selectEntity(pattern.members[4]);
+    check(!multi.deleteSelected() && multi.sketch().patterns()[0].members.length == 8,
+      "individual deletion cannot break a pattern");
+    var exposed = pattern.members;
+    exposed.pop();
+    check(pattern.members.length == 8, "snapshots own immutable membership");
+
     // Three copies of the rectangle's first side, 6 apart along x.
     var editor = rectangle();
     editor.selection.clear();
@@ -373,6 +388,18 @@ class SketchOperationsSmoke {
     var radii =
       [for (entity in round.sketch().entities()) if (entity.kind == "circle") roundSol.radius(entity.id)];
     check(radii.length == 4 && radii.filter(r -> near(r, 0.5)).length == 4, "equal radii");
+
+    var patternId = round.sketch().patterns()[0].id;
+    var last = round.sketch().patterns()[0].members[3];
+    check(round.apply("Downstream dimension", d -> {
+      d.addConstraint(SketchConstraint.radius("later", last, 0.5));
+    }).ok, "add dependent radius");
+    var before = round.undoLabel();
+    check(!SketchArrays.resize(round, patternId, 3).ok && round.undoLabel() == before
+      && round.sketch().patterns()[0].count == 4, "refuse to discard referenced copies");
+    check(round.undo() && SketchArrays.resize(round, patternId, 2).ok, "shrink after removing dependency");
+    check(SketchArrays.resize(round, patternId, 5).ok, "regrow copies");
+    check(round.sketch().patterns()[0].members.length == 5, "all members recorded");
 
     var gestures = new SketchEditor(disc);
     var input = new cadkit.sketch.edit.SketchToolHarness(gestures);

@@ -23,6 +23,7 @@ class SketchDraftWriter {
     for (point in draft.points()) taken.set(point.id, true);
     for (entity in draft.entities()) taken.set(entity.id, true);
     for (constraint in draft.constraints()) taken.set(constraint.id, true);
+    for (pattern in draft.patterns()) taken.set(pattern.id, true);
     var number = 0;
     while (taken.exists(prefix + number))
       number++;

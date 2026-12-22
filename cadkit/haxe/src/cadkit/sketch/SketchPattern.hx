@@ -1,0 +1,86 @@
+package cadkit.sketch;
+
+/**
+  Persistent membership of a linked pattern. Members are entity IDs in instance
+  order, starting with the seed. Links are the constraint IDs for each subsequent
+  instance, point transforms first and radius equalities last. Geometry, spacing
+  and rotation stay authoritative in the sketch and its solver constraints.
+*/
+class SketchPattern {
+  public final id:String;
+  public final count:Int;
+  final memberIds:Array<String>;
+  final linkIds:Array<String>;
+  public var members(get, never):Array<String>;
+  public var links(get, never):Array<String>;
+  function get_members():Array<String> return memberIds.copy();
+  function get_links():Array<String> return linkIds.copy();
+
+  public function new(id:String, count:Int, members:Array<String>, links:Array<String>) {
+    if (count < 2 || links.length < count - 1 || links.length % (count - 1) != 0 || members.length % count != 0)
+      throw new PatternError('Invalid membership for pattern $id');
+    this.id = id;
+    this.count = count;
+    this.memberIds = members.copy();
+    this.linkIds = links.copy();
+  }
+
+  public function width():Int return (memberIds.length / count).toInt();
+  public function stride():Int return (linkIds.length / (count - 1)).toInt();
+
+  public function first(sketch:ConstrainedSketch):SketchConstraint
+    return sketch.viewConstraints().find(c -> c.id == linkIds[0]) ?? throw new PatternError('Missing pattern link in $id');
+
+  /** Check ownership before any edit can detach a copy or silently repurpose a link. */
+  public function validate(sketch:ConstrainedSketch):Void {
+    var rows = [for (c in sketch.viewConstraints()) c.id => c];
+    var shapes = [for (e in sketch.viewEntities()) e.id => e];
+    var firstRow = first(sketch);
+    var seen = new Map<String, Bool>();
+    function require(ok:Bool):Void {
+      if (!ok) throw new PatternError('Edit pattern $id as a group. Its linked geometry must stay intact.');
+    }
+    require(firstRow.kind == "translated" || firstRow.kind == "rotated");
+    for (key in memberIds.concat(linkIds)) {
+      require(!seen.exists(key));
+      seen.set(key, true);
+    }
+    var n = width(), step = stride();
+    var previous:Array<String> = [];
+    for (i in 1...count) {
+      var mapping = new Map<String, String>();
+      var equal = new Map<String, String>();
+      var current:Array<String> = [];
+      for (j in 0...step) {
+        var row = rows.get(linkIds[(i - 1) * step + j]) ?? throw new PatternError('Missing link in pattern $id');
+        var other = row.second ?? throw new PatternError('Incomplete link in pattern $id');
+        require(!row.reference && !row.inactive);
+        if (row.kind == "equal") {
+          require(!equal.exists(row.first));
+          equal.set(row.first, other);
+        } else {
+          require(row.kind == firstRow.kind && row.third == firstRow.third && row.value == firstRow.value
+            && !mapping.exists(other) && (i == 1 || (current.length < previous.length && previous[current.length] == other)));
+          require(!seen.exists(row.first));
+          seen.set(row.first, true);
+          mapping.set(other, row.first);
+          current.push(row.first);
+        }
+      }
+      require(current.length > 0 && (i == 1 || previous.length == current.length));
+      previous = current;
+      for (j in 0...n) {
+        var a = shapes.get(memberIds[(i - 1) * n + j]) ?? throw new PatternError('Missing member in pattern $id');
+        var b = shapes.get(memberIds[i * n + j]) ?? throw new PatternError('Missing member in pattern $id');
+        var source = a.pointIds(), copy = b.pointIds();
+        require(a.kind == b.kind && source.length == copy.length && a.clockwise == b.clockwise);
+        for (k in 0...source.length) require(mapping.get(source[k]) == copy[k]);
+        if (a.kind != "arc" && SketchEntity.hasRadius(a.kind)) {
+          require(equal.get(a.id) == b.id);
+          equal.remove(a.id);
+        }
+      }
+      require(!equal.keys().hasNext());
+    }
+  }
+}

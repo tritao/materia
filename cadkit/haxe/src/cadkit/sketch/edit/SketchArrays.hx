@@ -3,12 +3,12 @@ package cadkit.sketch.edit;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPattern;
 
 /**
 	Patterns of the selection: copies that stay tied to the original, so editing the original moves them all.
 	Each copy's points are held a fixed step from the previous copy's by a constraint (`translated` along a construction line that is the
-	step, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. The
-	constraints of an array share the id prefix `arrN.`, which is how an array is found again.
+	step, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. Membership lives in SketchPattern.
 */
 class SketchArrays {
   /**
@@ -25,10 +25,7 @@ class SketchArrays {
       var vector = w.line(s, e, true);
       w.add(SketchConstraint.horizontalDistance(group + ".dx", s, e, dx));
       w.add(SketchConstraint.verticalDistance(group + ".dy", s, e, dy));
-      return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> return [at[0] + dx * copy,
-        at[1] + dy * copy],
-        function(w:SketchDraftWriter, id:String, from:String,
-          to:String):Void w.add(SketchConstraint.translated(id, to, from, vector)));
+      return translation(vector, dx, dy);
     });
   }
 
@@ -52,11 +49,7 @@ class SketchArrays {
       }
     return build(editor, count, function(w:SketchDraftWriter, group:String, middle:Array<Float>):CopyRule {
       var pivot:String = centre ?? w.point(cx, cy);
-      return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> {
-        var c = Math.cos(step * copy), t = Math.sin(step * copy);
-        return [cx + (at[0] - cx) * c - (at[1] - cy) * t, cy + (at[0] - cx) * t + (at[1] - cy) * c];
-      }, function(w:SketchDraftWriter, id:String, from:String,
-          to:String):Void w.add(SketchConstraint.rotated(id, to, from, pivot, step)));
+      return rotation(pivot, cx, cy, step);
     });
   }
 
@@ -64,33 +57,136 @@ class SketchArrays {
   public static function fullTurn(count:Int):Float
     return 2 * Math.PI / count;
 
-  /** Changes the step of a polar array (every rotation constraint of the array takes the new angle). */
-  public static function setStep(editor:SketchEditor, group:String, step:Float):SketchActionResult {
-    if (step == 0)
-      return SketchActionResult.failure("the step must be more than nothing");
-    var found = false;
-    for (constraint in editor.sketch().viewConstraints())
-      found = found || (constraint.kind == "rotated" && constraint.id.startsWith(group + "."));
-    if (!found)
-      return SketchActionResult.failure("no polar array named " + group);
-    return editor.apply("Array step", function(d:ConstrainedSketch):Void {
-      for (constraint in d.constraints())
-        if (constraint.kind == "rotated" && constraint.id.startsWith(group + "."))
-          d.replaceConstraint(constraint.withValue(step));
+  static function translation(vector:String, dx:Float, dy:Float):CopyRule {
+    return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> return [at[0] + dx * copy,
+      at[1] + dy * copy],
+      function(w:SketchDraftWriter, id:String, from:String,
+        to:String):Void w.add(SketchConstraint.translated(id, to, from, vector)));
+  }
+
+  static function rotation(pivot:String, cx:Float, cy:Float, step:Float):CopyRule {
+    return new CopyRule(function(at:Array<Float>, copy:Int):Array<Float> {
+      var c = Math.cos(step * copy), t = Math.sin(step * copy);
+      return [cx + (at[0] - cx) * c - (at[1] - cy) * t, cy + (at[0] - cx) * t + (at[1] - cy) * c];
+    }, function(w:SketchDraftWriter, id:String, from:String,
+        to:String):Void w.add(SketchConstraint.rotated(id, to, from, pivot, step)));
+  }
+
+  public static function arrays(sketch:ConstrainedSketch):Array<String>
+    return [for (pattern in sketch.patterns()) pattern.id];
+
+  /** Keep IDs of surviving instances. Only the tail can be removed or appended. */
+  public static function resize(editor:SketchEditor, group:String, count:Int):SketchActionResult {
+    var draft = editor.peek();
+    var pattern = draft.patterns().find(p -> p.id == group);
+    var pose = editor.solution();
+    if (pattern == null || pose == null) return SketchActionResult.failure("select a solved pattern");
+    if (count < 2 || count > 256 || count == pattern.count)
+      return SketchActionResult.failure("choose a different total between 2 and 256");
+    final p:SketchPattern = pattern;
+    final solved:cadkit.sketch.SolvedSketch = pose;
+    var rows = [for (c in draft.constraints()) c.id => c];
+    var shapes = [for (e in draft.entities()) e.id => e];
+    var first = p.first(draft);
+    var anchor = first.third ?? throw "missing pattern anchor";
+    var step = first.value;
+    if (first.kind == "rotated" && Math.abs(step - fullTurn(p.count)) < 1e-10) step = fullTurn(count);
+    var members = p.members, links = p.links;
+    var removed = members.splice(p.width() * count, members.length);
+    var discarded = links.splice(p.stride() * (count - 1), links.length);
+    var points:Array<String> = [];
+    for (id in discarded) {
+      var c = rows.get(id) ?? throw "missing pattern link";
+      if (c.kind != "equal") points.push(c.first);
+    }
+    var doomed = [for (id in removed.concat(points)) id => true];
+    var dropping = [for (id in discarded) id => true];
+    for (c in draft.constraints())
+      if (!dropping.exists(c.id))
+        for (ref in [c.first, c.second, c.third])
+          if (ref != null && doomed.exists(ref))
+            return SketchActionResult.failure('Constraint ${c.id} still uses $ref');
+    for (e in draft.entities())
+      if (!doomed.exists(e.id))
+        for (ref in e.pointIds())
+          if (doomed.exists(ref)) return SketchActionResult.failure('Curve ${e.id} still uses $ref');
+    return editor.apply("Resize pattern", function(d:ConstrainedSketch):Void {
+      for (id in discarded) d.removeConstraint(id);
+      for (id in removed) d.removeEntity(id);
+      for (id in points) d.removePoint(id);
+      if (step != first.value) rotate(d, p, anchor, step);
+      if (count > p.count) {
+        var seed = [for (id in members.slice(0, p.width())) shapes.get(id) ?? throw "missing seed"];
+        var source:Array<String> = [];
+        var previous:Array<String> = [];
+        for (j in 0...p.stride()) {
+          var row = rows.get(links[j]) ?? throw "missing pattern link";
+          if (row.kind == "equal") continue;
+          source.push(row.second ?? throw "missing source");
+          var tail = rows.get(links[links.length - p.stride() + j]) ?? throw "missing last link";
+          previous.push(tail.first);
+        }
+        var rule:CopyRule;
+        if (first.kind == "rotated") {
+          rule = rotation(anchor, solved.x(anchor), solved.y(anchor), step);
+        } else {
+          var vector = shapes.get(anchor) ?? throw "missing pattern vector";
+          var end = vector.second ?? throw "missing vector end";
+          rule = translation(anchor, solved.x(end) - solved.x(vector.first), solved.y(end) - solved.y(vector.first));
+        }
+        append(new SketchDraftWriter(d), solved, rule, source, previous, seed, members, links, p.count, count);
+      }
+      d.replacePattern(new SketchPattern(group, count, members, links));
     }, true);
   }
 
-  /** The ids of the arrays in a sketch (`arr0`, …). */
-  public static function arrays(sketch:ConstrainedSketch):Array<String> {
-    var result:Array<String> = [];
-    for (constraint in sketch.viewConstraints())
-      if (constraint.id.startsWith("arr")) {
-        var dot = constraint.id.indexOf(".");
-        var group = dot < 0 ? constraint.id : constraint.id.substr(0, dot);
-        if (result.indexOf(group) < 0)
-          result.push(group);
+  static function rotate(d:ConstrainedSketch, p:SketchPattern, pivot:String, step:Float):Void {
+    var owned = [for (id in p.links) id => true];
+    for (c in d.constraints())
+      if (owned.exists(c.id) && c.kind == "rotated")
+        d.replaceConstraint(SketchConstraint.rotated(c.id, c.first, c.second ?? throw "missing source", pivot, step));
+  }
+
+  public static function setStep(editor:SketchEditor, group:String, step:Float, ?center:String):SketchActionResult {
+    var draft = editor.peek();
+    var pattern = draft.patterns().find(p -> p.id == group);
+    if (pattern == null || pattern.first(draft).kind != "rotated" || !Math.isFinite(step) || step == 0)
+      return SketchActionResult.failure("choose a circular pattern and a nonzero angle");
+    final p:SketchPattern = pattern;
+    final pivot = center ?? p.first(draft).third ?? throw "missing center";
+    if (draft.points().find(point -> point.id == pivot) == null)
+      return SketchActionResult.failure("select a center point");
+    var owned = [for (id in p.links) id => true];
+    for (row in draft.constraints())
+      if (row.kind == "rotated" && owned.exists(row.id) && (row.first == pivot || row.second == pivot))
+        return SketchActionResult.failure("choose a center outside the repeated geometry");
+    return editor.apply("Edit circular pattern", d -> rotate(d, p, pivot, step), true);
+  }
+
+  static function append(w:SketchDraftWriter, solution:cadkit.sketch.SolvedSketch, rule:CopyRule,
+      source:Array<String>, previous:Array<String>, seed:Array<SketchEntity>, members:Array<String>,
+      links:Array<String>, start:Int, count:Int):Void {
+    for (copy in start...count) {
+      var names = new Map<String, String>();
+      for (i in 0...source.length) {
+        var spot = rule.place(solution.viewPoint(source[i]), copy);
+        var fresh = w.point(spot[0], spot[1]);
+        names.set(source[i], fresh);
+        var id = w.fresh("patternLink");
+        rule.tie(w, id, previous[i], fresh);
+        links.push(id);
+        previous[i] = fresh;
       }
-    return result;
+      for (entity in seed) {
+        var id = SketchEntityCopy.make(w, entity, names, SketchEntityCopy.radiusIn(entity, solution));
+        if (SketchEntityCopy.needsEqualRadius(entity)) {
+          var link = w.fresh("equal");
+          w.add(SketchConstraint.equal(link, members[members.length - seed.length], id));
+          links.push(link);
+        }
+        members.push(id);
+      }
+    }
   }
 
   private static function build(editor:SketchEditor, count:Int,
@@ -122,44 +218,14 @@ class SketchArrays {
     var created = "";
     var result = editor.apply("Array", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
-      var number = 0;
-      var taken = arrays(d);
-      while (taken.indexOf("arr" + number) >= 0)
-        number++;
-      var group = "arr" + number;
+      var group = w.fresh("arr");
       created = group;
       var rule = start(w, group, middle);
-      var previous = new Map<String, String>();
-      for (id in pointIds)
-        previous.set(id, id);
-      var previousEntities = new Map<String, String>();
-      for (entity in entities)
-        previousEntities.set(entity.id, entity.id);
-      var serial = 0;
-      for (copy in 1...count) {
-        var names = new Map<String, String>();
-        for (id in pointIds) {
-          var at = solution.viewPoint(id);
-          // Each copy starts where its rule puts it, so the solve has nothing to do.
-          var spot = rule.place(at, copy);
-          var fresh = w.point(spot[0], spot[1]);
-          names.set(id, fresh);
-          var prevPoint = previous.get(id);
-          if (prevPoint == null) throw "missing previous point in array: " + id;
-          rule.tie(w, group + "." + serial++, prevPoint, fresh);
-        }
-        for (entity in entities) {
-          var id = SketchEntityCopy.make(w, entity, names, SketchEntityCopy.radiusIn(entity, solution));
-          if (SketchEntityCopy.needsEqualRadius(entity)) {
-            var prevEntity = previousEntities.get(entity.id);
-            if (prevEntity == null) throw "missing previous entity in array: " + entity.id;
-            d.addConstraint(SketchConstraint.equal(group + "." + serial++, prevEntity, id));
-          }
-          previousEntities.set(entity.id, id);
-          made.push(id);
-        }
-        previous = names;
-      }
+      var members = [for (e in entities) e.id];
+      var links:Array<String> = [];
+      append(w, solution, rule, pointIds, pointIds.copy(), entities, members, links, 1, count);
+      made = members.slice(entities.length);
+      d.addPattern(new SketchPattern(group, count, members, links));
     }, true);
     if (result.ok) {
       result.created = created;

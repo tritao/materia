@@ -46,6 +46,14 @@ class SketchCodecSmoke {
     return [
       {name: "every-kind", build: () -> everyKind(false)},
       {name: "inches-on-offset-plane", build: () -> everyKind(true)},
+      {name: "pattern", build: () -> {
+        var seed = new ConstrainedSketch();
+        seed.addPoint(new SketchPoint("o", 0, 0)).addEntity(SketchEntity.circle("hole", "o", 1));
+        var editor = new cadkit.sketch.edit.SketchEditor(seed);
+        editor.selection.addEntity("hole");
+        if (!cadkit.sketch.edit.SketchArrays.linear(editor, 4, 0, 3).ok) throw "create pattern";
+        return editor.sketch();
+      }},
       {name: "empty", build: () -> new ConstrainedSketch()},
       {name: "unsolvable", build: unsolvable},
     ];
@@ -109,6 +117,7 @@ class SketchCodecSmoke {
       lines.push('point ${p.id} ${p.x} ${p.y}');
     for (e in sketch.entities())
       lines.push('entity ${e.id} ${e.kind} ${e.first} ${e.second} third=${e.third} r=${e.radius} cw=${e.clockwise} construction=${e.construction}');
+    for (p in sketch.patterns()) lines.push('pattern ${p.id} ${p.count} ${p.members} ${p.links}');
     for (c in sketch.constraints())
       lines.push('constraint ${c.id} ${c.kind} ${c.first} ${c.second} ${c.third} ${c.value}');
     return lines.join("\n    ");

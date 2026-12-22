@@ -42,6 +42,7 @@ class SketchSession {
       throw "sketch edit callback must not be null";
     var candidate = authored.copy();
     change(candidate);
+    for (pattern in candidate.patterns()) pattern.validate(candidate);
     authored = candidate;
     // The last solution seeds the solve and wins over the authored coordinates; an edit that moves points (move, rotate) must not be seeded by it.
     if (reseed)

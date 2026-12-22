@@ -660,6 +660,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
       supportOffset: value.supportOffset,
       supportFlipped: value.supportFlipped,
       regions: regions == null ? null : regions.copy(),
+      patterns: [for (p in sketch.patterns()) {id:p.id, count:p.count, members:p.members, links:p.links}],
       externals: externalRecords
     };
     return DocumentCodec.parseJson(JsonWire.encode(record));
@@ -693,6 +694,8 @@ private class ConstrainedSketchCodec extends SolidCodec {
       var restored = item.reference ? constraint.asReference() : constraint;
       sketch.addConstraint(item.inactive ? restored.asInactive() : restored);
     }
+    if (data.patterns != null) for (p in data.patterns)
+      sketch.addPattern(new cadkit.sketch.SketchPattern(p.id, p.count, p.members, p.links));
     var feature:ConstrainedSketchFeature;
     if (data.support == null) {
       feature = new ConstrainedSketchFeature(sketch);
