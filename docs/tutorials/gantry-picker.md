@@ -99,7 +99,7 @@ The whole machine is defined in two files in
 `GantryPicker.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L60 -->
+<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L61 -->
 ```haxe
   public function new(?headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -129,8 +129,9 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head == null ? cast component("flange") : head.flange;
+    var flange:RobotFlange = head == null ? new RobotFlange(50) : head.flange;
     tool = new SuctionTool(flange);
+    if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
     include("tool", tool);
     var output = connector("toolFlange");
