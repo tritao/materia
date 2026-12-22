@@ -3466,6 +3466,12 @@
        "final": true
       },
       {
+       "name": "switchSources",
+       "kind": "var",
+       "signature": ":Array<SwitchSourceRecord>",
+       "final": true
+      },
+      {
        "name": "switches",
        "kind": "var",
        "signature": ":Array<AssemblySwitch>",
@@ -3598,6 +3604,19 @@
        "name": "checkSensor",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:AssemblySensor):Void",
+       "static": true
+      },
+      {
+       "name": "checkSwitchSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:SwitchSourceRecord):Void",
+       "static": true,
+       "doc": "Bind a measured switch to an actual field terminal, never to a guessed member name."
+      },
+      {
+       "name": "copySwitchSource",
+       "kind": "method",
+       "signature": "(record:SwitchSourceRecord, map:(String) -> String):SwitchSourceRecord",
        "static": true
       },
       {
@@ -4197,6 +4216,12 @@
        "final": true
       },
       {
+       "name": "switchSources",
+       "kind": "var",
+       "signature": ":Array<SwitchSourceRecord>",
+       "final": true
+      },
+      {
        "name": "switches",
        "kind": "var",
        "signature": ":Array<AssemblySwitch>",
@@ -4686,6 +4711,12 @@
        "name": "floorZ",
        "kind": "var",
        "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "initialState",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
        "optional": true
       },
       {
@@ -5808,6 +5839,12 @@
        "doc": "A reed or limit switch with an inclusive coordinate window and release hysteresis."
       },
       {
+       "name": "bindSwitchSource",
+       "kind": "method",
+       "signature": "(sensor:String, instanceId:String, portName:String):Void",
+       "doc": "The physical output terminal of a joint switch, including a switch on a passive hinge."
+      },
+      {
        "name": "addAtSpeed",
        "kind": "method",
        "signature": "(id:String, joint:String, tolerance:Float = 0.02, hysteresis:Float = 0.01):Void",
@@ -6218,6 +6255,12 @@
        "name": "sensors",
        "kind": "var",
        "signature": ":Array<AssemblySensor>"
+      },
+      {
+       "name": "switchSources",
+       "kind": "var",
+       "signature": ":Null<Array<SwitchSourceRecord>>",
+       "optional": true
       },
       {
        "name": "switches",
@@ -8064,6 +8107,29 @@
       }
      ],
      "doc": "One sampled joint state of a sweep: the bodies' motion from rest, the joint values, and the pairs already reported."
+    },
+    {
+     "name": "SwitchSourceRecord",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblyDescription.hx",
+     "fields": [
+      {
+       "name": "instanceId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "portName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The physical output terminal supplying one measured joint-switch signal."
     },
     {
      "name": "Transmission",
@@ -13808,7 +13874,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(axes:Int = 4, inputs:Int = 16, outputs:Int = 16, valves:Int = 8)"
+       "signature": "(axes:Int = 4, inputs:Int = 16, outputs:Int = 16, valves:Int = 8, analogInputs:Int = 0, analogOutputs:Int = 0)"
       },
       {
        "name": "recipeType",
@@ -13895,7 +13961,7 @@
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":CabinetKind",
        "final": true
       },
       {
@@ -13923,6 +13989,18 @@
        "final": true
       },
       {
+       "name": "analogInputs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "analogOutputs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "WIDTH",
        "kind": "var",
        "signature": ":Float",
@@ -13943,6 +14021,18 @@
        "signature": ":Float",
        "static": true,
        "final": true
+      },
+      {
+       "name": "analogTerminal",
+       "kind": "method",
+       "signature": "(port:String):Bool",
+       "doc": "Whether `port` is an analog terminal; every other signal terminal is digital."
+      },
+      {
+       "name": "signalOutputs",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "General signal terminals, distinct from drive references and valve coil outputs."
       },
       {
        "name": "hasGeometry",
@@ -14035,6 +14125,39 @@
      ]
     },
     {
+     "name": "PressBrakeController",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/control/PressBrakeController.hx",
+     "extends": [
+      "ControllerCabinet"
+     ],
+     "doc": "Press cabinet with axis references, measured inputs and simulation valve outputs.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(axes:Int = 3, inputs:Int = 16, outputs:Int = 16, valves:Int = 4, analogInputs:Int = 0, analogOutputs:Int = 0)"
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
      "name": "RobotController",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/control/RobotController.hx",
@@ -14046,7 +14169,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(axes:Int = 6, inputs:Int = 16, outputs:Int = 16, valves:Int = 4)"
+       "signature": "(axes:Int = 6, inputs:Int = 16, outputs:Int = 16, valves:Int = 4, analogInputs:Int = 0, analogOutputs:Int = 0)"
       },
       {
        "name": "recipeType",
@@ -19068,6 +19191,12 @@
        "signature": "():Float"
       },
       {
+       "name": "withWorkingSpeed",
+       "kind": "method",
+       "signature": "(speed:Float):CylinderPhaseSpeeds",
+       "doc": "A metered working-flow setup preserves the existing stroke, approach and return phases."
+      },
+      {
        "name": "extensionTime",
        "kind": "method",
        "signature": "(from:Float, to:Float):Float",
@@ -19115,6 +19244,155 @@
        "name": "retractForce",
        "kind": "method",
        "signature": "(pressurePa:Float):Float"
+      }
+     ]
+    },
+    {
+     "name": "FluidCylinderRod",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/fluid/FluidCylinderRod.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Cylinder rod mounted at its tip, extending along local -Z.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":PortKind",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "purchasedWith",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The cylinder purchase this rod comes in (its part number), or \"\" for a rod bought on its own."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:PortKind, diameter:Float, length:Float, purchasedWith:String = \"\")"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "Chamfered rod with its threaded tip (`PneumaticBodies.rod`). Envelope detail is the bar, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "FluidManifold",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/fluid/FluidManifold.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "One required inlet and N bridged outlets of the same fluid service.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":PortKind",
+       "final": true
+      },
+      {
+       "name": "outlets",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:PortKind, outlets:Int)"
+      },
+      {
+       "name": "requireKind",
+       "kind": "method",
+       "signature": "(kind:PortKind):Void",
+       "static": true
+      },
+      {
+       "name": "parseKind",
+       "kind": "method",
+       "signature": "(value:String):PortKind",
+       "static": true
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
       }
      ]
     },
@@ -24005,6 +24283,315 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.hydraulic",
+   "types": [
+    {
+     "name": "HydraulicComponents",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/hydraulic/HydraulicComponents.hx",
+     "doc": "Hydraulic service component recipes.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HydraulicCylinder",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/hydraulic/HydraulicCylinder.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "CylinderSpec"
+     ],
+     "doc": "Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.\nDimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.",
+     "fields": [
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "capLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stemLength",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bodyLength",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "outerDiameter",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bore:Float, rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50)"
+      },
+      {
+       "name": "boreMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "rodMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():CylinderControlSpec"
+      },
+      {
+       "name": "cylinderSpec",
+       "kind": "method",
+       "signature": "():Null<CylinderSpec>",
+       "doc": "Typed fluid model when this component is a cylinder."
+      },
+      {
+       "name": "pistonArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "annularArea",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extendForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "retractForce",
+       "kind": "method",
+       "signature": "(pressurePa:Float):Float"
+      },
+      {
+       "name": "movingRod",
+       "kind": "method",
+       "signature": "():FluidCylinderRod"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "HydraulicSupply",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/hydraulic/HydraulicSupply.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "PressureSource"
+     ],
+     "doc": "Assumed pressure-regulated hydraulic service, including its tank return.\nPressure is gauge Pa. The envelope declares no pump flow or power rating.",
+     "fields": [
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressurePa:Float)"
+      },
+      {
+       "name": "outputPressure",
+       "kind": "method",
+       "signature": "(port:String):Float"
+      },
+      {
+       "name": "regulatedFrom",
+       "kind": "method",
+       "signature": "(port:String):Null<String>",
+       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
+      },
+      {
+       "name": "pressureSource",
+       "kind": "method",
+       "signature": "():Null<PressureSource>",
+       "doc": "Typed pressure data when this component supplies a fluid service."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "HydraulicValve",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/hydraulic/HydraulicValve.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "implements": [
+      "ValveSpec"
+     ],
+     "doc": "Assumed 4/3 hydraulic valve block: agreeing coils close every work port.\nP is the regulated feed, T the tank return, and A/B the cylinder work outlets.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "controlSpec",
+       "kind": "method",
+       "signature": "():ValveControlSpec"
+      },
+      {
+       "name": "valveSpec",
+       "kind": "method",
+       "signature": "():Null<ValveSpec>",
+       "doc": "Typed fluid model when this component is a directional valve."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass."
+      },
+      {
+       "name": "massGeometry",
+       "kind": "method",
+       "signature": "():Null<Part>",
+       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
       }
      ]
     }
@@ -44327,7 +44914,7 @@
       {
        "name": "movingRod",
        "kind": "method",
-       "signature": "():PneumaticCylinderRod"
+       "signature": "():FluidCylinderRod"
       },
       {
        "name": "hasGeometry",
@@ -44356,132 +44943,6 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "PneumaticCylinderRod",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pneumatic/PneumaticCylinderRod.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Assumed cylinder rod envelope. Mount at the tip, with the rod extending along -Z.",
-     "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "purchasedWith",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The cylinder purchase this rod comes in (its part number), or \"\" for a rod bought on its own."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(diameter:Float, length:Float, purchasedWith:String = \"\")"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "Chamfered rod with its threaded tip (`PneumaticBodies.rod`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "PneumaticManifold",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pneumatic/PneumaticManifold.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Generic air manifold with one required input and N bridged outlets.",
-     "fields": [
-      {
-       "name": "outlets",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(outlets:Int)"
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>",
-       "doc": "Subclasses must declare their own recipe and saved values."
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A bar with its outlets drilled into the front (`PneumaticBodies.manifold`). The envelope box is also the mass model."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
       }
      ]
     },
@@ -46755,6 +47216,13 @@
        "final": true
       },
       {
+       "name": "contactWindow",
+       "kind": "method",
+       "signature": "():AssemblyJointLimits",
+       "static": true,
+       "doc": "A pressed finger stays registered through its existing elastic upper-stop compression."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -46768,7 +47236,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+       "doc": "Raised nose clears the die shoulder at X=0, including the gravity-drop angle."
       },
       {
        "name": "simulationContact",
@@ -46782,414 +47250,6 @@
        "signature": "():AssemblyJointStop",
        "static": true,
        "doc": "Assumed elastic contact absorbs the complete gravity-drop energy within the declared compression."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicCylinder",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/HydraulicCylinder.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "CylinderSpec"
-     ],
-     "doc": "Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.\nDimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.",
-     "fields": [
-      {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "capLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "stemLength",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "bodyLength",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "outerDiameter",
-       "kind": "var",
-       "signature": "(get, never):Float"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, wall:Float = 20, capLength:Float = 40, stemLength:Float = 50)"
-      },
-      {
-       "name": "boreMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "rodMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():CylinderControlSpec"
-      },
-      {
-       "name": "cylinderSpec",
-       "kind": "method",
-       "signature": "():Null<CylinderSpec>",
-       "doc": "Typed fluid model when this component is a cylinder."
-      },
-      {
-       "name": "pistonArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "annularArea",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "extendForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "retractForce",
-       "kind": "method",
-       "signature": "(pressurePa:Float):Float"
-      },
-      {
-       "name": "movingRod",
-       "kind": "method",
-       "signature": "():HydraulicCylinderRod"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The barrel between its two end caps, bored for the piston and the rod bearing. Envelope detail keeps a plain barrel, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicCylinderRod",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/HydraulicCylinderRod.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Moving hydraulic rod, mounted at its tip and extending back along local -Z.",
-     "fields": [
-      {
-       "name": "diameter",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(diameter:Float, length:Float)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The rod with its threaded tip and wrench neck. Envelope detail is the bar, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicManifold",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/HydraulicManifold.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Assumed hydraulic distribution block with one inlet and distinct G1/2 outlets.",
-     "fields": [
-      {
-       "name": "outlets",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(outlets:Int)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The distribution bar with its outlets drilled. Envelope detail is the bar, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicSupply",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/HydraulicSupply.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "PressureSource"
-     ],
-     "doc": "Assumed pressure-regulated hydraulic service, including its tank return.\nPressure is gauge Pa. The envelope declares no pump flow or power rating.",
-     "fields": [
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(pressurePa:Float)"
-      },
-      {
-       "name": "outputPressure",
-       "kind": "method",
-       "signature": "(port:String):Float"
-      },
-      {
-       "name": "regulatedFrom",
-       "kind": "method",
-       "signature": "(port:String):Null<String>",
-       "doc": "The part's own consumer port that supply `port` is regulated down from, or null for a source that makes its\npressure (a compressor's air service, a power unit). Pressure tracing then requires that inlet to be fed at no\nless than the outlet's pressure."
-      },
-      {
-       "name": "pressureSource",
-       "kind": "method",
-       "signature": "():Null<PressureSource>",
-       "doc": "Typed pressure data when this component supplies a fluid service."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A power pack: the oil tank, the pump bell on it and the motor above. Envelope detail is the box, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
-      },
-      {
-       "name": "recipeType",
-       "kind": "method",
-       "signature": "():ComponentType",
-       "static": true
-      },
-      {
-       "name": "componentType",
-       "kind": "method",
-       "signature": "():Null<ComponentType>"
-      },
-      {
-       "name": "values",
-       "kind": "method",
-       "signature": "():ComponentValues",
-       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
-      }
-     ]
-    },
-    {
-     "name": "HydraulicValve",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/HydraulicValve.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "implements": [
-      "ValveSpec"
-     ],
-     "doc": "Assumed 4/3 hydraulic valve block: agreeing coils close every work port.\nP is the regulated feed, T the tank return, and A/B the cylinder work outlets.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "controlSpec",
-       "kind": "method",
-       "signature": "():ValveControlSpec"
-      },
-      {
-       "name": "valveSpec",
-       "kind": "method",
-       "signature": "():Null<ValveSpec>",
-       "doc": "Typed fluid model when this component is a directional valve."
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "record",
-       "kind": "method",
-       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "A double-solenoid spool valve on its block. Envelope detail is the block, which also sets the mass."
-      },
-      {
-       "name": "massGeometry",
-       "kind": "method",
-       "signature": "():Null<Part>",
-       "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
       },
       {
        "name": "recipeType",
@@ -47270,6 +47330,55 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "PressBrakeControlRecord",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/pressbrake/PressBrakeControlRecord.hx",
+     "doc": "A press cabinet's program record; its joint and switch roles are the press's own datums.",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(source:PressGeometrySource, prefix:String, controllerId:String, steps:Array<SceneArtifactPressBrakeStep>, settings:PressBrakeControlSettings):SceneArtifactPressBrake",
+       "static": true,
+       "doc": "`prefix` is the press's occurrence path in the cell, such as \"press/\"."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeControlSettings",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/pressbrake/PressBrakeControlRecord.hx",
+     "fields": [
+      {
+       "name": "extraction",
+       "kind": "var",
+       "signature": ":SceneArtifactPressExtraction",
+       "optional": true
+      },
+      {
+       "name": "positionToleranceMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "releaseClosingForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "releaseTravelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "requestTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Settings of a hosted press program that are not facts of the press itself."
     },
     {
      "name": "PressBrakeProfile",
@@ -47409,11 +47518,6 @@
        "final": true
       },
       {
-       "name": "control",
-       "kind": "var",
-       "signature": "(get, never):ToolClampControl"
-      },
-      {
        "name": "width",
        "kind": "var",
        "signature": ":Float",
@@ -47467,27 +47571,9 @@
      ]
     },
     {
-     "name": "ToolClampControl",
-     "kind": "enum",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/ToolClampControl.hx",
-     "doc": "A component's declared tooling-lock interface, independent of runtime actuation.",
-     "fields": [
-      {
-       "name": "Manual",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Powered",
-       "kind": "case",
-       "signature": "(lockPort:String, unlockPort:String, lockedPort:String, airPort:String)"
-      }
-     ]
-    },
-    {
      "name": "ToolClampMode",
      "kind": "enum",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/ToolClampMode.hx",
+     "file": "machinekit/haxe/src/machinekit/pressbrake/ToolClamp.hx",
      "doc": "How the tooling clamp is operated.",
      "fields": [
       {
@@ -47530,6 +47616,12 @@
        "name": "new",
        "kind": "method",
        "signature": "(section:WallOutline, start:Float, end:Float)"
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Press-frame bounds [lowX, lowY, lowZ, highX, highY, highZ]: the bed interval, and the section's Y/Z extent."
       },
       {
        "name": "placed",
@@ -48264,7 +48356,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(previous:Null<BendProgramStep>, setup:BendSetupResult, gauge:BackgaugeStroke, timing:BendTimeModel)"
+       "signature": "(previous:Null<BendProgramStep>, setup:BendSetupResult, gauge:BackgaugeStroke, timing:BendTimeModel, initialFaceAUp:Bool = true)"
       },
       {
        "name": "regrip",
@@ -48407,7 +48499,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(sheet:Sheet, pose:PressSheetPose, gauge:GaugeEdge, orientation:BendOrientation, press:PressGeometry):BendRegistration",
+       "signature": "(sheet:Sheet, pose:PressSheetPose, gauge:GaugeEdge, press:PressGeometry):BendRegistration",
        "static": true
       }
      ]
@@ -48443,9 +48535,22 @@
        "final": true
       },
       {
+       "name": "before",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Bends completed before this action, for failure records made when its grips are checked."
+      },
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": ":Null<Array<Bool>>",
+       "doc": "Per-grip outcome, filled the first time the search takes one of this action's states."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Int, setup:BendSetupResult, gauge:BackgaugeStroke, grips:Array<SheetGrip>)"
+       "signature": "(id:Int, setup:BendSetupResult, gauge:BackgaugeStroke, grips:Array<SheetGrip>, before:Array<Int>)"
       }
      ]
     },
@@ -48486,9 +48591,22 @@
        "final": true
       },
       {
+       "name": "gripIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "pending",
+       "kind": "var",
+       "signature": ":Null<BendSearchAction>",
+       "final": true,
+       "doc": "The action whose grip this state takes; its grips are checked when the state is first taken."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(steps:Array<BendProgramStep>, completed:Array<Int>, seconds:Float, estimate:Float, serial:Int, action:Int = -1, gripIndex:Int = -1)"
+       "signature": "(steps:Array<BendProgramStep>, completed:Array<Int>, seconds:Float, estimate:Float, serial:Int, action:Int = -1, gripIndex:Int = -1, ?pending:BendSearchAction)"
       },
       {
        "name": "last",
@@ -48640,12 +48758,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(press:PressGeometry, process:BendProcess, timing:BendTimeModel, gripCheck:GripCheck, prisms:SheetCollisionQuery)"
+       "signature": "(press:PressGeometry, process:BendProcess, timing:BendTimeModel, gripCheck:GripCheck, prisms:SheetCollisionQuery, ?transition:BendTransitionCheck)"
       },
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(sheet:Sheet, grips:Array<SheetGrip>, retract:Float, ?lot:String, maxNodes:Int = 10000, maxSetups:Int = 100000):BendSearchResult"
+       "signature": "(sheet:Sheet, grips:Array<SheetGrip>, retract:Float, ?lot:String, maxNodes:Int = 10000, maxSetups:Int = 100000, initialFaceAUp:Bool = true):BendSearchResult"
       }
      ]
     },
@@ -48842,6 +48960,19 @@
      ]
     },
     {
+     "name": "BendTransitionCheck",
+     "kind": "interface",
+     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/BendTransitionCheck.hx",
+     "doc": "Check the physical transfer between already selected grips before admitting a successor.",
+     "fields": [
+      {
+       "name": "rejection",
+       "kind": "method",
+       "signature": "(sheet:Sheet, previous:Null<BendProgramStep>, next:BendProgramStep):Null<SheetDiagnosis>"
+      }
+     ]
+    },
+    {
      "name": "CoalPrismQuery",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/CoalPrismQuery.hx",
@@ -48899,16 +49030,6 @@
       },
       {
        "name": "vertices",
-       "kind": "method",
-       "signature": "():Array<Vector>"
-      },
-      {
-       "name": "faceNormals",
-       "kind": "method",
-       "signature": "():Array<Vector>"
-      },
-      {
-       "name": "edgeDirections",
        "kind": "method",
        "signature": "():Array<Vector>"
       },
@@ -48973,19 +49094,20 @@
       {
        "name": "candidates",
        "kind": "method",
-       "signature": "(sheet:Sheet):Array<SheetGrip>",
+       "signature": "(sheet:Sheet, ?rotations:Array<Float>):Array<SheetGrip>",
        "doc": "Deterministic finite candidates are filtered by full patch support, including interior holes."
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void"
       },
       {
        "name": "checkCandidates",
        "kind": "method",
        "signature": "(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult>",
        "doc": "Share sampled press and stock geometry across all grips tested for the same setup."
+      },
+      {
+       "name": "checkClampCandidates",
+       "kind": "method",
+       "signature": "(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult>",
+       "doc": "Check the real first-contact pose while the gauge retains registration for a clamp handoff."
       }
      ]
     },
@@ -49013,11 +49135,6 @@
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/GripCheck.hx",
      "doc": "Phase B checks geometric grasp clearance; Phase C adds robot reach and IK through this boundary.",
      "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(sheet:Sheet, setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Void"
-      },
       {
        "name": "checkCandidates",
        "kind": "method",
@@ -49074,41 +49191,10 @@
      ]
     },
     {
-     "name": "LoadedSheetMotion",
-     "kind": "class",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/LoadedSheetMotion.hx",
-     "doc": "Sheet motion during tool contact, driven by measured depth in mm below the die top.",
-     "fields": [
-      {
-       "name": "contactDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "loadedDepth",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(sheet:Sheet, initial:SheetState, bend:Int, process:BendProcessResult, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation)"
-      },
-      {
-       "name": "atDepth",
-       "kind": "method",
-       "signature": "(depth:Float):PressSheetPose",
-       "doc": "Outside contact, the caller owns free motion and springback; neither is inferred here."
-      }
-     ]
-    },
-    {
      "name": "ManufacturedSheetMotion",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/ManufacturedSheetMotion.hx",
-     "doc": "Physical contact motion of a fixed blank; prior manufacturing errors and tool limits remain explicit.",
+     "doc": "Physical contact motion of a fixed blank from measured initial angles, shared by the simulated stock and\nthe robot follow target. A process's calibrated depth correction belongs to the commanded depth, not here.",
      "fields": [
       {
        "name": "bend",
@@ -49129,6 +49215,13 @@
        "final": true
       },
       {
+       "name": "limitAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Signed geometric limit imposed by the installed punch and die."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(sheet:Sheet, initial:SheetState, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation)"
@@ -49147,6 +49240,13 @@
      "doc": "Exact uncut bend material against a convex obstacle, for any bend-axis direction.",
      "fields": [
       {
+       "name": "canonicalFrame",
+       "kind": "method",
+       "signature": "(zone:BendZone):Location",
+       "static": true,
+       "doc": "Puts the bend axis on X; the zone alone fixes this frame, so its material sections are a function of the zone."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -49154,8 +49254,8 @@
       {
        "name": "overlap",
        "kind": "method",
-       "signature": "(record:Bend, zone:BendZone, placement:Location, obstacle:ConvexPrism):Null<Bool>",
-       "doc": "Null requires a query retaining the cut's along-axis variation. The obstacle must be exact material."
+       "signature": "(record:Bend, zone:BendZone, placement:Location, obstacle:ConvexPrism, ?sections:Array<WallOutline>):Null<Bool>",
+       "doc": "Null requires a query retaining the cut's along-axis variation. The obstacle must be exact material. `sections`\nare this bend's material sections in its canonical frame when already known, as a stroke pose caches them."
       }
      ]
     },
@@ -49242,6 +49342,19 @@
        "name": "pieces",
        "kind": "method",
        "signature": "():Array<ConvexPrism>"
+      },
+      {
+       "name": "materialBounds",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Axis-aligned bounds [lowX, lowY, lowZ, highX, highY, highZ] containing the physical material: the pieces\nlie within `error` of it, so their bounds grown by `error` contain it. Computed once."
+      },
+      {
+       "name": "apart",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Bool",
+       "static": true,
+       "doc": "A positive gap on any axis between two material bounds certifies clearance."
       }
      ]
     },
@@ -49256,6 +49369,13 @@
        "kind": "method",
        "signature": "(source:Sheet, pose:PressSheetPose, maximumError:Float = 0.01):Array<PressCollisionBody>",
        "static": true
+      },
+      {
+       "name": "placed",
+       "kind": "method",
+       "signature": "(source:Sheet, evaluation:SheetEvaluation, placement:Location, maximumError:Float = 0.01):Array<PressCollisionBody>",
+       "static": true,
+       "doc": "Rebuild the same material pieces at an arbitrary evaluated sheet placement."
       },
       {
        "name": "tools",
@@ -49274,7 +49394,7 @@
       {
        "name": "machineMembers",
        "kind": "method",
-       "signature": "(press:PressGeometry, ramTravel:Float, gaugeX:Float, gaugeR:Float):Array<PressCollisionBody>",
+       "signature": "(press:PressGeometry, ramTravel:Float, gaugeX:Float, gaugeR:Float, depthTravel:Float = 0):Array<PressCollisionBody>",
        "static": true,
        "doc": "Assembly-derived machine boxes and open frame volumes, including backgauge carriers."
       },
@@ -49471,7 +49591,7 @@
      "name": "PressGeometry",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressGeometry.hx",
-     "doc": "Rebuilt plain-number press geometry. The assembly remains the owner of physical facts.",
+     "doc": "Assembly-derived press geometry and compiled member kinematics. The assembly remains the owner of physical facts.",
      "fields": [
       {
        "name": "bedLength",
@@ -49528,6 +49648,12 @@
        "final": true
       },
       {
+       "name": "depthTravel",
+       "kind": "var",
+       "signature": ":PressTravel",
+       "final": true
+      },
+      {
        "name": "backgaugeX",
        "kind": "var",
        "signature": ":PressTravel",
@@ -49538,6 +49664,11 @@
        "kind": "var",
        "signature": ":PressTravel",
        "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bedLength:Float, bedTopHeight:Float, openHeight:Float, throatY:Float, capacityN:Float, profile:PressBrakeProfile, installedTools:ToolLayout, ramEnvelope:PressEnvelope, ramTravel:PressTravel, backgaugeX:PressTravel, backgaugeR:PressTravel, stations:Array<PressStationGeometry>, fingers:Array<PressEnvelope>, contacts:Array<PressFingerDatum>, members:Array<PressMachineMember>, depthTravel:PressTravel)"
       },
       {
        "name": "stations",
@@ -49575,13 +49706,6 @@
        "signature": "(source:PressGeometrySource):PressGeometry",
        "static": true,
        "doc": "Derive geometry at joint zero, regardless of the editor's current pose."
-      },
-      {
-       "name": "reference",
-       "kind": "method",
-       "signature": "(layout:ToolLayout, withR:Bool = true, fingerHalfSpacing:Float = 300):PressGeometry",
-       "static": true,
-       "doc": "Independent reference fixture for the fixed WC67Y-class dimensions in the plan."
       }
      ]
     },
@@ -49596,19 +49720,19 @@
        "signature": ":String"
       },
       {
+       "name": "depthJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "fingerSwitches",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "fingers",
        "kind": "var",
        "signature": ":Array<String>"
-      },
-      {
-       "name": "fixedMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "frames",
-       "kind": "var",
-       "signature": ":Array<PressMemberVolume>"
       },
       {
        "name": "gaugeRJoint",
@@ -49621,16 +49745,6 @@
        "signature": ":String"
       },
       {
-       "name": "gaugeXMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "gaugeXRMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
        "name": "ram",
        "kind": "var",
        "signature": ":String"
@@ -49641,11 +49755,6 @@
        "signature": ":String"
       },
       {
-       "name": "ramMembers",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
        "name": "throat",
        "kind": "var",
        "signature": ":String"
@@ -49654,6 +49763,11 @@
        "name": "tools",
        "kind": "var",
        "signature": ":Array<PressToolDatum>"
+      },
+      {
+       "name": "topSwitch",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Member identities, not copied dimensions. Bed owns left/right, ram tool-mount,\nside frame throat, and fingers/tool segments contact connectors."
@@ -49695,7 +49809,7 @@
      "name": "PressMachineMember",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressMachineMember.hx",
-     "doc": "Machine material at joint zero with an explicit, typed stroke motion.",
+     "doc": "Local collision material placed by the assembly's compiled forward kinematics.",
      "fields": [
       {
        "name": "id",
@@ -49704,20 +49818,14 @@
        "final": true
       },
       {
-       "name": "motion",
-       "kind": "var",
-       "signature": ":PressMemberMotion",
-       "final": true
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, motion:PressMemberMotion, pieces:Array<ConvexPrism>)"
+       "signature": "(id:String, pieces:Array<ConvexPrism>, poseAt:(Float, Float, Float, Float) -> Location)"
       },
       {
        "name": "at",
        "kind": "method",
-       "signature": "(ramTravel:Float, gaugeX:Float, gaugeR:Float):PressCollisionBody"
+       "signature": "(ramTravel:Float, gaugeX:Float, gaugeR:Float, depthTravel:Float = 0):PressCollisionBody"
       }
      ]
     },
@@ -49741,56 +49849,10 @@
      ]
     },
     {
-     "name": "PressMemberMotion",
-     "kind": "enum",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressMemberMotion.hx",
-     "doc": "Motion of an assembly-derived machine volume during the planned stroke.",
-     "fields": [
-      {
-       "name": "Fixed",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Ram",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BackgaugeX",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BackgaugeXR",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PressMemberVolume",
-     "kind": "typedef",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressMemberVolume.hx",
-     "fields": [
-      {
-       "name": "boxes",
-       "kind": "var",
-       "signature": ":Array<PressEnvelope>"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Exact local boxes for an authored member whose opening cannot be replaced by a filled envelope."
-    },
-    {
      "name": "PressPrismSection",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressPrismSection.hx",
-     "doc": "Exact Y/Z projection of a convex prism clipped to a finite open bed interval.",
+     "doc": "Y/Z projection clipped to an open bed interval; sub-resolution bevels close outwards.",
      "fields": [
       {
        "name": "of",
@@ -49866,6 +49928,18 @@
        "signature": "(id:Int):Location"
       },
       {
+       "name": "withStateAtRoot",
+       "kind": "method",
+       "signature": "(sheet:Sheet, state:SheetState):PressSheetPose",
+       "doc": "Unloading changes the material state while the existing root stays where the press held it."
+      },
+      {
+       "name": "canonicalBendSections",
+       "kind": "method",
+       "signature": "(record:Bend, canonical:Location):Null<Array<WallOutline>>",
+       "doc": "Exact sections of uncut bend `record` with its axis on canonical X (`canonical` maps the press frame there),\nthrough the bend's full width; computed once per pose and bend. Null when the axis does not align."
+      },
+      {
        "name": "at",
        "kind": "method",
        "signature": "(sheet:Sheet, state:SheetState, bend:Int, process:BendProcessResult, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation):PressSheetPose",
@@ -49912,6 +49986,12 @@
        "final": true
       },
       {
+       "name": "ramTravel",
+       "kind": "method",
+       "signature": "(depth:Float):Float",
+       "doc": "Positive contact depth is below the die top; negative depth is above it."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(id:String, dieTopHeight:Float, punchLineY:Float, openTipHeight:Float)"
@@ -49951,7 +50031,7 @@
     {
      "name": "PressStrokeCollisionResult",
      "kind": "enum",
-     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressStrokeCollisionResult.hx",
+     "file": "machinekit/haxe/src/machinekit/pressbrake/planning/PressStrokeCollision.hx",
      "doc": "Physical interference and insufficient geometric resolution remain distinct search outcomes.",
      "fields": [
       {
@@ -50006,9 +50086,19 @@
        "signature": ":String"
       },
       {
+       "name": "dies",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "punch",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "punches",
+       "kind": "var",
+       "signature": ":Array<String>"
       },
       {
        "name": "station",
@@ -50016,7 +50106,7 @@
        "signature": ":String"
       }
      ],
-     "doc": "Representative installed contact members for one homogeneous tooling station."
+     "doc": "One installed tooling station's contact-datum members in the press assembly."
     },
     {
      "name": "PressTravel",
@@ -50086,6 +50176,13 @@
        "final": true
       },
       {
+       "name": "slice",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Developed strip partition; walls have no bend slice."
+      },
+      {
        "name": "properties",
        "kind": "var",
        "signature": ":PhysicalProperties",
@@ -50103,6 +50200,12 @@
        "signature": "():Array<ConvexPrism>"
       },
       {
+       "name": "sharesBendInterface",
+       "kind": "method",
+       "signature": "(other:SheetBodyGeometry):Bool",
+       "doc": "Neighboring tangent approximations of one continuous bend can overlap at their\nartificial interfaces. The physical strip mapping is injective over its checked\nangle/radius range; these interfaces cannot produce an independent impact.\nRetain checks for walls, other bends and non-neighboring partitions."
+      },
+      {
        "name": "frame",
        "kind": "method",
        "signature": "(evaluation:SheetEvaluation):Location",
@@ -50114,6 +50217,13 @@
        "signature": "(sheet:Sheet, maximumAngle:Float = Math.PI, maximumError:Float = 0.05):Array<SheetBodyGeometry>",
        "static": true,
        "doc": "Tangent-patch error includes curvature, thickness mapping and authored boundary chords."
+      },
+      {
+       "name": "atState",
+       "kind": "method",
+       "signature": "(sheet:Sheet, state:SheetState, maximumError:Float = 0.05, activeBend:Int = 0, activeMaximumAngle:Float = Math.PI):Array<SheetBodyGeometry>",
+       "static": true,
+       "doc": "Exact flat strips stay whole; only the active bend reserves patches for future motion."
       }
      ]
     },
@@ -50140,7 +50250,7 @@
      "name": "SheetGrip",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/pressbrake/planning/SheetGrip.hx",
-     "doc": "A grip belongs to authored wall material, at wall-local coordinates on one stock face.",
+     "doc": "Grip position in wall-local mm on one material face; wall ownership is explicit.",
      "fields": [
       {
        "name": "wall",
@@ -50161,15 +50271,28 @@
        "final": true
       },
       {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "In-plane rotation about the outward stock normal, in radians."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(wall:Int, center:Vec2, faceA:Bool)"
+       "signature": "(wall:Int, center:Vec2, faceA:Bool, rotation:Float = 0)"
       },
       {
        "name": "frame",
        "kind": "method",
        "signature": "(sheet:Sheet, pose:PressSheetPose):Location",
        "doc": "The grip frame follows wall FK; its normal always points away from stock material."
+      },
+      {
+       "name": "localFrame",
+       "kind": "method",
+       "signature": "(sheet:Sheet):Location",
+       "doc": "Stock-local contact geometry, shared by table pickup and press targets."
       }
      ]
     },
@@ -52055,18 +52178,306 @@
    "name": "machinekit.process.pressbrake",
    "types": [
     {
+     "name": "AssemblyPressBrakeMachine",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/AssemblyPressBrakeMachine.hx",
+     "implements": [
+      "PressBrakeMachine"
+     ],
+     "doc": "A simulated assembly's press through its joints, measured switches, hydraulic ram and axis drives.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession)"
+      },
+      {
+       "name": "assemblyRobot",
+       "kind": "method",
+       "signature": "():AssemblyRobot",
+       "doc": "The assembly whose drives and measured switches this cabinet owns."
+      },
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Take one measured image; the measurement queries below answer from it until the next sample."
+      },
+      {
+       "name": "runtimeFault",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Null while the machine's runtime is ready; otherwise why it is not."
+      },
+      {
+       "name": "hasGaugeR",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "ramTravelMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Downward ram travel from the top."
+      },
+      {
+       "name": "ramVelocityMmPerSecond",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "ramReturnSpeedMmPerSecond",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sampleSequence",
+       "kind": "method",
+       "signature": "():std.Int64",
+       "doc": "Sequence of the measured image retained by sample()."
+      },
+      {
+       "name": "axisMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "axisLowerMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "axisUpperMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Hydraulic ram stroke."
+      },
+      {
+       "name": "switchClosed",
+       "kind": "method",
+       "signature": "(id:String):Null<Bool>",
+       "doc": "The measured state of switch `id`, or null when it has no valid sample."
+      },
+      {
+       "name": "closingForceN",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Net closing load of the ram cylinders."
+      },
+      {
+       "name": "drainEvents",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Consume the machine's pending process events; false when its queue overflowed."
+      },
+      {
+       "name": "moveAxes",
+       "kind": "method",
+       "signature": "(targets:Array<PressAxisTarget>, toleranceMm:Float):Void",
+       "doc": "Replace any axis move with one to `targets`."
+      },
+      {
+       "name": "feedAxes",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Advance the current axis move; the failure message, or null."
+      },
+      {
+       "name": "axesReached",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "axesRunning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stop every axis move and the machine's motion."
+      },
+      {
+       "name": "setValves",
+       "kind": "method",
+       "signature": "(extend:Bool, retract:Bool):Void",
+       "doc": "The shared closed-centre valve's extend and retract coils."
+      },
+      {
+       "name": "writeOutput",
+       "kind": "method",
+       "signature": "(channel:String, value:EventValue):Void"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Forget the axis move after a session reset."
+      }
+     ]
+    },
+    {
+     "name": "BendMissionSkill",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/BendMissionSkill.hx",
+     "implements": [
+      "BendOperation"
+     ],
+     "doc": "Sheet contact and measured-depth physics are updated before the robot's streamed follow tick.",
+     "fields": [
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": ":BendRunner",
+       "final": true
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":SimulatedSheetStroke",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runner:BendRunner, stroke:SimulatedSheetStroke, press:PressBrakeDevice, toolContact:() -> Bool)"
+      },
+      {
+       "name": "bendRunner",
+       "kind": "method",
+       "signature": "():BendRunner"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
+     "name": "PressAxis",
+     "kind": "enum",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMachine.hx",
+     "doc": "A positioned press axis other than the ram, which the hydraulic valve drives.",
+     "fields": [
+      {
+       "name": "Depth",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "GaugeX",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "GaugeR",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PressAxisTarget",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMachine.hx",
+     "fields": [
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":PressAxis"
+      },
+      {
+       "name": "mm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PressBendFollowTarget",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBendFollowTarget.hx",
+     "implements": [
+      "BendFollowTarget"
+     ],
+     "doc": "The checked grip follows the physical sheet at the measured ram position, independent of cycle timing.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheet:Sheet, initial:SheetState, setup:BendSetupResult, grip:SheetGrip, press:PressGeometry, baseFromPress:Transform3, gripFromTcp:Transform3)",
+       "doc": "`initial` holds the measured angles before this stroke. Placements use metres; the press and its ram input use millimetres."
+      },
+      {
+       "name": "atRamPosition",
+       "kind": "method",
+       "signature": "(ramPositionMm:Float):Transform3"
+      },
+      {
+       "name": "atPose",
+       "kind": "method",
+       "signature": "(sheet:Sheet, pose:PressSheetPose, grip:SheetGrip, baseFromPress:Transform3, gripFromTcp:Transform3):Transform3",
+       "static": true,
+       "doc": "Canonical sampled and live targets share the same grip frame and unit conversion."
+      }
+     ]
+    },
+    {
      "name": "PressBrakeControllerPlayer",
      "kind": "class",
      "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeControllerPlayer.hx",
      "implements": [
       "SessionMember"
      ],
-     "doc": "Hosts the press PLC on the simulation clock; only this simulation adapter writes ram coils.",
+     "doc": "The press cabinet's hosted controller program on the simulation clock, reading its wired request inputs.",
      "fields": [
       {
        "name": "outputs",
        "kind": "var",
        "signature": "(default, null):Null<PressBrakeOutputs>"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": "(default, null):Null<PressBrakeInput>",
+       "doc": "Last complete measured image submitted to the controller logic."
       },
       {
        "name": "failure",
@@ -52076,13 +52487,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession)"
-      },
-      {
-       "name": "setRobotInput",
-       "kind": "method",
-       "signature": "(image:PressBrakeRobotRequest):Void",
-       "doc": "A request is sampled unchanged until the robot or script publishes a fresh image."
+       "signature": "(authored:SceneArtifactPressBrake, robot:AssemblyRobot, session:SimSession, requests:(String) -> Null<EventValue>)"
       },
       {
        "name": "robotId",
@@ -52090,16 +52495,16 @@
        "signature": "():String"
       },
       {
+       "name": "assemblyRobot",
+       "kind": "method",
+       "signature": "():AssemblyRobot",
+       "doc": "The assembly whose drives and measured switches this cabinet owns."
+      },
+      {
        "name": "feed",
        "kind": "method",
        "signature": "():Void",
        "doc": "Runs before each tick, to supply what that tick will consume."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retiring stops what runs, as before a reset."
       },
       {
        "name": "beforeReset",
@@ -52118,6 +52523,218 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retiring stops what runs, as before a reset."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeHost",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeHost.hx",
+     "doc": "Hosts the press controller program on a machine's clock: step selection and axis positioning,\nbackgauge withdrawal, the declared unloading model, and the ram valve. Only this host writes the\nram coils. Robot requests arrive through the controller's wired inputs.",
+     "fields": [
+      {
+       "name": "outputs",
+       "kind": "var",
+       "signature": "(default, null):Null<PressBrakeOutputs>"
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": "(default, null):Null<PressBrakeInput>",
+       "doc": "Last complete measured image submitted to the controller logic."
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(authored:SceneArtifactPressBrake, machine:PressBrakeMachine, requests:(String) -> Null<EventValue>)"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each machine tick."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeMachine",
+     "kind": "interface",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMachine.hx",
+     "doc": "The measured press and its actuators as a hosted press controller sees them, whatever simulates or\ndrives them. Positions are millimetres of travel, forces newtons and time seconds.",
+     "fields": [
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Take one measured image; the measurement queries below answer from it until the next sample."
+      },
+      {
+       "name": "runtimeFault",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Null while the machine's runtime is ready; otherwise why it is not."
+      },
+      {
+       "name": "hasGaugeR",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "ramTravelMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Downward ram travel from the top."
+      },
+      {
+       "name": "ramVelocityMmPerSecond",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "ramReturnSpeedMmPerSecond",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sampleSequence",
+       "kind": "method",
+       "signature": "():std.Int64",
+       "doc": "Sequence of the measured image retained by sample()."
+      },
+      {
+       "name": "axisMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "axisLowerMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "axisUpperMm",
+       "kind": "method",
+       "signature": "(axis:PressAxis):Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Hydraulic ram stroke."
+      },
+      {
+       "name": "switchClosed",
+       "kind": "method",
+       "signature": "(id:String):Null<Bool>",
+       "doc": "The measured state of switch `id`, or null when it has no valid sample."
+      },
+      {
+       "name": "closingForceN",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Net closing load of the ram cylinders."
+      },
+      {
+       "name": "drainEvents",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Consume the machine's pending process events; false when its queue overflowed."
+      },
+      {
+       "name": "moveAxes",
+       "kind": "method",
+       "signature": "(targets:Array<PressAxisTarget>, toleranceMm:Float):Void",
+       "doc": "Replace any axis move with one to `targets`."
+      },
+      {
+       "name": "feedAxes",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Advance the current axis move; the failure message, or null."
+      },
+      {
+       "name": "axesReached",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "axesRunning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stop every axis move and the machine's motion."
+      },
+      {
+       "name": "setValves",
+       "kind": "method",
+       "signature": "(extend:Bool, retract:Bool):Void",
+       "doc": "The shared closed-centre valve's extend and retract coils."
+      },
+      {
+       "name": "writeOutput",
+       "kind": "method",
+       "signature": "(channel:String, value:EventValue):Void"
+      },
+      {
+       "name": "simulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeMissionAdapter",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeMissionAdapter.hx",
+     "implements": [
+      "MissionBendingAdapter"
+     ],
+     "doc": "Binds physical sheet stocks, installed press stations, and wall grips to mission bend and regrip steps.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:SimSession, sheetsById:Map<String, SimulatedSheet>)"
+      },
+      {
+       "name": "bendSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation"
+      },
+      {
+       "name": "regripSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip"
       }
      ]
     },
@@ -52182,6 +52799,175 @@
      ]
     },
     {
+     "name": "PressCarrier",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressCarrier.hx",
+     "doc": "The live press body that carries stock through a stroke, bound to the session that owns it.",
+     "fields": [
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":SimSession",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:SimSession, body:nksim_body)",
+       "doc": "A press link body, such as the bed of a simulated robot assembly."
+      },
+      {
+       "name": "ofObject",
+       "kind": "method",
+       "signature": "(session:SimSession, object:SimObject):PressCarrier",
+       "static": true,
+       "doc": "The body of one of the session's own objects."
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():Transform3",
+       "doc": "Measured world placement in metres."
+      },
+      {
+       "name": "hold",
+       "kind": "method",
+       "signature": "(object:SimObject, offset:Transform3):Void",
+       "doc": "Drive `object` at `offset` from this carrier on every tick."
+      }
+     ]
+    },
+    {
+     "name": "PressGaugeRoute",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressGaugeRoute.hx",
+     "doc": "Lift before crossing a die; lower only at the checked withdrawn X, then approach the registered edge.",
+     "fields": [
+      {
+       "name": "registration",
+       "kind": "method",
+       "signature": "(x:Float, r:Float, step:SceneArtifactPressBrakeStep, clearanceR:Float):Array<{r:Float, x:Float}>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PressRamBraking",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressRamBraking.hx",
+     "doc": "Nominal rigid ram-group facts. Contact/constraint uncertainty needs a separate bound before admission.",
+     "fields": [
+      {
+       "name": "movingMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "neutralForceN",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "returnSpeedMmPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(model:RobotModel, ram:String):PressRamBraking",
+       "static": true,
+       "doc": "Only parallel root-mounted sliders, rigid unit couplings and a shared closed-centre valve are supported."
+      },
+      {
+       "name": "stopTravelMm",
+       "kind": "method",
+       "signature": "(speedUpperMmPerSecond:Float, delaySeconds:Float, physicsStepSeconds:Float, gravityUpperMps2:Float, adverseContactForceUpperN:Float, positionErrorMm:Float):Float",
+       "doc": "Conditional engineering bound in mm. Callers must establish each upper bound and rigid-group validity."
+      }
+     ]
+    },
+    {
+     "name": "PressRamStandstill",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/PressRamStandstill.hx",
+     "doc": "Fresh measured speed and position must remain inside their bands during a neutral hold.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(speedMmPerSecond:Float, seconds:Float, positionMm:Float)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(nextSequence:std.Int64, time:Float, position:Float, velocity:Float, neutral:Bool):Bool"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SheetRegistrationError",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheetStroke.hx",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "displacement",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Measured displacement from the installed contact pose, in world metres and radians."
+    },
+    {
+     "name": "SheetSuctionPayload",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/SheetSuctionPayload.hx",
+     "implements": [
+      "SimulatedSuctionPayload"
+     ],
+     "doc": "Carry the sheet root while resolving sealable walls after each physical rebuild.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheet:SimulatedSheet)"
+      },
+      {
+       "name": "rootObject",
+       "kind": "method",
+       "signature": "():SimObject"
+      },
+      {
+       "name": "contactObjects",
+       "kind": "method",
+       "signature": "():Array<SimObject>"
+      }
+     ]
+    },
+    {
      "name": "SimulatedSheet",
      "kind": "class",
      "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheet.hx",
@@ -52213,6 +52999,18 @@
        "doc": "Density is explicit kg/m³. The optional actual lot changes recovery, never the authored blank."
       },
       {
+       "name": "wallBodies",
+       "kind": "method",
+       "signature": "():Array<SimObject>",
+       "doc": "Current sealable wall bodies; springback may replace every child handle."
+      },
+      {
+       "name": "physicalParts",
+       "kind": "method",
+       "signature": "():Array<SimulatedSheetPart>",
+       "doc": "Resolve current physical patches afresh; child handles may have changed on release or reset."
+      },
+      {
        "name": "state",
        "kind": "method",
        "signature": "():SheetState"
@@ -52231,7 +53029,7 @@
       {
        "name": "beginStroke",
        "kind": "method",
-       "signature": "(bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, carrier:nksim_body):Void",
+       "signature": "(bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, pressFrame:Transform3, carrier:PressCarrier):Void",
        "doc": "The caller owns the clock and reads ram depth; this transfers motion ownership to the press carrier."
       },
       {
@@ -52253,9 +53051,126 @@
        "doc": "Spring back the measured loaded angle, rebuild child reference frames once, then release the free part."
       },
       {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "After the native session reset, restore child creation frames and actual angles without replacing the root."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedSheetPart",
+     "kind": "typedef",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheet.hx",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":SheetBodyGeometry"
+      },
+      {
+       "name": "object",
+       "kind": "var",
+       "signature": ":SimObject"
+      }
+     ],
+     "doc": "One current physical patch, with local millimetre geometry and its native carrier."
+    },
+    {
+     "name": "SimulatedSheetStroke",
+     "kind": "class",
+     "file": "machinekit/process/haxe/machinekit/process/pressbrake/SimulatedSheetStroke.hx",
+     "implements": [
+      "BendFollowTarget"
+     ],
+     "doc": "One physical stroke and its robot target share measured depth and the same manufactured sheet motion.",
+     "fields": [
+      {
+       "name": "releasedAngle",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "contactRamPositionMm",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "deepestDepthMm",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "loadedAngleBeforeRelease",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:Sheet, stock:SimulatedSheet, bend:Int, tooling:ProcessTooling, station:PressStationGeometry, orientation:BendOrientation, worldFromPress:Transform3, baseFromWorld:Transform3, carrier:PressCarrier, grip:SheetGrip, gripFromTcp:Transform3, registrationDistance:Float, registrationAngle:Float)",
+       "doc": "Placements and registration limits use SI; tooling and measured ram travel use millimetres."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(feedback:PressBrakeFeedback, loading:Bool, toolContact:Bool):Void",
+       "doc": "Called before physics. `toolContact` comes from measured contact, `loading` from the robot's active stroke request."
+      },
+      {
+       "name": "regrip",
+       "kind": "method",
+       "signature": "(next:SheetGrip, measuredGripFromTcp:Transform3):Void",
+       "doc": "Change only the observed material grip while the press still owns the unchanged stock root."
+      },
+      {
+       "name": "bendId",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Authored identity of the physical stroke, for progress and released-angle reporting."
+      },
+      {
+       "name": "nominalContactRamPositionMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "heldByPress",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Motion ownership stays with the press through bottom and measured decompression."
+      },
+      {
+       "name": "released",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "contactGripPose",
+       "kind": "method",
+       "signature": "():Transform3",
+       "doc": "Canonical material grip before loading; the live tool offset is applied separately."
+      },
+      {
+       "name": "atRamPosition",
+       "kind": "method",
+       "signature": "(ramPositionMm:Float):Transform3"
+      },
+      {
+       "name": "releasedGripPose",
+       "kind": "method",
+       "signature": "():Transform3",
+       "doc": "The measured root and actual released angles remain valid while rebuilt child handles settle."
+      },
+      {
+       "name": "registrationErrors",
+       "kind": "method",
+       "signature": "():Array<SheetRegistrationError>"
       }
      ]
     }
@@ -52893,7 +53808,7 @@
       {
        "name": "robotTools",
        "kind": "method",
-       "signature": "(tool:EndEffector, prefix:String, ?welding:WeldingEquipmentData):Array<SceneArtifactRobotTool>",
+       "signature": "(tool:EndEffector, prefix:String, ?welding:WeldingEquipmentData, ?suction:SceneArtifactSuction):Array<SceneArtifactRobotTool>",
        "static": true,
        "doc": "A robot's tools as its end effector `tool` declares them, its members' occurrences under\n`prefix`: each suction cup's contact, worked by the effector's vacuum control channel and\nreporting on its pressure sensor when it has one."
       },

@@ -6778,6 +6778,16 @@
        "name": "EventOverflow",
        "kind": "case",
        "signature": ""
+      },
+      {
+       "name": "ExtractionTimeout",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ExtractionHoldLost",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },
@@ -6787,6 +6797,20 @@
      "file": "processkit/haxe/processkit/pressbrake/PressBrakeChannels.hx",
      "doc": "Press-side process outputs. Ram travel is millimetres downward from measured top.",
      "fields": [
+      {
+       "name": "FINGER_LEFT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FINGER_RIGHT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
       {
        "name": "READY",
        "kind": "var",
@@ -6830,14 +6854,14 @@
        "final": true
       },
       {
-       "name": "ALARM",
+       "name": "EXTRACTION_READY",
        "kind": "var",
        "signature": ":String",
        "static": true,
        "final": true
       },
       {
-       "name": "ALARM_CODE",
+       "name": "ALARM",
        "kind": "var",
        "signature": ":String",
        "static": true,
@@ -6851,9 +6875,100 @@
        "final": true
       },
       {
-       "name": "declarations",
+       "name": "CONFIGURED_STEP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Confirmed configured program index; -1 while no step is acknowledged."
+      },
+      {
+       "name": "REQUEST_STROKE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REQUEST_CLAMP_ONLY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REQUEST_OPEN",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PROGRAM_STEP",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CLEAR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOLDING",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FAULT_RESET",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SAFETY_READY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "requestDeclarations",
        "kind": "method",
        "signature": "():Array<ProcessChannelDeclaration>",
+       "static": true,
+       "doc": "The robot requests a stroke; only the press controller commands the hydraulic valve."
+      },
+      {
+       "name": "alarmCodeBits",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "Five discrete outputs carry the alarm code, least significant bit first, the encoding the CNC robot\ninterface uses for its alarm code."
+      },
+      {
+       "name": "alarmCodeBit",
+       "kind": "method",
+       "signature": "(code:Int, index:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "alarmFromCode",
+       "kind": "method",
+       "signature": "(code:Int):Null<PressBrakeAlarm>",
+       "static": true,
+       "doc": "The alarm code read back from its bits, or null when it names no alarm."
+      },
+      {
+       "name": "declarations",
+       "kind": "method",
+       "signature": "(extraction:Bool = false):Array<ProcessChannelDeclaration>",
        "static": true
       },
       {
@@ -6921,6 +7036,13 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true
+      },
+      {
+       "name": "holdAfterDecompression",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Return mode latched on the open request: pause after unloading until fresh robot clearance."
       },
       {
        "name": "programStep",
@@ -7019,9 +7141,16 @@
        "final": true
       },
       {
+       "name": "ramStationary",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Measured standstill; absence of a measurement cannot acknowledge extraction."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(requestStroke:Bool, requestClampOnly:Bool, requestOpen:Bool, programStep:Int, clear:Bool, holding:Bool, faultReset:Bool, safetyReady:Bool, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int, axesInPosition:Bool, depthStopInPosition:Bool, backgaugeWithdrawn:Bool, atTop:Bool, atClamp:Bool, atBottom:Bool, decompressed:Bool, ramPositionMm:Float)"
+       "signature": "(requestStroke:Bool, requestClampOnly:Bool, requestOpen:Bool, programStep:Int, clear:Bool, holding:Bool, faultReset:Bool, safetyReady:Bool, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int, axesInPosition:Bool, depthStopInPosition:Bool, backgaugeWithdrawn:Bool, atTop:Bool, atClamp:Bool, atBottom:Bool, decompressed:Bool, ramPositionMm:Float, holdAfterDecompression:Bool = false, ramStationary:Bool = false)"
       }
      ]
     },
@@ -7122,6 +7251,13 @@
        "final": true
       },
       {
+       "name": "extractionReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Unloaded neutral hold with measured ram standstill, distinct from the top switch."
+      },
+      {
        "name": "retractBackgauge",
        "kind": "var",
        "signature": ":Bool",
@@ -7134,9 +7270,21 @@
        "final": true
       },
       {
+       "name": "fingerLeft",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "fingerRight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:PressBrakePhase, alarm:PressBrakeAlarm, command:PressBrakeCommand, ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, retractBackgauge:Bool, ramPositionMm:Float)"
+       "signature": "(phase:PressBrakePhase, alarm:PressBrakeAlarm, command:PressBrakeCommand, ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, retractBackgauge:Bool, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, extractionReady:Bool = false)"
       }
      ]
     },
@@ -7195,6 +7343,12 @@
        "name": "Fault",
        "kind": "case",
        "signature": ""
+      },
+      {
+       "name": "AwaitingExtraction",
+       "kind": "case",
+       "signature": "",
+       "doc": "Decompressed and stationary while the robot performs a checked extraction."
       }
      ]
     },
@@ -9882,6 +10036,58 @@
    "name": "processkit.session",
    "types": [
     {
+     "name": "ArticulatedPartCarrier",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "extends": [
+      "NativePartFixture"
+     ],
+     "implements": [
+      "SimulationPartCarrier"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, part:AssemblyPart, pieces:Array<Array<Float>>)"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Convex pieces in the occurrence's CAD frame (`AssemblyPhysical.collisionPieces`)."
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether the carried bodies overlap an oriented volume, using SimKit's shape-level test."
+      },
+      {
+       "name": "free",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Free bodies the scene owns, as opposed to links a robot carries."
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void"
+      },
+      {
+       "name": "excludeContactWith",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void",
+       "doc": "Excludes these bodies from one robot link's rigid-body contacts."
+      }
+     ]
+    },
+    {
      "name": "AssemblyPart",
      "kind": "typedef",
      "file": "processkit/session/haxe/processkit/session/AssemblyRobot.hx",
@@ -10076,6 +10282,22 @@
      ]
     },
     {
+     "name": "BendOperation",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "extends": [
+      "Skill"
+     ],
+     "doc": "One running press-brake bend operation, exposing its process runner for ownership checks and diagnostics.",
+     "fields": [
+      {
+       "name": "bendRunner",
+       "kind": "method",
+       "signature": "():BendRunner"
+      }
+     ]
+    },
+    {
      "name": "CellCollisionCapture",
      "kind": "interface",
      "file": "processkit/session/haxe/processkit/session/CellCollisionCapture.hx",
@@ -10120,18 +10342,12 @@
      "implements": [
       "SessionMember"
      ],
-     "doc": "The session's cell signal bus: sampled before every tick, reset with the session.",
+     "doc": "Carries digital and analog cabinet outputs to the other controller on the next simulation tick.",
      "fields": [
-      {
-       "name": "bus",
-       "kind": "var",
-       "signature": ":CellSignalBus",
-       "final": true
-      },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(wires:Array<SceneArtifactCellSignal>, simulationTime:() -> Float, readOutput:(String, String) -> Bool, publishInput:(String, String, Bool, std.Int64, std.Int64) -> Void, ?writeOutput:(String, String, Bool) -> Void)"
+       "signature": "(wires:Array<SceneArtifactCellSignal>, simulationTime:() -> Float, readOutput:(String, String) -> EventValue, publishInput:(String, String, EventValue, std.Int64, std.Int64) -> Void, ?writeOutput:(String, String, EventValue) -> Void)"
       },
       {
        "name": "input",
@@ -10144,15 +10360,33 @@
        "signature": "(controller:String):(String) -> Null<EventValue>"
       },
       {
+       "name": "writeSignal",
+       "kind": "method",
+       "signature": "(name:String, value:Bool):Void",
+       "doc": "Writes a declared digital wire at its source controller's process-output boundary."
+      },
+      {
        "name": "outputFor",
        "kind": "method",
        "signature": "(controller:String):(String, Bool) -> Void",
        "doc": "Output callback scoped to one cabinet; a robot mission cannot write a CNC-owned output."
       },
       {
+       "name": "valueOutputFor",
+       "kind": "method",
+       "signature": "(controller:String):(String, EventValue) -> Void",
+       "doc": "Typed output callback for devices with measured values or numeric program selection."
+      },
+      {
        "name": "writeControllerSignal",
        "kind": "method",
        "signature": "(controller:String, name:String, value:Bool):Void"
+      },
+      {
+       "name": "writeControllerValue",
+       "kind": "method",
+       "signature": "(controller:String, name:String, value:EventValue):Void",
+       "doc": "Writes a typed process value through the cabinet that owns its wire."
       },
       {
        "name": "feed",
@@ -10170,7 +10404,7 @@
        "name": "reset",
        "kind": "method",
        "signature": "():Void",
-       "doc": "The session has just been reset to its start; return to it too."
+       "doc": "Receiving runtimes keep their last sample sequence through a reset, so the bus sequence keeps counting up."
       },
       {
        "name": "present",
@@ -10183,6 +10417,36 @@
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
        "doc": "Nothing to retire: the session's own release takes what this member holds."
+      }
+     ]
+    },
+    {
+     "name": "FlatMesh",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/FlatMesh.hx",
+     "doc": "Flat-shaded triangles in one frame, published as SceneKit geometry. Points and normals are metres.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "isEmpty",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "triangle",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>, c:Array<Float>, normal:Array<Float>):Void",
+       "doc": "Adds the triangle `a`, `b`, `c` facing unit `normal`, winding it to agree with that normal."
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(?rgba:Int):GeometryData",
+       "doc": "The triangles as geometry, with one RGBA colour on every vertex when given."
       }
      ]
     },
@@ -10291,6 +10555,151 @@
      ]
     },
     {
+     "name": "MissionBending",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "doc": "Press-brake bending and sheet regrip state for one mission robot: startup handshake image,\npress-owned vacuum release permissions, and latest physical bend/regrip diagnostics.",
+     "fields": [
+      {
+       "name": "lastBend",
+       "kind": "var",
+       "signature": "(default, null):Null<BendOperation>",
+       "doc": "Latest physical bend operation, retained for measured process diagnostics."
+      },
+      {
+       "name": "lastRegrip",
+       "kind": "var",
+       "signature": "(default, null):Null<Regrip>",
+       "doc": "Latest physical regrip operation, retained for release ownership checks."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:MissionBendingHost, ?adapter:MissionBendingAdapter)"
+      },
+      {
+       "name": "processChannels",
+       "kind": "method",
+       "signature": "(mission:Null<SceneArtifactMission>, control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>>",
+       "static": true,
+       "doc": "The process channels a robot cabinet's mission works its devices through: the press handshake when it bends.\nEvery other wired channel takes its value type from its terminal."
+      },
+      {
+       "name": "initializePressMission",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Seed the robot-owned request image before the first wire sample; safety comes from the actual runtime."
+      },
+      {
+       "name": "releasingChannel",
+       "kind": "method",
+       "signature": "(activeStep:SceneArtifactMissionStep):Null<String>",
+       "doc": "Handling channel allowed to release its tool right now during a bend or regrip, or null."
+      },
+      {
+       "name": "bendSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):BendOperation"
+      },
+      {
+       "name": "regripSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Regrip"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "MissionBendingAdapter",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "doc": "Supplies press-brake bend and sheet-regrip skills backed by MachineKit's sheet-metal and stroke models.",
+     "fields": [
+      {
+       "name": "bendSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation"
+      },
+      {
+       "name": "regripSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip"
+      }
+     ]
+    },
+    {
+     "name": "MissionBendingHost",
+     "kind": "typedef",
+     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "fields": [
+      {
+       "name": "cellRobots",
+       "kind": "var",
+       "signature": ":Array<AssemblyRobot>"
+      },
+      {
+       "name": "configurationFor",
+       "kind": "var",
+       "signature": ":(SceneArtifactMissionStep) -> Null<SixAxisConfiguration>"
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":MissionHandling"
+      },
+      {
+       "name": "localization",
+       "kind": "var",
+       "signature": ":Localization"
+      },
+      {
+       "name": "mission",
+       "kind": "var",
+       "signature": ":SceneArtifactMission"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":MissionCellSignals"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "viaMove",
+       "kind": "var",
+       "signature": ":(SceneArtifactMissionStep) -> Skill"
+      }
+     ],
+     "doc": "What a bending adapter reads from its mission player without depending on app or editor types."
+    },
+    {
      "name": "MissionCellServices",
      "kind": "typedef",
      "file": "processkit/session/haxe/processkit/session/MissionCellServices.hx",
@@ -10317,7 +10726,19 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:AssemblyRobot, ?wiredInput:(String) -> Null<EventValue>, ?output:(String, Bool) -> Void)"
+       "signature": "(robot:AssemblyRobot, ?wiredInput:(String) -> Null<EventValue>, ?output:(String, Bool) -> Void, ?valueOutput:(String, EventValue) -> Void)"
+      },
+      {
+       "name": "valueWriter",
+       "kind": "method",
+       "signature": "():Null<(String, EventValue) -> Void>",
+       "doc": "Typed cell-output writer when the cell has a wired signal bus."
+      },
+      {
+       "name": "hasWiredInput",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether this robot has a wired cell-input bus."
       },
       {
        "name": "write",
@@ -10492,7 +10913,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(definitions:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, project:SessionBuildContext, assembly:Null<AssemblyDefinition>, metres:Float, assemblyParts:SimulationAssemblyParts, localization:Localization, toolArm:(SceneArtifactRobotTool) -> Manipulator, acceleration:Float)",
+       "signature": "(definitions:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, project:SessionBuildContext, assembly:Null<AssemblyDefinition>, metres:Float, assemblyParts:SimulationAssemblyParts, localization:Localization, toolArm:(SceneArtifactRobotTool) -> Manipulator, acceleration:Float, ?orientedTool:(String) -> Bool)",
        "doc": "`definitions` are the robot's suction and gripper tools (never both kinds); `toolArm` makes the arm that works a\ntool, and `acceleration` caps its joints where their drives give no limit."
       },
       {
@@ -10532,6 +10953,11 @@
        "doc": "A pick or place step finished: its channel now carries its part, or nothing."
       },
       {
+       "name": "forgetHeld",
+       "kind": "method",
+       "signature": "(channel:String):Void"
+      },
+      {
        "name": "dropped",
        "kind": "method",
        "signature": "(snapshot:RobotSnapshot, releasing:Null<String>):Null<String>",
@@ -10554,6 +10980,46 @@
        "kind": "method",
        "signature": "():Map<String, String>",
        "doc": "Each carried part's occurrence and the robot link carrying it."
+      },
+      {
+       "name": "sensorActive",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, tool:SceneArtifactRobotTool):Bool",
+       "static": true
+      },
+      {
+       "name": "graspThreshold",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Float",
+       "static": true
+      },
+      {
+       "name": "runnerFor",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, channel:String):HandlingPlanRunner"
+      },
+      {
+       "name": "placeContact",
+       "kind": "method",
+       "signature": "(at:SceneArtifactPlace, ?yaw:Float, channel:String, ?targetToolRotation:Array<Float>):Vec3",
+       "doc": "Where the tool's contact must be to set the held part down on the seat `at`: the seat, offset by\nwhere the tool's contact now stands from the part's origin, which rests on the seat. Both are read\nas they are, so a grip a little off the grasp point still sets the part down where it belongs."
+      },
+      {
+       "name": "orientation",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, channel:String):Null<() -> Quat>",
+       "doc": "Fix the part's heading while preserving the tool-to-part grasp rotation."
+      },
+      {
+       "name": "approach",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, channel:String):Null<() -> Vec3>",
+       "doc": "The world-space direction away from the grasp surface, used for approach and retract."
+      },
+      {
+       "name": "captureHeldTransform",
+       "kind": "method",
+       "signature": "(channel:String):Void"
       },
       {
        "name": "partFrame",
@@ -10971,6 +11437,25 @@
        "doc": "The robot's handling tools and what they carry."
       },
       {
+       "name": "bending",
+       "kind": "var",
+       "signature": ":MissionBending",
+       "final": true,
+       "doc": "The robot's press-brake bending and sheet regrip state."
+      },
+      {
+       "name": "lastBend",
+       "kind": "var",
+       "signature": "(get, never):Null<BendOperation>",
+       "doc": "Latest physical bend operation, retained for measured process diagnostics."
+      },
+      {
+       "name": "lastRegrip",
+       "kind": "var",
+       "signature": "(get, never):Null<Regrip>",
+       "doc": "Latest physical regrip operation, retained for release ownership checks."
+      },
+      {
        "name": "perception",
        "kind": "var",
        "signature": ":MissionPerception",
@@ -11006,7 +11491,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(mission:SceneArtifactMission, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:SessionBuildContext, cellRobots:Array<AssemblyRobot>, services:MissionCellServices, ?cellInput:(String) -> Null<EventValue>, ?cellOutput:(String, Bool) -> Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:MissionPower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>)"
+       "signature": "(mission:SceneArtifactMission, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, timestep:Float, obstacles:Array<FloorObstacle>, objects:Array<GripObject>, project:SessionBuildContext, cellRobots:Array<AssemblyRobot>, services:MissionCellServices, ?cellInput:(String) -> Null<EventValue>, ?cellOutput:(String, Bool) -> Void, ?jointMotionPolicy:JointMotionPolicy, weldAcceleration:Float = ARM_ACCELERATION, ?energyPower:MissionPower, ?screwdrivers:Array<SimulatedScrewdriver>, ?screwFeeders:Array<SimulatedScrewFeeder>, ?blowFeeds:Array<SimulatedBlowFeed>, ?partCarriers:Map<String, SimulationPartCarrier>, ?cellValueOutput:(String, EventValue) -> Void, ?bendingAdapter:MissionBendingAdapter)"
       },
       {
        "name": "clearanceViolation",
@@ -11096,6 +11581,12 @@
        "name": "robotId",
        "kind": "method",
        "signature": "():RobotId"
+      },
+      {
+       "name": "assemblyRobot",
+       "kind": "method",
+       "signature": "():AssemblyRobot",
+       "doc": "The controlled assembly supplies the mission's measured runtime and mounted tool frames."
       },
       {
        "name": "weldingStep",
@@ -11314,6 +11805,22 @@
        "doc": "Rendered laser profiler host, when a CAD laser profiler is mounted on the cell."
       },
       {
+       "name": "BENDING",
+       "kind": "var",
+       "signature": ":SessionKey<MissionBendingAdapter>",
+       "static": true,
+       "final": true,
+       "doc": "Press-brake bending and sheet regrip adapter, when physical sheet stocks are present."
+      },
+      {
+       "name": "PART_CARRIERS",
+       "kind": "var",
+       "signature": ":SessionKey<Map<String, SimulationPartCarrier>>",
+       "static": true,
+       "final": true,
+       "doc": "Custom part carriers by scene id (e.g. physical sheet stocks), overriding rigid objects."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -11487,6 +11994,70 @@
      ]
     },
     {
+     "name": "NativePartFixture",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "implements": [
+      "SimulationObjectFixture"
+     ],
+     "doc": "Common ownership operations on the exact native carrier behind a CAD member.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, ?part:AssemblyPart, ?object:SimObject)"
+      },
+      {
+       "name": "freeBody",
+       "kind": "method",
+       "signature": "():SimObject"
+      },
+      {
+       "name": "attachFixedToLink",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void"
+      },
+      {
+       "name": "detachFixedFromLink",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "attached",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "(body:SimObject, world:Transform3):Void"
+      },
+      {
+       "name": "retainRigid",
+       "kind": "method",
+       "signature": "(body:SimObject):Void",
+       "doc": "Final clamping must not drive a kinematic child against its free dynamic parent."
+      },
+      {
+       "name": "releaseRigid",
+       "kind": "method",
+       "signature": "(body:SimObject):Void",
+       "doc": "Release this fixture's retained body at its measured pose for a qualified continuation."
+      },
+      {
+       "name": "carries",
+       "kind": "method",
+       "signature": "(body:SimObject):Bool"
+      },
+      {
+       "name": "threadedBody",
+       "kind": "method",
+       "signature": "():nksim_body",
+       "doc": "The native body a fastener threads into: the member's own, or its robot link's."
+      }
+     ]
+    },
+    {
      "name": "PerceptionFailure",
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
@@ -11514,6 +12085,58 @@
        "name": "new",
        "kind": "method",
        "signature": "(message:String, missingPart:Bool = false, unexpectedPart:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "RigidObjectCarrier",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "extends": [
+      "NativePartFixture"
+     ],
+     "implements": [
+      "SimulationPartCarrier"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, body:SimObject, center:Array<Float>, pieces:Array<Array<Float>>)"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Convex pieces in the occurrence's CAD frame (`AssemblyPhysical.collisionPieces`)."
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether the carried bodies overlap an oriented volume, using SimKit's shape-level test."
+      },
+      {
+       "name": "free",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Free bodies the scene owns, as opposed to links a robot carries."
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void"
+      },
+      {
+       "name": "excludeContactWith",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void",
+       "doc": "Excludes these bodies from one robot link's rigid-body contacts."
       }
      ]
     },
@@ -12102,6 +12725,12 @@
        "signature": "():Array<SceneArtifactRobotTool>"
       },
       {
+       "name": "sheets",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactSheet>",
+       "doc": "Authored physical sheet stocks in the project."
+      },
+      {
        "name": "mobileBase",
        "kind": "method",
        "signature": "():Null<SceneArtifactMobileBase>"
@@ -12477,6 +13106,14 @@
        "static": true,
        "final": true,
        "doc": "The simulated tools on the robots."
+      },
+      {
+       "name": "SHEETS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Physical sheet-metal stock bodies."
       },
       {
        "name": "POWER",
@@ -13138,6 +13775,13 @@
        "signature": "(tool:SimulatedSuctionTool):SimulatedSuctionTool"
       },
       {
+       "name": "suctionContactFrames",
+       "kind": "method",
+       "signature": "(robot:AssemblyRobot, tool:SceneArtifactRobotTool, project:SessionBuildContext):Null<Array<SuctionContactFrame>>",
+       "static": true,
+       "doc": "Declared sealing face frames in their carrier link frame; connector +Y points out of the cup."
+      },
+      {
        "name": "addGripper",
        "kind": "method",
        "signature": "(gripper:SimulatedGripperContacts, controller:PneumaticGripperController):Void"
@@ -13268,6 +13912,14 @@
        "final": true
       },
       {
+       "name": "SUCTION_PAYLOADS",
+       "kind": "var",
+       "signature": ":SessionKey<Map<String, SimulatedSuctionPayload>>",
+       "static": true,
+       "final": true,
+       "doc": "Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -13332,7 +13984,7 @@
      "implements": [
       "SimulationObjectFixture"
      ],
-     "doc": "A CAD occurrence's live frame and collision pieces, whether carried by a robot or a scene object.",
+     "doc": "A CAD occurrence's live frame and collision pieces, delegated to its actual physical carrier.",
      "fields": [
       {
        "name": "id",
@@ -13350,9 +14002,8 @@
       {
        "name": "pieces",
        "kind": "var",
-       "signature": ":Array<Array<Float>>",
-       "final": true,
-       "doc": "Convex pieces in that same CAD frame, in metres (`AssemblyPhysical.collisionPieces`). Contact policy is separate from geometry."
+       "signature": "(get, never):Array<Array<Float>>",
+       "doc": "Convex pieces in that same CAD frame, in metres. Contact policy is separate from geometry."
       },
       {
        "name": "freeObject",
@@ -13367,54 +14018,33 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, simulation:Simulation, center:Array<Float>, pieces:Array<Array<Float>>, part:Null<AssemblyPart>, object:Null<SimObject>)"
-      },
-      {
-       "name": "pose",
-       "kind": "method",
-       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
-      },
-      {
-       "name": "overlapsVolume",
-       "kind": "method",
-       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
-       "doc": "Whether this exact free body overlaps an oriented volume, using SimKit's shape-level test."
-      },
-      {
-       "name": "setMass",
-       "kind": "method",
-       "signature": "(mass:Float):Void",
-       "doc": "Changes the live free body's inertial mass after machining changes its material volume."
+       "signature": "(id:String, center:Array<Float>, carrier:SimulationPartCarrier)"
       },
       {
        "name": "freeBody",
        "kind": "method",
-       "signature": "():SimObject",
-       "doc": "The independently simulated body of this exact screw occurrence."
+       "signature": "():SimObject"
       },
       {
        "name": "attachFixedToLink",
        "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int):Void",
-       "doc": "Attach this dynamic CAD occurrence to a robot link while the session is between physics ticks."
+       "signature": "(robotIndex:Int, linkIndex:Int):Void"
       },
       {
        "name": "detachFixedFromLink",
        "kind": "method",
-       "signature": "():Void",
-       "doc": "Release this CAD body at its measured world pose while the session is between physics ticks."
+       "signature": "():Void"
       },
       {
        "name": "retain",
        "kind": "method",
-       "signature": "(body:SimObject, world:Transform3):Void",
-       "doc": "Fasten at the actual seated pose, preserving the member's live carrier and all offsets."
+       "signature": "(body:SimObject, world:Transform3):Void"
       },
       {
        "name": "retainRigid",
        "kind": "method",
        "signature": "(body:SimObject):Void",
-       "doc": "Final clamping must not drive a kinematic child against its free dynamic parent."
+       "doc": "Final rigid retention at the measured pose; dynamic fixtures must retain the member's physical mass."
       },
       {
        "name": "releaseRigid",
@@ -13425,8 +14055,7 @@
       {
        "name": "carries",
        "kind": "method",
-       "signature": "(body:SimObject):Bool",
-       "doc": "Whether this occurrence's exact native carrier retains the fastened body."
+       "signature": "(body:SimObject):Bool"
       },
       {
        "name": "threadedBody",
@@ -13435,10 +14064,24 @@
        "doc": "The native body a fastener threads into: the member's own, or its robot link's."
       },
       {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool"
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void"
+      },
+      {
        "name": "excludeContactWith",
        "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int):Void",
-       "doc": "Excludes only this free workpiece from one cutter link's rigid-body contacts."
+       "signature": "(robotIndex:Int, linkIndex:Int):Void"
       }
      ]
     },
@@ -13451,7 +14094,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, robots:Array<AssemblyRobot>, objects:Array<GripObject>, project:SessionBuildContext)"
+       "signature": "(simulation:Simulation, robots:Array<AssemblyRobot>, objects:Array<GripObject>, project:SessionBuildContext, ?carriers:Map<String, SimulationPartCarrier>)"
       },
       {
        "name": "connectorFrame",
@@ -13463,6 +14106,71 @@
        "name": "get",
        "kind": "method",
        "signature": "(id:String):SimulationAssemblyPart"
+      }
+     ]
+    },
+    {
+     "name": "SimulationPartCarrier",
+     "kind": "interface",
+     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "extends": [
+      "SimulationObjectFixture"
+     ],
+     "doc": "What physically carries a CAD occurrence in the simulation. Poses and pieces are metres in the occurrence frame.",
+     "fields": [
+      {
+       "name": "freeBody",
+       "kind": "method",
+       "signature": "():SimObject"
+      },
+      {
+       "name": "attachFixedToLink",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void"
+      },
+      {
+       "name": "detachFixedFromLink",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "attached",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():{position:Array<Float>, rotation:Array<Float>}"
+      },
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Convex pieces in the occurrence's CAD frame (`AssemblyPhysical.collisionPieces`)."
+      },
+      {
+       "name": "overlapsVolume",
+       "kind": "method",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
+       "doc": "Whether the carried bodies overlap an oriented volume, using SimKit's shape-level test."
+      },
+      {
+       "name": "free",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Free bodies the scene owns, as opposed to links a robot carries."
+      },
+      {
+       "name": "setMass",
+       "kind": "method",
+       "signature": "(mass:Float):Void"
+      },
+      {
+       "name": "excludeContactWith",
+       "kind": "method",
+       "signature": "(robotIndex:Int, linkIndex:Int):Void",
+       "doc": "Excludes these bodies from one robot link's rigid-body contacts."
       }
      ]
     },
@@ -14561,6 +15269,361 @@
   {
    "name": "processkit.skill",
    "types": [
+    {
+     "name": "BendFollow",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/skill/BendFollow.hx",
+     "doc": "A measured-ram tool follow, streamed as execution plans with bounded Cartesian feedback.",
+     "fields": [
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":ServoSession",
+       "final": true
+      },
+      {
+       "name": "deviationMetres",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "angularDeviationRadians",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "observation",
+       "kind": "var",
+       "signature": "(default, null):Null<BendFollowObservation>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:Robot, arm:Manipulator, target:BendFollowTarget, plans:ServoPlanOptions, period:Float, gain:Float, maximumLinearSpeed:Float, maximumAngularSpeed:Float)",
+       "doc": "Targets and measured TCP poses share the manipulator base frame; speeds are m/s and rad/s."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(ramPositionMm:Float):Void",
+       "doc": "The robot clock only differentiates measured targets; elapsed time never selects a bend pose."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Keep ticking the stopped session until its execution stream has braked to rest."
+      },
+      {
+       "name": "brake",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "halt",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Discard queued registration creep through the robot's controlled abort, retaining\nprocess outputs whose declared stop policy keeps the gripper or vacuum engaged."
+      },
+      {
+       "name": "halted",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The controller must acknowledge the abort and the actual joints must settle."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release the servo solver after braking has completed."
+      }
+     ]
+    },
+    {
+     "name": "BendFollowObservation",
+     "kind": "typedef",
+     "file": "processkit/haxe/processkit/skill/BendFollow.hx",
+     "fields": [
+      {
+       "name": "angularDeviationRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "commandedVelocity",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "deviationMetres",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fallback",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "limited",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
+       "name": "maximumQpIterations",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "measured",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "qpFailures",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "qpIterations",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "qpStatus",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      },
+      {
+       "name": "snapshot",
+       "kind": "var",
+       "signature": ":RobotSnapshot"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ],
+     "doc": "The measured runtime and Cartesian comparison from one follow update, before any stop."
+    },
+    {
+     "name": "BendRunner",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/skill/BendRunner.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Registration and one bend use measured cabinet feedback; no cycle time selects a pose.",
+     "fields": [
+      {
+       "name": "maximumDeviationMetres",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "clampRegripCompleted",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "registeredTravelMetres",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "preparationTravelMetres",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "observation",
+       "kind": "var",
+       "signature": "(default, null):Null<BendFollowObservation>"
+      },
+      {
+       "name": "registrationEntry",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:Robot, arm:Manipulator, press:PressBrakeDevice, programStep:Int, target:BendFollowTarget, plans:ServoPlanOptions, settings:BendRunnerSettings, holding:() -> Bool, releasedPose:() -> Transform3, registrationEntry:Transform3, withdrawalTranslation:Vec3, ?clampWork:() -> Skill, ?clamped:() -> Bool)",
+       "doc": "The caller supplies actual tool holding feedback and the unloaded stock's grip pose."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "registrationStopping",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A deliberate controller stop is owned only while draining registration creep."
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      },
+      {
+       "name": "commandedPose",
+       "kind": "method",
+       "signature": "():Transform3"
+      },
+      {
+       "name": "loading",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The physical adapter may load only while this skill owns a requested closing stroke."
+      },
+      {
+       "name": "regripping",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Only a confirmed press-owned handoff permits deliberate vacuum release."
+      }
+     ]
+    },
+    {
+     "name": "BendRunnerSettings",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/skill/BendRunner.hx",
+     "doc": "Explicit registration bounds and streamed follow settings, in metres and seconds.",
+     "fields": [
+      {
+       "name": "registrationAxis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "creepSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumCreep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "phaseTimeout",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "period",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gain",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumAngularSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumFollowDeviation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "registrationDistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "registrationAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(registrationAxis:Vec3, creepSpeed:Float, maximumCreep:Float, phaseTimeout:Float, period:Float, gain:Float, maximumLinearSpeed:Float, maximumAngularSpeed:Float, maximumFollowDeviation:Float, registrationDistance:Float, registrationAngle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "ClampRegrip",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/skill/ClampRegrip.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Release before retreating from clamped stock, then seal at the measured new grip without lifting it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runner:HandlingPlanRunner, clamped:() -> Bool, holding:() -> Bool, oldTarget:() -> Transform3, newTarget:() -> Transform3, oldAxis:() -> Vec3, newAxis:() -> Vec3, released:() -> Void, picked:() -> Void, ?reposition:() -> Skill)",
+       "doc": "Targets and normals are in the arm base frame; clamp ownership must come from physical feedback."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
     {
      "name": "DigTrench",
      "kind": "class",
@@ -15694,6 +16757,53 @@
      ]
     },
     {
+     "name": "Regrip",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/skill/Regrip.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Release onto a support before observing and contacting the next grip. Each child confirms its tool state.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(place:() -> Skill, pick:() -> Skill, placed:() -> Void, picked:() -> Void, ?reposition:() -> Skill)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      },
+      {
+       "name": "placingStock",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "A deliberate tool release belongs only to the active supported-placement child."
+      }
+     ]
+    },
+    {
      "name": "Sand",
      "kind": "class",
      "file": "processkit/haxe/processkit/skill/Sand.hx",
@@ -16376,6 +17486,19 @@
    "name": "processkit.tool",
    "types": [
     {
+     "name": "BendFollowTarget",
+     "kind": "interface",
+     "file": "processkit/haxe/processkit/tool/BendFollowTarget.hx",
+     "doc": "Tool target in the arm's base frame, derived from measured ram travel in millimetres.",
+     "fields": [
+      {
+       "name": "atRamPosition",
+       "kind": "method",
+       "signature": "(ramPositionMm:Float):Transform3"
+      }
+     ]
+    },
+    {
      "name": "GroundedWork",
      "kind": "class",
      "file": "processkit/haxe/processkit/tool/GroundedWork.hx",
@@ -16423,6 +17546,127 @@
        "kind": "method",
        "signature": "(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float",
        "doc": "Where the ray from `o` along the unit vector `d` first meets grounded metal within `range`, or positive infinity."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeDevice",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/tool/PressBrakeDevice.hx",
+     "doc": "Works the press through its declared cabinet wires, never through ram actuator commands.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(input:(String) -> Null<EventValue>, output:(String, EventValue) -> Void, extraction:Bool = false)"
+      },
+      {
+       "name": "feedback",
+       "kind": "method",
+       "signature": "():PressBrakeFeedback"
+      },
+      {
+       "name": "request",
+       "kind": "method",
+       "signature": "(image:PressBrakeRobotRequest):Void"
+      },
+      {
+       "name": "requestFromInputs",
+       "kind": "method",
+       "signature": "(input:(String) -> Null<EventValue>):PressBrakeRobotRequest",
+       "static": true,
+       "doc": "Samples the robot-owned cabinet image for the press PLC, with the same strict wire types."
+      }
+     ]
+    },
+    {
+     "name": "PressBrakeFeedback",
+     "kind": "class",
+     "file": "processkit/haxe/processkit/tool/PressBrakeDevice.hx",
+     "doc": "The wired press image, without an inferred PLC phase or a fabricated ram reading.",
+     "fields": [
+      {
+       "name": "fingerLeft",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "fingerRight",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "backgaugeInPosition",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "atTop",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "clamping",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "atBottom",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "decompressed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "alarmCode",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "ramPositionMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "configuredStep",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "extractionReady",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, alarm:Bool, alarmCode:Int, ramPositionMm:Float, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int = -1, extractionReady:Bool = false)"
       }
      ]
     },
