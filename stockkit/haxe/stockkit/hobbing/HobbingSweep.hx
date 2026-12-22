@@ -278,20 +278,34 @@ class HobbingSweep implements std.Disposable {
       maxStep:Float,
       knots:Null<Array<Float>>):Array<sk_rake_pose> {
     var result:Array<sk_rake_pose> = [];
+    // Slots 0..24 hold recursion-depth midpoints; 25 and 26 hold each span's initial endpoints.
+    var depthPoses = [for (_ in 0...27)[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
     var a = at(start);
     result.push(a.pose());
     function split(t0:Float,
         s0:HobbingAxes, p0:Array<Float>, t1:Float, s1:HobbingAxes, p1:Array<Float>, depth:Int):Void {
       if (depth > 24 || result.length > 1000000) throw "sweep path refinement exceeded limit";
-      var tm = (t0 + t1) / 2, sm = at(tm), pm = sm.poseValues(), error = 0.0;
+      var tm = (t0 + t1) / 2, sm = at(tm), pm = depthPoses[depth];
+      sm.poseValuesInto(pm);
+      var error = 0.0;
       // Endpoints are cached through recursion. Identical affine arithmetic and
-      // refinement tests, without reconstructing three native poses per node.
-      var dr = [for (j in 0...9) pm[j] - (p0[j] + p1[j]) / 2];
-      var dt = [for (k in 0...3) pm[9 + k] - (p0[9 + k] + p1[9 + k]) / 2];
+      // refinement tests, without allocating pose/delta arrays per node.
+      var dr0 = pm[0] - (p0[0] + p1[0]) / 2,
+        dr1 = pm[1] - (p0[1] + p1[1]) / 2,
+        dr2 = pm[2] - (p0[2] + p1[2]) / 2,
+        dr3 = pm[3] - (p0[3] + p1[3]) / 2,
+        dr4 = pm[4] - (p0[4] + p1[4]) / 2,
+        dr5 = pm[5] - (p0[5] + p1[5]) / 2,
+        dr6 = pm[6] - (p0[6] + p1[6]) / 2,
+        dr7 = pm[7] - (p0[7] + p1[7]) / 2,
+        dr8 = pm[8] - (p0[8] + p1[8]) / 2;
+      var dt0 = pm[9] - (p0[9] + p1[9]) / 2,
+        dt1 = pm[10] - (p0[10] + p1[10]) / 2,
+        dt2 = pm[11] - (p0[11] + p1[11]) / 2;
       for (v in probes) {
-        var dx = dt[0] + dr[0] * v.x + dr[1] * v.y + dr[2] * v.z;
-        var dy = dt[1] + dr[3] * v.x + dr[4] * v.y + dr[5] * v.z;
-        var dz = dt[2] + dr[6] * v.x + dr[7] * v.y + dr[8] * v.z;
+        var dx = dt0 + dr0 * v.x + dr1 * v.y + dr2 * v.z;
+        var dy = dt1 + dr3 * v.x + dr4 * v.y + dr5 * v.z;
+        var dz = dt2 + dr6 * v.x + dr7 * v.y + dr8 * v.z;
         error = Math.max(error, Math.sqrt(dx * dx + dy * dy + dz * dz));
       }
       var angle = Math.max(Math.abs(s1.b - s0.b), Math.max(Math.abs(s1.c - s0.c), Math.abs(s1.a - s0.a)));
@@ -307,9 +321,12 @@ class HobbingSweep implements std.Disposable {
       if (t > start && t < end) times.push(t);
     }
     times.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
+    var init0 = depthPoses[25], init1 = depthPoses[26];
     for (k in 1...times.length) if (times[k] > times[k - 1]) {
       var s0 = at(times[k - 1]), s1 = at(times[k]);
-      split(times[k - 1], s0, s0.poseValues(), times[k], s1, s1.poseValues(), 0);
+      s0.poseValuesInto(init0);
+      s1.poseValuesInto(init1);
+      split(times[k - 1], s0, init0, times[k], s1, init1, 0);
     }
     return result;
   }

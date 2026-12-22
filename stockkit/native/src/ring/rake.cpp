@@ -22,24 +22,26 @@ void hull(std::vector<P2>& p,std::vector<P2>& h) {
     h.pop_back();
 }
 using Arc=std::pair<double,double>;
-// Polygon edge arithmetic is independent of the sampled circle radius. Keep
-// the original operation order, caching only identical repeated expressions.
-struct CircleEdge { double numerator,nx,ny,scale,centre; bool scale_ready,centre_ready; };
+// Polygon edge arithmetic is independent of the sampled circle radius.
+// Precompute inverse edge length eagerly so each radius check multiplies.
+struct CircleEdge { double numerator,nx,ny,inv_scale,centre; bool centre_ready; };
 void circle_edges(const std::vector<P2>& polygon,std::vector<CircleEdge>& edges) {
     edges.clear();
-    for(size_t k=0;k<polygon.size();++k) {
-        P2 a=polygon[k],b=polygon[(k+1)%polygon.size()];
+    const size_t n=polygon.size();
+    for(size_t k=0;k<n;++k) {
+        P2 a=polygon[k],b=polygon[(k+1)%n];
         double nx=a.y-b.y,ny=b.x-a.x;
-        edges.push_back({nx*a.x+ny*a.y,nx,ny,0,0,false,false});
+        double scale=std::sqrt(nx*nx+ny*ny);
+        edges.push_back({nx*a.x+ny*a.y,nx,ny,scale>0.0?1.0/scale:0.0,0.0,false});
     }
 }
 void circle_inside(std::vector<CircleEdge>& edges,double radius,
     std::vector<Arc>& spans,std::vector<Arc>& next) {
     spans.clear();spans.push_back({0,tau});
+    const double inv_r=1.0/radius;
     for(auto &edge:edges) {
         if(spans.empty())break;
-        if(!edge.scale_ready){edge.scale=std::hypot(edge.nx,edge.ny);edge.scale_ready=true;}
-        double d=edge.numerator/(edge.scale*radius);
+        double d=edge.numerator*edge.inv_scale*inv_r;
         if(d>=1){spans.clear();return;}
         if(d<=-1)continue;
         if(!edge.centre_ready){edge.centre=std::atan2(edge.ny,edge.nx);edge.centre_ready=true;}
@@ -56,6 +58,40 @@ void circle_inside(std::vector<CircleEdge>& edges,double radius,
         }
         spans.swap(next);
     }
+}
+struct CutArc { size_t bin; Arc arc; };
+void merge_and_cut(RingStock &stock,std::vector<std::vector<CutArc>>& results,uint32_t gash,uint32_t pass) {
+    const auto &g=stock.grid;
+    const size_t bins=size_t(g.radial_count)*g.axial_count;
+    std::vector<size_t> counts(bins,0);
+    size_t total=0;
+    for(const auto &result:results) {
+        total+=result.size();
+        for(const auto &cut:result)counts[cut.bin]++;
+    }
+    if(total==0)return;
+    std::vector<std::vector<Arc>> removed(bins);
+    for(size_t b=0;b<bins;++b)if(counts[b]>0)removed[b].reserve(counts[b]);
+    for(auto &result:results) {
+        for(const auto &cut:result)removed[cut.bin].push_back(cut.arc);
+        std::vector<CutArc>().swap(result);
+    }
+    std::vector<sk_ring_cut> cuts;
+    cuts.reserve(std::min(total,bins*2));
+    const double eps=32*std::numeric_limits<double>::epsilon();
+    for(uint32_t z=0;z<g.axial_count;++z)for(uint32_t r=0;r<g.radial_count;++r) {
+        auto &arcs=removed[size_t(z)*g.radial_count+r];
+        if(arcs.empty())continue;
+        if(arcs.size()>1)std::sort(arcs.begin(),arcs.end());
+        double lo=arcs[0].first,hi=arcs[0].second;
+        auto emit=[&](){cuts.push_back({sizeof(sk_ring_cut),r,z,1,lo,hi-lo,gash,pass});};
+        for(size_t k=1;k<arcs.size();++k) {
+            if(arcs[k].first<=hi+eps*std::max(1.0,std::abs(hi)))hi=std::max(hi,arcs[k].second);
+            else {emit();lo=arcs[k].first;hi=arcs[k].second;}
+        }
+        emit();
+    }
+    stock.cut(cuts.data(),uint32_t(cuts.size()));
 }
 RakePoint transform(RakePoint p,const sk_rake_pose &pose) {
     RakePoint out{};
@@ -118,20 +154,21 @@ bool build_rake_tool(const double *vertices,uint32_t vertex_count,const sk_rake_
 void sweep_rake(RingStock &stock,const RakeTool &tool,uint32_t gash,uint32_t pass,
     const sk_rake_pose *poses,uint32_t pose_count) {
     const auto &mesh=tool.gashes[gash];const auto &g=stock.grid;
-    std::vector<std::vector<Arc>> removed(size_t(g.radial_count)*g.axial_count);
     const double dr=(g.radius_max-g.radius_min)/g.radial_count,dz=(g.z_max-g.z_min)/g.axial_count;
+    const double inv_dr=1.0/dr,inv_dz=1.0/dz;
+    const double rmax_sq=g.radius_max*g.radius_max,rmin_sq=g.radius_min*g.radius_min;
     if(pose_count<2)return;
     // A worker owns a contiguous range of pose segments, including all transforms,
     // culling and circle intersections. No interval or floating reduction is shared.
     // Every resulting arc is sorted by the existing union below, so chunk order
     // cannot change endpoints or gash/pass provenance.
     const unsigned jobs=std::min<unsigned>(stock.pool.size(),pose_count-1);
-    struct CutArc { size_t bin; Arc arc; };
     std::vector<std::vector<CutArc>> results(jobs);
     stock.pool.run(jobs,[&](unsigned job) {
     const uint32_t first=1+uint64_t(pose_count-1)*job/jobs;
     const uint32_t last=1+uint64_t(pose_count-1)*(job+1)/jobs;
     auto &result=results[job];
+    result.reserve(256);
     std::vector<P2> intersections,polygon;intersections.reserve(24);polygon.reserve(48);
     std::vector<CircleEdge> edges;edges.reserve(24);
     std::vector<Arc> spans,next;spans.reserve(24);next.reserve(24);
@@ -154,8 +191,8 @@ void sweep_rake(RingStock &stock,const RakeTool &tool,uint32_t gash,uint32_t pas
             if(minx>g.radius_max||maxx<-g.radius_max||miny>g.radius_max||maxy<-g.radius_max||minz>g.z_max||maxz<g.z_min)continue;
             double closeX=std::clamp(0.0,minx,maxx),closeY=std::clamp(0.0,miny,maxy);
             double farX=std::max(std::abs(minx),std::abs(maxx)),farY=std::max(std::abs(miny),std::abs(maxy));
-            if(std::hypot(closeX,closeY)>g.radius_max||std::hypot(farX,farY)<g.radius_min)continue;
-            int first=int(std::clamp(std::ceil((minz-g.z_min)/dz-0.5),0.0,double(g.axial_count))),last=int(std::clamp(std::floor((maxz-g.z_min)/dz-0.5),-1.0,double(g.axial_count)-1));
+            if(closeX*closeX+closeY*closeY>rmax_sq||farX*farX+farY*farY<rmin_sq)continue;
+            int first=int(std::clamp(std::ceil((minz-g.z_min)*inv_dz-0.5),0.0,double(g.axial_count))),last=int(std::clamp(std::floor((maxz-g.z_min)*inv_dz-0.5),-1.0,double(g.axial_count)-1));
             for(int z=first;z<=last;++z) {
                 double height=g.z_min+(z+0.5)*dz;intersections.clear();
                 for(size_t a=0;a<6;++a) {
@@ -166,14 +203,16 @@ void sweep_rake(RingStock &stock,const RakeTool &tool,uint32_t gash,uint32_t pas
                     }
                 }
                 hull(intersections,polygon);if(polygon.size()<3)continue;
-                double rmax=0,rmin=std::numeric_limits<double>::infinity();bool contains=true;
+                double rmax2=0,rmin2=std::numeric_limits<double>::infinity();bool contains=true;
                 for(size_t k=0;k<polygon.size();++k) {
-                    P2 a=polygon[k],b=polygon[(k+1)%polygon.size()];rmax=std::max(rmax,std::hypot(a.x,a.y));
-                    double dx=b.x-a.x,dy=b.y-a.y,t=std::clamp(-(a.x*dx+a.y*dy)/(dx*dx+dy*dy),0.0,1.0);
-                    rmin=std::min(rmin,std::hypot(a.x+t*dx,a.y+t*dy));if(cross(a,b,{0,0})<0)contains=false;
+                    P2 a=polygon[k],b=polygon[(k+1)%polygon.size()];rmax2=std::max(rmax2,a.x*a.x+a.y*a.y);
+                    double dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+                    double t=len2>0.0?std::clamp(-(a.x*dx+a.y*dy)/len2,0.0,1.0):0.0;
+                    double px=a.x+t*dx,py=a.y+t*dy;
+                    rmin2=std::min(rmin2,px*px+py*py);if(cross(a,b,{0,0})<0)contains=false;
                 }
-                if(contains)rmin=0;
-                int r0=int(std::clamp(std::ceil((rmin-g.radius_min)/dr-0.5),0.0,double(g.radial_count))),r1=int(std::clamp(std::floor((rmax-g.radius_min)/dr-0.5),-1.0,double(g.radial_count)-1));
+                double rmax=std::sqrt(rmax2),rmin=contains?0.0:std::sqrt(rmin2);
+                int r0=int(std::clamp(std::ceil((rmin-g.radius_min)*inv_dr-0.5),0.0,double(g.radial_count))),r1=int(std::clamp(std::floor((rmax-g.radius_min)*inv_dr-0.5),-1.0,double(g.radial_count)-1));
                 if(r0>r1)continue;
                 circle_edges(polygon,edges);
                 for(int r=r0;r<=r1;++r) {
@@ -184,19 +223,7 @@ void sweep_rake(RingStock &stock,const RakeTool &tool,uint32_t gash,uint32_t pas
         }
     }
     });
-    for(auto &result:results) {
-        for(const auto &cut:result)removed[cut.bin].push_back(cut.arc);
-        std::vector<CutArc>().swap(result);
-    }
-    std::vector<sk_ring_cut> cuts;
-    for(uint32_t z=0;z<g.axial_count;++z)for(uint32_t r=0;r<g.radial_count;++r) {
-        auto &arcs=removed[size_t(z)*g.radial_count+r];if(arcs.empty())continue;
-        std::sort(arcs.begin(),arcs.end());double lo=arcs[0].first,hi=arcs[0].second;
-        auto emit=[&](){cuts.push_back({sizeof(sk_ring_cut),r,z,1,lo,hi-lo,gash,pass});};
-        for(size_t k=1;k<arcs.size();++k)if(arcs[k].first<=hi+32*std::numeric_limits<double>::epsilon()*std::max(1.0,std::abs(hi)))hi=std::max(hi,arcs[k].second);else {emit();lo=arcs[k].first;hi=arcs[k].second;}
-        emit();
-    }
-    stock.cut(cuts.data(),uint32_t(cuts.size()));
+    merge_and_cut(stock,results,gash,pass);
 }
 // Share transforms and prism bounds, preserving the single-domain clipping
 // arithmetic and deterministic interval union separately for each domain.
@@ -209,11 +236,24 @@ void sweep_rake_pair(RingStock &left,RingStock &right,const RakeTool &tool,uint3
     // Every resulting arc is sorted by the existing union below, so chunk order
     // cannot change endpoints or gash/pass provenance.
     const unsigned jobs=std::min<unsigned>(left.pool.size(),pose_count-1);
-    struct CutArc { size_t bin; Arc arc; };
     std::array<std::vector<std::vector<CutArc>>,2> results;for(auto &domain:results)domain.resize(jobs);
+    const std::array<double,2> drs{
+        (left.grid.radius_max-left.grid.radius_min)/left.grid.radial_count,
+        (right.grid.radius_max-right.grid.radius_min)/right.grid.radial_count
+    };
+    const std::array<double,2> dzs{
+        (left.grid.z_max-left.grid.z_min)/left.grid.axial_count,
+        (right.grid.z_max-right.grid.z_min)/right.grid.axial_count
+    };
+    const std::array<double,2> inv_drs{1.0/drs[0],1.0/drs[1]};
+    const std::array<double,2> inv_dzs{1.0/dzs[0],1.0/dzs[1]};
+    const std::array<double,2> rmax_sqs{left.grid.radius_max*left.grid.radius_max,right.grid.radius_max*right.grid.radius_max};
+    const std::array<double,2> rmin_sqs{left.grid.radius_min*left.grid.radius_min,right.grid.radius_min*right.grid.radius_min};
     left.pool.run(jobs,[&](unsigned job) {
     const uint32_t first=1+uint64_t(pose_count-1)*job/jobs;
     const uint32_t last=1+uint64_t(pose_count-1)*(job+1)/jobs;
+    results[0][job].reserve(256);
+    results[1][job].reserve(256);
     std::vector<P2> intersections,polygon;intersections.reserve(24);polygon.reserve(48);
     std::vector<CircleEdge> edges;edges.reserve(24);
     std::vector<Arc> spans,next;spans.reserve(24);next.reserve(24);
@@ -233,14 +273,15 @@ void sweep_rake_pair(RingStock &left,RingStock &right,const RakeTool &tool,uint3
             if(thickness==0)continue; // a stationary or in-plane moving face sweeps no volume
             double minz=p[0][2],maxz=minz,minx=p[0][0],maxx=minx,miny=p[0][1],maxy=miny;
             for(auto v:p){minz=std::min(minz,v[2]);maxz=std::max(maxz,v[2]);minx=std::min(minx,v[0]);maxx=std::max(maxx,v[0]);miny=std::min(miny,v[1]);maxy=std::max(maxy,v[1]);}
-            for(unsigned domain=0;domain<2;++domain){
-            const auto &g=stocks[domain]->grid;auto &result=results[domain][job];
-            const double dr=(g.radius_max-g.radius_min)/g.radial_count,dz=(g.z_max-g.z_min)/g.axial_count;
-            if(minx>g.radius_max||maxx<-g.radius_max||miny>g.radius_max||maxy<-g.radius_max||minz>g.z_max||maxz<g.z_min)continue;
             double closeX=std::clamp(0.0,minx,maxx),closeY=std::clamp(0.0,miny,maxy);
             double farX=std::max(std::abs(minx),std::abs(maxx)),farY=std::max(std::abs(miny),std::abs(maxy));
-            if(std::hypot(closeX,closeY)>g.radius_max||std::hypot(farX,farY)<g.radius_min)continue;
-            int first=int(std::clamp(std::ceil((minz-g.z_min)/dz-0.5),0.0,double(g.axial_count))),last=int(std::clamp(std::floor((maxz-g.z_min)/dz-0.5),-1.0,double(g.axial_count)-1));
+            double close2=closeX*closeX+closeY*closeY,far2=farX*farX+farY*farY;
+            for(unsigned domain=0;domain<2;++domain){
+            const auto &g=stocks[domain]->grid;auto &result=results[domain][job];
+            const double dr=drs[domain],dz=dzs[domain],inv_dr=inv_drs[domain],inv_dz=inv_dzs[domain];
+            if(minx>g.radius_max||maxx<-g.radius_max||miny>g.radius_max||maxy<-g.radius_max||minz>g.z_max||maxz<g.z_min)continue;
+            if(close2>rmax_sqs[domain]||far2<rmin_sqs[domain])continue;
+            int first=int(std::clamp(std::ceil((minz-g.z_min)*inv_dz-0.5),0.0,double(g.axial_count))),last=int(std::clamp(std::floor((maxz-g.z_min)*inv_dz-0.5),-1.0,double(g.axial_count)-1));
             for(int z=first;z<=last;++z) {
                 double height=g.z_min+(z+0.5)*dz;intersections.clear();
                 for(size_t a=0;a<6;++a) {
@@ -251,14 +292,16 @@ void sweep_rake_pair(RingStock &left,RingStock &right,const RakeTool &tool,uint3
                     }
                 }
                 hull(intersections,polygon);if(polygon.size()<3)continue;
-                double rmax=0,rmin=std::numeric_limits<double>::infinity();bool contains=true;
+                double rmax2=0,rmin2=std::numeric_limits<double>::infinity();bool contains=true;
                 for(size_t k=0;k<polygon.size();++k) {
-                    P2 a=polygon[k],b=polygon[(k+1)%polygon.size()];rmax=std::max(rmax,std::hypot(a.x,a.y));
-                    double dx=b.x-a.x,dy=b.y-a.y,t=std::clamp(-(a.x*dx+a.y*dy)/(dx*dx+dy*dy),0.0,1.0);
-                    rmin=std::min(rmin,std::hypot(a.x+t*dx,a.y+t*dy));if(cross(a,b,{0,0})<0)contains=false;
+                    P2 a=polygon[k],b=polygon[(k+1)%polygon.size()];rmax2=std::max(rmax2,a.x*a.x+a.y*a.y);
+                    double dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+                    double t=len2>0.0?std::clamp(-(a.x*dx+a.y*dy)/len2,0.0,1.0):0.0;
+                    double px=a.x+t*dx,py=a.y+t*dy;
+                    rmin2=std::min(rmin2,px*px+py*py);if(cross(a,b,{0,0})<0)contains=false;
                 }
-                if(contains)rmin=0;
-                int r0=int(std::clamp(std::ceil((rmin-g.radius_min)/dr-0.5),0.0,double(g.radial_count))),r1=int(std::clamp(std::floor((rmax-g.radius_min)/dr-0.5),-1.0,double(g.radial_count)-1));
+                double rmax=std::sqrt(rmax2),rmin=contains?0.0:std::sqrt(rmin2);
+                int r0=int(std::clamp(std::ceil((rmin-g.radius_min)*inv_dr-0.5),0.0,double(g.radial_count))),r1=int(std::clamp(std::floor((rmax-g.radius_min)*inv_dr-0.5),-1.0,double(g.radial_count)-1));
                 if(r0>r1)continue;
                 circle_edges(polygon,edges);
                 for(int r=r0;r<=r1;++r) {
@@ -270,22 +313,6 @@ void sweep_rake_pair(RingStock &left,RingStock &right,const RakeTool &tool,uint3
         }
     }
     });
-    for(unsigned domain=0;domain<2;++domain){
-    auto &stock=*stocks[domain];const auto &g=stock.grid;
-    std::vector<std::vector<Arc>> removed(size_t(g.radial_count)*g.axial_count);
-    for(auto &result:results[domain]) {
-        for(const auto &cut:result)removed[cut.bin].push_back(cut.arc);
-        std::vector<CutArc>().swap(result);
-    }
-    std::vector<sk_ring_cut> cuts;
-    for(uint32_t z=0;z<g.axial_count;++z)for(uint32_t r=0;r<g.radial_count;++r) {
-        auto &arcs=removed[size_t(z)*g.radial_count+r];if(arcs.empty())continue;
-        std::sort(arcs.begin(),arcs.end());double lo=arcs[0].first,hi=arcs[0].second;
-        auto emit=[&](){cuts.push_back({sizeof(sk_ring_cut),r,z,1,lo,hi-lo,gash,pass});};
-        for(size_t k=1;k<arcs.size();++k)if(arcs[k].first<=hi+32*std::numeric_limits<double>::epsilon()*std::max(1.0,std::abs(hi)))hi=std::max(hi,arcs[k].second);else {emit();lo=arcs[k].first;hi=arcs[k].second;}
-        emit();
-    }
-    stock.cut(cuts.data(),uint32_t(cuts.size()));
-    }
+    for(unsigned domain=0;domain<2;++domain)merge_and_cut(*stocks[domain],results[domain],gash,pass);
 }
 }
