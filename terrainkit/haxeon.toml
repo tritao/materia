@@ -1,0 +1,8 @@
+version = 1
+sourceRoots = ["src"]
+
+[package]
+name = "terrainkit"
+
+[dependencies]
+"geokit" = { path = "../geokit" }

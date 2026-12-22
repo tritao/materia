@@ -1,0 +1,18 @@
+version = 1
+compat = ["haxe"]
+sourceRoots = ["src"]
+
+[package]
+name = "archkit"
+
+[dependencies]
+"terrainkit" = { path = "../terrainkit" }
+"geokit" = { path = "../geokit" }
+"componentkit" = { path = "../componentkit" }
+"materialkit" = { path = "../materialkit" }
+"bimkit.core" = { path = "../bimkit/core" }
+"drawingkit" = { path = "../drawingkit" }
+"framingkit" = { path = "../framingkit" }
+"haxeon-expression" = { path = "../haxeon/packages/expression" }
+"haxeon-document" = { path = "../haxeon/packages/document" }
+"haxeon-schema" = { path = "../haxeon/packages/schema" }

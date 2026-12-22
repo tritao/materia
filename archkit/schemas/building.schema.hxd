@@ -1,0 +1,606 @@
+schema "Building" {
+  block "Building" {
+    labels = 1
+    children = ["terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    field "exterior" { type = "String" default = "" }
+    field "partition" { type = "String" default = "" }
+  }
+  block "terrain" {
+    labels = 1
+    children = ["surveyPoint", "platform"]
+    field "showRunoff" { type = "Bool" default = false }
+    field "drainOutlets" { type = "String" default = "" }
+    field "drainChannels" { type = "String" default = "" }
+    field "earthworkStage" { type = "String" default = "excavation" }
+    field "excavate" { type = "Bool" default = false }
+    field "clearance" { type = "quantity:length" default = 300mm }
+    field "gradeSite" { type = "Bool" default = false }
+    field "gradeLevel" { type = "quantity:length" default = -200mm }
+    field "boundedGrade" { type = "Bool" default = false }
+    field "platformRings" { type = "String" default = "" }
+    field "platformX" { type = "quantity:length" default = -1m }
+    field "platformY" { type = "quantity:length" default = -1m }
+    field "platformWidth" { type = "quantity:length" default = 10m }
+    field "platformDepth" { type = "quantity:length" default = 7m }
+    field "slopeX" { type = "Float" default = 0 }
+    field "slopeY" { type = "Float" default = 0 }
+    field "platformEdge" { type = "String" default = "vertical" }
+    field "platformBatter" { type = "Float" default = 2 }
+    field "wallThickness" { type = "quantity:length" default = 200mm }
+    field "pitBatter" { type = "Float" default = 0 }
+    field "gridAngle" { type = "Float" default = 0 }
+    field "crs" { type = "String" default = "" }
+    field "faces" { type = "String" default = "" }
+    field "siteBoundary" { type = "String" default = "" }
+    field "breaklines" { type = "String" default = "" }
+    field "originE" { type = "quantity:length" }
+    field "originN" { type = "quantity:length" }
+    field "datum" { type = "quantity:length" }
+    field "interval" { type = "quantity:length" }
+  }
+  block "platform" {
+    labels = 1
+    field "gradeLevel" { type = "quantity:length" }
+    field "platformRings" { type = "String" }
+    field "slopeX" { type = "Float" default = 0 }
+    field "slopeY" { type = "Float" default = 0 }
+    field "platformEdge" { type = "String" default = "vertical" }
+    field "platformBatter" { type = "Float" default = 2 }
+    field "wallThickness" { type = "quantity:length" default = 200mm }
+  }
+  block "surveyPoint" {
+    labels = 1
+    field "code" { type = "String" default = "" }
+    field "easting" { type = "quantity:length" }
+    field "northing" { type = "quantity:length" }
+    field "elevation" { type = "quantity:length" }
+  }
+  block "stair" {
+    labels = 1
+    field "base" { type = "String" }
+    field "top" { type = "String" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "direction" { type = "String" }
+    field "run" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "layout" { type = "String" default = "straight" }
+    field "landingDepth" { type = "quantity:length" default = 0mm }
+    field "balanced" { type = "Bool" default = false }
+    field "winders" { type = "Int" default = 0 }
+    field "stringerWidth" { type = "quantity:length" default = 0mm }
+    field "treadThickness" { type = "quantity:length" default = 40mm }
+    field "railHeight" { type = "quantity:length" default = 0mm }
+    field "railSides" { type = "String" default = "both" }
+    field "railMaterial" { type = "String" default = "match" }
+    field "railThickness" { type = "quantity:length" default = 40mm }
+    field "infill" { type = "String" default = "none" }
+    field "infillSpacing" { type = "quantity:length" default = 120mm }
+    field "infillThickness" { type = "quantity:length" default = 16mm }
+    field "autoGuard" { type = "Bool" default = false }
+    field "guardHeight" { type = "quantity:length" default = 1100mm }
+    field "postSpacing" { type = "quantity:length" default = 900mm }
+    field "risers" { type = "Int" default = 0 }
+    field "headroom" { type = "quantity:length" default = 2000mm }
+  }
+  block "eave" {
+    labels = 1
+    field "owner" { type = "String" }
+    field "face" { type = "String" }
+    field "overhang" { type = "quantity:length" }
+  }
+  block "slope" {
+    labels = 1
+    field "owner" { type = "String" }
+    field "face" { type = "String" }
+    field "pitch" { type = "Int" }
+  }
+  block "gable" {
+    labels = 1
+    field "owner" { type = "String" }
+    field "face" { type = "String" }
+  }
+  block "penetration" {
+    labels = 1
+    field "kind" { type = "String" }
+    field "profile" { type = "String" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" default = 200mm }
+    field "height" { type = "quantity:length" }
+    field "thickness" { type = "quantity:length" }
+    field "bodyMaterial" { type = "String" default = "" }
+    field "flashingMaterial" { type = "String" default = "" }
+  }
+  block "dormer" {
+    labels = 1
+    field "junction" { type = "String" default = "auto" }
+    field "overhang" { type = "quantity:length" default = 150mm }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "form" { type = "String" }
+    field "pitch" { type = "Int" }
+    field "wallMaterial" { type = "String" default = "" }
+    field "roofMaterial" { type = "String" default = "" }
+    field "frameMaterial" { type = "String" default = "" }
+    field "glassMaterial" { type = "String" default = "" }
+  }
+  block "skylight" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "frameWidth" { type = "quantity:length" default = 60mm }
+    field "frameMaterial" { type = "String" default = "" }
+    field "glassMaterial" { type = "String" default = "" }
+  }
+  block "roof" {
+    labels = 1
+    field "gutter" { type = "String" default = "none" }
+    field "gutterWidth" { type = "quantity:length" default = 140mm }
+    field "gutterDepth" { type = "quantity:length" default = 90mm }
+    field "gutterMaterial" { type = "String" default = "" }
+    field "downpipe" { type = "String" default = "auto" }
+    field "downpipeSize" { type = "quantity:length" default = 80mm }
+    field "downpipeInset" { type = "quantity:length" default = 250mm }
+    field "downpipeMaterial" { type = "String" default = "" }
+    field "fascia" { type = "Bool" default = false }
+    field "fasciaThickness" { type = "quantity:length" default = 20mm }
+    field "fasciaDrop" { type = "quantity:length" default = 40mm }
+    field "fasciaMaterial" { type = "String" default = "" }
+    field "soffit" { type = "String" default = "none" }
+    field "soffitThickness" { type = "quantity:length" default = 16mm }
+    field "soffitMaterial" { type = "String" default = "" }
+    field "cassettePattern" { type = "String" default = "" }
+    field "cassetteSpacing" { type = "quantity:length" default = 600mm }
+    children = ["gable", "slope", "eave", "skylight", "dormer", "penetration"]
+    field "level" { type = "String" }
+    field "form" { type = "String" }
+    field "ridge" { type = "String" }
+    field "pitch" { type = "Int" }
+    field "assembly" { type = "String" default = "" }
+    field "thickness" { type = "quantity:length" default = 0mm }
+    field "overhang" { type = "quantity:length" }
+  }
+  block "schedule" {
+    labels = 1
+    field "type" { type = "String" default = "materials" }
+    field "groupBy" { type = "String" default = "" }
+    field "use" { type = "String" default = "" }
+    field "level" { type = "String" default = "" }
+    field "category" { type = "String" default = "" }
+    field "assembly" { type = "String" default = "" }
+    field "material" { type = "String" default = "" }
+    field "columns" { type = "List<String>" default = [] }
+  }
+  block "sheet" {
+    labels = 1
+    children = ["viewport"]
+    field "number" { type = "String" }
+    field "paper" { type = "String" default = "A3" }
+    field "portrait" { type = "Bool" default = false }
+  }
+  block "viewport" {
+    labels = 1
+    field "dimensions" { type = "Bool" default = false }
+    field "view" { type = "String" }
+    field "scale" { type = "Int" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+  }
+  block "elevation" {
+    labels = 1
+    field "from" { type = "String" }
+  }
+  block "section" {
+    labels = 1
+    field "plane" { type = "String" }
+    field "offset" { type = "quantity:length" }
+  }
+  block "beam" {
+    labels = 1
+    field "level" { type = "String" }
+    field "start" { type = "String" }
+    field "end" { type = "String" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "column" {
+    labels = 1
+    field "pad" { type = "String" default = "auto" }
+    field "padWidth" { type = "quantity:length" default = 0mm }
+    field "padDepth" { type = "quantity:length" default = 0mm }
+    field "padThickness" { type = "quantity:length" default = 400mm }
+    field "pedestalHeight" { type = "quantity:length" default = 0mm }
+    field "base" { type = "String" }
+    field "top" { type = "String" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "corner" {
+    field "lengthLock" { type = "quantity:length" default = 0mm }
+    field "angleLock" { type = "Float" default = 0 }
+    children = ["door", "window"]
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+  }
+  block "polygonRoom" {
+    labels = 1
+    children = ["corner"]
+    field "thickness" { type = "quantity:length" default = 200mm }
+  }
+  block "ceiling" {
+    labels = 1
+    children = ["ceilingVoid", "ceilingSupport"]
+    field "source" { type = "String" default = "" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" default = 0mm }
+    field "depth" { type = "quantity:length" default = 0mm }
+    field "elevation" { type = "quantity:length" }
+    field "profile" { type = "String" default = "C90S41" }
+    field "spacing" { type = "quantity:length" default = 600mm }
+    field "lining" { type = "String" default = "gypsum" }
+    field "insulation" { type = "quantity:length" default = 0mm }
+    field "joistAxis" { type = "String" default = "y" }
+    field "direction" { type = "String" default = "y" }
+  }
+  block "floorVoid" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "ceilingVoid" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "frameFixing" {
+    labels = 1
+    field "frame" { type = "String" }
+    field "rim" { type = "String" }
+    field "target" { type = "String" }
+    field "mode" { type = "String" }
+  }
+  block "floorSupport" {
+    labels = 1
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+  }
+  block "ceilingSupport" {
+    labels = 1
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+  }
+  block "level" {
+    labels = 1
+    children = ["frameFixing", "floorVoid", "floorSupport", "ceiling", "polygonRoom", "space", "partition", "room", "lock", "align", "openingArray", "openingAlign", "wallDistance"]
+    field "elevation" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "slab" { type = "quantity:length" default = 0mm }
+    field "slabAssembly" { type = "String" default = "" }
+    field "joistAxis" { type = "String" default = "y" }
+    field "floorProfile" { type = "String" default = "" }
+    field "joistSpacing" { type = "quantity:length" default = 600mm }
+    field "latticePattern" { type = "String" default = "" }
+    field "latticeDepth" { type = "quantity:length" default = 300mm }
+    field "braceSpacing" { type = "quantity:length" default = 600mm }
+    field "raftThickness" { type = "quantity:length" default = 0mm }
+    field "raftProjection" { type = "quantity:length" default = 200mm }
+    field "raftEdgeWidth" { type = "quantity:length" default = 600mm }
+    field "raftEdgeDrop" { type = "quantity:length" default = 300mm }
+    field "padFootings" { type = "Bool" default = false }
+    field "stripWidth" { type = "quantity:length" default = 0mm }
+    field "stripDepth" { type = "quantity:length" default = 300mm }
+    field "stripStepAxis" { type = "String" default = "off" }
+    field "stripStepRun" { type = "quantity:length" default = 2m }
+    field "stripStepRise" { type = "quantity:length" default = 200mm }
+    field "stripEmbedment" { type = "quantity:length" default = 300mm }
+    field "floorFoundation" { type = "quantity:length" default = 0mm }
+  }
+  block "align" {
+    labels = 1
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "room" { type = "String" }
+    field "driver" { type = "String" }
+    field "side" { type = "String" }
+  }
+  block "wallDistance" {
+    labels = 1
+    field "target" { type = "String" }
+    field "driver" { type = "String" }
+    field "offset" { type = "quantity:length" }
+  }
+  block "openingAlign" {
+    labels = 1
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "driverSide" { type = "String" default = "" }
+    field "target" { type = "String" }
+    field "driver" { type = "String" }
+  }
+  block "openingArray" {
+    labels = 1
+    field "members" { type = "List<String>" }
+  }
+  block "lock" {
+    labels = 1
+    field "room" { type = "String" default = "" }
+    field "target" { type = "String" default = "" }
+    field "length" { type = "quantity:length" }
+  }
+  block "room" {
+    field "number" { type = "String" default = "" }
+    labels = 1
+    field "use" { type = "String" default = "room" }
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+  }
+  block "partition" {
+    labels = 1
+    children = ["steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window", "baseRun"]
+    field "steelRoofHead" { type = "Bool" default = false }
+    field "bearing" { type = "String" default = "auto" }
+    field "steelBase" { type = "String" default = "none" }
+    field "steelRivet" { type = "String" default = "R48" }
+    field "steelPitch" { type = "quantity:length" default = 600mm }
+    field "steelEndDistance" { type = "quantity:length" default = 100mm }
+    field "steelEdgeDistance" { type = "quantity:length" default = 8mm }
+    field "steelFlangeSide" { type = "String" default = "negative" }
+    field "steelRowSide" { type = "String" default = "owner" }
+    field "steelBrace" { type = "String" default = "none" }
+    field "steelBraceWidth" { type = "quantity:length" default = 30mm }
+    field "steelBraceGauge" { type = "quantity:length" default = 1mm }
+    field "steelBridgeHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockSpacing" { type = "quantity:length" default = 0mm }
+    field "steelPreset" { type = "String" default = "" }
+    field "studSpacing" { type = "quantity:length" default = 400mm }
+    field "steelTrack" { type = "String" default = "" }
+    field "steelExterior" { type = "String" default = "" }
+    field "startX" { type = "quantity:length" }
+    field "startY" { type = "quantity:length" }
+    field "endX" { type = "quantity:length" }
+    field "endY" { type = "quantity:length" }
+    field "assembly" { type = "String" }
+  }
+  block "baseRun" {
+    labels = 1
+    field "along" { type = "quantity:length" default = 0mm }
+    field "count" { type = "Int" }
+    field "side" { type = "String" default = "positive" }
+  }
+  block "part" {
+    labels = 1
+    field "x" { type = "quantity:length" }
+    field "y" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "space" {
+    field "number" { type = "String" default = "" }
+    children = ["part"]
+    labels = 1
+    field "use" { type = "String" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
+  block "material" {
+    labels = 1
+    field "color" { type = "String" }
+    field "density" { type = "Float" }
+  }
+  block "assembly" {
+    labels = 1
+    children = ["layer"]
+    field "wallContribution" { type = "String" default = "" }
+    field "steelAssembly" { type = "String" default = "" }
+    field "steelCore" { type = "quantity:length" default = 90mm }
+  }
+  block "layer" {
+    labels = 1
+    field "material" { type = "String" default = "" }
+    field "thickness" { type = "quantity:length" }
+  }
+  block "wall" {
+    labels = 1
+    children = ["steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window"]
+    field "steelRoofHead" { type = "Bool" default = false }
+    field "bearing" { type = "String" default = "auto" }
+    field "steelBase" { type = "String" default = "none" }
+    field "steelRivet" { type = "String" default = "R48" }
+    field "steelPitch" { type = "quantity:length" default = 600mm }
+    field "steelEndDistance" { type = "quantity:length" default = 100mm }
+    field "steelEdgeDistance" { type = "quantity:length" default = 8mm }
+    field "steelFlangeSide" { type = "String" default = "negative" }
+    field "steelRowSide" { type = "String" default = "owner" }
+    field "steelBrace" { type = "String" default = "none" }
+    field "steelBraceWidth" { type = "quantity:length" default = 30mm }
+    field "steelBraceGauge" { type = "quantity:length" default = 1mm }
+    field "steelBridgeHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockHeight" { type = "quantity:length" default = 0mm }
+    field "steelBlockSpacing" { type = "quantity:length" default = 0mm }
+    field "steelPreset" { type = "String" default = "" }
+    field "studSpacing" { type = "quantity:length" default = 400mm }
+    field "steelTrack" { type = "String" default = "" }
+    field "steelExterior" { type = "String" default = "" }
+    field "owner" { type = "String" }
+    field "face" { type = "String" }
+    field "span" { type = "String" default = "" }
+    field "neighbor" { type = "String" default = "" }
+    field "assembly" { type = "String" default = "" }
+    field "open" { type = "Bool" default = false }
+  }
+  block "moveStud" {
+    labels = 1
+    field "member" { type = "String" }
+    field "bayEnd" { type = "String" }
+    field "along" { type = "quantity:length" }
+  }
+  block "suppressStud" {
+    labels = 1
+    field "member" { type = "String" }
+    field "bayEnd" { type = "String" }
+  }
+  block "backingStud" {
+    labels = 1
+    field "along" { type = "quantity:length" }
+    field "facing" { type = "String" default = "end" }
+  }
+  block "panelBreak" {
+    labels = 1
+    field "along" { type = "quantity:length" }
+  }
+  block "steelMachining" {
+    labels = 1
+    children = ["studServiceRun", "trackServiceRun", "endChamfer"]
+  }
+  block "studServiceRun" {
+    labels = 1
+    field "from" { type = "quantity:length" }
+    field "to" { type = "quantity:length" }
+    field "elevation" { type = "quantity:length" }
+  }
+  block "trackServiceRun" {
+    labels = 1
+    field "along" { type = "quantity:length" }
+    field "from" { type = "quantity:length" }
+    field "to" { type = "quantity:length" }
+  }
+  block "endChamfer" {
+    labels = 1
+    field "member" { type = "String" }
+    field "end" { type = "String" default = "both" }
+  }
+  block "doorType" {
+    labels = 1
+    field "operation" { type = "String" default = "single" }
+    field "lintelHeight" { type = "quantity:length" default = 0mm }
+    field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "handle" { type = "String" default = "auto" }
+    field "interiorCasing" { type = "String" default = "none" }
+    field "exteriorCasing" { type = "String" default = "none" }
+    field "casingWidth" { type = "quantity:length" default = 70mm }
+    field "casingDepth" { type = "quantity:length" default = 16mm }
+    field "casingFinish" { type = "String" default = "white" }
+    field "threshold" { type = "String" default = "none" }
+    field "thresholdThickness" { type = "quantity:length" default = 16mm }
+    field "thresholdRecess" { type = "quantity:length" default = 8mm }
+    field "thresholdFinish" { type = "String" default = "aluminium" }
+    field "frameMaterial" { type = "String" default = "" }
+    field "panelMaterial" { type = "String" default = "" }
+    field "trimMaterial" { type = "String" default = "" }
+    field "casingMaterial" { type = "String" default = "" }
+    field "thresholdMaterial" { type = "String" default = "" }
+    field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "frameDepth" { type = "quantity:length" default = 0mm }
+    field "framePosition" { type = "String" default = "centre" }
+    field "setback" { type = "quantity:length" default = 0mm }
+    field "frameFinish" { type = "String" default = "timber" }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+  }
+  block "door" {
+    labels = 1
+    field "frameMaterial" { type = "String" default = "" }
+    field "panelMaterial" { type = "String" default = "" }
+    field "trimMaterial" { type = "String" default = "" }
+    field "casingMaterial" { type = "String" default = "" }
+    field "thresholdMaterial" { type = "String" default = "" }
+    field "mark" { type = "String" default = "" }
+    field "tagNumber" { type = "Int" default = 0 }
+    field "tagX" { type = "quantity:length" default = 0mm }
+    field "tagY" { type = "quantity:length" default = 0mm }
+    field "interiorCasing" { type = "String" default = "none" }
+    field "exteriorCasing" { type = "String" default = "none" }
+    field "casingWidth" { type = "quantity:length" default = 70mm }
+    field "casingDepth" { type = "quantity:length" default = 16mm }
+    field "casingFinish" { type = "String" default = "white" }
+    field "threshold" { type = "String" default = "none" }
+    field "thresholdThickness" { type = "quantity:length" default = 16mm }
+    field "thresholdRecess" { type = "quantity:length" default = 8mm }
+    field "thresholdFinish" { type = "String" default = "aluminium" }
+    field "type" { type = "String" default = "" }
+    field "frameDepth" { type = "quantity:length" default = 0mm }
+    field "framePosition" { type = "String" default = "centre" }
+    field "setback" { type = "quantity:length" default = 0mm }
+    field "lintelHeight" { type = "quantity:length" default = 0mm }
+    field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "steelReinforced" { type = "Bool" default = false }
+    field "frameFinish" { type = "String" default = "timber" }
+    field "handle" { type = "String" default = "auto" }
+    field "operation" { type = "String" default = "single" }
+    field "openPercent" { type = "Int" default = 0 }
+    field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "hinge" { type = "String" default = "start" }
+    field "swing" { type = "String" default = "in" }
+    field "along" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+  }
+  block "windowType" {
+    labels = 1
+    field "operation" { type = "String" default = "fixed" }
+    field "lintelHeight" { type = "quantity:length" default = 0mm }
+    field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "sillThickness" { type = "quantity:length" default = 0mm }
+    field "sillProjection" { type = "quantity:length" default = 0mm }
+    field "frameMaterial" { type = "String" default = "" }
+    field "panelMaterial" { type = "String" default = "" }
+    field "trimMaterial" { type = "String" default = "" }
+    field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "frameDepth" { type = "quantity:length" default = 0mm }
+    field "framePosition" { type = "String" default = "centre" }
+    field "setback" { type = "quantity:length" default = 0mm }
+    field "frameFinish" { type = "String" default = "aluminium" }
+    field "mullions" { type = "Int" default = 0 }
+    field "transoms" { type = "Int" default = 0 }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "sill" { type = "quantity:length" }
+  }
+  block "window" {
+    labels = 1
+    field "frameMaterial" { type = "String" default = "" }
+    field "panelMaterial" { type = "String" default = "" }
+    field "trimMaterial" { type = "String" default = "" }
+    field "mark" { type = "String" default = "" }
+    field "tagNumber" { type = "Int" default = 0 }
+    field "tagX" { type = "quantity:length" default = 0mm }
+    field "tagY" { type = "quantity:length" default = 0mm }
+    field "type" { type = "String" default = "" }
+    field "frameDepth" { type = "quantity:length" default = 0mm }
+    field "framePosition" { type = "String" default = "centre" }
+    field "setback" { type = "quantity:length" default = 0mm }
+    field "lintelHeight" { type = "quantity:length" default = 0mm }
+    field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "steelReinforced" { type = "Bool" default = false }
+    field "sillThickness" { type = "quantity:length" default = 0mm }
+    field "sillProjection" { type = "quantity:length" default = 0mm }
+    field "frameFinish" { type = "String" default = "aluminium" }
+    field "hinge" { type = "String" default = "start" }
+    field "openingMode" { type = "String" default = "turn" }
+    field "operation" { type = "String" default = "fixed" }
+    field "openPercent" { type = "Int" default = 0 }
+    field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "mullions" { type = "Int" default = 0 }
+    field "transoms" { type = "Int" default = 0 }
+    field "along" { type = "quantity:length" }
+    field "width" { type = "quantity:length" }
+    field "height" { type = "quantity:length" }
+    field "sill" { type = "quantity:length" }
+  }
+}

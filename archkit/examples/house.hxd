@@ -1,0 +1,146 @@
+Building "Riverside" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Brick" #e01 { thickness = 100mm }
+    layer "Insulation" #e02 { thickness = 80mm }
+    layer "Blockwork" #e03 { thickness = 120mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Plasterboard" #e11 { thickness = 15mm }
+    layer "Stud" #e12 { thickness = 90mm }
+    layer "Plasterboard" #e13 { thickness = 15mm }
+  }
+  wall "Entry" #c1 {
+    owner = "a1" face = "south"
+    door "Front" #d1 { along = 800mm width = 900mm height = 2100mm }
+    window "Living" #d2 { along = 3m width = 2m height = 1400mm sill = 900mm }
+  }
+  wall "Open kitchen" #c2 { owner = "a1" face = "east" neighbor = "a2" open = true }
+  wall "Kitchen east" #c3 {
+    owner = "a2" face = "east"
+    window "Kitchen" #d3 { along = 1m width = 2m height = 1400mm sill = 900mm }
+  }
+  wall "Main bedroom" #c4 {
+    owner = "b1" face = "east" neighbor = "b2"
+    door "Bedroom" #d4 { along = 2m width = 900mm height = 2100mm }
+  }
+  wall "Service wall" #c5 { owner = "a5" face = "east" neighbor = "a6" assembly = "e0" }
+
+  level "Ground" #10 {
+    slab = 200mm
+    elevation = 0m
+    height = 3.2m
+
+    space "Living" #a1 {
+      use = "living"
+      width = 6m
+      depth = 5m
+    }
+    space "Kitchen" #a2 {
+      use = "kitchen"
+      x = space.id_a1.x + space.id_a1.width
+      y = space.id_a1.y
+      width = 4m
+      depth = space.id_a1.depth
+    }
+    space "Bedroom 1" #a3 {
+      use = "bedroom"
+      y = space.id_a1.y + space.id_a1.depth
+      width = 4m
+      depth = 3m
+    }
+    space "Stair" #a4 {
+      use = "stair"
+      x = space.id_a3.x + space.id_a3.width
+      y = space.id_a3.y
+      width = 2m
+      depth = space.id_a3.depth
+    }
+    space "Hall" #a5 {
+      use = "hall"
+      x = space.id_a4.x + space.id_a4.width
+      y = space.id_a3.y
+      width = space.id_a2.x + space.id_a2.width - space.id_a6.width - space.id_a5.x
+      depth = space.id_a3.depth
+    }
+    space "Bathroom" #a6 {
+      use = "bath"
+      x = space.id_a5.x + space.id_a5.width
+      y = space.id_a3.y
+      width = 2m
+      depth = space.id_a3.depth
+    }
+  }
+  level "Upper" #20 {
+    slab = 200mm
+    elevation = level.id_10.elevation + level.id_10.height
+    height = 300cm
+
+    space "Bedroom 2" #b1 {
+      use = "bedroom"
+      y = space.id_a1.y
+      width = 4m
+      depth = space.id_a1.depth
+    }
+    space "Landing" #b2 {
+      use = "hall"
+      x = space.id_b1.x + space.id_b1.width
+      y = space.id_a1.y
+      width = space.id_a4.width
+      depth = space.id_b1.depth
+    }
+    space "Bedroom 3" #b3 {
+      use = "bedroom"
+      x = space.id_b2.x + space.id_b2.width
+      y = space.id_a1.y
+      width = space.id_a2.x + space.id_a2.width - space.id_b3.x
+      depth = space.id_b1.depth
+    }
+    space "Bedroom 4" #b4 {
+      use = "bedroom"
+      y = space.id_b1.y + space.id_b1.depth
+      width = space.id_a3.width
+      depth = space.id_a3.depth
+    }
+    space "Stair" #b5 {
+      use = "stair"
+      x = space.id_a4.x
+      y = space.id_a4.y
+      width = space.id_a4.width
+      depth = space.id_a4.depth
+    }
+    space "Landing" #b6 {
+      use = "hall"
+      x = space.id_a5.x
+      y = space.id_a5.y
+      width = space.id_a5.width
+      depth = space.id_a5.depth
+    }
+    space "Bathroom" #b7 {
+      use = "bath"
+      x = space.id_a6.x
+      y = space.id_a6.y
+      width = space.id_a6.width
+      depth = space.id_a6.depth
+    }
+  }
+
+  section "A" #f1 { plane = "xz" offset = 2m }
+  elevation "Street" #f2 { from = "south" }
+  elevation "Garden" #f3 { from = "north" }
+  elevation "Kitchen" #f4 { from = "east" }
+
+  sheet "Floor plans and section" #f10 {
+    number = "A101"
+    viewport "Ground floor" #f11 { view = "10" scale = 50 x = 26mm y = 40mm }
+    viewport "Upper floor" #f12 { view = "20" scale = 100 x = 274mm y = 25mm }
+    viewport "Section A - Living and kitchen" #f13 { view = "f1" scale = 100 x = 274mm y = 155mm }
+  }
+  sheet "Exterior elevations" #f20 {
+    number = "A201"
+    viewport "South - Street" #f21 { view = "f2" scale = 50 x = 26mm y = 61mm }
+    viewport "North - Garden" #f22 { view = "f3" scale = 100 x = 274mm y = 34mm }
+    viewport "East - Kitchen" #f23 { view = "f4" scale = 100 x = 274mm y = 156mm }
+  }
+}

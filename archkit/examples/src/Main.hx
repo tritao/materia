@@ -1,0 +1,47 @@
+import archkit.Plan;
+import archkit.Preview;
+import std.fs.Files;
+import std.io.Stdio;
+import std.process.Environment;
+
+function run(args:Array<String>):Result<Void, String> {
+  if (args.length > 3 || (args.length > 0 && !args[0].endsWith(".hxd"))
+    || (args.length >= 2 && !args[1].endsWith(".svg") && !args[1].endsWith(".pdf")))
+    return Err("Usage: archkit-examples [building.hxd [output.svg|output.pdf [sheet-id]]]");
+  var source = Embed.text("../house.hxd");
+  if (args.length > 0) switch Files.readText(args[0]) {
+    case Ok(text): source = text;
+    case Err(error): return Err('Cannot read ${args[0]}: $error');
+  }
+  final plan = try Plan.load(source);
+  println('${plan.label}: ${plan.areaM2()} m²');
+  for (level in plan.levels) {
+    println('${level.label} at ${level.elevation} mm: ${level.spaces.length} spaces, ${level.areaM2()} m², ${level.boundaryMetres(false)} m exposed, ${level.boundaryMetres(true)} m shared');
+  }
+  if (args.length >= 2 && args[1].endsWith(".pdf")) {
+    try archkit.SheetExport.pdf(plan, args.length == 3 ? args[2] : null, args[1]);
+    println('Wrote ${args[1]}');
+  } else if (args.length >= 2) {
+    final svg = args.length == 3 ? (try drawingkit.SheetSvg.render(try archkit.Sheets.compose(plan, args[2]))) : Preview.svg(plan);
+    switch Files.writeAtomicText(args[1], svg) {
+      case Ok(): println('Wrote ${args[1]}');
+      case Err(error): return Err('Cannot write ${args[1]}: $error');
+    }
+  }
+  if (args.length == 0) {
+    final wider = try plan.setLength("a1", "width", 6500);
+    println('Living width 6 m -> 6.5 m: ${wider.areaM2()} m²');
+    println('Recomputed: ${wider.binding.model.evaluatedKeys().join(", ")}');
+  }
+  return Ok();
+}
+
+function main():Void {
+  switch run(Environment.arguments()) {
+    case Ok():
+    case Err(message):
+      _ = Stdio.stderr().writeText(message + "\n");
+      _ = Stdio.stderr().flush();
+      Environment.exit(1);
+  }
+}

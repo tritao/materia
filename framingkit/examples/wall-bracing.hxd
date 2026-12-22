@@ -1,0 +1,20 @@
+Building "Braced steel walls" #1 {
+  assembly "Steel C90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Steel core" #e11 { thickness = 90mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a1 { use = "work" width = 4000mm depth = 4000mm }
+    partition "Opposite-face cross" #a2 {
+      assembly = "e1" steelBase = "foundation" steelBrace = "cross"
+      startX = 400mm startY = 500mm endX = 3400mm endY = 500mm
+    }
+    partition "Diagonal and bridging" #a3 {
+      assembly = "e1" steelBase = "foundation" steelBrace = "falling"
+      steelBraceWidth = 32mm steelBraceGauge = 1.2mm steelBridgeHeight = 1400mm
+      steelRivet = "R40" steelFlangeSide = "positive"
+      startX = 3000mm startY = 1000mm endX = 3000mm endY = 3600mm
+    }
+  }
+}

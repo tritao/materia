@@ -1,0 +1,26 @@
+import archkit.Plan;
+import framingkit.ResolvedFraming;
+import framingkit.SteelFraming;
+import framingkit.WallSheathing;
+import std.test.Expect;
+
+@:test function baseSupportsAndMatchingOperations():Void {
+  final floor = Embed.text("../../examples/wall-floor.hxd");
+  final slab = Embed.text("../../examples/foundation.hxd");
+  for (input in [floor, floor.replace("south","west").replace("north","east"),
+      floor.replace("C90S41","C150S41"),floor.replace('floorProfile =','latticePattern = "WARREN" floorProfile ='),slab]) {
+    final plan = Plan.load(input).unwrap();
+    final frame = new ResolvedFraming(plan.building);
+    Expect.equal(frame.anchors.length,input == slab ? 4 : 8);
+    final csv = SteelFraming.machiningSchedule(plan.building);
+    Expect.equal(csv,SteelFraming.machiningSchedule(plan.building,frame));
+    for (a in frame.anchors) {
+      Expect.equal(csv.split('"'+a.id+'"').length,a.concrete() ? 2 : 3);
+      Expect.equal(WallSheathing.takeoff(plan.building).contains(a.description()),true);
+    }
+  }
+  for (bad in [slab.replace("180mm","90mm"),slab.replace("500mm","0mm"),
+      slab.replace('= "foundation"','= "floor"'),floor.replace('= "floor"','= "foundation"')])
+    Expect.equal(Plan.load(bad).isErr(),true);
+  Expect.equal(new ResolvedFraming(Plan.load(slab.replace('= "foundation"','= "none"')).unwrap().building).anchors.length,0);
+}

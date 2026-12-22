@@ -1,0 +1,42 @@
+Building "LGS caps, corner and tee" #1 {
+  assembly "Gypsum partition" #c1 { steelAssembly = "InteriorGypsumBothSides" }
+  assembly "Exterior EPS wall" #e1 { steelAssembly = "ExteriorWithEPS60" }
+  level "Ground" #10 {
+    elevation = 0mm height = 2400mm
+
+    partition "Free gypsum wall" #a1 {
+      assembly = "c1"
+      startX = 0mm startY = 0mm endX = 3000mm endY = 0mm
+    }
+    partition "Free EPS wall" #a2 {
+      assembly = "e1" steelExterior = "negative"
+      startX = 0mm startY = 1000mm endX = 3000mm endY = 1000mm
+    }
+
+    partition "Corner through wall" #b1 {
+      assembly = "e1" steelExterior = "negative"
+      startX = 0mm startY = 2500mm endX = 3000mm endY = 2500mm
+    }
+    partition "Corner return wall" #b2 {
+      assembly = "e1" steelExterior = "negative"
+      startX = 3000mm startY = 2500mm endX = 3000mm endY = 5500mm
+    }
+    partition "Mirrored corner through wall" #c2 {
+      assembly = "e1" steelExterior = "positive"
+      startX = 7000mm startY = 5500mm endX = 10000mm endY = 5500mm
+    }
+    partition "Mirrored corner return wall" #c3 {
+      assembly = "e1" steelExterior = "positive"
+      startX = 7000mm startY = 2500mm endX = 7000mm endY = 5500mm
+    }
+
+    partition "Tee host" #d1 {
+      assembly = "e1" steelExterior = "negative"
+      startX = 0mm startY = 9500mm endX = 6000mm endY = 9500mm
+    }
+    partition "Tee branch" #d2 {
+      assembly = "c1"
+      startX = 1500mm startY = 7500mm endX = 1500mm endY = 9500mm
+    }
+  }
+}

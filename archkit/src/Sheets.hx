@@ -1,0 +1,328 @@
+package archkit;
+
+import drawingkit.Sheet;
+import drawingkit.Sheet.Viewport;
+import archkit.BuildingInput.ViewportInput;
+import bimkit.core.Orthographic;
+import bimkit.core.Storey;
+import std.text.Numbers;
+
+/** Resolve stable drawing IDs against one immutable building snapshot. */
+class Sheets {
+  internal static function validate(plan:Plan):Result<Plan, String> {
+    final numbers = new Map<String, Bool>();
+    for (sheet in plan.binding.value.sheet) {
+      _ = try Plan.identity(sheet.header);
+      _ = try Sheet.size(sheet.paper);
+      final number = sheet.number.trim();
+      if (number == "" || numbers.exists(number)) return Err('Missing or duplicate sheet number "$number"');
+      numbers.set(number, true);
+      for (v in sheet.viewport) {
+        final id = try Plan.identity(v.header);
+        _ = try Plan.mm(v.x, 'Viewport #$id x');
+        _ = try Plan.mm(v.y, 'Viewport #$id y');
+        if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
+          return Err('Dimension chains require a floor plan on viewport #$id');
+        if (Schedules.find(plan,v.view) != null) {
+          if (v.scale != 1) return Err('Schedule viewport #$id uses paper scale 1');
+          continue;
+        }
+        if (v.scale <= 0) return Err('Viewport #$id needs a positive scale denominator');
+        if (!plan.levels.exists(l -> l.id == v.view) && NamedSection.find(plan, v.view) == null
+          && NamedElevation.find(plan, v.view) == null) return Err('Viewport #$id references missing view #${v.view}');
+      }
+    }
+    return Ok(plan);
+  }
+
+  public static function move(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null || block.kind != "viewport") return Err('Missing viewport #$id');
+    final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
+    for (axis in ["x", "y"]) {
+      final field = block.field(axis);
+      if (field == null) return Err('Missing viewport $axis');
+      switch field.expression {
+        case Decimal(_, _), Negative(Decimal(_, _)):
+        default: return Err('Viewport #$id has a formula-driven position');
+      }
+      edits.push({field:field, value:Number(axis == "x" ? x : y, "length")});
+    }
+    return Plan.resolve(try plan.binding.edit(edits));
+  }
+
+  public static function compose(plan:Plan, id:String):Result<Sheet, String> {
+    final def = plan.binding.value.sheet.find(s -> s.header.id == id);
+    if (def == null) return Err('Unknown sheet #$id');
+    final page = new Sheet(id, plan.label, def.header.labels[0], def.number, def.paper, def.portrait);
+    var quantities:Null<bimkit.core.QuantitySchedule> = null;
+    for (v in def.viewport) {
+      final schedule = Schedules.find(plan,v.view);
+      if (schedule != null && OpeningSchedule.supports(schedule.type)) {
+        final openings = new OpeningSchedule(plan,OpeningSchedule.fromDefinition(schedule));
+        final table = try openings.layout(schedule.header.labels[0],Schedules.columns(schedule));
+        page.views.push(Viewport.paper(v.header.id ?? "",v.x.amount,v.y.amount,table));
+        continue;
+      }
+      if (schedule != null && schedule.type == "rooms") {
+        final rooms = new RoomSchedule(plan,RoomSchedule.query(schedule));
+        final table = try rooms.layout(schedule.header.labels[0],Schedules.columns(schedule));
+        page.views.push(Viewport.paper(v.header.id ?? "",v.x.amount,v.y.amount,table));
+        continue;
+      }
+      if (schedule != null) {
+        final data = quantities ?? new bimkit.core.QuantitySchedule(plan.building);
+        quantities = data;
+        final result = data.summarize(Schedules.query(schedule));
+        final table = try ScheduleTable.layout(schedule,result);
+        page.views.push(Viewport.paper(v.header.id ?? "",v.x.amount,v.y.amount,table));
+        continue;
+      }
+      final level = plan.levels.find(l -> l.id == v.view);
+      if (level != null) page.views.push(floor(plan, level, v));
+      else {
+        final cut = NamedSection.find(plan, v.view);
+        final front = NamedElevation.find(plan, v.view);
+        var drawing:Orthographic;
+        if (cut != null) drawing = new Orthographic(plan.building, Cut(cut.alongX, cut.offset));
+        else if (front != null) drawing = new Orthographic(plan.building, Exterior(front.side));
+        else return Err('Missing drawing #${v.view}');
+        page.views.push(vertical(drawing, v));
+      }
+    }
+    return Ok(page);
+  }
+
+  static function frame(v:ViewportInput, left:Float, bottom:Float, right:Float, top:Float):Viewport {
+    final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom, right, top);
+    final y = view.py(bottom) + 6;
+    final a = view.px(left), b = view.px(right);
+    if (b - a > 20) {
+      for (x in [a, b]) view.marks.push(Line(x, y - 1.5, x, y + 1.5, Sheet.dark, 0.18));
+      view.marks.push(Line(a, y, b, y, Sheet.dark, 0.13));
+      view.label((a + b) / 2, y - 2, '${right - left}', 2.6, b - a);
+    }
+    return view;
+  }
+
+  static function vertical(drawing:Orthographic, v:ViewportInput):Viewport {
+    final view = frame(v, drawing.left, drawing.bottom, drawing.right, drawing.top);
+    for (s in drawing.ground) view.marks.push(Line(view.px(s.u),view.py(s.z),view.px(s.endU),view.py(s.endZ),"#548044",0.5));
+    for (s in drawing.proposed) view.marks.push(Line(view.px(s.u),view.py(s.z),view.px(s.endU),view.py(s.endZ),"#b45b24",0.6));
+    if (drawing.faces.length == 0 && drawing.ground.length == 0) view.label(view.width / 2, view.height / 2, "Empty cut", 3, view.width);
+    for (f in drawing.faces) {
+      final ink = switch f.kind {
+        case WallBody: "#f4f1ea";
+        case Floor: "#b5c5ce";
+        case Cover: f.layerIndex % 2 == 0 ? "#536878" : "#b9cad6";
+        case Girder: "#7193a3";
+        case Flight, Post, Door: "#c89262";
+        case Window: "#a7dae3";
+      }
+      final outline = f.outline;
+      if (outline == null) view.rect(f.left, f.bottom, f.right, f.top, ink);
+      else view.marks.push(Polygon([for (p in outline) {x:view.px(p.u), y:view.py(p.z)}], ink, 0.18));
+    }
+    return view;
+  }
+
+  static function floor(plan:Plan, level:Storey, v:ViewportInput):Viewport {
+    final ext = PlanDrawing.bounds([level], plan.building.columns);
+    var left:Float = ext.west, bottom:Float = ext.south, right:Float = ext.east, top:Float = ext.north;
+    for (w in level.walls) {
+      left = Math.min(left, w.left());
+      right = Math.max(right, w.right());
+      bottom = Math.min(bottom, w.bottom());
+      top = Math.max(top, w.top());
+    }
+    final foundation = plan.building.foundation;
+    final strips = foundation != null && foundation.spec.level == level.id ? foundation.parts : [];
+    final pads = [for (pad in plan.building.pads) if (pad.column.base == level.id) pad.footprint];
+    var minX = left, minY = bottom, maxX = right, maxY = top;
+    final raft = plan.building.raft;
+    final mat = raft != null && raft.spec.level == level.id ? raft.footprint : [];
+    for (p in strips.concat(pads).concat(mat)) {
+      minX = Math.min(minX,p.west);
+      minY = Math.min(minY,p.south);
+      maxX = Math.max(maxX,p.east);
+      maxY = Math.max(maxY,p.north);
+    }
+    final site = plan.building.terrain;
+    if (site != null && level.id == plan.levels[0].id) {
+      minX = Math.min(minX,site.low.x); minY = Math.min(minY,site.low.y);
+      maxX = Math.max(maxX,site.high.x); maxY = Math.max(maxY,site.high.y);
+    }
+    var view:Viewport;
+    if (v.dimensions) {
+      // A leaf may swing beyond the facade. Enlarge the paper envelope, while
+      // keeping the dimension endpoints on the actual building.
+      var west = minX, south = minY, east = maxX, north = maxY;
+      for (w in level.walls) for (cut in w.openings) if (cut.kind == "door") {
+        final side = PlanDrawing.symbol(w, cut, plan).side;
+        if (w.vertical) {
+          final x = w.x + side * 1.0 * cut.width;
+          west = Math.min(west, x);
+          east = Math.max(east, x);
+        } else {
+          final y = w.y - side * 1.0 * cut.width;
+          south = Math.min(south, y);
+          north = Math.max(north, y);
+        }
+      }
+      view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale,
+        west, south, east, north, 22, 16);
+      SheetDimensions.draw(view, level, left, bottom, right, top, east, south);
+    } else view = frame(v, minX, minY, maxX, maxY);
+    if (site != null && level.id == plan.levels[0].id) for (s in site.contours)
+      view.marks.push(Line(view.px(s.a.x),view.py(s.a.y),view.px(s.b.x),view.py(s.b.y),"#749768",0.16));
+    if (site != null && level.id == plan.levels[0].id) {
+      final vertices = site.vertices;
+      function surveyLine(indices:Array<Int>,closed:Bool):Void {
+        for (i in 0...(closed ? indices.length : indices.length-1)) {
+          final a = vertices[indices[i]], b = vertices[indices[(i+1)%indices.length]];
+          view.marks.push(Line(view.px(a.x),view.py(a.y),view.px(b.x),view.py(b.y),closed ? "#106b66" : "#7d4abc",closed ? 0.45 : 0.3));
+        }
+      }
+      surveyLine(site.boundary,true);
+      for (line in site.breaklines) surveyLine(line,false);
+    }
+    final work = plan.building.earthworks;
+    if (work != null && level.id == plan.levels[0].id) for (s in work.edges)
+      view.marks.push(Line(view.px(s.a.x),view.py(s.a.y),view.px(s.b.x),view.py(s.b.y),"#b45b24",0.3));
+    if (work != null && level.id == plan.levels[0].id) for (s in work.wallLines)
+      view.marks.push(Line(view.px(s.a.x),view.py(s.a.y),view.px(s.b.x),view.py(s.b.y),"#384453",0.7));
+    for (p in mat) view.rect(p.west,p.south,p.east,p.north,"#dbe1e6",0);
+    for (floor in [true,false]) for (polygon in level.polygons) {
+      for (part in polygon.parts) if (part.floor == floor) view.marks.push(Polygon([for (p in part.path) {x:view.px(p.x),y:view.py(p.y)}],
+        part.floor ? "#f4f7f6" : Sheet.dark,0));
+      if (floor) continue;
+      for (part in polygon.parts) for (o in part.openings) {
+        function xy(u:Float,v:Float):{x:Float,y:Float} {
+          final p = part.point(o.along+u,v);
+          return {x:view.px(p.x),y:view.py(p.y)};
+        }
+        function rect(l:Float,r:Float,a:Float,b:Float,color:String):Void
+          view.marks.push(Polygon([xy(l,a),xy(r,a),xy(r,b),xy(l,b)],color,0.1));
+        final t = part.depth/2, d = o.depthIn(part.depth)/2, c = o.frameCentre(part.depth);
+        rect(0,o.width,-t,t,"#ffffff");
+        if (o.kind == "window") rect(0,o.width,c-d,c+d,"#a7dae3");
+        for (u in o.uprights()) rect(u,u+o.frame(),c-d,c+d,Sheet.dark);
+        final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
+        for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
+          final hinge = o.hingeOffset(dir), radius = o.swingRadius();
+          var prev = xy(hinge,c);
+          for (i in 0...17) {
+            final angle = i*Math.PI/32;
+            final next = xy(hinge+dir*radius*Math.sin(angle),c+side*radius*Math.cos(angle));
+            view.marks.push(Line(prev.x,prev.y,next.x,next.y,Sheet.dark,i == 0 ? 0.35 : 0.12));
+            prev = next;
+          }
+        }
+      }
+      final x = view.px(polygon.center.x), y = view.py(polygon.center.y);
+      view.label(x,y-2,polygon.label,3.2,40);
+      view.label(x,y+2,Numbers.fixed(polygon.usableM2,1)+" m²",2.7,40,Sheet.accent);
+    }
+    for (s in level.spaces) for (p in s.parts) view.rect(p.x, p.y, p.east(), p.north(), "#f4f7f6", 0);
+    if (raft != null && raft.spec.level == level.id) for (p in raft.edges)
+      view.rect(p.west,p.south,p.east,p.north,"#c6cfd8",0);
+    for (s in level.spaces) {
+      final p = s.labelPart;
+      final x = view.px(p.x + p.width / 2), y = view.py(p.y + p.depth / 2);
+      final limit = p.width / v.scale - 4;
+      if (p.depth / v.scale > 12) {
+        view.label(x, y - 2, plan.roomTag(s.id, plan.roomLabel(level, s)), 3.2, limit);
+        view.label(x, y + 2, Numbers.fixed(s.areaM2(), 1) + " m²", 2.7, limit, Sheet.accent);
+      }
+    }
+    for (p in pads) view.rect(p.west,p.south,p.east,p.north,"#bbc6d0",0.15);
+    for (p in strips) view.rect(p.west,p.south,p.east,p.north,"#c6cfd8",0);
+    if (foundation != null && foundation.spec.level == level.id) for (r in foundation.risers)
+      view.marks.push(Line(view.px(r.west),view.py(r.south),view.px(r.east),view.py(r.north),"#465970",0.3));
+    if (level.walls.length == 0) for (edge in level.boundaries)
+      view.marks.push(Line(view.px(edge.x1), view.py(edge.y1), view.px(edge.x2), view.py(edge.y2),
+        Sheet.dark, edge.neighbor == null ? 0.45 : 0.2));
+    for (w in level.walls) {
+      view.rect(w.left(), w.bottom(), w.right(), w.top(), Sheet.dark, 0);
+      for (o in w.openings) {
+        final start = (w.vertical ? w.y : w.x) * 1.0 + o.along;
+        final ink = "#ffffff";
+        final depth = o.depthIn(w.assembly.thickness);
+        final mid = o.frameCentre(w.assembly.thickness);
+        final crossCentre = w.vertical ? w.x-mid : w.y+mid;
+        if (w.vertical) view.rect(w.left(), start, w.right(), start + o.width, ink, 0.1);
+        else view.rect(start, w.bottom(), start + o.width, w.top(), ink, 0.1);
+        if (o.trim != null) o.trim.plan(o,w.assembly.thickness,(u,t,b,d,strip) -> {
+          final fill = strip ? "#e4e6e9" : Sheet.dark;
+          if (w.vertical) view.rect(w.x-t-d,start+u,w.x-t,start+u+b,fill,0.1);
+          else view.rect(start+u,w.y+t,start+u+b,w.y+t+d,fill,0.1);
+        });
+        if (o.kind == "window" && !o.sliding() && !o.hinged()) {
+          if (w.vertical) view.rect(crossCentre-depth/2,start,crossCentre+depth/2,start+o.width,"#a7dae3",0.1);
+          else view.rect(start,crossCentre-depth/2,start+o.width,crossCentre+depth/2,"#a7dae3",0.1);
+        }
+        for (u in o.uprights()) {
+          final p = start + u;
+          if (w.vertical) view.rect(crossCentre-depth/2, p, crossCentre+depth/2, p + o.frame(), Sheet.dark, 0);
+          else view.rect(p, crossCentre-depth/2, p + o.frame(), crossCentre+depth/2, Sheet.dark, 0);
+        }
+        if (o.hinged()) o.sashLine(depth, (x,y,u,t) -> {
+          view.marks.push(Line(view.px(w.vertical ? crossCentre - y : start + x), view.py(w.vertical ? start + x : crossCentre + y),
+            view.px(w.vertical ? crossCentre - t : start + u), view.py(w.vertical ? start + u : crossCentre + t), Sheet.dark, 0.35));
+        });
+        if (o.sliding()) for (i in 0...2) {
+          final p = start + o.trackStart(i), q = p + o.clearWidth() / 2;
+          final cross = crossCentre + (i == 0 ? -0.25 : 0.25) * (w.vertical ? -1 : 1) * depth;
+          if (w.vertical) view.marks.push(Line(view.px(cross), view.py(p), view.px(cross), view.py(q), Sheet.dark, 0.35));
+          else view.marks.push(Line(view.px(p), view.py(cross), view.px(q), view.py(cross), Sheet.dark, 0.35));
+        }
+        final symbol = PlanDrawing.symbol(w, o, plan);
+        for (dir in o.swings(symbol.direction)) {
+          final hinge = start + o.hingeOffset(dir);
+          final x = view.px(w.vertical ? crossCentre : hinge);
+          final y = view.py(w.vertical ? hinge : crossCentre);
+          final radius = o.swingRadius() / v.scale;
+          var lastX = x, lastY = y;
+          for (i in 0...17) {
+            final angle = i * Math.PI / 32;
+            final along = radius * dir * Math.sin(angle);
+            final across = radius * symbol.side * Math.cos(angle);
+            final u = x + (w.vertical ? across : along), t = y + (w.vertical ? -along : across);
+            view.marks.push(Line(lastX, lastY, u, t, Sheet.dark, i == 0 ? 0.35 : 0.12));
+            lastX = u;
+            lastY = t;
+          }
+        }
+      }
+    }
+    for (s in plan.building.stairs) if (s.visible(level.id))
+      StairDrawing.lines(s, level.id == s.spec.top, (x, y, u, v, heavy) -> {
+        view.marks.push(Line(view.px(x), view.py(y), view.px(u), view.py(v), Sheet.dark, heavy ? 0.35 : 0.13));
+      });
+    for (b in plan.building.beams) if (b.spec.level == level.id)
+      view.rect(b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(), "#7193a3");
+    for (c in plan.building.columns) if (c.crosses(level))
+      view.rect(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, "#c89262");
+    for (cut in NamedSection.list(plan)) {
+      if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
+      final at = cut.alongX ? view.py(cut.offset) : view.px(cut.offset);
+      final end = cut.alongX ? view.px(right) : view.py(bottom);
+      var pos = cut.alongX ? view.px(left) : view.py(top);
+      while (pos < end) {
+        final next = Math.min(end, pos + 3);
+        view.marks.push(cut.alongX ? Line(pos, at, next, at, Sheet.accent, 0.18)
+          : Line(at, pos, at, next, Sheet.accent, 0.18));
+        pos += 5;
+      }
+      view.label(cut.alongX ? end + 3 : at, cut.alongX ? at : end + 2, cut.name, 3, 5, Sheet.accent);
+    }
+    for (tag in OpeningTag.layout(plan,level,view.px(0),view.py(0),1.0/v.scale,2.0,true)) {
+      final x = Math.max(tag.width/2,Math.min(view.width-tag.width/2,tag.x));
+      final y = Math.max(tag.height/2,Math.min(view.height-10-tag.height/2,tag.y));
+      if (tag.leader) view.marks.push(Line(tag.anchorX,tag.anchorY,x,y,Sheet.accent,0.16));
+      view.marks.push(Box(x-tag.width/2,y-tag.height/2,tag.width,tag.height,"#ffffff",0.12));
+      view.label(x,y,tag.text,2.0,tag.width,Sheet.accent);
+    }
+    return view;
+  }
+}

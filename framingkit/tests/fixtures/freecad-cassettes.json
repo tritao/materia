@@ -1,0 +1,524 @@
+[
+  {
+    "length": 2000,
+    "span": 2000,
+    "rise": 200,
+    "cassettes": [
+      {
+        "index": 1,
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          -0.0,
+          0.9805806756909202,
+          0.19611613513818407
+        ],
+        "normal": [
+          0.0,
+          -0.19611613513818407,
+          0.9805806756909202
+        ],
+        "slopeDegrees": 11.309932474020195,
+        "length": 2000.0,
+        "width": 1019.803902718557,
+        "depth": 300.0,
+        "edges": [
+          {
+            "side_name": "X_MIN",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "X_MAX",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MIN",
+            "role_name": "EAVE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MAX",
+            "role_name": "RIDGE",
+            "neighbor_unit_indices": [
+              2
+            ],
+            "neighbor_labels": [
+              "Gable Cassette 2"
+            ]
+          }
+        ],
+        "joistSpacing": 600.0,
+        "joists": [
+          {
+            "origin": [
+              0.0,
+              58.83484054145522,
+              -294.1742027072761
+            ],
+            "rotation": [
+              0.09853761796664219,
+              0.0,
+              0.0,
+              0.9951333266680702
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              0.0,
+              647.1832459560075,
+              -176.50452162436565
+            ],
+            "rotation": [
+              0.09853761796664219,
+              0.0,
+              0.0,
+              0.9951333266680702
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              0.0,
+              970.5825797292725,
+              -111.82465486971262
+            ],
+            "rotation": [
+              0.09853761796664219,
+              0.0,
+              0.0,
+              0.9951333266680702
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          }
+        ],
+        "insulation": [
+          {
+            "label": "Roof Cassette Top Insulation Panel 1",
+            "cassette": "Gable Cassette 1",
+            "panel": 1,
+            "panel_length": 1200.0,
+            "panel_width": 1009.803902718557,
+            "low_thickness": 20.0,
+            "high_thickness": 35.14705854077835,
+            "preset": "STANDARD_MGO_EPS"
+          },
+          {
+            "label": "Roof Cassette Top Insulation Panel 2",
+            "cassette": "Gable Cassette 1",
+            "panel": 2,
+            "panel_length": 800.0,
+            "panel_width": 1009.803902718557,
+            "low_thickness": 20.0,
+            "high_thickness": 35.14705854077835,
+            "preset": "STANDARD_MGO_EPS"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "origin": [
+          2000.0,
+          2000.0,
+          -2.842170943040401e-14
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          -0.9805806756909202,
+          0.19611613513818407
+        ],
+        "normal": [
+          0.0,
+          0.19611613513818407,
+          0.9805806756909202
+        ],
+        "slopeDegrees": 11.309932474020195,
+        "length": 2000.0,
+        "width": 1019.803902718557,
+        "depth": 300.0,
+        "edges": [
+          {
+            "side_name": "X_MIN",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "X_MAX",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MIN",
+            "role_name": "EAVE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MAX",
+            "role_name": "RIDGE",
+            "neighbor_unit_indices": [
+              1
+            ],
+            "neighbor_labels": [
+              "Gable Cassette 1"
+            ]
+          }
+        ],
+        "joistSpacing": 600.0,
+        "joists": [
+          {
+            "origin": [
+              2000.0,
+              1941.1651594585448,
+              -294.1742027072761
+            ],
+            "rotation": [
+              0.0,
+              0.09853761796664219,
+              0.9951333266680702,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              2000.0,
+              1352.8167540439927,
+              -176.50452162436565
+            ],
+            "rotation": [
+              0.0,
+              0.09853761796664219,
+              0.9951333266680702,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              2000.0,
+              1029.4174202707277,
+              -111.82465486971262
+            ],
+            "rotation": [
+              0.0,
+              0.09853761796664219,
+              0.9951333266680702,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          }
+        ],
+        "insulation": [
+          {
+            "label": "Roof Cassette Top Insulation Panel 001",
+            "cassette": "Gable Cassette 2",
+            "panel": 1,
+            "panel_length": 1200.0,
+            "panel_width": 1009.803902718557,
+            "low_thickness": 20.0,
+            "high_thickness": 35.14705854077835,
+            "preset": "STANDARD_MGO_EPS"
+          },
+          {
+            "label": "Roof Cassette Top Insulation Panel 002",
+            "cassette": "Gable Cassette 2",
+            "panel": 2,
+            "panel_length": 800.0,
+            "panel_width": 1009.803902718557,
+            "low_thickness": 20.0,
+            "high_thickness": 35.14705854077835,
+            "preset": "STANDARD_MGO_EPS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "length": 2000,
+    "span": 2000,
+    "rise": 300,
+    "cassettes": [
+      {
+        "index": 1,
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          -0.0,
+          0.9578262852211514,
+          0.28734788556634544
+        ],
+        "normal": [
+          0.0,
+          -0.28734788556634544,
+          0.9578262852211514
+        ],
+        "slopeDegrees": 16.699244233993618,
+        "length": 2000.0,
+        "width": 1044.030650891055,
+        "depth": 300.0,
+        "edges": [
+          {
+            "side_name": "X_MIN",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "X_MAX",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MIN",
+            "role_name": "EAVE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MAX",
+            "role_name": "RIDGE",
+            "neighbor_unit_indices": [
+              2
+            ],
+            "neighbor_labels": [
+              "Gable Cassette 2"
+            ]
+          }
+        ],
+        "joistSpacing": 600.0,
+        "joists": [
+          {
+            "origin": [
+              0.0,
+              86.20436566990364,
+              -287.34788556634544
+            ],
+            "rotation": [
+              0.1452131446854048,
+              0.0,
+              0.0,
+              0.9894003954974829
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              0.0,
+              660.9001368025945,
+              -114.93915422653816
+            ],
+            "rotation": [
+              0.1452131446854048,
+              0.0,
+              0.0,
+              0.9894003954974829
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              0.0,
+              1000.0000000000001,
+              -13.209195267316488
+            ],
+            "rotation": [
+              0.1452131446854048,
+              0.0,
+              0.0,
+              0.9894003954974829
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          }
+        ],
+        "insulation": [
+          {
+            "label": "Roof Cassette Top Insulation Panel 1",
+            "cassette": "Gable Cassette 1",
+            "panel": 1,
+            "panel_length": 1200.0,
+            "panel_width": 1034.030650891055,
+            "low_thickness": 20.0,
+            "high_thickness": 35.51045976336583,
+            "preset": "STANDARD_MGO_EPS"
+          },
+          {
+            "label": "Roof Cassette Top Insulation Panel 2",
+            "cassette": "Gable Cassette 1",
+            "panel": 2,
+            "panel_length": 800.0,
+            "panel_width": 1034.030650891055,
+            "low_thickness": 20.0,
+            "high_thickness": 35.51045976336583,
+            "preset": "STANDARD_MGO_EPS"
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "origin": [
+          2000.0,
+          2000.0,
+          0.0
+        ],
+        "x": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          -0.9578262852211514,
+          0.2873478855663454
+        ],
+        "normal": [
+          0.0,
+          0.2873478855663454,
+          0.9578262852211514
+        ],
+        "slopeDegrees": 16.699244233993618,
+        "length": 2000.0,
+        "width": 1044.030650891055,
+        "depth": 300.0,
+        "edges": [
+          {
+            "side_name": "X_MIN",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "X_MAX",
+            "role_name": "RAKE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MIN",
+            "role_name": "EAVE",
+            "neighbor_unit_indices": [],
+            "neighbor_labels": []
+          },
+          {
+            "side_name": "Y_MAX",
+            "role_name": "RIDGE",
+            "neighbor_unit_indices": [
+              1
+            ],
+            "neighbor_labels": [
+              "Gable Cassette 1"
+            ]
+          }
+        ],
+        "joistSpacing": 600.0,
+        "joists": [
+          {
+            "origin": [
+              2000.0,
+              1913.7956343300964,
+              -287.34788556634544
+            ],
+            "rotation": [
+              0.0,
+              0.1452131446854048,
+              0.9894003954974829,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              2000.0,
+              1339.0998631974055,
+              -114.93915422653822
+            ],
+            "rotation": [
+              0.0,
+              0.1452131446854048,
+              0.9894003954974829,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          },
+          {
+            "origin": [
+              2000.0,
+              999.9999999999999,
+              -13.209195267316545
+            ],
+            "rotation": [
+              0.0,
+              0.1452131446854048,
+              0.9894003954974829,
+              0.0
+            ],
+            "length": 2000.0,
+            "height": 300.0
+          }
+        ],
+        "insulation": [
+          {
+            "label": "Roof Cassette Top Insulation Panel 001",
+            "cassette": "Gable Cassette 2",
+            "panel": 1,
+            "panel_length": 1200.0,
+            "panel_width": 1034.030650891055,
+            "low_thickness": 20.0,
+            "high_thickness": 35.51045976336583,
+            "preset": "STANDARD_MGO_EPS"
+          },
+          {
+            "label": "Roof Cassette Top Insulation Panel 002",
+            "cassette": "Gable Cassette 2",
+            "panel": 2,
+            "panel_length": 800.0,
+            "panel_width": 1034.030650891055,
+            "low_thickness": 20.0,
+            "high_thickness": 35.51045976336583,
+            "preset": "STANDARD_MGO_EPS"
+          }
+        ]
+      }
+    ]
+  }
+]

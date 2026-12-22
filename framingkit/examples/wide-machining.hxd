@@ -1,0 +1,30 @@
+Building "Wide steel wall with authored machining" #1 {
+  partition = "e1"
+  assembly "Steel partition" #e1 {
+    wallContribution = "lgs-90"
+    layer "Core" #e11 { thickness = 150mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3000mm
+    partition "Framed wall" #a1 {
+      assembly = "e1"
+      steelPreset = "C150S41"
+      startX = 0mm startY = 0mm
+      endX = 6000mm endY = 0mm
+      steelMachining "Service and end cuts" #e2 {
+        studServiceRun "Horizontal service route" #e21 {
+          from = 3450mm to = 5100mm elevation = 1400mm
+        }
+        trackServiceRun "Header service crossing" #e22 {
+          along = 4300mm from = 2105mm to = 2120mm
+        }
+        endChamfer "Top track ends" #e23 {
+          member = "top-track" end = "both"
+        }
+      }
+      door "Door" #d1 { along = 1100mm width = 900mm height = 2100mm }
+      window "Window" #b1 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm }
+    }
+  }
+}

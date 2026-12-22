@@ -1,0 +1,16 @@
+Building "Reinforced steel openings" #1 {
+  assembly "Steel C90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Core" #e11 { thickness = 90mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a1 { use = "work" width = 7000mm depth = 4000mm }
+    partition "Entry wall" #a2 {
+      assembly = "e1" steelBase = "foundation"
+      startX = 400mm startY = 500mm endX = 6400mm endY = 500mm
+      door "Door" #d1 { along = 1100mm width = 900mm height = 2100mm steelReinforced = true }
+      window "Window" #b1 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm steelReinforced = true }
+    }
+  }
+}

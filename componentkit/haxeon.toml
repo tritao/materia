@@ -1,0 +1,11 @@
+version = 1
+compat = ["haxe"]
+sourceRoots = ["src"]
+
+[package]
+name = "componentkit"
+
+[dependencies]
+"haxeon-expression" = { path = "../haxeon/packages/expression" }
+"haxeon-document" = { path = "../haxeon/packages/document" }
+"haxeon-schema" = { path = "../haxeon/packages/schema" }

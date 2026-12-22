@@ -1,0 +1,30 @@
+Building "Stepped strips" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
+  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    stripWidth = 600mm stripDepth = 300mm
+    stripStepAxis = "x" stripStepRun = 2m stripStepRise = 200mm stripEmbedment = 300mm
+    space "Studio" #a1 { use = "work" width = 4m depth = 5m }
+    space "Workshop" #a2 { use = "work" x = 4m width = 4m depth = 5m }
+  }
+  wall "Entry" #b1 {
+    owner = "a1" face = "south"
+    door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
+  }
+  wall "Support" #c1 { owner = "a1" face = "east" neighbor = "a2" bearing = "yes"
+    door "Workshop access" #c2 { along = 1200mm width = 900mm height = 2100mm }
+  }
+  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  section "A" #d1 { plane = "xz" offset = 200mm }
+  terrain "Slope" #e7 {
+    excavate = true clearance = 300mm
+    originE = 0m originN = 0m datum = 0m interval = 200mm
+    surveyPoint "SW" #a70 { easting = -2m northing = -2m elevation = -1100mm }
+    surveyPoint "SE" #a71 { easting = 10m northing = -2m elevation = 100mm }
+    surveyPoint "NW" #a72 { easting = -2m northing = 7m elevation = -1100mm }
+    surveyPoint "NE" #a73 { easting = 10m northing = 7m elevation = 100mm }
+  }
+}

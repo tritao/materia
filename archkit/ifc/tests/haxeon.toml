@@ -1,0 +1,11 @@
+version = 1
+sourceRoots = ["src"]
+scopeSourceRoots = false
+
+[package]
+name = "archkit-ifc-tests"
+
+[dependencies]
+"archkit-ifc" = { path = ".." }
+"archkit" = { path = "../.." }
+"bimkit.geometry" = { path = "../../../bimkit/geometry" }

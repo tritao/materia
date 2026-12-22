@@ -1,0 +1,34 @@
+Building "Configured steel fasteners" #1 {
+  assembly "Steel C90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Steel core" #e11 { thickness = 90mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a1 { use = "work" width = 4000mm depth = 4000mm }
+    partition "West host" #a2 {
+      assembly = "e1" steelBase = "foundation"
+      steelRivet = "R40" steelPitch = 400mm steelEndDistance = 150mm
+      steelEdgeDistance = 12mm steelFlangeSide = "positive" steelRowSide = "mate"
+      startX = 400mm startY = 2000mm endX = 2000mm endY = 2000mm
+    }
+    partition "East host" #a3 {
+      assembly = "e1" steelBase = "foundation"
+      steelRivet = "R40" steelPitch = 400mm steelEndDistance = 150mm
+      steelEdgeDistance = 12mm steelFlangeSide = "positive" steelRowSide = "mate"
+      startX = 2000mm startY = 2000mm endX = 3600mm endY = 2000mm
+    }
+    partition "North branch" #a4 {
+      assembly = "e1" steelBase = "foundation"
+      steelRivet = "R40" steelPitch = 400mm steelEndDistance = 150mm
+      steelEdgeDistance = 12mm steelFlangeSide = "positive" steelRowSide = "mate"
+      startX = 2000mm startY = 2000mm endX = 2000mm endY = 3600mm
+    }
+    partition "South branch" #a5 {
+      assembly = "e1" steelBase = "foundation"
+      steelRivet = "R40" steelPitch = 400mm steelEndDistance = 150mm
+      steelEdgeDistance = 12mm steelFlangeSide = "positive" steelRowSide = "mate"
+      startX = 2000mm startY = 400mm endX = 2000mm endY = 2000mm
+    }
+  }
+}

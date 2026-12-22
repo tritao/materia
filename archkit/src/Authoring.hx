@@ -1,0 +1,579 @@
+package archkit;
+
+import std.document.StructureEdit;
+import std.json.Json;
+import bimkit.core.FootprintPart;
+
+/** Structural edits build one validated snapshot. Keep the original plan for undo. */
+class Authoring {
+  public static function template(name:String):Result<Plan, String> {
+    return switch name {
+      case "Empty": Plan.load(Embed.text("../examples/empty.hxd"));
+      case "Apartment": Plan.load(Embed.text("../examples/apartment.hxd"));
+      case "House": Plan.load(Embed.text("../examples/house.hxd"));
+      default: Err("Unknown building template");
+    };
+  }
+
+  static function quote(s:String):String return Json.print(Text(s));
+
+  // Reserve IDs for the whole batch before HXD binds any of its new blocks.
+  internal static function allocator(plan:Plan):Void->String return reserve(plan.binding.document);
+
+  internal static function reserve(document:std.document.Document):Void->String {
+    var serial = 1;
+    return () -> {
+      while (document.byId("a" + serial) != null) serial++;
+      return "a" + serial++;
+    };
+  }
+
+  static function apply(plan:Plan, changes:Array<StructureEdit>):Result<Plan, String>
+    return OpeningMarks.preserve(plan,try Plan.resolve(try plan.binding.restructure(changes)));
+
+  public static function polygonRoom(plan:Plan,level:String,points:Array<{x:Int,y:Int}>):Result<Plan,String> {
+    final parent = plan.binding.document.byId(level);
+    if (parent == null || parent.kind != "level") return Err("Choose a level");
+    final fresh = allocator(plan);
+    final id = fresh();
+    final rows = [for (i in 0...points.length)
+      'corner "Wall ${i+1}" #${fresh()} { x = ${points[i].x}mm y = ${points[i].y}mm }'];
+    final existing = plan.levels.find(l -> l.id == level);
+    final depth = existing == null || existing.polygons.length == 0 ? 200.0 : existing.polygons[0].parts[1].depth;
+    final text = 'polygonRoom "Room" #$id { thickness = ${depth}mm\n'+rows.join("\n")+'\n}';
+    return apply(plan,[Insert(parent,text)]);
+  }
+
+  static function spaceText(id:String, label:String, use:String, x:Int, y:Int, width:Int, depth:Int):String
+    return 'space ${quote(label)} #$id {\n  use = ${quote(use)}\n  x = ${x}mm\n  y = ${y}mm\n  width = ${width}mm\n  depth = ${depth}mm\n}';
+
+  static function partText(id:String, label:String, p:FootprintPart):String
+    return 'part ${quote(label)} #$id { x = ${p.x}mm y = ${p.y}mm width = ${p.width}mm depth = ${p.depth}mm }';
+
+  public static function stair(plan:Plan, index:Int, x:Int, y:Int, direction:String, run:Int, width:Int,
+      risers:Int = 0, headroom:Int = 2000, layout:String = "straight", winders:Int = 0,
+      stringerWidth:Int = 0, railHeight:Int = 0, ?railing:bimkit.core.Stair.RailingSpec):Result<Plan, String> {
+    if (index < 0 || index + 1 >= plan.levels.length) return Err("Add a storey above before drawing stairs");
+    final id = allocator(plan)();
+    final base = plan.levels[index].id, top = plan.levels[index+1].id;
+    final options = railing == null ? "" : ' railSides = ${quote(railing.railSides)} railMaterial = ${quote(railing.railMaterial)} infill = ${quote(railing.infill)} autoGuard = ${railing.autoGuard} guardHeight = ${railing.guardHeight}mm railThickness = ${railing.railThickness}mm infillSpacing = ${railing.infillSpacing}mm infillThickness = ${railing.infillThickness}mm postSpacing = 900mm';
+    final text = 'stair "Stair $id" #$id { base = "$base" top = "$top" x = ${x}mm y = ${y}mm direction = ${quote(direction)} run = ${run}mm width = ${width}mm layout = ${quote(layout)} winders = $winders balanced = ${winders > 0} stringerWidth = ${stringerWidth}mm railHeight = ${railHeight}mm risers = $risers headroom = ${headroom}mm$options }';
+    return apply(plan, [Insert(plan.binding.document.roots[0], text)]);
+  }
+
+  public static function stairOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null || block.kind != "stair") return Err("Select a stair");
+    return option(plan, id, name, scalar);
+  }
+
+  public static function isDoorTrim(name:String):Bool
+    return ["interiorCasing", "exteriorCasing", "casingWidth", "casingDepth", "casingFinish",
+      "threshold", "thresholdThickness", "thresholdRecess", "thresholdFinish"].contains(name);
+
+  public static function isOpeningDetail(name:String):Bool
+    return ["steelReinforced", "frameDepth", "framePosition", "setback", "lintelHeight", "lintelBearing", "sillThickness", "sillProjection"].contains(name);
+
+  public static function openingOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
+    final kind = plan.binding.document.byId(id)?.kind;
+    if (kind != null && OpeningTypes.shared(kind,name)) return OpeningTypes.setProperty(plan,id,name,scalar);
+    if (name == "mark" && (kind == "door" || kind == "window")) {
+      switch scalar {
+        case Text(value): return OpeningMarks.customize(plan,id,value);
+        default: return Err("Enter a text mark");
+      }
+    }
+    if (isOpeningDetail(name) && (kind == "window" || kind == "door" && name != "sillThickness" && name != "sillProjection"))
+      return option(plan, id, name, scalar);
+    if (kind == "window" && (name == "mullions" || name == "transoms" || name == "openingMode" || name == "hinge")
+        || kind == "door" && (name == "handle" || isDoorTrim(name))
+        || (kind == "window" || kind == "door") && (name == "frameFinish" || name == "frameWidth" || name == "operation" || name == "openPercent"))
+      return option(plan, id, name, scalar);
+    return Err("Select a door or window frame setting");
+  }
+
+  public static function penetrationOption(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "penetration" || !["bodyMaterial","flashingMaterial","depth"].contains(name))
+      return Err("Select a penetration setting");
+    return option(plan,id,name,value);
+  }
+
+  public static function dormerJoin(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "dormer" || (name != "junction" && name != "overhang"))
+      return Err("Select a dormer junction or overhang");
+    return option(plan,id,name,value);
+  }
+
+  public static function dormerMaterial(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "dormer"
+        || !["wallMaterial","roofMaterial","frameMaterial","glassMaterial"].contains(name)) return Err("Select a dormer material");
+    return option(plan,id,name,value);
+  }
+
+  public static function skylightOption(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "skylight"
+        || !["frameWidth","frameMaterial","glassMaterial"].contains(name)) return Err("Select a skylight option");
+    return option(plan,id,name,value);
+  }
+
+  public static function isRoofTrim(name:String):Bool
+    return ["fascia","fasciaDrop","fasciaThickness","fasciaMaterial","soffit","soffitThickness","soffitMaterial",
+      "gutter","gutterWidth","gutterDepth","gutterMaterial","downpipe","downpipeSize","downpipeInset","downpipeMaterial"].contains(name);
+
+  public static function roofTrim(plan:Plan,id:String,name:String,scalar:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "roof" || !isRoofTrim(name)) return Err("Select a roof edge setting");
+    return option(plan,id,name,scalar);
+  }
+
+  public static function cassetteOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "roof" || (name != "cassettePattern" && name != "cassetteSpacing"))
+      return Err("Select a roof cassette setting");
+    return option(plan, id, name, scalar);
+  }
+
+  public static final bracingFields = ["steelBrace","steelBraceWidth","steelBraceGauge","steelBridgeHeight","steelBlockHeight","steelBlockSpacing"];
+  public static final fasteningFields = ["steelRivet","steelPitch","steelEndDistance","steelEdgeDistance","steelFlangeSide","steelRowSide"];
+
+  public static function fastening(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (!fasteningFields.contains(name) && !bracingFields.contains(name)) return Err("Select a wall fastening setting");
+    return option(plan,id,name,value);
+  }
+
+  public static function isEarthworkOption(name:String):Bool
+    return ["showRunoff","drainOutlets","drainChannels","earthworkStage","excavate","clearance","gradeSite","gradeLevel","boundedGrade","platformX","platformY",
+      "platformRings","platformWidth","platformDepth","slopeX","slopeY","platformEdge","platformBatter","wallThickness","pitBatter"].contains(name);
+
+  public static function isStripOption(name:String):Bool
+    return ["stripWidth","stripDepth","stripStepAxis","stripStepRun","stripStepRise","stripEmbedment"].contains(name);
+
+  public static function isRaftOption(name:String):Bool
+    return ["raftThickness","raftProjection","raftEdgeWidth","raftEdgeDrop"].contains(name);
+
+  public static function isPadOption(name:String):Bool
+    return ["pad","padWidth","padDepth","padThickness","pedestalHeight"].contains(name);
+
+  public static function foundationOption(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    final kind = plan.binding.document.byId(id)?.kind;
+    if ((kind == "terrain" || kind == "platform") && isEarthworkOption(name)) return option(plan,id,name,value);
+    if (kind == "level" && (isRaftOption(name) || isStripOption(name) || name == "padFootings")
+      || kind == "column" && isPadOption(name)
+      || (kind == "wall" || kind == "partition") && name == "bearing") return option(plan,id,name,value);
+    return Err("Select a foundation setting");
+  }
+
+  public static function steelBase(plan:Plan,id:String,mode:std.expression.Value):Result<Plan,String>
+    return option(plan,id,"steelBase",mode);
+
+  public static function isFloorOption(name:String):Bool
+    return ["floorProfile", "joistAxis", "joistSpacing", "latticePattern", "latticeDepth", "braceSpacing", "floorFoundation"].contains(name);
+
+  public static function floorOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "level" || !isFloorOption(name))
+      return Err("Select a floor framing setting");
+    return option(plan, id, name, scalar);
+  }
+
+  public static function ceilingOption(plan:Plan,id:String,name:String,value:std.expression.Value):Result<Plan,String> {
+    if (plan.binding.document.byId(id)?.kind != "ceiling") return Err("Select a ceiling");
+    return option(plan,id,name,value);
+  }
+
+  static function option(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null) return Err("Missing block");
+    final field = block.field(name);
+    if (field != null) {
+      switch field.expression {
+        case Text(_), Boolean(_), Decimal(_, _), Negative(Decimal(_, _)):
+        default: return Err("Edit the formula in Source");
+      }
+      return plan.edited(try plan.binding.edit([{field:field,value:scalar}]));
+    }
+    final value = switch scalar {
+      case Text(text): quote(text);
+      case Boolean(b): '${b}';
+      case Number(n,unit): '${n}' + (unit == "length" ? "mm" : "");
+      default: return Err("Unsupported option value");
+    };
+    final at = block.fields[block.fields.length-1].end;
+    final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
+    return Plan.load(bytes.getString(0,at) + ' $name = $value' + bytes.getString(at,bytes.length-at));
+  }
+
+  public static function beam(plan:Plan, level:String, start:String, end:String, width:Int, depth:Int):Result<Plan, String> {
+    final id = allocator(plan)();
+    final text = 'beam "Beam $id" #$id { level = ${quote(level)} start = ${quote(start)} end = ${quote(end)} width = ${width}mm depth = ${depth}mm }';
+    return apply(plan, [Insert(plan.binding.document.roots[0], text)]);
+  }
+
+  public static function column(plan:Plan, base:String, top:String, x:Int, y:Int, width:Int, depth:Int):Result<Plan, String> {
+    final id = allocator(plan)();
+    final text = 'column "Column $id" #$id { base = ${quote(base)} top = ${quote(top)} x = ${x}mm y = ${y}mm width = ${width}mm depth = ${depth}mm }';
+    return apply(plan, [Insert(plan.binding.document.roots[0], text)]);
+  }
+
+  public static function extend(plan:Plan, roomId:String, x:Int, y:Int, width:Int, depth:Int):Result<Plan, String> {
+    final parent = plan.binding.document.byId(roomId);
+    if (parent == null || parent.kind != "space") return Err("Select a room to extend");
+    final id = allocator(plan)();
+    final text = partText(id, "Extension", new FootprintPart(id, x, y, width, depth));
+    return apply(plan, [Insert(parent, text)]);
+  }
+
+  public static function room(plan:Plan, levelId:String, x:Int, y:Int, width:Int, depth:Int,
+      ?label:String, use:String = "room"):Result<Plan, String> {
+    final parent = plan.binding.document.byId(levelId);
+    if (parent == null || parent.kind != "level") return Err("Select a storey");
+    final id = allocator(plan)();
+    final level = plan.levels.find(l -> l.id == levelId);
+    if (level == null) return Err("Missing storey");
+    final text = spaceText(id, label ?? new RoomNames(level).next(), use, x, y, width, depth);
+    return apply(plan, [Insert(parent, text)]);
+  }
+
+  internal static function roomText(id:String, label:String, use:String, x:Int, y:Int):String
+    return 'room ${quote(label)} #$id { use = ${quote(use)} x = ${x}mm y = ${y}mm }';
+
+  public static function promote(plan:Plan, levelId:String, x:Int, y:Int, label:String,
+      use:String = "room"):Result<Plan, String> {
+    final parent = plan.binding.document.byId(levelId);
+    if (parent == null || parent.kind != "level") return Err("Select a storey");
+    if (label.trim() == "") return Err("Enter a room name");
+    return apply(plan, [Insert(parent, roomText(allocator(plan)(), label.trim(), use, x, y))]);
+  }
+
+  internal static function wallText(id:String, label:String, x:Int, y:Int, ex:Int, ey:Int, assembly:String):String
+    return 'partition ${quote(label)} #$id {\n  startX = ${x}mm startY = ${y}mm\n  endX = ${ex}mm endY = ${ey}mm\n  assembly = ${quote(assembly)}';
+
+  /** Draw a wall and reconcile any named rooms it divides. */
+  public static function wall(plan:Plan, levelId:String, x:Int, y:Int, ex:Int, ey:Int,
+      assembly:String, ?label:String):Result<Plan, String> {
+    final parent = plan.binding.document.byId(levelId);
+    if (parent == null || parent.kind != "level") return Err("Select a storey");
+    final id = allocator(plan)();
+    final text = wallText(id, label ?? ("Wall " + id), x, y, ex, ey, assembly);
+    return PlanTransaction.restructure(plan, levelId, try plan.binding.restructure([Insert(parent, text + "\n}")]));
+  }
+
+  /** Split an explicit rectangle or span a named enclosure with an independent divider. */
+  public static function partition(plan:Plan, id:String, vertical:Bool, at:Int, ?through:Int):Result<Plan, String> {
+    for (level in plan.levels) for (s in level.spaces) if (s.id == id) {
+      if (plan.followsWalls(id)) {
+        final part = s.labelPart;
+        final origin = through ?? (vertical ? part.y + (part.depth / 2).toInt() : part.x + (part.width / 2).toInt());
+        final span = PlanDrawing.divider(level, vertical, at, origin);
+        if (span == null || !s.parts.exists(p -> p.contains(vertical ? at : origin, vertical ? origin : at)))
+          return Err("Start inside the room");
+        final assembly = plan.binding.value.partition;
+        if (assembly == "") return Err("Set a partition assembly or draw a wall");
+        final next = try wall(plan, level.id, vertical ? at : span.low, vertical ? span.low : at,
+          vertical ? at : span.high, vertical ? span.high : at, assembly);
+        final updated = next.levels.find(l -> l.id == level.id);
+        if (updated == null || updated.spaces.length <= level.spaces.length)
+          return Err("Partition must divide the room");
+        return Ok(next);
+      }
+      if (s.parts.length > 1) return Err("Partition requires a rectangular room");
+      final name = vertical ? "width" : "depth";
+      final low = vertical ? s.x : s.y;
+      final high = vertical ? s.east() : s.north();
+      if (at <= low || at >= high) return Err("Partition must cross the room interior");
+      final field = plan.binding.document.byId(id)?.field(name);
+      if (field == null) return Err("Missing room dimension");
+      final binding = try plan.binding.edit([{field:field, value:Number(at - low, "length")}]);
+      final parent = binding.document.byId(level.id);
+      if (parent == null) return Err("Missing storey");
+      final key = allocator(plan)();
+      final text = spaceText(key, new RoomNames(level).next(), s.use, vertical ? at : s.x, vertical ? s.y : at,
+        vertical ? high - at : s.width, vertical ? s.depth : high - at);
+      final next = try Plan.resolve(try binding.restructure([Insert(parent, text)]));
+      return preserveOutline(plan, next);
+    }
+    return Err("Select a room to split");
+  }
+
+  static function preserveOutline(plan:Plan, candidate:Plan):Result<Plan, String> {
+    for (l in plan.levels) {
+      final next = candidate.levels.find(s -> s.id == l.id);
+      if (next == null || !Topology.sameFootprint(l.boundaries, next.boundaries))
+        return Err("This edit would move a dependent room outside the footprint");
+    }
+    return Ok(candidate);
+  }
+
+  public static function merge(plan:Plan, id:String):Result<Plan, String> {
+    for (level in plan.levels) for (w in level.walls) if (w.id == id && w.independent()) {
+      if (w.openings.length > 0) return Err("Remove openings on the partition first");
+      final candidate = try remove(plan, id);
+      final updated = candidate.levels.find(l -> l.id == level.id);
+      if (updated == null || updated.spaces.length >= level.spaces.length)
+        return Err("Select a divider between named rooms");
+      return Ok(candidate);
+    }
+    for (level in plan.levels) for (w in level.walls) if (w.id == id && w.neighbor != "") {
+      final a = level.spaces.find(s -> s.id == w.owner);
+      final b = level.spaces.find(s -> s.id == w.neighbor);
+      if (a == null || b == null) return Err("Missing adjacent room");
+      final rectangle = a.parts.length == 1 && b.parts.length == 1
+        && (w.vertical ? a.y == b.y && a.depth == b.depth : a.x == b.x && a.width == b.width);
+      if (w.openings.length > 0) return Err("Remove openings on the partition first");
+      final removed = plan.binding.document.byId(b.id);
+      if (removed == null) return Err("Missing room");
+      final changes:Array<StructureEdit> = [Delete(removed)];
+      final explicit = plan.wallBlock(w.id);
+      if (explicit != null) changes.push(Delete(explicit));
+      if (!rectangle) {
+        final parent = plan.binding.document.byId(a.id);
+        if (parent == null) return Err("Missing room");
+        final fresh = allocator(plan);
+        for (part in b.parts) {
+          final source = plan.binding.document.byId(part.id);
+          if (source == null) return Err("Missing footprint part");
+          for (field in source.fields) switch field.expression {
+            case Decimal(_, _), Negative(Decimal(_, _)), Text(_):
+            default: return Err("Merge would discard an expression in #" + part.id);
+          }
+          changes.push(Insert(parent, partText(fresh(), source.labels[0], part)));
+        }
+        return preserveOutline(plan, try apply(plan, changes));
+      }
+      final binding = try plan.binding.restructure(changes);
+      final field = binding.document.byId(a.id)?.field(w.vertical ? "width" : "depth");
+      if (field == null) return Err("Missing room dimension");
+      final size = w.vertical ? a.width * 1.0 + b.width : a.depth * 1.0 + b.depth;
+      final next = try Plan.resolve(try binding.edit([{field:field, value:Number(size, "length")}]));
+      return preserveOutline(plan, next);
+    }
+    return Err("Select an interior wall to merge rooms");
+  }
+
+  /** Move the start jamb and change the width in one edit so the far jamb stays fixed. */
+  public static function resizeOpeningStart(plan:Plan, cut:bimkit.core.Opening, delta:Float):Result<Plan, String> {
+    final block = plan.binding.document.byId(cut.id);
+    final along = block?.field("along"), width = block?.field("width");
+    if (along == null || width == null) return Err("Missing opening dimensions");
+    final next = try plan.binding.edit([
+      {field:along, value:Number(cut.along + delta, "length")},
+      {field:width, value:Number(cut.width - delta, "length")}
+    ]);
+    return plan.edited(next);
+  }
+
+  public static function flipDoor(plan:Plan, id:String, hinge:Bool):Result<Plan, String> {
+    final door = plan.door(id);
+    final block = plan.binding.document.byId(id);
+    if (door == null || block == null) return Err("Select a door");
+    final name = hinge ? "hinge" : "swing";
+    final value = hinge ? (door.hinge == "start" ? "end" : "start") : (door.swing == "in" ? "out" : "in");
+    final field = block.field(name);
+    if (field != null) return plan.edited(try plan.binding.edit([{field:field, value:Text(value)}]));
+    // An omitted default has no editable field. Insert after the last value using HXD byte offsets.
+    final at = block.fields[block.fields.length - 1].end;
+    final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
+    return Plan.load(bytes.getString(0, at) + ' $name = "$value"' + bytes.getString(at, bytes.length - at));
+  }
+
+  static function wallOverride(plan:Plan, w:bimkit.core.Wall, id:String, content:String):Result<Plan, String>
+    return apply(plan,[Insert(plan.binding.document.roots[0],overrideText(w,id,content))]);
+
+  static function overrideText(w:bimkit.core.Wall,id:String,content:String):String {
+    final other = w.neighbor == "" ? "" : ' neighbor = "${w.neighbor}"';
+    final wall = 'wall ${quote(w.label)} #${id} {\n  owner = "${w.owner}" face = "${w.face}"$other span = "${WallIdentity.selector(w)}"\n  $content\n}';
+    return wall;
+  }
+
+  public static function fitSteelToRoof(plan:Plan, wall:bimkit.core.Wall, enabled:Bool):Result<Plan, String> {
+    final block = plan.wallBlock(wall.id);
+    final assignment = 'steelRoofHead = $enabled';
+    if (block == null) return wallOverride(plan, wall, allocator(plan)(), assignment);
+    final field = block.field("steelRoofHead");
+    if (field != null) {
+      switch field.expression {
+        case Boolean(_):
+        default: return Err("Edit the roof fitting expression in Source");
+      }
+      return plan.edited(try plan.binding.edit([{field:field, value:Boolean(enabled)}]));
+    }
+    final at = block.fields[block.fields.length - 1].end;
+    final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
+    return Plan.load(bytes.getString(0, at) + " " + assignment + bytes.getString(at, bytes.length - at));
+  }
+
+  public static function opening(plan:Plan, wallId:String, kind:String, along:Int, width:Int, height:Int,
+      sill:Int = 0):Result<Plan, String> {
+    if (kind != "door" && kind != "window") return Err("Choose door or window");
+    return insertOpenings(plan,wallId,new OpeningSpec(kind,"","Individual",width,height,sill),along,1);
+  }
+
+  public static function openingArray(plan:Plan,wallId:String,spec:OpeningSpec,count:Int):Result<Plan,String> {
+    if (count < 2) return Err("An opening array needs at least two members");
+    _ = try spec.check(plan);
+    return insertOpenings(plan,wallId,spec,0,count);
+  }
+
+  internal static function insertOpenings(plan:Plan,wallId:String,spec:OpeningSpec,along:Int,count:Int):Result<Plan,String> {
+    for (level in plan.levels) for (room in level.polygons) for (part in room.parts) if (part.id == wallId && !part.floor) {
+      if (count != 1) return Err("Place one opening at a time on polygon walls");
+      final block = plan.binding.document.byId(part.start.id);
+      if (block == null) return Err("Missing corner");
+      final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
+        + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+      final id = allocator(plan)();
+      final label = spec.kind == "door" ? "Door" : "Window";
+      return apply(plan,[Insert(block,'${spec.kind} "$label" #$id { along = ${along}mm $fields }')]);
+    }
+    for (level in plan.levels) for (wall in level.walls) if (wall.id == wallId) {
+      final offsets = count == 1 ? [along] : try OpeningArray.preview(level,wall,spec,count);
+      final fresh = allocator(plan);
+      final label = spec.kind == "door" ? "Door" : "Window";
+      final fields = spec.typeId == "" ? 'width = ${spec.width}mm height = ${spec.height}mm'
+        + (spec.kind == "window" ? ' sill = ${spec.sill}mm' : "") : "type = " + quote(spec.typeId);
+      final ids = [for (_ in offsets) fresh()];
+      final edits:Array<StructureEdit> = [];
+      if (count > 1) {
+        final parent = plan.binding.document.byId(level.id);
+        if (parent == null) return Err("Missing storey");
+        edits.push(Insert(parent,OpeningArray.text(fresh(),ids)));
+      }
+      final host = plan.wallBlock(wallId);
+      final cuts = [for (i in 0...count) '${spec.kind} "$label" #${ids[i]} { along = ${offsets[i]}mm $fields }'];
+      if (host == null) edits.push(Insert(plan.binding.document.roots[0],overrideText(wall,fresh(),cuts.join("\n  "))));
+      else for (cut in cuts) edits.push(Insert(host,cut));
+      return apply(plan,edits);
+    }
+    return Err("Select a wall");
+  }
+
+  public static function remove(plan:Plan, id:String):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null) return Err("Select a room, column, beam, independent wall, opening or storey");
+    final changes:Array<StructureEdit> = [Delete(block)];
+    final rooms:Array<String> = [];
+    switch block.kind {
+      case "space": rooms.push(id);
+      case "level":
+        if (plan.levels.length == 1) return Err("Keep at least one storey");
+        for (c in block.children) if (c.id != null) rooms.push(c.id);
+      case "partition":
+        for (level in plan.levels) if (level.walls.exists(w -> w.id == id))
+          return OpeningMarks.preserve(plan,try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
+        return Err("Missing wall");
+      case "door", "window", "part", "room", "column", "beam", "stair", "polygonRoom", "corner":
+      default: return Err("Select a room, column, beam, independent wall, opening or storey");
+    }
+    for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor)) {
+      final key = try Plan.identity(w.header);
+      final wall = plan.binding.document.byId(key);
+      if (wall != null) changes.push(Delete(wall));
+    }
+    return apply(plan, changes);
+  }
+
+  /** Copy resolved dimensions into an independent storey, including explicit wall overrides. */
+  public static function storey(plan:Plan, sourceId:String, duplicate:Bool):Result<Plan, String> {
+    final source = plan.levels.find(l -> l.id == sourceId);
+    if (source == null) return Err("Select a storey");
+    final top = plan.levels[plan.levels.length - 1];
+    final elevation = top.elevation + top.height;
+    final fresh = allocator(plan);
+    final root = plan.binding.document.roots[0];
+    final key = fresh();
+    final label = "Level " + (plan.levels.length + 1);
+    final spec = plan.binding.value.level.find(l -> l.header.id == sourceId);
+    if (spec == null) return Err("Missing level data");
+    final floor = spec.floorProfile != "" ? 'floorProfile = "${spec.floorProfile}"\n  joistSpacing = ${(try Plan.mm(spec.joistSpacing, "joistSpacing"))}mm'
+      + '\n  latticePattern = "${spec.latticePattern}" latticeDepth = ${(try Plan.mm(spec.latticeDepth, "latticeDepth"))}mm'
+      + ' braceSpacing = ${(try Plan.mm(spec.braceSpacing, "braceSpacing"))}mm'
+      : spec.slabAssembly == "" ? "slab = " + (try Plan.mm(spec.slab, "slab")) + "mm"
+      : 'slabAssembly = "${spec.slabAssembly}"';
+    var text = 'level "$label" #$key {\n  elevation = ${elevation}mm\n  height = ${source.height}mm\n  $floor';
+    final ids:Map<String,String> = [];
+    if (duplicate) for (r in spec.room) {
+      final id = fresh();
+      ids.set(try Plan.identity(r.header), id);
+      text += "\n  " + roomText(id, r.header.labels[0], r.use, try Plan.mm(r.x, key), try Plan.mm(r.y, key));
+    }
+    if (duplicate) for (s in source.spaces) if (!plan.followsWalls(s.id)) {
+      final id = fresh();
+      ids.set(s.id, id);
+      final primary = s.parts[0];
+      var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth);
+      if (s.parts.length > 1) {
+        room = room.substr(0, room.length - 1);
+        for (i in 1...s.parts.length) {
+          final part = s.parts[i];
+          final partId = fresh();
+          ids.set(part.id, partId);
+          final block = plan.binding.document.byId(part.id);
+          if (block == null) return Err("Missing footprint part");
+          room += "  " + partText(partId, block.labels[0], part) + "\n";
+        }
+        room += "}";
+      }
+      text += "\n  " + room.replace("\n", "\n  ");
+    }
+    if (duplicate) for (lock in spec.lock) if (lock.target == "") {
+      final owner = ids.get(lock.room);
+      if (owner == null) return Err("Missing locked room");
+      text += "\n  " + DimensionLock.text(fresh(), owner, lock.header.labels[0], lock.length.amount);
+    }
+    function copiedId(old:String):String {
+      final id = fresh();
+      ids.set(old, id);
+      return id;
+    }
+    function copyOpenings(doors:Array<archkit.BuildingInput.DoorInput>, windows:Array<archkit.BuildingInput.WindowInput>):String {
+      var copy = "";
+      for (d in doors) copy += '\n  door ${quote(d.header.labels[0])} #${copiedId(d.header.id ?? "")} { along = ${d.along.amount}mm ${OpeningTypes.copyProperties(plan,d.header.id ?? "")} hinge = "${d.hinge}" swing = "${d.swing}" steelReinforced = ${d.steelReinforced} openPercent = ${d.openPercent} }';
+      for (o in windows) copy += '\n  window ${quote(o.header.labels[0])} #${copiedId(o.header.id ?? "")} { along = ${o.along.amount}mm ${OpeningTypes.copyProperties(plan,o.header.id ?? "")} hinge = "${o.hinge}" openingMode = "${o.openingMode}" steelReinforced = ${o.steelReinforced} openPercent = ${o.openPercent} }';
+      return copy;
+    }
+    if (duplicate) for (room in spec.polygonRoom) {
+      text += '\n  polygonRoom ${quote(room.header.labels[0])} #${fresh()} { thickness = ${room.thickness.amount}mm';
+      for (c in room.corner) text += '\n    corner ${quote(c.header.labels[0])} #${fresh()} { x = ${c.x.amount}mm y = ${c.y.amount}mm${c.lengthLock.amount == 0 ? "" : " lengthLock = "+c.lengthLock.amount+"mm"}${c.angleLock == 0 ? "" : " angleLock = "+c.angleLock}${copyOpenings(c.door,c.window)} }';
+      text += "\n  }";
+    }
+    if (duplicate) for (p in spec.partition) {
+      final wall = wallText(copiedId(p.header.id ?? ""), p.header.labels[0], try Plan.mm(p.startX, key), try Plan.mm(p.startY, key),
+        try Plan.mm(p.endX, key), try Plan.mm(p.endY, key), p.assembly) + (p.bearing == "auto" ? "" : ' bearing = "${p.bearing}"') + copyOpenings(p.door, p.window) + "\n}";
+      text += "\n  " + wall.replace("\n", "\n  ");
+    }
+    final changes:Array<StructureEdit> = [];
+    for (w in plan.binding.value.wall) if (ids.exists(w.owner)) {
+      final name = quote(w.header.labels[0]);
+      var copy = 'wall $name #${copiedId(w.header.id ?? "")} {\n  owner = "${ids.get(w.owner)}" face = "${w.face}"';
+      if (w.neighbor != "") copy += ' neighbor = "${ids.get(w.neighbor)}"';
+      if (w.span != "") copy += ' span = "${WallIdentity.remap(w.span, ids)}"';
+      if (w.bearing != "auto") copy += ' bearing = "${w.bearing}"';
+      if (w.open) copy += " open = true";
+      if (w.assembly != "") copy += ' assembly = "${w.assembly}"';
+      copy += copyOpenings(w.door, w.window);
+      changes.push(Insert(root, copy + "\n}"));
+    }
+    if (duplicate) for (link in spec.wallDistance) {
+      final target = ids.get(link.target), driver = ids.get(link.driver);
+      if (target == null || driver == null) return Err("Missing wall dimension reference");
+      text += "\n  " + WallDistance.text(fresh(),target,driver,link.header.labels[0],link.offset.amount);
+    }
+    if (duplicate) for (link in spec.openingAlign) {
+      final copy = ids.get(link.target);
+      if (copy == null) return Err("Missing aligned opening");
+      text += "\n  " + OpeningAlignment.text(fresh(),copy,ids.get(link.driver) ?? link.driver,link.header.labels[0],link.driverSide,link.offset.amount);
+    }
+    if (duplicate) for (group in spec.openingArray) {
+      final members:Array<String> = [];
+      for (id in group.members) {
+        final copy = ids.get(id);
+        if (copy == null) return Err("Missing array member");
+        members.push(copy);
+      }
+      text += "\n  " + OpeningArray.text(fresh(),members);
+    }
+    if (duplicate) for (lock in spec.lock) if (lock.target != "") {
+      final target = ids.get(lock.target) ?? WallIdentity.remap(lock.target, ids);
+      text += "\n  " + DimensionLock.featureText(fresh(), target, lock.header.labels[0], lock.length.amount);
+    }
+    final levelEdit:Array<StructureEdit> = [Insert(root, text + "\n}")];
+    return apply(plan, levelEdit.concat(changes));
+  }
+}

@@ -1,0 +1,129 @@
+package framingkit;
+
+import bimkit.core.WallContribution.WallComponent;
+import bimkit.core.WallContribution.WallSection;
+import framingkit.ConnectionPattern.Bore;
+import framingkit.ConnectionPattern.Rivet;
+import framingkit.FramingMachining.MemberSchedule;
+import framingkit.FramingMachining.MachiningOperation;
+import framingkit.ResolvedFraming.ResolvedWallFraming;
+import framingkit.SteelFraming.CutMember;
+
+struct BlockFixing {
+  public final pin:Rivet;
+  public final targets:Array<String>;
+}
+
+/** Internal C60 blocking with opposed angle clips. All positions are wall-local mm. */
+class WallBlocking {
+  static inline final gauge = 1.5;
+  static inline final leg = 46.0;
+  static inline final gap = 5.0;
+  static inline final clipWidth = 40.0;
+
+  public static function apply(run:ResolvedWallFraming):Void {
+    final w = run.wall, spec = w.bracing;
+    if (spec == null || spec.blockHeight == 0) return;
+    final limit = run.storey.clearHeight-100;
+    if (spec.blockHeight < 100 || spec.blockHeight > limit)
+      throw new Exception('Blocking on #${w.id} must clear both tracks by 100 mm');
+    final studs = run.schedule.filter(e -> e.member.role == "stud");
+    studs.sort((a,b) -> std.Comparison.compare(a.member.centerX(),b.member.centerX()));
+    final t = SteelFraming.preset(w).thickness;
+    final tracks = run.schedule.filter(e -> e.member.component.section?.horizontal == true && e.member.strap == null);
+    var height = spec.blockHeight, row = 1;
+    while (height <= limit) {
+      final active = studs.filter(e -> {
+        final m = e.member, s = height-m.component.base;
+        return s >= 0 && s <= m.length-Math.abs(m.headSlope)*m.component.width;
+      });
+      var count = 0;
+      for (i in 1...active.length) {
+        final left = active[i-1], right = active[i];
+        final a = left.member, b = right.member;
+        if (a.panel != b.panel) continue;
+        final x = web(a,t)+t/2, end = web(b,t)-t/2;
+        if (end-x < 0.001) continue; // Touching webs at a ridge.
+        if (w.openings.exists(o -> height >= o.sill && height <= o.sill+o.height
+            && x < o.along-w.startTrim+o.width && end > o.along-w.startTrim)) continue;
+        if (end-x < 2*leg+2) throw new Exception('Blocking bay too narrow on #${w.id} at ${a.component.id}');
+        for (e in tracks) {
+          final m = e.member, c = m.component;
+          if (c.along >= end || c.along+c.width <= x) continue;
+          final low = Math.min(m.trackBottomAt(x),m.trackBottomAt(end));
+          final high = Math.max(m.trackBottomAt(x),m.trackBottomAt(end))+c.height*m.trackFactor();
+          if (height+leg+gauge >= low && height-leg <= high)
+            throw new Exception('Blocking on #${w.id} conflicts with ${c.id}');
+        }
+        final id = 'block/$row/${a.component.id}';
+        final item = new WallComponent(id,"Rigid blocking",x+gap,height,end-x-2*gap,30,60,new WallSection(gauge,6,true,false));
+        final block = new MemberSchedule(new CutMember(item,"C60S30x1.5",item.width,"blocking",height,false,a.panel,b.component.id),[]);
+        run.schedule.push(block);
+        attach(run,active,block,left,x,height,1,t);
+        attach(run,active,block,right,end,height,-1,t);
+        count++;
+      }
+      if (count == 0) throw new Exception('No supported blocking bays at $height mm on #${w.id}');
+      if (spec.blockSpacing == 0 || spec.blockSpacing > limit-height) break;
+      height += spec.blockSpacing;
+      row++;
+    }
+  }
+
+  static function web(m:CutMember,t:Float):Float
+    return m.component.along+(m.flipped ? m.component.width-t/2 : t/2);
+
+  static function attach(run:ResolvedWallFraming,studs:Array<MemberSchedule>,block:MemberSchedule,
+      support:MemberSchedule,x:Float,h:Float,side:Float,t:Float):Void {
+    final w = run.wall, rule = w.fastening ?? bimkit.core.WallFastening.defaults;
+    final m = support.member, c = m.component;
+    final z = h+(side > 0 ? gauge : 0), at = z+side*leg/2;
+    final id = block.member.component.id+(side > 0 ? "/clip-left" : "/clip-right");
+    final prefix = w.id+"/fastener/"+id;
+    final base = Math.min(z,z+side*leg);
+    if (base < c.base || base+leg > c.base+m.length-Math.abs(m.headSlope)*c.width || c.offset != 0)
+      throw new Exception('Unsupported blocking clip #${w.id}/$id');
+    // A flush seam has two webs in contact. Continue the bore through the second sheet.
+    final peer = studs.find(e -> e.member.component.id != c.id && Math.abs(web(e.member,t)-(x-side*1.5*t)) < 0.001);
+    final contacts = [support];
+    if (peer != null) contacts.push(peer);
+    for (e in contacts) for (op in e.operations) {
+      final bore = op.bore;
+      if (bore != null && bore.dx != 0 && op.mate.contains("/") && !bore.id.contains("/fastener/panel/")
+          && !bore.id.contains("/fastener/block/") && !bore.id.contains("/fastener/opening/"))
+        throw new Exception('Blocking on #${w.id} needs a clear web at ${e.member.component.id}');
+      if (bore != null && Math.abs(bore.y) > 36) continue;
+      final start = e.member.component.base+op.station;
+      final margin = Math.max(6,rule.edgeDistance)+(op.diameter ?? 0)/2;
+      if (start-margin <= base+leg && start+(op.length ?? 0)+margin >= base)
+        throw new Exception('Blocking on #${w.id} conflicts with ${op.kind} on ${e.member.component.id}');
+    }
+    // Local Y of the developed sheet maps to negative wall X.
+    function corner(u:Float,v:Float):SheetPiece.SectionPoint return {y:-side*u,z:side*v};
+    final strip = new SheetPiece([corner(0,0),corner(leg,0),corner(leg,gauge),corner(gauge,gauge),
+      corner(gauge,leg),corner(0,leg)],0,0,90,gauge);
+    final item = new WallComponent(id,"Blocking angle",Math.min(x,x+side*leg),base,leg,leg,clipWidth,
+      new WallSection(gauge,0,true,side < 0));
+    final clip = new MemberSchedule(new CutMember(item,"L46x46x1.5",clipWidth,"block-clip",base,side < 0,
+      m.panel,c.id,sheetPiece:strip),[]);
+    run.schedule.push(clip);
+    function drill(e:MemberSchedule,p:Rivet,s:Float,b:Bore,mate:String):Void
+      e.operations.push(new MachiningOperation(ConnectionHole,s,diameter:p.spec().hole,bore:b,mate:mate));
+    final post = new Rivet(prefix+"/stud",x,0,at,0,0,gauge,t*contacts.length,id,c.id,dx:side,code:rule.rivet);
+    final ids = [id];
+    for (e in contacts) {
+      final stud = e.member;
+      ids.push(stud.component.id);
+      drill(e,post,at-stud.component.base,new Bore(post.id,0,0,0,0,x:web(stud,t)-stud.centerX(),dx:side),id);
+    }
+    drill(clip,post,clipWidth/2,new Bore(post.id,0,0,0,0,x:-side*leg/2,dx:side),c.id);
+    final px = x+side*(leg+gap)/2;
+    final foot = new Rivet(prefix+"/channel",px,0,z,0,side,gauge,gauge,id,block.member.component.id,code:rule.rivet);
+    drill(clip,foot,clipWidth/2,new Bore(foot.id,0,-side*leg/2,0,side,x:side*gap/2),foot.second);
+    drill(block,foot,px-block.member.component.along,new Bore(foot.id,0,z-block.member.centerZ(),0,side),id);
+    run.blockFixings.push(new BlockFixing(post,ids));
+    run.blockFixings.push(new BlockFixing(foot,[id,foot.second]));
+    run.rivets.push(post);
+    run.rivets.push(foot);
+  }
+}

@@ -1,0 +1,38 @@
+Building "Courtyard studios" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Masonry" #e2 { thickness = 240mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Plasterboard" #e3 { thickness = 100mm }
+  }
+  level "Ground" #10 {
+    elevation = 0m height = 3.2m slab = 180mm
+    space "Reception" #a1 { number = "G01" use = "public" width = 4m depth = 6m }
+    space "Workshop" #a2 { number = "G02" use = "studio" x = 4m width = 6m depth = 4m }
+    space "Store" #a3 { number = "G03" use = "service" x = 4m y = 4m width = 6m depth = 2m }
+  }
+  level "Upper" #20 {
+    elevation = 3.2m height = 3m slab = 200mm
+    space "Design" #b1 { number = "101" use = "studio" width = 5m depth = 6m }
+    space "Meeting" #b2 { number = "102" use = "public" x = 5m width = 5m depth = 4m }
+    space "Archive" #b3 { number = "103" use = "service" x = 5m y = 4m width = 5m depth = 2m }
+  }
+  schedule "Room areas" #c1 {
+    type = "rooms"
+    groupBy = "storey"
+  }
+  schedule "By use" #c2 {
+    type = "rooms"
+    groupBy = "use"
+    columns = ["number", "name", "storey", "use", "usable", "volume"]
+  }
+  sheet "Room schedule" #d1 {
+    number = "A103"
+    viewport "Ground" #d2 { view = "10" scale = 80 x = 16mm y = 20mm }
+    viewport "Upper" #d3 { view = "20" scale = 80 x = 16mm y = 146mm }
+    viewport "Rooms" #d4 { view = "c1" scale = 1 x = 165mm y = 20mm }
+    viewport "Uses" #d5 { view = "c2" scale = 1 x = 165mm y = 146mm }
+  }
+}

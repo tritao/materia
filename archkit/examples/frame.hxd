@@ -1,0 +1,27 @@
+Building "Gallery" #1 {
+  level "Ground" #10 {
+    elevation = 0m
+    height = 3.6m
+    slab = 250mm
+    space "Arcade" #a0 { use = "public" width = 12m depth = 6m }
+  }
+  level "Gallery" #20 {
+    elevation = level.id_10.elevation + level.id_10.height
+    height = 3m
+    slab = 200mm
+    space "Exhibition" #a1 { use = "public" width = 12m depth = 6m }
+  }
+  level "Terrace" #30 {
+    elevation = level.id_20.elevation + level.id_20.height
+    height = 3m
+    slab = 200mm
+    space "Terrace" #a2 { use = "public" width = 12m depth = 6m }
+  }
+
+  column "A1" #c1 { base = "10" top = "20" x = 500mm y = 500mm width = 400mm depth = 400mm }
+  column "A2" #c2 { base = "10" top = "20" x = 6m y = 500mm width = 400mm depth = 400mm }
+  column "A3" #c3 { base = "10" top = "20" x = 11.5m y = 500mm width = 400mm depth = 400mm }
+  column "B1" #c4 { base = "10" top = "20" x = 500mm y = 5.5m width = 400mm depth = 400mm }
+  column "B2" #c5 { base = "10" top = "20" x = 6m y = 5.5m width = 400mm depth = 400mm }
+  column "B3" #c6 { base = "10" top = "20" x = 11.5m y = 5.5m width = 400mm depth = 400mm }
+}

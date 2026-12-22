@@ -1,0 +1,64 @@
+Building "Garden studio" #1 {
+  exterior = "e0"
+  assembly "Envelope" #e0 {
+    layer "Brick" #e01 { thickness = 90mm }
+    layer "Insulation" #e02 { thickness = 80mm }
+    layer "Blockwork" #e03 { thickness = 130mm }
+  }
+  wall "Entry" #c1 {
+    owner = "a1" face = "south"
+    door "Front" #d1 {
+      frameDepth = 100mm framePosition = "interior"
+      interiorCasing = "flat" exteriorCasing = "stepped"
+      casingWidth = 85mm casingDepth = 24mm casingFinish = "white"
+      threshold = "flush" thresholdThickness = 20mm thresholdFinish = "aluminium"
+      lintelHeight = 140mm lintelBearing = 120mm
+      operation = "double" frameFinish = "black" handle = "lever"
+      along = 400mm width = 1600mm height = 2200mm frameWidth = 60mm
+    }
+    window "Picture" #d2 {
+      along = 2400mm width = 3000mm height = 1600mm sill = 600mm
+      frameDepth = 80mm framePosition = "custom" setback = 75mm
+      sillThickness = 45mm sillProjection = 55mm
+      lintelHeight = 180mm lintelBearing = 150mm
+      frameWidth = 55mm mullions = 2 transoms = 1
+    }
+  }
+  wall "Side" #c2 {
+    owner = "a1" face = "east"
+    window "Paired" #d3 {
+      along = 900mm width = 1800mm height = 1400mm sill = 800mm
+      frameDepth = 120mm framePosition = "exterior"
+      sillThickness = 40mm sillProjection = 45mm
+      operation = "sliding" openPercent = 65
+    }
+  }
+  wall "Garden" #c3 {
+    owner = "a1" face = "north"
+    door "Patio" #d4 {
+      along = 1800mm width = 2400mm height = 2200mm
+      interiorCasing = "stepped" casingFinish = "timber"
+      threshold = "raised" thresholdThickness = 25mm
+      operation = "sliding" openPercent = 80 frameFinish = "aluminium" handle = "pull"
+    }
+  }
+  wall "Courtyard" #c4 {
+    owner = "a1" face = "west"
+    window "Casement" #d5 {
+      along = 450mm width = 1100mm height = 1400mm sill = 800mm
+      operation = "casement" hinge = "end" openPercent = 55
+      frameFinish = "timber" frameWidth = 65mm
+    }
+    window "Vent" #d6 {
+      along = 2050mm width = 1100mm height = 1400mm sill = 800mm
+      operation = "tilt-and-turn" openingMode = "tilt" openPercent = 100
+      frameFinish = "white" frameWidth = 65mm
+    }
+  }
+  section "Front door" #f2 { plane = "yz" offset = 950mm }
+  section "Picture window" #f1 { plane = "yz" offset = 3900mm }
+  level "Ground" #10 {
+    elevation = 0m height = 3m slab = 180mm
+    space "Studio" #a1 { use = "studio" width = 6m depth = 3.6m }
+  }
+}

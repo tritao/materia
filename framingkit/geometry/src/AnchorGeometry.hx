@@ -1,0 +1,76 @@
+package framingkit.geometry;
+
+import framingkit.BaseAnchor;
+import framingkit.ConnectionPattern.Rivet;
+import cadkit.modeling.Part;
+import bimkit.core.Slab;
+
+/** Local origin is the top of the supporting panel. */
+class AnchorGeometry {
+  public static function hardware(a:BaseAnchor):Part {
+    if (!a.concrete()) return CassetteGeometry.rivet(new Rivet(a.id,0,0,0,0,1,a.upper,a.lower));
+    return bolt(a.upper,0);
+  }
+
+  public static function bearing(a:framingkit.FrameBearing):Part {
+    if (a.beam()) return bolt(a.gauge,0);
+    if (!a.hanger()) return CassetteGeometry.rivet(new Rivet(a.id,0,0,0,0,1,a.gauge,a.other));
+    final hi = a.drop+a.other, lo = -a.gauge;
+    final rod = Part.cylinderSpan(a.diameter()/2,lo-12,hi+12);
+    defer rod.close();
+    final lower = Part.cylinderSpan(12,lo-2,lo);
+    defer lower.close();
+    final upper = Part.cylinderSpan(12,hi,hi+2);
+    defer upper.close();
+    final nut = Part.cylinderSpan(9,lo-10,lo-2);
+    defer nut.close();
+    final cap = Part.cylinderSpan(9,hi+2,hi+10);
+    defer cap.close();
+    return Part.fuseAll([rod,lower,upper,nut,cap]);
+  }
+
+  public static function drilledBeam(b:bimkit.core.Beam,anchors:Array<framingkit.FrameBearing>):Part
+    return drilledBox(b.sizeX(),b.sizeY(),b.spec.depth,[for (a in anchors) {x:a.x-b.left,y:a.y-b.south}]);
+
+  public static function floorBolt(a:framingkit.FloorAnchor):Part return bolt(a.gauge,a.gap);
+
+  static function bolt(gauge:Float,gap:Float):Part {
+    final shaft = Part.cylinderSpan(BaseAnchor.shaft/2,-BaseAnchor.embed-gap,gauge);
+    defer shaft.close();
+    final washer = Part.cylinderSpan(12,gauge,gauge+2);
+    defer washer.close();
+    final head = Part.cylinderSpan(9,gauge+2,gauge+10);
+    defer head.close();
+    if (gap == 0) return Part.fuseAll([shaft,washer,head]);
+    final spacer = Part.cylinderSpan(15,-gap,0);
+    defer spacer.close();
+    return Part.fuseAll([shaft,washer,head,spacer]);
+  }
+
+  /** Bottom corner origin, matching the IFC slab placement. */
+  public static function drilled(panel:Slab,anchors:Array<BaseAnchor>):Part {
+    final p = panel.part;
+    return foundation(panel,panel.thickness,[for (a in anchors) {x:a.x-p.x,y:a.y-p.y}]);
+  }
+
+  public static function floorBase(floor:framingkit.ResolvedFraming.ResolvedFloorFraming):Part
+    return foundation(floor.panel,floor.panel.floorFoundation,[for (a in floor.foundations) {x:a.x,y:a.y}]);
+
+  static function foundation(panel:Slab,depth:Int,holes:Array<{x:Float,y:Float}>):Part {
+    final p = panel.part;
+    return drilledBox(p.width,p.depth,depth,holes);
+  }
+
+  static function drilledBox(width:Float,height:Float,depth:Int,holes:Array<{x:Float,y:Float}>):Part {
+    final slab = Part.box(width,height,depth,Min,Min,Min);
+    defer slab.close();
+    final tools:Array<Part> = [];
+    defer close(tools);
+    for (a in holes) tools.push(Part.cylinderSpan(BaseAnchor.bit/2,depth-BaseAnchor.drillDepth,depth+1,a.x,a.y));
+    final cut = slab.subtractAll(tools);
+    defer cut.close();
+    return cut.refined();
+  }
+
+  static function close(tools:Array<Part>):Void for (tool in tools) tool.close();
+}

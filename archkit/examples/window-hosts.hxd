@@ -1,0 +1,34 @@
+Building "Studio window host studies" #1 {
+  exterior = "e2"
+  partition = "e0"
+  assembly "Light" #e0 {
+    layer "Panel" #e01 { thickness = 150mm }
+  }
+  assembly "Medium" #e1 {
+    layer "Block" #e11 { thickness = 250mm }
+  }
+  assembly "Heavy" #e2 {
+    layer "Masonry" #e21 { thickness = 400mm }
+  }
+  windowType "Studio" #e3 {
+    width = 1600mm height = 1200mm sill = 900mm
+    frameWidth = 55mm frameDepth = 90mm
+    framePosition = "custom" setback = 40mm
+    sillThickness = 40mm sillProjection = 50mm
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 200mm
+    partition "Light wall" #c1 {
+      startX = 0mm startY = 0mm endX = 5000mm endY = 0mm assembly = "e0"
+      window "Light" #d1 { along = 1200mm type = "e3" }
+    }
+    partition "Medium wall" #c2 {
+      startX = 0mm startY = 3m endX = 5000mm endY = 3m assembly = "e1"
+      window "Medium" #d2 { along = 1200mm type = "e3" width = 1600mm }
+    }
+    partition "Heavy wall" #c3 {
+      startX = 0mm startY = 6m endX = 5000mm endY = 6m assembly = "e2"
+      window "Heavy" #d3 { along = 1200mm type = "e3" }
+    }
+  }
+}

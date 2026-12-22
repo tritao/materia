@@ -1,0 +1,15 @@
+Building "Untitled" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Exterior" #e01 { thickness = 300mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Interior" #e11 { thickness = 120mm }
+  }
+  level "Ground" #10 {
+    elevation = 0m
+    height = 3m
+    slab = 200mm
+  }
+}

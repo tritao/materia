@@ -1,0 +1,209 @@
+package bimkit.core;
+
+struct Opening {
+  public final id:String;
+  public final label:String;
+  public final kind:String;
+  public final along:Int;
+  public final width:Int;
+  public final height:Int;
+  public final sill:Int;
+  public final frameWidth:Int = 0;
+  public final mullions:Int = 0;
+  public final transoms:Int = 0;
+  public final operation:String = "";
+  public final openPercent:Int = 0;
+  public final frameFinish:String = "aluminium";
+  public final hinge:String = "start";
+  public final openingMode:String = "turn";
+  public final inside:Int = 1;
+  public final handle:String = "none";
+  public final frameDepth:Int = 0;
+  public final framePosition:String = "centre";
+  public final setback:Int = 0;
+  public final lintelHeight:Int = 0;
+  public final lintelBearing:Int = 0;
+  public final sillThickness:Int = 0;
+  public final sillProjection:Int = 0;
+  public final trim:Null<DoorTrim> = null;
+  public final steelReinforced:Bool = false;
+  public final materials:Null<OpeningMaterials> = null;
+
+  public function withAlong(offset:Int):Opening
+    return new Opening(id,label,kind,offset,width,height,sill,frameWidth,mullions,transoms,
+      operation,openPercent,frameFinish,hinge,openingMode,inside,handle,frameDepth,framePosition,
+      setback,lintelHeight,lintelBearing,sillThickness,sillProjection,trim,steelReinforced,materials);
+
+  public function thresholdRise():Int return trim?.rise() ?? 0;
+
+  public function depthIn(wall:Float):Float return frameDepth == 0 ? Math.min(90, wall) : frameDepth;
+
+  /** Custom setback is measured from the outside wall face to the outside of the frame. */
+  public function exteriorReveal(wall:Float):Float return switch framePosition {
+    case "exterior": 0.0;
+    case "interior": wall - depthIn(wall);
+    case "custom": setback;
+    default: (wall - depthIn(wall)) / 2;
+  }
+
+  public function frameStart(wall:Float):Float {
+    final outside = exteriorReveal(wall);
+    return inside == 1 ? outside : wall - depthIn(wall) - outside;
+  }
+  public function frameCentre(wall:Float):Float return frameStart(wall) + (depthIn(wall) - wall) / 2;
+  public function bearing():Int return lintelHeight == 0 ? 0 : lintelBearing;
+  public function cutArea():Float
+    return width * (height * 1.0 + sillThickness) + (width + 2.0 * bearing()) * lintelHeight;
+  public function cutKey():String return '$sillThickness:$lintelHeight:${bearing()}';
+
+  /** Checks shared by unused specifications and placed openings. */
+  public function frameProblem():Null<String> {
+    if (!["aluminium","white","black","timber"].contains(frameFinish)) return "Unknown frame finish";
+    if (!["centre","exterior","interior","custom"].contains(framePosition)) return "Unknown frame position";
+    if (frameDepth < 0 || setback < 0) return "Frame depth and setback must be nonnegative";
+    if (mullions < 0 || mullions > 6 || transoms < 0 || transoms > 6
+      || (kind == "door" && (mullions != 0 || transoms != 0)))
+      return "Only windows support mullions and transoms (0 to 6)";
+    if (frameWidth < 0 || width <= widthBars() * frame() || height <= heightBars() * frame())
+      return "Invalid frame width or no clear opening left";
+    return null;
+  }
+
+  public function specificationProblem():Null<String> {
+    if (operation != "" && !sliding() && (kind == "door" ? operation != "single" && operation != "double" : operation != "fixed" && !hinged()))
+      return 'Unknown $kind operation';
+    if (!["auto","lever","pull","none"].contains(handle)) return "Invalid handle";
+    if (hinged() && (sashWidth() <= (mullions + 2) * frame() / 2 || sashHeight() <= (transoms + 2) * frame() / 2))
+      return "Window sash has no clear glazing";
+    if (trim != null) {
+      if (kind != "door") return "Only doors support casing and thresholds";
+      final error = trim.problem(this);
+      if (error != null) return error;
+    }
+    if (lintelHeight < 0 || lintelBearing < 0 || sillThickness < 0 || sillProjection < 0
+      || (kind == "door" && (sillThickness != 0 || sillProjection != 0))) return "Invalid sill or lintel dimensions";
+    return frameProblem();
+  }
+
+  public function detailProblem(wall:Float):Null<String> {
+    final problem = specificationProblem();
+    if (problem != null) return problem;
+    if (depthIn(wall) > wall || exteriorReveal(wall) + depthIn(wall) > wall)
+      return "Frame depth and setback must fit the wall";
+    return null;
+  }
+
+  public function hinged():Bool return operation == "casement" || operation == "tilt-and-turn";
+  public function tilting():Bool return operation == "tilt-and-turn" && openingMode == "tilt";
+  public function angle():Float return openPercent * (tilting() ? 12 : 90) * Math.PI / 18000;
+  public function paneCount():Int {
+    if (kind == "door") return sliding() || operation == "double" ? 2 : 1;
+    return (mullions + 1) * (transoms + 1) * (sliding() ? 2 : 1);
+  }
+
+  public function handleStyle():String return handle == "auto" ? (sliding() ? "pull" : "lever") : handle;
+  public function sashWidth():Float return clearWidth() - 4;
+  public function sashHeight():Float return height - 2 * frame() - 4;
+  public function sashDepth(depth:Float):Float
+    return Math.min(depth, Math.min(42, Math.sqrt(4 * Math.min(sashWidth(), sashHeight()))));
+
+  /** Sash lines in the local frame, relative to its centre plane. */
+  public function sashLine(depth:Float, line:(Float, Float, Float, Float)->Void):Void {
+    final sign = hinge == "start" ? 1 : -1;
+    final start = hingeOffset(sign) + sign * 2;
+    final y = inside * depth / 2;
+    final run = sashWidth() * sign;
+    final a = angle();
+    if (tilting()) {
+      line(start, y, start + run, y);
+      final top = y + inside * sashHeight() * Math.sin(a);
+      line(start, top, start + run, top);
+      line(start + run / 2, y, start + run / 2, top);
+    } else {
+      line(start, y, start + run * Math.cos(a), y + inside * sashWidth() * Math.sin(a));
+    }
+  }
+
+  public function sliding():Bool return operation == "sliding";
+  public function swingRadius():Float return clearWidth() / (operation == "double" ? 2 : 1);
+  public function swings(direction:Int):Array<Int> {
+    if (kind != "door" || sliding()) return [];
+    return operation == "double" ? [1,-1] : [direction];
+  }
+
+  public function trackStart(index:Int):Float
+    return frame() + clearWidth() * (index == 0 ? openPercent / 100 : 1.0) / 2;
+
+  public function widthBars():Int return sliding() && kind == "window" ? 4 + mullions : 2 + mullions;
+  public function heightBars():Int return kind == "door" ? 1 : (sliding() ? 3 : 2) + transoms;
+
+  public function frame():Float {
+    if (frameWidth != 0) return frameWidth;
+    return Math.min(kind == "door" ? 55 : 80, Math.min(width / (widthBars() + 2), height / (heightBars() + (kind == "door" ? 3 : 2))));
+  }
+
+  /** Left edges of both jambs and any intermediate uprights in plan. */
+  public function uprights():Array<Float>
+    return sliding() || hinged() ? [0.0, width - frame()] : [for (i in 0...(mullions + 2)) (width - frame()) * i / (mullions + 1)];
+
+  public function panelDepth(depth:Float):Float return Math.min(sliding() ? depth / 3 : depth, kind == "door" ? 40 : 8);
+
+  public function layoutKey(wall:Float):String {
+    final depth = depthIn(wall);
+    final detail = '$wall:$depth:${frameStart(wall)}:${cutKey()}:$inside:$sillProjection';
+    final base = '$detail:$operation:${sliding() || hinged() ? openPercent : 0}:$mullions:$transoms:${panelDepth(depth)}';
+    if (trim != null) return '$base:$width:$height:${frame()}:$hinge:${handleStyle()}:${trim.key()}';
+    if (hinged()) return '$base:$width:$height:${frame()}:$depth:$inside:$hinge:${tilting()}';
+    if (kind == "door" && handleStyle() != "none") return '$base:$width:$height:${frame()}:$depth:$hinge:${handleStyle()}';
+    return lintelHeight > 0 || sillThickness > 0 ? '$base:$width:$height' : base;
+  }
+
+  public function hingeOffset(direction:Int):Float return direction == 1 ? frame() : width - frame();
+
+  public function clearWidth():Float return width - 2 * frame();
+
+  public function fits(wall:Wall, clearance:Int):Bool
+    return width > 0 && height > 0 && along >= 0 && sill >= 0 && along - bearing() >= wall.startTrim && sill >= sillThickness
+      && along <= wall.length - width && along <= wall.length - wall.endTrim - width - bearing()
+      && sill <= clearance - height - lintelHeight;
+
+  public function intersectsJunction(w:Wall, nodes:Array<WallNetwork.WallJunction>):Bool {
+    for (node in nodes) {
+      final position = w.vertical ? node.y - w.y : node.x - w.x;
+      if (position <= 0 || position >= w.length) continue;
+      for (c in node.contacts) if (c.wall.vertical != w.vertical) {
+        final finish = c.wall.faceDepth(w.vertical);
+        final start = c.wall.faceDepth(!w.vertical);
+        if (along - bearing() < position + finish && along + width + bearing() > position - start)
+          return true;
+      }
+    }
+    return false;
+  }
+
+  function casingAt(side:Int):Float {
+    if (trim == null || (side == inside ? trim.interior : trim.exterior) == "none") return 0.0;
+    return trim.overhang(this);
+  }
+
+  public function overlaps(other:Opening):Bool {
+    // Face boards can cover a neighbouring opening, but can pass over a lintel.
+    if (trim?.cased() == true || other.trim?.cased() == true) for (side in [-1,1]) {
+      final a = casingAt(side), b = other.casingAt(side);
+      if (along - a < other.along + other.width + b && other.along - b < along + width + a
+        && sill - sillThickness < other.sill + other.height + b
+        && other.sill - other.sillThickness < sill + height + a) return true;
+    }
+    // Test the rough opening and the wider lintel separately to allow adjacent jambs.
+    for (a in 0...(lintelHeight > 0 ? 2 : 1)) for (b in 0...(other.lintelHeight > 0 ? 2 : 1)) {
+      final x = a == 0 ? 0 : bearing(), y = b == 0 ? 0 : other.bearing();
+      final low = a == 0 ? sill - sillThickness : sill + height;
+      final high = sill + height + (a == 0 ? 0 : lintelHeight);
+      final bottom = b == 0 ? other.sill - other.sillThickness : other.sill + other.height;
+      final top = other.sill + other.height + (b == 0 ? 0 : other.lintelHeight);
+      if (along - x < other.along + other.width + y && other.along - y < along + width + x
+        && low < top && bottom < high) return true;
+    }
+    return false;
+  }
+}

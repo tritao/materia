@@ -1,0 +1,31 @@
+Building "Framed corner and tee" #1 {
+  partition = "e1"
+  assembly "Steel partition" #e1 {
+    wallContribution = "lgs-90"
+    layer "Core" #e11 { thickness = 90mm }
+  }
+  assembly "Lined through wall" #e2 {
+    wallContribution = "lgs-90"
+    layer "Core and linings" #e21 { thickness = 140mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3000mm
+    partition "Corner through wall" #a1 {
+      assembly = "e1"
+      startX = 0mm startY = 0mm endX = 3000mm endY = 0mm
+    }
+    partition "Corner return" #a2 {
+      assembly = "e1"
+      startX = 3000mm startY = 0mm endX = 3000mm endY = 2000mm
+    }
+    partition "Tee through wall" #b1 {
+      assembly = "e2"
+      startX = 0mm startY = 4000mm endX = 3000mm endY = 4000mm
+    }
+    partition "Tee branch" #b2 {
+      assembly = "e1"
+      startX = 1500mm startY = 4000mm endX = 1500mm endY = 6000mm
+    }
+  }
+}

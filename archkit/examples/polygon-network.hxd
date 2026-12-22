@@ -1,0 +1,42 @@
+Building "Courtyard studios" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    polygonRoom "Gallery" #a1 {
+      thickness = 200mm
+      corner "Entrance" #b1 { x = 0m y = 0m
+        door "Entry" #d1 { along = 1m width = 900mm height = 2100mm }
+      }
+      corner "Spine" #b2 { x = 5m y = 0m
+        door "Studio" #d2 { along = 1200mm width = 900mm height = 2100mm }
+        door "Workshop" #d3 { along = 4700mm width = 900mm height = 2100mm }
+      }
+      corner "Rear" #b3 { x = 5m y = 7m
+        door "Office" #d4 { along = 2m width = 900mm height = 2100mm }
+      }
+      corner "West" #b4 { x = 0m y = 7m }
+    }
+    polygonRoom "Studio" #a2 {
+      thickness = 200mm
+      corner "Front" #c1 { x = 5m y = 0m
+        window "Display" #d5 { along = 1m width = 3m height = 1400mm sill = 900mm }
+      }
+      corner "East" #c2 { x = 11m y = 0m }
+      corner "Divider" #c3 { x = 11m y = 2500mm }
+      corner "Return" #c4 { x = 5m y = 3500mm }
+    }
+    polygonRoom "Workshop" #a3 {
+      thickness = 200mm
+      corner "Divider" #e1 { x = 5m y = 3500mm }
+      corner "East" #e2 { x = 11m y = 2500mm }
+      corner "North" #e3 { x = 11m y = 7m }
+      corner "Return" #e4 { x = 5m y = 7m }
+    }
+    polygonRoom "Office" #a4 {
+      thickness = 200mm
+      corner "Link" #f1 { x = 1m y = 7m }
+      corner "East" #f2 { x = 4m y = 7m }
+      corner "North" #f3 { x = 4m y = 9500mm }
+      corner "West" #f4 { x = 1m y = 9500mm }
+    }
+  }
+}

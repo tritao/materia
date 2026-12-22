@@ -1,0 +1,12 @@
+version = 1
+sourceRoots = ["src"]
+entry = "Main"
+scopeSourceRoots = false
+
+[package]
+name = "archkit-ifc"
+
+[dependencies]
+"framingkit.geometry" = { path = "../../framingkit/geometry" }
+"archkit" = { path = ".." }
+"bimkit.geometry" = { path = "../../bimkit/geometry" }

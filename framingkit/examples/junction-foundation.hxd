@@ -1,0 +1,22 @@
+Building "Anchored corner and tee" #1 {
+  assembly "Steel C90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Steel core" #e11 { thickness = 90mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a1 { use = "work" width = 4000mm depth = 3000mm }
+    partition "Through wall" #a2 {
+      assembly = "e1" steelBase = "foundation"
+      startX = 400mm startY = 500mm endX = 3400mm endY = 500mm
+    }
+    partition "Corner return" #a3 {
+      assembly = "e1" steelBase = "foundation"
+      startX = 3400mm startY = 500mm endX = 3400mm endY = 2500mm
+    }
+    partition "Tee branch" #a4 {
+      assembly = "e1" steelBase = "foundation"
+      startX = 1900mm startY = 500mm endX = 1900mm endY = 2500mm
+    }
+  }
+}

@@ -1,0 +1,35 @@
+Building "Steel wall finishes" #1 {
+  assembly "ExteriorWithEPS60AndVaporBarrier" #e1 { steelAssembly = "ExteriorWithEPS60AndVaporBarrier" }
+  assembly "ExteriorWithCavityRockWool80" #e2 { steelAssembly = "ExteriorWithCavityRockWool80" }
+  assembly "ExteriorWithCavityRockWool80AndVaporBarrier" #e3 { steelAssembly = "ExteriorWithCavityRockWool80AndVaporBarrier" }
+  assembly "InteriorGypsumBothSidesWithRockWool80" #e4 { steelAssembly = "InteriorGypsumBothSidesWithRockWool80" }
+  assembly "InteriorDoubleGypsumBothSides" #e5 { steelAssembly = "InteriorDoubleGypsumBothSides" }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm
+    partition "Wall 1" #a1 {
+      assembly = "e1"
+      startX = 0mm startY = 1500mm endX = 3600mm endY = 1500mm
+      window "Opening" #b1 { along = 1200mm width = 900mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall 2" #a2 {
+      assembly = "e2"
+      startX = 0mm startY = 3000mm endX = 3600mm endY = 3000mm
+      window "Opening" #b2 { along = 1200mm width = 900mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall 3" #a3 {
+      assembly = "e3"
+      startX = 0mm startY = 4500mm endX = 3600mm endY = 4500mm
+      window "Opening" #b3 { along = 1200mm width = 900mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall 4" #a4 {
+      assembly = "e4"
+      startX = 0mm startY = 6000mm endX = 3600mm endY = 6000mm
+      window "Opening" #b4 { along = 1200mm width = 900mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall 5" #a5 {
+      assembly = "e5"
+      startX = 0mm startY = 7500mm endX = 3600mm endY = 7500mm
+      window "Opening" #b5 { along = 1200mm width = 900mm height = 1200mm sill = 900mm }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+Building "Garden studios" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Masonry" #e2 { thickness = 240mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Plasterboard" #e3 { thickness = 100mm }
+  }
+  level "Ground" #10 {
+    elevation = 0m height = 3.2m slab = 180mm
+    space "Lobby" #a1 { use = "public" width = 4m depth = 6m }
+    space "Workshop" #a2 { use = "studio" x = 4m width = 6m depth = 6m }
+  }
+  level "Upper" #20 {
+    elevation = 3.2m height = 3m slab = 200mm
+    space "Design" #b1 { use = "studio" width = 10m depth = 6m }
+  }
+  wall "Entry" #c1 {
+    owner = "a1" face = "south"
+    door "Entrance" #d1 { along = 500mm width = 1m height = 2100mm swing = "out" }
+    window "Lobby" #d2 { along = 2m width = 1500mm height = 1200mm sill = 900mm }
+  }
+  wall "Divider" #c2 {
+    owner = "a1" face = "east" neighbor = "a2"
+    door "Workshop" #d3 { along = 2m width = 900mm height = 2100mm hinge = "end" }
+  }
+  wall "Garden" #c3 {
+    owner = "a2" face = "south"
+    window "Garden" #d4 { along = 1m width = 3m height = 1800mm sill = 600mm }
+  }
+  wall "Upper front" #c4 {
+    owner = "b1" face = "south"
+    window "West" #d5 { along = 2m width = window.id_d2.width height = 1200mm sill = 900mm }
+    window "East" #d6 { along = 6m width = window.id_d2.width height = 1200mm sill = 900mm }
+  }
+  schedule "Door list" #f1 { type = "doors" }
+  schedule "Window sizes" #f2 { type = "windows" groupBy = "size" }
+  sheet "Doors and windows" #f3 {
+    number = "A104"
+    viewport "Ground" #f4 { view = "10" scale = 80 x = 16mm y = 20mm }
+    viewport "Upper" #f5 { view = "20" scale = 80 x = 16mm y = 146mm }
+    viewport "Doors" #f6 { view = "f1" scale = 1 x = 165mm y = 20mm }
+    viewport "Windows" #f7 { view = "f2" scale = 1 x = 165mm y = 146mm }
+  }
+}

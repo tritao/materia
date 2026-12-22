@@ -1,0 +1,47 @@
+Building "Steel sections" #1 {
+  assembly "Core 90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Core" #e11 { thickness = 90mm }
+  }
+  assembly "Core 153" #e2 {
+    wallContribution = "lgs-90"
+    layer "Core" #e21 { thickness = 153mm }
+  }
+  assembly "Core 200" #e3 {
+    wallContribution = "lgs-90"
+    layer "Core" #e31 { thickness = 200mm }
+  }
+  assembly "Core 250" #e4 {
+    wallContribution = "lgs-90"
+    layer "Core" #e41 { thickness = 250mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a0 { use = "work" width = 3000mm depth = 4000mm }
+    partition "C90S41-0.838 wall" #a1 {
+      assembly = "e1" steelBase = "foundation"
+      steelPreset = "C90S41-0.838"
+      startX = 400mm startY = 600mm endX = 2000mm endY = 600mm
+    }
+    partition "C150S41 wall" #a2 {
+      assembly = "e2" steelBase = "foundation"
+      steelPreset = "C150S41" steelTrack = "U153S41"
+      startX = 400mm startY = 1200mm endX = 2000mm endY = 1200mm
+    }
+    partition "C200S70-2.0 wall" #a3 {
+      assembly = "e3" steelBase = "foundation"
+      steelPreset = "C200S70-2.0"
+      startX = 400mm startY = 1800mm endX = 2000mm endY = 1800mm
+    }
+    partition "C250S75-2.5 wall" #a4 {
+      assembly = "e4" steelBase = "foundation"
+      steelPreset = "C250S75-2.5"
+      startX = 400mm startY = 2400mm endX = 2000mm endY = 2400mm
+    }
+    partition "C250S75-3.0 wall" #a5 {
+      assembly = "e4" steelBase = "foundation"
+      steelPreset = "C250S75-3.0"
+      startX = 400mm startY = 3000mm endX = 2000mm endY = 3000mm
+    }
+  }
+}

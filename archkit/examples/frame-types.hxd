@@ -1,0 +1,27 @@
+Building "Frame studies" #1 {
+  exterior = "e0"
+  assembly "Envelope" #e0 {
+    layer "Masonry" #e1 { thickness = 240mm }
+  }
+  doorType "Entry" #e2 {
+    width = 1000mm height = 2200mm
+    frameWidth = 65mm frameFinish = "timber"
+  }
+  windowType "Studio" #e3 {
+    width = 1800mm height = 1400mm sill = 850mm
+    frameWidth = 55mm frameDepth = 90mm
+    framePosition = "custom" setback = 40mm
+    frameFinish = "black" mullions = 2 transoms = 1
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3200mm slab = 180mm
+    space "Studio" #a1 { width = 10m depth = 5m use = "studio" }
+  }
+  wall "Front" #c1 {
+    owner = "a1" face = "south"
+    door "Entrance" #d1 { along = 500mm type = "e2" }
+    window "West" #d2 { along = 2200mm type = "e3" }
+    window "Middle" #d3 { along = 4800mm type = "e3" frameFinish = "white" }
+    window "East" #d4 { along = 7400mm type = "e3" mullions = 1 }
+  }
+}

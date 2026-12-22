@@ -1,0 +1,52 @@
+package steelkit;
+
+/** Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U. */
+class Channel {
+  public final profile:String;
+  public final web:Float;
+  public final flange:Float;
+  public final lip:Float;
+  public final thickness:Float;
+  public final grade:SteelGrade;
+  public final manufacturer:String;
+  public final product:String;
+
+  public function new(profile:String, web:Float, flange:Float, lip:Float, thickness:Float,
+      ?grade:SteelGrade, manufacturer:String = "", product:String = "") {
+    if (profile == "" || !Math.isFinite(web+flange+lip+thickness) || thickness <= 0 ||
+        flange <= 2*thickness || web <= 2*Math.max(lip,thickness) || (lip != 0 && lip <= thickness))
+      throw new Exception('Invalid channel dimensions for $profile');
+    this.profile = profile;
+    this.web = web;
+    this.flange = flange;
+    this.lip = lip;
+    this.thickness = thickness;
+    this.grade = grade ?? SteelGrade.unspecified;
+    this.manufacturer = manufacturer;
+    this.product = product;
+  }
+
+  public function lipped():Bool return lip > 0;
+  public function inside():Float return web-2*thickness;
+  /** Nominal coil convention used by FreeCAD Materia, before bend deductions. */
+  public function stockKg(lengthMm:Float):Float return mass((web+2*(flange+lip))*thickness,lengthMm);
+  public function grossKg(lengthMm:Float):Float return mass(properties().area,lengthMm);
+  function mass(area:Float,lengthMm:Float):Float {
+    if (!Math.isFinite(lengthMm) || lengthMm < 0) throw new Exception("Invalid stock length");
+    return area*lengthMm*grade.density/1e9;
+  }
+
+  /** X runs from the outer web face towards the lips. Y is parallel to the web.
+      Gross area in mm² and centroidal second moments in mm⁴. */
+  public function properties():{area:Float, centroidX:Float, ix:Float, iy:Float} {
+    final t = thickness, span = flange-t, tip = Math.max(0,lip-t);
+    final aw = web*t, af = span*t, al = tip*t;
+    final area = aw+2*(af+al);
+    final xw = t/2, xf = t+span/2, xl = flange-t/2;
+    final x = (aw*xw+2*(af*xf+al*xl))/area;
+    function moment(a:Float,size:Float,d:Float):Float return a*(size*size/12+d*d);
+    final ix = moment(aw,web,0)+2*(moment(af,t,(web-t)/2)+moment(al,tip,web/2-t-tip/2));
+    final iy = moment(aw,t,xw-x)+2*(moment(af,span,xf-x)+moment(al,t,xl-x));
+    return {area:area,centroidX:x,ix:ix,iy:iy};
+  }
+}

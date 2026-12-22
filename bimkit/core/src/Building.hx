@@ -1,0 +1,258 @@
+package bimkit.core;
+
+/** Shared building snapshot. Lengths are millimetres. Treat the collections as read-only. */
+class Building {
+  public final id:String;
+  public final label:String;
+  public final drainage:Null<terrainkit.Drainage>;
+  public final earthworks:Null<terrainkit.Earthworks>;
+  public final terrain:Null<terrainkit.Terrain>;
+  public final raft:Null<RaftFoundation>;
+  public final pads:Array<PadFooting>;
+  public final foundation:Null<StripFoundation>;
+  public final stairs:Array<Stair>;
+  public final roofs:Array<Roof>;
+  public final beams:Array<Beam>;
+  public final columns:Array<Column>;
+  public final storeys:Array<Storey>;
+
+  function new(id:String, label:String, storeys:Array<Storey>, columns:Array<Column>, beams:Array<Beam>, roofs:Array<Roof>, stairs:Array<Stair>, foundation:Null<StripFoundation>, pads:Array<PadFooting>, raft:Null<RaftFoundation>, terrain:Null<terrainkit.Terrain>,work:Null<terrainkit.Earthworks>,drainage:Null<terrainkit.Drainage>) {
+    this.drainage = drainage;
+    earthworks = work;
+    this.terrain = terrain;
+    this.raft = raft;
+    this.pads = pads;
+    this.foundation = foundation;
+    this.stairs = stairs;
+    this.roofs = roofs;
+    this.beams = beams;
+    this.columns = columns;
+    this.id = id;
+    this.label = label;
+    this.storeys = storeys;
+  }
+
+  public static function create(id:String, label:String, storeys:Array<Storey>, ?members:Array<Column>,
+      ?spans:Array<Beam.BeamSpec>, ?covers:Array<Roof.RoofSpec>, ?flights:Array<Stair.StairSpec>, ?strip:StripFoundation.StripSpec, ?mat:RaftFoundation.RaftSpec, ?terrain:terrainkit.Terrain,?clearance:Float,?grade:Float,?grading:terrainkit.Grading,?platforms:Array<terrainkit.Grading.Platform>,earthworkStage:String = "excavation",?drains:terrainkit.Drainage.DrainSpec):Result<Building, String> {
+    final ids = new Map<String, Bool>();
+    function register(key:String):Result<Void, String> {
+      if (key.trim() == "" || key.contains("|") || key.contains(":")) return Err('Invalid element ID "$key"');
+      if (ids.exists(key)) return Err('Duplicate element ID #$key');
+      ids.set(key, true);
+      return Ok();
+    }
+    try register(id);
+    if (terrain != null) {
+      try register(terrain.id);
+      for (p in terrain.points) try register(p.id);
+    }
+    if (storeys.length == 0) return Err('Building #$id needs at least one storey');
+    final assemblies = new Map<String, Assembly>();
+    function registerAssembly(assembly:Assembly):Result<Void,String> {
+      final known = assemblies.get(assembly.id);
+      if (known == null) {
+        try register(assembly.id);
+        var thickness = 0.0;
+        for (layer in assembly.layers) {
+          try register(layer.id);
+          if (layer.thickness <= 0) return Err('Invalid layer #${layer.id}');
+          thickness += layer.thickness;
+        }
+        if (thickness <= 0 || thickness != assembly.thickness) return Err('Invalid assembly #${assembly.id}');
+        assemblies.set(assembly.id, assembly);
+      } else if (known != assembly) return Err('Conflicting assembly #${assembly.id}');
+      return Ok();
+    }
+    for (level in storeys) {
+      try register(level.id);
+      for (polygon in level.polygons) for (part in polygon.parts) {
+        try register(part.id);
+        if (part.assembly != null) {
+          try registerAssembly(part.assembly);
+          if (!part.floor || part.height != part.assembly.thickness) return Err('Inconsistent polygon slab #${part.id}');
+        }
+        for (o in part.openings) try register(o.id);
+        try part.validate();
+      }
+      if (level.clearHeight <= 0 || level.clearHeight > level.height) return Err('Invalid clearance #${level.id}');
+      final spaces = new Map<String, Space>();
+      for (s in level.spaces) {
+        try register(s.id);
+        try s.validateFootprint();
+        for (i in 1...s.parts.length) try register(s.parts[i].id);
+        spaces.set(s.id, s);
+      }
+      for (edge in level.boundaries) {
+        if (edge.levelId != level.id || !spaces.exists(edge.owner)
+          || (edge.neighbor != null && !spaces.exists(edge.neighbor)))
+          return Err('Invalid boundary on #${level.id}');
+      }
+      for (panel in level.ceilings) try register(panel.id);
+      for (panel in level.slabs) {
+        try register(panel.id);
+        if (panel.assembly != null) {
+          try registerAssembly(panel.assembly);
+          if (panel.thickness != panel.assembly.thickness) return Err('Inconsistent slab thickness #${panel.id}');
+        }
+        final cutFrame = panel.floorProfile != "" && panel.subdivided;
+        final validPart = cutFrame ? panel.space.parts.exists(p -> p.id == panel.part.id
+          && p.x <= panel.part.x && p.y <= panel.part.y && p.east() >= panel.part.east() && p.north() >= panel.part.north())
+          && !level.slabs.exists(other -> other != panel && other.part.overlaps(panel.part))
+          && !panel.frameCuts.exists(cut -> cut.overlaps(panel.part)) : panel.space.parts.contains(panel.part);
+        if (panel.thickness <= 0 || spaces.get(panel.space.id) != panel.space || !validPart)
+          return Err('Invalid slab #${panel.id}');
+      }
+      for (wall in level.walls) {
+        try register(wall.id);
+        if (!["auto","yes","no"].contains(wall.bearing)) return Err('Invalid bearing setting on #${wall.id}');
+        final panelBreak = wall.panelBreak;
+        if (panelBreak != null) try register(panelBreak.id);
+        for (stud in wall.backingStuds) try register(stud.id);
+        for (change in wall.studOverrides) try register(change.id);
+        final machining = wall.machining;
+        if (machining != null) {
+          if (wall.assembly.wallContribution == "") return Err('Machining #${machining.id} needs a framing assembly');
+          try register(machining.id);
+          for (run in machining.studRuns) {
+            try register(run.id);
+            if (run.start < 0 || run.finish < run.start || run.finish > wall.length || run.elevation < 0
+              || run.elevation > level.clearHeight)
+              return Err('Stud service run #${run.id} lies outside wall #${wall.id}');
+          }
+          for (run in machining.trackRuns) {
+            try register(run.id);
+            if (run.along < 0 || run.along > wall.length || run.bottom < 0 || run.top < run.bottom || run.top > level.clearHeight)
+              return Err('Track service run #${run.id} lies outside wall #${wall.id}');
+          }
+          for (chamfer in machining.chamfers) {
+            try register(chamfer.id);
+            if (chamfer.member.trim() == "" || (!chamfer.start && !chamfer.end))
+              return Err('Chamfer #${chamfer.id} needs a member and an end');
+          }
+        }
+        final run = wall.cabinetRun;
+        if (run != null) try register(run.id);
+        if (!wall.independent() && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor))))
+          return Err('Unknown space on wall #${wall.id}');
+        if (wall.length <= 0 || !wall.span().isFinite() || wall.span() <= 0) return Err('Invalid wall #${wall.id}');
+        try registerAssembly(wall.assembly);
+        for (i in 0...wall.openings.length) {
+          final a = wall.openings[i];
+          try register(a.id);
+          if (a.kind != "door" && a.kind != "window") return Err('Unknown opening kind #${a.id}');
+          if ((a.hinge != "start" && a.hinge != "end") || (a.openingMode != "turn" && a.openingMode != "tilt"))
+            return Err('Invalid hinge or opening mode #${a.id}');
+          if (a.openPercent < 0 || a.openPercent > 100) return Err('Opening percentage must be 0 to 100 #${a.id}');
+          if (a.trim != null && a.trim.cased()) {
+            final overhang = a.trim.overhang(a);
+            if (a.along - overhang < wall.startTrim || a.along + a.width + overhang > wall.length - wall.endTrim
+              || a.height + overhang > level.clearHeight) return Err('Casing outside wall #${a.id}');
+          }
+          final detailError = a.detailProblem(wall.assembly.thickness);
+          if (detailError != null) return Err('$detailError #${a.id}');
+          if (!a.fits(wall, level.clearHeight)) return Err('Opening #${a.id} outside wall');
+          for (j in 0...i) {
+            final b = wall.openings[j];
+            if (a.overlaps(b)) return Err('Openings #${a.id} and #${b.id} overlap');
+          }
+        }
+      }
+    }
+    final columns = members ?? [];
+    final supports = new Map<String, Column>();
+    for (column in columns) {
+      supports.set(column.id, column);
+      try register(column.id);
+      try column.validate(storeys);
+    }
+    final beams:Array<Beam> = [];
+    final pairs = new Map<String, Bool>();
+    if (spans != null) for (s in spans) {
+      try register(s.id);
+      final beam = try Beam.resolve(s, storeys, supports);
+      final pair = s.level + ":" + (s.start < s.end ? s.start + ":" + s.end : s.end + ":" + s.start);
+      if (pairs.exists(pair)) return Err('Duplicate beam between #${s.start} and #${s.end}');
+      pairs.set(pair, true);
+      beams.push(beam);
+    }
+    final roofs:Array<Roof> = [];
+    if (covers != null) for (s in covers) {
+      try register(s.id);
+      final assembly = s.assembly;
+      if (assembly != null) {
+        try registerAssembly(assembly);
+        if (assembly.thickness != s.thickness) return Err('Roof #${s.id} thickness must match its assembly');
+      }
+      if (roofs.exists(r -> r.spec.level == s.level)) return Err('Level #${s.level} already has a roof');
+      roofs.push(try Roof.resolve(s, storeys, columns));
+    }
+    final stairs:Array<Stair> = [];
+    final levels = storeys.copy();
+    if (flights != null) for (spec in flights) {
+      try register(spec.id);
+      final stair = try Stair.resolve(spec, storeys, columns, beams, stairs);
+      stairs.push(stair);
+      for (i in 0...levels.length) if (levels[i].id == spec.top) {
+        final cut = stair.cut(levels[i]);
+        for (panel in cut.slabs) if (!levels[i].slabs.exists(p -> p.id == panel.id)) try register(panel.id);
+        levels[i] = cut;
+      }
+    }
+    for (i in 0...levels.length) {
+      final level = levels[i];
+      if (!level.walls.exists(w -> w.openings.exists(o -> (o.trim?.pocket() ?? 0.0) > 0))
+        && !level.slabs.exists(p -> p.pockets.length > 0)) continue;
+      final panels:Array<Slab> = [];
+      for (panel in level.slabs) panels.push(try panel.withThresholds(level.walls));
+      levels[i] = new Storey(level.id,level.label,level.elevation,level.height,level.clearHeight,
+        level.spaces,level.boundaries,panels,level.walls,level.polygons,level.ceilings,level.frameFixings);
+    }
+    if (mat != null && (strip != null || columns.exists(c -> c.pad != null)))
+      return Err("Turn off strip and pad footings before using a raft");
+    final raft = mat == null ? null : try RaftFoundation.resolve(levels[0],mat);
+    // Resolve against the finished grade before cutting trenches. Switching
+    // excavation display stages must not feed back into the footing depths.
+    final surface = (drains != null || (strip != null && strip.axis != "off")) && terrain != null
+      ? try terrainkit.Earthworks.create(terrain,[],grade,grading,platforms) : null;
+    final drainage = drains != null && terrain != null && surface != null
+      ? try terrainkit.Drainage.create(terrain,surface,drains) : null;
+    final foundation = strip == null ? null : try StripFoundation.resolve(levels[0],strip,surface);
+    final pads = try PadFooting.resolve(levels[0],columns,foundation);
+    var work:Null<terrainkit.Earthworks> = null;
+    if (terrain != null && (clearance != null || grade != null)) {
+      final pits:Array<terrainkit.Earthworks.Excavation> = [];
+      final solids:Array<terrainkit.Earthworks.FoundationSolid> = [];
+      function concrete(box:PadFooting.ConcreteBox):Void {
+        solids.push(new terrainkit.Earthworks.FoundationSolid(box.west,box.south,box.bottom,box.east,box.north,box.top));
+      }
+      if (clearance != null) {
+        final w:Float = clearance;
+        if (w < 0 || !w.isFinite()) return Err("Working clearance cannot be negative");
+        function pit(r:StripFoundation.StripRect,z:Float):Void {
+          pits.push(new terrainkit.Earthworks.Excavation(r.west-w,r.south-w,r.east+w,r.north+w,z));
+        }
+        if (foundation != null) for (r in foundation.boxes) {
+          pits.push(new terrainkit.Earthworks.Excavation(r.west-w,r.south-w,r.east+w,r.north+w,r.bottom));
+          concrete(r);
+        }
+        for (pad in pads) {
+          pit(pad.footprint,pad.bottom);
+          for (box in pad.parts) concrete(box);
+        }
+        if (raft != null) {
+          for (box in raft.parts) concrete(box);
+          for (r in raft.footprint) pit(r,raft.top-raft.spec.thickness);
+          for (r in raft.edges) pit(r,raft.bottom);
+        }
+      }
+      if (grade != null || pits.length > 0) work = try terrainkit.Earthworks.staged(terrain,pits,grade,grading,platforms,solids,earthworkStage);
+    }
+    return Ok(new Building(id, label, levels, columns, beams, roofs, stairs, foundation,pads,raft,terrain,work,drainage));
+  }
+
+  public function areaM2():Float {
+    var area = 0.0;
+    for (level in storeys) area += level.areaM2();
+    return area;
+  }
+}

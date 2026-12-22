@@ -1,0 +1,9 @@
+version = 1
+entry = "Main"
+
+[package]
+name = "framingkit-example"
+
+[dependencies]
+"archkit" = { path = "../../archkit" }
+"framingkit" = { path = ".." }

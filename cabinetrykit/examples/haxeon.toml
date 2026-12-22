@@ -1,0 +1,9 @@
+version = 1
+entry = "Main"
+
+[package]
+name = "cabinetrykit-examples"
+
+[dependencies]
+"archkit" = { path = "../../archkit" }
+"cabinetrykit" = { path = ".." }

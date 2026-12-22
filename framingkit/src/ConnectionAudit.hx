@@ -1,0 +1,507 @@
+package framingkit;
+
+import framingkit.FramingMachining.MemberSchedule;
+import framingkit.FramingMachining.MachiningOperation;
+import bimkit.core.RoofSurface.RoofVertex;
+
+struct AuditFinding {
+  public final severity:String;
+  public final code:String;
+  public final host:String;
+  public final member:String;
+  public final connection:String;
+  public final detail:String;
+}
+
+private typedef Link = {to:String, via:String, inferred:Bool}
+private typedef Drill = {node:AuditNode, op:MachiningOperation, point:RoofVertex, axis:RoofVertex}
+
+private class AuditNode {
+  public final host:String;
+  public final id:String;
+  public final key:String;
+  public final entry:MemberSchedule;
+  public final links:Array<Link> = [];
+  public var attached = false;
+  public var anchor = "";
+  public var root:String = "";
+
+  public function new(host:String,entry:MemberSchedule) {
+    this.host = host;
+    this.entry = entry;
+    id = entry.member.component.id;
+    key = host+"/"+id;
+  }
+}
+
+/** Snapshot connectivity, independent of capacity and of the native solid checks.
+    Follow support downwards at interfaces. Within a panel links work both ways. */
+class ConnectionAudit {
+  public final findings:Array<AuditFinding> = [];
+  public var errors(default,null):Int = 0;
+  public var reviews(default,null):Int = 0;
+  public var verifiedPins(default,null):Int = 0;
+  final nodes:Map<String,AuditNode> = [];
+  final order:Array<AuditNode> = [];
+  final cuts:Map<String,Array<Drill>> = [];
+  final seen:Map<String,Int> = [];
+  final routes:Map<String,Link> = [];
+
+  public function new(frame:ResolvedFraming) {
+    for (run in frame.walls) {
+      final w = run.wall;
+      index(w.id,run.schedule,(x,y,z) -> ({
+        x:w.vertical ? w.x-y : w.left()+x, y:w.vertical ? w.bottom()+x : w.y+y,
+        z:run.storey.elevation+z
+      }));
+    }
+    for (floor in frame.floors) {
+      final p = floor.panel;
+      index(p.id,floor.schedule,(x,y,z) -> ({
+        x:p.part.x+p.planX(x,y),y:p.part.y+p.planY(x,y),z:p.base(floor.storey.elevation)+z
+      }));
+      for (a in floor.foundations) count(a.id);
+    }
+    for (unit in frame.cassettes) {
+      index(unit.id,unit.schedule,(x,y,z) -> unit.point(x,y,z-unit.roof.spec.thickness));
+      if (unit.schedule.filter(e -> e.member.role == "transverse-strap").length < 2)
+        issue("review","STRAP_COVERAGE",unit.id,"","","No clear position for both transverse straps.");
+      if (unit.bearings.length == 0)
+        issue("review","NO_BEARING",unit.id,"","","No matching LGS wall at this eave.");
+      for (seat in unit.bearings) if (seat.tieStations.length < seat.stations.length)
+        issue("review","TIE_COVERAGE",unit.id,"",seat.wall.id,
+          seat.tieStations.length+" uplift ties for "+seat.stations.length+" seats. Review skipped bays.");
+    }
+    for (run in frame.walls) for (pin in run.rivets) count(pin.id);
+    for (floor in frame.floors) for (pin in floor.rivets) count(pin.id);
+    for (a in frame.anchors) count(a.id);
+    for (u in frame.cassettes) for (r in u.rivets) count(r.id);
+    final joints:Map<String,ConnectionPattern.Rivet> = [];
+    WallConnections.visit(frame.walls,(branch,host,prefix,layout) -> {
+      if (layout.length == 0)
+        issue("review","WALL_JOINT",branch.wall.id,"",host.wall.id,"No clear fixing row between the wall studs.");
+      for (expected in layout) {
+        joints.set(expected.id,expected);
+        if (!seen.exists(expected.id) && !cuts.exists(expected.id))
+          issue("error","MISSING_FASTENER",branch.wall.id,"",expected.id,"Wall fixing and holes are absent.");
+      }
+    });
+    for (run in frame.walls) {
+      for (expected in OpeningReinforcement.plan(run)) {
+        joints.set(expected.id,expected);
+        if (!seen.exists(expected.id) && !cuts.exists(expected.id))
+          issue("error","MISSING_FASTENER",run.wall.id,expected.first,expected.id,"Opening fixing and holes are absent.");
+      }
+      final seam = run.wall.panelBreak;
+      if (seam == null) continue;
+      final layout = PanelConnections.plan(run);
+      if (layout.length == 0)
+        issue("review","PANEL_JOINT",run.wall.id,"",seam.id,"No clear fixing row between the two panel end webs.");
+      for (expected in layout) {
+        joints.set(expected.id,expected);
+        if (!seen.exists(expected.id) && !cuts.exists(expected.id))
+          issue("error","MISSING_FASTENER",run.wall.id,"",expected.id,"Panel fixing and holes are absent.");
+      }
+    }
+    final blocks:Map<String,WallBlocking.BlockFixing> = [];
+    for (run in frame.walls) for (fix in run.blockFixings) {
+      blocks.set(fix.pin.id,fix);
+      if (!seen.exists(fix.pin.id) && !cuts.exists(fix.pin.id))
+        issue("error","BLOCK_FIXING",run.wall.id,fix.pin.first,fix.pin.id,"Missing blocking connection and both bores.");
+    }
+    for (run in frame.walls) for (pin in run.rivets) {
+      final w = run.wall;
+      final block = blocks.get(pin.id);
+      final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
+      if (pin.code != rule.rivet || (pin.spacer > 0 && pin.dy != (rule.flangeSide == "positive" ? 1 : -1))) {
+        issue("error","HOLE_MISMATCH",w.id,"",pin.id,"Check rivet type and installation side.");
+        continue;
+      }
+      if (block != null) {
+        final expected = block.pin;
+        if (pin.first != expected.first || pin.second != expected.second || pin.dx != expected.dx ||
+            pin.dy != expected.dy || pin.dz != expected.dz || pin.front != expected.front || pin.back != expected.back ||
+            pin.x != expected.x || pin.y != expected.y || pin.z != expected.z) {
+          issue("error","BLOCK_MISMATCH",w.id,pin.first,pin.id,"Check blocking clip placement, grip and axis.");
+          continue;
+        }
+      } else if (pin.dx != 0 || pin.secondHost != "" || joints.exists(pin.id) || pin.id.contains("/fastener/panel/")) {
+        final joint = joints.get(pin.id);
+        if (joint == null || pin.first != joint.first || pin.second != joint.second || pin.dx != joint.dx
+            || pin.secondHost != joint.secondHost
+            || pin.dy != 0 || pin.dz != joint.dz || pin.front != joint.front || pin.back != joint.back
+            || Math.abs(pin.x-joint.x)+Math.abs(pin.y-joint.y)+Math.abs(pin.z-joint.z)>0.001) {
+          issue("error",pin.id.contains("/fastener/opening/") ? "OPENING_MISMATCH" : pin.secondHost == "" ? "PANEL_MISMATCH" : "WALL_MISMATCH",w.id,"",pin.id,"Check end studs, web contact, fixing position and axis.");
+          continue;
+        }
+      }
+      check(w.id,pin.id,block != null ? [for (id in block.targets) w.id+"/"+id] : [w.id+"/"+pin.first,(pin.secondHost == "" ? w.id : pin.secondHost)+"/"+pin.second],
+        {x:w.vertical ? w.x-pin.y : w.left()+pin.x,y:w.vertical ? w.bottom()+pin.x : w.y+pin.y,
+          z:run.storey.elevation+pin.z},
+        {x:w.vertical ? -pin.dy : pin.dx,y:w.vertical ? pin.dx : pin.dy,z:pin.dz},pin.spec().hole,pin.grip(),"",pin,rule.edgeDistance);
+    }
+    for (floor in frame.floors) for (pin in floor.rivets) {
+      final p = floor.panel;
+      check(p.id,pin.id,[p.id+"/"+pin.first,(pin.secondHost == "" ? p.id : pin.secondHost)+"/"+pin.second],
+        {x:p.part.x+p.planX(pin.x,pin.y),y:p.part.y+p.planY(pin.x,pin.y),z:p.base(floor.storey.elevation)+pin.z},
+        {x:p.turned ? pin.dy : pin.dx,y:p.turned ? -pin.dx : pin.dy,z:pin.dz},ConnectionPattern.hole,pin.grip(),"",pin);
+    }
+    for (a in frame.anchors) {
+      final host = a.run.wall.id;
+      final targets = [host+"/"+a.track];
+      if (!a.concrete()) targets.push(a.panel.id+"/"+a.target);
+      check(host,a.id,targets,{x:a.x,y:a.y,z:a.run.storey.elevation},{x:0.0,y:0.0,z:1.0},
+        a.concrete() ? BaseAnchor.bit : ConnectionPattern.hole,a.concrete() ? a.upper : a.grip(),
+        a.concrete() ? a.panel.id : "");
+    }
+    for (u in frame.cassettes) for (r in u.rivets) {
+      final origin = u.point(r.x,r.y,r.z-u.roof.spec.thickness);
+      final axis = {x:u.y.x*r.dy+u.normal.x*r.dz,y:u.y.y*r.dy+u.normal.y*r.dz,z:u.y.z*r.dy+u.normal.z*r.dz};
+      final targets:Array<String> = [];
+      final local = r.id.substr(u.id.length+10);
+      if (r.first != "") {
+        targets.push(u.id+"/"+r.first);
+        targets.push(u.id+"/"+r.second);
+      } else if (local.startsWith("seam/")) {
+        for (face in frame.cassettes) if (face.roof.spec.id == u.roof.spec.id)
+          for (role in ["ridge-track","ridge-closure"]) targets.push(face.id+"/"+role);
+      } else if (local.startsWith("return/")) {
+        targets.push(u.id+"/ridge-track");
+        targets.push(u.id+"/lattice/end/top-track");
+      } else {
+        final part = local.substr(0,local.lastIndexOf("/"));
+        targets.push(u.id+"/"+part);
+        if (local.endsWith("/upper")) targets.push(u.id+"/lattice/start/bottom-track");
+        else {
+          final clip = nodes.get(targets[0]);
+          final wall = clip == null ? "" : clip.entry.member.bayEnd;
+          final holes = cuts.get(r.id) ?? [];
+          final mate = holes.find(h -> h.node.host == wall && h.node.entry.member.role == "top-track");
+          targets.push(mate == null ? wall+"/top-track" : mate.node.key);
+        }
+      }
+      check(u.id,r.id,targets,origin,axis,ConnectionPattern.hole,r.grip(),"",r);
+    }
+    for (a in frame.bearings) count(a.id);
+    final supported = checkConcrete(frame);
+    final seated:Map<String,Bool> = [];
+    for (level in frame.building.storeys) for (spec in level.frameFixings) {
+      final run = frame.floors.find(f -> f.panel.id == spec.frame);
+      if (run == null) continue;
+      final edge = "rim/"+spec.rim;
+      final count = FrameBearing.stations(run.panel.across());
+      final before = errors;
+      for (i in 0...count) {
+        final id = FrameBearing.fixingId(spec,i);
+        final a = frame.bearings.find(b -> b.id == id);
+        if (a == null) {
+          issue("error","MISSING_BEARING",spec.frame,edge,id,"Required rim fixing is absent.");
+          continue;
+        }
+        final targets = [spec.frame+"/"+edge];
+        if (!a.beam()) targets.push(spec.target+"/"+a.member);
+        check(spec.frame,id,targets,{x:a.x,y:a.y,z:a.z},{x:0.0,y:0.0,z:1.0},a.bit(),
+          a.beam() ? a.gauge : a.grip(),"",bearing:a);
+      }
+      if (errors == before) {
+        seated.set(spec.frame+"/"+edge,true);
+        if (spec.mode == "dowelledBeam" && supported.contains(spec.target)) {
+          final rim = nodes.get(spec.frame+"/"+edge) ?? throw new Exception("Missing concrete bearing rim");
+          rim.root = spec.target;
+          rim.anchor = FrameBearing.fixingId(spec,0);
+        } else if (spec.mode == "concreteBeam" || spec.mode == "dowelledBeam") issue("review","BEAM_SUPPORT",spec.frame,edge,spec.id,
+          "Check concrete beam #"+spec.target+" and its connections to columns and foundations.");
+      }
+    }
+    for (floor in frame.floors) {
+      final p = floor.panel;
+      for (a in floor.foundations) {
+        check(p.id,a.id,[p.id+"/"+a.member],
+          {x:p.part.x+a.x,y:p.part.y+a.y,z:p.base(floor.storey.elevation)},
+          {x:0.0,y:0.0,z:1.0},BaseAnchor.bit,a.gauge,p.id+"/concrete");
+      }
+      if (!(seated.exists(p.id+"/rim/start") && seated.exists(p.id+"/rim/end"))
+          && !floor.schedule.exists(e -> nodes.get(p.id+"/"+e.member.component.id)?.root == p.id+"/concrete"))
+        if (p.ceiling != null) issue("review","CEILING_SUPPORT",p.id,"","","Verify bearing or suspension of both ceiling rims.");
+        else issue("review","FLOOR_SUPPORT",p.id,"","","Verify bearing connections at both floor rims.");
+    }
+    final orphan = [for (id in cuts.keys()) if (!seen.exists(id)) id];
+    orphan.sort((a,b) -> std.Comparison.compare(a,b));
+    for (id in orphan) {
+      final first = cuts.get(id)[0].node;
+      issue("error","MISSING_FASTENER",first.host,first.id,id,"Hole pattern has no installed fastener.");
+    }
+    for (node in order) {
+      final m = node.entry.member;
+      if (m.role == "bottom-track" && !m.lattice && !node.links.exists(l -> !l.inferred) && node.root == "")
+        issue("review","UNANCHORED_TRACK",node.host,node.id,"","No valid anchor to a steel floor or foundation slab.");
+      final line = m.strap;
+      if (line != null) for (stud in line.targets) {
+        final id = node.host+"/fastener/"+node.id+"/"+stud;
+        if (!seen.exists(id) && !cuts.exists(id))
+          issue("error","STRAP_CONNECTION",node.host,node.id,id,"Strap fixing and both bores are absent.");
+      }
+      if (m.braceRise != 0) for (end in ["start","end"]) {
+        final id = node.host+"/fastener/"+node.id+"/"+end;
+        if (!seen.exists(id) && !cuts.exists(id))
+          issue("review","BRACE_END",node.host,node.id,id,"No recorded flange fixing at this brace end.");
+      }
+      if (m.role == "uplift-tie" || m.role == "eave-seat") {
+        for (end in ["upper",m.role == "uplift-tie" ? "wall" : "foot"]) {
+          final id = node.host+"/fastener/"+node.id+"/"+end;
+          if (!seen.exists(id) && !cuts.exists(id))
+            issue("error","MISSING_FASTENER",node.host,node.id,id,"Attachment and holes are absent.");
+        }
+      }
+    }
+    reportGroups();
+    trace(false);
+    trace(true);
+    for (node in order) {
+      final path = routes.get(node.key);
+      if (path == null) {
+        final isolated = !node.attached && node.links.length == 0;
+        issue("review",isolated ? "ISOLATED_MEMBER" : "NO_FOUNDATION_PATH",node.host,node.id,"",
+          isolated ? "No scheduled attachment. Check bearing or unmodeled fixings." : "No recorded route to a foundation anchor.");
+      } else if (path.inferred) {
+        issue("review","INFERRED_PATH",node.host,node.id,path.via,"Route depends on paired dimples without modeled hardware. Next member is "+path.to);
+      } else {
+        issue("info","ANCHORED_PATH",node.host,node.id,path.via,"Hardware route to foundation via "+(frame.bearings.length == 0 ? path.to : route(node.key).join(" -> ")));
+      }
+    }
+  }
+
+  // A beam needs both complete ends. Keep both branches in the report and one
+  // deterministic next hop in the route map used by the steel graph.
+  function checkConcrete(frame:ResolvedFraming):Array<String> {
+    final expected = ConcreteJoint.layout(frame.building);
+    final invalid:Array<String> = [];
+    for (p in frame.dowels) if (!expected.exists(e -> e.id == p.id)) {
+      issue("error","UNEXPECTED_DOWEL",p.host,p.target,p.id,"Dowel has no scheduled concrete interface.");
+      invalid.push(p.host);
+    }
+    for (e in expected) {
+      final installed = frame.dowels.filter(p -> p.id == e.id);
+      if (installed.length != 1 || !installed[0].matches(e)) {
+        issue("error","DOWEL_PATTERN",e.host,e.target,e.id,"Missing, duplicate or displaced concrete dowel.");
+        invalid.push(e.host);
+      } else verifiedPins++;
+    }
+    final result:Array<String> = [];
+    for (p in expected) if (p.axis == "z" && !invalid.contains(p.host) && !routes.exists(p.host)) {
+      routes.set(p.host,{to:p.target,via:p.id,inferred:false});
+      issue("info","PAD_ANCHORAGE",p.host,p.target,p.id,"Verified column dowels to "+p.target);
+    }
+    for (b in frame.building.beams) {
+      final id = b.spec.id;
+      if (invalid.contains(id) || !routes.exists(b.spec.start) || !routes.exists(b.spec.end)) continue;
+      final ends = expected.filter(p -> p.host == id);
+      if (ends.length == 0) continue;
+      for (key in [b.spec.start,b.spec.end]) {
+        final pin = ends.find(p -> p.target == key) ?? throw new Exception("Missing beam end");
+        issue("info","BEAM_END",id,key,pin.id,"Verified beam end via "+key+" -> "+route(key).join(" -> "));
+      }
+      routes.set(id,{to:ends[0].target,via:ends[0].id,inferred:false});
+      result.push(id);
+    }
+    return result;
+  }
+
+  /** Follow the verified links from the supplied member, including the terminal foundation. */
+  public function route(key:String):Array<String> {
+    final path:Array<String> = [];
+    var step = routes.get(key);
+    while (step != null) {
+      if (step.inferred) return [];
+      path.push(step.to);
+      step = routes.get(step.to);
+    }
+    return path;
+  }
+
+  function count(id:String):Void seen.set(id,(seen.get(id) ?? 0)+1);
+
+  function issue(level:String,code:String,host:String,part:String,id:String,text:String):Void {
+    if (level == "error") errors++;
+    if (level == "review") reviews++;
+    findings.push(new AuditFinding(level,code,host,part,id,text));
+  }
+
+  function index(host:String,schedule:Array<MemberSchedule>,world:(Float,Float,Float)->RoofVertex):Void {
+    for (entry in schedule) {
+      final node = new AuditNode(host,entry);
+      nodes.set(node.key,node);
+      order.push(node);
+    }
+    for (entry in schedule) {
+      final m = entry.member, item = m.component;
+      final node = nodes.get(host+"/"+item.id) ?? throw new Exception("Missing audit node");
+      for (op in entry.operations) {
+        if (op.kind == FlangeDimple && op.mate != "") {
+          final other = nodes.get(host+"/"+op.mate);
+          if (other == null || !other.entry.operations.exists(o -> o.kind == FlangeDimple && o.mate == item.id)) {
+            issue("error","UNPAIRED_DIMPLE",host,item.id,op.mate,"Matching dimple is absent.");
+          } else if (op.bore == null && other.entry.operations.exists(o -> o.kind == FlangeDimple && o.mate == item.id && o.bore == null)) {
+            node.links.push({to:other.key,via:"paired dimples",inferred:true});
+            if (m.role == "stud" || m.role == "joist")
+              issue("review","UNRESOLVED_FLANGE",host,item.id,op.mate,"No verified fixing at this pair of dimples.");
+          }
+        }
+        if (op.kind != ConnectionHole && !(op.kind == FlangeDimple && op.bore != null)) continue;
+        final b = op.bore;
+        if (b == null) {
+          issue("error","UNIDENTIFIED_HOLE",host,item.id,"","Connection hole has no fastener ID.");
+          continue;
+        }
+        final joist = m.role == "joist", floor = joist || m.role == "rim-track";
+        final h = item.width/2+b.z;
+        final x = m.braceRise != 0 ? item.along+(m.braceRun()*op.station+m.braceRise*h)/m.length : joist ? m.centerX()+b.y : item.along+op.station;
+        final y = m.role == "block-clip" ? op.station-m.length/2 : joist ? item.base+op.station : (floor ? m.centerZ() : item.offset)+b.y;
+        final z = m.braceRise != 0 ? item.base+(m.braceRise*op.station-m.braceRun()*h)/m.length : (floor ? item.depth/2 : m.centerZ())+b.z;
+        final stud = m.role == "stud";
+        final rake = m.trackSlope != 0 && op.kind == FlangeDimple;
+        final line = m.strap;
+        final px = line != null ? line.along(op.station) : stud || m.role == "block-clip" ? m.centerX()+b.x : rake ? m.flangeX(op.station) : x;
+        final pz = line != null ? line.height(op.station) : stud ? item.base+op.station : rake ? m.flangeZ(op.station) : z;
+        final point = world(px,y,pz), tip = world(px+b.dx,y+b.dy,pz+b.dz);
+        final axis = {x:tip.x-point.x,y:tip.y-point.y,z:tip.z-point.z};
+        final group = cuts.get(b.id) ?? [];
+        group.push({node:node,op:op,point:point,axis:axis});
+        cuts.set(b.id,group);
+      }
+    }
+  }
+
+  function check(host:String,id:String,targets:Array<String>,p:RoofVertex,d:RoofVertex,diameter:Float,
+      grip:Float,root:String,rivet:Null<ConnectionPattern.Rivet> = null,edge:Int = 8,?bearing:FrameBearing):Void {
+    final holes = cuts.get(id) ?? [];
+    if (seen.get(id) != 1) {
+      issue("error","DUPLICATE_FASTENER",host,"",id,"Fastener ID is repeated.");
+      return;
+    }
+    if (holes.length != targets.length || targets.exists(key -> !holes.exists(h -> h.node.key == key))) {
+      issue("error","HOLE_PATTERN",host,"",id,"Expected holes on "+targets.join(", ")+". Found "+holes.length+".");
+      return;
+    }
+    var thickness = bearing?.drop ?? 0.0;
+    final spacer = rivet?.spacer ?? 0;
+    final flange = holes.exists(h -> h.op.kind == FlangeDimple);
+    if (flange || spacer != 0) {
+      final rail = holes.find(h -> h.node.entry.member.component.section?.lip == 0);
+      final nestedDepth = rail == null ? 0 : rail.node.entry.member.component.depth;
+      for (h in holes) {
+        final m = h.node.entry.member, b = h.op.bore;
+        final gauge = m.component.section?.thickness ?? 0;
+        final inner = m.role == "stud" || m.role == "joist";
+        final floor = m.role == "joist" || m.role == "rim-track";
+        final side = floor ? (rivet?.dz ?? 0) : (rivet?.dy ?? 0);
+        final depth = nestedDepth > 0 ? nestedDepth : m.component.depth;
+        final gap = nestedDepth > 0 ? (nestedDepth-m.component.depth)/2-gauge
+          : FlangeConnections.spacer(h.node.entry,h.op.station,gauge,edge);
+        final recess = inner ? 0.0 : (floor == m.flipped ? -side : side)*gauge/2;
+        if (rivet == null || spacer <= 0 || Math.abs(rivet.front-gauge)>0.001
+            || b == null || h.op.kind != FlangeDimple || h.op.mate == "" || !targets.contains(host+"/"+h.op.mate)
+            || (!inner && b.seatRadius != rivet.spec().headRadius)
+            || h.op.station < edge || h.op.station > m.length-edge
+            || b.seat != recess || Math.abs((floor ? b.z : b.y)-side*(depth/2-gauge))>0.001
+            || (inner && Math.abs(gap-spacer)>0.001)) {
+          issue("error","FLANGE_MISMATCH",host,h.node.id,id,"Check flange seat, mating member and spacer.");
+          return;
+        }
+      }
+      thickness += spacer;
+    }
+    for (h in holes) {
+      final m = h.node.entry.member;
+      thickness += m.component.section?.thickness ?? 0;
+      final dx = h.point.x-p.x, dy = h.point.y-p.y, dz = h.point.z-p.z;
+      final along = dx*d.x+dy*d.y+dz*d.z;
+      final dot = h.axis.x*d.x+h.axis.y*d.y+h.axis.z*d.z;
+      final error = dx*dx+dy*dy+dz*dz-along*along;
+      final blockPost = id.contains("/fastener/block/") && m.role == "stud";
+      if ((bearing != null && Math.abs(along-(h.node.host == host ? 0 : bearing.drop))>0.001) || blockPost && (dot < 0 || Math.abs(h.point.z-p.z)>0.001 ||
+          Math.abs(Math.abs(h.op.bore?.x ?? 0)-(m.component.width-(m.component.section?.thickness ?? 0))/2)>0.001) ||
+          !Math.isFinite(error+dot) || error > 0.000001 || Math.abs(along)>grip ||
+          (!blockPost && (flange || id.contains("/fastener/opening/") || id.contains("/fastener/block/") || id.contains("/fastener/wall-strap/") || (rivet?.dx ?? 0) != 0) && (Math.abs(along)>0.001 || dot<0)) ||
+          Math.abs(Math.abs(dot)-1)>0.000001 || h.op.station<0 || h.op.station>m.length ||
+          Math.abs((h.op.diameter ?? 0)-diameter)>0.000001) {
+        issue("error","HOLE_MISMATCH",h.node.host,h.node.id,id,"Check bore location, axis, station and diameter.");
+        return;
+      }
+    }
+    if (Math.abs(thickness-grip)>0.001) {
+      issue("error","GRIP_MISMATCH",host,"",id,"Grip differs from the connected steel thickness.");
+      return;
+    }
+    verifiedPins++;
+    final first = holes[0].node;
+    for (hole in holes) hole.node.attached = true;
+    if (root != "" && first.root == "") {
+      first.root = root;
+      first.anchor = id;
+    }
+    for (a in holes) for (b in holes) if (a.node != b.node && (a.node.host == b.node.host ||
+        a.node.host == host || targets.length == 4 || (rivet?.secondHost ?? "") != ""))
+      a.node.links.push({to:b.node.key,via:id,inferred:false});
+  }
+
+  // Detect separate assemblies within a host even when each has a support.
+  // Local links are bidirectional. A shared floor does not join two wall panels.
+  function reportGroups():Void {
+    final visited:Map<String,Bool> = [];
+    final groups:Map<String,String> = [];
+    for (start in order) {
+      if (visited.exists(start.key) || !start.links.exists(link -> nodes.get(link.to)?.host == start.host)) continue;
+      final queue = [start];
+      visited.set(start.key,true);
+      var i = 0;
+      while (i < queue.length) {
+        final node = queue[i++];
+        for (link in node.links) {
+          final next = nodes.get(link.to);
+          if (next == null || next.host != start.host || visited.exists(next.key)) continue;
+          visited.set(next.key,true);
+          queue.push(next);
+        }
+      }
+      final first = groups.get(start.host);
+      if (first == null) groups.set(start.host,start.id);
+      else issue("review","DISCONNECTED_GROUP",start.host,start.id,"",
+        queue.length+" members have no internal connection to the group containing "+first+".");
+    }
+  }
+
+  // Reverse reachability preserves the next connection and terminates on cycles.
+  function trace(infer:Bool):Void {
+    final reverse:Map<String,Array<Link>> = [];
+    final queue:Array<String> = [];
+    for (node in order) {
+      if (node.root != "") routes.set(node.key,{to:node.root,via:node.anchor,inferred:false});
+      if (routes.exists(node.key)) queue.push(node.key);
+      for (link in node.links) if (infer || !link.inferred) {
+        final list = reverse.get(link.to) ?? [];
+        list.push({to:node.key,via:link.via,inferred:link.inferred});
+        reverse.set(link.to,list);
+      }
+    }
+    var i = 0;
+    while (i < queue.length) {
+      final key = queue[i++];
+      for (edge in reverse.get(key) ?? []) if (!routes.exists(edge.to)) {
+        routes.set(edge.to,{to:key,via:edge.via,inferred:infer});
+        queue.push(edge.to);
+      }
+    }
+  }
+
+  public function summary():String
+    return order.length+" members, "+verifiedPins+" matched fasteners, "+errors+" errors, "+reviews+" checks for review";
+
+  public function csv():String {
+    final out = new StringBuf();
+    out.add("severity,code,host,member,connection,detail\n");
+    for (row in findings) out.add([for (v in [row.severity,row.code,row.host,row.member,row.connection,row.detail])
+      SteelFraming.quote(v)].join(",")+"\n");
+    return out.toString();
+  }
+}

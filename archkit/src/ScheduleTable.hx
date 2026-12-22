@@ -1,0 +1,49 @@
+package archkit;
+
+import archkit.BuildingInput.ScheduleInput;
+import bimkit.core.QuantitySchedule.QuantityRow;
+import bimkit.core.QuantitySchedule.QuantitySummary;
+import drawingkit.Sheet.PaperContent;
+import drawingkit.Table;
+
+/** Convert a resolved schedule to paper content without crossing into editor state. */
+class ScheduleTable {
+  static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
+
+  public static function layout(def:ScheduleInput, result:QuantitySummary):Result<PaperContent,String> {
+    final columns = Schedules.columns(def);
+    final headings = [for (column in columns) switch column {
+      case "name": "Material";
+      case "elements": "Elements";
+      case "area": "Net (m²)";
+      case "projected": "Roof plan (m²)";
+      case "surface": "Roof face (m²)";
+      case "volume": "Volume (m³)";
+      case "mass": "Mass (kg)";
+      default: return Err('Unknown table column "$column"');
+    }];
+    function cells(row:QuantityRow, name:String, total:Bool):Array<String> {
+      final values:Array<String> = [];
+      for (column in columns) values.push(switch column {
+        case "name": name;
+        case "elements": '${row.elements.length}';
+        case "area": number(row.netLayerM2);
+        case "projected": number(row.roofProjectedM2);
+        case "surface": number(row.roofSurfaceM2);
+        case "volume": number(row.volumeM3);
+        case "mass": row.complete ? number(row.knownKg) : total ? number(row.knownKg) + " known" : "Unknown";
+        default: "";
+      });
+      return values;
+    }
+    final rows:Array<Array<String>> = [];
+    for (row in result.rows) {
+      final label = row.material == "" ? row.name + " (unlinked)" : row.name;
+      rows.push(cells(row,label,false));
+    }
+    final total = result.total;
+    final caption = rows.length == 0 ? "No matches" : total.complete ? "Total" : "Partial mass";
+    final pages = try Table.layout(def.header.labels[0],headings,rows,cells(total,caption,true));
+    return Ok(pages[0]);
+  }
+}

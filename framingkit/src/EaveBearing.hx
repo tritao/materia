@@ -1,0 +1,94 @@
+package framingkit;
+
+import bimkit.core.Wall;
+import bimkit.core.WallContribution.WallComponent;
+import bimkit.core.WallContribution.WallSection;
+import framingkit.SteelFraming.CutMember;
+import framingkit.FramingMachining.MemberSchedule;
+
+/** Section in horizontal uphill distance and height above the wall top track. */
+class EaveBearing {
+  public final wall:Wall;
+  public final start:Float;
+  public final end:Float;
+  public final center:Float;
+  public final row:Float;
+  public final section:SheetPiece;
+  public final tie:SheetPiece;
+  public final tieStations:Array<Float> = [];
+  public static inline final tieWidth = 30.0;
+  public static inline final drop = 36.0;
+  public final stations:Array<Float> = [];
+  public final bays:Array<{index:Int,lo:Float,hi:Float,slot:Int}> = [];
+  public static inline final clipLength = 40.0;
+  public static inline final clearance = 25.0;
+
+  public function new(unit:RoofCassette, wall:Wall, center:Float) {
+    this.wall = wall;
+    this.center = center;
+    final a = (wall.left()-unit.origin.x)*unit.x.x + (wall.bottom()-unit.origin.y)*unit.x.y;
+    final b = (wall.right()-unit.origin.x)*unit.x.x + (wall.top()-unit.origin.y)*unit.x.y;
+    start = Math.max(0, Math.min(a,b));
+    end = Math.min(unit.length, Math.max(a,b));
+    final spec = unit.roof.spec;
+    final c = unit.normal.z, s = unit.y.z, d = spec.thickness;
+    final t = unit.joint.gauge;
+    row = Math.max(0,(center-d*s)/c - SteelPreset.DEFAULT.web/2);
+    // Folded channel with a horizontal foot and a parallel-to-roof upper leg.
+    final foot = center - 20;
+    final h = clearance/c + (foot-spec.overhang)*s/c;
+    final run = Math.max(40, row*c+d*s+30-foot);
+    if (run > 130 || h <= t + t/c) throw new Exception('Increase roof overhang for bearing on #${wall.id}');
+    final top = h + run*s/c;
+    final points = [
+      {y:foot,z:0.0},{y:foot+40,z:0.0},{y:foot+40,z:t},{y:foot+t,z:t},
+      {y:foot+t,z:h+t*s/c-t/c},{y:foot+run+t*s,z:top-t*c},
+      {y:foot+run,z:top},{y:foot,z:h}
+    ];
+    // Inverse rotation into cassette coordinates relative to the underside datum.
+    final z0 = (clearance - spec.overhang*s)/c;
+    function local(v:SheetPiece.SectionPoint):SheetPiece.SectionPoint {
+      final dx = v.y-d*s, dz = v.z-z0-d*s*s/c;
+      return {y:c*dx+s*dz,z:c*dz-s*dx};
+    }
+    section = new SheetPiece(points.map(local),0,40+h+run/c-t-t*(1-s)/c);
+    // The vertical leg wraps the exterior flange of the wall top track.
+    final out = center-SteelFraming.preset(wall).web/2;
+    final tip = (row+40)*c+d*s;
+    function rise(y:Float):Float return (clearance+(y-spec.overhang)*s)/c;
+    tie = new SheetPiece([
+      local({y:out-t,z:-drop}),local({y:out,z:-drop}),
+      local({y:out,z:rise(out)-t/c}),local({y:tip+t*s,z:rise(tip)-t*c}),
+      local({y:tip,z:rise(tip)}),local({y:out-t,z:rise(out-t)})
+    ],0,0,90+unit.joint.angle,t);
+  }
+
+  public function addTie(id:String,x:Float,gauge:Float):MemberSchedule {
+    final base = tie.centerZ-tie.height/2;
+    tieStations.push(x-tieWidth/2);
+    final item = new WallComponent(id,"Folded uplift tie",x-tieWidth/2,base,tieWidth,
+      tie.height,tie.width,new WallSection(gauge,0,true,false),tie.centerY);
+    return new MemberSchedule(new CutMember(item,"Uplift tie",tieWidth,"uplift-tie",base,false,
+      "eave",wall.id,lattice:true,sheetPiece:tie),[]);
+  }
+
+  public function append(schedule:Array<MemberSchedule>, gauge:Float):Void {
+    final posts = [for (e in schedule) if (e.member.panel == "lattice/start" && e.member.role == "stud")
+      e.member.component.along];
+    posts.sort((a,b) -> a < b ? -1 : a > b ? 1 : 0);
+    for (i in 1...posts.length) {
+      final lo = Math.max(start,posts[i-1]+SteelPreset.DEFAULT.flange+40);
+      final hi = Math.min(end,posts[i]-40);
+      if (hi-lo < clipLength) continue;
+      final x = (lo+hi-clipLength)/2;
+      bays.push({index:i,lo:lo,hi:hi,slot:schedule.length});
+      stations.push(x);
+      final base = section.centerZ-section.height/2;
+      final item = new WallComponent("eave-seat/"+wall.id+"/"+i,"Folded eave seat",x,base,
+        clipLength,section.height,section.width,new WallSection(gauge,0,true,false),section.centerY);
+      schedule.push(new MemberSchedule(new CutMember(item,"Eave seat",clipLength,"eave-seat",base,false,
+        "eave",wall.id,lattice:true,sheetPiece:section),[]));
+    }
+    if (stations.length == 0) throw new Exception('No clear seat location on wall #${wall.id}');
+  }
+}

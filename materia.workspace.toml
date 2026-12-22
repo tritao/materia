@@ -8,13 +8,13 @@ lineWidth = 120
 
 [layering]
 layers = [
-  ["spatialkit", "sensorkit-laser"],
-  ["projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
-  ["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit", "sensorkit", "sensorkit-render"],
-  ["collisionkit-native", "cadkit", "robotkit-core", "humankit"],
-  ["bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
-  ["robotkit-recording", "robotkit-autonomy", "machinekit"],
-  ["robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native"],
+  ["materialkit", "drawingkit", "geokit", "componentkit", "steelkit", "spatialkit", "sensorkit-laser"],
+  ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
+  ["bimkit.core", "collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit", "sensorkit", "sensorkit-render"],
+  ["framingkit", "cabinetrykit", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
+  ["archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
+  ["bimkit.geometry", "robotkit-recording", "robotkit-autonomy", "machinekit"],
+  ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion"],
@@ -26,6 +26,49 @@ applicationOnly = ["robotkit"]
 forbidCompat = ["haxe"]
 exclude = ["exosuit", "haxeon", "third_party", "vendor"]
 allowSplitPackages = []
+
+[[projects]]
+path = "archkit/tests/haxeon.toml"
+name = "archkit"
+
+[[projects]]
+path = "archkit/ifc/tests/haxeon.toml"
+name = "archkit-ifc"
+tags = ["cadkit"]
+
+[[projects]]
+path = "bimkit/core/tests/haxeon.toml"
+name = "bimkit-core"
+
+[[projects]]
+path = "bimkit/geometry/tests/haxeon.toml"
+name = "bimkit-geometry"
+tags = ["cadkit"]
+
+[[projects]]
+path = "cabinetrykit/tests/haxeon.toml"
+name = "cabinetrykit"
+
+[[projects]]
+path = "componentkit/tests/haxeon.toml"
+name = "componentkit"
+
+[[projects]]
+path = "framingkit/tests/haxeon.toml"
+name = "framingkit"
+
+[[projects]]
+path = "framingkit/geometry/tests/haxeon.toml"
+name = "framingkit-geometry"
+tags = ["cadkit"]
+
+[[projects]]
+path = "materialkit/tests/haxeon.toml"
+name = "materialkit"
+
+[[projects]]
+path = "steelkit/tests/haxeon.toml"
+name = "steelkit"
 
 [[projects]]
 path = "animkit/tests/haxeon.toml"

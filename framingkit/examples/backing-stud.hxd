@@ -1,0 +1,15 @@
+Building "Window backing stud" #1 {
+  assembly "C90 steel wall" #a0 {
+    steelAssembly = "InteriorGypsumBothSides"
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm
+    partition "Window and backing" #a1 {
+      assembly = "a0"
+      startX = 0mm startY = 0mm endX = 7200mm endY = 0mm
+      window "Window" #b1 { along = 1200mm width = 1200mm height = 1200mm sill = 900mm }
+      panelBreak "Second panel" #c1 { along = 3900mm }
+      backingStud "Window backing stud" #d1 { along = 2510mm facing = "start" }
+    }
+  }
+}

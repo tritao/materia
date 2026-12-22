@@ -1,0 +1,115 @@
+package framingkit;
+
+import bimkit.core.WallContribution.WallComponent;
+import bimkit.core.WallContribution.WallSection;
+import framingkit.ConnectionPattern.Bore;
+import framingkit.ConnectionPattern.Rivet;
+import framingkit.FramingMachining.MemberSchedule;
+import framingkit.FramingMachining.MachiningOperation;
+import framingkit.SteelFraming.CutMember;
+
+/** Lattice X/Z elevations. Rivet coordinates are relative to the host underside. */
+class LatticeConnections {
+  public static function braces(host:String, schedule:Array<MemberSchedule>, pins:Array<Rivet>):Void {
+    final chords:Map<String,MemberSchedule> = [];
+    for (e in schedule) if (e.member.lattice && e.member.role.endsWith("-track"))
+      chords.set(e.member.component.id,e);
+    for (entry in schedule) {
+      final m = entry.member;
+      if (m.braceRise == 0) continue;
+      final c = m.component;
+      final section = c.section ?? throw new Exception("Missing brace section");
+      final t = section.thickness, f = c.width;
+      final dx = m.braceRun()/m.length, dz = m.braceRise/m.length;
+      final y = c.offset-c.depth/2+t;
+      for (start in [true,false]) {
+        final low = start == (dz > 0);
+        final chord = chords.get(m.panel+(low ? "/bottom-track" : "/top-track"))
+          ?? throw new Exception("Missing lattice chord");
+        final track = chord.member;
+        // Search the overlap of the two flat flange faces, clear of the web,
+        // lip, 45 degree tip cuts, post dimples and other fasteners.
+        var found = false;
+        for (i in 0...45) {
+          final distance = 10.0+i;
+          if (distance > m.length/2-5) break;
+          final s = start ? distance : m.length-distance;
+          for (h in [20,16,24,12,28,10,30]) {
+            if (distance+Math.min(h,f-h) < f/3+10) continue;
+            final x = c.along+dx*s+dz*h, z = c.base+dz*s-dx*h;
+            final height = z-track.component.base;
+            if (height < 9 || height > f-9 || x < 9 || x > track.length-9) continue;
+            if (chord.operations.exists(op -> (op.kind == FlangeDimple || op.kind == ConnectionHole)
+                && Math.abs(op.station-x)<12)) continue;
+            final id = host+"/fastener/"+c.id+(start ? "/start" : "/end");
+            pins.push(new Rivet(id,x,y,z,1,0,t,t,c.id,track.component.id));
+            entry.operations.push(new MachiningOperation(ConnectionHole,s,diameter:ConnectionPattern.hole,
+              bore:new Bore(id,y-c.offset,h-f/2,1,0)));
+            chord.operations.push(new MachiningOperation(ConnectionHole,x,diameter:ConnectionPattern.hole,
+              bore:new Bore(id,y-track.component.offset,z-track.centerZ(),1,0)));
+            found = true;
+            break;
+          }
+          if (found) break;
+        }
+        // Leave an unresolved end visible to the audit when there is no clear seat.
+        if (found) {
+          final length = Math.min(65.0,m.length/2-2);
+          entry.operations.push(new MachiningOperation(Swage,start ? 0 : m.length-length,
+            length:,step:t,lead:2,reversed:!start));
+        }
+      }
+    }
+  }
+
+  public static function straps(unit:RoofCassette):Void {
+    final chords = unit.schedule.filter(e -> e.member.role == "bottom-track");
+    chords.sort((a,b) -> std.Comparison.compare(a.member.component.offset,b.member.component.offset));
+    final first = chords[0].member.component, last = chords[chords.length-1].member.component;
+    final lo = first.offset-first.depth/2, hi = last.offset+last.depth/2;
+    final t = unit.joint.gauge, width = 30.0;
+    // The lower diagonal tip can project below the chord. Bound its full
+    // unchamfered footprint up to the rivet head, for either brace direction.
+    final tips:Array<{left:Float,right:Float}> = [];
+    for (entry in unit.schedule) {
+      final m = entry.member;
+      if (m.braceRise == 0) continue;
+      final up = m.braceRise > 0;
+      final dx = m.braceRun()/m.length, dz = Math.abs(m.braceRise)/m.length;
+      final low = m.component.base+(up ? 0 : m.braceRise);
+      final reach = m.component.width*dx-low+t+ConnectionPattern.headHeight+2;
+      if (reach <= 0) continue;
+      final extent = m.component.width*dz+dx*reach/dz;
+      final x = m.component.along+(up ? 0 : m.braceRun());
+      tips.push({left:x-(up ? 0 : extent),right:x+(up ? extent : 0)});
+    }
+    final piece = new SheetPiece([{y:lo,z:-t},{y:hi,z:-t},{y:hi,z:0.0},{y:lo,z:0.0}],0,hi-lo);
+    for (side in ["start","end"]) {
+      for (i in 0...Math.floor(unit.length/10)) {
+        final distance = 65+5*i;
+        if (distance > unit.length/2-20) break;
+        final x = side == "start" ? distance : unit.length-distance;
+        if (tips.exists(tip -> x+width/2 >= tip.left && x-width/2 <= tip.right)) continue;
+        if (unit.schedule.exists(e -> e.member.panel == "eave" &&
+            Math.abs(e.member.centerX()-x) < (e.member.length+width)/2+6)) continue;
+        if (chords.exists(e -> e.operations.exists(op -> op.kind == FlangeDimple && Math.abs(op.station-x)<32))) continue;
+        final name = "transverse-strap/"+side;
+        final item = new WallComponent(name,"Transverse strap",x-width/2,-t,width,t,hi-lo,
+          new WallSection(t,0,true,false),piece.centerY);
+        final strap = new MemberSchedule(new CutMember(item,"Flat strap",width,
+          "transverse-strap",-t,false,"transverse",lattice:true,sheetPiece:piece),[]);
+        unit.schedule.push(strap);
+        for (e in chords) {
+          final m = e.member, y = m.component.offset;
+          final id = unit.id+"/fastener/"+name+"/"+m.panel;
+          unit.rivets.push(new Rivet(id,x,y,0,0,-1,t,t,name,m.component.id));
+          strap.operations.push(new MachiningOperation(ConnectionHole,width/2,diameter:ConnectionPattern.hole,
+            bore:new Bore(id,y-piece.centerY,t/2,0,-1)));
+          e.operations.push(new MachiningOperation(ConnectionHole,x,diameter:ConnectionPattern.hole,
+            bore:new Bore(id,0,-m.centerZ(),0,-1)));
+        }
+        break;
+      }
+    }
+  }
+}

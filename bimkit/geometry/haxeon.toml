@@ -1,0 +1,9 @@
+version = 1
+sourceRoots = ["src"]
+
+[package]
+name = "bimkit.geometry"
+
+[dependencies]
+"bimkit.core" = { path = "../core" }
+"bimkit" = { path = ".." }

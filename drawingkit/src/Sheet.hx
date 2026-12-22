@@ -1,0 +1,156 @@
+package drawingkit;
+
+
+/** Paper millimetres, origin at the upper left. */
+enum Mark {
+  Polygon(points:Array<{x:Float, y:Float}>, ink:String, stroke:Float);
+  Box(x:Float, y:Float, w:Float, h:Float, ink:String, stroke:Float);
+  Line(x:Float, y:Float, endX:Float, endY:Float, ink:String, stroke:Float);
+  VerticalLabel(x:Float, y:Float, text:String, size:Float, ink:String);
+  Label(x:Float, y:Float, text:String, size:Float, ink:String);
+}
+
+/** Already laid out in local paper millimetres. */
+typedef PaperContent = {width:Float, height:Float, marks:Array<Mark>}
+
+class Viewport {
+  public final id:String;
+  public final x:Float;
+  public final y:Float;
+  public final width:Float;
+  public final height:Float;
+  public final scale:Int;
+  public final marks:Array<Mark> = [];
+  final left:Float;
+  final top:Float;
+
+  /** Paper content has no model scale, dimension margins or drawing caption. */
+  public static function paper(id:String, x:Float, y:Float, content:PaperContent):Viewport
+    return new Viewport(id,"",x,y,1,0,0,0,0,content:content);
+
+  /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
+  public function new(id:String, title:String, x:Float, y:Float, scale:Int,
+      left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent) {
+    this.id = id;
+    this.x = x;
+    this.y = y;
+    this.scale = scale;
+    this.left = left;
+    this.top = top;
+    width = content != null ? content.width : Math.max(55, (right - left) / scale + 12 + extraRight);
+    height = content != null ? content.height : (top - bottom) / scale + 27 + extraBottom;
+    if (content != null) {
+      for (mark in content.marks) marks.push(mark);
+      return;
+    }
+    marks.push(Line(0, height - 10, width, height - 10, Sheet.accent, 0.35));
+    label((width - 20) / 2, height - 5, title, 3.4, width - 23);
+    label(width - 10, height - 5, '1:$scale', 3, 19, Sheet.accent);
+  }
+
+  public function px(value:Float):Float return 6 + (value - left) / scale;
+  public function py(value:Float):Float return 4 + (top - value) / scale;
+
+  public function label(cx:Float, cy:Float, text:String, size:Float, limit:Float, ink:String = Sheet.dark):Void {
+    final actual = Math.min(size, limit / Math.max(1, text.length * 0.73));
+    if (actual >= 1.6) marks.push(Label(cx, cy, text, actual, ink));
+  }
+
+  public function rect(west:Float, south:Float, east:Float, north:Float, ink:String, stroke:Float = 0.18):Void
+    marks.push(Box(px(west), py(north), (east - west) / scale, (north - south) / scale, ink, stroke));
+
+  public function contains(u:Float, v:Float):Bool return u >= x && u <= x + width && v >= y && v <= y + height;
+}
+
+class Sheet {
+  public static inline var dark = "#203342";
+  public static inline var accent = "#176a6a";
+  public final id:String;
+  public final width:Int;
+  public final height:Int;
+  public final views:Array<Viewport> = [];
+  public final marks:Array<Mark> = [];
+
+  public static function size(format:String):Result<{w:Int, h:Int}, String> return switch format {
+    case "A0": Ok({w:1189, h:841});
+    case "A1": Ok({w:841, h:594});
+    case "A2": Ok({w:594, h:420});
+    case "A3": Ok({w:420, h:297});
+    case "A4": Ok({w:297, h:210});
+    default: Err('Unknown sheet size "$format"');
+  }
+
+  public function new(id:String, project:String, title:String, number:String, format:String, portrait:Bool) {
+    this.id = id;
+    final paper = size(format).unwrap();
+    width = portrait ? paper.h : paper.w;
+    height = portrait ? paper.w : paper.h;
+    final y = height - 29;
+    marks.push(Box(8, 8, width - 16, height - 16, "#ffffff", 0.35));
+    marks.push(Line(8, y, width - 8, y, dark, 0.4));
+    marks.push(Line(width - 53, y, width - 53, height - 8, dark, 0.25));
+    final cx = (width - 45) / 2;
+    marks.push(Label(cx, y + 6, project, Math.min(3.2, (width - 70) / project.length), accent));
+    marks.push(Label(cx, y + 14, title, Math.min(5, (width - 70) / title.length), dark));
+    marks.push(Label(width - 30.5, y + 6, format + "   /   mm", 3, accent));
+    marks.push(Label(width - 30.5, y + 14, number, Math.min(5, 39 / number.length), dark));
+  }
+
+  /** Check at issue time. Model growth must never prevent an otherwise valid building edit. */
+  public function problem():String {
+    for (a in views) {
+      if (a.x < 9 || a.y < 9 || a.x + a.width > width - 9 || a.y + a.height > height - 30)
+        return 'Viewport #${a.id} exceeds the drawing area';
+      for (b in views) if (a != b && a.x < b.x + b.width && b.x < a.x + a.width
+        && a.y < b.y + b.height && b.y < a.y + a.height) return 'Viewports #${a.id} and #${b.id} overlap';
+    }
+    return "";
+  }
+
+  /** Search the free corners in reading order, with a 3 mm gap between drawings. */
+  public function available(w:Float, h:Float):Null<{x:Int, y:Int}> {
+    final xs = [12], ys = [12];
+    for (v in views) {
+      xs.push(Math.ceil(v.x + v.width + 3));
+      ys.push(Math.ceil(v.y + v.height + 3));
+    }
+    xs.sort((a,b) -> a - b);
+    ys.sort((a,b) -> a - b);
+    for (y in ys) for (x in xs) {
+      if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
+      if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
+        && y < v.y + v.height + 3 && v.y < y + h + 3)) return {x:x, y:y};
+    }
+    return null;
+  }
+
+  /** Match like edges and centres. Each axis is independent and rounds to paper millimetres. */
+  public function align(item:Viewport, x:Float, y:Float, tolerance:Float):{x:Int, y:Int} {
+    function axis(at:Float, span:Float, horizontal:Bool):Int {
+      var best = at;
+      var distance = tolerance;
+      for (v in views) if (v != item) {
+        final start = horizontal ? v.x : v.y;
+        final delta = (horizontal ? v.width : v.height) - span;
+        for (target in [start, start + delta / 2, start + delta]) {
+          final d = Math.abs(target - at);
+          if (d < distance) {
+            distance = d;
+            best = target;
+          }
+        }
+      }
+      return Math.round(best);
+    }
+    return {x:axis(x, item.width, true), y:axis(y, item.height, false)};
+  }
+
+  public function pick(x:Float, y:Float):Null<Viewport> {
+    var index = views.length;
+    while (index > 0) {
+      final view = views[--index];
+      if (view.contains(x, y)) return view;
+    }
+    return null;
+  }
+}

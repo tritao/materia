@@ -1,0 +1,8 @@
+version = 1
+sourceRoots = ["src"]
+
+[package]
+name = "componentkit-tests"
+
+[dependencies]
+"componentkit" = { path = ".." }

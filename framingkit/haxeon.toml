@@ -1,0 +1,9 @@
+version = 1
+
+[package]
+name = "framingkit"
+
+[dependencies]
+"steelkit" = { path = "../steelkit" }
+"bimkit.core" = { path = "../bimkit/core" }
+"drawingkit" = { path = "../drawingkit" }

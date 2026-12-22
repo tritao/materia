@@ -1,0 +1,27 @@
+Building "LGS wall assemblies" #1 {
+  assembly "Interior gypsum partition" #c1 {
+    steelAssembly = "InteriorGypsumBothSides"
+  }
+  assembly "Exterior EPS wall" #e1 {
+    steelAssembly = "ExteriorWithEPS60"
+  }
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3000mm
+    partition "Gypsum partition" #a1 {
+      assembly = "c1"
+      startX = 0mm startY = 0mm
+      endX = 6000mm endY = 0mm
+      door "Door" #d1 { along = 1100mm width = 900mm height = 2100mm }
+      window "Window" #b1 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm }
+    }
+    partition "Exterior EPS wall" #a2 {
+      assembly = "e1"
+      steelExterior = "negative"
+      startX = 0mm startY = 3500mm
+      endX = 6000mm endY = 3500mm
+      door "Door" #d2 { along = 1100mm width = 900mm height = 2100mm }
+      window "Window" #b2 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+Building "Studio ceiling" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm
+    space "Studio" #a1 { use = "work" x = 250mm y = 500mm width = 2400mm depth = 1800mm }
+    ceiling "Studio ceiling" #c1 {
+      source = "a1" elevation = 2700mm profile = "C90S41" spacing = 600mm
+      lining = "gypsum" insulation = 80mm direction = "y"
+    }
+  }
+}

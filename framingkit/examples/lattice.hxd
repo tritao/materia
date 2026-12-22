@@ -1,0 +1,12 @@
+Building "Lattice floor" #1 {
+  level "Ground" #10 {
+    elevation = 0mm
+    height = 3000mm
+    floorProfile = "C90S41"
+    joistSpacing = 600mm
+    latticePattern = "WARREN"
+    latticeDepth = 300mm
+    braceSpacing = 600mm
+    space "Studio" #a1 { use = "work" width = 2400mm depth = 1290mm }
+  }
+}

@@ -1,0 +1,46 @@
+Building "Hillside terraces" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
+  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    raftThickness = 250mm raftProjection = 200mm
+    raftEdgeWidth = 600mm raftEdgeDrop = 300mm
+    space "Studio" #a1 { use = "work" width = 4m depth = 5m }
+    space "Workshop" #a2 { use = "work" x = 4m width = 4m depth = 5m }
+  }
+  wall "Entry" #b1 {
+    owner = "a1" face = "south"
+    door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
+  }
+  wall "Support" #c1 { owner = "a1" face = "east" neighbor = "a2" bearing = "yes"
+    door "Workshop access" #c2 { along = 1200mm width = 900mm height = 2100mm }
+  }
+  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  section "A" #d1 { plane = "xz" offset = 2500mm }
+  terrain "Survey" #e7 {
+    gradeSite = true gradeLevel = -250mm boundedGrade = true
+    platformX = -600mm platformY = -600mm platformWidth = 9200mm platformDepth = 6200mm
+    platformEdge = "retained"
+    platform "Driveway" #a80 {
+      gradeLevel = -1350mm slopeX = 8
+      platformRings = "-2200,-3200 5400,-3200 4900,-1200 -2200,-1200"
+      platformEdge = "batter" platformBatter = 1.5
+    }
+    platform "Garden" #a81 {
+      gradeLevel = 350mm
+      platformRings = "4600,6300:retained 9700,6300 9700,7900 5200,7900"
+    }
+    originE = 500003m originN = 4500003.5m datum = 100.6m interval = 500mm
+    surveyPoint "SW" #a70 { easting = 500000m northing = 4500000m elevation = 98m }
+    surveyPoint "S" #a71 { easting = 500007m northing = 4500000m elevation = 98.8m }
+    surveyPoint "SE" #a72 { easting = 500014m northing = 4500000m elevation = 99.5m }
+    surveyPoint "W" #a73 { easting = 500000m northing = 4500006m elevation = 99.2m }
+    surveyPoint "C" #a74 { easting = 500007m northing = 4500006m elevation = 100m }
+    surveyPoint "E" #a75 { easting = 500014m northing = 4500006m elevation = 100.8m }
+    surveyPoint "NW" #a76 { easting = 500000m northing = 4500012m elevation = 100.5m }
+    surveyPoint "N" #a77 { easting = 500007m northing = 4500012m elevation = 101m }
+    surveyPoint "NE" #a78 { easting = 500014m northing = 4500012m elevation = 102m }
+  }
+}

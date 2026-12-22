@@ -1,0 +1,13 @@
+Building "Corner studio" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    polygonRoom "Studio" #a1 {
+      thickness = 240mm
+      corner "South" #b1 { x = 0m y = 0m }
+      corner "East" #b2 { x = 7m y = 0m }
+      corner "Angled wall" #b3 { x = 7m y = 3m }
+      corner "North" #b4 { x = 5m y = 5m }
+      corner "West" #b5 { x = 0m y = 5m }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+Building "Wall enclosure" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 {
+    layer "Exterior" #e01 { thickness = 300mm }
+  }
+  assembly "Partition" #e1 {
+    layer "Interior" #e11 { thickness = 120mm }
+  }
+  level "Ground" #10 {
+    elevation = 0m
+    height = 3m
+    slab = 200mm
+    partition "Wall a1" #a1 {
+      startX = 0mm startY = 0mm
+      endX = 6000mm endY = 0mm
+      assembly = "e0"
+      door "Door" #a7 { along = 1100mm width = 900mm height = 2100mm }
+      window "Window" #a8 { along = 3600mm width = 1200mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall a2" #a2 {
+      startX = 6000mm startY = 0mm
+      endX = 6000mm endY = 3000mm
+      assembly = "e0"
+      window "Window" #a9 { along = 900mm width = 1200mm height = 1200mm sill = 900mm }
+    }
+    partition "Wall a3" #a3 {
+      startX = 6000mm startY = 3000mm
+      endX = 2000mm endY = 3000mm
+      assembly = "e0"
+    }
+    partition "Wall a4" #a4 {
+      startX = 2000mm startY = 3000mm
+      endX = 2000mm endY = 5000mm
+      assembly = "e0"
+    }
+    partition "Wall a5" #a5 {
+      startX = 2000mm startY = 5000mm
+      endX = 0mm endY = 5000mm
+      assembly = "e0"
+    }
+    partition "Wall a6" #a6 {
+      startX = 0mm startY = 5000mm
+      endX = 0mm endY = 0mm
+      assembly = "e0"
+    }
+  }
+}

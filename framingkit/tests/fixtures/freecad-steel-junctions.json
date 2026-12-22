@@ -1,0 +1,2244 @@
+[
+  {
+    "corner": 3000,
+    "tee": 1500,
+    "walls": {
+      "a1": {
+        "extensions": [
+          0,
+          0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 0.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 400.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 800.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1200.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1600.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2000.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2400.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2800.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3004.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 3045.0,
+            "along": 0.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3004.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3024.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 3045.0,
+            "along": 0.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3004.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3024.5
+              ]
+            }
+          }
+        ]
+      },
+      "a2": {
+        "extensions": [
+          0,
+          0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 45.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 445.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 845.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1245.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1645.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1959.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1955.0,
+            "along": 45.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1914.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1934.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1955.0,
+            "along": 45.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1914.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1934.5
+              ]
+            }
+          }
+        ]
+      },
+      "b1": {
+        "extensions": [
+          0.0,
+          0.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 0.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 1200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 1600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2000.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 3200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 3600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4000.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5959.0,
+            "elevation": 0.8382,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C150S41",
+            "length": 6000.0,
+            "along": 0.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3600.0,
+                4000.0,
+                4400.0,
+                4800.0,
+                5200.0,
+                5600.0,
+                5959.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3620.5,
+                4020.5,
+                4420.5,
+                4820.5,
+                5220.5,
+                5620.5,
+                5979.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C150S41",
+            "length": 6000.0,
+            "along": 0.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3600.0,
+                4000.0,
+                4400.0,
+                4800.0,
+                5200.0,
+                5600.0,
+                5959.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3620.5,
+                4020.5,
+                4420.5,
+                4820.5,
+                5220.5,
+                5620.5,
+                5979.5
+              ]
+            }
+          }
+        ]
+      },
+      "b2": {
+        "extensions": [
+          0.0,
+          84.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2500.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2900.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3300.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3700.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3884.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1425.0,
+            "along": 2500.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1384.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1404.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1425.0,
+            "along": 2500.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1384.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1404.5
+              ]
+            }
+          }
+        ]
+      },
+      "b3": {
+        "extensions": [
+          12.5,
+          0.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4075.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4475.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4875.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5275.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5675.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5959.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1925.0,
+            "along": 4075.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1884.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1904.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1925.0,
+            "along": 4075.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1884.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1904.5
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "corner": 3400,
+    "tee": 1900,
+    "walls": {
+      "a1": {
+        "extensions": [
+          0,
+          0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 0.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 400.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 800.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1200.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1600.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2000.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2400.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2800.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3200.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3404.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 3445.0,
+            "along": 0.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3404.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3424.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 3445.0,
+            "along": 0.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3404.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3424.5
+              ]
+            }
+          }
+        ]
+      },
+      "a2": {
+        "extensions": [
+          0,
+          0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 45.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 445.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 845.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1245.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1645.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 1959.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1955.0,
+            "along": 45.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1914.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1934.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1955.0,
+            "along": 45.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1914.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1934.5
+              ]
+            }
+          }
+        ]
+      },
+      "b1": {
+        "extensions": [
+          0.0,
+          0.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 0.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 1200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 1600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2000.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 2800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 3200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 3600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4000.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4400.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 4800.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5200.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5600.0,
+            "elevation": 0.8382,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C150S41",
+            "length": 2998.3236,
+            "along": 5959.0,
+            "elevation": 0.8382,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -0.8382,
+                2958.1618
+              ],
+              "FLANGE_DIMPLE": [
+                19.6618,
+                2978.6618
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C150S41",
+            "length": 6000.0,
+            "along": 0.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3600.0,
+                4000.0,
+                4400.0,
+                4800.0,
+                5200.0,
+                5600.0,
+                5959.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3620.5,
+                4020.5,
+                4420.5,
+                4820.5,
+                5220.5,
+                5620.5,
+                5979.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C150S41",
+            "length": 6000.0,
+            "along": 0.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                2000.0,
+                2400.0,
+                2800.0,
+                3200.0,
+                3600.0,
+                4000.0,
+                4400.0,
+                4800.0,
+                5200.0,
+                5600.0,
+                5959.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                2020.5,
+                2420.5,
+                2820.5,
+                3220.5,
+                3620.5,
+                4020.5,
+                4420.5,
+                4820.5,
+                5220.5,
+                5620.5,
+                5979.5
+              ]
+            }
+          }
+        ]
+      },
+      "b2": {
+        "extensions": [
+          0.0,
+          84.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2500.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 2900.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3300.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3700.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 3884.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1425.0,
+            "along": 2500.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1384.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1404.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1425.0,
+            "along": 2500.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1384.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1404.5
+              ]
+            }
+          }
+        ]
+      },
+      "b3": {
+        "extensions": [
+          12.5,
+          0.0
+        ],
+        "members": [
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4075.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4475.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 4875.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5275.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5675.0,
+            "elevation": 1.5,
+            "flipped": false,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "stud",
+            "profile": "C90S41",
+            "length": 2997.0,
+            "along": 5959.0,
+            "elevation": 1.5,
+            "flipped": true,
+            "features": {
+              "SWAGE": [
+                -1.5,
+                2957.5
+              ],
+              "FLANGE_DIMPLE": [
+                19.0,
+                2978.0
+              ]
+            }
+          },
+          {
+            "role": "bottom-track",
+            "profile": "C90S41",
+            "length": 1925.0,
+            "along": 4075.0,
+            "elevation": 0.0,
+            "flipped": false,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1884.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1904.5
+              ]
+            }
+          },
+          {
+            "role": "top-track",
+            "profile": "C90S41",
+            "length": 1925.0,
+            "along": 4075.0,
+            "elevation": 3000.0,
+            "flipped": true,
+            "features": {
+              "LIP_NOTCH": [
+                0.0,
+                400.0,
+                800.0,
+                1200.0,
+                1600.0,
+                1884.0
+              ],
+              "FLANGE_DIMPLE": [
+                20.5,
+                420.5,
+                820.5,
+                1220.5,
+                1620.5,
+                1904.5
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

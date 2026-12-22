@@ -1,0 +1,39 @@
+Building "Steel junction framing" #1 {
+  assembly "Exterior C90 EPS wall" #e1 {
+    steelAssembly = "ExteriorWithEPS60"
+  }
+  assembly "Lined C90 partition" #e2 {
+    wallContribution = "lgs-90"
+    layer "Core and linings" #e21 { thickness = 140mm }
+  }
+  assembly "Exterior C150 EPS wall" #e3 {
+    steelAssembly = "ExteriorWithEPS60"
+    steelCore = 150mm
+  }
+
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm
+
+    partition "Exterior corner through wall" #a1 {
+      assembly = "e1" steelExterior = "negative"
+      startX = 0mm startY = 0mm endX = 3000mm endY = 0mm
+    }
+    partition "Lined corner return" #a2 {
+      assembly = "e2"
+      startX = 3000mm startY = 0mm endX = 3000mm endY = 2000mm
+    }
+
+    partition "C150 tee host" #b1 {
+      assembly = "e3" steelExterior = "negative"
+      startX = 0mm startY = 4000mm endX = 6000mm endY = 4000mm
+    }
+    partition "Tee branch from exterior" #b2 {
+      assembly = "e2"
+      startX = 1500mm startY = 2500mm endX = 1500mm endY = 4000mm
+    }
+    partition "Tee branch from interior" #b3 {
+      assembly = "e2"
+      startX = 4700mm startY = 4000mm endX = 4700mm endY = 6000mm
+    }
+  }
+}

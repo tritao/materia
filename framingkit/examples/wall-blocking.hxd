@@ -1,0 +1,22 @@
+Building "Rigid blocking" #1 {
+  assembly "Steel C90" #e1 {
+    wallContribution = "lgs-90"
+    layer "Steel core" #e11 { thickness = 90mm }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm slab = 180mm
+    space "Studio" #a1 { use = "work" width = 6200mm depth = 4000mm }
+    partition "Window and shop seam" #a2 {
+      assembly = "e1" steelBase = "foundation"
+      steelBlockHeight = 1000mm steelBlockSpacing = 1500mm
+      startX = 400mm startY = 500mm endX = 5600mm endY = 500mm
+      window "Opening" #b1 { along = 1200mm width = 1200mm height = 1200mm sill = 900mm }
+      panelBreak "Second panel" #c1 { along = 3800mm }
+    }
+    partition "Braced return" #a3 {
+      assembly = "e1" steelBase = "foundation" steelBrace = "rising"
+      steelBlockHeight = 1400mm steelRivet = "R40"
+      startX = 3000mm startY = 1000mm endX = 3000mm endY = 3000mm
+    }
+  }
+}

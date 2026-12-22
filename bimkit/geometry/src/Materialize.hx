@@ -1,0 +1,451 @@
+package bimkit.geometry;
+
+import bimkit.core.Wall;
+import bimkit.core.Building;
+import bimkit.BimDocument;
+import bimkit.BimSchema;
+import bimkit.IfcExporter;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Definition;
+import cadkit.parametric.Element;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.Placement;
+import cadkit.parametric.TypedProperty;
+
+class Materialize {
+  // Published IFC property set names are part of the interchange format.
+  public static inline var SourceProperty:String = "ifc.ArchKit.Source";
+
+  public static function place(element:Element, x:Float, y:Float, z:Float, vertical:Bool):Void {
+    final plane = element.localPlacement.location.plane;
+    final origin = plane.origin;
+    if (origin.x == x && origin.y == y && origin.z == z && plane.xDirection.x == (vertical ? 0 : 1)
+      && plane.xDirection.y == (vertical ? 1 : 0)) return;
+    element.setPlacement(new Placement(new Plane(new Vector(x, y, z), vertical ? Vector.Y() : Vector.X(), Vector.Z())));
+  }
+
+  public static function tag(buildingId:String, element:Element, id:String):Void {
+    // Retain the original IFC namespace so existing product GUIDs survive the package move.
+    final seed = switch id {
+      case ":project", ":site": id.substr(1);
+      case "project", "site": "element:" + id;
+      default: id;
+    };
+    final guid = IfcExporter.guidFor("archkit:" + buildingId + ":" + seed);
+    element.setProperty(TypedProperty.text(BimSchema.GlobalId, guid));
+    element.setProperty(TypedProperty.text(SourceProperty, id));
+  }
+
+  internal static function placeStair(member:Element, s:bimkit.core.Stair):Void {
+    place(member, s.spec.x, s.spec.y, s.bottom, false);
+  }
+
+  /** Sweep each strip relative to the first riser and join them as one selectable stair. */
+  internal static function stair(model:BimDocument, storey:Element, s:bimkit.core.Stair, group:String):Element {
+    final pieces:Array<cadkit.parametric.Feature> = [];
+    final labels:Array<String> = [];
+    for (p in s.pieces) if (s.group(p) == group) {
+      labels.push(p.role + "-" + pieces.length);
+      final flat = p.horizontal;
+      final points = [for (v in p.path) flat ? new Vector(v.u-s.spec.x,v.z-s.spec.y)
+        : new Vector(v.u-(p.vertical ? s.spec.y : s.spec.x),v.z)];
+      final plane = flat ? new Plane(new Vector(0,0,p.low),Vector.X(),Vector.Z())
+        : p.vertical ? new Plane(new Vector(p.low-s.spec.x,0,0),Vector.Y(),Vector.X())
+        : new Plane(new Vector(0,p.high-s.spec.y,0),Vector.X(),new Vector(0,-1,0));
+      final profile = model.cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+      model.cad.trackFeatureCreation(profile);
+      final depth = p.high-p.low;
+      final piece = model.cad.add(new cadkit.parametric.features.ExtrudeFeature(profile,
+        !flat && p.vertical ? depth : 0, !flat && !p.vertical ? -depth : 0, flat ? depth : 0));
+      model.cad.trackFeatureCreation(piece);
+      pieces.push(piece);
+    }
+    final solid:cadkit.parametric.Feature = if (pieces.length == 1) pieces[0] else if (group != "" || s.spec.railing.autoGuard || s.spec.railing.infill != "none") {
+      final assembly = model.cad.add(new cadkit.parametric.features.ToolCollectionFeature(pieces,labels));
+      model.cad.trackFeatureCreation(assembly);
+      assembly;
+    } else {
+      final joined = model.cad.add(new cadkit.parametric.features.UnionAllFeature(pieces));
+      model.cad.trackFeatureCreation(joined);
+      joined;
+    };
+    final member = model.cad.createElement(s.spec.label, solid);
+    member.setProperty(TypedProperty.token("bim.class", BimSchema.Stair, BimSchema.ElementClass));
+    _ = model.stageAddToStorey(storey.id, member.id);
+    placeStair(member, s);
+    return member;
+  }
+
+  // The Y-directed profile sweep starts at the north edge and travels south.
+  static function roofOriginY(r:bimkit.core.Roof):Float
+    return r.panels != null || r.spec.form == "hip" || r.alongX() ? r.south : r.north;
+
+  internal static function placeRoof(member:Element, r:bimkit.core.Roof):Void {
+    place(member, r.west, roofOriginY(r), r.low, false);
+  }
+
+  internal static function polygonPart(model:BimDocument,storey:Element,part:bimkit.core.PolygonRoom.PolygonPart):Element {
+    final points = [for (p in part.path) part.floor ? new Vector(p.x,p.y,0)
+      : new Vector(part.along(p.x,p.y),part.across(p.x,p.y)+part.depth/2,0)];
+    if (bimkit.core.PolygonRoom.area(part.path) < 0) points.reverse();
+    final body:cadkit.parametric.Feature = if (part.assembly == null) verticalPanel(model,points,part.height) else {
+      final pieces:Array<cadkit.parametric.Feature> = [];
+      final labels:Array<String> = [];
+      for (course in part.layers()) {
+        final raised = [for (p in points) new Vector(p.x,p.y,course.offset)];
+        pieces.push(verticalPanel(model,raised,course.layer.thickness));
+        labels.push(course.layer.id);
+      }
+      final stack = model.cad.add(new cadkit.parametric.features.ToolCollectionFeature(pieces,labels));
+      model.cad.trackFeatureCreation(stack);
+      stack;
+    };
+    final member = model.cad.createElement(part.label,body);
+    if (part.floor) {
+      member.setProperty(TypedProperty.token("bim.class",BimSchema.Slab,BimSchema.ElementClass));
+      place(member,0,0,part.bottom,false);
+    } else {
+      model.installProfileWall(member.id,body,part.length(),part.depth,part.height);
+      final origin = part.point(0,-part.depth/2);
+      member.setPlacement(new Placement(new Plane(new Vector(origin.x,origin.y,part.bottom),
+        new Vector(part.ux(),part.uy(),0),Vector.Z())));
+    }
+    _ = model.stageAddToStorey(storey.id,member.id);
+    return member;
+  }
+
+  internal static function verticalPanel(model:BimDocument, points:Array<Vector>, dz:Float):cadkit.parametric.Feature {
+    final axis = points[1].subtract(points[0]);
+    final plane = new Plane(points[0], axis, axis.cross(points[2].subtract(points[0])));
+    final local = [for (p in points) {
+      final v = plane.toLocal(p);
+      new Vector(v.x, v.y);
+    }];
+    final profile = model.cad.add(new cadkit.parametric.features.PolygonFeature(local, plane));
+    model.cad.trackFeatureCreation(profile);
+    final panel = model.cad.add(new cadkit.parametric.features.ExtrudeFeature(profile, 0, 0, dz));
+    model.cad.trackFeatureCreation(panel);
+    return panel;
+  }
+
+  static function roofSolid(model:BimDocument, r:bimkit.core.Roof, offset:Float, thickness:Float):cadkit.parametric.Feature {
+    function extrude(points:Array<Vector>, plane:Plane, dx:Float, dy:Float, dz:Float):cadkit.parametric.Feature {
+      final profile = model.cad.add(new cadkit.parametric.features.PolygonFeature(points, plane));
+      model.cad.trackFeatureCreation(profile);
+      final panel = model.cad.add(new cadkit.parametric.features.ExtrudeFeature(profile, dx, dy, dz));
+      model.cad.trackFeatureCreation(panel);
+      return panel;
+    }
+    var solid:cadkit.parametric.Feature = if (r.panels != null || r.spec.form == "hip") {
+      final panels:Array<cadkit.parametric.Feature> = [];
+      for (face in r.surface.faces) {
+        final points = [for (index in face) {
+          final p = r.surface.vertices[index];
+          new Vector(p.x - r.west, p.y - r.south, p.z - r.low + offset);
+        }];
+        panels.push(verticalPanel(model, points, thickness));
+      }
+      if (panels.length == 1) panels[0] else {
+        final joined = model.cad.add(new cadkit.parametric.features.UnionAllFeature(panels, r.panels != null));
+        model.cad.trackFeatureCreation(joined);
+        joined;
+      }
+    } else {
+      // Constant-section panels only require a single sweep.
+      final base = r.surface.section(!r.alongX(), r.alongX() ? (r.west+r.east)/2 : (r.south+r.north)/2);
+      final profile = bimkit.core.Roof.band(base,offset,thickness);
+      final points = [for (p in profile) new Vector(p.u-r.start(),p.z-r.low)];
+      final plane = r.alongX() ? new Plane(new Vector(), Vector.Y(), Vector.X())
+        : new Plane(new Vector(), Vector.X(), new Vector(0, -1, 0));
+      extrude(points, plane, r.alongX() ? r.east - r.west : 0, r.alongX() ? 0 : r.south - r.north, 0);
+    };
+    for (s in r.openings) {
+      final tool = s.round ? cylinder(model,s.x-r.west,s.y-roofOriginY(r),s.width/2,-1,r.rise+r.spec.thickness+1)
+        : verticalPanel(model,[for (p in s.polygon()) new Vector(p.x-r.west,p.y-roofOriginY(r),-1)],
+        r.rise+r.spec.thickness+2);
+      solid = model.cad.add(new cadkit.parametric.features.BooleanFeature(solid,tool,Cut));
+      model.cad.trackFeatureCreation(solid);
+    }
+    return solid;
+  }
+
+  static function cylinder(model:BimDocument,x:Float,y:Float,radius:Float,lo:Float,hi:Float):cadkit.parametric.Feature {
+    final solid = model.cad.add(new cadkit.parametric.features.CylinderAlongFeature(new Vector(x,y,0),Vector.Z(),radius,lo,hi));
+    model.cad.trackFeatureCreation(solid);
+    return solid;
+  }
+
+  static function sleeve(model:BimDocument,r:bimkit.core.Roof,s:bimkit.core.RoofPenetration.RoofSleeve):cadkit.parametric.Feature {
+    final x = s.x-r.west, y = s.y-r.south, z = s.base-r.low;
+    final delta = (Math.abs(s.dx)*s.width+Math.abs(s.dy)*s.depth)/2;
+    function panel(w:Float,d:Float,base:Float,height:Float):cadkit.parametric.Feature {
+      function p(u:Float,v:Float):Vector return new Vector(x+u,y+v,base+u*s.dx+v*s.dy);
+      return verticalPanel(model,[p(-w,-d),p(w,-d),p(w,d),p(-w,d)],height);
+    }
+    function track(f:cadkit.parametric.Feature):cadkit.parametric.Feature {
+      final piece = model.cad.add(f);
+      model.cad.trackFeatureCreation(piece);
+      return piece;
+    }
+    final margin = delta == 0 ? 0.0 : delta+1;
+    var solid = s.round ? cylinder(model,x,y,s.width/2,z-margin,z+s.height+margin)
+      : panel(s.width/2,s.depth/2,z,s.height);
+    if (s.innerWidth > 0) {
+      final bore = s.round ? cylinder(model,x,y,s.innerWidth/2,z-margin-1,z+s.height+margin+1)
+        : panel(s.innerWidth/2,s.innerDepth/2,z-1,s.height+2);
+      solid = track(new cadkit.parametric.features.BooleanFeature(solid,bore,Cut));
+    }
+    // Slice the upright ring between the two parallel flashing planes.
+    if (s.round && delta > 0)
+      solid = track(new cadkit.parametric.features.BooleanFeature(solid,panel(s.width/2+1,s.depth/2+1,z,s.height),Common));
+    return solid;
+  }
+
+  internal static function edgeBoards(model:BimDocument, storey:Element, r:bimkit.core.Roof, part:bimkit.core.RoofTrim):Element {
+    final parts = [for (face in part.panels.faces)
+      verticalPanel(model,[for (p in face) new Vector(p.x-r.west,p.y-r.south,p.z-r.low)],part.height)];
+    for (s in part.sleeves) parts.push(sleeve(model,r,s));
+    for (w in part.wedges) {
+      // Intersect two opposing sweeps so a cheek or eave can taper to zero.
+      final lower = w.bottom.faces[0], upper = w.top.faces[0];
+      var span = 1.0;
+      for (i in 0...lower.length) span = Math.max(span,upper[i].z-lower[i].z+1);
+      final a = verticalPanel(model,[for (p in lower) new Vector(p.x-r.west,p.y-r.south,p.z-r.low)],span);
+      final b = verticalPanel(model,[for (p in upper) new Vector(p.x-r.west,p.y-r.south,p.z-r.low)],-span);
+      final piece = model.cad.add(new cadkit.parametric.features.BooleanFeature(a,b,Common));
+      model.cad.trackFeatureCreation(piece);
+      parts.push(piece);
+    }
+    for (board in part.prisms) {
+      final points = [for (p in board.path) new Vector(p.u-(board.vertical ? r.south : r.west),p.z-r.low)];
+      final plane = board.vertical ? new Plane(new Vector(board.start-r.west,0,0),Vector.Y(),Vector.X())
+        : new Plane(new Vector(0,board.end-r.south,0),Vector.X(),new Vector(0,-1,0));
+      final profile = model.cad.add(new cadkit.parametric.features.PolygonFeature(points,plane));
+      model.cad.trackFeatureCreation(profile);
+      final d = board.end-board.start;
+      final piece = model.cad.add(new cadkit.parametric.features.ExtrudeFeature(profile,board.vertical ? d : 0,board.vertical ? 0 : -d,0));
+      model.cad.trackFeatureCreation(piece);
+      parts.push(piece);
+    }
+    final solid = model.cad.add(new cadkit.parametric.features.ToolCollectionFeature(parts,
+      [for (i in 0...parts.length) part.label + i]));
+    model.cad.trackFeatureCreation(solid);
+    final member = model.cad.createElement(r.spec.label + " / " + part.label,solid);
+    member.setProperty(TypedProperty.token("bim.class", BimSchema.Roof, BimSchema.ElementClass));
+    _ = model.stageAddToStorey(storey.id,member.id);
+    place(member,r.west,r.south,r.low,false);
+    return member;
+  }
+
+  internal static function roof(model:BimDocument, storey:Element, r:bimkit.core.Roof):Element {
+    // Keep material boundaries in one selectable element. Fusing the courses
+    // would discard their individual solids and the interfaces at the fascia.
+    final solid:cadkit.parametric.Feature = if (r.layers.length == 0) roofSolid(model,r,0,r.spec.thickness) else {
+      final parts = [for (part in r.layers) roofSolid(model,r,part.offset,part.layer.thickness)];
+      final labels = [for (part in r.layers) part.layer.id];
+      final compound = model.cad.add(new cadkit.parametric.features.ToolCollectionFeature(parts,labels));
+      model.cad.trackFeatureCreation(compound);
+      compound;
+    };
+    final member = model.cad.createElement(r.spec.label, solid);
+    member.setProperty(TypedProperty.token("bim.class", BimSchema.Roof, BimSchema.ElementClass));
+    _ = model.stageAddToStorey(storey.id, member.id);
+    placeRoof(member, r);
+    describeRoof(member,r);
+    return member;
+  }
+
+  internal static function beam(model:BimDocument, storey:Element, b:bimkit.core.Beam):Element {
+    final member = model.createBeam(b.spec.label, b.sizeX(), b.sizeY(), b.spec.depth);
+    _ = model.stageAddToStorey(storey.id, member.id);
+    place(member, b.left, b.south, b.bottom, false);
+    return member;
+  }
+
+  internal static function column(model:BimDocument, storey:Element, c:bimkit.core.Column):Element {
+    final member = model.createColumn(c.label, c.width, c.depth, c.height);
+    _ = model.stageAddToStorey(storey.id, member.id);
+    place(member, c.left(), c.south(), c.bottom, false);
+    return member;
+  }
+
+  public static function verify(element:Element, expected:Float):Void {
+    final actual = element.shape().volume();
+    if (!Math.isFinite(actual) || actual <= 0 || Math.abs(actual - expected) > Math.max(0.001, expected * 1e-8))
+      throw new Exception('Invalid solid ${element.id.value}: expected $expected mm³, found $actual');
+  }
+
+  internal static function describeRoof(member:Element, r:bimkit.core.Roof):Void {
+    final assembly = r.spec.assembly;
+    if (assembly != null) describeAssembly(member,assembly);
+  }
+
+  internal static function layers(model:BimDocument, member:Element, wall:Wall, height:Int,
+      head:Null<bimkit.core.WallHead>):Void {
+    final parts = bimkit.core.WallLayer.ordered(wall);
+    var peak = 0.0;
+    if (head != null) {
+      if (head.patches != null) peak = head.patches.peak - head.base;
+      else for (p in head.x) peak = Math.max(peak, p.z - head.base);
+    }
+    bimkit.WallLayers.stage(model, member, wall.span(), height + peak,
+      [for (part in parts) part.layer.id], [for (part in parts) 1.0 * part.layer.thickness]);
+  }
+
+  public static function describe(wall:Element, w:Wall):Void describeAssembly(wall,w.assembly);
+
+  static function describeAssembly(member:Element, assembly:bimkit.core.Assembly):Void {
+    member.setProperty(TypedProperty.text("ifc.ArchKit.Assembly", assembly.id));
+    for (i in 0...assembly.layers.length) {
+      final layer = assembly.layers[i];
+      member.setProperty(TypedProperty.text("ifc.ArchKit.Layer" + i,
+        layer.material + " " + layer.thickness + " mm"));
+    }
+    var count = assembly.layers.length;
+    while (member.property("ifc.ArchKit.Layer" + count) != null) {
+      member.removeProperty("ifc.ArchKit.Layer" + count);
+      count++;
+    }
+  }
+
+  public static function position(wall:Element, w:Wall, elevation:Int):Void {
+    place(wall, w.vertical ? w.right() : w.left(), w.bottom(), elevation, w.vertical);
+  }
+
+  public static function opening(model:BimDocument, buildingId:String, storey:Element, wall:Element,
+      w:Wall, o:bimkit.core.Opening, types:Map<String, Definition>):cadkit.parametric.InstanceElement {
+    return hosted(model,buildingId,storey,wall,w.assembly.thickness,o.along-w.startTrim,o,types);
+  }
+
+  internal static function hosted(model:BimDocument,buildingId:String,storey:Element,wall:Element,t:Float,along:Float,
+      o:bimkit.core.Opening,types:Map<String,Definition>):cadkit.parametric.InstanceElement {
+    final name = '${o.kind}-${o.width}x${o.height}x$t-${o.frame()}-${o.layoutKey(t)}';
+    final cached = types.get(name);
+    final type = if (cached != null) cached else {
+      final created = OpeningDefinition.create(model.cad, name, o, t);
+      types.set(name, created);
+      created;
+    };
+    final instance = o.kind == "door" ? model.createDoor(o.label, type) : model.createWindow(o.label, type);
+    tag(buildingId, instance, o.id);
+    if (model.cad.hasActiveTransaction()) _ = model.stageAddToStorey(storey.id, instance.id);
+    else model.addToStorey(storey.id, instance.id);
+    model.hostOpening(instance, wall.id, along, o.sill);
+    return instance;
+  }
+
+  /** Caller owns the returned document. A failed candidate is closed before propagation. */
+  public static function build(snapshot:Building):BimDocument
+    return buildChecked(snapshot, new SolidChecks());
+
+  internal static function buildChecked(snapshot:Building, verified:SolidChecks):BimDocument {
+    final model = new BimDocument();
+    try {
+      final project = model.createProject(snapshot.label);
+      final site = model.createSite(snapshot.label + " site", project.id);
+      final building = model.createBuilding(snapshot.label, site.id);
+      tag(snapshot.id, project, ":project");
+      tag(snapshot.id, site, ":site");
+      tag(snapshot.id, building, snapshot.id);
+      // Stage the whole building before evaluating dependent features and opening cuts.
+      final transaction = model.cad.beginTransaction();
+      final checks:Array<{element:Element, volume:Float}> = [];
+      model.cad.batchInvalidations(() -> {
+        final types = new Map<String, Definition>();
+        for (level in snapshot.storeys) {
+          final base = new ElementReference(model.cad.id, model.cad.createLevel(level.label, level.elevation).id);
+          final top = new ElementReference(model.cad.id,
+            model.cad.createLevel(level.label + " top", level.elevation + level.height).id);
+          final storey = model.createStorey(level.label, building.id, base, top);
+          tag(snapshot.id, model.cad.element(base.elementId), ":base:" + level.id);
+          tag(snapshot.id, model.cad.element(top.elementId), ":top:" + level.id);
+          tag(snapshot.id, storey, level.id);
+          for (s in level.spaces) {
+            tag(snapshot.id, model.createSpace(s.label, storey.id), s.id);
+          }
+          for (s in snapshot.stairs) if (s.spec.base == level.id) for (group in s.groups) {
+            final member = stair(model, storey, s, group);
+            tag(snapshot.id, member, s.spec.id+group);
+            checks.push({element:member, volume:s.volume(group)});
+          }
+          for (r in snapshot.roofs) if (r.spec.level == level.id) {
+            final member = roof(model, storey, r);
+            tag(snapshot.id, member, r.spec.id);
+            checks.push({element:member, volume:r.volume()});
+            for (part in r.trim) {
+              final boards = edgeBoards(model,storey,r,part);
+              tag(snapshot.id,boards,part.id);
+              checks.push({element:boards,volume:part.volume()});
+            }
+          }
+          for (b in snapshot.beams) if (b.spec.level == level.id) {
+            final member = beam(model, storey, b);
+            tag(snapshot.id, member, b.spec.id);
+            checks.push({element:member, volume:b.volume()});
+          }
+          for (c in snapshot.columns) if (c.base == level.id) {
+            final member = column(model, storey, c);
+            tag(snapshot.id, member, c.id);
+            checks.push({element:member, volume:c.volume()});
+          }
+          for (pad in snapshot.pads) if (pad.column.base == level.id) {
+            final footing = SlabSolid.concrete(model,storey,"Pad footing",pad.bottom,pad.parts);
+            tag(snapshot.id,footing,pad.id);
+            checks.push({element:footing,volume:pad.volume()});
+          }
+          final raft = snapshot.raft;
+          if (raft != null && raft.spec.level == level.id) {
+            final member = SlabSolid.concrete(model,storey,"Raft foundation",raft.bottom,raft.parts);
+            tag(snapshot.id,member,raft.id);
+            checks.push({element:member,volume:raft.volume()});
+          }
+          final strip = snapshot.foundation;
+          if (strip != null && strip.spec.level == level.id) {
+            final member = SlabSolid.foundation(model,storey,strip);
+            tag(snapshot.id,member,strip.id);
+            checks.push({element:member,volume:strip.volume()});
+          }
+          for (room in level.polygons) for (part in room.parts) {
+            final member = polygonPart(model,storey,part);
+            for (o in part.openings) _ = hosted(model,snapshot.id,storey,member,part.depth,o.along,o,types);
+            tag(snapshot.id,member,part.id);
+            checks.push({element:member,volume:part.volume()});
+          }
+          for (panel in level.slabs) {
+            final slab = SlabSolid.create(model, storey, panel, level.elevation);
+            tag(snapshot.id, slab, panel.id);
+            checks.push({element:slab, volume:panel.volume()});
+          }
+          for (w in level.walls) {
+            final t = w.assembly.thickness;
+            final wall = model.stageLevelWall(w.assembly.label + " " + w.id, w.span(), t, base, top, 0,
+              level.clearHeight - level.height);
+            final head = bimkit.core.Roof.headFor(snapshot, w);
+            if (head != null) WallHeadSolid.replace(model, wall, w, level.elevation, head);
+            position(wall, w, level.elevation);
+            tag(snapshot.id, wall, w.id);
+            describe(wall, w);
+            _ = model.stageAddToStorey(storey.id, wall.id);
+            var area = w.span() * level.clearHeight;
+            for (o in w.openings) {
+              _ = opening(model, snapshot.id, storey, wall, w, o, types);
+              area -= o.cutArea();
+            }
+            layers(model, wall, w, level.clearHeight, head);
+            if (model.cad.worldPlacement(wall).location.plane.origin.z != level.elevation)
+              throw new Exception("Wall at incorrect elevation " + w.id);
+            checks.push({element:wall, volume:area * t + (head?.volume ?? 0.0)});
+          }
+        }
+      });
+      model.cad.recompute();
+      for (check in checks) verified.check(check.element, check.volume);
+      transaction.commit();
+      return model;
+    } catch (error:Exception) {
+      model.close();
+      throw error;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+version = 1
+compat = ["haxe"]
+
+[package]
+name = "framingkit-tests"
+
+[dependencies]
+"archkit" = { path = "../../archkit" }
+"framingkit" = { path = ".." }
