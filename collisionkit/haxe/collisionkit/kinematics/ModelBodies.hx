@@ -158,7 +158,7 @@ class ModelBodies {
 
   /** Declares the bodies (and followers) as one articulation at the reference; call once all followers exist. */
   public function declare():Int {
-    if (articulation < 0) articulation = description.addArticulation(name, bodies.concat(followers), referenceName);
+    if (articulation < 0) articulation = description.addArticulation(name, all(), referenceName);
     return articulation;
   }
 
@@ -254,9 +254,18 @@ class ModelBodies {
   /** Write a batch pose set into caller-owned storage without allocating another array. */
   public function posesInto(state:KinematicState, out:Array<Float>):Void {
     snapshot.evaluate(state);
-    out.resize(7 * (bodies.length + followers.length));
-    for (body in 0...bodies.length) snapshot.bodyPoseInto(body, out, 7 * body);
-    for (i in 0...followers.length) snapshot.bodyPoseInto(followed[i], out, 7 * (bodies.length + i));
+    var count = followers.length;
+    for (body in bodies) if (body >= 0) count++;
+    out.resize(7 * count);
+    var offset = 0;
+    for (body in 0...bodies.length) if (bodies[body] >= 0) {
+      snapshot.bodyPoseInto(body, out, offset);
+      offset += 7;
+    }
+    for (i in 0...followers.length) {
+      snapshot.bodyPoseInto(followed[i], out, offset);
+      offset += 7;
+    }
   }
 
   /**

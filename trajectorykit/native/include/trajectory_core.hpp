@@ -304,6 +304,8 @@ private:
 };
 
 /** Same continuous validator as mk_validate, for native owners of polynomial storage. */
+TC_API mk_result position_bounds(const Trajectory &trajectory, int64_t start_ns, int64_t end_ns,
+                                 mk_position_bounds &out);
 TC_API mk_result validate(const Trajectory &trajectory, const mk_limits &limits,
                    mk_validation_report &report);
 

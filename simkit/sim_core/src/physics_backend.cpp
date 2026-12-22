@@ -1,5 +1,6 @@
 #include "PhysicsBackend.hpp"
 #include "convex_overlap.hpp"
+#include "KinematicCarrier.hpp"
 
 #include <algorithm>
 #include <array>
@@ -107,6 +108,7 @@ struct TestBody {
     BackendBodyState state{};
     std::array<double, 3> force{};
     std::array<double, 3> torque{};
+    KinematicCarrier carrier;
 };
 
 /** Exact overlap for convex hulls; the deterministic backend's OBB remains
@@ -246,6 +248,16 @@ public:
         if (motion_type != NKSIM_MOTION_DYNAMIC && motion_type != NKSIM_MOTION_KINEMATIC)
             return NKSIM_ERROR_INVALID_ARGUMENT;
         body->desc.motion_type = motion_type;
+        if (motion_type != NKSIM_MOTION_KINEMATIC) body->carrier.clear();
+        return NKSIM_OK;
+    }
+
+    nksim_result body_set_carrier(std::uint64_t id, const BackendBodyCarrier &relation) override {
+        auto *body = find_body(id), *parent = find_body(relation.carrier);
+        if (!body || !parent) return NKSIM_ERROR_INVALID_HANDLE;
+        if (body->desc.motion_type != NKSIM_MOTION_KINEMATIC || id == relation.carrier)
+            return NKSIM_ERROR_INVALID_STATE;
+        body->carrier.bind(relation, body->state, parent->state);
         return NKSIM_OK;
     }
 
@@ -411,6 +423,8 @@ public:
                 const auto result = force_step(substep);
                 if (result != NKSIM_OK)
                     return result;
+                const auto carried = place_carriers((iteration + 1.0) / substeps, dt);
+                if (carried != NKSIM_OK) return carried;
                 continue;
             }
             for (auto &body : bodies) {
@@ -445,6 +459,8 @@ public:
             const auto recompute_result = recompute_articulated_poses(substep);
             if (recompute_result != NKSIM_OK)
                 return recompute_result;
+            const auto carried = place_carriers((iteration + 1.0) / substeps, dt);
+            if (carried != NKSIM_OK) return carried;
             // Deterministic backend's box contacts: each free dynamic body and each obstacle is
             // an oriented box (a convex shape's local bounds, turned with its body). The
             // separating-axis test over both boxes' face normals and their edge crossings finds
@@ -659,8 +675,11 @@ public:
             }
             record_velocity_history();
         }
+        const auto carried = place_carriers(1.0, dt);
+        if (carried != NKSIM_OK) return carried;
         for(const auto &joint:joints)previous_joint_position[joint.id]=joint.state.position;
         for (auto &body : bodies) {
+            body.carrier.finish();
             body.force.fill(0.0);
             body.torque.fill(0.0);
         }
@@ -699,6 +718,44 @@ public:
     }
 
 private:
+    nksim_result place_carriers(double phase, double dt) {
+        if (std::none_of(bodies.begin(), bodies.end(), [](const auto &body) { return body.carrier.target.carrier != 0; }))
+            return NKSIM_OK;
+        std::map<std::uint64_t, BackendBodyState> original, placed;
+        for (const auto &body : bodies) original.emplace(body.id, body.state);
+        std::set<std::uint64_t> visiting;
+        nksim_result status = NKSIM_OK;
+        std::function<BackendBodyState(std::uint64_t)> resolve;
+        resolve = [&](std::uint64_t id) -> BackendBodyState {
+            const auto found = placed.find(id);
+            if (found != placed.end()) return found->second;
+            auto *body = find_body(id);
+            if (!body || !visiting.insert(id).second) { status = NKSIM_ERROR_INVALID_STATE; return {}; }
+            auto value = original.at(id);
+            if (body->carrier.target.carrier != 0)
+                value = body->carrier.at(resolve(body->carrier.target.carrier), phase, dt);
+            else {
+                auto root = id;
+                while (const auto *joint = parent_joint(root)) root = joint->desc.body_a;
+                const auto *owner = find_body(root);
+                if (owner && owner->carrier.target.carrier != 0) {
+                    const auto local = KinematicCarrier::relative(original.at(root), value);
+                    std::array<double, 3> linear{}, angular{};
+                    KinematicCarrier::relative_twist(original.at(root), value, linear, angular);
+                    value = KinematicCarrier::compose(resolve(root), local, linear, angular);
+                }
+            }
+            value.backend_body = id;
+            visiting.erase(id);
+            placed.emplace(id, value);
+            return value;
+        };
+        for (const auto &body : bodies) resolve(body.id);
+        if (status != NKSIM_OK) return status;
+        for (auto &body : bodies) body.state = placed.at(body.id);
+        return NKSIM_OK;
+    }
+
     /**
      * Fills `follower_order` with each coupled joint after the coupled joints among its leaders.
      * Returns false, leaving it partial, when the couplings form a cycle.

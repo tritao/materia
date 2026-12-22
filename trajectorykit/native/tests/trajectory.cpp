@@ -7,6 +7,56 @@
 
 namespace {
 
+void conservative_position_intervals() {
+    mk_trajectory_handle trajectory{};
+    assert(mk_trajectory_create(2, &trajectory) == MK_OK);
+    mk_segment segment{};
+    segment.struct_size = sizeof(segment);
+    segment.duration_ns = 1'000'000'000;
+    segment.degree = 5;
+    segment.joint_count = 2;
+    // An interior peak invisible at the two endpoints, and a quintic with
+    // substantial cancellation. Check actual executor evaluations too.
+    segment.coefficients[0].value[1] = 4;
+    segment.coefficients[0].value[2] = -4;
+    const double power[] = {2, -60, 200, -300, 200, -40};
+    for (int i = 0; i < 6; ++i) segment.coefficients[1].value[i] = power[i];
+    assert(mk_trajectory_append_segment(trajectory, &segment) == MK_OK);
+    mk_position_bounds bounds{};
+    bounds.struct_size = sizeof(bounds);
+    assert(mk_trajectory_position_bounds(trajectory, 0, 1'000'000'000, &bounds) == MK_OK);
+    assert(bounds.joint_count == 2 && bounds.lower[0] <= 0 && bounds.upper[0] >= 1);
+    for (int window = 0; window < 20; ++window) {
+        const int64_t start = window * 50'000'000LL, end = start + 50'000'000;
+        assert(mk_trajectory_position_bounds(trajectory, start, end, &bounds) == MK_OK);
+        for (int sample = 0; sample <= 100; ++sample) {
+            mk_trajectory_state state{};
+            state.struct_size = sizeof(state);
+            assert(mk_trajectory_evaluate(trajectory, start + (end - start) * sample / 100, &state) == MK_OK);
+            for (int joint = 0; joint < 2; ++joint)
+                assert(state.position[joint] >= bounds.lower[joint] && state.position[joint] <= bounds.upper[joint]);
+        }
+    }
+    assert(mk_trajectory_position_bounds(trajectory, 500'000'000, 500'000'000, &bounds) == MK_OK);
+    assert(bounds.lower[0] <= 1 && bounds.upper[0] >= 1 && bounds.upper[0] - bounds.lower[0] < 1e-10);
+    // Both sides of a discontinuous boundary belong to its closed interval.
+    segment.t0_ns = 1'000'000'000;
+    segment.degree = 0;
+    segment.coefficients[0].value[0] = -3;
+    segment.coefficients[1].value[0] = 100;
+    assert(mk_trajectory_append_segment(trajectory, &segment) == MK_OK);
+    assert(mk_trajectory_position_bounds(trajectory, 1'000'000'000, 1'000'000'000, &bounds) == MK_OK);
+    assert(bounds.lower[0] <= -3 && bounds.upper[0] >= 0 && bounds.upper[1] >= 100);
+    assert(mk_trajectory_position_bounds(trajectory, -1, 0, &bounds) == MK_ERROR_INVALID_ARGUMENT);
+    assert(mk_trajectory_position_bounds(trajectory, 1, 0, &bounds) == MK_ERROR_INVALID_ARGUMENT);
+    assert(mk_trajectory_position_bounds(trajectory, 0, 2'000'000'001, &bounds) == MK_ERROR_INVALID_ARGUMENT);
+    bounds.struct_size = 0;
+    assert(mk_trajectory_position_bounds(trajectory, 0, 1, &bounds) == MK_ERROR_INVALID_ARGUMENT);
+    mk_trajectory_destroy(trajectory);
+    bounds.struct_size = sizeof(bounds);
+    assert(mk_trajectory_position_bounds(trajectory, 0, 1, &bounds) == MK_ERROR_INVALID_HANDLE);
+}
+
 void reused_candidate_has_only_current_motion() {
     motionkit::Trajectory candidate(1);
     mk_segment piece{};piece.struct_size=sizeof(piece);piece.joint_count=1;
@@ -227,6 +277,7 @@ void owned_ranges() {
 } // namespace
 
 int main() {
+    conservative_position_intervals();
     reused_candidate_has_only_current_motion();
     owned_ranges();
     cubic_and_boundaries();

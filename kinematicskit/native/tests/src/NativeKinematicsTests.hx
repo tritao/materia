@@ -40,6 +40,8 @@ class NativeKinematicsTests {
     testSummedCouplings();
     testUnboundedQpMatchesDampedStep();
     testBoundedQpMeetsOptimalityConditions();
+    testOffsetBoxStartsAndUpdates();
+    testVelocityMetricPreservesLinearPriority();
     testWarmStartHelps();
     testDifferentialIkReachesWithinLimits();
     testRedundantArmFollowsPosture();
@@ -208,6 +210,45 @@ class NativeKinematicsTests {
     }
     qp.dispose();
     check(boundsHit > 10, 'the fixture actually exercises active bounds ($boundsHit)');
+  }
+
+  /** Streamed acceleration bounds can exclude zero, including on the first solve. */
+  static function testOffsetBoxStartsAndUpdates():Void {
+    var qp = new NativeQpStep(2);
+    var root = Math.sqrt(0.75);
+    for (scale in [1.0, 1000.0, 0.01, 1.0]) {
+      var jacobian = [scale, 0.5 * scale, 0.0, root * scale];
+      var residual = [0.005 * scale, -0.0005 * scale / root];
+      var lower = [0.0005, 0.0008], upper = [0.0009, 0.0012];
+      var result = qp.solve(jacobian, residual, lower, upper, 0.0).unwrap();
+      check(result.solved(), "offset box solves on initialization and changing task scales");
+      for (index in 0...2)
+        check(Math.abs(result.step[index] - upper[index]) < 1e-8,
+          "both offset-box variables reach their unique minimizing upper bound");
+    }
+    qp.dispose();
+  }
+
+  /** A single axis cannot satisfy opposing TCP translation and orientation requests. */
+  static function testVelocityMetricPreservesLinearPriority():Void {
+    var builder = new KinematicModelBuilder();
+    var base = builder.addBody("base"), tool = builder.addBody("tool");
+    builder.addJoint("tilt", JointKind.Revolute, base, tool, Transform3.identity(), Transform3.identity(),
+      new Vec3(0, 1, 0), -2.9, 2.9);
+    builder.addFrame("tcp", tool, Transform3.fromTranslation(1, 0, 0));
+    var model = builder.build(), state = new KinematicState(model);
+    var task = kinematicskit.FrameVelocityTask.atFrame(model, model.frameIndex("tcp"));
+    task.setTwist([0.0, 0.0, 0.1, 0.0, 0.5, 0.0], 0.01);
+    task.setAngularLength(0.1 / 0.5);
+    var problem = new KinematicProblem(model).add(task), qp = new NativeQpStep(1);
+    var result = DifferentialIk.step(problem, state, 0.01, qp);
+    qp.dispose();
+    check(!result.fallback && result.velocity[0] < 0,
+      "speed-normalized opposing requests move the TCP upward instead of sacrificing its translation");
+    var after = new KinematicSnapshot(model);
+    after.evaluate(new KinematicState(model, [result.velocity[0] * 0.01]));
+    check(after.framePose(model.frameIndex("tcp")).z > 0,
+      "the normalized twist produces upward motion under forward kinematics");
   }
 
   static function testWarmStartHelps():Void {

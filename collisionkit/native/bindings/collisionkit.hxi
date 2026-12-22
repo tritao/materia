@@ -397,6 +397,55 @@ interface CollisionKitNative @target("portable") @library("collisionkit_core") {
 		flag_capacity: u32
 	) -> ck_result;
 	/**
+	 * As ck_violation_sets, with optional caller-certified relative separation bounds.
+	 * body_pairs holds unique pairs of distinct valid body ids (two integers per pair).
+	 * relative_inflation holds one finite nonnegative bound per pair per pose set, set-major.
+	 * Each bound encloses the separation change over the interval in any common rigid frame.
+	 * The smaller of this bound and the independent body sum is used for that pair; unlisted
+	 * pairs retain independent bounds. Geometry inflation, all rules and margins still apply.
+	 * Broadphase continues to use the enclosing independent body bounds.
+	 */
+	extern fn ck_violation_sets_relative(
+		world: ck_world_handle,
+		poses: ptr<const<f64>> @in_array("pose_count"),
+		pose_count: u32,
+		inflation: ptr<const<f64>> @in_array("inflation_count"),
+		inflation_count: u32,
+		body_pairs: ptr<const<i32>> @in_array("pair_count"),
+		pair_count: u32,
+		relative_inflation: ptr<const<f64>> @in_array("relative_count"),
+		relative_count: u32,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		out_flags: ptr<i32> @out_array("flag_capacity"),
+		flag_capacity: u32
+	) -> ck_result;
+	/**
+	 * As ck_violation_sets, with a caller-certified rigid-motion partition shared
+	 * by all sets: one nonnegative group per body, or no groups. Bodies with the
+	 * same nonzero group must have constant relative poses over the certified
+	 * motion interval. Their relative motion inflation is zero; geometric shape
+	 * inflation, pair rules and margins are still checked. Zero means independent.
+	 * This is a motion certificate, not an exemption for touching rigid parts.
+	 */
+	extern fn ck_violation_sets_rigid(
+		world: ck_world_handle,
+		poses: ptr<const<f64>> @in_array("pose_count"),
+		pose_count: u32,
+		inflation: ptr<const<f64>> @in_array("inflation_count"),
+		inflation_count: u32,
+		rigid_groups: ptr<const<i32>> @in_array("rigid_group_count"),
+		rigid_group_count: u32,
+		margins: ptr<const<f64>> @in_array("margin_count"),
+		margin_count: u32,
+		contact: u32,
+		ceiling: f64,
+		out_flags: ptr<i32> @out_array("flag_capacity"),
+		flag_capacity: u32
+	) -> ck_result;
+	/**
 	 * An empty world: no bodies, no objects.
 	 */
 	extern fn ck_world_create(out_world: ptr<ck_world_handle> @out @owned) -> ck_result;

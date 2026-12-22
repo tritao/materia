@@ -43,6 +43,27 @@ void compare(ck::World &loop,ck::World &tree) {
         expect(loop.any_violation(margins,extra,any) && any==fa,"boolean pair loop agrees with ordered query");
         expect(tree.any_violation(margins,extra,any) && any==fa,"recent blocker is rechecked");
     }
+    // Equal query partitions must produce the same certificate through the
+    // exhaustive loop and inflated proxy trees, including recent blockers.
+    for (int mode=0;mode<3;++mode) {
+        std::vector<int32_t> rigid(loop.body_count(),0);
+        for (size_t body=0;body<rigid.size();++body) rigid[body]=mode==0 ? 0 : mode==1 ? 1 : 1+body%3;
+        bool loop_blocked=false,tree_blocked=false;
+        expect(loop.any_violation(margins,inflation.data(),loop_blocked,rigid.data()) &&
+               tree.any_violation(margins,inflation.data(),tree_blocked,rigid.data()) && loop_blocked==tree_blocked,
+               "rigid relative bounds agree between pair loop and swept proxy tree");
+    }
+    std::unordered_map<uint64_t,uint32_t> indices;
+    std::vector<double> relative_bounds;
+    for(uint32_t body=0;body+1<loop.body_count();++body) {
+        indices.emplace(ck::relative_pair_key(body,body+1),uint32_t(relative_bounds.size()));
+        relative_bounds.push_back(0.001*(body%5));
+    }
+    ck::RelativeInflation relative{&indices,relative_bounds.data()};
+    bool relative_loop=false,relative_tree=false;
+    expect(loop.any_violation(margins,inflation.data(),relative_loop,nullptr,&relative) &&
+           tree.any_violation(margins,inflation.data(),relative_tree,nullptr,&relative) && relative_loop==relative_tree,
+           "sparse relative bounds agree between exhaustive loop and independently inflated broadphase");
     bool fa=false,fb=false;ck::PairResult pa,pb;
     expect(loop.closest(margins,fa,pa)==tree.closest(margins,fb,pb),"closest support identical");
     expect(fa==fb && (!fa || equal(pa,pb)),"closest pair, distance, witnesses and required margin identical");
@@ -97,6 +118,26 @@ int main() {
         cell->world.set_object_rule(cell->links[0],cell->boxes[0],CK_RULE_ALLOW,CK_PAIR_PROCESS_CONTACT);
     }
     compare(loop.world,tree.world);
+
+    // Motion certificates have very different bounds per body. Alternate
+    // large, tiny and zero bounds, also issuing ordinary queries in between:
+    // proxy boxes must shrink and follow changed poses, without mutating the
+    // actual collision geometry, ordered witnesses or recent-blocker policy.
+    for (int sample=0;sample<30;++sample) {
+        loop.move(0.29*sample);tree.move(0.29*sample);
+        std::vector<double> inflation(loop.world.body_count(),0.0);
+        for (size_t body=0;body<inflation.size();++body)
+            inflation[body]=(sample%3==0 ? 0.0 : body==size_t(sample%6) ? 2.0 : 1e-8*(body+1));
+        for (double ceiling : {-1.0,0.0,0.002}) {
+            const double table[4]={0.005,0.0005,0.0005,0.001};
+            const ck::Margins margins{2,table,sample%2==0,ceiling};
+            bool expected=false,actual=false;ck::PairResult pair;
+            expect(loop.world.violation(margins,inflation.data(),expected,pair) &&
+                   tree.world.any_violation(margins,inflation.data(),actual) && expected==actual,
+                   "heterogeneous motion bounds agree with exhaustive narrow phase");
+        }
+        compare(loop.world,tree.world);
+    }
     const auto la=loop.world.allow_overlapping({0,1,2,3,4,5});
     const auto ta=tree.world.allow_overlapping({0,1,2,3,4,5});
     expect(la==ta,"reference-overlap marking identical");

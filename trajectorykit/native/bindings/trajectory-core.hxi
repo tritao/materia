@@ -198,6 +198,17 @@ interface TrajectoryCore @target("portable") @library("trajectory_core") {
 		out_found: ptr<u32> @out
 	) -> mk_result;
 	extern fn mk_trajectory_joint_count(trajectory: mk_trajectory_handle, out_joint_count: ptr<u32> @out) -> mk_result;
+	/**
+	 * Includes every touched polynomial, including both sides of segment boundaries.
+	 * Times use the trajectory's epoch. Bounds include coefficient/evaluation roundoff;
+	 * unrepresentable finite enclosures return MK_ERROR_UNSUPPORTED.
+	 */
+	extern fn mk_trajectory_position_bounds(
+		trajectory: mk_trajectory_handle,
+		start_ns: i64,
+		end_ns: i64,
+		out_bounds: ptr<mk_position_bounds>
+	) -> mk_result;
 	extern fn mk_trajectory_segment_count(
 		trajectory: mk_trajectory_handle,
 		out_segment_count: ptr<u32> @out
@@ -362,6 +373,15 @@ interface TrajectoryCore @target("portable") @library("trajectory_core") {
 		 */
 		event_count: u32;
 		events: array<mk_timed_event, 256>;
+	}
+	/**
+	 * Conservative position enclosure over a closed trajectory time interval.
+	 */
+	struct mk_position_bounds {
+		struct_size: u32 @struct_size;
+		joint_count: u32;
+		lower: array<f64, 64>;
+		upper: array<f64, 64>;
 	}
 	struct mk_sample {
 		struct_size: u32 @struct_size;

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <iterator>
 #include <memory>
 
 namespace nksim {
@@ -11,17 +12,25 @@ namespace {
 
 constexpr std::uint32_t default_command_capacity = 256;
 
+struct BodyEdit {
+    enum class Kind { MotionType, Carrier, Mass };
+    Kind kind;
+    nksim_body body = 0;
+    nksim_body carrier = 0;
+    BackendBodyCarrier offset{};
+    std::uint32_t motion_type = 0;
+    double mass = 0.0;
+};
+
 struct Command {
-    enum class Kind { Forces, JointTargets, BodyStates, BodyDrives, BodyMotionType, BodyMass, BrakeOutputs };
+    enum class Kind { Forces, JointTargets, BodyStates, BodyDrives, BodyEdits, BrakeOutputs };
 
     Kind kind = Kind::Forces;
     std::vector<nksim_body_force> forces;
     std::vector<nksim_joint_target> joint_targets;
     std::vector<nksim_brake_output> brake_outputs;
     std::vector<nksim_body_state> body_states;
-    nksim_body body = 0;
-    std::uint32_t motion_type = 0;
-    double mass = 0.0;
+    std::vector<BodyEdit> body_edits;
 };
 
 struct StepRequest {
@@ -230,18 +239,33 @@ public:
 
     nksim_result submit_body_motion_type(nksim_body body, std::uint32_t motion_type) {
         Command command;
-        command.kind = Command::Kind::BodyMotionType;
-        command.body = body;
-        command.motion_type = motion_type;
+        command.kind = Command::Kind::BodyEdits;
+        BodyEdit edit{BodyEdit::Kind::MotionType};
+        edit.body = body;
+        edit.motion_type = motion_type;
+        command.body_edits.push_back(edit);
+        return enqueue(std::move(command));
+    }
+
+    nksim_result submit_body_carrier(nksim_body body, nksim_body carrier, const BackendBodyCarrier &offset) {
+        Command command;
+        command.kind = Command::Kind::BodyEdits;
+        BodyEdit edit{BodyEdit::Kind::Carrier};
+        edit.body = body;
+        edit.carrier = carrier;
+        edit.offset = offset;
+        command.body_edits.push_back(edit);
         return enqueue(std::move(command));
     }
 
     nksim_result submit_body_mass(nksim_body body, double mass) {
         if (!std::isfinite(mass) || mass <= 0.0) return NKSIM_ERROR_INVALID_ARGUMENT;
         Command command;
-        command.kind = Command::Kind::BodyMass;
-        command.body = body;
-        command.mass = mass;
+        command.kind = Command::Kind::BodyEdits;
+        BodyEdit edit{BodyEdit::Kind::Mass};
+        edit.body = body;
+        edit.mass = mass;
+        command.body_edits.push_back(edit);
         return enqueue(std::move(command));
     }
 
@@ -300,12 +324,21 @@ public:
 
 private:
     nksim_result enqueue(Command command) {
-        if (command.kind != Command::Kind::BodyMotionType && command.kind != Command::Kind::BodyMass && command.forces.empty() &&
+        if (command.forces.empty() && command.body_edits.empty() &&
             command.joint_targets.empty() && command.brake_outputs.empty() && command.body_states.empty())
             return NKSIM_OK;
         std::lock_guard lock(mutex);
         if (!started || !running || stop_requested)
             return NKSIM_ERROR_INVALID_STATE;
+        // Carrier handoffs update every rigid patch of a part. Keep adjacent edits
+        // ordered in one packet, just as a joint-target or force packet holds many items.
+        if (command.kind == Command::Kind::BodyEdits && !commands.empty() &&
+            commands.back().kind == Command::Kind::BodyEdits) {
+            auto &edits = commands.back().body_edits;
+            edits.insert(edits.end(), std::make_move_iterator(command.body_edits.begin()),
+                         std::make_move_iterator(command.body_edits.end()));
+            return NKSIM_OK;
+        }
         if (commands.size() >= command_capacity)
             return NKSIM_ERROR_INVALID_STATE;
         commands.push_back(std::move(command));
@@ -345,10 +378,21 @@ private:
             } else if (command.kind == Command::Kind::BrakeOutputs) {
                 result = world->set_brake_outputs(command.brake_outputs.data(),
                     static_cast<uint32_t>(command.brake_outputs.size()));
-            } else if (command.kind == Command::Kind::BodyMotionType) {
-                result = world->set_body_motion_type(command.body, command.motion_type);
-            } else if (command.kind == Command::Kind::BodyMass) {
-                result = world->set_body_mass(command.body, command.mass);
+            } else if (command.kind == Command::Kind::BodyEdits) {
+                for (const auto &edit : command.body_edits) {
+                    switch (edit.kind) {
+                    case BodyEdit::Kind::MotionType:
+                        result = world->set_body_motion_type(edit.body, edit.motion_type);
+                        break;
+                    case BodyEdit::Kind::Carrier:
+                        result = world->set_body_carrier(edit.body, edit.carrier, edit.offset);
+                        break;
+                    case BodyEdit::Kind::Mass:
+                        result = world->set_body_mass(edit.body, edit.mass);
+                        break;
+                    }
+                    if (result != NKSIM_OK) break;
+                }
             } else {
                 const bool drive = command.kind == Command::Kind::BodyDrives;
                 for (const auto &state : command.body_states) {
@@ -490,6 +534,12 @@ nksim_result host_submit_body_motion_type(nksim_host host, nksim_body body,
     const auto value = resolve_host(host);
     return value ? value->submit_body_motion_type(body, motion_type)
                  : NKSIM_ERROR_INVALID_HANDLE;
+}
+
+nksim_result host_submit_body_carrier(nksim_host host, nksim_body body,
+                                      nksim_body carrier, const BackendBodyCarrier &offset) {
+    const auto value = resolve_host(host);
+    return value ? value->submit_body_carrier(body, carrier, offset) : NKSIM_ERROR_INVALID_HANDLE;
 }
 
 nksim_result host_submit_body_mass(nksim_host host, nksim_body body, double mass) {

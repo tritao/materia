@@ -369,6 +369,61 @@ double position_comparison_tolerance(double lower, double upper,
 
 } // namespace
 
+mk_result position_bounds(const Trajectory &trajectory, int64_t start_ns, int64_t end_ns,
+                          mk_position_bounds &out) {
+    const auto count = trajectory.segment_count();
+    if (!count || start_ns > end_ns) return MK_ERROR_INVALID_ARGUMENT;
+    const auto first = trajectory.segment(0), last = trajectory.segment(count - 1);
+    if (start_ns < first.t0_ns || end_ns > last.t0_ns + last.duration_ns)
+        return MK_ERROR_INVALID_ARGUMENT;
+    out = {};
+    out.struct_size = sizeof(out);
+    out.joint_count = trajectory.joint_count();
+    std::fill_n(out.lower, out.joint_count, std::numeric_limits<double>::infinity());
+    std::fill_n(out.upper, out.joint_count, -std::numeric_limits<double>::infinity());
+    for (uint32_t index = 0; index < count; ++index) {
+        const auto segment = trajectory.segment(index);
+        const auto begin = std::max(start_ns, segment.t0_ns);
+        const auto end = std::min(end_ns, segment.t0_ns + segment.duration_ns);
+        if (begin > end) continue;
+        const long double offset = static_cast<long double>(begin - segment.t0_ns) * 1e-9L;
+        const long double span = static_cast<long double>(end - begin) * 1e-9L;
+        const long double extent = static_cast<long double>(end - segment.t0_ns) * 1e-9L;
+        for (uint32_t joint = 0; joint < out.joint_count; ++joint) {
+            Polynomial shifted{};
+            // Translate p(t) to p(offset + u). The same Bernstein enclosure
+            // used by validation then covers u in [0, span].
+            for (uint32_t power = 0; power <= segment.degree; ++power) {
+                long double factor = 1.0L, choose = 1.0L;
+                for (uint32_t source = power; source <= segment.degree; ++source) {
+                    shifted[power] += segment.coefficients[joint].value[source] * choose * factor;
+                    factor *= offset;
+                    choose *= static_cast<long double>(source + 1) / (source + 1 - power);
+                }
+            }
+            long double scale = 0.0L, factor = 1.0L;
+            for (uint32_t power = 0; power <= segment.degree; ++power) {
+                scale += std::abs(segment.coefficients[joint].value[power]) * factor;
+                factor *= extent;
+            }
+            // In addition to conversion roundoff, cover translation and the
+            // executor's double Horner evaluation and nanosecond conversion.
+            const long double reserve = 512 * std::numeric_limits<double>::epsilon() * scale +
+                512 * static_cast<long double>(std::numeric_limits<double>::denorm_min());
+            long double low, high;
+            if (!std::isfinite(scale) ||
+                !bernstein_bounds(shifted, span == 0 ? 0 : segment.degree, span, low, high, true))
+                return MK_ERROR_UNSUPPORTED;
+            const double lower = std::nextafter(static_cast<double>(low - reserve), -INFINITY);
+            const double upper = std::nextafter(static_cast<double>(high + reserve), INFINITY);
+            if (!std::isfinite(lower) || !std::isfinite(upper)) return MK_ERROR_UNSUPPORTED;
+            out.lower[joint] = std::min(out.lower[joint], lower);
+            out.upper[joint] = std::max(out.upper[joint], upper);
+        }
+    }
+    return MK_OK;
+}
+
 bool bound_polynomial_derivatives(const double *coefficients,std::uint32_t degree,
         long double duration,std::array<long double,3> &out) noexcept {
     if(!coefficients || degree>MK_MAX_DEGREE || !std::isfinite(duration) || duration<=0)return false;

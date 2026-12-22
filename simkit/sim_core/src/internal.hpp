@@ -236,6 +236,8 @@ struct Body {
      */
     nksim_body_state kinematic_drive{};
     bool kinematic_drive_pending = false;
+    /** A session hold follows this body continuously, rather than an outer-tick pose. */
+    nksim_body kinematic_carrier = 0;
     /**
      * The scene-node pose seen on the previous step. Scene nodes are single
      * precision, so node motion is differenced against the previous node pose
@@ -275,6 +277,7 @@ public:
     double position_precision() const noexcept { return backend ? backend->position_precision() : 0.0; }
     nksim_result begin_topology_update();
     nksim_result end_topology_update();
+    bool updating_topology() const noexcept { return topology_update_open; }
     nksim_result configure_integration(std::uint32_t substeps, std::uint32_t integrator);
     nksim_result step(nksim_step_result *out_result);
     nksim_result apply_forces(const nksim_body_force *forces, std::uint32_t count);
@@ -303,6 +306,7 @@ public:
     nksim_result exclude_body_pair(nksim_body first, nksim_body second);
     nksim_result drive_body(nksim_body body, const nksim_body_state &state);
     nksim_result set_body_motion_type(nksim_body body, std::uint32_t motion_type);
+    nksim_result set_body_carrier(nksim_body body, nksim_body carrier, const BackendBodyCarrier &offset);
     nksim_result reset_body(nksim_body body);
     nksim_result reset();
     nksim_result create_joint(const nksim_joint_desc &desc, nksim_joint *out_joint);
@@ -356,6 +360,8 @@ std::shared_ptr<World> resolve_world(nksim_world world) noexcept;
 /** Queue a motion switch on a host's owner thread before its next step. */
 nksim_result host_submit_body_motion_type(nksim_host host, nksim_body body,
                                           std::uint32_t motion_type);
+nksim_result host_submit_body_carrier(nksim_host host, nksim_body body,
+                                      nksim_body carrier, const BackendBodyCarrier &offset);
 /** Queue a free body's mass update on a host's owner thread before its next step. */
 nksim_result host_submit_body_mass(nksim_host host, nksim_body body, double mass);
 std::shared_ptr<Snapshot> resolve_snapshot(nksim_snapshot snapshot) noexcept;

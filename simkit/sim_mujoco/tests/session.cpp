@@ -42,6 +42,59 @@ nksim_pose object_pose(nksim_frame frame, nksim_object object) {
     return pose;
 }
 
+// A held object follows this tick's measured dynamic carrier, including nested
+// holds and the velocity inherited on release; an outer-tick sample lags free fall.
+void held_objects_follow_dynamic_carriers_without_a_tick_of_lag() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc); world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01; world_desc.physics_substeps = 4; world_desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    nksim_session_desc session_desc{};
+    session_desc.struct_size = sizeof(session_desc); session_desc.scene = scene; session_desc.world = world;
+    nksim_session session = 0;
+    assert(nksim_session_create(&session_desc, &session) == NKSIM_OK);
+    const auto carrier = make_box(session, NKSIM_MOTION_DYNAMIC, 1, pose_at(0, 0, 10), 0.01, 0.01, 0.01);
+    const auto payload = make_box(session, NKSIM_MOTION_DYNAMIC, 1, pose_at(0, 1, 10), 0.01, 0.01, 0.01);
+    const auto nested = make_box(session, NKSIM_MOTION_DYNAMIC, 1, pose_at(0, 2, 10), 0.01, 0.01, 0.01);
+    nksim_body carrier_body = 0, payload_body = 0, nested_body = 0;
+    assert(nksim_session_get_object_body(session, carrier, &carrier_body) == NKSIM_OK);
+    assert(nksim_session_get_object_body(session, payload, &payload_body) == NKSIM_OK);
+    assert(nksim_session_get_object_body(session, nested, &nested_body) == NKSIM_OK);
+    const auto offset = pose_at(0, 1, 0);
+    assert(nksim_session_hold_object(session, payload, carrier_body, &offset) == NKSIM_OK);
+    assert(nksim_session_hold_object(session, nested, payload_body, &offset) == NKSIM_OK);
+    for (int tick = 0; tick < 20; ++tick) {
+        assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+        nksim_body_state parent{}, child{}, leaf{};
+        parent.struct_size = sizeof(parent); child.struct_size = sizeof(child); leaf.struct_size = sizeof(leaf);
+        assert(nksim_session_get_body_state(session, carrier_body, &parent) == NKSIM_OK);
+        assert(nksim_session_get_body_state(session, payload_body, &child) == NKSIM_OK);
+        assert(nksim_session_get_body_state(session, nested_body, &leaf) == NKSIM_OK);
+        assert(std::abs(child.position[2]-parent.position[2]) < 1e-9);
+        assert(std::abs(leaf.position[2]-parent.position[2]) < 1e-9);
+        assert(std::abs(child.position[1]-parent.position[1]-1) < 1e-9);
+        assert(std::abs(leaf.position[1]-parent.position[1]-2) < 1e-9);
+        assert(std::abs(child.linear_velocity[2]-parent.linear_velocity[2]) < 1e-9);
+        assert(std::abs(leaf.linear_velocity[2]-parent.linear_velocity[2]) < 1e-9);
+    }
+    assert(nksim_session_release_object(session, payload) == NKSIM_OK);
+    assert(nksim_session_step(session, 0, nullptr) == NKSIM_OK);
+    auto parent = pose_at(0, 0, 0), child = pose_at(0, 0, 0), leaf = pose_at(0, 0, 0);
+    assert(nksim_session_get_body_pose(session, carrier_body, &parent) == NKSIM_OK);
+    assert(nksim_session_get_body_pose(session, payload_body, &child) == NKSIM_OK);
+    assert(nksim_session_get_body_pose(session, nested_body, &leaf) == NKSIM_OK);
+    assert(std::abs(child.position[2]-parent.position[2]) < 1e-9);
+    assert(std::abs(leaf.position[2]-child.position[2]) < 1e-9);
+    assert(nksim_session_stop(session) == NKSIM_OK);
+    assert(nksim_session_reset(session) == NKSIM_OK);
+    nksim_body held = 0;
+    assert(nksim_session_get_object_carrier(session, nested, &held) == NKSIM_OK && held == 0);
+    nksim_session_destroy(session); nksim_world_destroy(world); nkscene_scene_destroy(scene);
+}
+
 // A walking person's kinematic proxy shoves a crate along the floor and is
 // never shoved back.
 void actor_pushes_dynamic_object_without_being_pushed() {
@@ -474,6 +527,7 @@ void measured_fastening_transfers_force_through_combined_mass() {
 } // namespace
 
 int main() {
+    held_objects_follow_dynamic_carriers_without_a_tick_of_lag();
     actor_pushes_dynamic_object_without_being_pushed();
     held_object_tracks_pushes_and_releases();
     fixed_object_tree_survives_free_motion_and_child_rebuild();

@@ -353,6 +353,39 @@ CK_API ck_result CK_CALL ck_violation_sets(ck_world_handle world,
     uint32_t contact, double ceiling,
     int32_t *out_flags CK_OUT_ARRAY(flag_capacity), uint32_t flag_capacity);
 
+/**
+ * As ck_violation_sets, with a caller-certified rigid-motion partition shared
+ * by all sets: one nonnegative group per body, or no groups. Bodies with the
+ * same nonzero group must have constant relative poses over the certified
+ * motion interval. Their relative motion inflation is zero; geometric shape
+ * inflation, pair rules and margins are still checked. Zero means independent.
+ * This is a motion certificate, not an exemption for touching rigid parts.
+ */
+CK_API ck_result CK_CALL ck_violation_sets_rigid(ck_world_handle world,
+    const double *poses CK_IN_ARRAY(pose_count), uint32_t pose_count,
+    const double *inflation CK_IN_ARRAY(inflation_count), uint32_t inflation_count,
+    const int32_t *rigid_groups CK_IN_ARRAY(rigid_group_count), uint32_t rigid_group_count,
+    const double *margins CK_IN_ARRAY(margin_count), uint32_t margin_count,
+    uint32_t contact, double ceiling,
+    int32_t *out_flags CK_OUT_ARRAY(flag_capacity), uint32_t flag_capacity);
+
+/** As ck_violation_sets, with optional caller-certified relative separation bounds.
+ * body_pairs holds unique pairs of distinct valid body ids (two integers per pair).
+ * relative_inflation holds one finite nonnegative bound per pair per pose set, set-major.
+ * Each bound encloses the separation change over the interval in any common rigid frame.
+ * The smaller of this bound and the independent body sum is used for that pair; unlisted
+ * pairs retain independent bounds. Geometry inflation, all rules and margins still apply.
+ * Broadphase continues to use the enclosing independent body bounds.
+ */
+CK_API ck_result CK_CALL ck_violation_sets_relative(ck_world_handle world,
+    const double *poses CK_IN_ARRAY(pose_count), uint32_t pose_count,
+    const double *inflation CK_IN_ARRAY(inflation_count), uint32_t inflation_count,
+    const int32_t *body_pairs CK_IN_ARRAY(pair_count), uint32_t pair_count,
+    const double *relative_inflation CK_IN_ARRAY(relative_count), uint32_t relative_count,
+    const double *margins CK_IN_ARRAY(margin_count), uint32_t margin_count,
+    uint32_t contact, double ceiling,
+    int32_t *out_flags CK_OUT_ARRAY(flag_capacity), uint32_t flag_capacity);
+
 /*
  * Convex decomposition (CL-D11): V-HACD 4 splits a triangle mesh into convex
  * pieces, then the world measures how far points sampled over every

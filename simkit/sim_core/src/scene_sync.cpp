@@ -144,14 +144,14 @@ nksim_result World::synchronize_scene(nkscene_change_set *out_changes) {
 
     std::unordered_map<std::uint64_t, nkscene_transform> dynamic_world_transforms;
     bodies.for_each([&](nksim_body, const Body &body) {
-        if (body.desc.motion_type == NKSIM_MOTION_DYNAMIC)
+        if (body.desc.motion_type == NKSIM_MOTION_DYNAMIC || body.kinematic_carrier != 0)
             dynamic_world_transforms.emplace(body.desc.node.value,
                                              transform_from_state(body.state));
     });
 
     nksim_result result = NKSIM_OK;
     bodies.for_each([&](nksim_body, const Body &body) {
-        if (result != NKSIM_OK || body.desc.motion_type != NKSIM_MOTION_DYNAMIC)
+        if (result != NKSIM_OK || (body.desc.motion_type != NKSIM_MOTION_DYNAMIC && body.kinematic_carrier == 0))
             return;
         const auto node = nodes.find(body.desc.node.value);
         if (node == nodes.end()) {

@@ -37,6 +37,8 @@ class KinematicsKitTests {
 
   static function runCore():Void {
     testClearanceMotionBounds();
+    testRelativeMotionReach();
+    testKinematicPeriods();
     testTransformAlgebra();
     testPlanar2R();
     testPrismaticAndRootPose();
@@ -131,6 +133,104 @@ class KinematicsKitTests {
       check(displacement <= bounds.tcp() + 1e-12 && displacement <= envelope.tcp(error) + 1e-12,
         "kit TCP bounds contain actual motion relative to a moving work frame");
     }
+  }
+
+  static function testRelativeMotionReach():Void {
+    var builder = new KinematicModelBuilder();
+    var root = builder.addBody("root"), shared = builder.addBody("shared"), a = builder.addBody("a");
+    var b = builder.addBody("b"), carried = builder.addBody("carried"), foreign = builder.addBody("foreign");
+    var z = new Vec3(0, 0, 1);
+    builder.addJoint("shared rotation", Revolute, root, shared, Transform3.fromTranslation(3, 0, 0),
+      Transform3.identity(), z, -3, 3);
+    builder.addJoint("a rotation", Revolute, shared, a, Transform3.fromTranslation(0.5, 0, 0), Transform3.identity(), z,
+      -2, 2);
+    builder.addJoint("b slide", Prismatic, shared, b, Transform3.fromTranslation(-0.5, 0, 0), Transform3.identity(),
+      new Vec3(1, 0, 0), -0.4, 0.4);
+    builder.addJoint("payload mount", Fixed, a, carried, Transform3.fromTranslation(0.2, 0, 0), Transform3.identity(),
+      z);
+    builder.addJoint("foreign rotation", Revolute, root, foreign, Transform3.fromTranslation(-1, 0, 0),
+      Transform3.identity(), z, -2, 2);
+    // Sharing a source DOF is not sharing an ancestor transform: retain the follower below it.
+    builder.couple("a rotation", "shared rotation", 0.25, 0.1);
+    builder.couple("a rotation", "foreign rotation", -0.5, 0);
+    var model = builder.build(), reach = new kinematicskit.RelativeMotionReach(model);
+    var c = reach.coefficients(carried, 0.15, b, 0.1);
+    var turn = model.dofIndex("shared rotation"), slide = model.dofIndex("b slide");
+    var other = model.dofIndex("foreign rotation");
+    check(c[turn] > 0 && c[turn] < 0.1, "common rotation cancels but its descendant affine follower remains");
+    check(c[slide] == 1, "independent descendant slide retains its translation bound");
+    check(c[other] > 0, "multi-source descendant follower keeps every source term");
+    var rigid = reach.coefficients(a, 0.1, carried, 0.15);
+    check([for (v in rigid) if (v != 0) v].length == 0, "a fixed carried body has zero relative motion");
+    var external = reach.coefficients(carried, 0.15, foreign, 0.1);
+    check(external[turn] > c[turn], "a different branch retains the otherwise common rotation");
+    var origin = new KinematicState(model), initial = KinematicSnapshot.of(origin);
+    var pa = initial.bodyPose(carried).transformPoint(0.1, 0.05, 0.01);
+    var pb = initial.bodyPose(b).transformPoint(-0.05, 0.02, 0.03);
+    var first = Math.sqrt(Math.pow(pa.x - pb.x, 2) + Math.pow(pa.y - pb.y, 2) + Math.pow(pa.z - pb.z, 2));
+    for (i in 0...41) for (j in 0...11) {
+      var moved = origin.copy();
+      moved.q[turn] = 2 * (i / 20 - 1);
+      moved.q[slide] = 0.4 * (j / 5 - 1);
+      moved.q[other] = 0.7 * Math.sin(i + j);
+      var snapshot = KinematicSnapshot.of(moved);
+      var qa = snapshot.bodyPose(carried).transformPoint(0.1, 0.05, 0.01);
+      var qb = snapshot.bodyPose(b).transformPoint(-0.05, 0.02, 0.03);
+      var distance = Math.sqrt(Math.pow(qa.x - qb.x, 2) + Math.pow(qa.y - qb.y, 2) + Math.pow(qa.z - qb.z, 2));
+      var bound = 0.0;
+      for (k in 0...c.length) bound += c[k] * Math.abs(moved.q[k]);
+      check(Math.abs(distance - first) <= bound + 0.000000000001,
+        "relative pair coefficients enclose actual FK separation with common motion, a slide and affine followers");
+    }
+    var refused = false;
+    try reach.coefficients(a, -1, b, 0.1) catch (_:Dynamic) refused = true;
+    check(refused, "relative motion coefficients reject invalid geometry radii");
+  }
+
+  static function testKinematicPeriods():Void {
+    for (ratio in [1.0, 0.5]) {
+      var b = new KinematicModelBuilder(),
+        root = b.addBody("root"),
+        drive = b.addBody("drive"),
+        gear = b.addBody("gear");
+      b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), new Vec3(0, 0, 1), -20,
+        20);
+      b.addJoint("gear", Revolute, drive, gear, Transform3.fromTranslation(0.2, 0, 0), Transform3.identity(),
+        new Vec3(0, 0, 1), -20, 20);
+      b.couple("gear", "drive", ratio, 0.1);
+      var model = b.build();
+      check(kinematicskit.KinematicPeriods.equivalent(model, [0.0], [2 * Math.PI]) == (ratio == 1),
+        "a rotary turn must also preserve its fractional geared follower");
+      check(kinematicskit.KinematicPeriods.equivalent(model, [0.0], [4 * Math.PI]),
+        "two turns preserve a half-speed mechanical follower");
+      var first = KinematicSnapshot.of(new KinematicState(model, [0.0]));
+      var next = KinematicSnapshot.of(new KinematicState(model, [4 * Math.PI]));
+      for (body in 0...model.bodyCount()) for (point in [[0.0, 0.0, 0.0], [0.1, 0.2, 0.3]]) {
+        var a = first.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+        var c = next.bodyPose(body).transformPoint(point[0], point[1], point[2]);
+        check(Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) < 0.000000001,
+          "certified periodic coordinates preserve full FK, beyond just the tool frame");
+      }
+    }
+    var b = new KinematicModelBuilder(),
+      root = b.addBody("root"),
+      drive = b.addBody("drive"),
+      slide = b.addBody("slide");
+    b.addJoint("drive", Revolute, root, drive, Transform3.identity(), Transform3.identity(), new Vec3(0, 0, 1), -20,
+      20);
+    b.addJoint("slide", Prismatic, drive, slide, Transform3.identity(), Transform3.identity(), new Vec3(1, 0, 0), -1,
+      1);
+    b.couple("slide", "drive", 0.01, 0);
+    var model = b.build();
+    check(!kinematicskit.KinematicPeriods.equivalent(model, [0.0], [2 * Math.PI]),
+      "a driven translation prevents wrapping its rotary source");
+    check(kinematicskit.KinematicPeriods.equivalent(model, [0.3], [0.3]),
+      "identical coordinates retain every mechanical pose");
+    var refused = false;
+    try kinematicskit.KinematicPeriods.equivalent(model, [0.0], [Math.NaN]) catch (_:Dynamic) refused = true;
+    check(refused, "nonfinite periodic configurations are refused");
+    check(!kinematicskit.KinematicPeriods.equivalent(model, [-1e308], [1e308]),
+      "a nonrepresentable periodic coordinate difference cannot certify equivalent geometry");
   }
 
   static function testPlanar2R():Void {

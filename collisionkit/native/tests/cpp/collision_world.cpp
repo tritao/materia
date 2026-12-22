@@ -119,7 +119,102 @@ Violation violation(ck_world_handle world, const std::vector<double> &margins, c
 
 } // namespace
 
+void rigid_motion_bounds_preserve_real_clearance() {
+    ck_world_handle world{};
+    expect(ck_world_create(&world) == CK_OK, "rigid interval world");
+    uint32_t first = 0, second = 0, a = 0, b = 0;
+    expect(ck_add_body(world, 0, &first) == CK_OK && ck_add_body(world, 0, &second) == CK_OK, "rigid interval bodies");
+    const double radius = 0.1;
+    expect(ck_add_shape(world, first, kIdentity, 7, CK_SHAPE_SPHERE, &radius, 1, &a) == CK_OK &&
+           ck_add_shape(world, second, kIdentity, 7, CK_SHAPE_SPHERE, &radius, 1, &b) == CK_OK, "rigid interval shapes");
+    const double margin = 0.004, inflation[2] = {0.05, 0.05};
+    const int32_t rigid[2] = {1, 1}, independent[2] = {1, 2}, none[2] = {0, 0}, bad[2] = {-1, 1};
+    int32_t blocked = -1;
+    double poses[14]{};
+    for (int sample = 0; sample < 33; ++sample) {
+        const double angle = sample * 0.1;
+        auto root = turned(0.3 * sample, -0.1 * sample, 0.2, angle);
+        auto tip = root;
+        tip[0] += 0.205 * std::cos(angle); tip[1] += 0.205 * std::sin(angle);
+        std::copy(root.begin(), root.end(), poses); std::copy(tip.begin(), tip.end(), poses + 7);
+        expect(ck_violation_sets(world, poses, 14, inflation, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && blocked,
+               "independent swept bounds cannot certify the small gap");
+        expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, rigid, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && !blocked,
+               "constant relative pose retains its checked small gap while translating and rotating");
+        expect(ck_violation_sets(world, poses, 14, nullptr, 0, &margin, 1, 0, -1, &blocked, 1) == CK_OK && !blocked,
+               "dense independent point checks agree with the rigid interval certificate");
+    }
+    for (const auto *groups : {independent, none})
+        expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, groups, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && blocked,
+               "different or absent rigid groups keep independent motion inflation");
+    expect(ck_set_inflation(world, a, 0.002) == CK_OK, "rigid interval geometric error");
+    expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, rigid, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && blocked,
+           "geometric uncertainty still violates a rigid pair's margin");
+    expect(ck_set_inflation(world, a, 0) == CK_OK, "clear geometric error");
+    std::copy(kIdentity, kIdentity + 7, poses); std::copy(kIdentity, kIdentity + 7, poses + 7);
+    poses[7] = 0.19;
+    expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, rigid, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && blocked,
+           "rigid co-motion never exempts a real overlap");
+    poses[7] = 0.205;
+    expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, rigid, 2, &margin, 1, 0, -1, &blocked, 1) == CK_OK && !blocked,
+           "a previous rigid blocker is checked again after motion");
+    expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, bad, 2, &margin, 1, 0, -1, &blocked, 1) == CK_ERROR_INVALID_ARGUMENT,
+           "negative rigid group refused");
+    expect(ck_violation_sets_rigid(world, poses, 14, inflation, 2, rigid, 1, &margin, 1, 0, -1, &blocked, 1) == CK_ERROR_INVALID_ARGUMENT,
+           "one rigid group per body required");
+    ck_world_destroy(world);
+}
+
+void relative_motion_bounds_preserve_real_clearance() {
+    ck_world_handle world{};
+    expect(ck_world_create(&world) == CK_OK, "relative world created");
+    uint32_t first=0,second=0;
+    expect(ck_add_body(world,0,&first)==CK_OK && ck_add_body(world,0,&second)==CK_OK,"relative bodies created");
+    const auto a=shape(world,first,at(0,0,0),CK_SHAPE_SPHERE,{0.1});
+    shape(world,second,at(0,0,0),CK_SHAPE_SPHERE,{0.1});
+    double poses[14]={0,0,0,0,0,0,1, 0.205,0,0,0,0,0,1};
+    const double independent[2]={0.05,0.05},margin=0.002;
+    const int32_t pairs[2]={int32_t(first),int32_t(second)};
+    double relative=0.001;int32_t blocked=-1;
+    auto query=[&](const int32_t *ids,uint32_t ids_count,const double *bounds,uint32_t bounds_count) {
+        return ck_violation_sets_relative(world,poses,14,independent,2,ids,ids_count,bounds,bounds_count,
+            &margin,1,0,-1,&blocked,1);
+    };
+    expect(query(pairs,2,&relative,1)==CK_OK && !blocked,"relative bound removes only common-motion overinflation");
+    relative=0.004;
+    expect(query(pairs,2,&relative,1)==CK_OK && blocked,"relative motion towards the margin is still rejected");
+    relative=0.001;
+    expect(ck_set_inflation(world,a,0.004)==CK_OK,"relative geometry error set");
+    expect(query(pairs,2,&relative,1)==CK_OK && blocked,"relative bounds retain shape uncertainty");
+    expect(ck_set_inflation(world,a,0)==CK_OK,"relative geometry error reset");
+    poses[7]=0.19;
+    expect(query(pairs,2,&relative,1)==CK_OK && blocked,"relative bounds retain real overlap");
+    poses[7]=0.205;
+    expect(query(pairs,2,nullptr,1)==CK_ERROR_INVALID_ARGUMENT,"missing relative values refused");
+    expect(query(pairs,1,&relative,1)==CK_ERROR_INVALID_ARGUMENT,"incomplete body pair refused");
+    expect(query(pairs,2,&relative,0)==CK_ERROR_INVALID_ARGUMENT,"relative value dimensions checked");
+    const int32_t duplicate[4]={0,1,1,0};const double two[2]={0.001,0.001};
+    expect(query(duplicate,4,two,2)==CK_ERROR_INVALID_ARGUMENT,"reversed duplicate body pair refused");
+    const int32_t bad[2]={0,2},self[2]={0,0};
+    expect(query(bad,2,&relative,1)==CK_ERROR_INVALID_ARGUMENT,"out-of-world relative body refused");
+    expect(query(self,2,&relative,1)==CK_ERROR_INVALID_ARGUMENT,"self-relative body pair refused");
+    relative=-0.001;
+    expect(query(pairs,2,&relative,1)==CK_ERROR_INVALID_ARGUMENT,"negative relative bound refused");
+    relative=std::nan("");
+    expect(query(pairs,2,&relative,1)==CK_ERROR_INVALID_ARGUMENT,"nonfinite relative bound refused");
+    std::vector<double> both(poses,poses+14);both.insert(both.end(),poses,poses+14);
+    const double motions[4]={0.05,0.05,0.05,0.05},bounds[2]={0.001,0.004};int32_t flags[2]={-1,-1};
+    expect(ck_violation_sets_relative(world,both.data(),28,motions,4,pairs,2,bounds,2,
+        &margin,1,0,-1,flags,2)==CK_OK && !flags[0] && flags[1],"relative values use set-major ordering");
+    relative=0.001;
+    shape(world,-1,at(0.1025,0,0),CK_SHAPE_SPHERE,{0.01});
+    expect(query(pairs,2,&relative,1)==CK_OK && blocked,"an unlisted foreign obstacle keeps its checked motion bound");
+    ck_world_destroy(world);
+}
+
 int main() {
+    relative_motion_bounds_preserve_real_clearance();
+    rigid_motion_bounds_preserve_real_clearance();
     // Identical hull backing is shared across worlds, but poses and inflation are local.
     {
         ck_world_handle first{0}, second{0};

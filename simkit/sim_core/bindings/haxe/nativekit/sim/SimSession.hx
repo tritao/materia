@@ -255,7 +255,7 @@ class SimSession {
       "session.setObjectMass");
   }
 
-  /** Excludes contacts between two simulation bodies before this session's first tick. */
+  /** Excludes contacts before the first tick, or during an explicit unhosted topology update. */
   public function excludeContactPair(first:nksim_body, second:nksim_body):Void {
     ensureLive();
     SimWorld.check(NativeKitSim.nksim_session_exclude_body_pair(owner.borrow(), first, second),

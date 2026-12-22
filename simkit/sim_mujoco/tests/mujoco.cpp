@@ -1,6 +1,8 @@
 #include "nativekit_scene.h"
 #include "nativekit_sim.h"
 #include "nativekit_sim_mujoco.h"
+#include "nativekit_sim_session.h"
+#include "../src/convex_box.hpp"
 
 #include <algorithm>
 #include <array>
@@ -8,6 +10,7 @@
 #include <cstddef>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -346,6 +349,46 @@ void kinematic_scene_state_drives_mujoco() {
     nksim_body_destroy(world, body);
     nksim_world_destroy(world);
     nkscene_scene_destroy(scene);
+}
+
+// Body-level pruning must retain the caller's geom masks, including non-default bits.
+void body_prefilter_preserves_contact_layers() {
+    for (const bool allowed : {false, true}) {
+        nkscene_scene scene = 0;
+        assert(nkscene_scene_create(&scene) == NKS_OK);
+        nksim_world_desc world_desc{};
+        world_desc.struct_size = sizeof(world_desc);
+        world_desc.scene = scene;
+        world_desc.fixed_timestep = 0.005;
+        world_desc.physics_substeps = 2;
+        world_desc.gravity[2] = -9.81;
+        nksim_world world = 0;
+        assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+        const auto shape = make_box(world);
+        nksim_body_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.node = make_node_xyz(scene, 0, 0, 0);
+        desc.shape = shape;
+        desc.motion_type = NKSIM_MOTION_STATIC;
+        desc.collision_layer = 4;
+        desc.collision_mask = 8;
+        nksim_body floor = 0, falling = 0;
+        assert(nksim_body_create(world, &desc, &floor) == NKSIM_OK);
+        desc.node = make_node_xyz(scene, 0, 0, 1);
+        desc.motion_type = NKSIM_MOTION_DYNAMIC;
+        desc.mass = 1;
+        desc.collision_layer = allowed ? 8 : 16;
+        desc.collision_mask = allowed ? 4 : 16;
+        assert(nksim_body_create(world, &desc, &falling) == NKSIM_OK);
+        step_world(world, 200);
+        nksim_body_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_body_get_state(world, falling, &state) == NKSIM_OK);
+        if (allowed) assert(std::abs(state.position[2] - 0.2) < 0.01);
+        else assert(state.position[2] < -1);
+        nksim_world_destroy(world);
+        nkscene_scene_destroy(scene);
+    }
 }
 
 void plane_shape_stops_dynamic_body() {
@@ -3583,7 +3626,8 @@ void joint_limit_softness_reaches_the_backend() {
 
 // A pressure-limited speed source builds contact effort without changing unloaded response.
 nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, double upper = 1.0,
-                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false) {
+                                  uint32_t load_motion = NKSIM_MOTION_DYNAMIC, bool close_valve = false,
+                                  bool carried_witness = false) {
     nkscene_scene scene = 0;
     assert(nkscene_scene_create(&scene) == NKS_OK);
     nksim_world_desc desc{};
@@ -3606,6 +3650,26 @@ nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, d
     joint_desc.lower_limit = -1; joint_desc.upper_limit = upper; joint_desc.max_force = ceiling;
     nksim_joint joint = 0;
     assert(nksim_joint_create(world, &joint_desc, &joint) == NKSIM_OK);
+    nksim_session witness_session = 0;
+    nksim_object witness = 0;
+    if (carried_witness) {
+        // A held part refreshes derived positions before every actuator input,
+        // even when it is far from the loaded drive. Exercise that path while
+        // pressure compensation still has to carry a real contact load.
+        nksim_session_desc session_desc{};
+        session_desc.struct_size = sizeof(session_desc); session_desc.scene = scene; session_desc.world = world;
+        assert(nksim_session_create(&session_desc, &witness_session) == NKSIM_OK);
+        nksim_object_desc object{};
+        object.struct_size = sizeof(object); object.motion_type = NKSIM_MOTION_DYNAMIC; object.mass = 0.1;
+        object.shape.type = NKSIM_SHAPE_BOX;
+        object.shape.parameters[0] = object.shape.parameters[1] = object.shape.parameters[2] = 0.01;
+        object.pose.struct_size = sizeof(object.pose);
+        object.pose.position[0] = 2.8; object.pose.position[2] = 1.1; object.pose.rotation[3] = 1;
+        assert(nksim_session_create_object(witness_session, &object, &witness) == NKSIM_OK);
+        nksim_pose offset{}; offset.struct_size = sizeof(offset);
+        offset.position[0] = 3; offset.position[2] = 1; offset.rotation[3] = 1;
+        assert(nksim_session_hold_object(witness_session, witness, base, &offset) == NKSIM_OK);
+    }
     step_world(world, 200);
     nksim_joint_target target{};
     target.struct_size = sizeof(target); target.joint = joint; target.mode = mode;
@@ -3624,6 +3688,12 @@ nksim_joint_state run_speed_source(uint32_t mode, double ceiling, bool loaded, d
     }
     std::printf("speed source mode=%u load=%d ceiling=%g q=%g v=%g effort=%g\n",
         mode, loaded, ceiling, state.position, state.velocity, state.effort);
+    if (witness_session) {
+        nksim_body carrier = 0;
+        assert(nksim_session_get_object_carrier(witness_session, witness, &carrier) == NKSIM_OK);
+        assert(carrier == base);
+        nksim_session_destroy(witness_session);
+    }
     nksim_world_destroy(world); nkscene_scene_destroy(scene);
     return state;
 }
@@ -3650,6 +3720,148 @@ void pressure_limited_speed_source_carries_load_and_stalls_at_capacity() {
     assert(std::abs(closed.position) < 0.00001);
     assert(std::abs(closed.velocity) < 0.0001);
     assert(std::abs(closed.effort) <= 2000.0001);
+}
+
+// The nominal speed response is insufficient for an extraction stop envelope.
+// Exercise a pressure-saturated neutral stop with known moving inertia and an
+// adverse body load. This fixture has one translational DOF and no contacts;
+// a complete press must separately establish its inertia/load envelope.
+void neutral_flow_stop_respects_force_limited_travel(uint32_t integrator) {
+    for (const double mass : {100.0, 1000.0}) {
+        for (const uint32_t substeps : {1u, 4u}) {
+            for (const int scans : {1, 2}) {
+                constexpr double tick = 0.01, speed = 0.07, adverse_acceleration = 2.0;
+                const double ceiling = mass * 2.5;
+                const double deceleration = ceiling / mass - adverse_acceleration;
+                nkscene_scene scene = 0;
+                assert(nkscene_scene_create(&scene) == NKS_OK);
+                nksim_world_desc desc{};
+                desc.struct_size = sizeof(desc); desc.scene = scene;
+                desc.fixed_timestep = tick; desc.physics_substeps = substeps; desc.integrator = integrator;
+                desc.gravity[0] = -adverse_acceleration;
+                nksim_world world = 0;
+                assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+                const auto base = make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_STATIC, 0);
+                const auto slider = make_body(world, make_node_xyz(scene, 0, 0, 0), NKSIM_MOTION_DYNAMIC, mass, make_box(world));
+                nksim_joint_desc joint_desc{};
+                joint_desc.struct_size = sizeof(joint_desc); joint_desc.type = NKSIM_JOINT_PRISMATIC;
+                joint_desc.body_a = base; joint_desc.body_b = slider; joint_desc.axis_a[0] = 1;
+                joint_desc.lower_limit = -10; joint_desc.upper_limit = 10; joint_desc.max_force = ceiling;
+                nksim_joint joint = 0;
+                assert(nksim_joint_create(world, &joint_desc, &joint) == NKSIM_OK);
+                nksim_joint_target target{};
+                target.struct_size = sizeof(target); target.joint = joint;
+                target.mode = NKSIM_JOINT_TARGET_FLOW; target.target = -speed; target.max_force = ceiling;
+                assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+                step_world(world, 200);
+                nksim_joint_state state{}; state.struct_size = sizeof(state);
+                assert(nksim_joint_get_state(world, joint, &state) == NKSIM_OK);
+                assert(std::abs(state.velocity + speed) < 1e-8);
+                const double release_position = state.position;
+                step_world(world, scans); // Detection and output transport are not instantaneous.
+                target.target = 0;
+                assert(nksim_world_set_joint_targets(world, &target, 1) == NKSIM_OK);
+                double travel = 0, maximum_effort = 0;
+                for (int step = 0; step < 100; ++step) {
+                    step_world(world, 1);
+                    assert(nksim_joint_get_state(world, joint, &state) == NKSIM_OK);
+                    travel = std::max(travel, release_position - state.position);
+                    maximum_effort = std::max(maximum_effort, std::abs(state.effort));
+                }
+                const double stopping = speed * speed / (2 * deceleration);
+                const double bound = speed * scans * tick + stopping + speed * tick / substeps;
+                assert(travel <= bound + 1e-9);
+                assert(maximum_effort <= ceiling + 1e-6);
+                assert(std::abs(state.velocity) < 1e-8);
+                // Force saturation makes this materially longer than one substep.
+                assert(travel > speed * scans * tick + stopping * 0.5);
+                std::printf("neutral flow stop: integrator=%u mass=%g substeps=%u scans=%d travel=%g bound=%g\n",
+                    integrator, mass, substeps, scans, travel, bound);
+                nksim_world_destroy(world); nkscene_scene_destroy(scene);
+            }
+        }
+    }
+}
+
+void pressure_source_resolves_contact_load_with_carried_geometry() {
+    const auto powered = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, true, 1.0,
+        NKSIM_MOTION_DYNAMIC, false, true);
+    assert(std::abs(powered.velocity - 0.01) <= 0.0005);
+    assert(std::abs(powered.effort) <= 2000.0001);
+    const auto stalled = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 100, true, 1.0,
+        NKSIM_MOTION_STATIC, false, true);
+    assert(std::abs(stalled.velocity) < 0.0001);
+    assert(std::abs(stalled.effort) <= 100.0001);
+    const auto closed = run_speed_source(NKSIM_JOINT_TARGET_FLOW, 2000, false, 1.0,
+        NKSIM_MOTION_DYNAMIC, true, true);
+    assert(std::abs(closed.position) < 0.00001);
+    assert(std::abs(closed.velocity) < 0.0001);
+}
+
+void exact_convex_box_keeps_clipped_corners() {
+    std::vector<float> vertices;
+    for (int corner = 0; corner < 8; ++corner)
+        for (int axis = 0; axis < 3; ++axis)
+            vertices.push_back((corner & (1 << axis)) ? 4.0f : 2.0f);
+    const auto box = nksim_mujoco::exact_convex_box(vertices);
+    assert(box);
+    for (int axis = 0; axis < 3; ++axis) {
+        assert(box->center[axis] == 3.0);
+        assert(box->half[axis] == 1.0);
+    }
+    auto redundant = vertices;
+    redundant.insert(redundant.end(), vertices.begin(), vertices.end());
+    redundant.insert(redundant.end(), {3.0f, 3.0f, 3.0f});
+    assert(nksim_mujoco::exact_convex_box(redundant));
+    auto clipped = vertices;
+    clipped[21] = std::nextafter(4.0f, 2.0f);
+    assert(!nksim_mujoco::exact_convex_box(clipped));
+    auto invalid = vertices;
+    invalid[0] = std::numeric_limits<float>::quiet_NaN();
+    assert(!nksim_mujoco::exact_convex_box(invalid));
+    auto flat = vertices;
+    for (std::size_t i = 2; i < flat.size(); i += 3) flat[i] = 2.0f;
+    assert(!nksim_mujoco::exact_convex_box(flat));
+    auto missing = vertices;
+    missing.resize(21);
+    assert(!nksim_mujoco::exact_convex_box(missing));
+}
+
+void convex_box_preserves_offset_and_compound_rotation() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.002;
+    desc.physics_substeps = 2;
+    desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    double vertices[24];
+    for (int corner = 0; corner < 8; ++corner) {
+        vertices[3 * corner] = (corner & 1) ? 3.0 : 1.0;
+        vertices[3 * corner + 1] = (corner & 2) ? 6.0 : 2.0;
+        vertices[3 * corner + 2] = (corner & 4) ? 1.5 : 0.5;
+    }
+    nksim_shape hull = 0, compound = 0, sphere = 0;
+    assert(nksim_shape_create_convex(world, vertices, 24, &hull) == NKSIM_OK);
+    nksim_shape_pose pose{};
+    pose.position[0] = 10.0; pose.position[1] = 20.0; pose.position[2] = 3.0;
+    pose.rotation[2] = std::sqrt(0.5); pose.rotation[3] = std::sqrt(0.5);
+    assert(nksim_shape_create_compound(world, &hull, &pose, 1, &compound) == NKSIM_OK);
+    make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0, compound);
+    assert(nksim_shape_create_sphere(world, 0.1, &sphere) == NKSIM_OK);
+    const auto ball = make_body(world, make_node_xyz(scene, 7.75, 22.0, 5.0),
+                               NKSIM_MOTION_DYNAMIC, 1.0, sphere);
+    step_world(world, 1000);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, ball, &state) == NKSIM_OK);
+    assert(std::abs(state.position[2] - 4.6) < 0.002);
+    assert(std::abs(state.position[0] - 7.75) < 0.002);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
 }
 
 // Finite inputs can still overflow the dynamics; MuJoCo's auto-reset is a failed tick.
@@ -3938,7 +4150,8 @@ void noslip_holds_a_resting_block_against_twist() {
         {4, 0, 0.0005, 0.0}};
     for (const auto &setup : settings) {
         const auto soft = twist_below_friction_limit(0, true, setup), held = twist_below_friction_limit(10, true, setup);
-        assert(held < 1e-3 && held < soft / 5.0);
+        // Native box-box contacts have lower soft-friction creep than convex meshes at 4-substep / 0.5 ms contacts.
+        assert(held < 1e-3 && held < soft / 4.0);
     }
 }
 
@@ -4210,6 +4423,11 @@ void mesh_splits_preserve_contact_support_and_static_friction() {
 }
 
 int main() {
+    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_EULER);
+    neutral_flow_stop_respects_force_limited_travel(NKSIM_INTEGRATOR_IMPLICIT_FAST);
+    pressure_source_resolves_contact_load_with_carried_geometry();
+    exact_convex_box_keeps_clipped_corners();
+    convex_box_preserves_offset_and_compound_rotation();
     mesh_splits_preserve_contact_support_and_static_friction();
     noslip_carries_a_blank_through_a_circle();
     unstable_dynamics_reject_the_tick();
@@ -4238,6 +4456,7 @@ int main() {
     prismatic_joint_uses_mujoco_velocity_control();
     fixed_joint_rebuilds_and_can_be_removed();
     kinematic_scene_state_drives_mujoco();
+    body_prefilter_preserves_contact_layers();
     plane_shape_stops_dynamic_body();
     cylinder_rests_on_its_flat_end();
     mujoco_replay_is_deterministic();

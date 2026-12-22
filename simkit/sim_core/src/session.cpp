@@ -755,6 +755,13 @@ public:
                       object.part.body, NKSIM_MOTION_KINEMATIC);
             if (result != NKSIM_OK) return result;
         }
+        BackendBodyCarrier relation;
+        std::copy_n(offset.position, 3, relation.position.begin());
+        std::copy_n(offset.rotation, 4, relation.rotation.begin());
+        const auto attached = host_ != 0
+            ? host_submit_body_carrier(host_, object.part.body, carrier, relation)
+            : nksim::resolve_world(world_)->set_body_carrier(object.part.body, carrier, relation);
+        if (attached != NKSIM_OK) return attached;
         object.carrier = carrier;
         object.offset = offset;
         return NKSIM_OK;
@@ -805,8 +812,12 @@ public:
 
     nksim_result exclude_body_pair(nksim_body first, nksim_body second) {
         std::lock_guard lock(mutex);
-        if (host_ != 0 || sealed_) return NKSIM_ERROR_INVALID_STATE;
-        return nksim::resolve_world(world_)->exclude_body_pair(first, second);
+        if (host_ != 0) return NKSIM_ERROR_INVALID_STATE;
+        auto world = nksim::resolve_world(world_);
+        // Rebuilt material/assembly bodies may acquire new adjacency after a
+        // tick. Keep post-seal changes inside an explicit owner-thread edit.
+        if (sealed_ && !world->updating_topology()) return NKSIM_ERROR_INVALID_STATE;
+        return world->exclude_body_pair(first, second);
     }
 
     nksim_result find_object(nksim_body body, nksim_object &out) {

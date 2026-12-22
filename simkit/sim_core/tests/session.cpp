@@ -62,6 +62,117 @@ nksim_shape_desc capsule(double radius, double length) {
     return shape;
 }
 
+// New bodies in a stopped, already-ticked session can acquire topology-owned
+// contact exclusions. Neither ordinary ticking nor a hosted session opens that edit.
+void exclusions_follow_explicit_topology_updates() {
+    Space space;
+    nksim_object_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.shape.struct_size = sizeof(desc.shape);
+    desc.shape.type = NKSIM_SHAPE_BOX;
+    desc.shape.parameters[0] = desc.shape.parameters[1] = desc.shape.parameters[2] = 0.01;
+    desc.motion_type = NKSIM_MOTION_KINEMATIC;
+    desc.pose = pose_at(0.0, 0.0, 1.0);
+    nksim_object first = 0, second = 0;
+    assert(nksim_session_create_object(space.session, &desc, &first) == NKSIM_OK);
+    desc.motion_type = NKSIM_MOTION_STATIC;
+    desc.pose = pose_at(0.005, 0.0, 1.0);
+    assert(nksim_session_create_object(space.session, &desc, &second) == NKSIM_OK);
+    nksim_body a = 0, b = 0;
+    assert(nksim_session_get_object_body(space.session, first, &a) == NKSIM_OK);
+    assert(nksim_session_get_object_body(space.session, second, &b) == NKSIM_OK);
+    desc.pose = pose_at(-0.005, 0.0, 1.0);
+    nksim_object third = 0;
+    nksim_body c = 0;
+    assert(nksim_session_create_object(space.session, &desc, &third) == NKSIM_OK);
+    assert(nksim_session_get_object_body(space.session, third, &c) == NKSIM_OK);
+    const auto touches = [&](nksim_body left, nksim_body right) {
+        uint32_t count = 0;
+        assert(nksim_world_get_contacts(space.world, nullptr, 0, &count) == NKSIM_OK);
+        std::vector<nksim_contact> contacts(count);
+        for (auto &contact : contacts) contact.struct_size = sizeof(contact);
+        assert(nksim_world_get_contacts(space.world, contacts.data(), count, &count) == NKSIM_OK);
+        return std::any_of(contacts.begin(), contacts.end(), [&](const auto &contact) {
+            return (contact.body_a == left && contact.body_b == right) ||
+                   (contact.body_a == right && contact.body_b == left);
+        });
+    };
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    assert(touches(a, b) && touches(a, c));
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_world_begin_topology_update(space.world) == NKSIM_OK);
+    nksim_result from_other_thread = NKSIM_OK;
+    std::thread visitor([&] { from_other_thread = nksim_session_exclude_body_pair(space.session, a, b); });
+    visitor.join();
+    assert(from_other_thread == NKSIM_ERROR_WRONG_THREAD);
+    assert(nksim_session_exclude_body_pair(space.session, a, a) == NKSIM_ERROR_INVALID_ARGUMENT);
+    assert(nksim_session_exclude_body_pair(space.session, a, 0) == NKSIM_ERROR_INVALID_HANDLE);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_OK);
+    assert(nksim_world_end_topology_update(space.world) == NKSIM_OK);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    assert(!touches(a, b) && touches(a, c));
+    nksim_session_status status{};
+    status.struct_size = sizeof(status);
+    assert(nksim_session_get_status(space.session, &status) == NKSIM_OK);
+    assert(status.step_index == 2 && status.sealed && !status.hosted);
+    assert(nksim_session_start(space.session) == NKSIM_OK);
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+    assert(nksim_session_stop(space.session) == NKSIM_OK);
+    // Stopping restores ownership, but the sealed session still requires a batch.
+    assert(nksim_session_exclude_body_pair(space.session, a, b) == NKSIM_ERROR_INVALID_STATE);
+}
+
+// A formed sheet has hundreds of rigid patches. A handoff must not spend one
+// host command slot per patch or partially transfer ownership at the queue limit.
+void many_objects_share_a_carrier_tick() {
+    Space space;
+    nksim_object_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.shape = capsule(0.01, 0.02);
+    desc.motion_type = NKSIM_MOTION_KINEMATIC;
+    desc.pose = pose_at(0, 0, 10);
+    nksim_object support = 0;
+    assert(nksim_session_create_object(space.session, &desc, &support) == NKSIM_OK);
+    nksim_body carrier = 0;
+    assert(nksim_session_get_object_body(space.session, support, &carrier) == NKSIM_OK);
+    desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    desc.mass = 0.1;
+    std::vector<nksim_object> objects;
+    for (unsigned index = 0; index < 300; ++index) {
+        desc.pose = pose_at(index * 0.1, 0, 1);
+        nksim_object object = 0;
+        assert(nksim_session_create_object(space.session, &desc, &object) == NKSIM_OK);
+        objects.push_back(object);
+    }
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    for (unsigned tick = 0; tick < 2; ++tick) {
+        for (unsigned index = 0; index < objects.size(); ++index) {
+            auto offset = pose_at(tick, index * 0.1, 1);
+            assert(nksim_session_hold_object(space.session, objects[index], carrier, &offset) == NKSIM_OK);
+        }
+        assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+        nksim_frame frame = 0;
+        assert(nksim_session_capture(space.session, &frame) == NKSIM_OK);
+        for (unsigned index = 0; index < objects.size(); ++index) {
+            nksim_pose observed{}; observed.struct_size = sizeof(observed);
+            assert(nksim_frame_get_object_pose(frame, objects[index], &observed) == NKSIM_OK);
+            assert(std::abs(observed.position[0] - tick) < 1e-9);
+            assert(std::abs(observed.position[1] - index * 0.1) < 1e-9);
+            assert(std::abs(observed.position[2] - 11) < 1e-9);
+        }
+        nksim_frame_destroy(frame);
+    }
+    for (const auto object : objects) assert(nksim_session_release_object(space.session, object) == NKSIM_OK);
+    assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
+    for (const auto object : objects) {
+        nksim_body held = carrier;
+        assert(nksim_session_get_object_carrier(space.session, object, &held) == NKSIM_OK && held == 0);
+    }
+}
+
 nksim_pose actor_pose(nksim_session session, nksim_actor actor, uint32_t part) {
     nksim_frame frame = 0;
     assert(nksim_session_capture(session, &frame) == NKSIM_OK);
@@ -795,6 +906,7 @@ void planes_and_cylinders_are_objects() {
 }
 
 int main() {
+    exclusions_follow_explicit_topology_updates();
     // Solver extensions consume reserved slots without changing the existing ABI.
     static_assert(sizeof(nksim_world_desc) == 96);
     static_assert(offsetof(nksim_world_desc, integrator) == 80);
@@ -970,6 +1082,7 @@ int main() {
         assert(nksim_session_step(space.session, 0, nullptr) == NKSIM_OK);
     }
     captured_contacts_are_immutable_and_checked();
+    many_objects_share_a_carrier_tick();
     planes_and_cylinders_are_objects();
     objects_follow_their_motion_type();
     presence_counts_only_free_boxes_in_its_volume();

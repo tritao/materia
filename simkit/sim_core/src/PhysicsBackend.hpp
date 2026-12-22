@@ -61,6 +61,13 @@ struct BackendBodyState {
     std::uint32_t sleeping = 0;
 };
 
+/** A kinematic body's rigid relation to a carrier measured inside the physics step. */
+struct BackendBodyCarrier {
+    std::uint64_t carrier = 0;
+    std::array<double, 3> position{};
+    std::array<double, 4> rotation{0.0, 0.0, 0.0, 1.0};
+};
+
 struct BackendBodyForce {
     std::uint64_t backend_body = 0;
     std::array<double, 3> force{};
@@ -170,6 +177,8 @@ public:
     virtual nksim_result body_destroy(std::uint64_t body) = 0;
     virtual nksim_result body_set_state(std::uint64_t body,
                                         const BackendBodyState &state) = 0;
+    virtual nksim_result body_set_carrier(std::uint64_t body,
+                                          const BackendBodyCarrier &carrier) = 0;
     /** Changes the inertial mass of a free environment body, preserving its geometry and velocity. */
     virtual nksim_result body_set_mass(std::uint64_t, double) { return NKSIM_ERROR_UNSUPPORTED; }
     /** Excludes contacts between two bodies for this compiled world. */

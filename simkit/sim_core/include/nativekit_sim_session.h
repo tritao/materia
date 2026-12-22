@@ -207,7 +207,7 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_get_object_body(
 /** Changes a dynamic object's inertial mass without resetting its pose or velocity. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_set_object_mass(
     nksim_session session, nksim_object object, double mass);
-/** Excludes contacts between two bodies before the session's first tick. */
+/** Excludes contacts before the first tick, or during an explicit unhosted topology update. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_exclude_body_pair(
     nksim_session session, nksim_body first, nksim_body second);
 /**

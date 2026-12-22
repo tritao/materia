@@ -72,6 +72,14 @@ typedef struct mk_joint_coefficients {
     double value[MK_MAX_DEGREE + 1];
 } mk_joint_coefficients;
 
+/** Conservative position enclosure over a closed trajectory time interval. */
+typedef struct mk_position_bounds {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    uint32_t joint_count;
+    double lower[MK_MAX_JOINTS];
+    double upper[MK_MAX_JOINTS];
+} mk_position_bounds;
+
 /** Coefficients are joint-major, with seconds from t0 as the polynomial variable. */
 typedef struct mk_segment {
     uint32_t struct_size MK_STRUCT_SIZE;
@@ -322,6 +330,11 @@ TC_API mk_result MK_CALL mk_trajectory_interior_time(mk_trajectory_handle source
     int64_t *out_time_ns MK_OUT, uint32_t *out_found MK_OUT);
 TC_API mk_result MK_CALL mk_trajectory_evaluate(mk_trajectory_handle trajectory,
     int64_t time_ns, mk_trajectory_state *out_state);
+/** Includes every touched polynomial, including both sides of segment boundaries.
+ * Times use the trajectory's epoch. Bounds include coefficient/evaluation roundoff;
+ * unrepresentable finite enclosures return MK_ERROR_UNSUPPORTED. */
+TC_API mk_result MK_CALL mk_trajectory_position_bounds(mk_trajectory_handle trajectory,
+    int64_t start_ns, int64_t end_ns, mk_position_bounds *out_bounds);
 /** Degree-1 uses chord differences; degree 0 and degree >= 2 use analytic derivatives. */
 TC_API mk_result MK_CALL mk_trajectory_estimate_path_derivatives(
     mk_trajectory_handle trajectory, int64_t time_ns, uint64_t window_ns,

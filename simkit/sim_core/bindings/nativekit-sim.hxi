@@ -321,7 +321,7 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		out_ticks: ptr<u32> @out
 	) -> nksim_result;
 	/**
-	 * Excludes contacts between two bodies before the session's first tick.
+	 * Excludes contacts before the first tick, or during an explicit unhosted topology update.
 	 */
 	extern fn nksim_session_exclude_body_pair(
 		session: nksim_session,
@@ -494,16 +494,6 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 	 * Stops the realtime loop and returns the world to the caller's thread.
 	 */
 	extern fn nksim_session_stop(session: nksim_session) -> nksim_result;
-	/**
-	 * Forces and torques, world frame, applied at bodies' centres of mass for the
-	 * next tick only, on top of any others submitted for it. Repeat every tick to
-	 * push for longer.
-	 */
-	extern fn nksim_session_submit_forces(
-		session: nksim_session,
-		forces: ptr<const<nksim_body_force>> @in_array("count"),
-		count: u32
-	) -> nksim_result;
 	/**
 	 * Moves an object at rest while stopped; the pose also becomes its reset pose.
 	 */

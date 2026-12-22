@@ -25,6 +25,7 @@ class FrameVelocityTask implements KinematicTask {
   final pointJacobian:Array<Float> = [];
   final referenceJacobian:Array<Float> = [];
   final name:String;
+  var angularLength:Float = 1.0;
 
   public function new(model:KinematicModel, body:Int, ?offset:Transform3, ?name:String) {
     if (model == null
@@ -67,6 +68,12 @@ class FrameVelocityTask implements KinematicTask {
     }
   }
 
+  /** Metres per radian in the least-squares metric; scales angular residuals and rows together. */
+  public function setAngularLength(value:Float):Void {
+    if (!(value > 0.0) || !Math.isFinite(value)) throw "Frame velocity angular length must be finite and positive";
+    angularLength = value;
+  }
+
   public function label():String return name;
   public function rowCount():Int return 6;
   public function isSoft():Bool return false;
@@ -101,10 +108,12 @@ class FrameVelocityTask implements KinematicTask {
       var world = rotation.transformVector(displacement[3 * block],
         displacement[3 * block + 1],
         displacement[3 * block + 2]);
-      residual[row + 3 * block] = weight * world.x;
-      residual[row + 3 * block + 1] = weight * world.y;
-      residual[row + 3 * block + 2] = weight * world.z;
+      var scale = weight * (block == 0 ? 1.0 : angularLength);
+      residual[row + 3 * block] = scale * world.x;
+      residual[row + 3 * block + 1] = scale * world.y;
+      residual[row + 3 * block + 2] = scale * world.z;
     }
-    for (r in 0...6) for (c in 0...w) jacobian[(row + r) * w + c] = weight * pointJacobian[r * w + c];
+    for (r in 0...6) for (c in 0...w)
+      jacobian[(row + r) * w + c] = weight * (r < 3 ? 1.0 : angularLength) * pointJacobian[r * w + c];
   }
 }
