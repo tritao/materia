@@ -203,7 +203,13 @@ class SketchEditController implements Observable {
     return current == null ? null : current.tool().name();
   }
 
+  public function projectionTool():Null<ProjectEdgeTool> {
+    final tool = editor()?.tool();
+    return tool is ProjectEdgeTool ? cast tool : null;
+  }
+
   public function supportsTool(name:String):Bool {
+    if (name == "project-edge") return draft?.projectEdges != null;
     if (draft?.profilesOnly != true) return true;
     return ["select", "line", "arc", "circle", "rectangle", "dimension", "guide", "move", "contour",
       "trim", "extend", "fillet", "chamfer", "mirror", "offset", "split", "linear-pattern", "circular-pattern"].contains(name);
@@ -217,6 +223,7 @@ class SketchEditController implements Observable {
 
   function toolMessage(current:SketchEditor):Void {
     final tool = current.tool();
+    if (tool is ProjectEdgeTool) message = cast(tool, ProjectEdgeTool).message;
     if (tool is ContourTool) message = cast(tool, ContourTool).message;
     if (tool is SketchOperationTool) message = cast(tool, SketchOperationTool).lastResult?.message ?? "";
     if (tool is DimensionTool) message = cast(tool, DimensionTool).message;
@@ -228,11 +235,20 @@ class SketchEditController implements Observable {
     var current = editor();
     if (current == null) return false;
     if (!action.startsWith("tool:") || !supportsTool(action.substr(5))) return false;
-    var tool = SketchKeymap.toolFor(action, draft?.profilesOnly == true);
+    final project = draft?.projectEdges;
+    var tool:Null<cadkit.sketch.edit.SketchTool>;
+    try {
+      tool = action == "tool:project-edge" && project != null ? project() : SketchKeymap.toolFor(action, draft?.profilesOnly == true);
+    } catch (problem:Exception) {
+      message = problem.message;
+      changed();
+      return false;
+    }
     if (tool == null) return false;
     current.endDimensionEdit();
     current.setTool(tool);
     message = "";
+    toolMessage(current);
     changed();
     return true;
   }
@@ -269,9 +285,11 @@ class SketchEditController implements Observable {
       }
       return true;
     }
+    final projecting = projectionTool();
     if (phase == 0) current.pointerDown(event);
     else current.pointerUp(event);
-    toolMessage(current);
+    if (projecting != null) message = projecting.message;
+    else toolMessage(current);
     changed();
     return true;
   }

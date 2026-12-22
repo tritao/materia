@@ -7,6 +7,7 @@ import cadkit.sketch.edit.SketchEditor;
 /** One unpublished edit, including tools, local history and native picking resources. */
 class SketchDraft {
   public final editor:SketchEditor;
+  public var projectEdges:Null<Void->ProjectEdgeTool>;
   public var active(default, null):Bool = true;
 
   /** Limit tool output to dimensioned profiles supported by the owner. */

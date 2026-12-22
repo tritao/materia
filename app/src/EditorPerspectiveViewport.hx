@@ -2225,6 +2225,29 @@ class EditorPerspectiveViewport implements View implements Observable {
     var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
     // The grid of the sketch plane under the geometry.
     paintSketchGrid(canvas, space, project, width, height, pixel);
+    final picker = scene.sketchProjectionTool();
+    if (picker != null) {
+      final outlines = new PathBuilder();
+      var drawn = false;
+      for (i in 0...picker.edges.length) {
+        final active = i == picker.hovered;
+        final path = active ? hovered : outlines;
+        var started = false;
+        for (v in picker.edges[i]) {
+          final p = camera.project(v.x, v.y, v.z, width, height);
+          if (p == null) started = false;
+          else if (!started) {
+            path.moveTo(p.x, p.y);
+            started = true;
+          } else {
+            path.lineTo(p.x, p.y);
+            if (active) hasHovered = true;
+            else drawn = true;
+          }
+        }
+      }
+      if (drawn) canvas.strokeTransient(outlines.build(), PREVIEW_SKETCH_COLOR, 1.5);
+    }
     final preview = scene.sketchPreview();
     final pattern = preview?.pattern;
     final ghosts = new PathBuilder();
@@ -2746,6 +2769,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (scene.sketchEditingDimension() != null) scene.sketchKey("Escape");
         if (scene.hasActiveSketchEdit()) {
           scene.sketchSetGrid(gridSnapEnabled, gridStep);
+          pickSourceEdge(event);
           scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
             event.modifiers.contains(UiModifier.Control), clicks);
           sketchGesture = true;
@@ -3071,13 +3095,6 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
   function fitSketch(space:cadkit.sketch.edit.SketchSpace):Void {
     var minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
-    final preview = scene.sketchPreview();
-    final pattern = preview?.pattern;
-    final ghosts = new PathBuilder();
-    var hasGhosts = false;
-    final removal = scene.sketchRemoval();
-    final deletion = new PathBuilder();
-    var marked = false;
     for (curve in scene.sketchOverlay(0.5)) {
       var index = 0;
       while (index + 1 < curve.points.length) {
@@ -3113,8 +3130,19 @@ class EditorPerspectiveViewport implements View implements Observable {
     host.requestFrame();
   }
 
+  function pickSourceEdge(event:UiEvent):Bool {
+    final tool = scene.sketchProjectionTool();
+    if (tool == null) return false;
+    if (tool.pick(event.localX, event.localY, v -> camera.project(v.x, v.y, v.z, viewportWidth, viewportHeight))) {
+      sketchDragRevision++;
+      host.requestFrame();
+    }
+    return true;
+  }
+
   /** A pointer move over the sketch (with or without a button): the active tool sees it, for its rubber band and snapping. */
   function sketchMove(event:UiEvent):Void {
+    if (pickSourceEdge(event)) return;
     var space = scene.sketchSpace();
     var at = space == null ? null
       : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,

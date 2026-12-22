@@ -27,10 +27,10 @@ class HxdSketchPatch {
   }
 
   public static function build(part:DocumentHxd, sketchId:String, original:ConstrainedSketch,
-      candidate:ConstrainedSketch, solved:SolvedSketch):Result<HxdSketchPatch, String> {
+      candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>):Result<HxdSketchPatch, String> {
     final patch = new HxdSketchPatch(candidate, solved);
     try {
-      patch.source = try patch.write(part, sketchId, original);
+      patch.source = try patch.write(part, sketchId, original, projections ?? []);
       return Ok(patch);
     } catch (failure:Exception) {
       return Err(failure.message);
@@ -62,7 +62,7 @@ class HxdSketchPatch {
     return Ok(bytes.getString(0, offset) + "arc" + bytes.getString(offset + 6, bytes.length - offset - 6));
   }
 
-  function write(part:DocumentHxd, sketchId:String, original:ConstrainedSketch):Result<String, String> {
+  function write(part:DocumentHxd, sketchId:String, base:ConstrainedSketch, projections:Array<HxdEdgeProjection>):Result<String, String> {
     final parent = part.blockById(sketchId);
     if (parent == null || parent.kind != "constrained") return Err("Missing sketch");
     final target:std.document.Block = parent;
@@ -71,29 +71,33 @@ class HxdSketchPatch {
     final arcs:Array<{id:String, start:String, end:String}> = [];
     final toggles:Array<{id:String, construction:Bool}> = [];
     final mm = spatialkit.LengthUnit.millimetresPerUnit(part.part.length_unit);
+    final feature = part.featureByBlockId(sketchId);
+    final externals = feature is ConstrainedSketchFeature ? cast(feature, ConstrainedSketchFeature).externals() : [];
+    final original = projections.length == 0 ? base : base.copy();
+    for (projection in projections) if (projection.present(candidate)) {
+      projection.append(original);
+      externals.push(projection.external);
+      structure.push(Insert(target, projection.block));
+    }
     final points = [for (p in original.points()) p.id => p];
     final edges = [for (e in original.entities()) e.id => e];
     final constraints = [for (c in original.constraints()) c.id => c];
     // Projected items have no writable blocks. A drag can recreate every
     // point, so compare coordinates even when point identities change.
-    final feature = part.featureByBlockId(sketchId);
-    if (feature is ConstrainedSketchFeature) {
-      final externals = cast(feature, ConstrainedSketchFeature).externals();
-      if (externals.length > 0) {
-        final nextPoints = [for (p in candidate.viewPoints()) p.id => p];
-        final nextEdges = [for (e in candidate.viewEntities()) e.id => e];
-        final nextConstraints = [for (c in candidate.viewConstraints()) c.id => c];
-        for (external in externals) {
-          final reason = 'Edit the source of projected edge #${external.id} instead';
-          if (nextEdges.get(external.id) != edges.get(external.id)) return Err(reason);
-          for (key in external.pointIds()) {
-            final before = points.get(key);
-            final after = nextPoints.get(key);
-            if (before == null || after == null || before.x != after.x || before.y != after.y) return Err(reason);
-          }
-          for (key in external.constraintIds())
-            if (nextConstraints.get(key) != constraints.get(key)) return Err(reason);
+    if (externals.length > 0) {
+      final nextPoints = [for (p in candidate.viewPoints()) p.id => p];
+      final nextEdges = [for (e in candidate.viewEntities()) e.id => e];
+      final nextConstraints = [for (c in candidate.viewConstraints()) c.id => c];
+      for (external in externals) {
+        final reason = 'Edit the source of projected edge #${external.id} instead';
+        if (nextEdges.get(external.id) != edges.get(external.id)) return Err(reason);
+        for (key in external.pointIds()) {
+          final before = points.get(key);
+          final after = nextPoints.get(key);
+          if (before == null || after == null || before.x != after.x || before.y != after.y) return Err(reason);
         }
+        for (key in external.constraintIds())
+          if (nextConstraints.get(key) != constraints.get(key)) return Err(reason);
       }
     }
     var serial = 0;

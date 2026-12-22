@@ -39,6 +39,12 @@ The projected curve is construction geometry. Lines and arcs expose endpoints
 point `.r`. CadKit generates and fixes these points. Only the selector and
 user-authored constraints belong in the file.
 
+For interactive authoring, `HxdEdgeProjection` tests geometric extrema against
+the picked edge on its source solid. It accepts a query only when the single
+match is that edge. The draft keeps the generated geometry for snapping and
+solving. `HxdSketchPatch` writes the query for each surviving selection and
+checks that the reloaded sketch agrees with the draft.
+
 Parts containing projections rebuild on parameter edits so that opening the
 saved file resolves the same selector. Missing or ambiguous matches, cyclic
 dependencies and unsupported projections fail the build.

@@ -675,6 +675,47 @@ part "Mini Block" #c001 {
     check(part.scene.applySelectedSketchEdit(), "publish sketch: " + part.sketchMessage);
   }
 
+  static function pickProjectedEdge(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/two-sketch-lug.part.hxd");
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing part");
+    final source = part.current.source;
+    check(part.beginSketch() && !scene.sketchSupportsTool("project-edge"), "no upstream solid for outline");
+    part.cancelSketch();
+    check(part.selectSketch("a2"), "choose downstream sketch");
+    function pick(x:Float, y:Float):Void {
+      pickTool(part, "project-edge");
+      final tool = scene.sketchProjectionTool() ?? throw new Exception("Missing projection tool");
+      tool.pick(x, y, v -> new app.PerspectiveCamera.PerspectiveScreenPoint(
+        (v.x + v.z * 0.5) * 10000, v.y * 10000, 1 - v.z));
+      sketchClick(part, x / 10, y / 10, 0.1);
+    }
+    pick(-800, 0);
+    check(scene.sketchToolName() == "project-edge" && !scene.sketchUndo(), "miss leaves picker active");
+    pick(-570, 200);
+    check(scene.sketchToolName() == "project-edge" && !scene.sketchUndo(), "perpendicular edge leaves draft intact");
+    pick(-540, 0);
+    check(scene.sketchToolName() == "select" && part.current.source == source, "project into draft only");
+    near(scene.sketchDraftSolution()?.x("e0.a") ?? 0, -60, "projected X");
+    check(scene.sketchUndo() && !part.applySketch().unwrap() && part.current.source == source, "undo leaves no selector");
+    pick(-540, 0);
+    check(scene.sketchUndo() && scene.sketchRedo(), "restore draft projection");
+    pick(-540, 0);
+    check(scene.sketchToolName() == "project-edge", "reject duplicate projection");
+    publishSketch(part);
+    final after = part.current.source;
+    check(after.split("projectEdge #").length == 2 && after.contains('source = "b1" edge_geometry = "line"')
+      && !after.contains("ext.") && !after.contains("point #e0."), "write only a selector");
+    check(session.document.undo() && part.current.source == source && session.document.redo() && part.current.source == after,
+      "project edge is a single document edit");
+    check(part.edit("41", "length", Units.lengthMm(70), part.revision).unwrap(), "resize with picked projection");
+    check(part.selectSketch("a2") && part.beginSketch(), "reopen picked projection");
+    near(scene.sketchDraftSolution()?.x("e0.a") ?? 0, -70, "picked edge follows body");
+    part.cancelSketch();
+  }
+
   static function projectedEdges(root:String):Void {
     final path = root + "/cadkit/examples/projected-edge-lug.part.hxd";
     final source = Files.readText(path).unwrap();
@@ -1667,6 +1708,7 @@ part "Mini Block" #c001 {
     modifySketch(root);
     defineAndFillet(root);
     chamferMirrorOffset(root);
+    pickProjectedEdge(root);
     projectedEdges(root);
     patternsAndSplit(root);
     dimensionsAndClipboard(root);

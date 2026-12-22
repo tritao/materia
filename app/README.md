@@ -290,6 +290,18 @@ the copy before applying.
 
 ### Following an edge from an earlier feature
 
+To create a reference, open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).
+Choose **Drill pattern**, **Edit sketch**, then **Project edge**. Hover over the
+top left edge of the body and click the highlighted line. The selected edge
+appears as construction geometry on the sketch plane. You can now dimension
+to its endpoints. Undo removes the pick from the draft. **Apply** writes the
+selector together with the other sketch edits.
+
+The picker shows the most recent active solid with an explicit ID before the
+sketch. It supports lines and circular edges that project to lines, arcs or
+circles. If the editor cannot identify the edge uniquely, it leaves the draft
+unchanged. Orbit the model to separate overlapping edges.
+
 Open the [projected-edge lug](../cadkit/examples/projected-edge-lug.part.hxd).
 Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
 the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
