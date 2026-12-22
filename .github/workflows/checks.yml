@@ -105,7 +105,7 @@ jobs:
           cmake --build build/ci/sensorkit --parallel "$(nproc)" --target \
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
-            -R '^sensor_(core|wire|stream|sim)$'
+            -R '^sensor_(core|wire|wire_codegen|stream|sim)$'
 
   native-sanitizers:
     name: Fast native C++ CTest suites (ASan + UBSan)

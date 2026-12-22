@@ -43,8 +43,7 @@ SceneSnapshot::SceneSnapshot(std::shared_ptr<const PublishedSceneState> state)
 
 const SnapshotMaterialization &SceneSnapshot::materialized() const {
     auto &published_nodes = *state_->nodes;
-    auto cached =
-        std::atomic_load_explicit(&published_nodes.materialized, std::memory_order_acquire);
+    auto cached = published_nodes.materialized.load(std::memory_order_acquire);
     if (!cached) {
         auto next = std::make_shared<SnapshotMaterialization>();
         for (const auto &page : published_nodes.pages) {
@@ -71,11 +70,10 @@ const SnapshotMaterialization &SceneSnapshot::materialized() const {
                 next->nodes_by_material[node.material].push_back(node.node);
         }
         std::shared_ptr<const SnapshotMaterialization> candidate = std::move(next);
-        std::atomic_compare_exchange_strong_explicit(
-            &published_nodes.materialized, &cached, std::move(candidate),
+        published_nodes.materialized.compare_exchange_strong(
+            cached, std::move(candidate),
             std::memory_order_release, std::memory_order_acquire);
-        cached = std::atomic_load_explicit(&published_nodes.materialized,
-                                           std::memory_order_acquire);
+        cached = published_nodes.materialized.load(std::memory_order_acquire);
     }
     return *cached;
 }
@@ -141,8 +139,7 @@ const SceneNode *SceneSnapshot::find_node(NodeId id) const noexcept {
             return node.node == id ? &node : nullptr;
         }
     }
-    auto cached =
-        std::atomic_load_explicit(&published_nodes.lookup, std::memory_order_acquire);
+    auto cached = published_nodes.lookup.load(std::memory_order_acquire);
     if (!cached) {
         auto next =
             std::make_shared<std::unordered_map<NodeId, const SceneNode *>>();
@@ -154,11 +151,10 @@ const SceneNode *SceneSnapshot::find_node(NodeId id) const noexcept {
         }
         std::shared_ptr<const std::unordered_map<NodeId, const SceneNode *>>
             candidate = std::move(next);
-        std::atomic_compare_exchange_strong_explicit(
-            &published_nodes.lookup, &cached, std::move(candidate), std::memory_order_release,
+        published_nodes.lookup.compare_exchange_strong(
+            cached, std::move(candidate), std::memory_order_release,
             std::memory_order_acquire);
-        cached =
-            std::atomic_load_explicit(&published_nodes.lookup, std::memory_order_acquire);
+        cached = published_nodes.lookup.load(std::memory_order_acquire);
     }
     const auto found = cached->find(id);
     return found == cached->end() ? nullptr : found->second;
@@ -811,7 +807,7 @@ void Scene::destroy_material(MaterialId id) noexcept {
 
 void Scene::refresh_geometry_bounds(
     ChangeSet &changes, std::unordered_map<NodeId, std::size_t> &change_indices) {
-    const auto published = std::atomic_load_explicit(&published_, std::memory_order_acquire);
+    const auto published = published_.load(std::memory_order_acquire);
     std::vector<GeometryId> changed_geometries;
     geometries.changes_since(published ? published->geometry_store_revision : 0,
                              changed_geometries);
@@ -868,7 +864,7 @@ void Scene::publish() {
 
 void Scene::publish_state(const ChangeSet *changes,
                           std::span<const std::uint32_t> destroyed_slots) const {
-    const auto previous = std::atomic_load_explicit(&published_, std::memory_order_acquire);
+    const auto previous = published_.load(std::memory_order_acquire);
     auto state = std::make_shared<PublishedSceneState>();
     state->revisions = revisions;
     state->entity_names = entity_names;
@@ -1087,14 +1083,9 @@ void Scene::publish_state(const ChangeSet *changes,
             page->second->values[offset] = make_node(nodes.id(active->second), active->second);
     }
     if (!changed_slots.empty())
-        std::atomic_store_explicit(
-            &node_state->lookup,
-            std::shared_ptr<const std::unordered_map<NodeId, const SceneNode *>>{},
-            std::memory_order_release);
+        node_state->lookup.store({}, std::memory_order_release);
     if (!changed_slots.empty())
-        std::atomic_store_explicit(&node_state->materialized,
-                                   std::shared_ptr<const SnapshotMaterialization>{},
-                                   std::memory_order_release);
+        node_state->materialized.store({}, std::memory_order_release);
     if (!changed_slots.empty()) {
         if (changed_handles.size() <= published_direct_lookup_limit) {
             node_state->changed_handles =
@@ -1106,11 +1097,11 @@ void Scene::publish_state(const ChangeSet *changes,
     }
     state->nodes = std::move(node_state);
     std::shared_ptr<const PublishedSceneState> published = std::move(state);
-    std::atomic_store_explicit(&published_, std::move(published), std::memory_order_release);
+    published_.store(std::move(published), std::memory_order_release);
 }
 
 SceneSnapshot Scene::snapshot() const {
-    return SceneSnapshot(std::atomic_load_explicit(&published_, std::memory_order_acquire));
+    return SceneSnapshot(published_.load(std::memory_order_acquire));
 }
 
 nkscene_result Scene::validate(const Transaction &transaction,

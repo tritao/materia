@@ -28,18 +28,17 @@ class SensorWireCodec {
 
   static function validatePackedFrameMessage(value:PackedFrameMessage):Void {
     if (value.schemaVersion != 1) throw "invalid constant field PackedFrameMessage.schema_version";
-    if (value.schemaVersion < 0
-      || value.schemaVersion > 255) throw "PackedFrameMessage.schema_version is out of range";
+    if (value.schemaVersion < 0 || value.schemaVersion > 255) throw "PackedFrameMessage.schema_version is out of range";
     if (value.messageType < 0 || value.messageType > 255) throw "PackedFrameMessage.message_type is out of range";
     if (Int64.compare(value.sensor, Int64.ofInt(0)) < 0) throw "PackedFrameMessage.sensor is out of range";
     if (Int64.compare(value.sequence, Int64.ofInt(0)) < 0) throw "PackedFrameMessage.sequence is out of range";
     if (Int64.compare(value.frame, Int64.ofInt(0)) < 0) throw "PackedFrameMessage.frame is out of range";
-    if (Int64.compare(value.width, Int64.ofInt(0)) < 0 || Int64.compare(value.width,
-      Int64.make(0, -1)) > 0) throw "PackedFrameMessage.width is out of range";
-    if (Int64.compare(value.height, Int64.ofInt(0)) < 0 || Int64.compare(value.height,
-      Int64.make(0, -1)) > 0) throw "PackedFrameMessage.height is out of range";
-    if (Int64.compare(value.stride, Int64.ofInt(0)) < 0 || Int64.compare(value.stride,
-      Int64.make(0, -1)) > 0) throw "PackedFrameMessage.stride is out of range";
+    if (Int64.compare(value.width, Int64.ofInt(0)) < 0 || Int64.compare(value.width, Int64.make(0,
+      -1)) > 0) throw "PackedFrameMessage.width is out of range";
+    if (Int64.compare(value.height, Int64.ofInt(0)) < 0 || Int64.compare(value.height, Int64.make(0,
+      -1)) > 0) throw "PackedFrameMessage.height is out of range";
+    if (Int64.compare(value.stride, Int64.ofInt(0)) < 0 || Int64.compare(value.stride, Int64.make(0,
+      -1)) > 0) throw "PackedFrameMessage.stride is out of range";
     if (value.pixelFormat < 0 || value.pixelFormat > 255) throw "PackedFrameMessage.pixel_format is out of range";
   }
 
@@ -60,8 +59,7 @@ class SensorWireCodec {
 
   static function validateImuSampleMessage(value:ImuSampleMessage):Void {
     if (value.schemaVersion != 1) throw "invalid constant field ImuSampleMessage.schema_version";
-    if (value.schemaVersion < 0
-      || value.schemaVersion > 255) throw "ImuSampleMessage.schema_version is out of range";
+    if (value.schemaVersion < 0 || value.schemaVersion > 255) throw "ImuSampleMessage.schema_version is out of range";
     if (value.messageType != 4) throw "invalid constant field ImuSampleMessage.message_type";
     if (value.messageType < 0 || value.messageType > 255) throw "ImuSampleMessage.message_type is out of range";
     if (Int64.compare(value.sensor, Int64.ofInt(0)) < 0) throw "ImuSampleMessage.sensor is out of range";
@@ -86,21 +84,20 @@ class SensorWireCodec {
 
   static function validateLidarScanMessage(value:LidarScanMessage):Void {
     if (value.schemaVersion != 1) throw "invalid constant field LidarScanMessage.schema_version";
-    if (value.schemaVersion < 0
-      || value.schemaVersion > 255) throw "LidarScanMessage.schema_version is out of range";
+    if (value.schemaVersion < 0 || value.schemaVersion > 255) throw "LidarScanMessage.schema_version is out of range";
     if (value.messageType != 5) throw "invalid constant field LidarScanMessage.message_type";
     if (value.messageType < 0 || value.messageType > 255) throw "LidarScanMessage.message_type is out of range";
     if (Int64.compare(value.sensor, Int64.ofInt(0)) < 0) throw "LidarScanMessage.sensor is out of range";
     if (Int64.compare(value.sequence, Int64.ofInt(0)) < 0) throw "LidarScanMessage.sequence is out of range";
     if (Int64.compare(value.frame, Int64.ofInt(0)) < 0) throw "LidarScanMessage.frame is out of range";
-    if (Int64.compare(value.horizontalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.horizontalCount,
-      Int64.make(0, -1)) > 0) throw "LidarScanMessage.horizontal_count is out of range";
-    if (Int64.compare(value.verticalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.verticalCount,
-      Int64.make(0, -1)) > 0) throw "LidarScanMessage.vertical_count is out of range";
+    if (Int64.compare(value.horizontalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.horizontalCount, Int64.make(0,
+      -1)) > 0) throw "LidarScanMessage.horizontal_count is out of range";
+    if (Int64.compare(value.verticalCount, Int64.ofInt(0)) < 0 || Int64.compare(value.verticalCount, Int64.make(0,
+      -1)) > 0) throw "LidarScanMessage.vertical_count is out of range";
     if (Int64.compare(value.returnStride,
       Int64.parseString("12")) != 0) throw "invalid constant field LidarScanMessage.return_stride";
-    if (Int64.compare(value.returnStride, Int64.ofInt(0)) < 0 || Int64.compare(value.returnStride,
-      Int64.make(0, -1)) > 0) throw "LidarScanMessage.return_stride is out of range";
+    if (Int64.compare(value.returnStride, Int64.ofInt(0)) < 0 || Int64.compare(value.returnStride, Int64.make(0,
+      -1)) > 0) throw "LidarScanMessage.return_stride is out of range";
   }
 
   static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {

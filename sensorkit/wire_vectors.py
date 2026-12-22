@@ -142,27 +142,27 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         for field in message["fields"]
         if field["type"] in enum_values
     })
+    imports = sorted([
+        "materia.sensor.wire.ImuSampleMessage",
+        "materia.sensor.wire.LidarScanMessage",
+        "materia.sensor.wire.PackedFrameMessage",
+        "materia.sensor.wire.SensorWireCodec",
+        *(f"materia.sensor.wire.{enum_name}" for enum_name in used_enums),
+        "std.Int64",
+        "std.bytes.Bytes",
+        "std.wire.MessagePackFrame",
+    ])
     lines = [
-        "import haxe.Int64;",
-        "import haxe.io.Bytes;",
-        "import haxeon.wire.MessagePackFrame;",
-        "import materia.sensor.wire.ImuSampleMessage;",
-        "import materia.sensor.wire.LidarScanMessage;",
-        "import materia.sensor.wire.PackedFrameMessage;",
-        "import materia.sensor.wire.SensorWireCodec;",
-    ]
-    lines.extend(f"import materia.sensor.wire.{enum_name};" for enum_name in used_enums)
-    lines.extend([
-        "import sys.io.File;",
+        *(f"import {item};" for item in imports),
         "",
         "/** Generated interop check. Compile with Haxeon and pass the generated TSV path. */",
         "class SensorWireVectorCheck {",
-        "\tstatic function main():Int {",
-        "\t\tvar expected = readVectors(Sys.args()[0]);",
-    ])
+        "  static function main():Int {",
+        "    var expected = readVectors(std.process.Environment.arguments()[0]);",
+    ]
     for message_name, example in examples.items():
         var_name = {"PackedFrameMessage": "packed", "ImuSampleMessage": "imu", "LidarScanMessage": "lidar"}[message_name]
-        lines.append(f"\t\tvar {var_name} = new {message_name}();")
+        lines.append(f"    var {var_name} = new {message_name}();")
         for field in fields_by_message[message_name]["fields"]:
             name = field["name"]
             if name == "data":
@@ -172,6 +172,10 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
                 else:
                     literal = example["data_hex"]
                 value_expr = f'bytesFromHex("{literal}")'
+                if len(f"    {var_name}.{lower_camel(name)} = {value_expr};") > 120:
+                    lines.append(f"    {var_name}.{lower_camel(name)} =")
+                    lines.append(f"      {value_expr};")
+                    continue
             elif field["type"] in {"u32", "u64", "i64"}:
                 value_expr = f'Int64.parseString("{example[name]}")'
             elif field["type"] in enum_values:
@@ -180,79 +184,85 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
                 value_expr = f"{field['type']}.{lower_camel(item_name)}"
             else:
                 value_expr = str(example[name])
-            lines.append(f"\t\t{var_name}.{lower_camel(name)} = {value_expr};")
+            lines.append(f"    {var_name}.{lower_camel(name)} = {value_expr};")
         vector_key = message_name
-        lines.append(f'\t\tvar {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
-        lines.append(f'\t\tverify(expected, "{vector_key}", MessagePackFrame.pack({var_name}Bytes));')
-        lines.append(f'\t\tSensorWireCodec.decode{message_name}(MessagePackFrame.unpack(getVector(expected, "{vector_key}")));')
+        lines.append(f'    var {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
+        lines.append(f'    verify(expected, "{vector_key}", MessagePackFrame.pack({var_name}Bytes));')
+        lines.append(f'    SensorWireCodec.decode{message_name}(MessagePackFrame.unpack(getVector(expected, "{vector_key}")));')
         for field in fields_by_message[message_name]["fields"]:
             if field["constant"] or field["nonnegative"]:
                 key = f"{message_name}.invalid.{field['name']}"
-                lines.append(f'\t\texpectRejected(expected, "{key}", "{message_name}");')
+                lines.append(f'    expectRejected(expected, "{key}", "{message_name}");')
             if field["constant"]:
                 key = f"{message_name}.invalid.missing_{field['name']}"
-                lines.append(f'\t\texpectRejected(expected, "{key}", "{message_name}");')
-        lines.append(f'\t\texpectRejected(expected, "{message_name}.invalid.duplicate_field", "{message_name}");')
-        lines.append(f'\t\texpectRejected(expected, "{message_name}.invalid.missing_field", "{message_name}");')
-        lines.append(f'\t\texpectRejected(expected, "{message_name}.invalid.trailing_data", "{message_name}");')
+                lines.append(f'    expectRejected(expected, "{key}", "{message_name}");')
+        lines.append(f'    expectRejected(expected, "{message_name}.invalid.duplicate_field", "{message_name}");')
+        lines.append(f'    expectRejected(expected, "{message_name}.invalid.missing_field", "{message_name}");')
+        lines.append(f'    expectRejected(expected, "{message_name}.invalid.trailing_data", "{message_name}");')
         if message_name == "PackedFrameMessage":
-            lines.append('\t\tSensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected, "PackedFrameMessage.unknown_field")));')
-            lines.append('\t\tSensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected, "PackedFrameMessage.uint32_max_width")));')
-            lines.append('\t\texpectRejected(expected, "PackedFrameMessage.invalid.width_range", "PackedFrameMessage");')
+            lines.append('    SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected,')
+            lines.append('      "PackedFrameMessage.unknown_field")));')
+            lines.append('    SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected,')
+            lines.append('      "PackedFrameMessage.uint32_max_width")));')
+            lines.append('    expectRejected(expected, "PackedFrameMessage.invalid.width_range", "PackedFrameMessage");')
     lines.extend([
-        "\t\treturn 42;",
-        "\t}",
+        "    return 42;",
+        "  }",
         "",
-        "\tstatic function readVectors(path:String):Map<String, Bytes> {",
-        "\t\tvar result:Map<String, Bytes> = [];",
-        "\t\tfor (line in File.getContent(path).split(\"\\n\")) {",
-        "\t\t\tvar text = StringTools.trim(line);",
-        "\t\t\tif (text == \"\" || StringTools.startsWith(text, \"#\")) continue;",
-        "\t\t\tvar pair = text.split(\"\\t\");",
-        "\t\t\tresult.set(pair[0], bytesFromHex(pair[1]));",
-        "\t\t}",
-        "\t\treturn result;",
-        "\t}",
+        "  static function readVectors(path:String):Map<String, Bytes> {",
+        "    var result:Map<String, Bytes> = [];",
+        "    for (line in std.fs.Files.readText(path).unwrap().split(\"\\n\")) {",
+        "      var text = line.trim();",
+        "      if (text == \"\" || text.startsWith(\"#\")) continue;",
+        "      var pair = text.split(\"\\t\");",
+        "      result.set(pair[0], bytesFromHex(pair[1]));",
+        "    }",
+        "    return result;",
+        "  }",
         "",
-        "\tstatic function verify(expected:Map<String, Bytes>, name:String, actual:Bytes):Void {",
-        "\t\tvar vector = expected.get(name);",
-        "\t\tif (vector == null || vector.compare(actual) != 0) throw 'Sensor wire vector differs: $name';",
-        "\t}",
+        "  static function verify(expected:Map<String, Bytes>, name:String, actual:Bytes):Void {",
+        "    var vector = expected.get(name);",
+        "    if (vector == null || vector.compare(actual) != 0) throw 'Sensor wire vector differs: $name';",
+        "  }",
         "",
-        "\tstatic function getVector(expected:Map<String, Bytes>, name:String):Bytes {",
-        "\t\tvar value = expected.get(name);",
-        "\t\tif (value == null) throw 'Missing Sensor wire vector: $name';",
-        "\t\treturn value;",
-        "\t}",
+        "  static function getVector(expected:Map<String, Bytes>, name:String):Bytes {",
+        "    var value = expected.get(name);",
+        "    if (value == null) throw 'Missing Sensor wire vector: $name';",
+        "    return value;",
+        "  }",
         "",
-        "\tstatic function expectRejected(expected:Map<String, Bytes>, name:String, message:String):Void {",
-        "\t\tvar bytes = MessagePackFrame.unpack(getVector(expected, name));",
-        "\t\tvar rejected = false;",
-        "\t\ttry {",
-        "\t\t\tswitch (message) {",
-        "\t\t\t\tcase \"PackedFrameMessage\": SensorWireCodec.decodePackedFrameMessage(bytes);",
-        "\t\t\t\tcase \"ImuSampleMessage\": SensorWireCodec.decodeImuSampleMessage(bytes);",
-        "\t\t\t\tcase \"LidarScanMessage\": SensorWireCodec.decodeLidarScanMessage(bytes);",
-        "\t\t\t\tdefault: throw 'Unknown Sensor wire message: $message';",
-        "\t\t\t}",
-        "\t\t} catch (error:Dynamic) {",
-        "\t\t\trejected = true;",
-        "\t\t}",
-        "\t\tif (!rejected) throw 'Sensor wire decoder accepted invalid vector: $name';",
-        "\t}",
+        "  static function expectRejected(expected:Map<String, Bytes>, name:String, message:String):Void {",
+        "    var bytes = MessagePackFrame.unpack(getVector(expected, name));",
+        "    var rejected = false;",
+        "    try {",
+        "      switch (message) {",
+        "        case \"PackedFrameMessage\":",
+        "          SensorWireCodec.decodePackedFrameMessage(bytes);",
+        "        case \"ImuSampleMessage\":",
+        "          SensorWireCodec.decodeImuSampleMessage(bytes);",
+        "        case \"LidarScanMessage\":",
+        "          SensorWireCodec.decodeLidarScanMessage(bytes);",
+        "        default:",
+        "          throw 'Unknown Sensor wire message: $message';",
+        "      }",
+        "    } catch (error:Exception) {",
+        "      rejected = true;",
+        "    }",
+        "    if (!rejected) throw 'Sensor wire decoder accepted invalid vector: $name';",
+        "  }",
         "",
-        "\tstatic function bytesFromHex(text:String):Bytes {",
-        "\t\tvar bytes = Bytes.alloc(text.length >> 1);",
-        "\t\tfor (index in 0...bytes.length)",
-        "\t\t\tbytes.set(index, (hexDigit(text.charCodeAt(index * 2)) << 4) | hexDigit(text.charCodeAt(index * 2 + 1)));",
-        "\t\treturn bytes;",
-        "\t}",
+        "  static function bytesFromHex(text:String):Bytes {",
+        "    var bytes = Bytes.alloc(text.length >> 1);",
+        "    for (index in 0...bytes.length) bytes.set(index,",
+        "      (hexDigit(text.charCodeAt(index * 2)) << 4) | hexDigit(text.charCodeAt(index * 2 + 1)));",
+        "    return bytes;",
+        "  }",
         "",
-        "\tstatic function hexDigit(code:Int):Int {",
-        "\t\tif (code >= 48 && code <= 57) return code - 48;",
-        "\t\tif (code >= 65 && code <= 70) return code - 55;",
-        "\t\treturn code - 87;",
-        "\t}",
+        "  static function hexDigit(code:Int):Int {",
+        "    if (code >= 48 && code <= 57) return code - 48;",
+        "    if (code >= 65 && code <= 70) return code - 55;",
+        "    return code - 87;",
+        "  }",
         "}",
         "",
     ])
