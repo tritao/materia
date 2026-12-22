@@ -493,8 +493,24 @@ part "Mini Block" #c001 {
       "openSource rejects unknown root block kind");
   }
 
+  static function testLug(root:String):Void {
+    final session = HxdDocumentSession.openPath(root + "/cadkit/examples/lug.part.hxd").unwrap();
+    defer session.dispose();
+    final source = session.source;
+    final row = session.inspectorRow("41", "length");
+    check(row != null && row.isEditableLiteral, "reach is a driving dimension");
+    session.editField("41", "length", Units.lengthMm(75)).unwrap();
+    final part = session.partDocument ?? throw new Exception("Missing edited lug");
+    near(part.result().bounds().get_min().get_x(), -75, "edited reach");
+    check(session.editField("41", "length", Units.lengthMm(-5)).isErr(), "reject negative reach");
+    check(session.undoCount == 1 && session.source == source.replace("60mm", "75mm"), "atomic rejected edit");
+    check(session.undo().unwrap() && session.source == source && !session.dirty, "restore original lug");
+    check(session.redo().unwrap() && session.source == source.replace("60mm", "75mm"), "redo reach");
+  }
+
   public static function run():Void {
     final root = repoRoot();
+    testLug(root);
     testMountingPlatePartSession(root);
     testBracketAssemblySession(root);
     testStudioFacilitySession(root);
