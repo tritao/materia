@@ -1,0 +1,178 @@
+{
+ "kit": "haxeon-expression",
+ "packages": [
+  {
+   "name": "std.expression",
+   "types": [
+    {
+     "name": "Context",
+     "kind": "class",
+     "file": "haxeon/packages/expression/src/Context.hx",
+     "doc": "Explicit capabilities. No implicit units, functions, external names or I/O.",
+     "fields": [
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":Map<String, {dimension:String, factor:Float}>",
+       "final": true
+      },
+      {
+       "name": "functions",
+       "kind": "var",
+       "signature": ":Map<String, (Array<Value>) -> Result<Value, String>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "Evaluator",
+     "kind": "class",
+     "file": "haxeon/packages/expression/src/Evaluator.hx",
+     "doc": "Evaluate a set of named expressions in a single pass, memoizing references within that pass.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(context:Context, bindings:Map<String, Expression>)"
+      },
+      {
+       "name": "evaluatedKeys",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Successful evaluations in completion order. Repeated reads within this pass do not count."
+      },
+      {
+       "name": "reusedKeys",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Cached bindings inherited from the preceding pass."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(inputs:Map<String, Expression>, ?context:Context, ?invalidate:Array<String>):Evaluator",
+       "doc": "Start an independent pass. Supply all current expressions, including unchanged ones."
+      },
+      {
+       "name": "hasBinding",
+       "kind": "method",
+       "signature": "(key:String):Bool",
+       "doc": "Direct references visited for this binding, in evaluation order."
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "(key:String):Array<String>"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(key:String):Result<Value, String>"
+      }
+     ]
+    },
+    {
+     "name": "Expression",
+     "kind": "enum",
+     "file": "haxeon/packages/expression/src/Expression.hx",
+     "doc": "Unevaluated syntax. Number spellings survive without floating point conversion.",
+     "fields": [
+      {
+       "name": "Decimal",
+       "kind": "case",
+       "signature": "(spelling:String, suffix:String)"
+      },
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(value:String)"
+      },
+      {
+       "name": "Boolean",
+       "kind": "case",
+       "signature": "(value:Bool)"
+      },
+      {
+       "name": "Nil",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Path",
+       "kind": "case",
+       "signature": "(parts:Array<String>)"
+      },
+      {
+       "name": "Items",
+       "kind": "case",
+       "signature": "(values:Array<Expression>)"
+      },
+      {
+       "name": "Record",
+       "kind": "case",
+       "signature": "(fields:Map<String, Expression>)"
+      },
+      {
+       "name": "Call",
+       "kind": "case",
+       "signature": "(name:String, arguments:Array<Expression>)"
+      },
+      {
+       "name": "Negative",
+       "kind": "case",
+       "signature": "(operand:Expression)"
+      },
+      {
+       "name": "Binary",
+       "kind": "case",
+       "signature": "(op:String, left:Expression, right:Expression)"
+      }
+     ]
+    },
+    {
+     "name": "Value",
+     "kind": "enum",
+     "file": "haxeon/packages/expression/src/Value.hx",
+     "doc": "Numeric values use host-defined base units. The empty dimension is scalar.",
+     "fields": [
+      {
+       "name": "Number",
+       "kind": "case",
+       "signature": "(amount:Float, dimension:String)"
+      },
+      {
+       "name": "Text",
+       "kind": "case",
+       "signature": "(text:String)"
+      },
+      {
+       "name": "Boolean",
+       "kind": "case",
+       "signature": "(value:Bool)"
+      },
+      {
+       "name": "Nil",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "List",
+       "kind": "case",
+       "signature": "(items:Array<Value>)"
+      },
+      {
+       "name": "Record",
+       "kind": "case",
+       "signature": "(fields:Map<String, Value>)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

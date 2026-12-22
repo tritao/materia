@@ -1,0 +1,256 @@
+{
+ "kit": "haxeon-schema",
+ "packages": [
+  {
+   "name": "std.schema",
+   "types": [
+    {
+     "name": "Binding",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/schema/src/Binding.hx",
+     "doc": "One evaluated snapshot. Source and paths stay available alongside the typed projection.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":T",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":Evaluator",
+       "final": true
+      },
+      {
+       "name": "owner",
+       "kind": "method",
+       "signature": "(key:String):Null<Block>",
+       "doc": "Look up the source block owning a resolved field, including a default."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(?invalidate:Array<String>):Result<Binding<T>, String>",
+       "doc": "Recheck host capabilities. Explicitly invalidate fields reading changed captured state."
+      },
+      {
+       "name": "restructure",
+       "kind": "method",
+       "signature": "(changes:Array<StructureEdit>):Result<Binding<T>, String>",
+       "doc": "Apply all structural changes together and publish only a completely rebound tree."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<Binding<T>, String>",
+       "doc": "Replace scalar literals in a single transaction. Measured numbers are given in base units."
+      },
+      {
+       "name": "editProjected",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, value:Value}>, projectEdit:Null<(Evaluator) -> Null<T>>):Result<Binding<T>, String>",
+       "doc": "A trusted typed projector may share unchanged branches after schema validation.\nAccount for all evaluated keys, including transitive dependencies. Return null\nto use the standard decoder. Never mutate the preceding snapshot."
+      }
+     ]
+    },
+    {
+     "name": "BlockHeader",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/BlockHeader.hx",
+     "doc": "Authored identity and labels. Child array positions are never object IDs.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, labels:Array<String>, id:Null<String>)",
+       "doc": "Authored identity and labels. Child array positions are never object IDs."
+      }
+     ]
+    },
+    {
+     "name": "BlockRule",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/Schema.hx",
+     "fields": [
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Map<String, FieldRule>"
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Null<Int>"
+      }
+     ]
+    },
+    {
+     "name": "FieldRule",
+     "kind": "typedef",
+     "file": "haxeon/packages/schema/src/Schema.hx",
+     "fields": [
+      {
+       "name": "fallback",
+       "kind": "var",
+       "signature": ":Null<Expression>"
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Hxd",
+     "kind": "module",
+     "file": "haxeon/packages/schema/src/Hxd.hx",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "<T>(value:T, ?schema:Schema):Result<String, String>",
+       "static": true,
+       "doc": "Serialize a plain record as a single HXD block. Use one authoritative schema per call."
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "<T>(source:String, ?schema:Schema, ?context:Context):Result<T, String>",
+       "static": true,
+       "doc": "Resolve one HXD block into a typed record, including schema defaults and expressions."
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "<T>(source:String, schema:Schema, context:Context, path:(Block) -> String):Result<Binding<T>, String>",
+       "static": true,
+       "doc": "Bind a complete HXD hierarchy to a typed snapshot, retaining its source and reference graph."
+      }
+     ]
+    },
+    {
+     "name": "Quantity",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/Quantity.hx",
+     "doc": "A measured value in the host's base units, with the dimension retained.",
+     "fields": [
+      {
+       "name": "amount",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dimension",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(amount:Float, dimension:String)",
+       "doc": "A measured value in the host's base units, with the dimension retained."
+      }
+     ]
+    },
+    {
+     "name": "Schema",
+     "kind": "class",
+     "file": "haxeon/packages/schema/src/Schema.hx",
+     "doc": "One canonical contract, built from either a schema document or a type descriptor.",
+     "fields": [
+      {
+       "name": "root",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "withDefaults",
+       "kind": "method",
+       "signature": "(resolve:(Block, String) -> Null<Expression>):Schema",
+       "doc": "Derive a contract with contextual expressions for omitted fields.\nAuthored fields take precedence. Returning null keeps the static rule."
+      },
+      {
+       "name": "rule",
+       "kind": "method",
+       "signature": "(kind:String):Null<BlockRule>"
+      },
+      {
+       "name": "bootstrap",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String):Result<Schema, String>",
+       "static": true,
+       "doc": "Accept runtime schema text. Only the small trusted bootstrap bypasses structural validation."
+      },
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "<T>():Result<Schema, String>",
+       "static": true,
+       "doc": "Derive the root contract for a plain Haxeon record. Generated codecs check nested record fields."
+      },
+      {
+       "name": "fromFields",
+       "kind": "method",
+       "signature": "(kind:String, descriptors:Array<{name:String, type:String}>):Result<Schema, String>",
+       "static": true,
+       "doc": "Pass typeInfo<T>().name and the name/type fields projected from its descriptor."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(doc:Document, context:Context, path:(Block) -> String, ?previous:Evaluator, ?invalidate:Array<String>):Result<Evaluator, String>"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

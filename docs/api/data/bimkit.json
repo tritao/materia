@@ -309,6 +309,193 @@
      ]
     },
     {
+     "name": "BimHxdDocument",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdDocument.hx",
+     "doc": "Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
+     "fields": [
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":Binding<HxdFacility>",
+       "final": true
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":BimDocument",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(get, never):String"
+      },
+      {
+       "name": "facility",
+       "kind": "var",
+       "signature": "(get, never):HxdFacility"
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "static": true,
+       "doc": "Parse an HXD facility source string and compile it to a live BimDocument."
+      },
+      {
+       "name": "loadFile",
+       "kind": "method",
+       "signature": "(path:String, ?schema:Schema, ?context:Context):Result<BimHxdDocument, String>",
+       "static": true,
+       "doc": "Load an HXD facility file from disk and compile it to a live BimDocument."
+      },
+      {
+       "name": "blockById",
+       "kind": "method",
+       "signature": "(id:String):Null<Block>",
+       "doc": "Look up an authored HXD block by its `#id`."
+      },
+      {
+       "name": "elementByBlockId",
+       "kind": "method",
+       "signature": "(id:String):Null<Element>",
+       "doc": "Look up the compiled CadKit/BIM element corresponding to an HXD block `#id`."
+      },
+      {
+       "name": "definitionByBlockId",
+       "kind": "method",
+       "signature": "(id:String):Null<Definition>",
+       "doc": "Look up the compiled opening definition corresponding to an HXD type block `#id`."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, value:Value}>):Result<BimHxdDocument, String>",
+       "doc": "Apply lossless literal field edits via `Binding.edit` and recompile the BIM model."
+      },
+      {
+       "name": "editField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, value:Value):Result<BimHxdDocument, String>",
+       "doc": "Losslessly edit a single literal field by block `#id` and field name."
+      },
+      {
+       "name": "setField",
+       "kind": "method",
+       "signature": "(blockId:String, fieldName:String, expressionText:String, ?replace:String):Result<BimHxdDocument, String>",
+       "doc": "Losslessly insert or replace a field expression via `Document.setField` and rebind."
+      },
+      {
+       "name": "restructure",
+       "kind": "method",
+       "signature": "(changes:Array<StructureEdit>):Result<BimHxdDocument, String>",
+       "doc": "Apply structural edits (`Rename`, `Move`, `Insert`, `Delete`) and recompile the BIM model."
+      },
+      {
+       "name": "renameBlock",
+       "kind": "method",
+       "signature": "(blockId:String, newLabel:String):Result<BimHxdDocument, String>",
+       "doc": "Rename a block's primary label losslessly and rewrite all references to its 2-segment path."
+      },
+      {
+       "name": "moveBlock",
+       "kind": "method",
+       "signature": "(blockId:String, targetParentId:String):Result<BimHxdDocument, String>",
+       "doc": "Move a block to a new parent block losslessly, preserving its `#id`, comments, and formatting."
+      },
+      {
+       "name": "exportIfc",
+       "kind": "method",
+       "signature": "(?timestamp:String):String",
+       "doc": "Export the compiled BIM document as an IFC4 STEP file."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Release the underlying CadKit/BIM document resources."
+      }
+     ]
+    },
+    {
+     "name": "BimHxdSchema",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "doc": "Embedded BIM facility schema loader and fixed 2-segment block path mapping.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Raw embedded HXD schema source for BIM facilities."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "():Result<Schema, String>",
+       "static": true,
+       "doc": "Parse and return the canonical BIM facility schema."
+      },
+      {
+       "name": "blockPath",
+       "kind": "method",
+       "signature": "(block:Block):String",
+       "static": true,
+       "doc": "Fixed 2-segment `<kind>.<slug>` path so Rename and Move rewrite references losslessly."
+      },
+      {
+       "name": "slug",
+       "kind": "method",
+       "signature": "(label:String):String",
+       "static": true,
+       "doc": "Normalize a human-readable block label to a valid HXD identifier segment."
+      }
+     ]
+    },
+    {
+     "name": "BimHxdUnits",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdUnits.hx",
+     "doc": "Dimensional unit context for CAD and BIM HXD documents (canonical mm and rad).",
+     "fields": [
+      {
+       "name": "LENGTH_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "ANGLE_DIMENSION",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "cadContext",
+       "kind": "method",
+       "signature": "():Context",
+       "static": true,
+       "doc": "Build a fresh expression context matching CadKit's canonical mm and rad units."
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "(mm:Float):Value",
+       "static": true,
+       "doc": "Construct a length quantity value in canonical millimetres."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(rad:Float):Value",
+       "static": true,
+       "doc": "Construct an angle quantity value in canonical radians."
+      }
+     ]
+    },
+    {
      "name": "BimSchema",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimSchema.hx",
@@ -508,6 +695,720 @@
        "name": "new",
        "kind": "method",
        "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
+      }
+     ]
+    },
+    {
+     "name": "HxdBuilding",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Array<HxdLevel>",
+       "final": true
+      },
+      {
+       "name": "window_type",
+       "kind": "var",
+       "signature": ":Array<HxdWindowType>",
+       "final": true
+      },
+      {
+       "name": "door_type",
+       "kind": "var",
+       "signature": ":Array<HxdDoorType>",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":Array<HxdStorey>",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Array<HxdRoof>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, global_id:Null<String>, level:Array<HxdLevel>, window_type:Array<HxdWindowType>, door_type:Array<HxdDoorType>, storey:Array<HxdStorey>, roof:Array<HxdRoof>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDoor",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, type:String, along:Quantity, sill:Quantity, width:Null<Quantity>, height:Null<Quantity>, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdDoorType",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, width:Quantity, height:Quantity, depth:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "HxdFacility",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "site",
+       "kind": "var",
+       "signature": ":Array<HxdSite>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, global_id:Null<String>, site:Array<HxdSite>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdFixture",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, category:String, x:Quantity, y:Quantity, z:Quantity, rotation:Quantity, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdLevel",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, elevation:Quantity)"
+      }
+     ]
+    },
+    {
+     "name": "HxdRoof",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, width:Quantity, depth:Quantity, thickness:Quantity, x:Quantity, y:Quantity, z:Quantity, pitch:Quantity, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdSite",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Array<HxdBuilding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, global_id:Null<String>, building:Array<HxdBuilding>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdSlab",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, width:Quantity, depth:Quantity, thickness:Quantity, x:Quantity, y:Quantity, z:Quantity, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdSpace",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdStorey",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "base_level",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "top_level",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "space",
+       "kind": "var",
+       "signature": ":Array<HxdSpace>",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Array<HxdWall>",
+       "final": true
+      },
+      {
+       "name": "slab",
+       "kind": "var",
+       "signature": ":Array<HxdSlab>",
+       "final": true
+      },
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Array<HxdRoof>",
+       "final": true
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":Array<HxdFixture>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, base_level:Null<String>, top_level:Null<String>, global_id:Null<String>, space:Array<HxdSpace>, wall:Array<HxdWall>, slab:Array<HxdSlab>, roof:Array<HxdRoof>, fixture:Array<HxdFixture>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdWall",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "base_level",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "top_level",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "base_offset",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "top_offset",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "load_bearing",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "window",
+       "kind": "var",
+       "signature": ":Array<HxdWindow>",
+       "final": true
+      },
+      {
+       "name": "door",
+       "kind": "var",
+       "signature": ":Array<HxdDoor>",
+       "final": true
+      },
+      {
+       "name": "fixture",
+       "kind": "var",
+       "signature": ":Array<HxdFixture>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, length:Quantity, thickness:Quantity, height:Null<Quantity>, base_level:Null<String>, top_level:Null<String>, base_offset:Quantity, top_offset:Quantity, x:Quantity, y:Quantity, z:Quantity, rotation:Quantity, load_bearing:Null<Bool>, global_id:Null<String>, window:Array<HxdWindow>, door:Array<HxdDoor>, fixture:Array<HxdFixture>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdWindow",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "sill",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "frame_thickness",
+       "kind": "var",
+       "signature": ":Null<Quantity>",
+       "final": true
+      },
+      {
+       "name": "global_id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, type:String, along:Quantity, sill:Quantity, width:Null<Quantity>, height:Null<Quantity>, frame_thickness:Null<Quantity>, global_id:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "HxdWindowType",
+     "kind": "class",
+     "file": "bimkit/haxe/src/bimkit/BimHxdSchema.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "frame_thickness",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, width:Quantity, height:Quantity, frame_thickness:Quantity, depth:Quantity)"
       }
      ]
     },

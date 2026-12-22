@@ -1,0 +1,213 @@
+{
+ "kit": "haxeon-document",
+ "packages": [
+  {
+   "name": "std.document",
+   "types": [
+    {
+     "name": "Block",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/Block.hx",
+     "doc": "A labeled block. Identity is independent of its labels.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Array<Block>",
+       "final": true
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<Field>",
+       "final": true
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(name:String):Null<Field>"
+      }
+     ]
+    },
+    {
+     "name": "Document",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/Document.hx",
+     "doc": "A parsed source snapshot. Keep the old snapshot to undo a successful edit.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "roots",
+       "kind": "var",
+       "signature": ":Array<Block>",
+       "final": true
+      },
+      {
+       "name": "parse",
+       "kind": "method",
+       "signature": "(source:String):Result<Document, Problem>",
+       "static": true
+      },
+      {
+       "name": "byId",
+       "kind": "method",
+       "signature": "(id:String):Null<Block>"
+      },
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "():Result<Document, Problem>",
+       "doc": "Normalize indentation of blocks and fields without rewriting expressions or comments."
+      },
+      {
+       "name": "restructure",
+       "kind": "method",
+       "signature": "(changes:Array<StructureEdit>, path:(Block) -> String, ?implicit:(Block) -> Array<String>):Result<Document, Problem>",
+       "doc": "Apply coordinated block edits. The path callback is the same one used for evaluation."
+      },
+      {
+       "name": "setField",
+       "kind": "method",
+       "signature": "(block:Block, name:String, text:String, ?replace:String):Result<Document, Problem>",
+       "doc": "Set a field on an identified block, optionally replacing a different key.\nKeep the original spacing and comments between the key and its value."
+      },
+      {
+       "name": "removeField",
+       "kind": "method",
+       "signature": "(field:Field):Result<Document, Problem>",
+       "doc": "Remove one assignment while retaining surrounding comments and whitespace."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(changes:Array<{field:Field, text:String}>):Result<Document, Problem>",
+       "doc": "Replace fields atomically. Handles from another parse are stale."
+      }
+     ]
+    },
+    {
+     "name": "Field",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/Field.hx",
+     "doc": "One expression and its half-open byte range in the original document.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":Expression",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "Problem",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/Problem.hx",
+     "doc": "Byte offset into the input, or the replacement expression for an invalid edit.",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(source:String):String",
+       "doc": "A one-based line and Unicode code-point column in the source that produced this problem."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Int, message:String)",
+       "doc": "Byte offset into the input, or the replacement expression for an invalid edit."
+      }
+     ]
+    },
+    {
+     "name": "StructureEdit",
+     "kind": "enum",
+     "file": "haxeon/packages/document/src/StructureEdit.hx",
+     "doc": "All handles belong to the same snapshot. Inserted source uses the final reference names.",
+     "fields": [
+      {
+       "name": "Insert",
+       "kind": "case",
+       "signature": "(parent:Block, source:String)"
+      },
+      {
+       "name": "Move",
+       "kind": "case",
+       "signature": "(block:Block, parent:Block)",
+       "doc": "Append a named subtree, retaining its ID and internal source."
+      },
+      {
+       "name": "Delete",
+       "kind": "case",
+       "signature": "(block:Block)"
+      },
+      {
+       "name": "Rename",
+       "kind": "case",
+       "signature": "(block:Block, labelIndex:Int, label:String)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
