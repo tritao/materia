@@ -836,7 +836,8 @@ class DocumentHxd {
       prev.edge_position,
       prev.edge_axis,
       prev.expected_count,
-      prev.active);
+      prev.active,
+      prev.edge);
   }
 
   static function projectChamfer(prev:HxdPartChamfer,
@@ -853,7 +854,8 @@ class DocumentHxd {
       prev.edge_position,
       prev.edge_axis,
       prev.expected_count,
-      prev.active);
+      prev.active,
+      prev.edge);
   }
 
   static function compile(binding:Binding<HxdPart>, ?onFailure:String->Void, ?producer:String):Result<CompileOutput, String> {
@@ -1181,7 +1183,7 @@ class DocumentHxd {
               data.edge_position,
               data.edge_axis,
               data.expected_count,
-              'fillet "${labelOf(data.header)}"');
+              'fillet "${labelOf(data.header)}"', data.edge);
             final feat = cadDoc.add(new FilletFeature(src, data.radius.value / mmPerUnit, null, null, sel));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
@@ -1196,7 +1198,7 @@ class DocumentHxd {
               data.edge_position,
               data.edge_axis,
               data.expected_count,
-              'chamfer "${labelOf(data.header)}"');
+              'chamfer "${labelOf(data.header)}"', data.edge);
             final feat = cadDoc.add(new ChamferFeature(src, data.distance.value / mmPerUnit, null, null, sel));
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true
@@ -1354,7 +1356,16 @@ class DocumentHxd {
       position:Null<String>,
       axis:Null<Array<Float>>,
       expectedCount:Null<Int>,
-      owner:String):Null<SelectionRecipe> {
+      owner:String, ?edges:Array<cadkit.parametric.DocumentHxdSchema.HxdPartEdge>):Null<SelectionRecipe> {
+    if (edges != null && edges.length > 0) {
+      if (name != null || geometry != null || parallel != null || position != null || axis != null
+          || (expectedCount != null && expectedCount != edges.length))
+        throw new ParametricError('$owner has conflicting edge selectors or count');
+      return new SelectionSet([for (edge in edges) {
+        if (edge.header.id == null) throw new ParametricError("Assign a persistent ID to each edge");
+        HxdEdgeSelector.recipe(edge.edge_name, edge.edge_geometry);
+      }]).recipe();
+    }
     if (name != null) {
       if (parallel != null || position != null || axis != null || (expectedCount != null && expectedCount != 1))
         throw new ParametricError('$owner cannot combine edge_name with an edge query');

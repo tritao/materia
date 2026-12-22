@@ -52,6 +52,25 @@ depth. Both require a positive amount and derive their direction from the
 face. Omit `direction`, `reversed` and `symmetric`. Existing extrusions default
 to `operation = "new"` and continue to create a separate solid.
 
+### Finishing an explicit set of edges
+
+Use `cadkit.parametric.SelectionSet` when the design calls for specific
+named edges on one input solid. Pass its recipe to the same builder method
+used for geometric queries.
+
+```hx
+final picks = new SelectionSet([
+  new SelectionRecipe("edge", "line", elementName:firstName),
+  new SelectionRecipe("edge", "line", elementName:secondName)
+]);
+final rounded = builder.fillet(body, radius, picks.recipe());
+```
+
+Every pick must resolve uniquely and pass its own curve check. If two names
+resolve to the same edge, the operation fails. The [HXD example](../app/README.md#finishing-an-edge)
+uses one `edge` child per member of a fillet or chamfer. Each child has its own
+ID so the editor can replace one pick while preserving the others.
+
 ### Projecting an edge into a sketch
 
 The [projected-edge lug](examples/projected-edge-lug.part.hxd) measures the drill center

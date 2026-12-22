@@ -344,8 +344,15 @@ schema "part" {
     field "active" { type = "Bool" default = true }
   }
 
+  block "edge" {
+    labels = 0
+    field "edge_name" { type = "String" }
+    field "edge_geometry" { type = "String" }
+  }
+
   block "fillet" {
     labels = 1
+    children = ["edge"]
     field "source" { type = "String" }
     field "radius" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false }
@@ -359,6 +366,7 @@ schema "part" {
 
   block "chamfer" {
     labels = 1
+    children = ["edge"]
     field "source" { type = "String" }
     field "distance" { type = "quantity:length" }
     field "edge_geometry" { type = "String" required = false }

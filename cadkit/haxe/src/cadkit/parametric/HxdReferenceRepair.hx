@@ -36,12 +36,15 @@ class HxdReferenceRepair {
     final stableOwner:String = ownerId;
     function add(block:Block, source:String, field:String, label:String):Void {
       final id = block.id;
-      final producer = literal(block, source);
+      final producer = literal(block.kind == "edge" ? owner : block, source);
       if (id == null || producer == null || literal(block, field) == null) return;
       result.push({id:id, owner:stableOwner, field:field, producer:producer, label:label});
     }
     switch owner.kind {
-      case "fillet", "chamfer": add(owner, "source", "edge_name", "edge");
+      case "fillet", "chamfer":
+        add(owner, "source", "edge_name", "edge");
+        for (child in owner.children) if (child.kind == "edge")
+          add(child, "source", "edge_name", "edge #" + child.id);
       case "hole": add(owner, "target", "face_name", "face");
       case "constrained":
         add(owner, "support", "face_name", "face");

@@ -164,16 +164,21 @@ class FeatureCodecContext {
       axis: encodeVector(selection.axis),
       expectedCount: selection.expectedCount,
       tolerance: selection.tolerance,
+      picks: selection.selectionSet == null ? null : [for (member in selection.selectionSet.members())
+        {name:member.elementName, geometry:member.geometry}],
       elementName: selection.elementName
     };
   }
 
   public function decodeSelection(record:Dynamic):SelectionRecipe {
     if (record == null) throw new ParametricError("document selection is missing");
+    final picks = optionalArray(record, "picks");
     var parallel = optionalField(record, "parallel");
     return new SelectionRecipe(string(record, "kind"), string(record, "geometry"),
       parallel == null ? null : decodeVector(parallel),
       string(record, "position"), decodeVector(field(record, "axis")), integer(record, "expectedCount"),
-      number(record, "tolerance"), optionalString(record, "elementName"));
+      number(record, "tolerance"), optionalString(record, "elementName"),
+      picks == null ? null : new SelectionSet([for (pick in picks)
+        new SelectionRecipe("edge", string(pick, "geometry"), elementName:string(pick, "name"))]));
   }
 }

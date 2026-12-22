@@ -14,6 +14,11 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(2) var element:String;
 }
 
+@:wire typedef SolidPickRecord = {
+  @:id(1) var name:String;
+  @:id(2) var geometry:String;
+}
+
 @:wire typedef SolidSelectionRecord = {
   @:id(1) var kind:String;
   @:id(2) var geometry:String;
@@ -23,6 +28,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(6) var expectedCount:Int;
   @:id(7) var tolerance:Float;
   @:id(8) var elementName:Null<String>;
+  @:id(9) var picks:Null<Array<SolidPickRecord>>;
 }
 
 @:wire typedef SolidFingerprintRecord = {

@@ -15,6 +15,7 @@ class SelectionRecipe {
   public final axis:Vector;
   public final expectedCount:Int;
   public final tolerance:Float;
+  public final selectionSet:Null<SelectionSet>;
   public final elementName:Null<String>;
 
   public function new(kind:String,
@@ -24,7 +25,12 @@ class SelectionRecipe {
       ?axis:Vector,
       expectedCount:Int = 1,
       tolerance:Float = 0.000001,
-      ?elementName:String) {
+      ?elementName:String,
+      ?selectionSet:SelectionSet) {
+    this.selectionSet = selectionSet;
+    if (selectionSet != null && (kind != "edge" || elementName != null || parallel != null || geometry != "any"
+        || position != "all" || expectedCount != selectionSet.count))
+      throw new ParametricError("Invalid explicit edge set");
     if (elementName != null) {
       if (position != "all" || expectedCount != 1 || elementName == "" || !cadkit.ElementNames.isStrong(elementName))
         throw new ParametricError("A named pick requires one strong topology name");
@@ -51,6 +57,7 @@ class SelectionRecipe {
 
   /** Returns owned shapes; throws on changed cardinality, preserving ambiguity. */
   public function resolve(shape:Shape):Array<Shape> {
+    if (selectionSet != null) return selectionSet.resolve(shape);
     final name = elementName;
     if (name != null) {
       final target = kind == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
