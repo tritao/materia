@@ -147,14 +147,26 @@ profile and leaves the document history unchanged.
 
 - **Circle** takes two clicks, first the center and then a point on the rim.
 - **Rectangle** takes two opposite corners in the selected sketch plane.
-- **Escape** or **Cancel** discards the preview. The second click regenerates the
-  part and adds one undo entry if the profile is valid.
+- **Guide** adds a dashed construction line. Its points can drive profiles
+  without adding a contour to the extrusion.
+- **Delete** previews a whole closed contour or one guide in red. Review the
+  counts and choose **Confirm delete**. Shared points survive. A dependent
+  constraint, an ambiguous junction or the last contour can block deletion.
+- **Escape** or **Cancel** discards the preview. Each successful drawing or
+  confirmed deletion regenerates the part in one undo step.
 
-Each profile has a fixed first point and editable dimensions. Coordinates are
+Hold **Ctrl** during a click to bypass snapping. Guide endpoints, rectangle
+corners and circle centers reuse existing points or acquire midpoint and
+point-on-curve constraints. Alignment helps place a point without binding it.
+A rim click on an existing point drives the circle through it. Other rim clicks
+set an editable radius. A rectangle with both opposite corners attached follows
+those anchors instead of adding width and height dimensions.
+
+Coordinates are
 projected onto the original sketch plane, which can sit behind the visible face.
 The sketch's downstream features determine the result. For example, a circle
 inside the lug outline creates a hole, and a circle in the drill pattern adds
-another cutter. Independent profiles do not snap to existing curves.
+another cutter.
 Use source edits for other topology changes.
 
 ## Machine travel controls

@@ -72,7 +72,7 @@ schema "part" {
     labels = 1
     children = [
       "point", "line", "arc", "circle", "fixed", "horizontal", "vertical",
-      "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident"
+      "distance", "radius", "parallel", "perpendicular", "equal", "tangent", "coincident", "midpoint", "pointOn"
     ]
     field "plane" { type = "String" default = "XY" }
     field "x" { type = "quantity:length" default = 0mm }
@@ -88,6 +88,7 @@ schema "part" {
   }
   block "line" {
     labels = 0
+    field "construction" { type = "Bool" default = false }
     field "start" { type = "String" }
     field "end" { type = "String" }
   }
@@ -102,6 +103,16 @@ schema "part" {
     labels = 0
     field "center" { type = "String" }
     field "radius" { type = "quantity:length" }
+  }
+  block "midpoint" {
+    labels = 0
+    field "point" { type = "String" }
+    field "line" { type = "String" }
+  }
+  block "pointOn" {
+    labels = 0
+    field "point" { type = "String" }
+    field "entity" { type = "String" }
   }
   block "fixed" {
     labels = 0

@@ -108,6 +108,12 @@ class HxdPartProject implements std.Observable {
     return publish("Add sketch profile", after);
   }
 
+  public function deleteProfile(view:PartSketch, plan:cadkit.parametric.HxdProfileDelete):Result<Bool, String> {
+    if (view != activeSketch || view.removal != plan || current.source != plan.before)
+      return Err("The sketch changed while deleting");
+    return publish("Delete sketch geometry", plan.after);
+  }
+
   function publish(label:String, after:String):Result<Bool, String> {
     final before = current.source;
     if (before == after) return Ok(false);

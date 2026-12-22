@@ -2208,12 +2208,23 @@ class EditorPerspectiveViewport implements View implements Observable {
       };
       sketchPainter.paint(canvas, dimensions.annotations(pixelSize(space, width, height)), project,
         dimensions.editor.editingDimension, dimensions.editor.dimensionText, dimensions.error);
-      if (dimensions.tool != "select") {
+      if (dimensions.tool != "select" || dimensions.hasGuides) {
         final outline = new PathBuilder();
         var visible = false;
-        for (curve in dimensions.outline()) if (strokePolyline(outline, curve, project)) visible = true;
+        final deleting = new PathBuilder();
+        var highlighted = false;
+        final curves = dimensions.outline();
+        for (i in 0...curves.length) {
+          final edge = dimensions.entities[i];
+          if (dimensions.removal?.edges?.contains(edge.id) == true) {
+            if (strokePolyline(deleting, curves[i], project)) highlighted = true;
+          } else if (edge.construction) {
+            if (dashPolyline(outline, curves[i], project)) visible = true;
+          } else if (dimensions.tool != "select" && strokePolyline(outline, curves[i], project)) visible = true;
+        }
+        if (highlighted) canvas.strokeTransient(deleting.build(), Color.rgba(0.94, 0.18, 0.09, 1), 3);
         if (visible) canvas.strokeTransient(outline.build(), Color.rgba(0.12, 0.32, 0.72, 0.9), 1.5);
-        paintSketchPreview(canvas, dimensions.editor.preview(), project);
+        if (dimensions.tool != "select") paintSketchPreview(canvas, dimensions.preview(), project);
       }
       return;
     }
@@ -2406,6 +2417,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function dashPolyline(path:PathBuilder, points:Array<Float>, project:(Float, Float) -> Null<PerspectiveScreenPoint>,
       dash:Float = 7.0, gap:Float = 4.0):Bool {
     var previous:Null<PerspectiveScreenPoint> = null;
+    var visible = false;
     var into = 0.0, drawing = true;
     for (index in 0...(points.length / 2).toInt()) {
       var at = project(points[2 * index], points[2 * index + 1]);
@@ -2414,7 +2426,6 @@ class EditorPerspectiveViewport implements View implements Observable {
         continue;
       }
       if (previous == null) {
-        path.moveTo(at.x, at.y);
         previous = at;
         into = 0.0;
         drawing = true;
@@ -2426,11 +2437,16 @@ class EditorPerspectiveViewport implements View implements Observable {
       while (walked < length) {
         var limit = drawing ? dash : gap;
         var step = Math.min(limit - into, length - walked);
+        // Start a subpath only when there is ink. A trailing move in a gap
+        // leaves an empty subpath and can invalidate the whole batched stroke.
+        if (drawing && into == 0) path.moveTo(previous.x + dx * walked / length, previous.y + dy * walked / length);
         walked += step;
         into += step;
         var x = previous.x + dx * walked / length, y = previous.y + dy * walked / length;
-        if (drawing) path.lineTo(x, y);
-        else path.moveTo(x, y);
+        if (drawing) {
+          path.lineTo(x, y);
+          visible = true;
+        }
         if (into >= limit - 1e-9) {
           drawing = !drawing;
           into = 0.0;
@@ -2438,7 +2454,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       }
       previous = at;
     }
-    return points.length >= 4;
+    return visible;
   }
 
   static function circlePolyline(cx:Float, cy:Float, radius:Float):Array<Float> {
@@ -2575,7 +2591,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (part == null || sketch == null || sketch.tool == "select" || !editingEnabled()) return false;
     final at = app.editor.SketchViewportInput.toSketch(sketch.space, camera, event.localX, event.localY,
       viewportWidth, viewportHeight);
-    if (at != null) sketch.point(part, at.x, at.y, at.pixel, move);
+    if (at != null) sketch.point(part, at.x, at.y, at.pixel, move, event.modifiers.contains(UiModifier.Control));
     sketchDragRevision++;
     host.requestFrame();
     event.preventDefault();

@@ -24,12 +24,14 @@ class HxdSketch {
     for (p in data.point)
       sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
     for (l in data.line)
-      sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end));
+      sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end, l.construction));
     for (a in data.arc)
       sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise));
     for (c in data.circle)
       sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit));
 
+    for (c in data.midpoint) sketch.addConstraint(SketchConstraint.midpoint(id(c.header), c.point, c.line));
+    for (c in data.pointOn) sketch.addConstraint(SketchConstraint.pointOn(id(c.header), c.point, c.entity));
     for (c in data.fixed) sketch.addConstraint(SketchConstraint.fixed(id(c.header), c.point));
     for (c in data.horizontal) sketch.addConstraint(SketchConstraint.horizontal(id(c.header), c.line));
     for (c in data.vertical) sketch.addConstraint(SketchConstraint.vertical(id(c.header), c.line));

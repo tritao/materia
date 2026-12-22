@@ -86,7 +86,7 @@ See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persis
 - [x] Exercise dimension input through [HxdDocumentSession](../app/src/HxdDocumentSession.hx), including display units, stale edits, formula protection, undo and redo.
 - [x] Connect [desktop part editing](../app/README.md#editing-a-part-in-hxd) to the session. Stage geometry before publication and share project undo across viewport dimensions and inspector edits.
 - [x] Select a solved constrained sketch and insert independent circles or rectangles with stable HXD IDs and driving dimensions.
-- [ ] Extend topology editing to shared endpoints, curve references and deletion with dependency checks.
+- [x] Support construction guides, shared endpoints, midpoint and curve references, and previewed contour deletion with dependency checks.
 - [ ] Port the flange and selection repair cases to the shared schema. Test missing and ambiguous references after reopening.
 - [ ] Share a manifest snapshot across preflight, variant selection and generation. Verify approval and changed-source rejection for direct opens, saved scenes and variant changes.
 

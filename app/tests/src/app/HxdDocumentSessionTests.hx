@@ -586,6 +586,85 @@ part "Mini Block" #c001 {
     check(session.scene.part == null, "normal scene restored");
   }
 
+  static function sketchRelationships(root:String):Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(root + "/cadkit/examples/lug.part.hxd");
+    final part = session.scene.part ?? throw new Exception("Missing part host");
+    function active():PartSketch return part.activeSketch ?? throw new Exception("No selected sketch");
+    function volume():Float return (part.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    function draw(tool:String, x:Float, y:Float, u:Float, v:Float, ctrl:Bool = false):Void {
+      final view = active();
+      view.choose(tool);
+      view.point(part, x, y, 0.1, false, ctrl);
+      view.point(part, u, v, 0.1, false, ctrl);
+      check(active() != view, tool + " failed: " + view.error);
+    }
+    function pick(x:Float, y:Float):PartSketch {
+      final view = active();
+      view.choose("delete");
+      view.point(part, x, y, 0.1, false);
+      return view;
+    }
+    final initial = volume();
+    final original = part.current.source;
+    draw("guide", -59.9, -20, -35, 0);
+    final guided = part.current.source;
+    check(guided.indexOf('start = "11" end = "d0" construction = true') >= 0, "reuse solved endpoint");
+    near(volume(), initial, "construction does not change solid");
+    draw("circle", -35.02, 0.01, -31, 0);
+    final drilled = part.current.source;
+    check(drilled.indexOf('center = "d0"') >= 0, "share guide point");
+    near(volume(), initial - Math.PI * 16 * 12, "snapped drill");
+    final deletion = pick(-35, 4);
+    check(deletion.removal?.points?.length == 0 && deletion.removal?.constraints?.length == 1
+      && part.current.source == drilled, "preview protects shared point: " + deletion.error);
+    deletion.confirm(part);
+    near(volume(), initial, "delete circle");
+    check(part.current.source == guided && session.document.undo() && part.current.source == drilled, "undo deletion");
+    pick(-47.5, -10).confirm(part);
+    check(!active().hasGuides && part.current.source.indexOf("point #d0") >= 0, "keep circle center");
+    near(volume(), initial - Math.PI * 16 * 12, "guide removed");
+    check(session.document.undo() && session.document.undo() && session.document.undo()
+      && part.current.source == original, "restore original");
+    draw("guide", -30.1, -20, -40, 20);
+    check(part.current.source.indexOf("midpoint #") >= 0 && part.current.source.indexOf("pointOn #") >= 0,
+      "persist both snap constraints");
+    check(part.editDimension("a1", "41", "70", part.revision).unwrap(), "move guide reference");
+    final moved = active().outline()[3];
+    near(moved[0], -35, "midpoint follows changed reach");
+    near(moved[moved.length - 1], 20, "opposite point remains on edge");
+    check(session.document.undo(), "restore guide references");
+    draw("guide", -35, 0, -21, 3);
+    final paired = part.current.source;
+    final blocked = pick(-32.5, -10);
+    check(blocked.removal == null && blocked.error.indexOf("midpoint") >= 0 && part.current.source == paired,
+      "refuse dependent deletion: " + blocked.error);
+    check(session.document.undo() && session.document.undo() && part.current.source == original, "no rejected history");
+    draw("guide", -59.9, -20, -35, 0, true);
+    check(part.current.source.indexOf('start = "d0"') >= 0, "Ctrl bypasses snapping");
+    check(session.document.undo(), "undo free guide");
+    draw("guide", -39, 6, -29, 13);
+    final diagonal = part.current.source;
+    draw("rectangle", -39.1, 6, -29, 13);
+    check(part.current.source.indexOf("Width ") < 0 && part.current.source.indexOf("Height ") < 0,
+      "opposite anchors drive rectangle");
+    near(volume(), initial - 70 * 12, "guide drives corners");
+    final anchored = pick(-34, 6);
+    check(anchored.removal?.points?.length == 2, "keep diagonal guide points");
+    anchored.confirm(part);
+    check(part.current.source == diagonal, "delete anchored box");
+    pick(-34, 9.5).confirm(part);
+    check(part.current.source == original, "delete diagonal");
+    draw("rectangle", -39, 6, -29, 13);
+    final box = pick(-34, 6);
+    check(box.removal?.edges?.length == 4 && box.removal?.points?.length == 4, "pick complete rectangle: " + box.error);
+    box.confirm(part);
+    check(part.current.source == original, "delete rectangle and dimensions");
+    pick(8, 0).confirm(part);
+    check(pick(-30, -20).error.indexOf("at least one") >= 0, "protect last profile");
+  }
+
   static function sketchProfiles(root:String):Void {
     final session = new ProjectDocumentSession(null, false);
     defer session.dispose();
@@ -661,6 +740,7 @@ part "Mini Block" #c001 {
   public static function run():Void {
     final root = repoRoot();
     sketchProfiles(root);
+    sketchRelationships(root);
     desktopPart(root);
     testLug(root);
     testSketchInput(root);

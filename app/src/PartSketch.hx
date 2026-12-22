@@ -1,6 +1,9 @@
 package app;
 
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.HxdProfileDelete;
+import cadkit.sketch.edit.SketchSnap;
+import cadkit.sketch.edit.SketchPreview;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import cadkit.sketch.edit.SketchAnnotation;
@@ -8,12 +11,18 @@ import cadkit.sketch.edit.SketchAnnotations;
 import cadkit.sketch.edit.SketchEditor;
 import cadkit.sketch.edit.SketchSpace;
 
-/** Transient input for a solved HXD sketch. Only complete closed profiles enter project history. */
+/** Transient input for a solved HXD sketch. Only confirmed edits enter project history. */
 class PartSketch implements std.Observable {
   public final id:String;
   public final space:SketchSpace;
   public final editor:SketchEditor;
   public var error(default, null):String = "";
+  public final entities:Array<cadkit.sketch.SketchEntity>;
+  public final hasGuides:Bool;
+  public var removal(default, null):Null<HxdProfileDelete>;
+  public var snapHint(default, null):String = "";
+  var anchor:Null<SketchSnap>;
+  var guidePreview:SketchPreview = new SketchPreview();
   final revision:Int;
   final sketch:ConstrainedSketch;
   final solved:SolvedSketch;
@@ -22,6 +31,8 @@ class PartSketch implements std.Observable {
     this.id = id;
     this.revision = revision;
     sketch = feature.sketch();
+    entities = sketch.entities();
+    hasGuides = entities.filter(e -> e.construction).length > 0;
     solved = feature.solvedSketch() ?? throw new Exception("Unsolved sketch");
     final plane = sketch.plane;
     final mm = spatialkit.LengthUnit.millimetresPerUnit(units);
@@ -39,20 +50,80 @@ class PartSketch implements std.Observable {
       case "rectangle": editor.setTool(new cadkit.sketch.edit.RectangleTool());
       default: editor.setTool(new cadkit.sketch.edit.SelectTool());
     }
-    // A reference to an existing curve needs additional HXD constraints.
-    editor.snapping = false;
-    tool = editor.tool().name();
+    tool = name == "guide" || name == "delete" ? name : editor.tool().name();
     started = false;
     error = "";
+    snapHint = "";
+    removal = null;
+    anchor = null;
+    guidePreview = new SketchPreview();
   }
 
-  public function point(part:HxdPartProject, x:Float, y:Float, pixel:Float, move:Bool):Void {
+  public function preview():SketchPreview return tool == "guide" ? guidePreview : editor.preview();
+
+  function selectRemoval(part:HxdPartProject, x:Float, y:Float, pixel:Float):Void {
+    removal = null;
+    error = "";
+    final document = part.current.partDocument;
+    if (document == null) return;
+    final geometry = cadkit.sketch.SketchGeometry.build(sketch, solved);
+    defer geometry.close();
+    final hit = geometry.nearest(x, y, pixel * 8);
+    if (hit == null) return;
+    switch HxdProfileDelete.plan(document, id, sketch, hit.entity) {
+      case Ok(plan): removal = plan;
+      case Err(reason): error = reason;
+    }
+  }
+
+  public function confirm(part:HxdPartProject):Void {
+    final plan = removal;
+    if (plan == null) return;
+    switch part.deleteProfile(this, plan) {
+      case Ok(_): return;
+      case Err(reason): error = reason;
+    }
+  }
+
+  function guide(part:HxdPartProject, snap:SketchSnap, move:Bool):Void {
+    final first = anchor;
+    guidePreview = new SketchPreview();
+    guidePreview.snap = snap;
+    for (value in snap.guides) guidePreview.guides.push(value);
+    if (first != null) guidePreview.line(first.x, first.y, snap.x, snap.y);
+    snapHint = snap.hint();
+    if (move) return;
+    if (first == null) {
+      anchor = snap;
+      started = true;
+      return;
+    }
+    if (first.x == snap.x && first.y == snap.y) throw new Exception("Choose two distinct points");
+    final draft = sketch.copy();
+    final writer = new cadkit.sketch.edit.SketchDraftWriter(draft);
+    writer.line(writer.snapped(first), writer.snapped(snap), true);
+    switch part.insertProfile(this, sketch, draft) {
+      case Ok(_): return;
+      case Err(reason): throw new Exception(reason);
+    }
+  }
+
+  public function point(part:HxdPartProject, x:Float, y:Float, pixel:Float, move:Bool, ctrl:Bool = false):Void {
     if (part.activeSketch != this || tool == "select") return;
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(pixel) || pixel <= 0) return;
-    final event = new cadkit.sketch.edit.SketchPointerEvent(x, y, pixel);
+    final event = new cadkit.sketch.edit.SketchPointerEvent(x, y, pixel, false, ctrl);
     try {
+      if (tool == "delete") {
+        if (!move) selectRemoval(part, x, y, pixel);
+        return;
+      }
+      if (tool == "guide") {
+        guide(part, editor.snap(x, y, pixel, null, ctrl), move);
+        return;
+      }
       if (move) {
         editor.pointerMove(event);
+        snapHint = editor.preview().snap?.hint() ?? "";
         return;
       }
       editor.pointerDown(event);
