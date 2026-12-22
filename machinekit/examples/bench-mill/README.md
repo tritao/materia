@@ -1,6 +1,6 @@
 # Mill and mineral-cast machine design
 
-Use **`materia.project.json`** as the main project. Its `small` entrypoint is the
+Use **`materia.project.toml`** as the main project. Its `small` entrypoint is the
 Small configuration with the selected Y drive; `compact-vmc` is the Compact VMC
 layout with the same complete Z and spindle assemblies, including drawbar and
 pneumatic release. `spindle-drive` is the editable motor study. The older bench
@@ -14,7 +14,7 @@ stack dimensions through `MillCapacityLayout`. Compact VMC retains its original
 travel and table/spindle datums. Its XY drives remain unfitted, and it has no
 Small motor pockets, nut seats or implied drive ratings.
 
-Run `haxeon.json` to check and generate `build/mill/small.mtrg` and `large.mtrg`.
+Run `haxeon.toml` to check and generate `build/mill/small.mtrg` and `large.mtrg`.
 
 Open the source project and use the **Configuration** selector to choose **Small**
 or **Compact VMC**. Stop simulation before switching. Opening a generated `.mtrg` file gives a single scene and does not expose the project selector.
@@ -27,7 +27,7 @@ zero-point plate, with supplier STEP geometry and a tapped table adapter. Jaw
 motion is geometric; air ports are exposed for a future verified pneumatic binding. Stock seating, work offset
 and effective tool length derive from the table, vise and BT30 spindle. See
 [WORKHOLDING.md](WORKHOLDING.md) for dimensions, source and reconstruction limits.
-Open **`materia.bench.project.json`** for the independent **Bench mill** project,
+Open **`materia.bench.project.toml`** for the independent **Bench mill** project,
 with **Open bench mill** and **Enclosed cell** configurations. The enclosed cell
 adds its pneumatic vise and door. Its bearing-block program is also a named,
 single-pass mission. The legacy standalone entrypoint uses the same mission identity and finite execution.
@@ -562,7 +562,7 @@ this exposes drawbar and piston travel while leaving the generated CAD intact.
 
 The [selected Leadshine Y-drive variant](Y_SERVO.md) fits the checked HZMotion
 interfaces into this mechanical frame and stage. Open
-`materia.y-servo.project.json` for the assembled preview.
+`materia.y-servo.project.toml` for the assembled preview.
 
 Each column side now uses one continuous steel Z mounting strip for the rail
 and both bearing anchors. The `railSeat`, `bearingLowerFace` and
@@ -571,7 +571,7 @@ and `column/railZRight`. FEM bearing loads still use only the upper 20 mm region
 
 The [Compact VMC capacity study](CAPACITY_STUDY.md) derives a
 400 × 300 × 380 mm working envelope with a 700 × 400 mm table. Open
-`materia.capacity.project.json` for its movable packaging preview. It has its own
+`materia.capacity.project.toml` for its movable packaging preview. It has its own
 build outputs and does not replace the smaller mill. Drives, structural stiffness
 and finished-machine capacity still require qualification at the larger size.
 

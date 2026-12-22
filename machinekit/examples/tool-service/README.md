@@ -4,7 +4,7 @@ This is an opt-in power/data interface and CAD mounting study for the generic
 cobot family. It does not reproduce an OEM robot tool socket or certify a harness.
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/tool-service/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/tool-service/haxeon.toml
 ```
 
 Electrical checks can also run without rebuilding the CAD previews:

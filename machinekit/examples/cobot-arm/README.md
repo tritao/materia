@@ -111,7 +111,7 @@ assumed masses, not manufacturer measurements.
 ## Validation
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/cobot-arm/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/cobot-arm/haxeon.toml
 LD_LIBRARY_PATH="$PWD/haxeon/out:$PWD/machinekit/examples/cobot-arm/build/host/native/cadkit:$PWD/machinekit/examples/cobot-arm/build/host/native/collisionkit-native" \
   ./haxeon/out/sdk/bin/hl machinekit/examples/cobot-arm/build/host/main.hl
 ```

@@ -7,14 +7,14 @@ the shared tooling libraries and has no mill or casting layout dependency.
 Run from the repository root:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/panel-tooling/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/panel-tooling/haxeon.toml
 ```
 
 The default sheet thickness is an example 18 mm. To regenerate with a measured
 thickness, pass it in millimetres:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/panel-tooling/haxeon.json -- --thickness=17.8
+./haxeon/scripts/haxeon run --project=machinekit/examples/panel-tooling/haxeon.toml -- --thickness=17.8
 ```
 
 Stock dimensions, coating designation and thickness variation are example inputs,

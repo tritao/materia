@@ -22,25 +22,25 @@ separate 64-bit sequence to the runtime command stream.
 Run the current skeleton with:
 
 ```sh
-../../haxeon/scripts/haxeon run --project haxeon.json
+../../haxeon/scripts/haxeon run --project haxeon.toml
 
 # Start the authoritative robot process
-../../haxeon/scripts/haxeon run --project haxeon.json -- --server --auth=/etc/robotkit/authorization.json
+../../haxeon/scripts/haxeon run --project haxeon.toml -- --server --auth=/etc/robotkit/authorization.json
 
 # Bind to a robot LAN interface when the network is isolated
-../../haxeon/scripts/haxeon run --project haxeon.json -- \
+../../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --server --auth=/etc/robotkit/authorization.json --listen=192.168.10.20
 
 # Host a deployed robot through a serial device
-../../haxeon/scripts/haxeon run --project haxeon.json -- \
+../../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --server --auth=/etc/robotkit/authorization.json --deployment=/etc/robotkit/deployment.json --listen=192.168.10.20
 
 # Optionally host a Haxeon behavior inside robotd
-../../haxeon/scripts/haxeon run --project haxeon.json -- \
+../../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --server --auth=/etc/robotkit/authorization.json --behavior=oscillate
 
 # Native-only runtime smoke test
-../../haxeon/scripts/haxeon run --project haxeon.json -- --in-memory
+../../haxeon/scripts/haxeon run --project haxeon.toml -- --in-memory
 ```
 
 The TCP listener defaults to `127.0.0.1`. `--listen` accepts an explicit IPv4

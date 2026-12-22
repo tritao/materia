@@ -7,7 +7,7 @@ payload of a cache entry in `${XDG_CACHE_HOME:-$HOME/.cache}/materia/memo` (an e
 From the repository root, build and run the native benchmark:
 
 ```sh
-./haxeon/scripts/haxeon build --project=projectkit/tests/decoding/haxeon.json --compiler-only
+./haxeon/scripts/haxeon build --project=projectkit/tests/decoding/haxeon.toml --compiler-only
 LD_LIBRARY_PATH=haxeon/out:haxeon/out/sdk/bin \
   haxeon/out/sdk/bin/hl projectkit/tests/decoding/build/host/main.hl /path/to/artifact.mtrg
 ```

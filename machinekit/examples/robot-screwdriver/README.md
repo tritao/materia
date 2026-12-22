@@ -8,19 +8,19 @@ identified screws, with distinct replacement supplies and a reject bin.
 
 The examples in this directory are:
 
-- `materia.project.json`: equipment and idle tool feedback.
-- `materia.drive.project.json`: one qualified M6 fastening.
-- `materia.assembly.project.json`: all four flange fastenings with recovery.
-- `materia.registered.project.json`: six touch measurements locate the flange
+- `materia.project.toml`: equipment and idle tool feedback.
+- `materia.drive.project.toml`: one qualified M6 fastening.
+- `materia.assembly.project.toml`: all four flange fastenings with recovery.
+- `materia.registered.project.toml`: six touch measurements locate the flange
   from CAD reference faces before the four named fastenings run.
-- `materia.force-search.project.json`: a commissioned force/spiral profile
+- `materia.force-search.project.toml`: a commissioned force/spiral profile
   searches for screw entry after the CAD-derived approach.
-- `materia.staged.project.json`: snug, then final tightening of installed screws.
-- `materia.feeder.project.json`: a bowl and buffered track replenish one pickup
+- `materia.staged.project.toml`: snug, then final tightening of installed screws.
+- `materia.feeder.project.toml`: a bowl and buffered track replenish one pickup
   nest for all four primary screws. Replacement presenters remain separate.
-- `materia.blow-feed.project.json`: tube-to-tool delivery for the four CAD
+- `materia.blow-feed.project.toml`: tube-to-tool delivery for the four CAD
   fastenings, with metering, an air pulse and measured receipt at the tool.
-- `materia.threads.project.json` and `materia.fastenings.project.json`: cosmetic
+- `materia.threads.project.toml` and `materia.fastenings.project.toml`: cosmetic
   threads and CAD fastening discovery.
 - `haxeon.drawing.json`: exports section, end and screw-side SVG drawing views
   from the same CAD artifact and named thread data.
@@ -70,9 +70,9 @@ plan. Integration checks after rebasing onto the latest local main also pass.
 
 ## Two-arm pick, place and fasten cell
 
-`materia.pick-place.project.json` loads a plate and an unfitted flange housing
+`materia.pick-place.project.toml` loads a plate and an unfitted flange housing
 from sensed trays, fastens the four screws, and unloads the retained assembly
-to the outfeed pocket. `materia.housing-handling.project.json` is the earlier
+to the outfeed pocket. `materia.housing-handling.project.toml` is the earlier
 commissioning stage with the plate fixed in its fixture. The housing uses the
 same bearing-derived CAD and screw pattern; its bearing is fitted at a later
 station.

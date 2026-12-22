@@ -167,7 +167,7 @@ are read-only here.
 Project variants select complete generated scenes independently of runtime missions.
 Use **Configuration**, **Study**, and **Demo** in the viewport card or **Project**
 panel. These selectors are separate from the Mission panel and never create a
-mission or playback status for a plain machine. Open the source `.project.json`;
+mission or playback status for a plain machine. Open the source `.project.toml`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
 
@@ -359,7 +359,7 @@ render. It reports Open-to-frame time, the generator build, generation, artifact
 decoding, geometry/physics preparation, scene installation, and first rendering. Physics
 preparation is also measured within the geometry phase. The frame endpoint is CPU render
 completion, not monitor scan-out. Capture a real desktop open with:
-`./app/run-built.sh --project=/absolute/path/materia.project.json --capture-dir=/tmp/materia-open --frames=3`.
+`./app/run-built.sh --project=/absolute/path/materia.project.toml --capture-dir=/tmp/materia-open --frames=3`.
 A cold generator build is included when its cache is empty.
 
 Hashing uses Haxeon's shared C SHA-256 kernel on native and both browser Wasm
@@ -565,7 +565,7 @@ the output object, including partially produced output when evaluation fails.
 Open the bundled two-robot example with:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json -- \
+../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --setup-script=materia.examples.two-robot
 ```
 
@@ -592,7 +592,7 @@ checks that the manifest matches the source.
 The same registry and validation/rebuild path has a headless entry point:
 
 ```sh
-./haxeon/scripts/haxeon run --project app/scripted/haxeon.json -- \
+./haxeon/scripts/haxeon run --project app/scripted/haxeon.toml -- \
   materia.examples.two-robot
 ```
 
@@ -618,7 +618,7 @@ Older files without physics fields remain compatible through validated defaults.
 Run the scene editing, document, and CAD plate regression checks from the repository root:
 
 ```sh
-./haxeon/scripts/haxeon run --project app/tests/haxeon.json
+./haxeon/scripts/haxeon run --project app/tests/haxeon.toml
 ```
 
 Run just the document workflow checks, including native prompt responses and fallback:
@@ -665,12 +665,12 @@ from another host.
 Run the editor with:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json
+../haxeon/scripts/haxeon run --project haxeon.toml
 ```
 
 Use `--snapshot` after `--` for the headless workspace JSON path, or
 `--reset-workspace` to discard the persisted panel arrangement before startup.
-Add `--project=/absolute/path/to/materia.project.json --simulate` to a snapshot
+Add `--project=/absolute/path/to/materia.project.toml --simulate` to a snapshot
 run to load a generated assembly, rebuild and start MuJoCo, and print its
 running state and generated-part count alongside the workspace snapshot.
 Use `--perspective` to activate the GPU viewport tab at launch, including for
@@ -710,7 +710,7 @@ endpoint. The editor keeps its own NativeKit event loop and uses RobotKit's
 typed client over loopback:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json -- \
+../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --robot=127.0.0.1:17890
 ```
 
@@ -718,7 +718,7 @@ For a deterministic diagnostic run, render a bounded number of frames and
 capture the visual, structural, application, event, and performance state:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json -- \
+../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --capture-dir=build/captures/default --frames=3
 ```
 
@@ -839,9 +839,9 @@ Use `--report-only` with the same frame/warmup settings to regenerate a report.
 Check report aggregation and failure handling without a display with
 `python3 app/tools/test-benchmark-orbit.py`.
 
-Use `--project=/absolute/path/to/materia.project.json` on the runner to repeat
-the same orbit on another machine (for example `bench-mill/materia.bench.project.json`
-or `machine-tending/materia.project.json` under `machinekit/examples`). Prime each
+Use `--project=/absolute/path/to/materia.project.toml` on the runner to repeat
+the same orbit on another machine (for example `bench-mill/materia.bench.project.toml`
+or `machine-tending/materia.project.toml` under `machinekit/examples`). Prime each
 project's cache before comparing warm opens. The summary also includes median/p95
 GPU time and draw/triangle work per pass. Native scene captures write a sibling
 `scene-timeline.jsonl.inventory.tsv` with the latest node names, geometry/material
@@ -877,15 +877,15 @@ placed on it with the clock reading in `frame-metrics.json`.
 UIKit's reusable Component Lab can be opened through the same desktop host:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json -- --lab
-../haxeon/scripts/haxeon run --project haxeon.json -- \
+../haxeon/scripts/haxeon run --project haxeon.toml -- --lab
+../haxeon/scripts/haxeon run --project haxeon.toml -- \
   --story=text-field/editing --capture-dir=build/captures/text-field --frames=3
 ```
 
 Applications can supply their own `ComponentStoryRegistry`; the built-in lab
 catalog is used when no registry is provided.
 
-The project metadata lives in `haxeon.json`; the UI showcase compiler command
+The project metadata lives in `haxeon.toml`; the UI showcase compiler command
 is the reference for supplying the shared UI and FFI source roots when building
 this app against the repository checkout.
 

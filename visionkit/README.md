@@ -103,7 +103,7 @@ is optional for intrinsic calibration; a world pose pipeline must require a
 mounted frame separately.
 
 The Haxe smoke test can be compiled with
-`./haxeon/scripts/haxeon build --compiler-only --project visionkit/tests/haxeon.json`.
+`./haxeon/scripts/haxeon build --compiler-only --project visionkit/tests/haxeon.toml`.
 Run its `main.hl` with the repository's `haxeon/out/sdk/bin/hl`, with the
 native build directory and `haxeon/out` on `LD_LIBRARY_PATH`.
 Run native, Haxe smoke, and RobotKit adapter checks together with

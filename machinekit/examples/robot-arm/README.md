@@ -4,8 +4,8 @@ A serial arm on a pedestal, generated from MachineKit parts and simulated in
 Materia. From the repository root:
 
 ```sh
-./haxeon/scripts/haxeon build --project=app/haxeon.json
-./app/run-built.sh --project=./machinekit/examples/robot-arm/materia.project.json
+./haxeon/scripts/haxeon build --project=app/haxeon.toml
+./app/run-built.sh --project=./machinekit/examples/robot-arm/materia.project.toml
 ```
 
 Or open **Six-axis robot arm** from the Start page. Press **Play** in the
@@ -66,7 +66,7 @@ The arm stands in front of a table with two pads and a workpiece block, all in t
 `RobotArm` holds their coordinates (`TABLE_TOP`, `PICK_X`, `PLACE_X`, `WORK_Y`). The table and
 pads are fixed roots, like the pedestal.
 
-The workpiece is different: `materia.project.json` lists it in `dynamicParts`, which frees it from
+The workpiece is different: `materia.project.toml` lists it in `dynamicParts`, which frees it from
 the assembly. The simulation gives it no link on the arm's robot and instead simulates it as a
 dynamic box that rests on a pad under gravity and collides with everything.
 
@@ -84,7 +84,7 @@ not a suction model: there is no evacuation time, leakage, or load limit.
 ## Checks
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/robot-arm/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/robot-arm/haxeon.toml
 ./haxeon/out/sdk/bin/hl machinekit/examples/robot-arm/build/host/main.hl
 ```
 

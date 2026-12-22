@@ -43,9 +43,9 @@ Run from the repository root:
 
 ```sh
 python3 machinekit/examples/zeroerr-arm/prepare-reference.py
-./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.toml
 python3 machinekit/examples/zeroerr-arm/prepare-reference.py --repair
-./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.json -- --export
+./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.toml -- --export
 ```
 
 To reuse a previously downloaded archive, pass `--archive /path/to/5kg.zip` to
@@ -124,9 +124,9 @@ The 70T rated torque rises from 7 to 10 Nm at ratio 80 and remains 10 Nm at
 After the standard build and native preparation, run:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.json -- --engineering
+./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.toml -- --engineering
 python3 machinekit/examples/zeroerr-arm/engineering-study.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.json -- --motion-screen
+./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.toml -- --motion-screen
 ```
 
 The study requires numpy. `build/engineering-input.json` exports zero-pose
@@ -337,8 +337,8 @@ Build the baseline example and prepare its vendor files first, then:
 
 ```sh
 python3 machinekit/examples/zeroerr-arm/prepare-revised.py
-./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.json
-./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.json -- --revised --engineering --export
+./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.toml
+./haxeon/scripts/haxeon run --project=machinekit/examples/zeroerr-arm/haxeon.toml -- --revised --engineering --export
 python3 machinekit/examples/zeroerr-arm/engineering-study.py --revised
 python3 machinekit/examples/zeroerr-arm/plot-sizing.py --revised
 python3 machinekit/examples/zeroerr-arm/render-preview.py --revised
@@ -454,7 +454,7 @@ root:
 
 ```sh
 python3 machinekit/examples/zeroerr-arm/prepare-straight.py
-./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/zeroerr-arm/haxeon.toml
 ./machinekit/examples/zeroerr-arm/run-built.sh --straight --engineering --export
 python3 machinekit/examples/zeroerr-arm/engineering-study.py --straight
 python3 machinekit/examples/zeroerr-arm/structure-study.py
@@ -522,7 +522,7 @@ collection is not necessarily clear; inspect its exclusions.
 With the reference-arm project prepared, continuous collision-hull review runs:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --straight-clearance
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --straight-clearance
 ```
 
 `build/straight/continuous-clearance.json` records the source artifact/config

@@ -128,7 +128,7 @@ carrying the editor's state across through `saveState` and `restoreState`
 | Widgets | `haxeon.ui.widgets` (controls, collections, text, overlays, docking, `GpuViewport`) |
 | Commands and undo | `CommandRegistry`, `EditHistory`, `EditorDocument`, `PropertyInspector` |
 | Hosts | `haxeon.ui.host`: `UiApplication`, `DesktopUiHost`, `BrowserUiHost`, `UiHostSession` |
-| The editor as an application | `ReferenceEditorApp` in `app/src/Main.hx`; live entry `app/src/DevEntry.hx`, `app/haxeon.live.json` |
+| The editor as an application | `ReferenceEditorApp` in `app/src/Main.hx`; live entry `app/src/DevEntry.hx`, `app/haxeon.live.toml` |
 | Package readme | [`haxeon/packages/ui`](../../../haxeon/packages/ui/README.md) |
 
 Other NativeKit services have their own Haxeon packages: `haxeon-audio`,

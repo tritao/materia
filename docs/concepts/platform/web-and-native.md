@@ -169,7 +169,7 @@ themselves are described in [Haxeon](haxeon.md).
 - **Example count.** `app/web/README.md` (line 99) says the Start page has all
   25 examples; `ExampleCatalog.entries` now lists 40.
 - **Interfaces of kits the host does not link.** The guest loads the
-  interfaces of RobotKit policy and VisionKit through `app/haxeon.json`, but
+  interfaces of RobotKit policy and VisionKit through `app/haxeon.toml`, but
   neither `build.sh`'s linked set nor the host links them, and the README
   does not list them as missing.
 - **"Build-only" status.** `haxeon/README.md` (line 66) calls the Wasm targets

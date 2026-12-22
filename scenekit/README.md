@@ -137,7 +137,7 @@ or canonical-state changes cancel the consumer gesture.
 Tests (use an available Haxeon executable, tested with Beartooth's pinned 73e448aa):
 
 ```sh
-haxeon run --project scenekit/scene_interaction/tests/gizmo/haxeon.json
+haxeon run --project scenekit/scene_interaction/tests/gizmo/haxeon.toml
 python3 scenekit/scene_interaction/tests/camera-gizmo/check-beartooth.py \
   --haxeon /path/to/beartooth/haxeon/scripts/haxeon \
   --preview-project /path/to/beartooth/libs/document-world/preview/haxeon.json

@@ -11,5 +11,5 @@ The plan and its progress log are in `plans/KINEMATICS.md`.
 Run the tests:
 
 ```
-../haxeon/scripts/haxeon run --project tests/haxeon.json
+../haxeon/scripts/haxeon run --project tests/haxeon.toml
 ```

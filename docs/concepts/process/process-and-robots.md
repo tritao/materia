@@ -189,7 +189,7 @@ resonance import for printers.
   `ScrewdriverChannels` and `ScrewdriverContract` are in
   `robotkit/core/haxe/robotkit/tool/`; `WeldChannels` and `WeldContract` are in
   `processkit/haxe/processkit/tool/`.
-- **RobotKit's tests depend on ProcessKit** (`robotkit/tests/haxeon.json:23`),
+- **RobotKit's tests depend on ProcessKit** (`robotkit/tests/haxeon.toml:23`),
   and so do `machinekit/cadbridge/tests`. The package rule holds; the test rule
   in R7e does not yet.
 - **Stale RobotKit wording after R3.** `WeldRunner.hx:8` says "RobotKit names

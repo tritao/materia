@@ -56,7 +56,7 @@ legacy `assembly` record beside the definition, and the editor's tree view is
 built from it.
 
 Run the direct ProjectKit suite with
-`./haxeon/scripts/haxeon run --project=projectkit/tests/haxeon.json` from the
+`./haxeon/scripts/haxeon run --project=projectkit/tests/haxeon.toml` from the
 repository root. It exercises units, assembly codecs and frames, scene artifact
 versions, and materials without loading a downstream kit or any native library.
 Keep it passing when changing the portable assembly or scene records consumed by

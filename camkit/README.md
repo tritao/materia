@@ -170,7 +170,7 @@ Haxeon builds StockKit core and CadKit core from their package manifests, and Ca
 automatically (see the CadKit README), so run:
 
 ```sh
-./haxeon/scripts/haxeon run --project camkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project camkit/tests/haxeon.toml
 ```
 
 

@@ -69,5 +69,5 @@ to own live robot state and command routing only.
 Run the focused Haxeon tests with:
 
 ```sh
-./haxeon/scripts/haxeon run --project automationkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project automationkit/tests/haxeon.toml
 ```

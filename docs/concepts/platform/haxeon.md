@@ -89,7 +89,7 @@ diagnosed, not guessed.
 
 ### One tool for projects
 
-Each project or package has a `haxeon.json` manifest: its entry, source roots,
+Each project or package has a `haxeon.toml` manifest: its entry, source roots,
 dependencies (by path, Git, or registry, pinned in `haxeon.lock`), FFI
 interfaces, and native code, either C/C++ sources or a whole CMake project.
 The `haxeon` CLI resolves the package graph, plans the Haxe compile and the
@@ -127,11 +127,11 @@ the source alone (see [Determinism](../foundations/determinism.md)).
 | Standard library | `haxeon/stdlib` (Haxe's, plus `haxeon.*` and `hl.*`) |
 | Project CLI | `haxeon/scripts/haxeon`, `src/tools/HaxeonCli.hx`; manifests and resolution in `src/project` |
 | Build planning | `src/build` (`BuildPlanner`, `WorkspaceBuild`) |
-| Materia's workspace | `materia.workspace.json`: every kit's test project, run with `haxeon workspace test` |
+| Materia's workspace | `materia.workspace.toml`: every kit's test project, run with `haxeon workspace test` |
 | FFI tools | `haxeon ffi import`, `haxeon ffi audit`; each kit's `tools/update-haxeon-hxi.sh [--check]` |
 | A kit's interface | `cadkit/haxe/abi/CadKit.hxi` (generated, `portable`: one file for native and Web builds) and `CadKit.hxmap` (projection) |
 | Packages | `haxeon/packages`: `haxeon-platform`, `-gpu`, `-ui`, `-audio`, `-animation`, `-editor`, `-filesystem`, `-credentials` |
-| Live editor | `app/haxeon.live.json` with entry `app.DevEntry`; host `src/tools/LiveHost.hx` |
+| Live editor | `app/haxeon.live.toml` with entry `app.DevEntry`; host `src/tools/LiveHost.hx` |
 | Editor tooling | `haxeon fmt`, the language server (`src/LspMain.hx`), the sampling profiler |
 | Docs | [`haxeon/README.md`](../../../haxeon/README.md), `haxeon/docs/` |
 
@@ -177,7 +177,7 @@ guest. The UI and platform packages are described in
 - **The CLI knows only `wasm32`.** `src/build/Target.hx:88,129` rejects any
   other Wasm target, so `wasm-gc`, the browser default, is reachable only by
   calling the compiler directly. `app/web/build.sh` does that, turning
-  `app/haxeon.json` into compiler arguments with `tools/web/guest-arguments.py`,
+  `app/haxeon.toml` into compiler arguments with `tools/web/guest-arguments.py`,
   outside the package graph.
 - **Reference Haxe is still on the editor's path.**
   `app/src/MateriaProjectRunner.hx:159-161,353` needs the pinned reference

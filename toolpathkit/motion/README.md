@@ -19,5 +19,5 @@ The adapter also contains CNC execution scenarios, machining feed hold and
 restart tests. With the MotionKit native vendors linked in a worktree, run:
 
 ```sh
-./haxeon/scripts/haxeon run --project=toolpathkit/motion/tests/haxeon.json
+./haxeon/scripts/haxeon run --project=toolpathkit/motion/tests/haxeon.toml
 ```

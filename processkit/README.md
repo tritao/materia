@@ -173,7 +173,7 @@ transmission override.
 
 Build the focused check programs with:
 `./haxeon/scripts/haxeon build --project machinekit/cadbridge/tests/haxeon.resonance.json` and
-`./haxeon/scripts/haxeon build --project processkit/tests/moonraker/haxeon.json`.
+`./haxeon/scripts/haxeon build --project processkit/tests/moonraker/haxeon.toml`.
 
 Upstream formats and assumptions:
 [Klipper resonance measurement](https://www.klipper3d.org/Measuring_Resonances.html),
@@ -195,7 +195,7 @@ masking and control frames belong to NativeKit. The old wire helpers exist only 
 `sentBytes` counts submitted request-body bytes; NativeKit owns wire-header accounting.
 
 The Moonraker test's native provider builds NativeKit with HTTP enabled, without the robotd aggregate. Linux builds require
-libcurl development files. Run the loopback suite with `haxeon build --project processkit/tests/moonraker/haxeon.json` and
+libcurl development files. Run the loopback suite with `haxeon build --project processkit/tests/moonraker/haxeon.toml` and
 its generated binary. `bash processkit/tests/moonraker/web/check-compile.sh` checks the production client against ABI32.
 
 ## Enclosure guard interface

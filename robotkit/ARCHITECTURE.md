@@ -1291,7 +1291,7 @@ excluded region, not of the raster's ordinary edge margin.
 
 ## CAD/BIM bridge (`machinekit/cadbridge`, separate project)
 
-`machinekit/cadbridge` is its own haxeon project (`machinekit/cadbridge/haxeon.json`),
+`machinekit/cadbridge` is its own haxeon project (`machinekit/cadbridge/haxeon.toml`),
 depending on `robotkit`, `cadkit`, and `bimkit`. Generic assembly and frame
 conversion remain here. The CAD face and BIM wall bridges that produce ProcessKit
 work surfaces are the separate unit `machinekit/cadbridge/process` (package
@@ -1336,7 +1336,7 @@ identity; a storey with a base `Level` gets a Z-only translation from that
 level's elevation (BimKit millimeters -> RobotKit meters).
 
 `machinekit/cadbridge/tests` is its own nested haxeon project (entry
-`tests.CadBridgeTests`), mirroring `robotkit/tests/haxeon.json`'s
+`tests.CadBridgeTests`), mirroring `robotkit/tests/haxeon.toml`'s
 `native.cmake` block (for RobotKit's own native runtime) and declaring
 `cadkit`/`bimkit`/`projectkit`/`nativekit` alongside `robotkit`/`cadbridge`
 as explicit dependencies — haxeon's dependency declarations are not
@@ -1480,7 +1480,7 @@ navigate/execute/coverage -> verification, records the run to MCAP via
 `RecordingRobot`, and replays it against a `ReplayRobot`.
 
 The "BIM wall" is a `WorkSurface` built directly in the test, not through
-`machinekit/cadbridge`: `robotkit/tests/haxeon.json` depends only on
+`machinekit/cadbridge`: `robotkit/tests/haxeon.toml` depends only on
 `nativekit`/`robotkit`, and importing `cadbridge` there would pull CadKit
 into the CAD-agnostic core's own test project. Per the plan's own fallback,
 `machinekit/cadbridge/tests` carries a separate end-to-end check instead
@@ -1558,7 +1558,7 @@ that pre-seeds `NKSIM_BUILD_MUJOCO=ON` in its *own* isolated CMake cache
 before `add_subdirectory`-including the real `robotd/native` project (CMake's
 `option()` only sets a variable when it is not already cached, so the
 wrapper's forced value wins without touching `robotd/native`'s own default
-for any other consumer). `robotkit/tests/mujoco/haxeon.json` points its
+for any other consumer). `robotkit/tests/mujoco/haxeon.toml` points its
 `native.cmake.source` at that wrapper and its `entry` at the small
 `tests.WallFinishingMuJoCoRunner`, which calls only
 `WallFinishingScenarioTests.runMuJoCo()` — not `RobotWorldTests.main()`,

@@ -14,5 +14,5 @@ upper deck on tube posts and a planar lidar.
 - `PLAN.md` — where this example is going: driving, missions, lidar, arm.
 
 Open it from the editor's Start page, or check it alone with
-`haxeon/scripts/haxeon run --project machinekit/examples/mobile-base/haxeon.json`
+`haxeon/scripts/haxeon run --project machinekit/examples/mobile-base/haxeon.toml`
 (CadKit's native libraries on `LD_LIBRARY_PATH`).

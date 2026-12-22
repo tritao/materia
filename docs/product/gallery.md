@@ -11,7 +11,7 @@ editor's Start page; all of them can also be opened from the command line.
 Build the editor once from the repository root:
 
 ```sh
-./haxeon/scripts/haxeon build --project=app/haxeon.json
+./haxeon/scripts/haxeon build --project=app/haxeon.toml
 ```
 
 then open a project with `./app/run-built.sh --project=<manifest>`. The first
@@ -40,8 +40,8 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [Simulation worlds](../concepts/execution/simulation-worlds.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.json
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.toml
 ```
 
 ### Desktop CNC router
@@ -59,8 +59,8 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/cnc-router/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/cnc-router/belts/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/cnc-router/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/cnc-router/belts/materia.project.toml
 ```
 
 ### Full-sheet CNC router
@@ -79,7 +79,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/sheet-router/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/sheet-router/materia.project.toml
 ```
 
 ### Mill
@@ -94,12 +94,12 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.project.toml
 ```
 
 Shortcut manifests open single configurations directly:
-`materia.y-servo.project.json` (Small), `materia.capacity.project.json`
-(Compact VMC) and `materia.motor-study.project.json` (spindle-drive study), all
+`materia.y-servo.project.toml` (Small), `materia.capacity.project.toml`
+(Compact VMC) and `materia.motor-study.project.toml` (spindle-drive study), all
 in the same folder.
 
 ### Bench mill
@@ -111,8 +111,8 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.bench.project.json
-./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.enclosed.project.json
+./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.bench.project.toml
+./app/run-built.sh --project=./machinekit/examples/bench-mill/materia.enclosed.project.toml
 ```
 
 ### CoreXY pen plotter
@@ -125,7 +125,7 @@ Concepts: [Transmissions](../concepts/modelling/transmissions.md),
 [The controller boundary](../concepts/execution/controller-boundary.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/corexy/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/corexy/materia.project.toml
 ```
 
 ### CoreXY 3D printer
@@ -143,9 +143,9 @@ Concepts: [Toolpaths](../concepts/process/toolpaths.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/printer/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/printer/cube-short/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/printer/cube/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/printer/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/printer/cube-short/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/printer/cube/materia.project.toml
 ```
 
 ## Robot arms
@@ -163,7 +163,7 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [The robot runtime](../concepts/execution/robot-runtime.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/robot-arm/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/robot-arm/materia.project.toml
 ```
 
 ### Cobot size classes
@@ -176,10 +176,10 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach500.project.json
-./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach900.project.json
-./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach1300.project.json
+./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach500.project.toml
+./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach900.project.toml
+./app/run-built.sh --project=./machinekit/examples/cobot-arm/materia.reach1300.project.toml
 ```
 
 ### UR and FAIRINO reference arms
@@ -194,8 +194,8 @@ Concepts: [The kinematic forest](../concepts/motion/kinematic-forest.md),
 [Conventions](../concepts/foundations/conventions.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/reference-arms/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/reference-arms/comparison.project.json
+./app/run-built.sh --project=./machinekit/examples/reference-arms/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/reference-arms/comparison.project.toml
 ```
 
 ### Robot arm on a linear track
@@ -206,7 +206,7 @@ the track is an external axis.
 Concepts: [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/track-arm/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/track-arm/materia.project.toml
 ```
 
 ### Overhead gantry arm
@@ -220,7 +220,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/overhead-arm/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/overhead-arm/materia.project.toml
 ```
 
 ## Mobile robots
@@ -239,7 +239,7 @@ Concepts: [The robot runtime](../concepts/execution/robot-runtime.md),
 [Facilities and fleets](../concepts/execution/facilities-and-fleets.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/mobile-base/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/mobile-base/materia.project.toml
 ```
 
 ### Mobile robot welder
@@ -251,8 +251,8 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Machine-axis views](../concepts/motion/machine-axes.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.mobile.project.json
-./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.mobilemission.project.json
+./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.mobile.project.toml
+./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.mobilemission.project.toml
 ```
 
 ## Process cells
@@ -268,7 +268,7 @@ Concepts: [The editor and projects](../concepts/platform/editor-and-projects.md)
 [Manufacturing outputs](../concepts/process/manufacturing-outputs.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/picking-station/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/picking-station/materia.project.toml
 ```
 
 ### Machine tending cell
@@ -283,10 +283,10 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Collision model](../concepts/modelling/collision.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.controllers.project.json
-./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.end-effector.project.json
-./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.electric-tool.project.json
+./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.controllers.project.toml
+./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.end-effector.project.toml
+./app/run-built.sh --project=./machinekit/examples/machine-tending/materia.electric-tool.project.toml
 ```
 
 ### Robot welder
@@ -305,12 +305,12 @@ Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/robot-welder/materia.project.toml
 ```
 
 Each job also has its own manifest in the same folder:
-`materia.seam.project.json`, `materia.post.project.json`,
-`materia.weave.project.json` and `materia.multipass.project.json`.
+`materia.seam.project.toml`, `materia.post.project.toml`,
+`materia.weave.project.toml` and `materia.multipass.project.toml`.
 
 ### Gantry welder
 
@@ -321,7 +321,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Process vs. robot](../concepts/process/process-and-robots.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-welder/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/gantry-welder/materia.project.toml
 ```
 
 ### Coordinated track welding
@@ -333,7 +333,7 @@ Concepts: [Machine-axis views](../concepts/motion/machine-axes.md),
 [Paths vs. trajectories](../concepts/motion/paths-and-trajectories.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/track-arm/materia.welder.project.json
+./app/run-built.sh --project=./machinekit/examples/track-arm/materia.welder.project.toml
 ```
 
 ### Robot screwdriver
@@ -345,25 +345,25 @@ alone to complete cycles:
 
 | Manifest | What it shows |
 |---|---|
-| `materia.project.json` | The equipment and idle tool feedback |
-| `materia.drive.project.json` | One M6 fastening |
-| `materia.assembly.project.json` | All four flange fastenings, with a reject bin and replacement supplies |
-| `materia.registered.project.json` | Six touch measurements locate the flange before fastening |
-| `materia.force-search.project.json` | A force and spiral search for screw entry |
-| `materia.registered-force-search.project.json` | Touch registration followed by force search |
-| `materia.staged.project.json` | Snug, then final tightening |
-| `materia.feeder.project.json` | A bowl feeder replenishing one pickup nest |
-| `materia.blow-feed.project.json` | Screws blown through a tube to the tool |
-| `materia.pick-place.project.json` | Two arms pick, place and fasten a flange housing |
-| `materia.housing-handling.project.json` | Commissioning of the housing handling |
-| `materia.threads.project.json`, `materia.fastenings.project.json` | Cosmetic threads and fastening discovery in CAD |
+| `materia.project.toml` | The equipment and idle tool feedback |
+| `materia.drive.project.toml` | One M6 fastening |
+| `materia.assembly.project.toml` | All four flange fastenings, with a reject bin and replacement supplies |
+| `materia.registered.project.toml` | Six touch measurements locate the flange before fastening |
+| `materia.force-search.project.toml` | A force and spiral search for screw entry |
+| `materia.registered-force-search.project.toml` | Touch registration followed by force search |
+| `materia.staged.project.toml` | Snug, then final tightening |
+| `materia.feeder.project.toml` | A bowl feeder replenishing one pickup nest |
+| `materia.blow-feed.project.toml` | Screws blown through a tube to the tool |
+| `materia.pick-place.project.toml` | Two arms pick, place and fasten a flange housing |
+| `materia.housing-handling.project.toml` | Commissioning of the housing handling |
+| `materia.threads.project.toml`, `materia.fastenings.project.toml` | Cosmetic threads and fastening discovery in CAD |
 
 Concepts: [Process vs. robot](../concepts/process/process-and-robots.md),
 [Truth vs. observation](../concepts/foundations/truth-and-observation.md),
 [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/robot-screwdriver/materia.assembly.project.json
+./app/run-built.sh --project=./machinekit/examples/robot-screwdriver/materia.assembly.project.toml
 ```
 
 ## Manufacturing equipment
@@ -383,7 +383,7 @@ Concepts: [Stock and material removal](../concepts/process/stock.md),
 [Toolpaths](../concepts/process/toolpaths.md).
 
 ```sh
-./app/run-built.sh --project=./machines/flexspline-hobber/materia.project.json
+./app/run-built.sh --project=./machines/flexspline-hobber/materia.project.toml
 ```
 
 ### Sheet metal press brake
@@ -400,8 +400,8 @@ Concepts: [Specialized models](../concepts/modelling/specialized-models.md),
 [Mechanical truth](../concepts/modelling/mechanical-truth.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/press-brake/materia.project.json
-./app/run-built.sh --project=./machinekit/examples/press-brake/materia.controller.project.json
+./app/run-built.sh --project=./machinekit/examples/press-brake/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/press-brake/materia.controllers.project.toml
 ```
 
 ## Components and references
@@ -415,7 +415,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/materia.project.toml
 ```
 
 ### CAD modelling
@@ -427,7 +427,7 @@ modelling examples (plates, flanges, enclosures) used by CadKit's tests.
 Concepts: [CAD documents](../concepts/modelling/cad-documents.md).
 
 ```sh
-./app/run-built.sh --project=./cadkit/examples/modeling/materia.project.json
+./app/run-built.sh --project=./cadkit/examples/modeling/materia.project.toml
 ```
 
 ### Leadshine servo motors
@@ -439,7 +439,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Transmissions](../concepts/modelling/transmissions.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/leadshine-servos/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/leadshine-servos/materia.project.toml
 ```
 
 ### DH Robotics PGC-140-50 gripper
@@ -452,7 +452,7 @@ redistributed (see the [example README](../../machinekit/examples/dh-gripper/REA
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/dh-gripper/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/dh-gripper/materia.project.toml
 ```
 
 ### Enclosure kit
@@ -465,7 +465,7 @@ Concepts: [Machine components](../concepts/modelling/machine-components.md),
 [Diagnostics](../concepts/foundations/diagnostics.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/enclosure-kit/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/enclosure-kit/materia.project.toml
 ```
 
 ### HZMotion mounts and a Y-drive study
@@ -476,7 +476,7 @@ axis stack with a Leadshine servo.
 Concepts: [Machine components](../concepts/modelling/machine-components.md).
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/supplier-fasteners/materia.hzmotion.project.json
+./app/run-built.sh --project=./machinekit/examples/supplier-fasteners/materia.hzmotion.project.toml
 ```
 
 ## Other
@@ -496,7 +496,7 @@ These open from the editor's Start page only; they have no project manifest.
 
 Some folders in `machinekit/examples/` are design studies and checks rather
 than machines to open. Most run headless with
-`./haxeon/scripts/haxeon run --project=machinekit/examples/NAME/haxeon.json`
+`./haxeon/scripts/haxeon run --project=machinekit/examples/NAME/haxeon.toml`
 and write their outputs (STEP, drawings, reports, `.mtrg` scenes) to the
 folder's `build/` directory. Their READMEs have the details:
 
@@ -514,7 +514,7 @@ are planned; their folders hold only design plans so far.
 
 <!--
 Sources: app/src/editor/ExampleCatalog.hx (Start page entries), the
-materia.project.json manifests and READMEs under machinekit/examples/ and
+materia.project.toml manifests and READMEs under machinekit/examples/ and
 cadkit/examples/modeling/, docs/tutorials/gantry-picker.md.
 Every manifest path above was checked to exist on 2026-10-21.
 -->

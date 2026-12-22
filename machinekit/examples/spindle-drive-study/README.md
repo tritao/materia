@@ -283,8 +283,8 @@ interfaces. Existing CAD and runtime bindings remain as they were.
 From the repository root:
 
 ```sh
-LOCAL_MOTOR_CATALOG_OUTPUT="$PWD/machinekit/examples/spindle-drive-study/local-motors.json" ./haxeon/scripts/haxeon run --project machinekit/examples/spindle-drive-study/haxeon.catalog.json
-LOCAL_MOTOR_CATALOG_OUTPUT="$PWD/machinekit/examples/spindle-drive-study/local-motors.json" LOCAL_MOTOR_CATALOG_CHECK=1 ./haxeon/scripts/haxeon run --project machinekit/examples/spindle-drive-study/haxeon.catalog.json
+LOCAL_MOTOR_CATALOG_OUTPUT="$PWD/machinekit/examples/spindle-drive-study/local-motors.json" ./haxeon/scripts/haxeon run --project machinekit/examples/spindle-drive-study/haxeon.catalog.toml
+LOCAL_MOTOR_CATALOG_OUTPUT="$PWD/machinekit/examples/spindle-drive-study/local-motors.json" LOCAL_MOTOR_CATALOG_CHECK=1 ./haxeon/scripts/haxeon run --project machinekit/examples/spindle-drive-study/haxeon.catalog.toml
 python3 machinekit/examples/spindle-drive-study/digitize_curves.py --check
 python3 machinekit/examples/spindle-drive-study/analyze.py --check
 python3 machinekit/examples/spindle-drive-study/analyze.py --plot

@@ -82,6 +82,6 @@ These are deterministic assumed reference checks, not a measured machine accurac
 claim. They omit cogging, encoder eccentricity, cutting load and structural compliance;
 HB10/HB11 add those physical effects. The reference servo starts at steady velocity.
 
-`machinekit/tests/gearing/haxeon.json` tests lowering, ratio changes, release,
+`machinekit/tests/gearing/haxeon.toml` tests lowering, ratio changes, release,
 combined speed, torque, event boundaries and missing acceleration declarations.
 The broader ToolpathMotion test project is compiler-checked for enum exhaustiveness.

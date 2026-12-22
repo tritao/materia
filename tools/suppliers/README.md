@@ -52,7 +52,7 @@ python3 tools/suppliers/cad_library.py
 python3 tools/suppliers/validate_cad.py
 python3 tools/suppliers/profile_sections.py
 python3 tools/suppliers/coverage.py
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.toml
 python3 tools/suppliers/coverage.py
 ```
 
@@ -485,7 +485,7 @@ python3 tools/suppliers/hzmotion.py --write-haxe
 python3 tools/suppliers/hzmotion.py --offline --check
 python3 -m unittest discover -s tools/suppliers/tests -p test_hzmotion.py
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion.json
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
 ```
 
 The importer pins and caches `Motor_Bracket.pdf` and `Ballscrew_support_unit.pdf`
@@ -507,7 +507,7 @@ STEP is the `hzmotion` drawing; its measured interfaces apply whichever drawing 
 change the part number. Set `MATERIA_HZMOTION_ROOT` to relocate the supplier cache. No KK body/adapter CAD link was listed on the
 public KK page, and EF12 has not yet been downloaded.
 
-Open `machinekit/examples/supplier-fasteners/materia.hzmotion.project.json` in
+Open `machinekit/examples/supplier-fasteners/materia.hzmotion.project.toml` in
 Materia. The default catalog entry shows editable model/revision/bearing-grade
 recipes. The axis entry shows a separate worked Leadshine Y-drive stack.
 The command-line preview also writes `catalog.mtrg` and `y-drive.mtrg` under

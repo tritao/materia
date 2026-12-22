@@ -85,7 +85,7 @@ The model's J1/J2 moving-housing convention must be reflected in command signs.
 ## Run
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.toml
 bash machinekit/examples/reference-arms/run-built.sh --frozen-control
 python3 machinekit/examples/zeroerr-arm/validate-reference-control.py
 bash machinekit/examples/reference-arms/run-built.sh --frozen-control --replay-approved

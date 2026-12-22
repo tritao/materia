@@ -61,9 +61,9 @@ computed by `docs/figures` with the real kits, never by hand:
 
 ```sh
 # from the repository root: check the committed data is current
-./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only docs-figures
+./haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml --only docs-figures
 # recompute it after a kit change, then review the diff
-DOCS_FIGURES_WRITE=1 ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only docs-figures --no-test-cache
+DOCS_FIGURES_WRITE=1 ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml --only docs-figures --no-test-cache
 ```
 
 ## API reference
@@ -135,7 +135,7 @@ renders the thumbnails from those GLBs with the same `<model-viewer>` settings t
 component or the look, then rerender:
 
 ```sh
-DOCS_COMPONENTS_WRITE=1 ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.json --only docs-components --no-test-cache
+DOCS_COMPONENTS_WRITE=1 ./haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml --only docs-components --no-test-cache
 docs/screens/components.py
 ```
 

@@ -73,7 +73,7 @@ profiling asks for it.
 cmake -S haxeon/packages/animation/native -B animkit/tests/build/native -GNinja -DCMAKE_BUILD_TYPE=Debug
 cmake --build animkit/tests/build/native
 ctest --test-dir animkit/tests/build/native -L animkit --output-on-failure
-./haxeon/scripts/haxeon run --project animkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project animkit/tests/haxeon.toml
 ```
 
 The native test builds a small skinned glTF in memory. It checks rigid and
@@ -118,7 +118,7 @@ All bundled assets are CC0; each folder has a `License.txt`.
 `animkit/viewer` is a small standalone window (not the Materia editor) that plays an animated glTF: a clip list, a 3D view
 with orbit (left-drag), pan (right-drag) and zoom (wheel), and a timeline with play/pause, frame steps and loop.
 
-    ./haxeon/scripts/haxeon build --project animkit/viewer/haxeon.json
+    ./haxeon/scripts/haxeon build --project animkit/viewer/haxeon.toml
     animkit/viewer/run.sh animkit/assets/quaternius/worker-ual.glb [--clip=NAME]
 
 The 3D view uses `SceneViewport` with Haxeon's shared studio lighting (`haxeon.editor.ViewportLook`), SceneKit's orbit

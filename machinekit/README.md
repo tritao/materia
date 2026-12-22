@@ -173,8 +173,8 @@ retaining ring and an output key. It also produces the aggregated BOM.
 To inspect this assembly in Materia, build the app and open the bundled project:
 
 ```sh
-./haxeon/scripts/haxeon build --project=app/haxeon.json
-./app/run-built.sh --project=./machinekit/examples/materia.project.json
+./haxeon/scripts/haxeon build --project=app/haxeon.toml
+./app/run-built.sh --project=./machinekit/examples/materia.project.toml
 ```
 
 The project entrypoint generates a CAD preview for every component and preserves
@@ -400,7 +400,7 @@ ManufacturingKit. Its `pickingstation` source package contains the station
 geometry and picking example code; MachineKit itself contains no picking
 domain classes. The project connects rectangular cut blanks to
 finished picking-bench and tote-station panels. Its versioned
-`materia.project.json.sheet.json` companion stores stock specifications, part
+`materia.project.toml.sheet.json` companion stores stock specifications, part
 requirements, manually placed blanks, ordered guillotine cuts, physical sheets,
 executions, and reusable remnants. Length values carry an explicit unit and
 exports normalize dimensions to millimetres. Plan coordinates use a lower-left
@@ -411,15 +411,15 @@ Run the full sample workflow, including CSV/SVG export, cutting confirmation,
 reopen, and reuse of a recorded remnant:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/picking-station/haxeon.json -- \
+./haxeon/scripts/haxeon run --project=machinekit/examples/picking-station/haxeon.toml -- \
   demo /tmp/picking-station.sheet.json /tmp/picking-station-exports
 ```
 
 The example includes its companion record. Build and launch it in Materia:
 
 ```sh
-./haxeon/scripts/haxeon build --project=app/haxeon.json
-./app/run-built.sh --project=./machinekit/examples/picking-station/materia.project.json
+./haxeon/scripts/haxeon build --project=app/haxeon.toml
+./app/run-built.sh --project=./machinekit/examples/picking-station/materia.project.toml
 ```
 
 The checked-in companion includes one available example sheet (`sheet-001`),
@@ -438,7 +438,7 @@ For a new copy, `init <path>` creates an initial versioned companion record and
 refuses to overwrite an existing file. The command-line inventory flow uses
 `register`, `allocate`, `preview`, `cancel`, `execute ... CONFIRM`, `status`, and
 `bom`; its project path is relative to the example directory, so use
-`materia.project.json.sheet.json`. `preview` is read-only; `execute` requires an
+`materia.project.toml.sheet.json`. `preview` is read-only; `execute` requires an
 allocation and explicit confirmation. Keep real operations in working copies
 of both the project and its `.sheet.json` companion; the checked-in files are
 shareable examples. The first release supports rectangular

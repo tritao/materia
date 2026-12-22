@@ -1,6 +1,6 @@
 # Enclosure kit example
 
-Open `materia.project.json` in Materia and choose **enclosure**.
+Open `materia.project.toml` in Materia and choose **enclosure**.
 The example is a 1000 × 600 × 800 mm clear opening with twelve 40-series
 extrusions, five ACM infill panels and a 500 mm polycarbonate sliding leaf.
 The leaf travels 510 mm along X. Dimensions are a kit demonstration, not a
@@ -30,7 +30,7 @@ layout generation is EN4; shared guard behavior is EN5.
 Focused data checks:
 
 ```sh
-HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --project=machinekit/tests/enclosure/haxeon.json
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --project=machinekit/tests/enclosure/haxeon.toml
 ```
 
 CAD acceptance (set `CADKIT_OCCT_DIR` if using a prebuilt OCCT installation):

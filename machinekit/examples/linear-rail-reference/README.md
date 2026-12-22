@@ -8,7 +8,7 @@ run the CAD checks and export:
 
 ```sh
 python3 machinekit/examples/linear-rail-reference/prepare.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/linear-rail-reference/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/linear-rail-reference/haxeon.toml
 ./app/run-built.sh --project="$PWD/machinekit/examples/linear-rail-reference/build/comparison.mtrg" --perspective
 ```
 

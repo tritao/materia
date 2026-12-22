@@ -81,7 +81,7 @@ Prepare the pinned commercial descriptions as in README, then:
 
 ```sh
 python3 machinekit/examples/reference-arms/commercial-reference-study.py --prepare
-./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.toml
 bash machinekit/examples/reference-arms/run-built.sh --manufacturer-checks
 python3 machinekit/examples/reference-arms/commercial-reference-study.py
 python3 -m unittest discover -s machinekit/examples/reference-arms -p test_commercial_manufacturers.py -v

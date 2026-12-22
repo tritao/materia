@@ -6,8 +6,8 @@ named assembly connectors. Select a component in Materia's Inspector to edit its
 recipe; the project reconciles the saved recipe document when rebuilding.
 
 ```sh
-./haxeon/scripts/haxeon build --project app/haxeon.json
-./app/run-built.sh --project=./machinekit/examples/extrusion-frame/materia.project.json
+./haxeon/scripts/haxeon build --project app/haxeon.toml
+./app/run-built.sh --project=./machinekit/examples/extrusion-frame/materia.project.toml
 ```
 
 The Start page also lists **Aluminium extrusion frame** under **CAD & design**.

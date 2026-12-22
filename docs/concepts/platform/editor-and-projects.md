@@ -20,7 +20,7 @@ gantry, a press brake or a welding cell.
 
 ```mermaid
 flowchart TB
-  manifest["materia.project.json<br/>build + entrypoints"]
+  manifest["materia.project.toml<br/>build + entrypoints"]
   generator["Generator<br/>haxeon program,<br/>own process"]
   artifact["Scene artifact<br/>.mtrg"]
   editor["Editor<br/>Design / Simulate"]
@@ -31,10 +31,10 @@ flowchart TB
 
 ### A project is a manifest and an entrypoint
 
-A **project** is a `materia.project.json` file (format `materia.project`,
+A **project** is a `materia.project.toml` file (format `materia.project`,
 version 1) beside the project's own Haxeon manifest. It names:
 
-- the **build**: always `{"system": "haxeon", "manifest": "haxeon.json"}`;
+- the **build**: always `[build]` with `system = "haxeon"` and `manifest = "haxeon.toml"`;
 - one or more **entrypoints**, each a module and a static function of kind
   `cad-preview`, plus a `defaultEntrypoint`;
 - optional **variants**: whole alternative scenes, of kind `configuration` or
@@ -205,7 +205,7 @@ those. See [Web vs. native](web-and-native.md).
   built from (`projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
   frames and connectors.
 - **The manifest `cnc` block does not exist.** `app/README.md:224-230`
-  describes a `cnc` field in `materia.project.json`; no code reads it, and
+  describes a `cnc` field in `materia.project.toml`; no code reads it, and
   machining jobs travel in the artifact (`SceneArtifact.machining`).
 - **Motion grips are documented but refused.** `app/README.md:214-219`
   describes `grips` in a project's `robotMotions` file;

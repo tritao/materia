@@ -56,6 +56,6 @@ relation. No catalogue claim is made for them.
 Validation: `GearRackChecks` covers all four sections, saved-recipe reload,
 declared mass, hole/pin connectors, datum normals, valid/transformed drilled
 solids, capacity-column selection, short-section derating and refusal of an
-unreviewed rating. Run with `haxeon run --project=machinekit/examples/supplier-racks/haxeon.json`
+unreviewed rating. Run with `haxeon run --project=machinekit/examples/supplier-racks/haxeon.toml`
 under the heavy-run gate and existing OCCT provider. Connector-derived seat
 holes are RM2/phase-7 work, not duplicated here.

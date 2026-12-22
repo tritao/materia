@@ -130,7 +130,7 @@ shrinking it much further means reusing unchanged subtrees instead of rebuilding
 
 Three scripts catch what the tests of one kit do not:
 
-- `tools/check-compile-all.py` compiles every tracked `haxeon.json` project and the script-built targets in
+- `tools/check-compile-all.py` compiles every tracked `haxeon.toml` project and the script-built targets in
   `tools/compile-sweep.json` (simulation bindings; the UIKit showcase with `--fast` omitted), so a compiler change cannot
   break a kit nobody builds that day. Library packages (no `entry`) are built through the projects that use them. About
   10 minutes at `--jobs 3`. Its first run found two binding checks that had been failing for days: they used a type

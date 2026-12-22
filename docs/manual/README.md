@@ -41,14 +41,14 @@ walks through building it; in short:
 
 ```sh
 ./haxeon/scripts/bootstrap-tools.sh
-./haxeon/scripts/haxeon build --project app/haxeon.json
+./haxeon/scripts/haxeon build --project app/haxeon.toml
 ./app/run-built.sh
 ```
 
 ## Words used in this manual
 
 - **Project**: a machine written as code, described by a
-  `materia.project.json` manifest. See
+  `materia.project.toml` manifest. See
   [The editor and projects](../concepts/platform/editor-and-projects.md).
 - **Document**: what the editor has open and saves, a `.materia` scene file.
   A document can be a plain scene or a set of edits layered over a project.

@@ -48,5 +48,5 @@ snapshot. Select tools using `simulation.sourceTimestampNs()` and the
 Run the example checks with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/eoat/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/eoat/haxeon.toml
 ```

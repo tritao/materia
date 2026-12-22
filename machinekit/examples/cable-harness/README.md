@@ -9,7 +9,7 @@ From the repository root:
 ```sh
 python3 tools/suppliers/lcsccable.py
 python3 tools/suppliers/cable_assembly.py --catalog build/suppliers/lcsccable/catalog.json
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/cable-harness/haxeon.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/cable-harness/haxeon.toml
 python3 -m unittest discover -s tools/suppliers/tests -p test_lcsccable.py
 ```
 

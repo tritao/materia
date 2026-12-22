@@ -56,7 +56,7 @@ The reference app requires Git, a C/C++ toolchain, CMake, and the native
 dependencies used by NativeKit UI. Build it with:
 
 ```sh
-./haxeon/scripts/haxeon build --project app/haxeon.json
+./haxeon/scripts/haxeon build --project app/haxeon.toml
 ```
 
 Build output is written below `app/build/` and is intentionally ignored by
@@ -75,8 +75,8 @@ appended immediately. A managed failure adds its error, stack trace, and availab
 editor state. Use `--record=PATH` to choose the file explicitly:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/materia.project.json --record
-./app/run-built.sh --project=./machinekit/examples/materia.project.json --record=/tmp/materia-actions.jsonl
+./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record
+./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record=/tmp/materia-actions.jsonl
 ```
 
 This launches the existing build without checking the native and Haxe build
@@ -86,8 +86,8 @@ project, pass `--project=PATH` to the same launcher.
 For an edit and relaunch loop, run:
 
 ```sh
-./haxeon/scripts/haxeon run --watch --project app/haxeon.json -- \
-  --project=cadkit/examples/modeling/materia.project.json
+./haxeon/scripts/haxeon run --watch --project app/haxeon.toml -- \
+  --project=cadkit/examples/modeling/materia.project.toml
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
@@ -98,9 +98,9 @@ edits do not survive a code reload.
 For in-process Haxe code updates, use the development entry point:
 
 ```sh
-./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.json \
+./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.toml \
   --output build/host/live.hl -- \
-  --project=cadkit/examples/modeling/materia.project.json
+  --project=cadkit/examples/modeling/materia.project.toml
 ```
 
 Compatible function edits patch the running module between event pump steps.
@@ -112,16 +112,16 @@ and viewport camera; compatible function patches keep those in-memory states.
 The host supports a headless workspace snapshot and deterministic diagnostics:
 
 ```sh
-./haxeon/scripts/haxeon run --project app/haxeon.json -- --snapshot
-./haxeon/scripts/haxeon run --project app/haxeon.json -- \
+./haxeon/scripts/haxeon run --project app/haxeon.toml -- --snapshot
+./haxeon/scripts/haxeon run --project app/haxeon.toml -- \
   --capture-dir=build/captures/default --frames=3
 ```
 
 Open the reusable UIKit Component Lab with `--lab`, or capture one story:
 
 ```sh
-./haxeon/scripts/haxeon run --project app/haxeon.json -- --lab
-./haxeon/scripts/haxeon run --project app/haxeon.json -- \
+./haxeon/scripts/haxeon run --project app/haxeon.toml -- --lab
+./haxeon/scripts/haxeon run --project app/haxeon.toml -- \
   --story=text-field/editing --capture-dir=build/captures/text-field --frames=3
 ```
 

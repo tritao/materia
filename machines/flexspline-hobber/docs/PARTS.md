@@ -164,7 +164,7 @@ separate part masses and all six drives. Precision foundation mounts identify th
 steel insert parents. Paired rail faces are also checked directly for coplanarity,
 including the case where each face passes its individual position tolerance.
 
-Open `materia.project.json` in this directory, or the **Gear cutting** Start-page
+Open `materia.project.toml` in this directory, or the **Gear cutting** Start-page
 card. It currently opens the mechanical twin; the cutting program is HB8 work.
 `machines/flexspline-hobber/tests/hobber/haxeon.json` runs the mechanical checks; `scene` also exports
 and decodes the scene artifact. The registered app `flexspline-hobber` project-source

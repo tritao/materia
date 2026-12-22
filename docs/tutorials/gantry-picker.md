@@ -41,7 +41,7 @@ Install the pinned Haxeon tools and check your machine:
 Build the reference editor:
 
 ```sh
-./haxeon/scripts/haxeon build --project app/haxeon.json
+./haxeon/scripts/haxeon build --project app/haxeon.toml
 ```
 
 The first build compiles the native libraries (Open CASCADE, MuJoCo and the
@@ -52,7 +52,7 @@ kits) and takes a while. Later builds reuse them.
 Start the editor with the example's project file:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.json
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.toml
 ```
 
 You can also start `./app/run-built.sh` on its own and pick **Gantry picker**
@@ -193,7 +193,7 @@ The example has a second project file with a rotating C axis on the head. It
 turns each carton by 90°, alternating direction:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.json
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.toml
 ```
 
 Press Play again and compare: the same mission, with one more joint to plan.
@@ -206,7 +206,7 @@ run the mission in MuJoCo, and check that every carton lands within 2 mm and
 and that no stepper was asked for more torque than it has:
 
 ```sh
-PROJECT_SOURCE_ONLY=gantry ./haxeon/scripts/haxeon run --project app/tests/project-source/haxeon.json
+PROJECT_SOURCE_ONLY=gantry ./haxeon/scripts/haxeon run --project app/tests/project-source/haxeon.toml
 ```
 
 ## Where next

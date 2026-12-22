@@ -163,7 +163,7 @@ optional plotting also needs Matplotlib. From the repository root:
 
 ```sh
 python3 machinekit/examples/reference-arms/arm-design-study.py --prepare
-./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.toml
 ./machinekit/examples/reference-arms/run-built.sh --arm-design
 python3 machinekit/examples/reference-arms/arm-design-study.py
 python3 -m unittest discover -s machinekit/examples/reference-arms -p test_arm_design.py -v

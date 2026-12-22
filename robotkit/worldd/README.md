@@ -10,7 +10,7 @@ The package also has a small executable smoke host. It creates the same
 composition without introducing another runtime model:
 
 ```sh
-../../haxeon/scripts/haxeon run --project haxeon.json -- --robots=2 --ticks=10
+../../haxeon/scripts/haxeon run --project haxeon.toml -- --robots=2 --ticks=10
 ```
 
 Use `Simulation` for reset, robot teleport, and environment-object operations;

@@ -192,9 +192,9 @@ back through a transaction instead (see
   (`scenekit/README.md:129,137,146,148,169`); nothing in Materia uses the
   gizmo package outside its own tests.
 - **The interaction library is not wired into the kit package.**
-  `scenekit/haxeon.json` lists only the scene and render interfaces and
+  `scenekit/haxeon.toml` lists only the scene and render interfaces and
   source roots, and the app builds only `scene` and `scene_render`
-  (`app/haxeon.json:96-97`), so `SceneInteraction` and SceneKit's
+  (`app/haxeon.toml:96-97`), so `SceneInteraction` and SceneKit's
   `ScenePresentation` are unused; the editor has its own
   `app.editor.ScenePresentation` (`app/src/editor/ScenePresentation.hx:25`)
   with the same name.

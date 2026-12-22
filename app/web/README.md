@@ -89,7 +89,7 @@ and startup (under half a second to the first frame) were about the same.
 
 `build.sh` generates the downloadable example catalog, then builds the editor:
 
-1. Compiles the guest with arguments derived from `app/haxeon.json`
+1. Compiles the guest with arguments derived from `app/haxeon.toml`
    (`tools/web/guest-arguments.py`). `haxeon build` cannot target wasm32 yet,
    because native providers only build for the host and Android. The guest
    loads the kits' committed interfaces, the same files as desktop: each is

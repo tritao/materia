@@ -149,7 +149,7 @@ perception then lifts into the robot's frames.
   (`robotkit/runtime/src/simulation_robot.cpp:436-565`,
   `robotkit/runtime/include/robotkit_runtime.h:327-339`), and has no latency,
   jitter, dropout, bias or quantization. SensorKit models all of these but no
-  package uses it; only a spike test and `robotkit/tests/haxeon.json:9`
+  package uses it; only a spike test and `robotkit/tests/haxeon.toml:9`
   reach `sensor_io`.
 - **Delivery time is stamped, not enforced.** `SensorRuntime::poll` returns a
   sample at its capture tick (`sensorkit/sensor_core/src/sensor_core.cpp:234-257`)

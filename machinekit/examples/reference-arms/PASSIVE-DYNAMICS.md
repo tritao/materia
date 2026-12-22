@@ -45,7 +45,7 @@ declare the vendor model validated. Geometry remains frozen.
 Reproduce with an existing built app (for its native physics libraries):
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.toml
 bash machinekit/examples/reference-arms/run-passive-dynamics.sh
 ```
 
@@ -82,9 +82,9 @@ The actual app scene held for 60 simulated seconds with contacts enabled:
 maximum joint drift 3.30e-8 rad, no reported faults.
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/reference-arms/haxeon.toml
 bash machinekit/examples/reference-arms/run-built.sh --braked-preview
-./haxeon/scripts/haxeon build --project=app/haxeon.json
+./haxeon/scripts/haxeon build --project=app/haxeon.toml
 ./app/run-built.sh --project=machinekit/examples/reference-arms/build/arm-design/zeroerr-braked.mtrg
 ```
 

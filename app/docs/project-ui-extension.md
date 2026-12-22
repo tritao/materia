@@ -2,15 +2,14 @@
 
 A Materia project may provide an inspector panel and respond to selection through a local Haxeon command. The editor provides widgets and scene colours; the project owns the action logic and text. Projects without a `uiExtension` declaration use the normal inspector.
 
-Declare the extension beside the existing build and entrypoint fields in `materia.project.json`:
+Declare the extension beside the existing build and entrypoint fields in `materia.project.toml`:
 
-```json
-"uiExtension": {
-  "kind": "haxeon-command",
-  "protocol": "materia.project-ui.v1",
-  "manifest": "haxeon.json",
-  "command": "ui-extension"
-}
+```toml
+[uiExtension]
+kind = "haxeon-command"
+protocol = "materia.project-ui.v1"
+manifest = "haxeon.toml"
+command = "ui-extension"
 ```
 
 `manifest` resolves relative to the project file. When the project opens, Materia builds that Haxeon project once (`haxeon run --launch-plan`, which also says how to run it with its native libraries) and runs the program with `<command> <request.json> <response.json>`. The executable must write one JSON response. Materia invokes it again for each button press or project-object selection. Each request contains the full ordered action history, so the project can reconstruct its state deterministically without an editor-owned inventory model.

@@ -3,12 +3,12 @@
 Phase 3 geometry review, independent of the mill. Run from the repository root:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.toml
 # regenerate from measured stock, with the source turned 90 degrees in the bed:
-./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.json -- --thickness=17.8 --quarter-turn
+./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.toml -- --thickness=17.8 --quarter-turn
 python3 machinekit/examples/box-mold/render_review.py
 # Separate source variant with a cavity opening onto the bed:
-./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.json -- --bed-core
+./haxeon/scripts/haxeon run --project=machinekit/examples/box-mold/haxeon.toml -- --bed-core
 python3 machinekit/examples/box-mold/render_review.py --bed-core
 ```
 

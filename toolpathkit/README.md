@@ -61,7 +61,7 @@ Programs reject invalid stations, feeds and discontinuities at either face;
 Run the standalone core suite with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=toolpathkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project=toolpathkit/tests/haxeon.toml
 ```
 
 The execution adapter is described in [motion/README.md](motion/README.md).

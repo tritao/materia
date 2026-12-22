@@ -9,14 +9,14 @@ and companion-file convention remain unchanged.
 Run the sheet-domain tests with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=manufacturingkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project=manufacturingkit/tests/haxeon.toml
 ```
 
 The picking-station command-line demo exercises stock registration, planning,
 exports, completed cuts, reopening, and remnant reuse:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/picking-station/haxeon.json -- \
+./haxeon/scripts/haxeon run --project=machinekit/examples/picking-station/haxeon.toml -- \
   demo /tmp/picking-station.sheet.json /tmp/picking-station-exports
 ```
 

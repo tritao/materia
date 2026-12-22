@@ -197,7 +197,7 @@ session tick, so the object can trail the gripper by one tick.
 ## Tests
 
 ```sh
-./haxeon/scripts/haxeon run --project humankit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project humankit/tests/haxeon.toml
 ```
 
 The test uses the bundled Quaternius worker and CreativeTrio wrench (both

@@ -51,7 +51,7 @@ into the bead laid along the path, and the firmware retract for `G10`/`G11`.
 Run CncKit tests with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=cnckit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project=cnckit/tests/haxeon.toml
 ```
 
 The historical CNC roadmap (`PLAN.md`, all phases done) was removed; it is in git history at b93aaf210. See

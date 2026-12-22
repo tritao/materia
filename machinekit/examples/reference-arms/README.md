@@ -18,7 +18,7 @@ Run from the repository root:
 python3 -m venv machinekit/examples/reference-arms/.venv
 machinekit/examples/reference-arms/.venv/bin/pip install -r machinekit/examples/reference-arms/requirements.txt
 machinekit/examples/reference-arms/.venv/bin/python machinekit/examples/reference-arms/prepare.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml
 ```
 
 The initial models are `ur5e` and `fairino5_v6`. To prepare all catalogued descriptions,
@@ -138,8 +138,8 @@ stream as a cache input. Preparation also generates an absolute asset-location m
 under ignored `build/assets/`; rerun preparation after moving the checkout.
 
 ```sh
-./app/run-built.sh --project=machinekit/examples/reference-arms/materia.project.json
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --cartesian
+./app/run-built.sh --project=machinekit/examples/reference-arms/materia.project.toml
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --cartesian
 python3 machinekit/examples/reference-arms/render-preview.py --cartesian
 ./app/run-built.sh --project=machinekit/examples/reference-arms/build/ur5e/ur5e-cartesian.mtrg
 ```
@@ -179,10 +179,10 @@ engineering findings are in [REVIEW.md](REVIEW.md).
 Prepare and export the straight ZeroErr variant using its README, then run:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --comparison
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --comparison
 python3 machinekit/examples/reference-arms/render-comparison.py
 python3 machinekit/examples/reference-arms/render-comparison.py --closeup
-./app/run-built.sh --project=machinekit/examples/reference-arms/comparison.project.json
+./app/run-built.sh --project=machinekit/examples/reference-arms/comparison.project.toml
 ```
 
 The **Robot arm comparison** Start-page example opens the same source project.
@@ -259,11 +259,11 @@ It does not reuse the old Reach1300 arm poses or certificate. Generate in order:
 
 ```sh
 ./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.fixtures.json
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --registration
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --registration --plan-transfers
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --registration --plan-transfers --registration-model=zeroerr --plan-candidate-count=9
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --registration-properties
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.json -- --registration-previews
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers --registration-model=zeroerr --plan-candidate-count=9
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration-properties
+./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration-previews
 python3 machinekit/examples/reference-arms/registered-load-study.py
 python3 machinekit/examples/reference-arms/render-registered-cells.py
 ./app/run-built.sh --project=machinekit/examples/reference-arms/build/cell-registration/zeroerr-cell.mtrg

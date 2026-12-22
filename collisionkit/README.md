@@ -36,5 +36,5 @@ Run the tests:
 
 ```
 cmake -S native -B <build> -G Ninja && cmake --build <build> && ctest --test-dir <build>
-../haxeon/scripts/haxeon run --project native/tests/haxeon.json
+../haxeon/scripts/haxeon run --project native/tests/haxeon.toml
 ```

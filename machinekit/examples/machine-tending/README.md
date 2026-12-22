@@ -1,6 +1,6 @@
 
 The isolated dual electric wrist can be inspected through
-`materia.electric-tool.project.json` (the shared `DhDualToolPreview` in
+`materia.electric-tool.project.toml` (the shared `DhDualToolPreview` in
 `../dh-gripper`). It uses two supplier PGC references, CNC finger variants and a
 prototype orthogonal adapter. Build/check instructions and assumptions are in
 `../dh-gripper/README.md`. It is a tool-design reference; the active pneumatic
@@ -163,7 +163,7 @@ Reach memory diagnostics can run the already-built study without storing a new
 certificate:
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/machine-tending/haxeon.json
+./haxeon/scripts/haxeon build --project=machinekit/examples/machine-tending/haxeon.toml
 python3 machinekit/examples/machine-tending/profile_reach.py --output=/tmp/reach-setup --census
 python3 machinekit/examples/machine-tending/profile_reach.py --search --seconds=180 --output=/tmp/reach-search --census
 ```

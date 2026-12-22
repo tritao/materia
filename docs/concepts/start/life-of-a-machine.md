@@ -124,7 +124,7 @@ machine and returns a **scene artifact** (`SceneArtifact`): parts with display
 meshes, the assembly definition and its initial state, the robot tool, and the
 **mission** (the pick and place steps).
 
-`materia.project.json` tells the editor how to run that entrypoint and which
+`materia.project.toml` tells the editor how to run that entrypoint and which
 parts are free bodies (the six cartons). The editor caches the artifact under a
 fingerprint of its sources, so reopening an unchanged example skips the rebuild. The
 example is listed on the Start page by the example catalog.
@@ -258,11 +258,11 @@ layout, weld joints, sequences and stitches, and a gated shop release (`machinek
 Run the editor from `app/` and pick **Gantry picker** on the Start page:
 
 ```sh
-../haxeon/scripts/haxeon run --project haxeon.json
+../haxeon/scripts/haxeon run --project haxeon.toml
 ```
 
 Press **F5** to home the machine and run the mission. The yaw variant
-(`materia.yaw.project.json`) adds a rotating head that turns each carton by 90°,
+(`materia.yaw.project.toml`) adds a rotating head that turns each carton by 90°,
 alternating direction.
 
 The end-to-end checks for this example live in
@@ -271,7 +271,7 @@ planner limits staying within the derived limits, placement within 2 mm and 2°,
 no unintended contacts, homing time, and no predicted stalls:
 
 ```sh
-PROJECT_SOURCE_ONLY=gantry ./haxeon/scripts/haxeon run --project app/tests/project-source/haxeon.json
+PROJECT_SOURCE_ONLY=gantry ./haxeon/scripts/haxeon run --project app/tests/project-source/haxeon.toml
 ```
 
 ## Open questions

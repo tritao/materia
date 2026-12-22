@@ -209,7 +209,7 @@ buffered-execution increment.
 Run the focused native-backed test with:
 
 ```sh
-./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.json
+./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.toml
 ```
 
 The standalone native CMake suite uses Boost.Multiprecision headers

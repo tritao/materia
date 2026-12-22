@@ -172,7 +172,7 @@ produce the same assembly.
   describes AnimKit as glTF import above ozz-animation (`README.md:27`).
 - **SensorKit is not wired into the editor.** No package depends on it; only
   RobotKit's tests reach `sensorkit/sensor_io` by source path
-  (`robotkit/tests/haxeon.json:9`).
+  (`robotkit/tests/haxeon.toml:9`).
 - **ManufacturingKit sits below CadKit.** CadKit's sheet-metal blanks use
-  `materia.sheet` (`cadkit/haxeon.json:17`), so a process-side kit is a
+  `materia.sheet` (`cadkit/haxeon.toml:17`), so a process-side kit is a
   dependency of the CAD layer.

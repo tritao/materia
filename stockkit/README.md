@@ -306,14 +306,14 @@ initial capacity so small reads take one call). So `sk_stock_read_rays`
 returns counts and intervals together, `sk_sweep_ray` answers in one call,
 and `sk_stock_cut` returns per-move results and a summary.
 
-Haxeon builds `stockkit_core` automatically from `stockkit/haxeon.json` when
+Haxeon builds `stockkit_core` automatically from `stockkit/haxeon.toml` when
 StockKit, CamKit, or the app needs it. Haxeon also adds the built library to
-the test runtime path, and builds CadKit's core the same way (`cadkit/haxeon.json`). CadKit finds its prebuilt OCCT
+the test runtime path, and builds CadKit's core the same way (`cadkit/haxeon.toml`). CadKit finds its prebuilt OCCT
 automatically (see the CadKit README), so the Haxe tests run with:
 
 ```sh
-./haxeon/scripts/haxeon run --project stockkit/tests/haxeon.json            # everything, about 3 minutes
-./haxeon/scripts/haxeon run --project stockkit/tests/haxeon.json -- --quick  # about 30 seconds
+./haxeon/scripts/haxeon run --project stockkit/tests/haxeon.toml            # everything, about 3 minutes
+./haxeon/scripts/haxeon run --project stockkit/tests/haxeon.toml -- --quick  # about 30 seconds
 ```
 
 The quick run keeps the native, hobbing-schedule and sampled-reference checks. The full run adds the HB4 reference
