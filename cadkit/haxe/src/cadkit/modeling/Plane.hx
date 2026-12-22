@@ -1,7 +1,7 @@
 package cadkit.modeling;
 
 /** Right-handed workplane. xDirection and normal must be perpendicular. */
-class Plane {
+struct Plane implements Hashable {
   public final origin:Vector;
   public final xDirection:Vector;
   public final yDirection:Vector;

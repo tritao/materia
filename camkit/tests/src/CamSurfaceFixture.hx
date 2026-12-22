@@ -24,21 +24,22 @@ class CamSurfaceFixture {
     check(surface.tip(0, 24) == Math.NEGATIVE_INFINITY, "nothing under a ball clear of the block");
 
     // Across the round: one path, crest to flats; off the edge it stops where the tip falls below the floor.
-    var across = surface.project([{x: 0, y: -15}, {x: 0, y: 15}], 0.1, 9.5, false, 1);
+    var across = surface.project([new CamGuidePoint(0, -15), new CamGuidePoint(0, 15)], 0.1, 9.5, false, 1);
     check(across.length == 1, 'one path across the round: ${across.length}');
     var crest = 0.0;
     for (p in across[0].points) crest = Math.max(crest, p.z);
     near(crest * 1000, 15, "the path crosses the crest");
     near(across[0].points[0].z * 1000, 10, "the path starts on the flat");
     near(across[0].above * 1000, 1, "on the flat the stock lies along the tool");
-    var off = surface.project([{x: 0, y: 15}, {x: 0, y: 30}], 0.1, 9, false, 1);
+    var off = surface.project([new CamGuidePoint(0, 15), new CamGuidePoint(0, 30)], 0.1, 9, false, 1);
     // It starts on the flat, the shallower end, and comes down above the stock on the slope it starts on.
     var first = off[0].points[0], last = off[0].points[off[0].points.length - 1];
     check(first.y * 1000 < 15.01, 'the path starts at its shallower end: ${first.y * 1000}');
     check(off.length == 1 && last.y * 1000 <= Math.sqrt(9 - 4) + 20 + 1e-6 && last.y * 1000 > 22,
       'off the edge the path stops where the tip drops below the floor: ${last.y * 1000}');
     // A closed guide round the block, all on the surface, comes back as one closed path.
-    var ring = [for (i in 0...72) {x: 21 * Math.cos(i * Math.PI / 36), y: 21 * Math.sin(i * Math.PI / 36)}];
+    var ring = [for (i in 0...72) new CamGuidePoint(21 * Math.cos(i * Math.PI / 36),
+      21 * Math.sin(i * Math.PI / 36))];
     var loop = surface.project(ring, 0.5, 9.5, true, 1);
     check(loop.length == 1 && loop[0].points[0].distanceTo(loop[0].points[loop[0].points.length - 1]) < 1e-12,
       'a closed guide gives one closed path');
@@ -54,7 +55,8 @@ class CamSurfaceFixture {
     check(flat.tip(0, 24) == Math.NEGATIVE_INFINITY, "nothing under a flat end clear of the block");
     // Coming onto the round, the rest height rises faster than a step resolves; between its points the path never runs
     // under it by more than the chord allowance.
-    var climb = flat.project([{x: 0, y: -15}, {x: 0, y: 15}], 0.25, 9.5, false, 1)[0].points, under = 0.0;
+    var climb = flat.project([new CamGuidePoint(0, -15), new CamGuidePoint(0, 15)], 0.25, 9.5, false, 1)[0].points,
+      under = 0.0;
     for (k in 1...climb.length) for (i in 1...20) {
       var a = climb[k - 1], b = climb[k], f = i / 20;
       var x = (a.x + (b.x - a.x) * f) * 1000, y = (a.y + (b.y - a.y) * f) * 1000, z = (a.z + (b.z - a.z) * f) * 1000;

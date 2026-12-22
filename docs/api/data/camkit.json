@@ -140,21 +140,31 @@
     },
     {
      "name": "CamGuidePoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "camkit/haxe/camkit/CamSurface.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "A point of a guide curve in work XY, millimetres.",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float)"
       }
-     ],
-     "doc": "A point of a guide curve in work XY, millimetres."
+     ]
     },
     {
      "name": "CamJob",
@@ -576,23 +586,34 @@
     },
     {
      "name": "CamPocketPass",
-     "kind": "typedef",
+     "kind": "class",
      "file": "camkit/haxe/camkit/CamPocketPlanner.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "left",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "right",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "new",
+       "kind": "method",
+       "signature": "(y:Float, left:Float, right:Float)"
       }
      ]
     },
@@ -2872,45 +2893,67 @@
     },
     {
      "name": "PairedProfileSpan",
-     "kind": "typedef",
+     "kind": "class",
      "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "a0",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "a1",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "b0",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "b1",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a0:Vec3, a1:Vec3, b0:Vec3, b1:Vec3)"
       }
      ]
     },
     {
      "name": "ProfileSync",
-     "kind": "typedef",
+     "kind": "class",
      "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "a",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "b",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:Int, b:Int)"
       }
      ]
     },

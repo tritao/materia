@@ -43,7 +43,7 @@ class RackMountTravelChecks {
       low[d] += Math.min(motion[k][d] * lo[k], motion[k][d] * hi[k]);
       high[d] += Math.max(motion[k][d] * lo[k], motion[k][d] * hi[k]);
     }
-    return {minX: low[0], minY: low[1], minZ: low[2], maxX: high[0], maxY: high[1], maxZ: high[2]};
+    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
   public static function run(machine:Gantry, bed:Float, ?onlyAxis:String):Void {
     var definition = machine.definition(), parents:Map<String, KinematicJoint> = [];

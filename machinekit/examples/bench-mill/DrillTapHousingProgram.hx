@@ -328,9 +328,7 @@ class DrillTapHousingProgram {
             for (guide in DrillTapGuides.ball(f, l.tooling)) {
               var points = [for (p in guide.points) {
                 var w = F.transformPoint(frame, p.x, p.y, p.z);
-                {
-                  x:w.x, y:w.y
-                };
+                new CamSurface.CamGuidePoint(w.x, w.y);
               }];
               paths = paths.concat(surface.project(points, DrillTapGuides.STEP, floor, guide.closed, stock));
             }

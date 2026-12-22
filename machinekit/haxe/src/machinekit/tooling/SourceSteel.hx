@@ -2,6 +2,7 @@ package machinekit.tooling;
 
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
+import machinekit.assembly.PosedParts.PartBox;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 
 /**
@@ -15,7 +16,7 @@ import machinekit.structural.MineralFoundation.CastInsertPlacement;
 class SourceSteel {
   public final rows:Array<CastInsertPlacement> = [];
   final solids:Array<Null<Part>> = [];
-  final bounds:Array<PosedParts.PartBox> = [];
+  final bounds:Array<PartBox> = [];
   /** Anchor screws by recipe: neighbours repeat a few screw sizes, so each solid is built once. */
   final screws = new PosedParts();
 
@@ -30,21 +31,16 @@ class SourceSteel {
 
   /** A neighbour placed after construction, such as a lifting insert just chosen. */
   public function add(row:CastInsertPlacement):Void {
-    var blank = machinekit.structural.InsertBodies.part(row.part.bodySpec()), own:PosedParts.PartBox;
+    var blank = machinekit.structural.InsertBodies.part(row.part.bodySpec()), own:PartBox;
     {
       defer blank.close();
       own = PosedParts.carried(PosedParts.boxOf(blank), row.pose);
     }
     for (hardware in InsertAnchorGeometry.components(row.part.insertSpec())) {
       var screw = screws.box(hardware.part, materia.assembly.AssemblyFrames.compose(row.pose, hardware.pose));
-      own = {
-        minX: Math.min(own.minX, screw.minX),
-        minY: Math.min(own.minY, screw.minY),
-        minZ: Math.min(own.minZ, screw.minZ),
-        maxX: Math.max(own.maxX, screw.maxX),
-        maxY: Math.max(own.maxY, screw.maxY),
-        maxZ: Math.max(own.maxZ, screw.maxZ)
-      };
+      own = new PartBox(Math.min(own.minX, screw.minX), Math.min(own.minY, screw.minY),
+        Math.min(own.minZ, screw.minZ), Math.max(own.maxX, screw.maxX), Math.max(own.maxY, screw.maxY),
+        Math.max(own.maxZ, screw.maxZ));
     }
     rows.push(row);
     solids.push(null);
@@ -85,7 +81,7 @@ class SourceSteel {
   }
 
   /** Bounds containing `solid(index)`, including its anchor hardware. */
-  public function box(index:Int):PosedParts.PartBox return bounds[index];
+  public function box(index:Int):PartBox return bounds[index];
 
   public function close():Void {
     for (part in solids) if (part != null) part.close();

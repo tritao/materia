@@ -1,7 +1,7 @@
 package cadkit.sheetmetal;
 
 /** Authored asymmetric dimensional acceptance, in millimetres. */
-class SheetTolerance {
+struct SheetTolerance implements Hashable {
   public final minus:Float;
   public final plus:Float;
   public function new(minus:Float, plus:Float) {

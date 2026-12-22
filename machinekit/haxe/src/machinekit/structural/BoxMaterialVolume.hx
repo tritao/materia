@@ -4,6 +4,7 @@ import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
+import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.VolumeProperties;
 import materia.casting.Box3;
 
@@ -106,21 +107,13 @@ class BoxMaterialVolume {
     return sums.result();
   }
 
-  static function limits(box:Box3):PartBox return {
-    minX: box.x,
-    minY: box.y,
-    minZ: box.z,
-    maxX: box.x + box.width,
-    maxY: box.y + box.depth,
-    maxZ: box.z + box.height
-  };
+  static function limits(box:Box3):PartBox return new PartBox(box.x, box.y, box.z,
+    box.x + box.width, box.y + box.depth, box.z + box.height);
 
   static function inside(bounds:PartBox, box:Box3):Bool return bounds.minX >= box.x && bounds.minY >= box.y
     && bounds.minZ >= box.z && bounds.maxX <= box.x + box.width && bounds.maxY <= box.y + box.depth
     && bounds.maxZ <= box.z + box.height;
 }
-
-private typedef PartBox = machinekit.assembly.PosedParts.PartBox;
 
 /** A solid named by its shape and pose (`key`, or null for one not kept), built on demand by `build`. */
 typedef KeyedSolid = {key:Null<String>, build:() -> Part};

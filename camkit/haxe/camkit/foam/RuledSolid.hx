@@ -67,7 +67,7 @@ class RuledSolid {
       var sampled = tip.sample(tolerance / 8, maxSamples);
       var sync:Null<Array<ProfileSync>> = null;
       if (a.segments.length == tip.segments.length) {
-        sync = [for (i in 0...a.segments.length) {a: root.knots[i], b: sampled.knots[i]}];
+        sync = [for (i in 0...a.segments.length) new ProfileSync(root.knots[i], sampled.knots[i])];
       }
       var paired = new RuledProfiles(root.contour, sampled.contour, sync);
       // Wrong cyclic correspondences can cross. Only contour construction is

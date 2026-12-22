@@ -7,7 +7,7 @@ package collisionkit;
  * inflation). `set` is the index of the pose set it was found in, for
  * batched queries (0 otherwise).
  */
-class CollisionViolation {
+struct CollisionViolation implements Hashable {
   public final a:Int;
   public final b:Int;
   public final bodyA:Int;

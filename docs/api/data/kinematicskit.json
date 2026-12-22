@@ -8,6 +8,9 @@
      "name": "AvoidancePair",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/AvoidancePair.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Two bodies within the influence distance of each other (COLLISION.md\nCL-D4, CL5), as a collision world reports them: the closest points on each\n(world frame), the unit normal from `a` toward `b`, the signed distance,\nand the pair's safety margin `ds` and influence distance `di`. A side that\nis not a body of the solved model (the environment, another robot) is -1:\nit does not move with the solve.",
      "fields": [
       {

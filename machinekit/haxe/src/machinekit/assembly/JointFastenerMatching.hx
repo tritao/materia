@@ -135,7 +135,12 @@ class JointFastenerMatching {
       var screws:Array<SlipScrew> = [], pins:Array<SlipPin> = [], keys:Array<JointSlip.SlipKey> = [];
       for (joint in result.joints) if (pair(joint.clampedMember, joint.receivingMember)
         && facePasses(joint.clampedFace, joint.receivingFace)) {
-        screws.push({id: joint.id, size: joint.size, propertyClass: joint.propertyClass, points: joint.worldHoles});
+        screws.push({
+          id: joint.id,
+          size: joint.size,
+          propertyClass: joint.propertyClass,
+          points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+        });
         // The shoulders and keys a member declares for the face of this joint locate it (counted once per joint).
         if (members != null) for (side in [
           {m: joint.clampedMember, f: joint.clampedFace},
@@ -152,7 +157,7 @@ class JointFastenerMatching {
           id: joint.id,
           diameter: joint.diameter,
           engagement: Math.min(joint.engagementA, joint.engagementB),
-          points: joint.worldHoles
+          points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
         });
       var checked = JointSlip.check(load, screws, pins, keys);
       if (checked.length == 0) result.diagnostics.error("fasteners.slip",

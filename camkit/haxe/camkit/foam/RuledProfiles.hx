@@ -3,16 +3,28 @@ package camkit.foam;
 import camkit.CamContour;
 import spatialkit.Vec3;
 
-typedef ProfileSync = {
-  var a:Int;
-  var b:Int;
+struct ProfileSync implements Hashable {
+  public final a:Int;
+  public final b:Int;
+
+  public function new(a:Int, b:Int) {
+    this.a = a;
+    this.b = b;
+  }
 }
 
-typedef PairedProfileSpan = {
-  var a0:Vec3;
-  var a1:Vec3;
-  var b0:Vec3;
-  var b1:Vec3;
+struct PairedProfileSpan implements Hashable {
+  public final a0:Vec3;
+  public final a1:Vec3;
+  public final b0:Vec3;
+  public final b1:Vec3;
+
+  public function new(a0:Vec3, a1:Vec3, b0:Vec3, b1:Vec3) {
+    this.a0 = a0;
+    this.a1 = a1;
+    this.b0 = b0;
+    this.b1 = b1;
+  }
 }
 
 /** Pair closed polygonal profiles without skipping either profile's corners.
@@ -28,14 +40,8 @@ class RuledProfiles {
   public function new(a:CamContour, b:CamContour, ?syncPoints:Array<ProfileSync>) {
     if (a.signedArea * b.signedArea <= 0) throw "Ruled profiles need matching winding";
     var sync = syncPoints == null ? (a.vertices.length == b.vertices.length ? [
-      for (i in 0...a.vertices.length) {a: i, b: i}
-    ] : [{
-      a: 0,
-      b: 0
-    }]) : [for (p in syncPoints) {
-      a: p.a,
-      b: p.b
-    }];
+      for (i in 0...a.vertices.length) new ProfileSync(i, i)
+    ] : [new ProfileSync(0, 0)]) : [for (p in syncPoints) new ProfileSync(p.a, p.b)];
     if (sync.length == 0 || sync[0].a != 0 || sync[0].b != 0) {
       throw "Profile synchronization must start at vertices (0,0)";
     }
@@ -46,7 +52,7 @@ class RuledProfiles {
         throw 'Invalid or non-increasing profile synchronization point $i';
       }
     }
-    sync.push({a: a.vertices.length, b: b.vertices.length});
+    sync.push(new ProfileSync(a.vertices.length, b.vertices.length));
     spans = [];
     for (i in 0...sync.length - 1) {
       var first = sync[i];
@@ -69,12 +75,8 @@ class RuledProfiles {
       var previous = 0.0;
       for (fraction in unique) {
         if (fraction <= previous) continue;
-        spans.push({
-          a0: at(left, previous),
-          a1: at(left, fraction),
-          b0: at(right, previous),
-          b1: at(right, fraction)
-        });
+        spans.push(new PairedProfileSpan(at(left, previous), at(left, fraction), at(right, previous),
+          at(right, fraction)));
         previous = fraction;
       }
     }

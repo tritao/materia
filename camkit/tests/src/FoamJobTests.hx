@@ -6,6 +6,7 @@ import camkit.foam.FoamJob;
 import camkit.foam.FoamKerfField;
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledProfiles;
+import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness;
 import camkit.hotwire.HotWireTestParts;
 import motionkit.kinematics.IkTolerance;
@@ -159,7 +160,7 @@ class FoamJobTests {
     var left = a.sample(0.00005 / 8);
     var right = b.sample(0.00005 / 8);
     var paired = new RuledProfiles(left.contour, right.contour, [
-      for (i in 0...contour.length) {a: left.knots[i], b: right.knots[i]}
+      for (i in 0...contour.length) new ProfileSync(left.knots[i], right.knots[i])
     ]);
     var frame = new Plane(new Vector(), Vector.X(), Vector.Y());
     var report = Ruledness.measure(part, frame, paired, 0.00005);
@@ -220,7 +221,8 @@ class FoamJobTests {
       Line(p(0, -0.08, 0.4), p(-0.03, -0.12, 0.4)),
       Line(p(-0.03, -0.12, 0.4), p(0.03, -0.12, 0.4))
     ]);
-    verifyProgram(job(0.4).ruled(circle, triangle, [{a: 0, b: 0}, {a: 2, b: 2}], "mixed features").finish(), 0.4);
+    verifyProgram(job(0.4).ruled(circle, triangle,
+      [new ProfileSync(0, 0), new ProfileSync(2, 2)], "mixed features").finish(), 0.4);
     var points = [p(-0.1, -0.1, 0.8), p(-0.05, -0.1, 0.8), p(-0.05, -0.2, 0.8), p(-0.1, -0.2, 0.8)];
     var section = new FoamProfile([for (i in 0...4) Line(points[i], points[(i + 1) % 4])]);
     var repeated = job(0.4, 0.0004).profile(section, "first").profile(new FoamProfile([

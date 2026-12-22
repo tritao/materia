@@ -1194,26 +1194,37 @@
     },
     {
      "name": "DutySample",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Requirements, not a reducer design. Duty samples are consecutive and repeat.\nTorque and speed are signed at the joint output; opposite signs indicate regeneration.",
      "fields": [
       {
-       "name": "durationS",
+       "name": "torqueNm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "speedRpm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "torqueNm",
+       "name": "durationS",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(torqueNm:Float, speedRpm:Float, durationS:Float)"
       }
-     ],
-     "doc": "Requirements, not a reducer design. Duty samples are consecutive and repeat.\nTorque and speed are signed at the joint output; opposite signs indicate regeneration."
+     ]
     },
     {
      "name": "JointSpec",
@@ -7554,41 +7565,55 @@
     },
     {
      "name": "PartBox",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/PosedParts.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "An axis-aligned box, in mm.",
      "fields": [
-      {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxZ",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "minX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minZ",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)"
       }
-     ],
-     "doc": "An axis-aligned box, in mm."
+     ]
     },
     {
      "name": "Placed",
@@ -8756,26 +8781,37 @@
     },
     {
      "name": "SlipPoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/JointSlip.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "One hole of a connection in world coordinates, mm.",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
       }
-     ],
-     "doc": "One hole of a connection in world coordinates, mm."
+     ]
     },
     {
      "name": "SlipScrew",
@@ -11004,23 +11040,34 @@
     },
     {
      "name": "CollisionBore",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, radius:Float)"
       }
      ]
     },

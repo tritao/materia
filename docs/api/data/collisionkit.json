@@ -562,6 +562,9 @@
      "name": "CollisionPair",
      "kind": "class",
      "file": "collisionkit/haxe/collisionkit/CollisionPair.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Two collision objects, the lower id first, with the bodies they are on (-1: the world).",
      "fields": [
       {
@@ -728,6 +731,9 @@
      "name": "CollisionViolation",
      "kind": "class",
      "file": "collisionkit/haxe/collisionkit/CollisionViolation.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "A checked pair closer than its query required (or, from `closest`, the\nclosest pair): the objects, their bodies (-1: the world), the signed\ndistance, and the clearance required (the group margin plus both bodies'\ninflation). `set` is the index of the pose set it was found in, for\nbatched queries (0 otherwise).",
      "fields": [
       {

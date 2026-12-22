@@ -3,7 +3,7 @@ package cadkit;
 import CadKit;
 
 /** How a stored name matches one candidate (see `ElementNames.match`). */
-class ElementMatch {
+struct ElementMatch implements Hashable {
   /** `ElementNames.NONE`, `RELATIVE`, `WEAK` or `EXACT`. */
   public final grade:Int;
   /** For a relative: how much its split pieces agree with the reference's, in [0, 1] (1 when neither is split). */

@@ -1,5 +1,6 @@
 import camkit.CamContour;
 import camkit.foam.RuledProfiles;
+import camkit.foam.RuledProfiles.ProfileSync;
 import spatialkit.Vec3;
 
 class RuledProfilesTests {
@@ -34,7 +35,8 @@ class RuledProfilesTests {
       check(span.a1.distanceTo(new Vec3(2 * span.b1.x, 2 * span.b1.y, 0)) < 1e-12, "span end remains proportional");
     }
     var c = new CamContour([new Vec3(0, 0, 1), new Vec3(3, 0, 1), new Vec3(3, 1, 1), new Vec3(0, 1, 1)]);
-    var synced = new RuledProfiles(a, c, [{a: 0, b: 0}, {a: 1, b: 1}, {a: 2, b: 2}, {a: 3, b: 3}]);
+    var synced = new RuledProfiles(a, c,
+      [new ProfileSync(0, 0), new ProfileSync(1, 1), new ProfileSync(2, 2), new ProfileSync(3, 3)]);
     var defaultPair = new RuledProfiles(a, c);
     check(defaultPair.spans.length == 4,
       "equal vertex counts default to vertex pairing, not global perimeter fractions");
@@ -52,10 +54,10 @@ class RuledProfilesTests {
       new RuledProfiles(a, b, []);
     }, "empty sync refused");
     refuses(() -> {
-      new RuledProfiles(a, b, [{a: 0, b: 0}, {a: 2, b: 2}, {a: 1, b: 3}]);
+      new RuledProfiles(a, b, [new ProfileSync(0, 0), new ProfileSync(2, 2), new ProfileSync(1, 3)]);
     }, "reversed synchronization refused");
     refuses(() -> {
-      new RuledProfiles(a, b, [{a: 0, b: 0}, {a: 4, b: 3}]);
+      new RuledProfiles(a, b, [new ProfileSync(0, 0), new ProfileSync(4, 3)]);
     }, "out-of-range synchronization refused");
     var reversed = b.vertices.copy();
     reversed.reverse();

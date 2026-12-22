@@ -3,6 +3,7 @@ import camkit.foam.FoamCutSettings;
 import camkit.foam.FoamKerfField;
 import camkit.foam.FoamProfile;
 import camkit.foam.FoamVariableCompensation;
+import camkit.foam.RuledProfiles.ProfileSync;
 import spatialkit.Vec3;
 import toolpathkit.foam.HotWireMaterial;
 import toolpathkit.geometry.GeometryTools;
@@ -111,7 +112,8 @@ class FoamVariableCompensationTests {
       new FoamProfile([Arc(p(0.01, 0, 0.4), 0.025, 0, 2 * Math.PI)]), field, 0.005, null, 0.00002);
     check(circles.syncPoints.length == 1 && circles.curves.spans.length > 4,
       "smooth variable boundaries close without synthetic features");
-    var explicit = new FoamVariableCompensation(root, tip, field, 0.005, [{a: 0, b: 0}, {a: 2, b: 2}]);
+    var explicit = new FoamVariableCompensation(root, tip, field, 0.005,
+      [new ProfileSync(0, 0), new ProfileSync(2, 2)]);
     check(explicit.syncPoints.length == 2, "explicit synchronization survives variable joins");
     var splitTip = polygon([
       p(0, 0, 0.4),
@@ -124,10 +126,10 @@ class FoamVariableCompensationTests {
       p(0, 0.02, 0.4)
     ]);
     var unequal = new FoamVariableCompensation(root, splitTip, field, 0.005, [
-      {a: 0, b: 0},
-      {a: 1, b: 2},
-      {a: 2, b: 4},
-      {a: 3, b: 6}
+      new ProfileSync(0, 0),
+      new ProfileSync(1, 2),
+      new ProfileSync(2, 4),
+      new ProfileSync(3, 6)
     ]);
     check(unequal.syncPoints.length == 4, "unequal segmentation keeps the four authored feature pairs");
     outside(unequal.a, root);

@@ -1,6 +1,6 @@
 package cadkit.modeling;
 
-class Axis {
+struct Axis implements Hashable {
   public final origin:Vector;
   public final direction:Vector;
 

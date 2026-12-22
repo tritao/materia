@@ -268,6 +268,9 @@
      "name": "ElementMatch",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/ElementNames.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "How a stored name matches one candidate (see `ElementNames.match`).",
      "fields": [
       {
@@ -705,6 +708,9 @@
      "name": "MeshFaceRange",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/MeshFaceRange.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Immutable index-stream range belonging to one CAD face.",
      "fields": [
       {
@@ -4026,6 +4032,9 @@
      "name": "Axis",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Axis.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "origin",
@@ -4883,6 +4892,9 @@
      "name": "Plane",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Plane.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Right-handed workplane. xDirection and normal must be perpendicular.",
      "fields": [
       {
@@ -17346,6 +17358,9 @@
      "name": "HemDimensions",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/HemGeometry.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "angle",
@@ -17627,21 +17642,31 @@
     },
     {
      "name": "SeamInterval",
-     "kind": "typedef",
+     "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/BendSeam.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Fractions of a nominal seam, independent of its width in millimetres.",
      "fields": [
       {
        "name": "first",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "last",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(first:Float, last:Float)"
       }
-     ],
-     "doc": "Fractions of a nominal seam, independent of its width in millimetres."
+     ]
     },
     {
      "name": "Segment",
@@ -19833,6 +19858,9 @@
      "name": "SheetTolerance",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetTolerance.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Authored asymmetric dimensional acceptance, in millimetres.",
      "fields": [
       {
@@ -19888,6 +19916,9 @@
      "name": "WallEdge",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/WallEdge.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "An authored boundary segment. Indices belong to the wall outline, never native face enumeration.",
      "fields": [
       {
@@ -20465,6 +20496,9 @@
      "name": "ConicContact",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/ConicContact.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Where a conic touches a line, as `SketchConic.contact` finds it: the parameter, the point, and how the point moves with S, the apex, E and the weight.",
      "fields": [
       {
@@ -26172,6 +26206,9 @@
      "name": "SketchPointerEvent",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchPointerEvent.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "A pointer event in sketch coordinates, with the modifiers a tool cares about.",
      "fields": [
       {

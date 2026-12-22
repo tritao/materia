@@ -48,12 +48,13 @@ class MillFemReference {
             c = physical.centreOfMass;
           var shape = cache.posed(member.component, world);
           defer shape.close();
+          var b = PosedParts.boxOf(shape);
           parts.push({
             id: member.id,
             volumeMm3: shape.volume(),
             massKg: physical.mass,
             centreOfMassMm: F.transformPoint(world, c.x, c.y, c.z),
-            boundsMm: PosedParts.boxOf(shape)
+            boundsMm: {minX: b.minX, minY: b.minY, minZ: b.minZ, maxX: b.maxX, maxY: b.maxY, maxZ: b.maxZ}
           });
         }
         var table = state.worldConnector("xyStage/table", "top");

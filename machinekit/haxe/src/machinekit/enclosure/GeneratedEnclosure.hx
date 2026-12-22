@@ -1,6 +1,7 @@
 package machinekit.enclosure;
 
 import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts.PartBox;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -23,25 +24,13 @@ class GeneratedEnclosure extends MachineAssembly {
     serviceAccess = [
       {
         panelId: "hobService",
-        bounds: {
-          minX: layout.lowX - 400,
-          maxX: layout.lowX + 10,
-          minY: layout.frontY + 50,
-          maxY: layout.rearY - 50,
-          minZ: floor + 50,
-          maxZ: layout.roofZ - 50
-        }
+        bounds: new PartBox(layout.lowX - 400, layout.frontY + 50, floor + 50,
+          layout.lowX + 10, layout.rearY - 50, layout.roofZ - 50)
       },
       {
         panelId: "swivelService",
-        bounds: {
-          minX: layout.highX - 10,
-          maxX: layout.highX + 400,
-          minY: layout.frontY + 50,
-          maxY: layout.rearY - 50,
-          minZ: floor + 50,
-          maxZ: layout.roofZ - 50
-        }
+        bounds: new PartBox(layout.highX - 10, layout.frontY + 50, floor + 50,
+          layout.highX + 400, layout.rearY - 50, layout.roofZ - 50)
       }
     ];
     include("frame", new EnclosureFrame(w, d, h), F.translation(cx, cy, floor));

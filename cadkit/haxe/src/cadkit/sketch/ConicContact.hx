@@ -1,7 +1,7 @@
 package cadkit.sketch;
 
 /** Where a conic touches a line, as `SketchConic.contact` finds it: the parameter, the point, and how the point moves with S, the apex, E and the weight. */
-class ConicContact {
+struct ConicContact implements Hashable {
   public final u:Float;
   public final x:Float;
   public final y:Float;

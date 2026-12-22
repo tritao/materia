@@ -1,7 +1,7 @@
 package collisionkit;
 
 /** Two collision objects, the lower id first, with the bodies they are on (-1: the world). */
-class CollisionPair {
+struct CollisionPair implements Hashable {
   public final a:Int;
   public final b:Int;
   public final bodyA:Int;

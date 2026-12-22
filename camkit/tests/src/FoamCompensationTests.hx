@@ -1,5 +1,6 @@
 import camkit.foam.FoamCompensation;
 import camkit.foam.FoamProfile;
+import camkit.foam.RuledProfiles.ProfileSync;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
@@ -54,7 +55,8 @@ class FoamCompensationTests {
         taper(result);
       }
     }
-    var corners = new FoamCompensation(square(1, 0), square(0.5, 0.4), 0.0005, 0.00025, [{a: 0, b: 0}, {a: 2, b: 2}]);
+    var corners = new FoamCompensation(square(1, 0), square(0.5, 0.4), 0.0005, 0.00025,
+      [new ProfileSync(0, 0), new ProfileSync(2, 2)]);
     var first = corners.a.pointAt(0);
     var second = GeometryTools.pointAt(corners.a.segments[corners.syncPoints[1].a], 0);
     near(first.x, -0.0005 / Math.sqrt(2), "opening corner anchor selects its bisector X");

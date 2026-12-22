@@ -147,7 +147,7 @@ class ScrewLinearModuleChecks {
           id: joint.id,
           diameter: joint.diameter,
           engagement: Math.min(actualA, actualB),
-          points: joint.worldHoles
+          points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
         }])[0];
         check(result.peakFactor >= machinekit.assembly.JointSlip.PEAK_FACTOR,
           "Fixed support pins pass with packing excluded from bearing engagement");

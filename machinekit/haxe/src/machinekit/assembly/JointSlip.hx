@@ -52,7 +52,17 @@ typedef JointSlipResult = {
 }
 
 /** One hole of a connection in world coordinates, mm. */
-typedef SlipPoint = {x:Float, y:Float, z:Float};
+struct SlipPoint implements Hashable {
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+
+  public function new(x:Float, y:Float, z:Float) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+  }
+}
 
 /** A bolted joint as the slip check sees it. */
 typedef SlipScrew = {id:String, size:String, propertyClass:PropertyClass, points:Array<SlipPoint>};
@@ -130,12 +140,13 @@ class JointSlip {
     var keyForce = 0.0;
     if (keys != null) for (k in keys) keyForce += Math.min(yieldMpa * k.height * k.length,
       KEY_SHEAR_STRENGTH * k.thickness * k.length);
-    var centre:SlipPoint = {x: 0.0, y: 0.0, z: 0.0};
+    var cx = 0.0, cy = 0.0, cz = 0.0;
     for (p in all) {
-      centre.x += p.x / all.length;
-      centre.y += p.y / all.length;
-      centre.z += p.z / all.length;
+      cx += p.x / all.length;
+      cy += p.y / all.length;
+      cz += p.z / all.length;
     }
+    var centre = new SlipPoint(cx, cy, cz);
     var leastPreload = Math.POSITIVE_INFINITY, nScrews = 0, sumF = 0.0, sumFr = 0.0;
     for (s in screws) {
       var f = preload(s.size, s.propertyClass, utilisation);

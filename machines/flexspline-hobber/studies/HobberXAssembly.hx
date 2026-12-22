@@ -378,8 +378,12 @@ class HobberXAssembly {
       var force = 2 * shear * section.width * section.height * Math.abs(section.z - neutral) / inertia
         * (box.maxX - box.minX);
       var screws = [for (joint in derived.joints) if (joint.clampedMember == entry.id
-        && joint.receivingMember == "Xbridge")
-        {id: joint.id, size: joint.size, propertyClass: joint.propertyClass, points: joint.worldHoles}];
+        && joint.receivingMember == "Xbridge") {
+          id: joint.id,
+          size: joint.size,
+          propertyClass: joint.propertyClass,
+          points: [for (p in joint.worldHoles) new machinekit.assembly.JointSlip.SlipPoint(p.x, p.y, p.z)]
+        }];
       var checks = machinekit.assembly.JointSlip.check({
         label: "Rib friction-only " + entry.id,
         between: [entry.id, "Xbridge"],

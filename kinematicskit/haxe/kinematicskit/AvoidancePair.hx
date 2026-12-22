@@ -10,7 +10,7 @@ import spatialkit.Vec3;
  * is not a body of the solved model (the environment, another robot) is -1:
  * it does not move with the solve.
  */
-class AvoidancePair {
+struct AvoidancePair implements Hashable {
   public final bodyA:Int;
   public final bodyB:Int;
   public final pointA:Vec3;

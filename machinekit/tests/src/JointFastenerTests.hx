@@ -294,11 +294,9 @@ class JointFastenerTests {
     near(JointSlip.preload("M6", machinekit.standard.PropertyClass.Steel129, 0.7), 13661, 30,
       "M6 12.9 at 70 % of proof");
     // The ring's four M6 on a 47.5 mm radius: mu F sum(r), no pins.
-    function ring(rad:Float):Array<SlipPoint> return [for (i in 0...4) {
-      x: 0.0,
-      y: rad * Math.cos(Math.PI / 4 + i * Math.PI / 2),
-      z: rad * Math.sin(Math.PI / 4 + i * Math.PI / 2)
-    }];
+    function ring(rad:Float):Array<SlipPoint> return [for (i in 0...4) new SlipPoint(0.0,
+      rad * Math.cos(Math.PI / 4 + i * Math.PI / 2),
+      rad * Math.sin(Math.PI / 4 + i * Math.PI / 2))];
     var screws:Array<SlipScrew> = [{
       id: "ring",
       size: "M6",
@@ -317,7 +315,7 @@ class JointFastenerTests {
       id: "pins",
       diameter: 8,
       engagement: 12,
-      points: [{x: 0.0, y: 40.0, z: 0.0}, {x: 0.0, y: -40.0, z: 0.0}]
+      points: [new SlipPoint(0.0, 40.0, 0.0), new SlipPoint(0.0, -40.0, 0.0)]
     }];
     var pinned = JointSlip.check(load, screws, pins)[0];
     near(pinned.pinCapacity, 240 * 8 * 12 * 0.08, 1.0, "two 8 mm pins at 40 mm");

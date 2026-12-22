@@ -118,8 +118,8 @@ class Sheet {
     var a = BendSeam.intervals(wall(b.wallA).outline, b.edgeA.span, true);
     var c = BendSeam.intervals(wall(b.wallB).outline, b.edgeB.span, true);
     var bridge = true;
-    var regionA:Array<SeamInterval> = [{first: 0, last: 1}];
-    var regionB:Array<SeamInterval> = [{first: 0, last: 1}];
+    var regionA:Array<SeamInterval> = [new SeamInterval(0, 1)];
+    var regionB:Array<SeamInterval> = [new SeamInterval(0, 1)];
     if (b.hasCuts()) {
       bridge = false;
       regionA = [];

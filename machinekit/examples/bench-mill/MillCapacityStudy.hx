@@ -73,14 +73,8 @@ class MillCapacityStudy {
     var dx = xMoving(id, work) ? l.xTravel / 2 + l.overtravel : 0.0;
     var dy = xyMoving(id, work) ? l.yTravel / 2 + l.overtravel : 0.0;
     var dz = zMoving(id) ? l.zTravel + l.toolChangeHeight + l.overtravel : 0.0;
-    return {
-      minX: b.minX - dx,
-      maxX: b.maxX + dx,
-      minY: b.minY - dy,
-      maxY: b.maxY + dy,
-      minZ: b.minZ - (zMoving(id) ? l.overtravel : 0),
-      maxZ: b.maxZ + dz
-    };
+    return new PartBox(b.minX - dx, b.minY - dy, b.minZ - (zMoving(id) ? l.overtravel : 0),
+      b.maxX + dx, b.maxY + dy, b.maxZ + dz);
   }
   static function extent(b:PartBox):String return '[${b.minX},${b.maxX}]x[${b.minY},${b.maxY}]x[${b.minZ},${b.maxZ}]';
   static function boxPart(b:PartBox):Part return Part.box(b.maxX - b.minX,
@@ -330,14 +324,8 @@ class MillCapacityStudy {
     var motorPose = axisPoses.get("motor");
     if (motorPose == null) throw "Missing pose for motor";
     var motorBox = cache.box(zLayout.motor, motorPose);
-    var extraction:PartBox = {
-      minX: motorBox.minX,
-      maxX: motorBox.maxX,
-      minY: motorBox.minY,
-      maxY: motorBox.maxY,
-      minZ: motorBox.minZ,
-      maxZ: motorBox.maxZ + 150
-    };
+    var extraction = new PartBox(motorBox.minX, motorBox.minY, motorBox.minZ,
+      motorBox.maxX, motorBox.maxY, motorBox.maxZ + 150);
     var extractionPart = boxPart(extraction);
     var zFramePoses = zFrame.solvedPoses();
     for (row in zFrame.components()) {

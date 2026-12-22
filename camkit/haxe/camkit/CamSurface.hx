@@ -5,7 +5,15 @@ import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 
 /** A point of a guide curve in work XY, millimetres. */
-typedef CamGuidePoint = {x:Float, y:Float};
+struct CamGuidePoint implements Hashable {
+  public final x:Float;
+  public final y:Float;
+
+  public function new(x:Float, y:Float) {
+    this.x = x;
+    this.y = y;
+  }
+}
 
 /** A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the
  * tool axis), metres. */

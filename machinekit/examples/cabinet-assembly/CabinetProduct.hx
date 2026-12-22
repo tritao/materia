@@ -51,7 +51,8 @@ class CabinetProduct {
     enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
     var supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
     for (spec in moduleSpecs) for (side in [-1, 1])
-      supportBores.push({x: spec.x + side * (spec.width / 2 - 6), y: spec.y, radius: 1.25});
+      supportBores.push(new machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
+      spec.y, 1.25));
     plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
     cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
       [{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);

@@ -1,7 +1,7 @@
 package gearkit;
 
 /** Explicit geometric evaluation window. This does not imply ISO evaluation rules. */
-class GearEvaluationRange {
+struct GearEvaluationRange implements Hashable {
   public final radiusMin:Float;
   public final radiusMax:Float;
   public final axialMin:Float;

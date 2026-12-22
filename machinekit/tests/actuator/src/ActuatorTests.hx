@@ -2,6 +2,7 @@ import machinekit.actuator.Basis;
 import machinekit.actuator.Value;
 import machinekit.actuator.Value.Values;
 import machinekit.actuator.JointSpec;
+import machinekit.actuator.JointSpec.DutySample;
 import machinekit.actuator.ReducerCandidate;
 import machinekit.actuator.PlaceholderReducer;
 import machinekit.actuator.MotorModel;
@@ -116,7 +117,7 @@ class ActuatorTests {
     shockTorqueNm: 143,
     speedAtRatedRpm: 30,
     maxSpeedRpm: 30,
-    dutyProfile: [{torqueNm: 31, speedRpm: 10, durationS: 60}],
+    dutyProfile: [new DutySample(31, 10, 60)],
     outputBearingRadialLoadN: 0,
     outputBearingAxialLoadN: 0,
     outputBearingMomentNm: 0,
@@ -319,7 +320,7 @@ class ActuatorTests {
     // Motor torque = -31 * 0.85 / 100 = -0.2635 N m -> I = 3.19393939394 A (smaller than motoring 4.420677 A)
     // Steady dT = 35.4681198933 K (positive copper heating!), net bus regen = 21.4784623890 W
     var sRegenOnly = erobSpec();
-    sRegenOnly.dutyProfile = [{torqueNm: -31, speedRpm: 10, durationS: 60}];
+    sRegenOnly.dutyProfile = [new DutySample(-31, 10, 60)];
     var resRegenOnly = Sizing.evaluate(sRegenOnly, c);
     near("continuous regen current multiplies by eta", resRegenOnly.dutyRmsCurrentA.value, 3.19393939394, 1e-9);
     near("continuous regen produces positive copper heating", resRegenOnly.dutyPeakRiseK.value, 35.4681198933, 1e-8);
@@ -331,9 +332,9 @@ class ActuatorTests {
     // dutyRmsCurrentA = 3.14873716431 A, dutyPeakRiseK = 38.4853820067 K, peakRegenW = 21.4318004815 W
     var sCycle = erobSpec();
     sCycle.dutyProfile = [
-      {torqueNm: 31, speedRpm: 10, durationS: 20},
-      {torqueNm: -31, speedRpm: 10, durationS: 20},
-      {torqueNm: 0, speedRpm: 0, durationS: 20}
+      new DutySample(31, 10, 20),
+      new DutySample(-31, 10, 20),
+      new DutySample(0, 0, 20)
     ];
     var resCycle = Sizing.evaluate(sCycle, c);
     near("mixed periodic cycle RMS current", resCycle.dutyRmsCurrentA.value, 3.14873716431, 1e-9);
@@ -411,7 +412,7 @@ class ActuatorTests {
     sQdd.shockTorqueNm = 150;
     sQdd.speedAtRatedRpm = 50;
     sQdd.maxSpeedRpm = 80;
-    sQdd.dutyProfile = [{torqueNm: 35, speedRpm: 40, durationS: 60}];
+    sQdd.dutyProfile = [new DutySample(35, 40, 60)];
     sQdd.maxPhaseCurrentRmsA = 15;
     sQdd.massTargetKg = 1.3;
     sQdd.brake = false;
@@ -447,7 +448,7 @@ class ActuatorTests {
     sPlan5.massTargetKg = 1.5;
     sPlan5.maxPhaseCurrentRmsA = 20;
     sPlan5.brake = false;
-    sPlan5.dutyProfile = [{torqueNm: 1, speedRpm: 100, durationS: 60}];
+    sPlan5.dutyProfile = [new DutySample(1, 100, 60)];
     var resPlan5 = Sizing.evaluate(sPlan5, cPlan5);
     near("matched 5:1 PlanetaryReducer peak torque parity", resPlan5.peakTorqueNm.value, 9.5, 1e-12);
     near("matched 5:1 PlanetaryReducer speed parity", resPlan5.speedAtRatedRpm.value, 600.0, 1e-12);
@@ -527,9 +528,9 @@ class ActuatorTests {
     var sMultiFail = erobSpec();
     sMultiFail.pwmKhz = 3.0;
     sMultiFail.dutyProfile = [
-      {torqueNm: 170, speedRpm: 120, durationS: 10},
-      {torqueNm: 170, speedRpm: 120, durationS: 10},
-      {torqueNm: 170, speedRpm: 120, durationS: 10}
+      new DutySample(170, 120, 10),
+      new DutySample(170, 120, 10),
+      new DutySample(170, 120, 10)
     ];
     var resMultiFail = Sizing.evaluate(sMultiFail, c);
     yes("duty current failure deduplicated", countOf(resMultiFail.failures, "duty current") == 1);
