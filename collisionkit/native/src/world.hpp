@@ -137,6 +137,10 @@ private:
     using Key = std::pair<uint32_t, uint32_t>;
     struct ObjectMargins { double air, contact; };
     std::map<Key, ObjectMargins> object_margins_;
+    // Query tables and ceilings vary per call; only sparse override maxima
+    // are invariant until an override is edited or its object is removed.
+    mutable ObjectMargins maximum_object_margins_{0.0, 0.0};
+    mutable bool object_margins_dirty_ = true;
     using BodyKey = std::pair<int32_t, int32_t>;
     static Key key(uint32_t a, uint32_t b) { return a < b ? Key(a, b) : Key(b, a); }
     static BodyKey body_key(int32_t a, int32_t b) { return a < b ? BodyKey(a, b) : BodyKey(b, a); }
@@ -167,8 +171,9 @@ private:
     bool make_pair(uint32_t a, uint32_t b, Pair &out);
     /** True when the pair is closer than `margin` (touching counts at 0); `request` carries the margin for coal. */
     static bool collides(Pair &pair, double margin, coal::CollisionRequest &request);
-    /** Construct distance solver state only for pairs actually measured. */
+    /** Construct query solver state only for pairs actually tested/measured. */
     static coal::ComputeDistance &distance_query(Pair &pair);
+    static coal::ComputeCollision &collision_query(Pair &pair);
     /** The pair's signed distance with closest points into `out` (ids and bodies included). */
     static void measure(Pair &pair, PairResult &out);
     /** False when coal cannot compare the two objects' shapes (directly, or through height-field cells). */
@@ -189,7 +194,10 @@ private:
     std::unordered_map<const coal::CollisionObject *, uint32_t> inflated_ids_;
     std::set<coal::CollisionObject *> inflated_moved_;
     std::vector<double> inflated_padding_;
-    bool tree_dirty_ = true, checked_fixed_pairs_ = false;
+    bool tree_dirty_ = true;
+    // Authored checks between stationary objects are sparse. Query these pairs
+    // directly instead of traversing every overlapping fixture/fixture pair.
+    std::vector<size_t> checked_fixed_pairs_;
     std::set<coal::CollisionObject *> moved_;
     std::unordered_map<const coal::CollisionObject *, uint32_t> object_ids_;
     std::unordered_map<uint64_t, size_t> pair_indices_;

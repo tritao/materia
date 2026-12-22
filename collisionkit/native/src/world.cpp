@@ -145,6 +145,7 @@ void World::remove(uint32_t id) {
         list.erase(std::remove(list.begin(), list.end(), id), list.end());
     }
     objects_.erase(id);
+    object_margins_dirty_ = true;
     for (auto it = object_rules_.begin(); it != object_rules_.end();)
         it = it->first.first == id || it->first.second == id ? object_rules_.erase(it) : std::next(it);
     for (auto it = object_margins_.begin(); it != object_margins_.end();)
@@ -191,25 +192,16 @@ int32_t World::status(uint32_t a, uint32_t b) const {
 bool World::supported(const Object &first, const Object &second) {
     const coal::CollisionGeometry *a = first.object->collisionGeometryPtr();
     const coal::CollisionGeometry *b = second.object->collisionGeometryPtr();
-    // Coal's constructor dispatch depends only on these types. Cache that
-    // validation without retaining its large narrow-phase workspaces per pair.
-    using Types = std::array<int, 5>;
-    static thread_local std::map<Types, bool> supported_types;
-    const Types types{int(a->getObjectType()), int(a->getNodeType()),
-                      int(b->getObjectType()), int(b->getNodeType()),
-                      int(first.height_field || second.height_field)};
-    if (const auto found = supported_types.find(types); found != supported_types.end()) return found->second;
-    try {
-        // A height-field pair is checked through its distance alone (coal has no height-field collision against a
-        // mesh); two height fields cannot be compared.
-        if (!first.height_field && !second.height_field) coal::ComputeCollision collide(a, b);
-        coal::ComputeDistance distance(a, b);
-    } catch (const std::invalid_argument &) {
-        supported_types.emplace(types, false);
-        return false;
-    }
-    supported_types.emplace(types, true);
-    return true;
+    // The same dispatch matrices and ordering as coal's query constructors,
+    // without allocating a GJK solver just to ask whether a pair is supported.
+    static const coal::CollisionFunctionMatrix collisions;
+    static const coal::DistanceFunctionMatrix distances;
+    const bool swap = a->getObjectType() == coal::OT_GEOM &&
+                      (b->getObjectType() == coal::OT_BVH || b->getObjectType() == coal::OT_HFIELD);
+    const auto x = swap ? b->getNodeType() : a->getNodeType();
+    const auto y = swap ? a->getNodeType() : b->getNodeType();
+    return distances.distance_matrix[x][y] &&
+           (first.height_field || second.height_field || collisions.collision_matrix[x][y]);
 }
 
 void World::pose(Object &object) {
@@ -313,7 +305,7 @@ void World::rebuild_tree() {
     inflated_moving_tree_.reset(); inflated_fixed_tree_.reset();
     inflated_objects_.clear(); inflated_ids_.clear(); inflated_padding_.clear(); inflated_moved_.clear();
     object_ids_.clear(); pair_indices_.clear(); unbounded_pairs_.clear();
-    checked_fixed_pairs_ = false;
+    checked_fixed_pairs_.clear();
     for (auto &entry : objects_) {
         auto *object = entry.second.object.get();
         object_ids_.emplace(object, entry.first);
@@ -326,7 +318,7 @@ void World::rebuild_tree() {
         if (!bounded(pair.first) || !bounded(pair.second)) unbounded_pairs_.push_back(i);
         else {
             pair_indices_.emplace(pair_index_key(pair.a,pair.b),i);
-            if (is_static(pair.body_a) && is_static(pair.body_b)) checked_fixed_pairs_ = true;
+            if (is_static(pair.body_a) && is_static(pair.body_b)) checked_fixed_pairs_.push_back(i);
         }
     }
     moving_tree_->setup(); fixed_tree_->setup();
@@ -411,7 +403,10 @@ World::Candidates World::candidates(double radius) {
     moving_tree_->distance(&callback);
     moving_tree_->distance(fixed_tree_.get(),&callback);
     // Explicit Check rules may override the ordinary static-static exclusion.
-    if (checked_fixed_pairs_) fixed_tree_->distance(&callback);
+    for (size_t index : checked_fixed_pairs_) {
+        const auto &pair = pairs_[index];
+        if (box_gap(*pair.first, *pair.second) <= radius) result.indices.push_back(index);
+    }
     std::sort(result.indices.begin(),result.indices.end());
     result.indices.erase(std::unique(result.indices.begin(),result.indices.end()),result.indices.end());
     return result;
@@ -424,6 +419,13 @@ coal::ComputeDistance &World::distance_query(Pair &pair) {
     return *pair.distance;
 }
 
+coal::ComputeCollision &World::collision_query(Pair &pair) {
+    if (!pair.collide)
+        pair.collide = std::make_unique<coal::ComputeCollision>(pair.first->collisionGeometryPtr(),
+                                                                pair.second->collisionGeometryPtr());
+    return *pair.collide;
+}
+
 bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request) {
     if (pair.touch && margin == 0.0) {
         coal::DistanceRequest distance_request(false, true);
@@ -432,14 +434,13 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
         // numerical (one nanometre), not an engineering clearance or compliance.
         return distance_query(pair)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) < -1e-9;
     }
-    // Coal's convex collision fast path can miss contact made only by its
-    // swept-sphere radius. Its signed-distance query includes that radius.
-    const auto inflated_convex = [](const coal::CollisionObject *object) {
-        const auto *geometry = object->collisionGeometryPtr();
-        return geometry->getNodeType() == coal::GEOM_CONVEX &&
-            static_cast<const coal::ConvexBase *>(geometry)->getSweptSphereRadius() > 0.0;
+    // Coal's no-contact convex fast path can miss a sphere wholly inside a
+    // point hull, as well as contact made only by a swept-sphere radius.
+    // Signed distance accounts for both penetration and geometric inflation.
+    const auto convex = [](const coal::CollisionObject *object) {
+        return object->collisionGeometryPtr()->getNodeType() == coal::GEOM_CONVEX;
     };
-    if (pair.field || inflated_convex(pair.first) || inflated_convex(pair.second)) {
+    if (pair.field || convex(pair.first) || convex(pair.second)) {
         coal::DistanceRequest distance_request(false, true);
         coal::DistanceResult result;
         return distance_query(pair)(pair.first->getTransform(), pair.second->getTransform(), distance_request, result) <=
@@ -447,10 +448,7 @@ bool World::collides(Pair &pair, double margin, coal::CollisionRequest &request)
     }
     request.security_margin = margin;
     coal::CollisionResult result;
-    if (!pair.collide)
-        pair.collide = std::make_unique<coal::ComputeCollision>(pair.first->collisionGeometryPtr(),
-                                                               pair.second->collisionGeometryPtr());
-    (*pair.collide)(pair.first->getTransform(), pair.second->getTransform(), request, result);
+    collision_query(pair)(pair.first->getTransform(), pair.second->getTransform(), request, result);
     return result.isCollision();
 }
 
@@ -541,6 +539,7 @@ bool World::pair_distance(uint32_t a, uint32_t b, PairResult &out) {
 }
 
 void World::set_object_margins(uint32_t a, uint32_t b, double air, double contact) {
+    object_margins_dirty_ = true;
     if (air < 0 && contact < 0) object_margins_.erase(key(a, b));
     else object_margins_[key(a, b)] = {air, contact};
 }
@@ -559,10 +558,16 @@ double World::query_radius(const Margins &margins, const double *inflation) cons
     double radius = 0.0;
     for (uint32_t g = 0; g < margins.groups; ++g)
         for (uint32_t h = g; h < margins.groups; ++h) radius = std::max(radius,margins.between(g,h));
-    for (const auto &entry : object_margins_) {
-        double value = margins.contact ? entry.second.contact : entry.second.air;
-        if (value >= 0) radius = std::max(radius, margins.ceiling < 0 ? value : std::min(value, margins.ceiling));
+    if (object_margins_dirty_) {
+        maximum_object_margins_ = {0.0, 0.0};
+        for (const auto &entry : object_margins_) {
+            maximum_object_margins_.air = std::max(maximum_object_margins_.air, entry.second.air);
+            maximum_object_margins_.contact = std::max(maximum_object_margins_.contact, entry.second.contact);
+        }
+        object_margins_dirty_ = false;
     }
+    const double override_radius = margins.contact ? maximum_object_margins_.contact : maximum_object_margins_.air;
+    radius = std::max(radius, margins.ceiling < 0 ? override_radius : std::min(override_radius, margins.ceiling));
     if (inflation) {
         double most = 0.0;
         for (size_t i = 0; i < bodies_.size(); ++i) most = std::max(most,inflation[i]);
@@ -625,7 +630,9 @@ bool World::any_violation(const Margins &margins, const double *inflation, bool 
     AnyViolationCallback<decltype(test)> callback(test, radius);
     moving->distance(&callback);
     if (!callback.found) moving->distance(fixed, &callback);
-    if (!callback.found && checked_fixed_pairs_) fixed->distance(&callback);
+    if (!callback.found) for (size_t index : checked_fixed_pairs_) {
+        if (blocked(index)) { callback.found = true; break; }
+    }
     found = callback.found;
     return true;
 }

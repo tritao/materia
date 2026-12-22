@@ -226,18 +226,22 @@ class CollisionDescription {
       other,
       CollisionPairRule.Check,
       CollisionPairStatus.Checked);
-    for (i in 0...objects.length) if (objects[i].body
-      == body) for (j in 0...objects.length) if (objects[j].body != body) {
-      var contact = contactIds.exists(j);
-      if (contact && margin != null) {
+    // The body rules already check every outside shape. Revoke only existing
+    // object exemptions, then author the actual contact exceptions. Expanding
+    // the default Check into every hull/environment pair is quadratic for a
+    // populated panel and adds no collision information.
+    var count = objectRules.length;
+    for (index in 0...count) {
+      var rule = objectRules[index], a = objects[rule.a].body == body, b = objects[rule.b].body == body;
+      if (a != b) setObjectRule(rule.a, rule.b, CollisionPairRule.Check, CollisionPairStatus.Checked);
+    }
+    for (i in 0...objects.length) if (objects[i].body == body) for (j in contactIds.keys()) {
+      if (margin != null) {
         var key = pairKey(i, j);
         heldMarginBases.set(key, {body: body, first: i, second: j, authored: objectMargins.get(key)});
         setObjectMargins(i, j, margin, margin);
       }
-      setObjectRule(i,
-        j,
-        contact ? contactRule : CollisionPairRule.Check,
-        contact ? contactReason : CollisionPairStatus.Checked);
+      setObjectRule(i, j, contactRule, contactReason);
     }
   }
 
@@ -276,6 +280,13 @@ class CollisionDescription {
       ids[b],
       value == null || value.air < 0 ? null : value.air,
       value == null || value.contact < 0 ? null : value.contact);
+  }
+
+  /** The authored object override, excluding body/group defaults. */
+  public function objectMargin(a:Int, b:Int, contact:Bool = false):Null<Float> {
+    if (a < 0 || b < 0 || a >= objects.length || b >= objects.length) throw "Margins need described object ids";
+    var pair = objectMargins.get(pairKey(a, b)), value = pair == null ? -1.0 : contact ? pair.contact : pair.air;
+    return value < 0 ? null : value;
   }
 
   public function marginBetweenObjects(a:Int, b:Int, contact:Bool = false):Float {

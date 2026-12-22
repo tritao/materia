@@ -723,6 +723,48 @@ int main() {
         ck_world_destroy(inflated_world);
     }
 
+    // A small gauge wholly inside an authored prism must collide, including
+    // the oblique convex faces produced by a drilled-stock partition.
+    // Coal's no-contact fast query previously disagreed with signed distance.
+    for (bool sphere_first : {false, true}) {
+        ck_world_handle gauge_world{};
+        expect(ck_world_create(&gauge_world) == CK_OK, "convex gauge world");
+        uint32_t body = 0, convex = 0, sphere = 0;
+        expect(ck_add_body(gauge_world, 0, &body) == CK_OK, "convex gauge body");
+        const double xy[] = {-0.004413498340914326, -0.0009444693961333233,
+                             -0.004570595205269187, -0.0006505618350206522,
+                             -0.010, -0.0028994949366116636,
+                             -0.010, -0.004677250465435090};
+        std::vector<double> points;
+        for (double z : {0.0, 0.003}) for (int i = 0; i < 4; ++i)
+            points.insert(points.end(), {xy[2*i], xy[2*i+1], z});
+        auto add_convex = [&] {
+            expect(ck_add_convex(gauge_world, -1, kIdentity, 7, points.data(),
+                                 uint32_t(points.size()), &convex) == CK_OK, "gauge prism added");
+        };
+        auto add_sphere = [&] {
+            sphere = shape(gauge_world, body, at(0,0,0), CK_SHAPE_SPHERE, {0.000005});
+        };
+        if (sphere_first) {add_sphere(); add_convex();} else {add_convex(); add_sphere();}
+        for (double z : {0.0015, 0.003015, 0.0015}) {
+            const auto pose = at(-0.0074,-0.00205,z);
+            expect(ck_set_body_poses(gauge_world, body, pose.data(), 7) == CK_OK, "gauge posed");
+            const bool inside = z == 0.0015;
+            expect(colliding(gauge_world,0).size() == (inside ? 1u : 0u),
+                   "convex collision detects contained gauge and restores clearance");
+            expect(colliding(gauge_world,0.00002).size() == 1,
+                   "convex collision enforces positive clearance margin");
+            const auto row = distance_of(gauge_world,convex < sphere ? convex : sphere,
+                                         convex < sphere ? sphere : convex,0.001);
+            expect(row.size() == 10, "convex gauge signed distance available");
+            if (row.size() == 10) {
+                if (inside) expect(row[0] < -0.0002, "gauge has independently measured prism penetration");
+                else near(row[0],0.00001,1e-9,"gauge clears top face by ten micrometres");
+            }
+        }
+        ck_world_destroy(gauge_world);
+    }
+
     // Arguments and handles.
     {
         uint32_t id = 0;

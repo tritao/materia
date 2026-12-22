@@ -72,6 +72,33 @@ const double identity[7]={0,0,0,0,0,0,1};
 }
 
 int main() {
+    // Compound policy may contain many possible pairs. Far geometry must not
+    // allocate a narrow-phase solver per pair before broad-phase filtering.
+    {
+        ck::World compound;
+        const auto moving=compound.add_body(0),fixed=compound.add_body(0);
+        compound.set_body_static(fixed,true);
+        for (int i=0;i<200;++i) {
+            const double a[7]={i*0.1,0,0,0,0,0,1},b[7]={i*0.1,1,0,0,0,0,1};
+            compound.add(moving,a,std::make_shared<coal::Box>(0.01,0.01,0.01),false);
+            compound.add(fixed,b,std::make_shared<coal::Box>(0.01,0.01,0.01),false);
+        }
+        const double table[1]={0.001};ck::Margins margins{1,table};bool found=false;
+        expect(compound.any_violation(margins,nullptr,found) && !found,"separated compound is clear");
+        auto storage=compound.query_storage();
+        expect(storage.collisions==0 && storage.distances==0,"broad-phase-rejected compound pairs allocate no narrow-phase kernels");
+        const double contact[7]={0,1,0,0,0,0,1};compound.set_body_pose(moving,contact);
+        expect(compound.any_violation(margins,nullptr,found) && found,"moved compound lazily detects contact");
+        storage=compound.query_storage();
+        expect(storage.collisions+storage.distances==1,"boolean query allocates only the first actual blocker kernel");
+        ck::PairResult result;
+        expect(compound.pair_distance(1,2,result) && result.distance<0,"direct pair distances also initialize a distance kernel");
+        std::vector<ck::PairResult> measured;
+        expect(compound.distances(0.001,measured) && measured.size()==200,"ordered compound distances initialize all actual near pairs");
+        storage=compound.query_storage();
+        expect(storage.collisions+storage.distances<=201,"distance kernels stay proportional to nearby pairs");
+    }
+
     // Distant objects must not retain heavyweight narrow-phase solvers. Moving
     // a previously distant pair into range must still create and use its solver.
     {
@@ -229,6 +256,66 @@ int main() {
         double away[7]={10,0,0,0,0,0,1};world->set_body_pose(0,away);
     }
     compare(small,large);
+    // A dock touch rule must not require a stationary-tree self traversal.
+    // Retain its exact contact/air margins, ordering and pose/rule invalidation,
+    // including scenes with no moving objects at all.
+    ck::World fixedLoop(std::numeric_limits<size_t>::max()),fixedTree(0);
+    for(auto *world : {&fixedLoop,&fixedTree}) {
+        auto body=world->add_body(0);world->set_body_static(body,true);
+        auto first=world->add(body,identity,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        double at[7]={0.21,0,0,0,0,0,1};
+        auto second=world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        world->set_object_rule(first,second,CK_RULE_TOUCH,CK_PAIR_DECLARED_CONTACT);
+        world->set_object_margins(first,second,0.02,0.0);
+        // Dense, intentionally overlapping stationary fixture geometry remains
+        // excluded by the ordinary static policy.
+        for(int k=0;k<64;++k) world->add(-1,identity,std::make_shared<coal::Box>(0.1,0.1,0.1),false);
+    }
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) {
+        double at[7]={0.05,0,0,0,0,0,1};world->set_body_pose(0,at);
+    }
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) world->set_object_rule(1,2,CK_RULE_DEFAULT,0);
+    compare(fixedLoop,fixedTree);
+    for(auto *world : {&fixedLoop,&fixedTree}) world->set_body_static(0,false);
+    compare(fixedLoop,fixedTree);
+    // Sparse override maxima may be reused, but not the per-query air/contact
+    // selection, ceiling or inflation. Raising/removing an override must not
+    // leave a stale search radius that hides a violating pair.
+    ck::World marginLoop(std::numeric_limits<size_t>::max()),marginTree(0);
+    for(auto *world : {&marginLoop,&marginTree}) {
+        auto body=world->add_body(0);
+        world->add(body,identity,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        double at[7]={0.25,0,0,0,0,0,1};
+        world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+        at[0]=0.7;world->add(-1,at,std::make_shared<coal::Box>(0.2,0.2,0.2),false);
+    }
+    auto compareMargins = [&]() {
+        const double table[1]={0.005};
+        for(bool contact : {false,true}) for(double ceiling : {-1.0,0.0,0.03,0.2}) {
+            const ck::Margins margins{1,table,contact,ceiling};
+            const double inflation[1]={0.02};
+            for(const double *extra : {static_cast<const double *>(nullptr),inflation}) {
+                bool a=false,b=false,any=false;ck::PairResult pa,pb;
+                expect(marginLoop.violation(margins,extra,a,pa) && marginTree.violation(margins,extra,b,pb),"edited sparse margins remain supported");
+                expect(a==b && (!a || equal(pa,pb)),"cached sparse maximum preserves exact ordered violation");
+                expect(marginTree.any_violation(margins,extra,any) && any==a,"cached sparse maximum preserves boolean query");
+            }
+        }
+    };
+    compareMargins();
+    for(const auto &value : {std::array<double,2>{0.1,0.0},{0.0,0.1},{0.02,0.01},{0.6,0.6},{-1.0,-1.0}}) {
+        for(auto *world : {&marginLoop,&marginTree}) world->set_object_margins(1,2,value[0],value[1]);
+        compareMargins();
+    }
+    for(auto *world : {&marginLoop,&marginTree}) {
+        world->set_object_margins(1,2,0.6,0.6);
+        world->set_object_margins(1,3,0.6,0.0);
+    }
+    compareMargins();
+    for(auto *world : {&marginLoop,&marginTree}) world->remove(2);
+    compareMargins();
     // Unsupported checked pairs must still refuse, even after a supported
     // query found a blocker that could otherwise short-circuit the query.
     coal::MatrixXs unsupportedHeights=coal::MatrixXs::Zero(3,3);

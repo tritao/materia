@@ -36,6 +36,8 @@ class NativeCollisionTests {
   static var assertions = 0;
 
   public static function main():Void {
+    HeldContactTests.run();
+    UniformContactTests.run();
     testGeometryBounds();
     testBodyPairsForCollision();
     testWorldFollowsTheSnapshot();
